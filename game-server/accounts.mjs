@@ -401,6 +401,39 @@ export class AccountStore {
     idx.set(nameKey(cand), me);
     return cand;
   }
+  /**
+   * (2.62.0) A character its player deletes from the select page. It leaves the account at once (its slot, its name and its Burning with it), and is kept whole beside the
+   * others, in chars/deleted/<account>.json, for DELETED.days: someone who regrets it can be given it back (undeleteChar). `name`: typed by the player, as the hero has it.
+   */
+  deleteChar(accountId, key, name) {
+    const a = this.accounts[accountId], mine = a && this.charsOf(accountId), save = mine && Object.prototype.hasOwnProperty.call(mine, key) ? mine[key] : null;
+    if (!save) return { ok: false, reason: 'That character is not on this account.' };
+    const called = typeof save.name === 'string' && save.name ? save.name : null;
+    if (called && nameKey(String(name || '')) !== nameKey(called)) return { ok: false, reason: `Type the name exactly: ${called}.` };
+    const t = this.now(), day = 86400000, file = path.join(this.dir, 'chars', 'deleted', `${accountId}.json`);
+    const kept = this.deletedChars(accountId).filter((d) => t - d.at < DELETED.days * day);
+    if (kept.filter((d) => t - d.at < day).length >= DELETED.aDay) return { ok: false, reason: `Only ${DELETED.aDay} characters can be deleted in a day. Try again tomorrow.` };
+    kept.push({ key, at: t, save });
+    fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+    write(file, kept.slice(-DELETED.most)); // (kept first: nothing is let go before its copy is on the disk)
+    delete mine[key];
+    if (called) { const idx = this.nameIndex(), k = nameKey(called); if (idx.get(k) === `${accountId}:${key}`) idx.delete(k); }
+    this.touch(accountId); this.flush();
+    return { ok: true };
+  }
+  deletedChars(accountId) {
+    try { const d = JSON.parse(fs.readFileSync(path.join(this.dir, 'chars', 'deleted', `${accountId}.json`), 'utf8')); return Array.isArray(d) ? d : []; } catch { return []; }
+  }
+  /** (2.62.0) One given back (by whoever runs the server): under its own key if that is free again, its name too, or as fixName leaves it. */
+  undeleteChar(accountId, key) {
+    const list = this.deletedChars(accountId), d = [...list].reverse().find((x) => x.key === key), mine = this.accounts[accountId] && this.charsOf(accountId);
+    if (!d || !mine || mine[key]) return { ok: false };
+    const save = { ...d.save, ...(typeof d.save.name === 'string' ? { name: this.fixName(accountId, key, d.save.name) } : {}) };
+    this.putChar(accountId, key, save);
+    write(path.join(this.dir, 'chars', 'deleted', `${accountId}.json`), list.filter((x) => x !== d));
+    this.flush();
+    return { ok: true, name: save.name };
+  }
   getChar(accountId, cls) {
     return this.charsOf(accountId)[cls] || null;
   }
@@ -847,6 +880,8 @@ export class AccountStore {
   }
 }
 
+/** (2.62.0) A deleted character: how long its copy is kept, how many copies, how many an account may delete in a day. */
+const DELETED = { days: 30, most: 30, aDay: 3 };
 function write(file, data) {
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(data), { mode: 0o600 });

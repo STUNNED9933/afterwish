@@ -22,15 +22,15 @@ export const STEP = {
   costBase: 15, // Skeins for level 1 is 15 * 1.1; each level after costs 10% more (rounded)
   costGrow: 1.1, costGrowLate: 1.04,
   milestones: [
-    { at: 10, id: 'quick', name: 'Quickened', desc: 'the gauge fills 25% faster' },
+    { at: 10, id: 'quick', name: 'Quickened', desc: 'its cooldown is 20% shorter' },
     { at: 20, id: 'reach', name: 'Long Strings', desc: 'the still point strikes 2 m further' },
     { at: 30, id: 'held', name: 'The Held Moment', desc: 'what it strikes is slowed by 30% (never a boss)' },
-    { at: 40, id: 'quick2', name: 'Quickened Again', desc: 'the gauge fills a further 25% faster' },
+    { at: 40, id: 'quick2', name: 'Quickened Again', desc: 'its cooldown is shorter again: a third off in all' },
     { at: 50, id: 'all', name: 'A Thousand Strings', desc: 'it strikes 3 m further still, and eight more at once' },
     { at: 60, id: 'after', name: 'Afterstep', desc: 'for 4 s after you call it, your skills come back 50% faster' }, // (1.11) Act III
     { at: 75, id: 'twice', name: 'Twice', desc: 'it strikes twice (the second time at 40%)' },
-    { at: 90, id: 'breath', name: 'Held Breath', desc: 'when it goes out, the gauge starts again a quarter full' }, // (Act IV)
-    { at: 100, id: 'shared', name: 'Shared', desc: 'calling it fills a quarter of the gauge of every ally within 20 m' },
+    { at: 90, id: 'breath', name: 'Held Breath', desc: 'when it goes out, a quarter of its cooldown is already gone' }, // (Act IV)
+    { at: 100, id: 'shared', name: 'Shared', desc: 'calling it takes a quarter off the cooldown of every ally within 20 m' },
   ],
 };
 
@@ -51,7 +51,7 @@ export const stepSecs = (lv) => Math.min(STEP.cap, Math.round(STEP.base * (1 + S
 export const stepSecsText = (lv) => String(Math.round(stepSecs(lv) * 10) / 10);
 /** Has this level reached the milestone `id`? */
 export const stepHas = (lv, id) => STEP.milestones.some((m) => m.id === id && (lv || 0) >= m.at);
-/** How much faster the gauge fills at this level. */
+/** How much faster it comes back at this level. */
 export const stepGauge = (lv) => 1 + (stepHas(lv, 'quick') ? 0.25 : 0) + (stepHas(lv, 'quick2') ? 0.25 : 0);
 
 /** The Loom's cap and sockets, by Act II's story (kept through rebirths: see cleanLoom). */
@@ -63,7 +63,7 @@ export const THREADS = {
   swift: { name: 'Swift', from: 0, unit: '%', v: [3, 4, 5, 6, 8, 10, 12, 15], desc: (x) => `−${x}% cooldown` },
   wide: { name: 'Wide', from: 0, unit: '%', v: [5, 7, 9, 12, 15, 19, 24, 30], desc: (x) => `+${x}% reach and size` },
   sure: { name: 'Sure', from: 0, unit: '', v: [3, 4, 6, 8, 10, 13, 16, 20], desc: (x) => `+${x} crit chance` },
-  kindle: { name: 'Kindle', from: 2, unit: '%', v: [null, null, 10, 14, 18, 24, 30, 38], desc: (x) => `its hits fill Dimension Step's gauge ${x}% more` },
+  kindle: { name: 'Kindle', from: 2, unit: '%', v: [null, null, 10, 14, 18, 24, 30, 38], desc: (x) => `its hits bring Dimension Step back sooner: ${x / 100} s each, twice a second at most` },
   echo: { name: 'Echo', from: 3, unit: '%', v: [null, null, null, 10, 13, 17, 22, 28], desc: (x) => `${x}% of its hits repeat at 40%, half a second later` },
   ruin: { name: 'Ruin', from: 4, unit: '%', v: [null, null, null, null, 15, 20, 27, 36], desc: (x) => `+${x}% against bosses and elites` },
   sever: { name: 'Sever', from: 6, unit: '', v: [null, null, null, null, null, null, 10, 15], desc: (x) => `each hit frays a boss: +2% damage from you a stack, up to ${x} stacks` },
@@ -201,7 +201,7 @@ export const PATTERNS = {
   swift: { two: '−5% cooldowns (all four skills)', four: 'each skill you use takes 0.3 s off the others\' cooldowns' },
   wide: { two: '+8% reach and size (all four skills)', four: 'your skill hits slow for 1 s (20%)' },
   sure: { two: '+5 crit chance', four: '+25% crit damage' },
-  kindle: { two: 'the gauge fills 15% faster', four: 'Dimension Step lands 25% harder' },
+  kindle: { two: "Dimension Step's cooldown is 13% shorter", four: 'its still point stays 25% longer' },
   echo: { two: 'echoes repeat at 55% (not 40%)', four: 'an echo can echo once more' },
   ruin: { two: '+8% against elites and bosses', four: 'bosses below 30% health take +20%' },
   sever: { two: '+5 most stacks', four: 'a fray never fades while the fight lasts' },

@@ -1,4 +1,5 @@
-import { STILL, stillReach, stillPoints } from '../sim/stillpoint.js'; // (2.54.0)
+import { stillPoints } from '../sim/stillpoint.js'; // (2.54.0)
+import { stepTip, surgeTip } from './steptip.js'; // (2.62.0)
 import { goodImg } from './goods.js'; // (2.52.0)
 import { STICKER_BY_ID } from '../sim/emotes.js';
 import { Q_FREE } from '../sim/rotation.js'; // (2.15.4) Q is free for everyone: its tooltip says so
@@ -523,7 +524,7 @@ const ALIAS = {
 };
 /** (1.14) Skills with a painted icon (assets/icons/<id>.webp, tools/art/icons.json), filled in as they are made. */
 // (1.15) the painted icons (tools/art/icons.json, Tripo images, assets/icons): a skill whose icon is here shows the painting
-export const PAINTED = new Set(['turning_wind', 'gale_arrow', 'downburst', 'storm_eye', 'gale_rush', 'stormborne', 'gale_crossing', 'red_horizon', 'hold_line', 'dawnbreaker', 'dragon_gaze', 'wyrm_snare', 'shadow_swap', 'blackbrand', 'shadow_waltz', 'gathering_dark', 'fire_seed', 'sunfall', 'absolute_cold', 'long_winter', 'horizon_cut', 'thorn_lash', 'rootwake', 'second_circle', 'ley_meeting', 'ley_collapse', 'quick_draw', 'boarding_hook', 'last_broadside' /* (2.51.3) tools/art/iconvariants.py */, 'frenzy', 'hs_att', 'hs_boss', 'hs_crit', 'hs_critdmg', 'hs_dmg', 'hs_exp', 'hs_guard', 'hs_haste', 'hs_ied', 'hs_hp', 'hs_mp', 'line', 'pv_assassin_p1', 'pv_assassin_p2', 'pv_assassin_p3', 'pv_berserker_p1', 'pv_berserker_p2', 'pv_berserker_p3', 'pv_bulwark_p1', 'pv_bulwark_p2', 'pv_bulwark_p3', 'pv_corsair_p1', 'pv_corsair_p2', 'pv_corsair_p3', 'pv_frostbinder_p1', 'pv_frostbinder_p2', 'pv_frostbinder_p3', 'pv_grovekeeper_p1', 'pv_grovekeeper_p2', 'pv_grovekeeper_p3', 'pv_leymage_p1', 'pv_leymage_p2', 'pv_leymage_p3', 'pv_pyromancer_p1', 'pv_pyromancer_p2', 'pv_pyromancer_p3', 'pv_samurai_p1', 'pv_samurai_p2', 'pv_samurai_p3', 'pv_shadowdancer_p1', 'pv_shadowdancer_p2', 'pv_shadowdancer_p3', 'pv_sharpshooter_p1', 'pv_sharpshooter_p2', 'pv_sharpshooter_p3', 'pv_windrunner_p1', 'pv_windrunner_p2', 'pv_windrunner_p3', 'strike', 'traits', 'veil', /* (1.106) the passives' own, Hyper Stats, Traits, the borrowed four */ 'passive_might', 'passive_heart', 'passive_keen', 'passive_swift', 'passive_flurry', 'antlers', 'black_blossom', 'blood_cross', 'briar_ring', 'broadside', 'butchers_wheel', 'cinder_bloom', 'convergence', 'crosswind', 'dawn_ring', 'dragons_tooth', 'eight_directions', 'eye_of_the_storm', 'falling_petals', 'feather_fan', 'flame_pillars', 'flare', 'frozen_cross', 'glacier_wall', 'grapeshot', 'icicle_volley', 'kunai_fan', 'ley_lance', 'moon_arc', 'paired_crescents', 'pillars_of_dawn', 'powder_keg', 'red_comet', 'scissor', 'shield_line', 'split_arrow', 'sun_wheel', 'there_and_back', 'thornline', 'thread_the_needle', 'trine', /* (1.34) the skill book */ 'rising_cut', 'pinning_shot', 'whirl_of_blades', 'flame_fan', /* (1.33) the third class skill */ 'lunge', 'groundbreaker', 'snap_shot', 'scatter_shot', 'flying_dagger', 'twin_fangs', 'spark_lance', 'frost_ring', /* (1.32) the class skills */ 'absolute_zero', 'aegis_charge', 'ambush', 'barrage', 'bastion', 'blink', 'blood_pact', 'bloodletter', 'breakthrough', 'cast_shadow', 'cinderfall', 'cleave', 'cyclone', 'deadeye', 'death_stride', 'demon_leap', 'dragonfire', 'eclipse', 'final_harvest', 'fire_line', 'firebolt', 'flamestep', 'focus', 'frost_lance', 'frostorb', 'gale_hop', 'hellcleave', 'hurricane', 'icebolt', 'inferno', 'judgment', 'knives', 'kunai', 'kunai_storm', 'lotus', 'meteor', 'nightstep', 'oath', 'parry', 'phoenix', 'phoenix_dive', 'pierce', 'reap', 'rebirth_nova', 'red_whirl', 'requiem', 'ricochet', 'rime_slash', 'rimestep', 'riposte', 'rites', 'roll', 'scythe_throw', 'searing_chain', 'shadowstrike', 'shield_bash', 'skirmish', 'skyfall', 'smoulder', 'snow_waltz', 'stab', 'starwake', 'storm', 'sunfeathers', 'tempest', 'verdict', 'wall', 'whirl', 'whiteout', 'wingbeat', 'winters_edge', 'wyrmfang', 'wyrmstep', 'iai', 'iai_whirl', 'swift_step', 'way_sword', 'thousand_cuts', 'field_blades', 'heaven_splitter', 'call_spirit', 'spirit_song', 'leaf_wind', 'heart_grove', 'thorn_volley', 'spring_rain', 'root_stride', 'strangling_roots', 'ley_bolt', 'ley_circle', 'ley_step', 'cataclysm', 'ley_lance', 'ley_fracture', 'annihilation', 'flintlock', 'loaded_dice', 'grapple', 'ghost_tide', 'fan_hammer', 'broadside', 'all_cannons', 'black_needle', 'cinder_sigil', 'ember_lance', 'icicle_fan', 'kraken_call', 'ley_fan', 'ley_sigil', 'leyline_lance', 'rime_lance', 'shadow_puppet', 'ten_thousand', 'threefold_sigil', 'world_gale']); // (1.31.1) and the four new subclasses' (they were left off, so their skills showed a blank glyph)
+export const PAINTED = new Set(['dimension_step', 'surge', 'turning_wind', 'gale_arrow', 'downburst', 'storm_eye', 'gale_rush', 'stormborne', 'gale_crossing', 'red_horizon', 'hold_line', 'dawnbreaker', 'dragon_gaze', 'wyrm_snare', 'shadow_swap', 'blackbrand', 'shadow_waltz', 'gathering_dark', 'fire_seed', 'sunfall', 'absolute_cold', 'long_winter', 'horizon_cut', 'thorn_lash', 'rootwake', 'second_circle', 'ley_meeting', 'ley_collapse', 'quick_draw', 'boarding_hook', 'last_broadside' /* (2.51.3) tools/art/iconvariants.py */, 'frenzy', 'hs_att', 'hs_boss', 'hs_crit', 'hs_critdmg', 'hs_dmg', 'hs_exp', 'hs_guard', 'hs_haste', 'hs_ied', 'hs_hp', 'hs_mp', 'line', 'pv_assassin_p1', 'pv_assassin_p2', 'pv_assassin_p3', 'pv_berserker_p1', 'pv_berserker_p2', 'pv_berserker_p3', 'pv_bulwark_p1', 'pv_bulwark_p2', 'pv_bulwark_p3', 'pv_corsair_p1', 'pv_corsair_p2', 'pv_corsair_p3', 'pv_frostbinder_p1', 'pv_frostbinder_p2', 'pv_frostbinder_p3', 'pv_grovekeeper_p1', 'pv_grovekeeper_p2', 'pv_grovekeeper_p3', 'pv_leymage_p1', 'pv_leymage_p2', 'pv_leymage_p3', 'pv_pyromancer_p1', 'pv_pyromancer_p2', 'pv_pyromancer_p3', 'pv_samurai_p1', 'pv_samurai_p2', 'pv_samurai_p3', 'pv_shadowdancer_p1', 'pv_shadowdancer_p2', 'pv_shadowdancer_p3', 'pv_sharpshooter_p1', 'pv_sharpshooter_p2', 'pv_sharpshooter_p3', 'pv_windrunner_p1', 'pv_windrunner_p2', 'pv_windrunner_p3', 'strike', 'traits', 'veil', /* (1.106) the passives' own, Hyper Stats, Traits, the borrowed four */ 'passive_might', 'passive_heart', 'passive_keen', 'passive_swift', 'passive_flurry', 'antlers', 'black_blossom', 'blood_cross', 'briar_ring', 'broadside', 'butchers_wheel', 'cinder_bloom', 'convergence', 'crosswind', 'dawn_ring', 'dragons_tooth', 'eight_directions', 'eye_of_the_storm', 'falling_petals', 'feather_fan', 'flame_pillars', 'flare', 'frozen_cross', 'glacier_wall', 'grapeshot', 'icicle_volley', 'kunai_fan', 'ley_lance', 'moon_arc', 'paired_crescents', 'pillars_of_dawn', 'powder_keg', 'red_comet', 'scissor', 'shield_line', 'split_arrow', 'sun_wheel', 'there_and_back', 'thornline', 'thread_the_needle', 'trine', /* (1.34) the skill book */ 'rising_cut', 'pinning_shot', 'whirl_of_blades', 'flame_fan', /* (1.33) the third class skill */ 'lunge', 'groundbreaker', 'snap_shot', 'scatter_shot', 'flying_dagger', 'twin_fangs', 'spark_lance', 'frost_ring', /* (1.32) the class skills */ 'absolute_zero', 'aegis_charge', 'ambush', 'barrage', 'bastion', 'blink', 'blood_pact', 'bloodletter', 'breakthrough', 'cast_shadow', 'cinderfall', 'cleave', 'cyclone', 'deadeye', 'death_stride', 'demon_leap', 'dragonfire', 'eclipse', 'final_harvest', 'fire_line', 'firebolt', 'flamestep', 'focus', 'frost_lance', 'frostorb', 'gale_hop', 'hellcleave', 'hurricane', 'icebolt', 'inferno', 'judgment', 'knives', 'kunai', 'kunai_storm', 'lotus', 'meteor', 'nightstep', 'oath', 'parry', 'phoenix', 'phoenix_dive', 'pierce', 'reap', 'rebirth_nova', 'red_whirl', 'requiem', 'ricochet', 'rime_slash', 'rimestep', 'riposte', 'rites', 'roll', 'scythe_throw', 'searing_chain', 'shadowstrike', 'shield_bash', 'skirmish', 'skyfall', 'smoulder', 'snow_waltz', 'stab', 'starwake', 'storm', 'sunfeathers', 'tempest', 'verdict', 'wall', 'whirl', 'whiteout', 'wingbeat', 'winters_edge', 'wyrmfang', 'wyrmstep', 'iai', 'iai_whirl', 'swift_step', 'way_sword', 'thousand_cuts', 'field_blades', 'heaven_splitter', 'call_spirit', 'spirit_song', 'leaf_wind', 'heart_grove', 'thorn_volley', 'spring_rain', 'root_stride', 'strangling_roots', 'ley_bolt', 'ley_circle', 'ley_step', 'cataclysm', 'ley_lance', 'ley_fracture', 'annihilation', 'flintlock', 'loaded_dice', 'grapple', 'ghost_tide', 'fan_hammer', 'broadside', 'all_cannons', 'black_needle', 'cinder_sigil', 'ember_lance', 'icicle_fan', 'kraken_call', 'ley_fan', 'ley_sigil', 'leyline_lance', 'rime_lance', 'shadow_puppet', 'ten_thousand', 'threefold_sigil', 'world_gale']); // (1.31.1) and the four new subclasses' (they were left off, so their skills showed a blank glyph)
 export const svg = (name) => (PAINTED.has(name) ? `<img class="skill-art" src="icons/${name}.webp" alt="" aria-hidden="true" draggable="false">` : `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS[ALIAS[name]] || ICONS.hero}</svg>`);
 /** (1.14) Put a skill's icon in a button (whatever icon it showed before). */
 export function setIcon(el, name) {
@@ -897,19 +898,10 @@ export class Hud {
     // easy for players to remember". So every one of those twelve keys has its place: F is "use" (it lights when
     // someone or something is in reach), V is Dimension Step (it lights when it is ready), and C is a place kept for
     // the subclass's next skill. The passives (nothing to press) stand in a strip of their own.
-    const cell = (id, key, icon, tip) => {
-      const el = document.createElement('div');
-      el.className = 'slot key-cell';
-      el.dataset.slot = id;
-      el.innerHTML = `${svg(icon)}<kbd>${key}</kbd>`;
-      el.addEventListener('mouseenter', () => this.tooltip.show(tip, el));
-      el.addEventListener('mouseleave', () => this.tooltip.hide());
-      grid.appendChild(el);
-      return el;
-    };
     // (1.49) Ko Ko: "v skill should be hidden until unlocked as well to prevent spoilers": until it is yours the cell is a
     // kept place like X and C: no picture, no name
-    this.stepCell = cell('step', 'V', 'limit', () => (this.stepCell.classList.contains('secret') ? '<div class="tt-name">Locked</div><div class="tt-meta">V</div><div><b class="tt-lock">Opens in the story:</b> in Chapter 2, on the far side of the crack on the Verge (level 100). What it is, you will see there.</div>' : this.slots.limit && this.world ? limitTip() : '<div class="tt-name">Dimension Step</div>'));
+    add('step', 'step-cell', 'V', 'dimension_step', () => (this.stepCell.classList.contains('secret') ? '<div class="tt-name">Locked</div><div class="tt-meta">V</div><div><b class="tt-lock">Opens in the story:</b> in Chapter 2, on the far side of the crack on the Verge (level 100). What it is, you will see there.</div>' : this.world ? (this.world.surgeOn && this.world.surgeOn() ? surgeTip : stepTip)(this.world, svg, Tooltip.shift) : ''), grid); // (2.62.0) a skill like the others
+    this.stepCell = this.slots.step.el;
     // (1.49) Ko Ko: "Skills that are locked should say their unlock condition (job advancement, level, quest etc) ... x and c and v skill especially"
     // (1.75) X and C: the skills of Enlightenment. Until earned, a kept place that names what opens it and nothing of
     // what stands there (Ko Ko: locked skills say their unlock condition; no spoilers)
@@ -950,32 +942,6 @@ export class Hud {
     side.append(this.passiveBox, masteryBox);
     root.appendChild(side);
     for (const s of BORROW_SLOTS) add(s, 'borrowed', s.toUpperCase(), 'borrow', () => (this.world ? borrowedTooltip(this.world, s) : ''), masteryBox); // (0.70)
-    window.addEventListener('resize', () => this.sizeLimitBar());
-    // (1.8) Dimension Step, the limit break: a gauge that fills by fighting
-    const limitTip = () => {
-      const w = this.world, L = CONFIG.LIMIT;
-      const g = w ? Math.floor(w.player.limit || 0) : 0;
-      // (1.9.47) what it does, in numbers: your own measured damage
-      const p = w ? w.player : null;
-      const rate = p ? Math.max(p.bossDps || 0, p.dps || 0) : 0;
-      const short = (n) => (n >= 1e12 ? (n / 1e12).toFixed(2) + 'T' : n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)));
-      const surge = w && w.surgeOn && w.surgeOn();
-      if (surge) {
-        const Q = EVENTS.quick;
-        return `<div class="tt-name">Surge</div><div class="tt-meta">World event &middot; every ${Q.surgeCd} s &middot; hold V</div>
-          <div>While a world event is on, V needs no gauge. Every ${Q.surgeCd} second${Q.surgeCd === 1 ? '' : 's'}, it cuts down up to ${Q.surgeMax} foes within ${Q.surgeR} m: anything that isn't a boss falls at once; a boss takes <b>${Q.surgeBoss} seconds of your boss damage</b>${rate ? ` (about <b>${short(rate * Q.surgeBoss)}</b>)` : ''}.</div>
-          <div class="tt-desc">You are paid for your share of the event's damage, so cut down as much as you can.</div>`;
-      }
-      const lv = (p && p.stepLv) || 0, A = stillReach(lv, false), B = stillReach(lv, true);
-      return `<div class="tt-name">Dimension Step</div><div class="tt-meta">For clearing the land &middot; ${g >= 100 ? 'ready' : `${g}%`}</div>
-        <div>You take one step out of time, and the moment you left stays behind for <b>${stepSecsText(lv)} seconds</b>${lv ? ` (level ${lv}, from the Loom)` : ''}: a still point that fights by itself.</div>
-        <div><b>Follow</b>: it keeps at your shoulder and strikes the ${A.n} nearest enemies within ${A.r} m, every ${STILL.every} seconds.<br><b>Hold</b> (press V again): it stays where you aim and strikes up to ${B.n} within ${B.r} m of it. Again, and it comes along.</div>
-        <div><b>Damage:</b> two strikes fell anything ordinary, on any tier; an elite or a Storied enemy takes several more. A boss hardly feels it.</div>
-        <div class="tt-desc">Fills as you hit things (more on a boss) and with every parry, but not while the still point is out. It comes along from map to map, and its time stands still in a town.</div>`;
-    };
-    add('limit', 'limit hidden', 'V', 'limit', limitTip);
-    { const sb = $('surge-bar'); if (sb) { sb.addEventListener('mouseenter', () => this.tooltip.show(limitTip(), sb)); sb.addEventListener('mouseleave', () => this.tooltip.hide()); } } // (1.13.8)
-    { const bar = $('limit-bar'); bar.addEventListener('mouseenter', () => this.tooltip.show(limitTip, bar)); bar.addEventListener('mouseleave', () => this.tooltip.hide()); }
     // (1.100) two potion slots, each with one number: how many of its kind you carry (out in the world they are drunk
     // from the Use tab; in the Ring and a Weekly Echo run there are three draughts and no Mana Potion)
     const potTip = (kind) => () => {
@@ -1334,58 +1300,20 @@ export class Hud {
       $('sp-note').classList.toggle('hidden', !note);
     }
     document.body.classList.toggle('timestop', (world.stopT || 0) > 0); // (1.8) the world holds still
-    // (1.8) Dimension Step's gauge
-    const ls = this.slots.limit;
-    const surge = !!(world.surgeOn && world.surgeOn()); // (1.9.47) in an event, V is its surge, for everyone
-    ls.el.classList.toggle('surge', surge);
-    const lOpen = world.limitOpen ? world.limitOpen() : false; // (1.13.8) the Surge has its own bar now
-    const lbar = $('limit-bar');
-    if (this.stepCell) { this.stepCell.classList.toggle('ready', ls.el.classList.contains('ready')); this.stepCell.classList.toggle('empty', !lOpen && !surge); this.stepCell.classList.toggle('secret', !lOpen && !surge); } // (1.36.1) V's place on the bar
-    {
-      // (1.13.8) the Surge on its own bar: how soon V cuts again (every surgeCd seconds), held while an event is on
-      const sb = $('surge-bar');
-      if (sb && surge !== sb.classList.contains('shown')) { sb.classList.toggle('hidden', !surge); sb.classList.toggle('shown', surge); this.sizeLimitBar(); }
-      if (sb && surge) {
-        // (1.21.3) filled by your damage: one foe's whole health of it (no longer a timer)
-        const Q = EVENTS.quick, left = Math.max(0, (p.surgeAt || 0) - (world.time || 0));
-        const k = Math.max(0, Math.min(1, p.surgeFill ?? 1)) * (left > 0 ? Math.max(0, 1 - left / Q.surgeCd) : 1);
-        sb.style.setProperty('--gauge', k.toFixed(3));
-        sb.classList.toggle('ready', k >= 1);
-        const txt = k >= 1 ? 'Ready · V' : `${Math.floor(k * 100)}% · deal damage`;
-        if (sb.dataset.t !== txt) { sb.dataset.t = txt; sb.querySelector('.lb-val').textContent = txt; }
-      }
-    }
-    if (lOpen !== ls.open) { ls.open = lOpen; ls.el.classList.toggle('hidden', !lOpen); lbar.classList.toggle('hidden', !lOpen); this.sizeLimitBar(); }
-    if (lOpen) {
-      // (2.54.0) its still point is out: the bar counts it down, and says which way it fights
-      const S = stillPoints(world).find((q) => q.pid === (world.selfPid ?? (world.cur && world.cur.pid) ?? 0)), way = S ? `${S.hold ? 'Hold' : 'Follow'} · ${Math.ceil(S.left)} s` : '';
-      if (ls.way !== way) { ls.way = way; lbar.classList.toggle('out', !!S); ls.g = undefined; if (S) { lbar.querySelector('.lb-val').textContent = way; lbar.style.setProperty('--gauge', Math.min(1, S.left / Math.max(1, stepSecs(p.stepLv))).toFixed(3)); } }
-      const g = Math.floor(p.limit || 0);
-      if (!S && (g !== ls.g || surge !== ls.surge)) {
-        const was = ls.g;
-        ls.g = g;
-        ls.surge = surge;
-        ls.el.style.setProperty('--gauge', (g / 100).toFixed(2));
-        ls.el.classList.toggle('ready', g >= 100);
-        ls.num.textContent = g >= 100 ? '' : `${g}`;
-        // (1.9.51) the lbar over the skills: fills, then lights up with strings running round its edge
-        lbar.style.setProperty('--gauge', (g / 100).toFixed(3));
-        lbar.setAttribute('aria-valuenow', g);
-        const ready = g >= 100 && !surge; // (1.13.8) during an event V is the Surge (its own bar): the Step waits, filled
-        lbar.classList.toggle('ready', ready);
-        lbar.classList.toggle('standby', surge);
-        if (!ready) lbar.classList.remove('lit'); // (1.13.8) its flash-and-breathe ends once it's spent: it kept pulsing while it refilled
-        lbar.querySelector('.lb-val').textContent = surge ? `${g}% · after the event` : g >= 100 ? 'Ready' : `${g}%`;
-        if (g >= 100 && was !== undefined && was < 100 && !surge) {
-          lbar.classList.remove('lit');
-          void lbar.offsetWidth;
-          lbar.classList.add('lit'); // a flash the moment it fills
-        }
-      }
-      const lv = (p.stepLv || 0) > 0 ? `Lv ${p.stepLv}` : ''; // (1.9.52) its own level, once the Loom is open
-      if (lv !== ls.lv) { ls.lv = lv; lbar.querySelector('.lb-lv').textContent = lv; }
-      ls.el.classList.toggle('active', !!S);
-      lbar.classList.toggle('active', !!S);
+    { // (2.62.0) V: Dimension Step, its cooldown on its own picture as any skill's (it was a long bar over the skills), or an event's Surge
+      const v = this.slots.step, surge = !!(world.surgeOn && world.surgeOn()), open = world.limitOpen ? world.limitOpen() : false, icon = surge ? 'surge' : 'dimension_step';
+      if (v.iconNow !== icon) { v.iconNow = icon; setIcon(v.el, icon); }
+      v.el.classList.toggle('empty', !open && !surge);
+      v.el.classList.toggle('secret', !open && !surge);
+      v.el.classList.toggle('surge', surge);
+      const S = open && !surge ? stillPoints(world).find((q) => q.pid === (world.selfPid ?? (world.cur && world.cur.pid) ?? 0)) : null;
+      const k = surge ? Math.max(0, Math.min(1, p.surgeFill ?? 1)) * ((p.surgeAt || 0) > (world.time || 0) ? 0 : 1) : 0;
+      v.el.classList.toggle('active', !!S);
+      v.el.classList.toggle('ready', surge ? k >= 1 : open && !S && (p.limit || 0) >= 100);
+      if (surge) { this.setCooldown(v, 0, 1); v.cd.style.setProperty('--cd', (1 - k).toFixed(3)); const t = k >= 1 ? '' : `${Math.floor(k * 100)}%`; if (v.last !== t) { v.num.textContent = t; v.last = t; } v.el.classList.toggle('cooling', k < 1); }
+      else if (S) { this.setCooldown(v, 0, 1); const t = `${Math.ceil(S.left)}`; if (v.last !== t) { v.num.textContent = t; v.last = t; } } // (out: how long it stays)
+      else this.setCooldown(v, open && world.stepLeft ? world.stepLeft(p) : 0, world.stepCd ? world.stepCd() : 1);
+      v.el.classList.toggle('hold', !!(S && S.hold));
     }
     const ps = this.slots.parry;
     // (1.16.13) as the Frostblade, Space is her guard (Moonlit Riposte)
@@ -2371,7 +2299,7 @@ export class Hud {
       el.classList.add('on'); this.castOn = true;
       // (1.74.21) Ko Ko: "the channeling tip overlaps the dimension step resource bar (harms visibility)". It sits
       // clear above the Dimension Step line and its number, wherever the skill bar has put them.
-      const lb = document.getElementById('limit-bar'), r = lb && lb.offsetParent ? lb.getBoundingClientRect() : null;
+      const lb = document.getElementById('skill-grid'), r = lb && lb.offsetParent ? lb.getBoundingClientRect() : null;
       let top = r && r.height ? r.top - 24 : null;
       // and above a tip, when one is showing (as Tempo lifts above it), so neither covers the other
       const hn = document.getElementById('hint'), hr = hn && !hn.classList.contains('hidden') && hn.textContent.trim() ? hn.getBoundingClientRect() : null; // (the way Tempo asks: #hint is fixed, so it has no offsetParent)
@@ -2786,17 +2714,6 @@ export class Hud {
     more.title = 'Open the journal to see everything';
     more.innerHTML = `${hidden} more below · <kbd>J</kbd>`;
     el.appendChild(more);
-  }
-
-  /** (1.9.51) The Dimension Step bar spans the skills under it, and its strings are drawn to its size. */
-  sizeLimitBar() {
-    const bar = $('limit-bar');
-    const w = Math.max(240, $('abilities').offsetWidth);
-    const sb = $('surge-bar');
-    if (sb) sb.style.width = w + 'px'; // (1.13.8)
-    if (!bar || bar.classList.contains('hidden')) return;
-    bar.style.width = w + 'px';
-    for (const r of bar.querySelectorAll('rect')) { r.setAttribute('width', w - 2); r.setAttribute('height', Math.max(4, (bar.offsetHeight || 8) - 2)); } // (1.49) a slim bar
   }
 
   /**

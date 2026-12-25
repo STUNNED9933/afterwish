@@ -236,10 +236,10 @@ const CASES = {
   },
   regent: {
     seen: `On the Unspun Throne, with ash falling on white stone: a woman in grey, sitting as if she was born there.`,
-    hints: [`Her quick cut takes a quarter of your Step's gauge. Parry it, and take a quarter of hers.`, `Her leash binds you: run it to breaking, or cut it with V.`, `Below 60%, Fivefold is a cross of lines.`],
+    hints: [`Her quick cut sets Dimension Step back by a quarter. Parry it, and yours comes back a quarter sooner.`, `Her leash binds you: run it to breaking, or cut it with V.`, `Below 60%, Fivefold is a cross of lines.`],
     lore: `Maelis Quintaine, the Regent of Ash: last of Solenne's five-crowned house, who read a two at the Glass, and leads the Unbound.`,
     rest: `Parry the due, break the leash, stand between the lines.`,
-    tips: [`Due: parryable, steals gauge.`, `Leash: a tether.`, `Unspun: a lattice, from 80%.`, `Fivefold from 60%, Ashfall from 40%.`],
+    tips: [`Due: parryable, sets V back.`, `Leash: a tether.`, `Unspun: a lattice, from 80%.`, `Fivefold from 60%, Ashfall from 40%.`],
   },
   clockless: {
     seen: `In the middle of the Seam: a tall shape in stone-grey robes, with a brass clock for a face and no hands on it.`,
@@ -250,10 +250,10 @@ const CASES = {
   },
   threadbearer: {
     seen: `In the Last Moment, in front of the woman in white and gold: Maelis, winding your thread round her finger.`,
-    hints: [`She stops time on you: parry the instant it restarts.`, `With a full gauge, press V inside her stopped moment: you Step, and her cuts never land.`, `She still steals gauge with her quick cut: parry it.`],
+    hints: [`She stops time on you: parry the instant it restarts.`, `With V ready, press it inside her stopped moment: you Step, and her cuts never land.`, `Her quick cut still sets V back: parry it.`],
     lore: `Maelis, with the Step she took from you. She has been practising.`,
     rest: `Parry the restart, or Step inside it.`,
-    tips: [`Stolen Step: parry the restart, or V.`, `Due: parryable, steals gauge.`, `Leash from 80%.`, `Fivefold from 60%, Ashfall from 35%.`],
+    tips: [`Stolen Step: parry the restart, or V.`, `Due: parryable, sets V back.`, `Leash from 80%.`, `Fivefold from 60%, Ashfall from 35%.`],
   },
   remembered: {
     lore: `People of Votum's last day who have started to move again, and remember only one thing: where you walked.`,

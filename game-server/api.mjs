@@ -198,6 +198,13 @@ export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => D
         const r = store.nameFree(body.name);
         return send(200, r.ok ? { free: true } : { free: false, reason: r.reason });
       }
+      if (p === '/account/delete-character') {
+        // (2.62.0) from the select page. If that hero is out in the world in another window, it is saved and signed out first
+        const key = String(body.char || '').slice(0, 40);
+        if (cfg.leaveWorld) cfg.leaveWorld(me.id, key);
+        const r = store.deleteChar(me.id, key, String(body.name || '').slice(0, 24));
+        return r.ok ? send(200, { account: sum(me) }) : send(409, { error: r.reason });
+      }
       if (p === '/account/unlink') {
         const r = store.unlink(me.id, String(body.provider));
         return r.ok ? send(200, { account: sum(me) }) : send(409, { error: r.reason });

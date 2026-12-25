@@ -59,7 +59,7 @@ export function renderSelect(root, chars, opts) {
         <div class="ch-details" aria-live="polite"></div>
         <button class="ch-start" type="button">Start ${icon('M4 12h16m-7-7 7 7-7 7')}</button>
         ${opts.hint ? `<p class="ch-hint">${esc(opts.hint)}</p>` : ''}
-        ${opts.mode === 'offline' ? '<button type="button" class="ch-delete">Delete character</button>' : ''}
+        <button type="button" class="ch-delete">Delete character</button>
       </aside>
     </div>`;
   const stage = root.querySelector('.ch-stage'), list = root.querySelector('.ch-list');

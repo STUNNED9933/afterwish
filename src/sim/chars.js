@@ -64,24 +64,21 @@ export function burningNow(ms) {
   return null;
 }
 
-/** (2.38.0) Is this hero's Burning one that can be carried over: burning still, below its end, and no flame of the account's carried this window? */
-export function flameFrom(saves, ms) {
-  const B = burningNow(ms), list = Object.entries(saves || {}).filter(([, s]) => s);
-  if (!B || list.some(([, s]) => s.burnMoved === B.name)) return [];
-  return list.filter(([, s]) => s.burning === B.name && (s.level || 1) > 1 && (s.level || 1) < CONFIG.BURNING.until).map(([key, s]) => ({ key, name: s.name || null, level: s.level || 1 }));
-}
 /**
- * (2.38.0) A new hero's Burning, as its maker chose on the last step of creation (`choice`): false, no; true or nothing said (a page
- * from before the choice), the window's; the key of another of the account's heroes, that hero's flame. `saves`: the account's heroes by
- * key (not changed). Returns { burning, burnTo, from, fromSave }: the last two, the hero before as it is to be kept (its levels and all
- * it owns untouched; only the Burning gone, and its lent gear with it when it next wakes).
+ * (2.62.0) How many Burning heroes an account may have in the event that is on. Ko Ko, 25 December 2026: "every 5 days should give 1 burning character (compiled from the
+ * start)", and "when players delete a burning character, it is refunded ... this should be the only way to reselect burning". One as the event opens and one more for every
+ * CONFIG.BURNING.every days of it gone by, whenever the account came. The heroes themselves are the count, so a deleted one gives its Burning back; an account that made more
+ * before this keeps them all. Returns null outside an event, else { name, to, given, used, left, next (ms, when the next comes; null if none does), heroes: [key...] }.
  */
-export function lightFlame(choice, saves, ms) {
+export function burnAllowance(saves, ms) {
   const B = burningNow(ms);
-  if (!B || choice === false) return { burning: null };
-  if (typeof choice === 'string') {
-    const f = flameFrom(saves, ms).find((x) => x.key === choice);
-    if (f) { const { burning, burnTo, ...rest } = saves[f.key]; return { burning: B.name, burnTo: Math.max(f.level, burnTo || 0), from: f.key, fromSave: { ...rest, burnMoved: B.name } }; }
-  }
-  return { burning: B.name };
+  if (!B) return null;
+  const step = CONFIG.BURNING.every * 86400000, from = Date.parse(`${B.from}T00:00:00Z`), end = Date.parse(`${B.to}T23:59:59Z`), n = Math.floor((ms - from) / step), next = from + (n + 1) * step;
+  const heroes = Object.entries(saves || {}).filter(([, s]) => s && s.burning === B.name).map(([key]) => key);
+  return { name: B.name, to: B.to, given: n + 1, used: heroes.length, left: Math.max(0, n + 1 - heroes.length), next: next <= end ? next : null, heroes };
+}
+/** (2.38.0) A new hero's Burning, as its maker chose on the last step of creation: false, no; anything else, yes, while the account has one left (2.62.0). `saves`: its heroes by key. */
+export function lightFlame(choice, saves, ms) {
+  const A = burnAllowance(saves, ms);
+  return { burning: A && choice !== false && A.left > 0 ? A.name : null };
 }

@@ -79,6 +79,12 @@ export function cacheChar(base, cls, save) {
   m[base][cls] = { level: shownLevel(save), spec: (save && save.spec) || null, path: (save && save.path) || null, burning: (save && save.burning) || null, burnMoved: (save && save.burnMoved) || null, /* (2.38.0) */ name: (save && typeof save.name === 'string' && save.name) || null, ap, weapon, appearance: appearanceOf(save?.appearance), gear: save?.gear || gearLook(save?.equipped), plain: !!save?.plain, outfit: save && !save.plain && save.outfit === 'u' ? 'u' : null }; // (1.21.1) with its Beyond levels; (15 Dec) and what the character select shows
   writeMap(CACHE, m);
 }
+/** (2.62.0) The account's characters are these: any other the browser remembers was deleted (here or on another machine). */
+export function keepChars(base, keys) {
+  const m = readMap(CACHE), all = m[base] || {};
+  for (const k in all) if (k !== '_name' && !keys.includes(k)) delete all[k];
+  writeMap(CACHE, m);
+}
 export function cachedChars(base) {
   const all = readMap(CACHE)[base] || {};
   const out = {};

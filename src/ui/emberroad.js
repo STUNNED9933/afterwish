@@ -53,26 +53,25 @@ export function renderRoad(root, o) {
   for (const b of root.querySelectorAll('[data-open]')) b.onclick = () => o.onOpen(b.dataset.open);
 }
 
-/** The last step of making a character. host: what the name form stood in; F: { name, to, carry: [{ key, name, level }], kept }; then(choice) or back(). */
+/** The last step of making a character. host: what the name form stood in; F: sim/chars.js burnAllowance; then(choice) or back(). */
 export function flameStep(host, F, name, then, back) {
-  const el = document.createElement('section'), N = CONFIG.BURNING.extra + 1, U = CONFIG.BURNING.until, C = F.carry && F.carry[0];
-  const day = new Date(`${F.to}T12:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const el = document.createElement('section'), N = CONFIG.BURNING.extra + 1, U = CONFIG.BURNING.until, day = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }), none = F.left < 1;
+  const more = F.next ? ` One more comes on ${day(F.next)}.` : '';
   el.className = 'cm-flame';
   el.setAttribute('aria-label', 'Burning or not');
-  el.innerHTML = `<div class="cf-in"><header><p>${esc(F.name)}, until ${day}</p><h2>Should ${esc(name)} burn?</h2></header>
+  el.innerHTML = `<div class="cf-in"><header><p>${esc(F.name)}, until ${day(Date.parse(`${F.to}T12:00:00Z`))}</p><h2>Should ${esc(name)} burn?</h2></header>
     <div class="cf-cards">
-      <button type="button" class="cf-yes" data-burn="yes"><em>Best if you are new</em><h3>Burning</h3><p>Every level you earn counts as ${N}, up to level ${U}. Along the way the Ember Road hands you gear that levels with you, draughts of EXP, and a Mythic weapon to keep at the end.</p>
+      <button type="button" class="cf-yes" data-burn="yes"${none ? ' disabled' : ''}><em>${none ? 'None left for now' : `${F.left} of ${F.given} left`}</em><h3>Burning</h3><p>Every level you earn counts as ${N}, up to level ${U}. Along the way the Ember Road hands you gear that levels with you, draughts of EXP, and a Mythic weapon to keep at the end.</p>
         <span class="cf-road" aria-hidden="true">${[1, 30, 60, 100, 150].map((l, i) => `<i>${useArt(['ember1', 'ember4', 'ember5', 'ember6', 'wishing'][i])}<b>${l}</b></i>`).join('')}</span></button>
       <button type="button" class="cf-no" data-burn="no"><h3>The usual pace</h3><p>One level at a time, in gear you find yourself. For a second visit, or if you would rather linger in each region.</p></button>
-      ${C ? `<button type="button" class="cf-carry" data-burn="${esc(C.key)}"><h3>Take ${esc(C.name || 'your other hero')}'s flame</h3><p>${esc(name)} climbs ${CONFIG.BURNING.carried + 1} levels at a time to level ${C.level}, where ${esc(C.name || 'the other')} stands now, then ${N}. ${esc(C.name || 'The other')} keeps every level, stops burning, and gives back the lent gear.</p></button>` : ''}
     </div>
-    <footer>${F.kept ? 'You have already carried a flame over in this Burning.' : C ? 'A flame can be carried over once in each Burning.' : 'Not sure of the path you picked? Once in each Burning, you can hand the flame to a new character, and it catches up twice as fast.'}</footer>
+    <footer><b>${none ? `All ${F.given} of your Burning characters are made.` : `Your account can have ${F.given} Burning ${F.given === 1 ? 'character' : 'characters'} so far.`}</b>${more} Picked a path you don't enjoy? Delete that character and its Burning comes back. There is no other way to move it.</footer>
     <button type="button" class="ghost cf-back">Back</button></div>`;
   host.append(el);
   const done = (f) => { el.remove(); f(); };
-  for (const b of el.querySelectorAll('[data-burn]')) b.onclick = () => done(() => then(b.dataset.burn === 'yes' ? true : b.dataset.burn === 'no' ? false : b.dataset.burn));
+  for (const b of el.querySelectorAll('[data-burn]')) b.onclick = () => done(() => then(b.dataset.burn === 'yes'));
   el.querySelector('.cf-back').onclick = () => done(back);
   el.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done(back); } });
-  el.querySelector('.cf-yes').focus();
+  el.querySelector(none ? '.cf-no' : '.cf-yes').focus();
   return el;
 }

@@ -17,7 +17,7 @@ export const CONFIG = {
   // could add burning event right now and more occasionally to level faster". A hero made while a window is open burns:
   // each level gained below `until` brings `extra` more with it (three at a time). Add a window to hold another.
   // Dates are the server's (UTC), from the start of `from` to the end of `to`.
-  BURNING: { windows: [{ name: 'Winter Burning', from: '2026-12-16', to: '2027-01-31' }], extra: 2, until: 150, carried: 5 /* (2.38.0) six levels at a time to where the hero whose flame was carried over stood */ },
+  BURNING: { windows: [{ name: 'Winter Burning', from: '2026-12-16', to: '2027-01-31' }], extra: 2, until: 150, every: 5 /* (2.62.0) days: one Burning hero for the account as the event opens, and one more each time this many days of it have passed */, carried: 5 /* (2.38.0) six levels at a time, for a hero who took over another's flame before 2.62.0 */ },
   // (2.6.2) Where a hero below level 100 wakes up, by class (Ko Ko: new characters woke in the Wishkeep, "which could
   // be an issue if we want to spawn different characters in different towns for different early game story"). Every
   // class in Haven for now; a hero of 100 and up whose account has the Wishkeep open starts there, as before.
@@ -162,7 +162,7 @@ export const CONFIG = {
   // hitting things (share of your power per hit) and by parries.
   // Fills mostly with time spent fighting (perSec while you have hit something in the last `combat` s), the
   // same for every class, plus a little with every hit and more with parries.
-  LIMIT: { radius: 14, max: 12, chainMax: 120, minHops: 4, finale: 0.45, dur: 2.4, hop: 0.2, cuts: 7, cut: 3, bossSecs: 30, mobSecs: 8, every: 40, perSec: 2.2, combat: 3, perHit: 0.08, hitCap: 0.5, parry: 6, boss: 1 }, // (1.9.41) bossSecs/mobSecs: Dimension Step deals that many seconds of your measured damage; every: about how often its gauge fills in a boss fight
+  LIMIT: { radius: 14, max: 12, chainMax: 120, minHops: 4, finale: 0.45, dur: 2.4, hop: 0.2, cuts: 7, cut: 3, bossSecs: 30, mobSecs: 8, every: 40, cd: 40 /* (2.62.0) seconds it takes to come back once its still point has gone out: an ordinary cooldown now, no gauge to fill by fighting */ }, // (1.9.41) bossSecs/mobSecs: Dimension Step deals that many seconds of your measured damage; every: about how often its gauge fills in a boss fight
   NIGHTMARE: { hp: 5, dmg: 1.7, cunning: 0.4, loot: 2 }, // (1.9.12 health 2.6 to 5, on top of endgame strength and the power match)
   BEYOND: { max: 100, ranks: 5, ad: 0.02, hp: 0.01, foeHp: 0.012, foeDmg: 0.01 }, // (1.28: 5 Beyond ranks, a Beyond point every 5 Beyond levels)
   RANK_DAMAGE: 0.285, // (1.28) +28.5% ability damage per rank above 1 (rank 5: x2.14, as rank 20 was at 6% a rank)

@@ -30,14 +30,14 @@ try {
       names: secs.map((s) => s.getAttribute('aria-label')),
       shown: secs.filter((s) => !s.hidden).map((s) => s.getAttribute('aria-label')),
       stray: [...card.children].filter((el) => !el.classList.contains('ps-top') && !el.classList.contains('ps-sec')).length,
-      where: Object.fromEntries(['graphics', 'hills', 'boss-cine', 'volume', 'music-volume', 'ui-size', 'text-size', 'dmg-numbers', 'auto-attack', 'auto-aim', 'auto-wave'].map((id) => [id, document.getElementById(id)?.closest('.ps-sec')?.getAttribute('aria-label') || null])),
+      where: Object.fromEntries(['graphics', 'hills', 'boss-cine', 'volume', 'music-volume', 'ui-size', 'text-size', 'dmg-numbers', 'auto-attack', 'auto-aim'].map((id) => [id, document.getElementById(id)?.closest('.ps-sec')?.getAttribute('aria-label') || null])),
     };
   });
-  assert.deepEqual(built.tabs, ['Graphics', 'Sound', 'Display', 'Combat', 'Echo Ring', 'Keys']);
+  assert.deepEqual(built.tabs, ['Graphics', 'Sound', 'Display', 'Combat', 'Keys']);
   assert.deepEqual(built.names, built.tabs, 'a tab for every section');
   assert.deepEqual(built.shown, ['Graphics'], 'Graphics shows first');
   assert.equal(built.stray, 0, 'nothing is left outside a section');
-  assert.deepEqual(built.where, { graphics: 'Graphics', hills: 'Graphics', 'boss-cine': 'Graphics', volume: 'Sound', 'music-volume': 'Sound', 'ui-size': 'Display', 'text-size': 'Display', 'dmg-numbers': 'Display', 'auto-attack': 'Combat', 'auto-aim': 'Combat', 'auto-wave': 'Echo Ring' });
+  assert.deepEqual(built.where, { graphics: 'Graphics', hills: 'Graphics', 'boss-cine': 'Graphics', volume: 'Sound', 'music-volume': 'Sound', 'ui-size': 'Display', 'text-size': 'Display', 'dmg-numbers': 'Display', 'auto-attack': 'Combat', 'auto-aim': 'Combat' });
   // each tab shows its own section and nothing else
   for (let i = 0; i < built.tabs.length; i++) {
     const shown = await page.evaluate((k) => { const card = document.querySelector('#pause .pause-settings'); card.querySelectorAll('.ps-tabs button')[k].click(); return [...card.querySelectorAll(':scope > .ps-sec')].filter((s) => !s.hidden).map((s) => s.getAttribute('aria-label')); }, i);

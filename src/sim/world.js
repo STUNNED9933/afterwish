@@ -5158,14 +5158,9 @@ export class World {
       }
     }
     if (this.player.tether) this.stepTether(dt); // (1.10)
-    if (this.player.limitFight > 0) {
-      // (1.8) the gauge rises while you are fighting
+    { // (2.62.0) Dimension Step comes back by itself, as any skill does. Ko Ko, 25 December 2026: "we can make v a cooldown based skill just like normal". `limit` is how far along, 0 to 100
       const p = this.player;
-      p.limitFight -= dt;
-      if ((p.limit || 0) < 100 && !p.dead && !p.still) {
-        p.limit = Math.min(100, (p.limit || 0) + CONFIG.LIMIT.perSec * dt * this.gaugeRate()); // (1.10) faster with the Step's level
-        if (p.limit >= 100) this.emit('limitReady', { x: p.x, z: p.z });
-      }
+      if ((p.limit || 0) < 100 && !p.still && this.limitOpen()) this.stepSooner(dt);
     }
     {
       const me = this.player;
@@ -5916,10 +5911,6 @@ export class World {
           const R = 5;
           for (const o of this.enemies) if (!o.dead && o.state !== 'spawn' && dist(o.x, o.z, p.x, p.z) <= R + o.radius) this.hitEnemy(o, p.stats.ad * this.mods.pot.parry / 100, { source: 'potential' });
           this.emit('potBurst', { x: p.x, z: p.z, radius: R });
-        }
-        if ((p.limit || 0) < 100 && this.limitOpen()) {
-          p.limit = Math.min(100, (p.limit || 0) + CONFIG.LIMIT.parry * (perfect ? 1.5 : 1) * this.gaugeRate()); // (1.8) Dimension Step's gauge
-          if (p.limit >= 100) this.emit('limitReady', { x: p.x, z: p.z });
         }
         this.addReckoning(1);
         if (m.parryCdrW > 0) this.cdShave('w', m.parryCdrW); // Unyielding Greaves
@@ -6806,17 +6797,17 @@ export class World {
     return !!p.tether;
   }
 
-  /** (1.8) V with a full gauge. (2.54.0) It leaves a still point that fights by itself (sim/stillpoint.js); it was a stopped moment that cut everything, a boss for 12 to 30 seconds of damage. */
+  /** (1.8) V. (2.54.0) It leaves a still point that fights by itself (sim/stillpoint.js); it was a stopped moment that cut everything, a boss for 12 to 30 seconds of damage. */
   limitBreak(x, z) {
     if (this.surgeOn()) return this.eventSurge(); // (1.9.47) in an event, V is its own power
     const p = this.player;
     if (p.still) return this.stillSwap(x, z); // (2.54.0) out already: set down where you aim, or taken along again
     const H = this.happening;
     if (H && (H.state === 'fight' || H.state === 'hold') && this.mode === 'explore' && !p.dead && (p.limit || 0) < 100) {
-      // (1.11.5) an event is on, but too far away for its surge (and the gauge isn't full): say so, rather than nothing
+      // (1.11.5) an event is on, but too far away for its surge (and the Step isn't back): say so, rather than nothing
       return this.emit('surgeFar', { d: Math.round(dist(p.x, p.z, H.x, H.z)), reach: Math.round((H.r || 8) + 30), kind: H.kind });
     }
-    if (this.limitOpen() && !p.dead && !(p.limitT > 0) && (p.limit || 0) < 100) return this.emit('limitNotReady', { pct: Math.floor(p.limit || 0) }); // (1.11.5) say so
+    if (this.limitOpen() && !p.dead && !(p.limitT > 0) && (p.limit || 0) < 100) return this.emit('limitNotReady', { left: Math.ceil(this.stepLeft()) }); // (1.11.5) say so
     if (!this.limitOpen() || (p.limit || 0) < 100 || p.dead) return;
     p.limit = 0;
     if (p.tether) { p.tether = null; this.emit('tetherEnd', { why: 'cut', x: p.x, z: p.z }); } // (1.10) the Step cuts any thread on you
@@ -11070,7 +11061,22 @@ export class World {
     const t = (this.player.threads || []).find((x) => x.id === id);
     if (t) { t.lock = !t.lock; this.emit('threadLock', { id, lock: t.lock }); }
   }
-  /** (1.11) How fast Dimension Step's gauge fills: the Step's own level, and Kindle's 2-pattern. */
+  /** (2.62.0) Dimension Step's cooldown, in seconds from when its still point goes out. */
+  stepCd() {
+    return CONFIG.LIMIT.cd / this.gaugeRate();
+  }
+  /** (2.62.0) How long until it is back (0: ready). */
+  stepLeft(p = this.player) {
+    return Math.max(0, (100 - (p.limit || 0)) / 100) * this.stepCd();
+  }
+  /** (2.62.0) `secs` off it. */
+  stepSooner(secs) {
+    const p = this.player, was = p.limit || 0;
+    if (was >= 100) return;
+    p.limit = Math.min(100, was + (secs * 100) / this.stepCd());
+    if (p.limit > 100 - 1e-6) { p.limit = 100; this.emit('limitReady', { x: p.x, z: p.z }); }
+  }
+  /** (1.11) How fast Dimension Step comes back: the Step's own level, and Kindle's 2-pattern. */
   gaugeRate() {
     const pat = this.mods && this.mods.patterns;
     return stepGauge(this.player.stepLv) * (pat && pat.kindle ? 1.15 : 1);
@@ -15386,10 +15392,10 @@ export class World {
         if (res === 'hit') {
           const took = Math.min(hp.limit || 0, atk.steal);
           hp.limit = (hp.limit || 0) - took;
-          if (took > 0) this.emit('gaugeStolen', { n: Math.round(took), by: e.def.name, x: hp.x, z: hp.z });
+          if (took > 0) this.emit('gaugeStolen', { secs: Math.round((took / 100) * this.stepCd()), by: e.def.name, x: hp.x, z: hp.z });
         } else if (res === 'parried') {
           hp.limit = Math.min(100, (hp.limit || 0) + atk.steal);
-          this.emit('gaugeWon', { n: atk.steal, from: e.def.name, x: hp.x, z: hp.z });
+          this.emit('gaugeWon', { secs: Math.round((atk.steal / 100) * this.stepCd()), from: e.def.name, x: hp.x, z: hp.z });
           if (hp.limit >= 100) this.emit('limitReady', { x: hp.x, z: hp.z });
         }
       }
@@ -15548,13 +15554,9 @@ export class World {
       p.surgeFill = Math.min(1, (p.surgeFill || 0) + Math.min(base, Math.max(0, e.hp + (e.shield || 0))) / whole);
       if (p.surgeFill >= 1) this.emit('surgeReady', { x: p.x, z: p.z });
     }
-    if (!opts.limit && !p.still && (p.limit || 0) < 100 && this.limitOpen()) { // ((2.54.0) not while its still point is out)
-      // (1.8) Dimension Step's gauge: a share of your power with every hit, a little more on a boss
-      const L = CONFIG.LIMIT;
-      const tf = this.mods.threadFx && SLOT4.has(opts.source) ? this.mods.threadFx[opts.source] : null; // (1.10) Kindle
-      p.limit = Math.min(100, (p.limit || 0) + Math.min(L.hitCap, (L.perHit * base) / Math.max(1, p.stats.ad)) * (e.def.boss ? 1 + L.boss : 1) * this.gaugeRate() * (tf && tf.kindle ? 1 + tf.kindle / 100 : 1));
-      p.limitFight = L.combat;
-      if (p.limit >= 100) this.emit('limitReady', { x: p.x, z: p.z });
+    if (this.mods.threadFx && !opts.limit && !p.still && base > 0 && (p.limit || 0) < 100 && SLOT4.has(opts.source) && this.limitOpen()) {
+      const tf = this.mods.threadFx[opts.source]; // (1.10) Kindle: (2.62.0) its hits bring Dimension Step back sooner
+      if (tf && tf.kindle && !(p.kindleAt > this.time)) { p.kindleAt = this.time + 0.5; this.stepSooner(tf.kindle / 100); }
     }
     if (this.twist === 'glass') dmg *= 1.5; // (0.60) Glass Cannon
     if (p.wished && p.wished.power) dmg *= 1 + 0.4 * p.wished.power; // the Asker's power (0.40)

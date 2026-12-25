@@ -77,7 +77,7 @@ import { chibiLook, chibiPicture } from './ui/chibi/index.js'; // (23 Dec) the m
 import { TITLES, titlesShown, stickerShown } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { LINKS, LINK_IDS, LINK_SLOTS, LINK_LEVELS, linksOfSave, linkText } from './sim/links.js'; // (14 Dec)
-import { CHAR_SLOTS, NAME_RX, isClassName, clsOfKey, keyOk, pathOf, pathTaken, newCharSave, burningNow, lightFlame, flameFrom } from './sim/chars.js'; // (15 Dec) characters
+import { CHAR_SLOTS, NAME_RX, isClassName, clsOfKey, keyOk, pathOf, pathTaken, newCharSave, burnAllowance, lightFlame } from './sim/chars.js'; // (15 Dec) characters
 import { openWardrobe } from './ui/wardrobe.js';
 import { gearLook } from './sim/appearance.js';
 import { renderSelect, renderMake } from './ui/chars.js'; // (15 Dec) character select and creation
@@ -7864,6 +7864,7 @@ if (!open) covers.push(cover(at, true));
     const online = Object.entries(a.chars || {}).map(([c, v]) => `${CLASSES[c] ? CLASSES[c].name : c} ${v.level}`);
     $('acct-chars').textContent = online.length ? `Your online characters: ${online.join(' · ')} · ${a.wallet.gold} gold, ${a.wallet.tickets} shards.` : 'No online characters yet. Join to start one, or bring yours from this browser.';
     for (const c in a.chars || {}) Online.cacheChar(acct.base, c, a.chars[c]);
+    if (a.chars) Online.keepChars(acct.base, Object.keys(a.chars)); // (2.62.0) one deleted is not on the select page
     for (const c in a.chars || {}) tutMark(a.chars[c].tut); // (2.4) every tutorial any of the account's characters has seen
   }
   function drawGoogle(el, text) {
@@ -8524,7 +8525,7 @@ if (!open) covers.push(cover(at, true));
     comboTimer = setTimeout(() => el.classList.add('hidden'), 3000);
   }
 
-  function confirmModal({ title, html, ok = 'Confirm', cancel = 'Cancel', onOk, arm = 450, extra = null, okClass = 'primary' }) {
+  function confirmModal({ title, html, ok = 'Confirm', cancel = 'Cancel', onOk, arm = 450, extra = null, okClass = 'primary', check = null }) {
     let box = $('confirm-modal');
     if (!box) {
       box = document.createElement('div');
@@ -8540,7 +8541,9 @@ if (!open) covers.push(cover(at, true));
     const yes = box.querySelector('[data-act="yes"]');
     const shownAt = performance.now();
     box.querySelector('[data-act="no"]').focus(); // (1.13.8) a stray Enter or Space cancels, never confirms
-    setTimeout(() => (yes.disabled = false), arm); // (1.13.8) longer for what can't be undone
+    let armed = false; const ready = () => { yes.disabled = !armed || !!(check && !check()); };
+    setTimeout(() => { armed = true; ready(); }, arm); // (1.13.8) longer for what can't be undone
+    if (check) { box.oninput = ready; const f = box.querySelector('input'); if (f) { f.focus(); f.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeConfirm(); } else if (e.key === 'Enter' && !yes.disabled) yes.click(); else e.stopPropagation(); }); } } else box.oninput = null; // (2.62.0) something to type first
     box.onclick = (e) => {
       const b = e.target.closest('button');
       if (e.target === box || (b && b.dataset.act === 'no')) return closeConfirm();
@@ -8799,7 +8802,7 @@ if (!open) covers.push(cover(at, true));
         ${row('Q W E R', 'Your quick skills (some you hold to aim, and let go to cast)')}
         ${row('A S D F · Z X C | T', 'More skills, as you unlock them; T is your ultimate')}
         ${row('Space', 'Parry: just as a blow lands')}
-        ${row('V', 'Dimension Step, once its gauge is full (in a world event, the Surge)')}
+        ${row('V', 'Dimension Step (in a world event, the Surge)')}
         ${row('1', 'Drink a potion')}
         ${row('2', 'Drink a mana potion')}
         ${row('Ctrl | Caps Lock', 'Walk or run')}
@@ -9494,23 +9497,39 @@ if (!open) covers.push(cover(at, true));
         startExplore();
       },
       onCreate: () => { makePick = null; makeAppearance = null; setMode('charmake'); },
-      onDelete: (k) => confirmModal({
-        title: `Delete ${esc((loadSave(k) || {}).name || CLASSES[clsOfKey(k)].name)}?`,
-        html: '<p>This character and everything it carries are gone for good (a backup is kept in this browser first).</p>',
-        ok: 'Delete', arm: 1200, okClass: 'danger',
-        onOk: () => { clearSave(k); if (charKey() === k) { settings.char = null; storeSettings(settings); } charPick = null; renderChars(); },
-      }),
+      onDelete: askDelete,
       onBack: () => setMode(charsNext === 'online' ? 'worlds' : 'title'),
+    });
+  }
+  /** (2.62.0) This account's Burning heroes in the event that is on (sim/chars.js burnAllowance), or null. */
+  const burnHave = () => burnAllowance(Object.fromEntries(charList().map((c) => [c.key, c])), Date.now());
+  /**
+   * (2.62.0) Delete a character. Ko Ko, 25 December 2026: "when players delete a burning character, it is refunded and they can select another ... make sure to inform players".
+   * There was no way to at all online. Its name is typed first; the server keeps a copy for a month (game-server/accounts.mjs deleteChar), offline this browser does.
+   */
+  function askDelete(k) {
+    const c = charList().find((x) => x.key === k), online = charsNext === 'online', A = burnHave(), burns = !!(A && c && c.burning === A.name), called = (c && c.name) || '';
+    if (!c) return;
+    confirmModal({
+      title: `Delete ${called || CLASSES[c.cls].name}?`,
+      html: `<p>This level ${c.level} character goes for good, with everything it wears and carries. What is in your storage stays.</p>${burns ? `<p class="cd-burn"><b>Your Burning comes back.</b> You can give it to a new character while ${esc(A.name)} is on.</p>` : ''}${called ? `<label class="cd-name"><span>Type <b>${esc(called)}</b> to delete it.</span><input type="text" id="cd-name" autocomplete="off" spellcheck="false" maxlength="24"></label>` : ''}<p class="cd-say" role="alert"></p>`,
+      ok: 'Delete', arm: 1200, okClass: 'danger', cancel: 'Keep it',
+      check: () => !called || ($('cd-name') && $('cd-name').value.trim().toLowerCase() === called.toLowerCase()),
+      onOk: async () => {
+        const gone = () => { if (charKey() === k) { settings.char = null; storeSettings(settings); } if (settings.made && settings.made.key === k) { delete settings.made; storeSettings(settings); } charPick = null; charNote = burns ? `${called || 'It'} is gone, and its Burning is yours to give again.` : ''; if (charList().length) renderChars(); else { makePick = null; setMode('charmake'); } };
+        if (!online) { clearSave(k); return gone(); }
+        if (settings.made && settings.made.key === k && !Online.cachedChars(acct.base)[k]) return gone(); // (made here, never yet on the server)
+        try { const r = await Online.call(acct.base, '/account/delete-character', { method: 'POST', body: { char: k, name: called } }); acct.info = r.account || acct.info; Online.keepChars(acct.base, Object.keys((r.account && r.account.chars) || {})); clearSave(k); gone(); }
+        catch (err) { charNote = err && err.message ? err.message : 'It could not be deleted. Try again.'; renderChars(); }
+      },
     });
   }
   /** (15 Dec) Make a character (the creation page's Create): kept, chosen, and then the opening (a brand-new player) or the select screen. */
   function makeChar(sp, name, burn, taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean))) {
     if (charList().length >= CHAR_SLOTS || taken.has(sp) || !SPECS[sp] || !NAME_RX.test(name)) return false;
-    // (2.6.0) a Burning window: it burns (online, the server decides); (2.38.0) if its maker said so, or with another's flame
+    // (2.6.0) a Burning window: it burns, if its maker said so and (2.62.0) the account has one left (online, the server decides)
     const online = charsNext === 'online', mine = online ? Object.fromEntries(charList().map((c) => [c.key, c])) : Object.fromEntries(listSaveKeys().map((k) => [k, loadSave(k)]));
-    const fl = lightFlame(burn, mine, Date.now());
-    if (fl.from && !online) storeSave(fl.fromSave, fl.from);
-    const sv = newCharSave(sp, name, fl.burning, makeAppearance, fl.burnTo);
+    const sv = newCharSave(sp, name, lightFlame(burn, mine, Date.now()).burning, makeAppearance);
     storeSave(sv, sp);
     if (charsNext === 'online') { settings.made = { key: sp, name, appearance: sv.appearance, burn }; storeSettings(settings); } // (the server makes it on joining)
     guestDrop(); // (2.50.0)
@@ -9528,8 +9547,12 @@ if (!open) covers.push(cover(at, true));
     const root = $('charmake');
     renderMake(root, {
       taken, pick: makePick, ratings: SPEC_RATINGS, accents: SPEC_ACCENT,
-      burning: (() => { const B = burningNow(Date.now()); return B ? `${B.name}: a hero made now gains ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until}, in Kindled gear that keeps up. Ends ${B.to}.` : ''; })(), // (2.6.0) (2.16.8) and the Kindled set; (2.20.4) shorter
-      burnShort: (() => { const B = burningNow(Date.now()); return B ? `${B.name}: ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until}` : ''; })(), // (2.20.4) one line on the card; the whole of it on hover
+      ...(() => { // (2.62.0) what the event gives this account, on the card and before the choice is made
+        const A = burnHave(); if (!A) return {};
+        const day = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }), N = CONFIG.BURNING.extra + 1;
+        return { burning: `${A.name}: a Burning character gains ${N} levels at a time until level ${CONFIG.BURNING.until}. Your account has ${A.given} for now${A.next ? `, and one more on ${day(A.next)}` : ''}. Deleting a Burning character gives its Burning back.`,
+          burnShort: A.left > 0 ? `${A.name}: ${N} levels at a time. ${A.left} of ${A.given} Burning ${A.given === 1 ? 'character' : 'characters'} left` : `${A.name}: all ${A.given} of your Burning characters are made` };
+      })(),
       onGuest: charsNext === 'guest' ? guestPlay : null, // (2.38.0)
       onPick: (sp) => { makePick = sp; sfx.classPick(SPECS[sp].cls, specNth(sp)); renderCharMake(); }, // (2.20.4) each path at its own pitch
       onHover: (i) => sfx.clip('bookFlip3', { vol: 0.045, rate: 1.7 + (i % 3) * 0.12 }), // (2.50.0)
@@ -9541,7 +9564,7 @@ if (!open) covers.push(cover(at, true));
         }, { job, form });
       },
       onMake: (sp, name, burn) => makeChar(sp, name, burn, taken),
-      flame: (() => { const B = burningNow(Date.now()); return B ? { ...B, carry: flameFrom(Object.fromEntries(charList().map((c) => [c.key, c])), Date.now()), kept: charList().some((c) => c.burnMoved === B.name) } : null; })(), // (2.38.0) the last step
+      flame: burnHave(), // (2.38.0) the last step
       // (15 Dec) online: the server says whether the name is free (no two characters share one); offline, any name
       check: async (name) => {
         if (charsNext !== 'online' || !acct.base || !acct.info) return { free: true };
@@ -10892,29 +10915,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     draw();
   }
   // (0.62) the Ring's next-wave key, and starting the next wave by itself
-  const nwk = $('next-wave-key');
-  nwk.value = nextWaveKey() || 'enter';
-  // (1.54) and if a skill is on that key, say which, here where it is chosen
-  const nwClash = () => {
-    const el = $('next-wave-clash'), k = nextWaveKey(); if (!el) return;
-    const slot = k ? Object.keys(currentKeys() || {}).find((sl) => currentKeys()[sl] === k) : null;
-    const def = slot && world && world.kit ? world.kit[slot] : null;
-    el.hidden = !slot;
-    if (slot) el.textContent = `${k.toUpperCase()} is also ${def && def.name ? `your ${def.name} key` : 'a skill key'}: between waves it starts the next wave, in a fight it casts the skill.`;
-  };
-  nwk.addEventListener('change', (e) => {
-    settings.nextWaveKey = e.target.value;
-    storeSettings(settings);
-    hud.nextWaveLabel = nextWaveLabel();
-    hud.nextWaveKeyName = (nextWaveKey() || 'Enter').toUpperCase();
-    nwClash();
-  });
-  nwk.addEventListener('focus', nwClash);
-  setInterval(() => { if (mode === 'pause' || mode === 'settings') nwClash(); }, 1500);
-  // (0.66) augment priority
   const openAugPri = () => { renderAugPriority(); $('augpri').classList.remove('hidden'); };
   $('btn-augpri').addEventListener('click', openAugPri);
-  $('btn-augpri-set').addEventListener('click', openAugPri);
   $('btn-augpri-close').addEventListener('click', () => $('augpri').classList.add('hidden'));
   $('augpri-auto').addEventListener('change', (e) => {
     settings.autoAug = e.target.checked;
@@ -10942,12 +10944,6 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     augDrag = null;
   });
   $('augpri-list').addEventListener('dragend', () => { augDrag = null; });
-  $('auto-wave').checked = !!settings.autoWave;
-  $('auto-wave').addEventListener('change', (e) => {
-    settings.autoWave = e.target.checked;
-    storeSettings(settings);
-  });
-  hud.nextWaveLabel = nextWaveLabel();
   hud.nextWaveKeyName = (nextWaveKey() || 'Enter').toUpperCase();
   // (1.8) skill indicators, slot by slot: Auto (only skills you aim), Always, Never
   for (const sel of document.querySelectorAll('#indicators select')) {
@@ -11073,7 +11069,6 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     document.documentElement.style.setProperty('--ui-k', String(ui > 1 ? Math.min(ui, room) : +(ui * fit).toFixed(3)));
     document.documentElement.style.setProperty('--text-k', String(tx));
     $('ui-size').value = uiSet ? String(ui) : '0'; $('text-size').value = txSet ? String(tx) : '0';
-    if (hud && hud.sizeLimitBar) hud.sizeLimitBar();
   };
   applySizes();
   window.addEventListener('resize', applySizes); // (2.20.0) the bar follows the window
@@ -11961,8 +11956,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'limitReady':
         if (!ev.ally) {
-          hud.flashSlot('limit');
-          hintOnce('limit', 'Dimension Step is ready: press V. A still point stays behind and fights beside you. Press V again to set it down where you aim.', 8);
+          hud.flashSlot('step');
+          hintOnce('limit', 'Dimension Step is ready: press V. It leaves a still point that fights for you.', 7);
         }
         break;
       case 'limitStart': break; // (an event's Surge)
@@ -13269,7 +13264,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       }
       case 'limitNotReady': // (1.11.5) V pressed before the gauge is full
-        hud.hint(`Dimension Step is ${ev.pct}% charged. It fills as you fight, and faster when you parry.`, 2);
+        hud.hint(`Dimension Step is back in ${ev.left} s.`, 2);
         break;
       case 'lightOpen': // (1.11.8) Her light (Act IV)
         sfx.eternal();
@@ -13313,11 +13308,11 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'gaugeStolen':
         sfx.denied();
-        hud.feedText(`${ev.by} takes ${ev.n}% of your Dimension Step gauge. Parry the next one!`);
+        hud.feedText(`${ev.by} sets Dimension Step back ${ev.secs} s. Parry the next one!`);
         break;
       case 'gaugeWon':
         sfx.parry(true);
-        hud.feedText(`Parried! You take ${ev.n}% of Dimension Step's gauge from ${ev.from}.`);
+        hud.feedText(`Parried! Dimension Step comes back ${ev.secs} s sooner.`);
         break;
       case 'bountiesClaimed': // (1.9.48)
         if (ev.n > 1) hud.feedText(`Took the rewards for ${ev.n} jobs.`);
@@ -14314,7 +14309,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     const H = window.innerHeight;
     const shown = (el) => el && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && el.getBoundingClientRect().height > 0;
     const hudRects = [];
-    for (const sel of ['#ability-wrap', '#hero-box', '#hud-buttons', '#purse', '#abilities', '#surge-bar', '#limit-bar', '#sp-note', '#bar-side']) {
+    for (const sel of ['#ability-wrap', '#hero-box', '#hud-buttons', '#purse', '#abilities', '#sp-note', '#bar-side']) {
       const el = document.querySelector(sel);
       if (shown(el)) hudRects.push(el.getBoundingClientRect());
     }

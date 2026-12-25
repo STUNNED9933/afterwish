@@ -224,17 +224,6 @@ window.awPickArt();
   <div class="bar xp"><div id="xp-fill" class="fill"></div><span id="xp-text" class="bar-text"></span></div>
   <div id="ability-wrap">
     <div id="sp-note" class="hidden"></div>
-    <!-- (1.13.8) an event's Surge: its own bar (V is the Surge while an event is on), not Dimension Step's -->
-    <div id="surge-bar" class="hidden" role="progressbar" aria-label="Surge" aria-valuemin="0" aria-valuemax="100">
-      <div class="sb-fill"></div>
-      <div class="lb-text"><span class="lb-name">Surge</span><span class="sb-what">this event's power</span><span class="lb-val">Ready</span><kbd>V</kbd></div>
-    </div>
-    <!-- (1.9.51) Dimension Step's gauge, a bar over the skills that can't be missed -->
-    <div id="limit-bar" class="hidden" role="progressbar" aria-label="Dimension Step" aria-valuemin="0" aria-valuemax="100">
-      <div class="lb-fill"><i class="lb-threads"></i><i class="lb-edge"></i></div>
-      <svg class="lb-strings" preserveAspectRatio="none" aria-hidden="true"><rect class="lb-s1" x="1" y="1" rx="7" ry="7"/><rect class="lb-s2" x="1" y="1" rx="7" ry="7"/></svg>
-      <div class="lb-text"><span class="lb-name">Dimension Step</span><span class="lb-lv"></span><span class="lb-val">0%</span><kbd>V</kbd></div>
-    </div>
     <div id="abilities"></div>
   </div>
   <div id="hud-buttons">
@@ -655,7 +644,7 @@ window.awPickArt();
       <dt><kbd>O</kbd></dt><dd>On a server world: everyone online. Inspect their gear, invite them to a party, or go to them. <kbd>Enter</kbd> chats.</dd>
       <dt><kbd>Esc</kbd></dt><dd>Closes the pop-up on top (players, someone's gear, augment priority, a check); with none open, pauses: settings, save and quit.</dd>
       <dt><kbd>Tab</kbd> or <kbd>I</kbd></dt><dd>Your inventory: gear and stats.</dd>
-      <dt><kbd>Shift</kbd>+<kbd>X</kbd></dt><dd>Emotes and stickers; pick your companion and title. (<kbd>X</kbd> on its own pushes on to the next wave in the Echo Ring.)</dd>
+      <dt><kbd>Shift</kbd>+<kbd>X</kbd></dt><dd>Emotes and stickers; pick your companion and title.</dd>
       <dt>Right-click</dt><dd>On a person or a glimmer (a floating sliver of starlight): walk over and talk, or see what it remembers. Right-click outside a window to close it.</dd>
     </dl>
     <div class="legend">
@@ -1071,23 +1060,6 @@ window.awPickArt();
       <label class="setting-label" for="show-combo">Combo counter</label>
       <input type="checkbox" id="show-combo" checked>
       <span class="setting-desc">Your hits in a row, big at the right while they keep coming (and the kills among them). It climbs through colours as the count grows; three seconds without a hit and it starts again.</span>
-    </div>
-    <h3 class="ps-head">Echo Ring</h3>
-    <div class="setting row">
-      <label class="setting-label" for="auto-wave">Echo Ring: start the next wave by itself</label>
-      <input type="checkbox" id="auto-wave">
-      <span class="setting-desc">The moment a floor is cleared (and your augment is picked), the next one begins. After a boss it still waits for you to take your spoils home or push on.</span>
-    </div>
-    <div class="setting row">
-      <label class="setting-label" for="next-wave-key">Echo Ring: next wave key</label>
-      <select id="next-wave-key"><option value="x">X</option><option value="z">Z</option><option value="v">V</option><option value="n">N</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="enter">Enter only</option></select>
-      <span class="setting-desc">Starts the next wave at once (or pushes on after a boss). <kbd>Enter</kbd> always works too. If a skill is on the same key, the key starts the wave while one is waiting to start, and casts the skill the rest of the time.</span>
-      <span class="setting-desc" id="next-wave-clash" hidden></span>
-    </div>
-    <div class="setting row">
-      <label class="setting-label">Echo Ring: pick augments for me</label>
-      <button type="button" id="btn-augpri-set" class="ghost tiny">Auto-pick and priority…</button>
-      <span class="setting-desc">Rank every augment your class can get; with auto-pick on, each offer takes the highest.</span>
     </div>
     <h3 class="ps-head">Keys</h3>
     <details class="setting pause-controls"><summary class="setting-label">Controls</summary><div id="pause-controls"></div></details>

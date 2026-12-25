@@ -4,7 +4,7 @@ import { CONFIG } from '../src/config.js';
 import { SLOTS } from '../src/sim/items.js';
 import { ROAD, roadReady, EMBER_CHEST, burnExtra, roadGoods } from '../src/sim/emberroad.js';
 import { USE, useCount } from '../src/sim/consumables.js';
-import { lightFlame, flameFrom, newCharSave } from '../src/sim/chars.js';
+import { lightFlame, burnAllowance, newCharSave } from '../src/sim/chars.js';
 import { TITLES } from '../src/sim/titles.js';
 import { FRIEND_CMDS } from '../src/net/cmds.js';
 let pass = 0, fail = 0;
@@ -63,20 +63,23 @@ const lent = (p) => SLOTS.filter((s) => p.equipped[s] && p.equipped[s].kindled);
   f.command({ type: 'emberClaim', at: 1 }); f.step(T); ok(!(q.ember.got.length) && roadReady(q).length === 5, 'a full bag claims nothing, and nothing is lost');
 }
 {
-  // burning or not, and a flame carried over
-  const mk = (o) => ({ ...newCharSave('samurai', 'Old', W), level: 47, gold: 900, ...o });
+  // burning or not, and (2.62.0) how many: one as the event opens, one more every five days, a deleted one given back. No flame is carried over any more: deleting is the only way to choose again
+  const mk = (o) => ({ ...newCharSave('samurai', 'Old', W), level: 47, gold: 900, ...o }), at = (d) => Date.parse(`2026-12-${d}T12:00:00Z`);
   ok(lightFlame(false, {}, NOW).burning === null && lightFlame(true, {}, NOW).burning === W && lightFlame(undefined, {}, NOW).burning === W && lightFlame(true, {}, Date.parse('2027-06-01')).burning === null, 'no, yes, not said (an older page), and outside a Burning');
-  const S = { samurai: mk() }, F = lightFlame('samurai', S, NOW);
-  ok(F.burning === W && F.burnTo === 47 && F.from === 'samurai' && F.fromSave.burnMoved === W && !('burning' in F.fromSave) && F.fromSave.level === 47 && F.fromSave.gold === 900 && S.samurai.burning === W, 'the flame moves; the hero before keeps its level and gold');
-  ok(!flameFrom({ samurai: F.fromSave, berserker: mk() }, NOW).length, 'once in each Burning');
-  ok(!flameFrom({ samurai: mk({ level: 150 }) }, NOW).length && !flameFrom({ samurai: mk({ burning: 'Another' }) }, NOW).length, 'not from one past its end, nor of another window');
-  ok(lightFlame('nobody', S, NOW).burning === W && !lightFlame('nobody', S, NOW).from, 'a key that is not there: burning, nothing taken');
+  ok([16, 20, 21, 25, 26, 31].map((d) => burnAllowance({}, at(d)).given).join() === '1,1,2,2,3,4', 'one on the first day, and one more every five', [16, 20, 21, 25, 26, 31].map((d) => burnAllowance({}, at(d)).given).join());
+  ok(burnAllowance({}, Date.parse('2027-01-31T12:00:00Z')).given === 10 && burnAllowance({}, Date.parse('2027-01-31T12:00:00Z')).next === null, 'ten by the last day, and none to come');
+  const one = { samurai: mk() }, two = { ...one, berserker: mk() };
+  ok(lightFlame(true, one, at(18)).burning === null && lightFlame(true, one, at(22)).burning === W && lightFlame(true, two, at(22)).burning === null, 'none left: it does not burn, until the next comes');
+  delete two.samurai; ok(lightFlame(true, two, at(22)).burning === W, 'one deleted gives its Burning back');
+  ok(burnAllowance({ a: mk(), b: mk(), c: mk(), d: mk() }, at(18)).left === 0 && burnAllowance({ a: mk({ burning: 'Another' }) }, at(18)).left === 1, 'an account with more than its share keeps them; another event\'s do not count');
+  ok(lightFlame('samurai', one, at(22)).burning === W && !('from' in lightFlame('samurai', one, at(22))), "an older page asking for another hero's flame: its own, and nothing taken");
   const w = hero({ burnTo: 47 }), p = w.player; ok(burnExtra(p) === B.carried, 'the new one climbs six at a time');
   w.gainExp(w.expNeed()); ok(p.level === 7, 'one level earned: at level 7', p.level);
   while (p.level < 47) w.gainExp(w.expNeed()); ok(burnExtra(p) === B.extra, 'then three', p.level);
   // the hero before, waking
   const o = hero(); o.player.use.push({ id: 'ember1', n: 1 }); o.command({ type: 'emberOpen', id: 'ember1' }); o.step(T); const sv = JSON.parse(JSON.stringify(o.toSave())); sv.level = 30; sv.key = 'berserker';
-  const G = lightFlame('berserker', { berserker: sv }, NOW), x = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: G.fromSave }); x.step(T);
+  const { burning, burnTo, ...rest } = sv, x = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: { ...rest, burnMoved: W } }); // (a hero whose flame was handed on before 2.62.0)
+  void burning; void burnTo; x.step(T);
   ok(!lent(x.player).length && x.player.level === 30 && x.toSave().burnMoved === W, 'its lent gear is gone, its level is not');
   x.gainExp(x.expNeed()); ok(x.player.level === 31, 'and it climbs one at a time');
 }

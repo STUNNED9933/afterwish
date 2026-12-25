@@ -196,7 +196,7 @@ const httpServer = http.createServer(async (req, res) => {
   res.end();
 });
 
-if (accounts) api = createApi({ store: accounts, cfg: AUTH, originOk: (o) => o !== 'null' && originOk(o) });
+if (accounts) api = createApi({ store: accounts, cfg: { ...AUTH, leaveWorld: (id, key) => world.leaveHero(id, key) }, originOk: (o) => o !== 'null' && originOk(o) });
 if (process.env.FEEDBACK_FILES !== 'off') {
   uploads = createUploads({ dir: path.join(STATE_DIR, 'feedback-files'), originOk, maxMB: Number(process.env.FEEDBACK_MAX_MB) || 1500, log: (...a) => console.error(...a) });
   setInterval(() => uploads.sweep(), 5 * 60 * 1000).unref();

@@ -1526,7 +1526,7 @@ button.cell:active { transform: scale(0.96); }
 /* (0.75.4) the check in the middle of the screen */
 #confirm-modal { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(4, 6, 12, 0.62); backdrop-filter: blur(2px); }
 #confirm-modal.hidden { display: none; }
-#confirm-modal .cm-card { width: min(440px, calc(100vw - 32px)); background: #0f1320; border: 1px solid var(--gold, #ffd24a); border-radius: 8px; padding: 18px 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7); animation: cm-in 0.16s ease-out; }
+#confirm-modal .cm-card { position: static; max-height: calc(100vh - 32px); /* (2.62.0) the creation page's card has the same name, and pushed every question into the corner */ width: min(440px, calc(100vw - 32px)); background: #0f1320; border: 1px solid var(--gold, #ffd24a); border-radius: 8px; padding: 18px 20px; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7); animation: cm-in 0.16s ease-out; }
 #confirm-modal h3 { margin: 0 0 10px; }
 #confirm-modal .cm-body p { margin: 6px 0; }
 #confirm-modal .cm-change { display: flex; align-items: center; gap: 10px; margin: 12px 0; padding: 10px 12px; background: rgba(255, 255, 255, 0.04); border-radius: 6px; font-size: 16px; }
@@ -1782,12 +1782,6 @@ body.flashback #flashback-tag { display: block; position: fixed; top: 56px; left
   padding: 2px 12px; border-radius: 10px; background: rgba(40, 28, 14, 0.55); color: #e9d6ad; font: 600 11px system-ui; letter-spacing: 2px; text-transform: uppercase; }
 
 /* (1.8) Dimension Step: a violet gauge rising in the V slot, burning when full */
-.slot.limit { border-color: rgba(176, 122, 255, 0.6); }
-.slot.limit::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--gauge, 0) * 100%); background: linear-gradient(0deg, rgba(120, 70, 210, 0.55), rgba(200, 160, 255, 0.25)); pointer-events: none; border-radius: inherit; }
-.slot.limit .num { font-size: 12px; color: #e2c8ff; }
-.slot.limit.ready { animation: limitReady 1.1s ease-in-out infinite; }
-.slot.limit.ready svg { stroke: #fff4d0; }
-@keyframes limitReady { 0%, 100% { box-shadow: 0 0 6px rgba(176, 122, 255, 0.6); } 50% { box-shadow: 0 0 18px rgba(200, 150, 255, 1), 0 0 4px #fff4d0; } }
 /* the world holds still: grey, a violet cast, while you step */
 body.timestop #game { filter: saturate(0.25) contrast(1.15) brightness(0.92); transition: filter 0.12s; }
 body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 3; background: radial-gradient(ellipse at center, rgba(120, 60, 200, 0) 45%, rgba(70, 30, 130, 0.35) 100%); }
@@ -2081,8 +2075,6 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 #mp.rooms-only .mp-online-desc, #mp.rooms-only .srv-only { display: none !important; }
 
 /* (1.9.47) V in an event: the surge, ready every second */
-.slot.surge { --gauge: 1 !important; box-shadow: 0 0 0 2px #c89aff, 0 0 18px rgba(200, 154, 255, 0.8); animation: surge-pulse 0.9s ease-in-out infinite; }
-@keyframes surge-pulse { 50% { box-shadow: 0 0 0 2px #f0e0ff, 0 0 28px rgba(220, 180, 255, 1); } }
 
 /* (1.9.48) the tracker's tabs (Focus, All) and pins */
 .qt-tabs { pointer-events: auto; display: flex; gap: 4px; margin-bottom: 2px; }
@@ -2192,37 +2184,6 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 
 /* (1.9.51) Dimension Step: a bar over the skills. It fills with violet threads; full, strings of light run round its
    edge both ways (the strings it steps along), the threads quicken, and a pale-gold light sweeps through. */
-.slot.limit { display: none !important; }
-#limit-bar { position: relative; width: 420px; height: 22px; border-radius: 8px; background: rgba(14, 10, 26, 0.82); border: 1px solid rgba(176, 122, 255, 0.35); box-shadow: inset 0 1px 6px rgba(0, 0, 0, 0.6); overflow: visible; cursor: default; pointer-events: auto; }
-#limit-bar .lb-fill { position: absolute; left: 2px; top: 2px; bottom: 2px; width: calc((100% - 4px) * var(--gauge, 0)); border-radius: 6px; overflow: hidden; transition: width 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
-  background: linear-gradient(90deg, #3b1d78, #7a46d8 60%, #b98cff); }
-#limit-bar .lb-threads { position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0) 0 9px, rgba(230, 210, 255, 0.28) 9px 10px, rgba(255, 255, 255, 0) 10px 17px); background-size: 60px 100%; } /* (1.13.8) still while it fills: only a ready bar moves */
-#limit-bar.ready .lb-threads, #limit-bar.surge .lb-threads { animation: lb-threads 0.9s linear infinite; }
-#limit-bar .lb-edge { position: absolute; right: 0; top: 0; bottom: 0; width: 3px; background: #f4eaff; box-shadow: 0 0 8px 2px #c9a6ff; }
-#limit-bar .lb-text { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; font: 700 12.5px var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: #ecdcff; text-shadow: 0 1px 2px #000, 0 0 6px rgba(0, 0, 0, 0.8); pointer-events: none; }
-#limit-bar .lb-name { flex: 1; }
-#limit-bar .lb-lv { color: #ffe3a0; letter-spacing: 0.08em; }
-#limit-bar .lb-val { font-variant-numeric: tabular-nums; letter-spacing: 0.06em; }
-#limit-bar kbd { font-size: 12.5px; padding: 0 5px; }
-#limit-bar .lb-strings { position: absolute; left: -1px; top: -1px; width: calc(100% + 2px); height: 22px; overflow: visible; pointer-events: none; opacity: 0; transition: opacity 0.3s; }
-#limit-bar .lb-strings rect { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
-#limit-bar .lb-s1 { stroke: #f3e6ff; stroke-dasharray: 26 14 4 14; animation: lb-run 2.2s linear infinite; filter: drop-shadow(0 0 3px #c9a6ff); }
-#limit-bar .lb-s2 { stroke: #ffd98a; stroke-dasharray: 10 38; animation: lb-run-back 3.1s linear infinite; filter: drop-shadow(0 0 3px #ffcc66); }
-#limit-bar.ready { border-color: transparent; box-shadow: 0 0 14px rgba(185, 140, 255, 0.75), 0 0 32px rgba(120, 70, 220, 0.4), inset 0 1px 6px rgba(0, 0, 0, 0.5); animation: lb-breathe 1.6s ease-in-out infinite; }
-#limit-bar.ready .lb-strings { opacity: 1; }
-#limit-bar.ready .lb-fill { background: linear-gradient(90deg, #5a2bb0, #9a66f0 50%, #d6b8ff); }
-#limit-bar.ready .lb-fill::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 30%, rgba(255, 236, 190, 0.75) 50%, transparent 70%); background-size: 250% 100%; animation: lb-sweep 1.8s ease-in-out infinite; }
-#limit-bar.ready .lb-val { color: #fff2c8; }
-#limit-bar.lit { animation: lb-lit 0.7s ease-out, lb-breathe 1.6s ease-in-out 0.7s infinite; }
-#limit-bar.active .lb-fill { filter: brightness(1.6) saturate(0.6); }
-#limit-bar.surge .lb-s2 { stroke: #ffffff; animation-duration: 1.2s; }
-#limit-bar.surge { animation: lb-breathe 0.6s ease-in-out infinite; }
-@keyframes lb-threads { to { background-position: 60px 0; } }
-@keyframes lb-run { to { stroke-dashoffset: -58; } }
-@keyframes lb-run-back { to { stroke-dashoffset: 96; } }
-@keyframes lb-sweep { 0% { background-position: 150% 0; } 100% { background-position: -100% 0; } }
-@keyframes lb-breathe { 50% { box-shadow: 0 0 22px rgba(210, 170, 255, 0.95), 0 0 44px rgba(140, 80, 240, 0.55), inset 0 1px 6px rgba(0, 0, 0, 0.5); } }
-@keyframes lb-lit { 0% { transform: scale(1.06); box-shadow: 0 0 40px 10px rgba(255, 236, 190, 0.9); } 100% { transform: none; } }
 
 /* (1.9.53) Keep going */
 .auto-night .an-opts { display: block; margin-top: 6px; font-size: 13px; color: var(--muted); line-height: 2; }
@@ -2606,16 +2567,6 @@ button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a
 .cs-card.blocked { opacity: 0.5; filter: grayscale(0.6); }
 .cs-card.blocked.on::before { animation: none; opacity: 0.3; }
 /* (1.13.8) an event's Surge: its own bar, in the event's ember and gold (Dimension Step's stays violet, and waits) */
-#surge-bar { position: relative; width: 420px; height: 20px; margin-bottom: 4px; border-radius: 8px; background: rgba(26, 12, 6, 0.85); border: 1px solid rgba(255, 150, 70, 0.5); box-shadow: inset 0 1px 6px rgba(0, 0, 0, 0.6), 0 0 10px rgba(255, 120, 40, 0.25); pointer-events: auto; overflow: hidden; }
-#surge-bar .sb-fill { position: absolute; left: 2px; top: 2px; bottom: 2px; width: calc((100% - 4px) * var(--gauge, 0)); border-radius: 6px; background: linear-gradient(90deg, #a23a12, #ff8a3a 60%, #ffd27a); }
-#surge-bar.ready { box-shadow: 0 0 14px rgba(255, 150, 70, 0.75), inset 0 1px 6px rgba(0, 0, 0, 0.5); animation: sb-pulse 1s ease-in-out infinite; }
-#surge-bar .lb-text { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 10px; font: 700 12.5px var(--body); letter-spacing: 0.14em; text-transform: uppercase; color: #fff0dc; text-shadow: 0 1px 2px #000; pointer-events: none; }
-#surge-bar .lb-name { flex: 0 0 auto; }
-#surge-bar .sb-what { flex: 1; font-weight: 500; letter-spacing: 0.04em; text-transform: none; color: rgba(255, 230, 200, 0.8); }
-#surge-bar .lb-val { font-variant-numeric: tabular-nums; }
-#surge-bar kbd { font-size: 12.5px; padding: 0 5px; }
-@keyframes sb-pulse { 50% { box-shadow: 0 0 22px rgba(255, 170, 90, 0.95), inset 0 1px 6px rgba(0, 0, 0, 0.5); } }
-#limit-bar.standby { opacity: 0.55; filter: saturate(0.5); }
 /* (1.13.8) the Loom's own tools: weave the best, never unravel, auto-unravel */
 .lm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 10px 0 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: rgba(0, 0, 0, 0.2); }
 .lm-tools .keep-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0; }
@@ -3079,10 +3030,6 @@ body.tags-bossing .ally-tag .arank { font-size: 11px; opacity: 0.6; }
 #skill-grid > .slot[data-slot="en2"]:hover, #skill-grid > .slot[data-slot="b3"]:hover, #skill-grid > .slot[data-slot="en1"]:hover, #skill-grid > .slot[data-slot="step"]:hover { transform: translate(30px, -2px); }
 /* a place on the bar keeps its place, whatever is (or is not yet) on it: the keys never slide along */
 #skill-grid > .slot[data-slot="b1"].hidden, #skill-grid > .slot[data-slot="b2"].hidden, #skill-grid > .slot[data-slot="b3"].hidden { display: block !important; visibility: visible; opacity: 0.28; filter: grayscale(1); }
-#skill-grid > .slot.key-cell { background: rgba(16, 20, 32, 0.7); border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 50%; display: grid; place-items: center; color: #aab2c4; }
-#skill-grid > .slot.key-cell svg { width: 24px; height: 24px; stroke: currentColor; fill: none; stroke-width: 1.6; opacity: 0.8; }
-#skill-grid > .slot.key-cell.empty { opacity: 0.4; border-style: dashed; }
-#skill-grid > .slot.key-cell.ready { color: #fff4d0; border-color: var(--gold); box-shadow: 0 0 14px rgba(255, 226, 122, 0.55); opacity: 1; }
 #skill-grid > .slot[data-slot="step"].ready { color: #e9d6ff; border-color: #b07aff; box-shadow: 0 0 16px rgba(176, 122, 255, 0.7); }
 #bar-side { display: flex; flex-direction: column; gap: 20px; align-items: flex-start; margin-left: 4px; }
 #passive-strip { position: relative; display: flex; gap: 6px; padding: 6px 8px; border-radius: 10px; background: rgba(10, 14, 24, 0.42); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
@@ -3257,21 +3204,12 @@ button.primary:disabled, button.primary[aria-disabled='true'] { filter: grayscal
 @media (prefers-reduced-motion: reduce) { #banner.rare::after { animation: none; } #banner.rare.show { animation: bannerRare 5.5s linear forwards; } }
 
 /* (1.49) V before it is unlocked: a kept place, with nothing to spoil */
-#skill-grid > .slot.key-cell.secret svg { visibility: hidden; }
-#skill-grid > .slot.key-cell.secret { background-image: none; }
+#skill-grid > .slot.step-cell.secret .skill-art { visibility: hidden; }
+#skill-grid > .slot.step-cell.secret { background-image: none; }
 
 /* ---- (1.49) Ko Ko: "dimension step charging bar UI is too big, make it look nice and subtle, but also not too hard to
    see." A slim line over the skills (8 px, where it was 22), its number and key small above its right end; when it is
    ready it glows as before and says its name. */
-#limit-bar { height: 8px; border-radius: 5px; margin-top: 16px; background: rgba(14, 10, 26, 0.7); border-color: rgba(176, 122, 255, 0.45); }
-#limit-bar .lb-fill { left: 1px; top: 1px; bottom: 1px; border-radius: 3px; width: calc((100% - 2px) * var(--gauge, 0)); }
-#limit-bar .lb-edge { width: 2px; box-shadow: 0 0 6px 1px #c9a6ff; }
-#limit-bar .lb-strings { height: 8px; }
-#limit-bar .lb-text { inset: auto 2px calc(100% + 2px) auto; height: 13px; padding: 0; gap: 5px; font-size: 12.5px; letter-spacing: 0.08em; justify-content: flex-end; opacity: 0.8; }
-#limit-bar .lb-name, #limit-bar .lb-lv { display: none; }
-#limit-bar.ready .lb-text, #limit-bar.surge .lb-text { opacity: 1; }
-#limit-bar.ready .lb-name { display: inline; flex: none; }
-#limit-bar kbd { font-size: 12.5px; padding: 0 4px; }
 .tt-lock { color: #ff9a8a; font-weight: 700; } /* a locked skill says what opens it */
 
 /* ---- (1.51) Job Advancement in sight: the tracker's last row, and the card it opens */
@@ -3314,8 +3252,8 @@ html.game-cursor body input[type='text'], html.game-cursor body input[type='pass
 /* ---- (1.56) Ko Ko: "V skill icon in skill hud when not unlocked is empty unlike the other locked skills (make
    consistent)". It keeps its secret (no picture of what it is), but it is a locked cell like the others now: solid,
    grey, with a padlock. */
-#skill-grid > .slot.key-cell.secret { opacity: 1; border-style: solid; filter: grayscale(0.9) brightness(0.7); background-color: rgba(255, 255, 255, 0.05); }
-#skill-grid > .slot.key-cell.secret::before { content: ''; position: absolute; inset: 22%; background: #cfd3e0; opacity: 0.55; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v8A1.5 1.5 0 0 1 18.5 21h-13A1.5 1.5 0 0 1 4 19.5v-8A1.5 1.5 0 0 1 5.500 10H7zm2.200 0h5.600V7a2.800 2.800 0 0 0-5.600 0v3zM12 13.500a1.600 1.600 0 0 0-.900 2.900V18.500h1.800v-2.100a1.600 1.600 0 0 0-.900-2.900z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v8A1.5 1.5 0 0 1 18.5 21h-13A1.5 1.5 0 0 1 4 19.5v-8A1.5 1.5 0 0 1 5.500 10H7zm2.200 0h5.600V7a2.800 2.800 0 0 0-5.600 0v3zM12 13.500a1.600 1.600 0 0 0-.900 2.900V18.500h1.800v-2.100a1.600 1.600 0 0 0-.900-2.900z'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
+#skill-grid > .slot.step-cell.secret { opacity: 1; border-style: solid; filter: grayscale(0.9) brightness(0.7); background-color: rgba(255, 255, 255, 0.05); }
+#skill-grid > .slot.step-cell.secret::before { content: ''; position: absolute; inset: 22%; background: #cfd3e0; opacity: 0.55; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v8A1.5 1.5 0 0 1 18.5 21h-13A1.5 1.5 0 0 1 4 19.5v-8A1.5 1.5 0 0 1 5.500 10H7zm2.200 0h5.600V7a2.800 2.800 0 0 0-5.600 0v3zM12 13.500a1.600 1.600 0 0 0-.900 2.900V18.500h1.800v-2.100a1.600 1.600 0 0 0-.900-2.900z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M7 10V7a5 5 0 0 1 10 0v3h1.5A1.5 1.5 0 0 1 20 11.5v8A1.5 1.5 0 0 1 18.5 21h-13A1.5 1.5 0 0 1 4 19.5v-8A1.5 1.5 0 0 1 5.500 10H7zm2.200 0h5.600V7a2.800 2.800 0 0 0-5.600 0v3zM12 13.500a1.600 1.600 0 0 0-.900 2.900V18.500h1.800v-2.100a1.600 1.600 0 0 0-.900-2.900z'/%3E%3C/svg%3E") center / contain no-repeat; pointer-events: none; }
 
 /* ---- (1.56) the chain route in a skill's full description: each sentence on its own line, apart from the rest */
 #tooltip .tt-route { margin-top: 8px; padding-top: 7px; border-top: 1px solid rgba(255, 255, 255, 0.12); display: grid; gap: 6px; color: #cfe3ff; font-size: 13.5px; line-height: 1.4; }
@@ -6342,3 +6280,14 @@ body.more-open #quest-track { opacity: 0.25; }
 body:has(#guide-walk:not(.hidden)) #sp-note, body:has(#guide-walk:not(.hidden)) #prompt { visibility: hidden; }
 #passive-strip > .slot .lock { font-size: 11.5px; line-height: 1.05; letter-spacing: 0; text-align: center; } /* (2.61.1) "Lv 52" ran to the left of its circle */
 #passive-strip > .slot.can-learn .lock { font-size: 22px; }
+
+/* (2.62.0) V on its own cell, as every skill: its still point out, it glows and counts the seconds it stays: violet at your shoulder, gold set down */
+#skill-grid > .slot.step-cell.active.hold { box-shadow: 0 0 0 2px #ffd27a, 0 0 14px rgba(255, 200, 110, 0.7) !important; }
+#skill-grid > .slot.step-cell.active { box-shadow: 0 0 0 2px #b98cff, 0 0 14px rgba(170, 120, 255, 0.75); }
+#skill-grid > .slot.step-cell.active .num { color: #efe2ff; }
+#skill-grid > .slot.step-cell.surge { box-shadow: 0 0 0 2px #ff9a4a; }
+#skill-grid > .slot.step-cell.surge.ready { box-shadow: 0 0 0 2px #ffc27a, 0 0 16px rgba(255, 150, 70, 0.9); }
+/* (2.62.0) deleting a character, and a Burning with none left */
+.cd-name { display: grid; gap: 6px; margin: 12px 0 4px; } .cd-name input { width: 100%; padding: 9px 12px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(6, 8, 16, 0.8); color: #fff; font: 600 16px var(--body); }
+.cd-burn { padding: 9px 12px; border-radius: 6px; background: rgba(255, 110, 30, 0.16); border: 1px solid rgba(255, 140, 60, 0.5); color: #ffdcb8; }
+.cf-cards button:disabled { opacity: 0.55; cursor: not-allowed; filter: saturate(0.4); }

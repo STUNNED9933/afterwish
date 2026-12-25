@@ -557,12 +557,12 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   check('...a hero without a keep still starts in Haven', sv.players.get(B).copy.key === 'town');
 }
 
-// (0.99.8) Haven's keep beacon on the server: each hero's own keep, or shut for a hero without one
+// (0.99.8) Haven's keep beacon on the server: each hero's own keep, or shut for a hero too young for one ((2.53.0) it opens at level 35 now, not once a class has beaten the Quiet)
 {
   const box = new Map();
   const sv = new ServerWorld({ send: (c, m) => box.get(c).push(JSON.parse(JSON.stringify(m))), passcode: 'stun', name: 'Beacon World', seed: 17 });
   const cn = (n) => { const c = { n }; box.set(c, []); return c; };
-  const mk = (name, cls, lives) => ({ t: 'hello', v: NET_VERSION, pass: 'stun', name, cls, save: Object.assign(geared(cls, 100, 6), { acctLives: lives }), gold: 100, tickets: 3, keep: null });
+  const mk = (name, cls, lives) => ({ t: 'hello', v: NET_VERSION, pass: 'stun', name, cls, save: Object.assign(geared(cls, name === 'Newcomer' ? 30 : 100, 6), { acctLives: lives }), gold: 100, tickets: 3, keep: null });
   const a = cn('a'), b = cn('b');
   sv.message(a, mk('Keeper', 'warrior', { archer: { prim: [6, 7, 8, 9, 10], et: ['ring'], gr: [], wish: 50 } }));
   sv.message(b, mk('Newcomer', 'mage', {}));
@@ -577,7 +577,7 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   box.get(b).length = 0;
   for (let i = 0; i < 90; i++) sv.tick();
   check('Server (0.99.8): Haven\'s keep beacon takes a keeper to their own Wishkeep', sv.players.get(A).copy.key === `wishkeep:${A}`, sv.players.get(A).copy.key);
-  check('...and stays shut for someone without a keep, saying why', sv.players.get(B).copy.key === 'town' && box.get(b).some((m) => m.t === 'snap' && (m.ev || []).some((e) => e.type === 'keepLocked')));
+  check('...and stays shut for a hero under 35, saying why', sv.players.get(B).copy.key === 'town' && box.get(b).some((m) => m.t === 'snap' && (m.ev || []).some((e) => e.type === 'keepLocked')));
 }
 
 // (0.99.9) The Verge is shared like Haven: everyone on it is in the same copy

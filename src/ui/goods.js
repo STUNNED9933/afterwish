@@ -8,11 +8,11 @@ export const GOODS = new Set(('apScroll appearanceVoucher bagToken book cache co
 
 // what a line of words is about, most particular first
 const WORDS = [
-  [/exp(edition)? voucher/i, 'expVoucher'], [/eternal fragment/i, 'eternalFragment'], [/immortal fragment/i, 'fragment'], [/sealed prism/i, 'sealedPrism'], [/dull prism/i, 'prism'], [/starlit/i, 'starlit'], [/aeon/i, 'aeon'], [/prism/i, 'prismCube'],
+  [/exp(edition)? voucher/i, 'expVoucher'], [/eternal fragment/i, 'eternalFragment'], [/immortal fragment/i, 'fragment'], [/sealed prism/i, 'sealedPrism'], [/dull prism/i, 'prism'], [/gilded prism/i, 'starlit'], [/aeon/i, 'aeon'], [/prism/i, 'prismCube'],
   [/tearwoven/i, 'tearplate'], [/snowpal/i, 'snowpal'], [/gift sticker/i, 'gift'], [/cocoa/i, 'cocoa'], [/weapon glow/i, 'glowblade'], [/\btitle\b/i, 'ribbon'],
   [/wishglass/i, 'wishglass'], [/unwishing glass/i, 'glass'], [/tearglass/i, 'tearglass'], [/unbound cache|\bcache\b/i, 'cache'], [/starglass|star-glass/i, 'tickets'], [/skill shard/i, 'skillShard'],
   [/recasting sand|\bsand\b/i, 'sand'], [/starfire/i, 'starfire'], [/starseal/i, 'starseal'], [/anvil ward/i, 'ward'], [/lucky star|remnant sigil/i, 'sigil'], [/moonleaf/i, 'leaf'], [/hearth iron/i, 'ingot'], [/night-glass/i, 'nightglass'], [/boss coin/i, 'coin'], [/job change token/i, 'jobToken'], [/wish token/i, 'ticket'],
-  [/name change/i, 'nameToken'], [/bag expansion/i, 'bagToken'], [/ap reset/i, 'apScroll'], [/wishdust/i, 'dust'], [/warden key/i, 'keys'], [/\bskeins?\b/i, 'skein'], [/\bthread\b/i, 'thread'], [/echo essence|eternity essence/i, 'essence'],
+  [/name change/i, 'nameToken'], [/bag expansion/i, 'bagToken'], [/(ap|stat) reset/i, 'apScroll'], [/wishdust/i, 'dust'], [/warden key/i, 'keys'], [/\bskeins?\b/i, 'skein'], [/\bthread\b/i, 'thread'], [/echo essence|eternity essence/i, 'essence'],
   [/wishbloom/i, 'herb'], [/frostlight lantern|\blanterns?\b/i, 'lantern'], [/scrap/i, 'scrap'], [/purse of gold/i, 'goldPurse'], [/\bgold\b/i, 'gold'], [/\bexp\b/i, 'exp'], [/wishstone/i, 'wishstone'], [/\bfaith\b/i, 'faith'], [/\bseals\b/i, 'seal'],
   [/sticker/i, 'sticker'], [/voucher/i, 'appearanceVoucher'], [/\b(gear|weapon|helm|armor|boots|ring)\b/i, 'gearBox'],
 ];

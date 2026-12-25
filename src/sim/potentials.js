@@ -33,9 +33,9 @@ export const POT_UP = { 1: { chance: 0.06, pity: 25 }, 2: { chance: 0.025, pity:
  * `key`: where a hero keeps the count (the Wishglass keeps its old place, p.wishglass). Never bought with money.
  */
 export const CUBES = {
-  prism: { name: 'Dull Prism', max: 2, key: 'prism', color: '#9fb4d8', from: 'daily bosses, the climb\'s bosses, Mira\'s bench' },
+  prism: { name: 'Dull Prism', max: 2, key: 'prism', color: '#9fb4d8', from: 'daily bosses, bosses along the road, the World Boss, Crake in Haven for shards, Mira\'s bench' },
   wishglass: { name: 'Wishglass', max: 3, key: 'wishglass', color: '#ff5d7a', from: 'weekly bosses, Crake in Haven, Mira\'s bench' },
-  starlit: { name: 'Starlit Prism', max: 4, key: 'starlit', color: '#ffd24a', from: 'weekly bosses' },
+  starlit: { name: 'Gilded Prism' /* (2.60.1: 'Starlit', which is what a map is now) */, max: 4, key: 'starlit', color: '#ffd24a', from: 'weekly bosses' },
   aeon: { name: 'Aeon Prism', max: 5, key: 'aeon', color: '#7affd8', from: 'weekly bosses on Hard, rarely' },
 };
 export const CUBE_IDS = Object.keys(CUBES);

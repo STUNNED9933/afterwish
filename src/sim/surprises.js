@@ -133,22 +133,23 @@ export const MERCHANT = {
   gap: 360, // at least this long between visits
   stay: 180,
   // Prices: gold scales with the map's level (as gear and upgrades do).
+  // (2.60.1) shards at what Crake asks for things like them (they were 2 to 4, when an hour's hunting gave hundreds)
   stock: [
     { kind: 'gear', min: 3, label: 'Mystery gear (Epic or better)', gold: 450 },
     { kind: 'gear', min: 3, label: 'Mystery gear (Epic or better)', gold: 450 },
-    { kind: 'gear', min: 4, label: 'Mystery gear (Mythic or better)', tickets: 2 },
+    { kind: 'gear', min: 4, label: 'Mystery gear (Mythic or better)', tickets: 15 },
     { kind: 'dust', n: 50, label: '50 Wishdust', gold: 350 },
-    { kind: 'set', label: 'A set piece (usually your own subclass\'s)', tickets: 3 },
-    { kind: 'glass', label: 'An Unwishing Glass (every Hyper Stat point back)', tickets: 4, chance: 0.4 }, // only on some visits
+    { kind: 'set', label: 'A set piece (usually your own subclass\'s)', tickets: 25 },
+    { kind: 'glass', label: 'An Unwishing Glass (every Hyper Stat point back)', tickets: 20, chance: 0.4 }, // only on some visits
   ],
   // (0.66) Five more slots, drawn fresh each visit from these (by weight). Gold prices scale with level like the rest.
   wareSlots: 5,
   wares: [
     { kind: 'sand', weight: 3, n: [3, 6], label: (n) => `${n} Recasting Sand`, goldEach: 220 },
     { kind: 'keys', weight: 2, n: [2, 3], label: (n) => `${n} Warden keys`, goldEach: 650 },
-    { kind: 'gear', weight: 2, min: 5, label: () => 'Mystery gear (Ancient or better)', tickets: 4 },
+    { kind: 'gear', weight: 2, min: 5, label: () => 'Mystery gear (Ancient or better)', tickets: 30 },
     { kind: 'dust', weight: 2, n: [90, 140], label: (n) => `${n} Wishdust`, goldEach: 9 },
-    { kind: 'sigil', weight: 1, label: () => 'A Lucky Star (half again as many drops for 30 minutes)', tickets: 3 },
+    { kind: 'sigil', weight: 1, label: () => 'A Lucky Star (half again as many drops for 30 minutes)', tickets: 20 },
   ],
   // (0.66) In a party everyone may buy every ware once. Buying from one merchant then keeps you from
   // buying from another for this long, so hopping between friends' worlds is not a farm.

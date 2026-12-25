@@ -2920,7 +2920,7 @@ if (!open) covers.push(cover(at, true));
       if ((!dest || dest === world.map.id) && travelStone == null && !travelLook) {
         const lv = world.player.level;
         const fit = Object.values(REGIONS).flatMap((R) => Object.keys(R.maps)).filter((m) => MAPS[m] && !MAPS[m].safe && !MAPS[m].bossOnly && !MAPS[m].lairOf && m !== world.map.id && (!world.wayReaches || world.wayReaches(m)) && (world.mapKnown(m) || (world.wayField && world.wayField(m)))).map((m) => [m, mapLevels(m)]).filter(([, L]) => L && lv >= L[0] - 1 && lv <= L[1] + 3).sort((a, b) => Math.abs((a[1][0] + a[1][1]) / 2 - lv) - Math.abs((b[1][0] + b[1][1]) / 2 - lv))[0];
-        if (fit) { dest = fit[0]; head = 'Good hunting for you:'; why = `levels ${fit[1][0]} to ${fit[1][1]}, you are ${lv}`; onward = ''; }
+        if (fit) { dest = fit[0]; head = lv > fit[1][1] ? 'The nearest to your level the Waygate reaches:' : 'Good hunting for you:'; why = `levels ${fit[1][0]} to ${fit[1][1]}, you are ${lv}`; onward = ''; }
       }
       if (dest && MAPS[dest] && dest !== world.map.id) {
         const go = document.createElement('button');
@@ -5863,7 +5863,7 @@ if (!open) covers.push(cover(at, true));
       const q = QUESTS[id];
       if (q.cat !== 'main' || p.quests[id] || q.act3) continue;
       if (q.after && world.questState(q.after) !== 'done') continue;
-      if (!world.questOpen(id) && p.level < questOpensAt(q)) { next = q; break; } // (2.56.0) only one that waits for a level: it could read "at level 0"
+      if (!world.questOpen(id) && p.level < questOpensAt(q) && (!next || questOpensAt(q) < questOpensAt(next))) next = q; // (2.60.1) the soonest, as the tracker and the Guide say: it named level 30's while one opened at 28 // (2.56.0) only one that waits for a level: it could read "at level 0"
     }
     const order = ['main', 'job', 'special', 'feature', 'origin', 'story', 'side', 'repeat']; // (1.20) Special Quests next to the story
     const where = (q) => { const t = world.questTaker(q.giver); return `${NPCS[t].name}, ${townOf(t)}`; };
@@ -9877,7 +9877,7 @@ if (!open) covers.push(cover(at, true));
   $('btn-auction-close').addEventListener('click', () => { if (mode === 'auction') setMode('play'); }); // (2.5.3)
   // (2.5.3) Ko Ko: "in maple players can access the auction shop from their UI in any town, without a specific NPC"
   { // (2.39.1) More: what is opened less often, in a tray over the dock; shut again by a choice, a click elsewhere, or Esc
-    const tray = $('dock-more'), btn = $('btn-more'), put = (open) => { tray.classList.toggle('shut', !open); btn.setAttribute('aria-expanded', String(open)); };
+    const tray = $('dock-more'), btn = $('btn-more'), put = (open) => { tray.classList.toggle('shut', !open); btn.setAttribute('aria-expanded', String(open)); document.body.classList.toggle('more-open', open); };
     btn.addEventListener('click', (e) => { e.stopPropagation(); put(tray.classList.contains('shut')); sfx.ui(); });
     tray.addEventListener('click', () => put(false));
     document.addEventListener('pointerdown', (e) => { if (!tray.classList.contains('shut') && !e.target.closest('#dock-more, #btn-more, #tutor')) put(false); }, true);

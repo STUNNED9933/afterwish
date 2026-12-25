@@ -49,7 +49,7 @@ ok(!CUBE_CRAFT.starlit && !CUBE_CRAFT.aeon && CUBE_CRAFT.prism.ore >= 40 && CUBE
   w.command({ type: 'craftCube', id: 'wishglass' }); w.step(CONFIG.TICK);
   ok(p.cubes.prism === 0 && p.wishglass === 1 && p.misc.coin === 5, 'a Wishglass from eight Dull Prisms and 12 Boss Coins');
   w.command({ type: 'craftCube', id: 'starlit' }); w.step(CONFIG.TICK);
-  ok(!p.cubes.starlit, 'a Starlit Prism cannot be made');
+  ok(!p.cubes.starlit, 'a Gilded Prism cannot be made');
   const again = new World({ seed: 5, mode: 'explore', cls: 'rogue', save: JSON.parse(JSON.stringify(w.toSave())) });
   p.cubes.aeon = 3; const sv = new World({ seed: 5, mode: 'explore', cls: 'rogue', save: JSON.parse(JSON.stringify(w.toSave())) });
   ok(again.player.wishglass === 1 && sv.player.cubes.aeon === 3, 'cubes kept in the save');

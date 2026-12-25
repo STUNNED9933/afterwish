@@ -6332,3 +6332,6 @@ body:has(#inspect-panel:not(.hidden)) #players-panel { visibility: hidden; }
 .tr-tabs { grid-template-columns: repeat(6, 1fr); }
 .tr-tabs button { grid-column: span 2; }
 .tr-tabs button:nth-child(n + 4) { grid-column: span 3; }
+/* (2.60.1) the More tray lies over the quest list, not under its last card */
+body.more-open #hud { z-index: 6; }
+body.more-open #quest-track { opacity: 0.25; }

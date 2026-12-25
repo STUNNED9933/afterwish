@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.56.0",
+  "title": "Room in the bag",
+  "items": [
+   "A roomier inventory: your stats at a glance, and materials in a tab of their own, Etc. Looks and glows live under Cosmetics.",
+   "Fragments and coins are traded with Crake, new in Haven. Gear is made by the crafting trades in your Wishkeep, up to your trade's level.",
+   "The Sleeping Blade and Breaches have their own strength now and no longer grow with you. A party earns 20% more materials from the Blade per ally.",
+   "The Wishing Shop grants blessings: small, lasting gains to your fighting stats. Every look you own keeps what it gives.",
+   "Every tutorial is shorter, with what to do on its own line. Text and windows grow with your screen (Settings, Display)."
+  ]
+ },
+ {
   "version": "2.55.0",
   "title": "Round the fountain",
   "items": [

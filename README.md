@@ -164,6 +164,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Room in the bag: the inventory, Crake, blessings, and words worth reading (2.56.0)
+
+- **Inventory.** Wider, with a power card, stats with icons, icon buttons and three bag tabs: Gear, Use, Etc (materials, by kind). Echo recall, the weapon glow row and
+  crafting an Immortal are gone from it. The verdict on a tooltip no longer shares a class with the item pictures (it lay over the stats).
+- **Trades, not buttons.** Fragments and Boss Coins are traded with Crake in Haven (`src/ui/trader.js`); gear and cubes are made at Bastian's and Mira's benches in the
+  Wishkeep, up to that trade's level (`gearsources.js` `smithNeed`). Fragments that a hero under the gate never received now pay Wishdust.
+- **Enemies keep their own strength.** Breaches stand at their map's level and the Sleeping Blade's twenty depths at fixed levels 30 to 200 (`SPIRIT_LV`, `SPIRIT_TOUGH`,
+  fitted by `tools/spiritfit.mjs`). A party earns 20% more materials an ally. Old depth records are kept but not ranked. The Gauntlet and the World Boss stand at the ten
+  the hero's level is in. Rifts still follow the hero.
+- **Gone.** Tempo, the chain route and its cooldown rule, Mind-Lock and Animus; the glossary is rewritten and checked against the game (`test/glossary.test.mjs`).
+- **Wishing Shop.** Blessings: ten small ranks each of plain fighting stats, from the same tokens (`BLESS`). Looks keep their powers.
+- **Tutorials.** Rewritten short: a bold lead and a line that says what to do. They wait while the hero is down, never leave a player with nothing to press, and "Try it"
+  shows when a thing opens instead of doing nothing. Three buttons that opened a window that never existed open the bag (`test/modes.test.mjs` checks every window by name).
+- **Reading.** Interface and text size follow the window (Settings, Display); the smallest sizes are up; hints put their first sentence in bold; "the world does not stop"
+  is a small red warning. The map line and the hints stand on plates. "AP" is stat points everywhere. The practice yard is for local play only.
+
 ### Round the fountain: walking, Go, loading, and a livelier Neve (2.55.0)
 
 Ko Ko, 25 December 2026, on one morning's play (quoted where each is).

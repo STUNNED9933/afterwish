@@ -7,7 +7,7 @@ import { QUESTS, NPCS } from '../src/sim/story.js';
 import { MAPS } from '../src/sim/maps.js';
 import { CONFIG } from '../src/config.js';
 import { realmHero } from '../src/sim/realmhero.js';
-import { guideTarget, questWants, notReadyWhy } from '../src/ui/guide.js';
+import { storiesStep, guideTarget, questWants, notReadyWhy } from '../src/ui/guide.js';
 const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), from = main.indexOf('function questWindow('), body = main.slice(from, main.indexOf('let goFor', from));
 const WINDOWS = ['expedition', 'spirit', 'weave', 'pattern', 'mend', 'stories'];
 let good = 0; const bad = [], ok = (c, w) => { if (c) good++; else bad.push(w); };
@@ -34,6 +34,14 @@ for (const id of Object.keys(QUESTS)) {
     }
     ok(!end, `${id} (${state}, from ${start}): ${end}`); delete p.quests[id];
   }
+}
+// (2.61.1) Haven Grows: Go leads to the step of the side stories that comes next, from the first errand on
+{
+  const w = new World({ seed: 3, mode: 'explore', cls: 'mage', save: realmHero({ cls: 'mage', spec: 'leymage', level: 25, gear: 'typical' }) }), p = w.player;
+  w.loadMap('town', 'town'); p.quests = { road: { s: 'done' }, havengrows: { s: 'active', n: 0 } }; p.level = 25;
+  const s = storiesStep(w); ok(s && s.id === 'scarf' && s.rank === 1, `Pip's first errand is the next step: ${JSON.stringify(s)}`);
+  ok(!!guideTarget(w, 'havengrows'), 'and the line on the ground leads to him');
+  p.quests.scarf = { s: 'done' }; p.quests.scarf2 = { s: 'done' }; const n = storiesStep(w); ok(n && n.id === 'knights', `then Bram's, for a later level: ${JSON.stringify(n)}`);
 }
 for (const b of bad) console.log('FAIL', b);
 console.log(`gobutton: ${good} passed, ${bad.length} failed`);

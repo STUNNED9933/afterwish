@@ -3326,6 +3326,7 @@ html.game-cursor body input[type='text'], html.game-cursor body input[type='pass
    prompts and the combo count sit above the banner instead of on it. */
 #form-bar { bottom: calc(100% + 30px); }
 body:has(#form-bar:not(.hidden)) #hint, body:has(#form-bar:not(.hidden)) #prompt, body:has(#form-bar:not(.hidden)) #combo { bottom: 352px; }
+body:has(.nudge-bubble[data-id="skills"]) #sp-note { visibility: hidden; } /* (2.61.1) one line about it at a time */
 body:has(#form-bar:not(.hidden)) #sp-note { visibility: hidden; } /* (1.56) the skill-points note waits while a form's banner has its place */
 
 /* ---- (1.60) the Waygate: what your quest asks first, under the title, as the window's one loud thing; outgrown maps
@@ -6335,3 +6336,8 @@ body:has(#inspect-panel:not(.hidden)) #players-panel { visibility: hidden; }
 /* (2.60.1) the More tray lies over the quest list, not under its last card */
 body.more-open #hud { z-index: 6; }
 body.more-open #quest-track { opacity: 0.25; }
+/* (2.61.1) "Walking you to ..." lay on the hint's last line, on the skill points' note and on "Talk to ...": it takes the interface size as they do, the hint stands above it, the others wait */
+#guide-walk { zoom: var(--ui-k, 1); }
+body:has(#guide-walk:not(.hidden)) #hint { bottom: 262px; }
+@media (max-height: 820px) { body:has(#guide-walk:not(.hidden)) #hint { bottom: 240px; } }
+body:has(#guide-walk:not(.hidden)) #sp-note, body:has(#guide-walk:not(.hidden)) #prompt { visibility: hidden; }

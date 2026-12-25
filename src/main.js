@@ -108,7 +108,7 @@ import { TITLE_BY_ID } from './sim/titles.js'; // (1.77)
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { createTester } from './ui/tester.js'; // (1.105)
 import { goalText, questSteps, questStepsHtml, questStepsLine, setGearClass, townOf, questMaps, clearTrackScope, shortDesc, descBlocks } from './ui/hud.js';
-import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy , trainMap } from './ui/guide.js'; // (1.26) the quest trail
+import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy, trainMap, storiesStep } from './ui/guide.js'; // (1.26) the quest trail
 import { fishSvg } from './ui/fishart.js'; // (1.69)
 import { CREDITS as GAME_CREDITS } from './ui/credits.js'; // (1.71.1)
 import { FISH, FISHES, FISH_BY_ID, FISH_RARITY, FISH_COLOR, FISH_WATER, WATER_NAME, fishStat, journalPower, pullPos } from './sim/fishing.js'; // (1.66)
@@ -677,7 +677,7 @@ function start(hot = {}) {
       if (!p.quests[id] && !world.questOpen(id) && p.level < at) {
         const A = hud.idleStep(world), pick = A.pick && A.pick.startsWith('q:') ? A.pick.slice(2) : hud.autoPick && hud.autoPick.startsWith('q:') ? hud.autoPick.slice(2) : null, m = hud.trainTo;
         const said = `"${QUESTS[id].name}" opens at level ${at}.`;
-        if (pick && pick !== id && QUESTS[pick] && (p.quests[pick] || world.questOpen(pick))) { hud.hint(`${said} Until then: ${QUESTS[pick].name}.`, 5); goQuest(pick); return; }
+        if (pick && pick !== id && QUESTS[pick] && !(QUESTS[pick].goal || {}).stories && (p.quests[pick] || world.questOpen(pick))) { hud.hint(`${said} Until then: ${QUESTS[pick].name}.`, 5); goQuest(pick); return; }
         const land = m || trainMap(world);
         if (land && land !== world.map.id) { hud.hint(`${said} Until then: ${MAPS[land].name}, for its levels.`, 5); goPlace({ map: land }, MAPS[land].name, () => {}); return; }
         hud.hint(`${said} The enemies here will take you there.`, 5);
@@ -720,7 +720,7 @@ function start(hot = {}) {
     if (g.expedition) return () => setMode('expedition');
     if (g.spirit) return () => $('btn-spirit').click();
     if (g.weave || g.pattern || g.mend) return () => { openBag('loom'); };
-    if (g.stories) { const next = ['scarf2', 'edric', 'tobin'].find((q) => QUESTS[q] && world.questState(q) !== 'done' && (world.player.quests[q] || world.questOpen(q))); return next ? () => goQuest(next) : () => hud.hint('No side story is open to you yet: they come as you climb. Talk to people with a mark over their heads.', 7); }
+    if (g.stories) { const next = storiesStep(world); return next ? () => goQuest(next.id) : null; }
     return null;
   }
   let goFor = null; // the quest a press of Go is walking for: the line is its own till the walk ends
@@ -14127,7 +14127,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
           }
         }
         if (ev.from === 'town' && !world.map.safe && world.map.id !== 'wishkeep') hintOnce('maps', 'Stand in a blue portal to travel on. Enemies grow stronger the farther you go from Haven.', 9);
-        else if (world.chests && world.chests.length) hintOnce('chests', 'A treasure chest is near. They are the gold dots on the minimap: walk over one for gold, potions and Ore, which the smith in your Wishkeep makes gear of.', 9);
+        else if (world.chests && world.chests.length) hintOnce('chests', 'A treasure chest is near. They are the gold dots on the minimap: walk over one for gold, potions and Ore for the smith in your Wishkeep.', 9);
         persist();
         break;
       case 'playerDown':

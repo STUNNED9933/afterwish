@@ -26,6 +26,20 @@ function enemyMaps(type) {
 }
 
 /** What a quest wants, as places: [{ map, npc | sign | board | enemy | any }], or null if it isn't a place (the Loom...). */
+/**
+ * (2.61.1) "Finish the side stories of Pip, Bram and Odile": the step of them that comes next, each story from its first errand (Pip's scarf before Pip's second). Go looked
+ * at the last quest of each only, and told a newcomer no side story was open while Pip stood there with one. One in hand first, then one to take, then the next to open.
+ */
+export function storiesStep(world) {
+  const p = world.player, rows = [];
+  for (const last of ['scarf2', 'edric', 'tobin']) {
+    let step = null;
+    for (let q = last; q && QUESTS[q] && world.questState(q) !== 'done'; q = QUESTS[q].after) step = q;
+    if (step) rows.push({ id: step, rank: p.quests[step] ? 0 : world.questOpen(step) ? 1 : 2 });
+  }
+  return rows.sort((a, b) => a.rank - b.rank || QUESTS[a.id].level - QUESTS[b.id].level)[0] || null;
+}
+
 export function questWants(world, id) {
   const q = QUESTS[id], p = world.player, st = p.quests && p.quests[id];
   if (!q) return null;
@@ -42,6 +56,7 @@ export function questWants(world, id) {
   }
   const g = q.goal || {};
   if (g.starlit) { const M = world.map; return [{ map: M && M.starlit && world.starlit().met ? M.id : starlitFor(p.level, starlightOf(p)), any: true, qid: id }]; } // (2.57.0) the Starlit map that suits you
+  if (g.stories) { const s = storiesStep(world); return s && s.rank < 2 ? questWants(world, s.id) : null; }
   if (g.reach) return [{ map: g.reach }];
   if (g.sign) return SIGNS[g.sign] ? [{ map: SIGNS[g.sign].map, sign: g.sign }] : null;
   if (g.signs) return g.signs.filter((s) => SIGNS[s] && !(p.signs || []).includes(s)).map((s) => ({ map: SIGNS[s].map, sign: s }));

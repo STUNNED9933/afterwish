@@ -1131,9 +1131,11 @@ function start(hot = {}) {
     stats: { play: true }, skills: { play: true }, keep: { want: () => ({ map: KEEP.map }), name: 'the Wishkeep' },
     cubes: { open: () => { openBag('potential'); } }, flames: { open: () => { openBag('gear'); const b = document.querySelector('#equipped .eq-row .ench-btn:not(.lock-btn)'); if (b) b.click(); } },
     links: { open: () => openLinks() }, hyper: { open: () => openHyper() }, expedition: { open: () => setMode('expedition') }, cashshop: { open: () => setMode('cashshop') },
+    guard: { play: true }, feat: { play: true }, counter: { want: () => ({ map: 'town', npc: 'merrow' }), name: "Merrow's shop" }, // (2.64.1)
   };
   /** (2.56.0) Not open to this hero yet: when it is, in a word or two. "Try it" for the Wishkeep did nothing at all below its level. */
   const TUT_SHUT = {
+    guard: () => world.kit.en1 && world.abilityUnlocked('en1') ? '' : 'When X is learnt', feat: () => world.player.level >= FEAT.from ? '' : `Level ${FEAT.from}`,
     keep: () => world.keepOpen() ? '' : `Level ${KEEP.from}`,
     hyper: () => world.player.level > HYPER_FROM ? '' : `Level ${HYPER_FROM + 1}`,
     expedition: () => $('btn-exped').classList.contains('hidden') ? `Level ${EXPEDITION.from}` : '',

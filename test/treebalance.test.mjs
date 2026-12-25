@@ -28,7 +28,7 @@ function dealt(cls, spec, level, rarity, legacy, secs = 24) {
     e.maxHp = e.hp = 1e15; e.state = 'recover'; e.t = 1e9; e.boss = true;
     p.autoAttack = true; w.command({ type: 'attack', id: e.id });
     for (let i = 0; i < secs * 60; i++) {
-      if (i % 6 === 0) for (const k of PRI) if (w.kit[k] && !w.kit[k].passive && !(p.cd[k] > 0) && w.abilityUnlocked(k)) { w.command({ type: 'cast', slot: k, x: e.x, z: e.z }); break; }
+      if (i % 6 === 0) for (const k of PRI) if (!(k === 'b3' && level < 60) /* (2.63.0) Z is worth an eighth of a fight now, and only the old way has it open this early */ && w.kit[k] && !w.kit[k].passive && !(p.cd[k] > 0) && w.abilityUnlocked(k)) { w.command({ type: 'cast', slot: k, x: e.x, z: e.z }); break; }
       e.state = e.state === 'stunned' ? e.state : 'recover'; e.t = 1e9;
       w.step(CONFIG.TICK);
       p.hp = p.stats.maxHp; p.mp = p.stats.maxMp || p.mp; // (the damage, not the upkeep)

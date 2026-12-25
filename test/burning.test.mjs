@@ -2,12 +2,19 @@
 import './helpers/legacy-skills.mjs';
 import { CONFIG } from '../src/config.js';
 import { World } from '../src/sim/world.js';
-import { newCharSave, burningNow } from '../src/sim/chars.js';
+import { newCharSave, burningNow, burnAllowance } from '../src/sim/chars.js';
 import { expToNext } from '../src/sim/defs.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
 const B = CONFIG.BURNING;
 ok(burningNow(Date.parse('2026-12-20T12:00:00Z')) && burningNow(Date.parse('2027-01-31T23:00:00Z')) && !burningNow(Date.parse('2027-02-01T00:00:01Z')) && !burningNow(Date.parse('2026-12-15T23:59:00Z')), 'the window: from the 16th of December to the end of the 31st of January');
+{ // (2.63.1) then every season, by the calendar
+  const at = (d) => { const w = burningNow(Date.parse(d + 'T12:00:00Z')); return w ? w.name : '-'; };
+  const got = ['2027-02-10', '2027-03-15', '2027-03-16', '2027-04-30', '2027-05-01', '2027-06-16', '2027-08-01', '2027-10-31', '2027-12-15', '2027-12-31', '2028-01-31', '2028-02-01', '2028-03-20'].map(at).join();
+  ok(got === '-,-,Spring Burning 2027,Spring Burning 2027,-,Summer Burning 2027,-,Autumn Burning 2027,-,Winter Burning 2027,Winter Burning 2027,-,Spring Burning 2028', 'Burning comes back each season on its own, each year its own event', got);
+  const T = Date.parse('2027-04-01T12:00:00Z'), old = { a: { burning: 'Winter Burning' }, b: { burning: 'Winter Burning' } };
+  ok(burnAllowance(old, T).left === 4 && burnAllowance({ a: { burning: 'Spring Burning 2027' } }, T).left === 3, 'last season\'s heroes do not count against this one');
+}
 const hero = (save) => new World({ seed: 1, mode: 'explore', cls: 'archer', save });
 const w = hero(newCharSave('sharpshooter', 'Burny', 'Winter Burning'));
 const ev = [];

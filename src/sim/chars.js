@@ -61,6 +61,21 @@ export function burningNow(ms) {
     const a = Date.parse(`${w.from}T00:00:00Z`), b = Date.parse(`${w.to}T23:59:59Z`);
     if (ms >= a && ms <= b) return w;
   }
+  return burningSeason(ms);
+}
+/**
+ * (2.63.1) After the windows written in config.js, Burning comes back every season by the calendar, with nobody having to release it. Ko Ko, 26 Dec 2026: "i am worried
+ * about long periods during content where eager players will run out of things to play"; Winter Burning was the last thing on it. The same 47 days as that one: from the
+ * 16th of March, June, September and December. Each is named for its year too: a hero is marked with the event it was made in, and the next spring's is not this one's.
+ */
+export const BURN_SEASONS = [['Spring', 3, 16, 4, 30], ['Summer', 6, 16, 7, 31], ['Autumn', 9, 16, 10, 31], ['Winter', 12, 16, 1, 31]];
+export function burningSeason(ms) {
+  if (!(ms >= Date.UTC(2027, 1, 1))) return null;
+  const y = new Date(ms).getUTCFullYear(), day = (yy, m, d) => `${yy}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  for (const [season, m0, d0, m1, d1] of BURN_SEASONS) for (const y0 of m1 < m0 ? [y - 1, y] : [y]) {
+    const w = { name: `${season} Burning ${y0}`, from: day(y0, m0, d0), to: day(m1 < m0 ? y0 + 1 : y0, m1, d1) };
+    if (ms >= Date.parse(`${w.from}T00:00:00Z`) && ms <= Date.parse(`${w.to}T23:59:59Z`)) return w;
+  }
   return null;
 }
 

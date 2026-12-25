@@ -166,6 +166,7 @@ also keeps its own beat instead of the frame that noticed it.
 
 ### Small fixes (2.63.1)
 - `CONFIG.BURNING.most: 4`: an event never gives an account more Burning heroes than that. Heroes already Burning past it keep their Burning.
+- **Burning comes back by itself** (`chars.js` `burningSeason`): after the windows in config.js, 16 March to 30 April, 16 June to 31 July, 16 September to 31 October, 16 December to 31 January, every year, each its own event by name.
 - `.tt-stats.two`: a skill's boxes in two rows once there are more than four. The guard tutorial finds the shown cell of two. `layoutOverlays` puts `#progress-pops` under `#trove-prompt`; both, and the combo count, hide off the play screen and while down.
 
 ### X keeps you safe, C binds, and shops buy (2.63.0)

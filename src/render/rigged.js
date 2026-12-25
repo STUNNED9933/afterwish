@@ -1,4 +1,4 @@
-import { animateFace, animateDigits, turnWrists, gripPoint, gripShape, shaftOf, SHAPES, solesOf } from './articulation.js';
+import { animateFace, animateDigits, turnWrists, fitCopy, gripPoint, gripShape, shaftOf, SHAPES, solesOf } from './articulation.js';
 import { makeStander, standPose, ACTS } from './stances.js';
 import { calm } from './life.js';
 import { makeLife } from './life.js';
@@ -1382,22 +1382,31 @@ export function instantiate(tpl) {
   const EMO_FPS = 30, emoBones = [], emoRest = [], emoNow = new Map(), emoFrom = new Map(), emoHip = new THREE.Vector3(), emoHipFrom = new THREE.Vector3(), emoHipRest = new THREE.Vector3(), emoQ = new THREE.Quaternion(), emoQ2 = new THREE.Quaternion(), emoP = new THREE.Vector3();
   let emoId = null, emoT = 0, emoW = 0, emoK = 1, emoSaved = false;
   const emoteOf = (name) => { const id = name === 'ual_Dance_Loop' ? 'dance' : name && name.startsWith('posed:') ? name.slice(6) : null; return id && EMOTE_MOVES[id] && tpl.emo !== false ? id : null; };
-  const emoFrame = (id, i) => {
-    if (!tpl.emo) {
-      try {
-        const P = makePoser(SkeletonUtils.clone(tpl.scene), Object.values(clips));
-        for (const n of ['Hip', 'Waist', 'Spine01', 'Spine02', 'NeckTwist01', 'Head', 'L_Clavicle', 'R_Clavicle', 'L_ToeBase', 'R_ToeBase', 'L_Hand', 'R_Hand', 'L_Calf', 'R_Calf']) P.bone(n);
-        tpl.emo = { P, names: P.bones.map((b) => b.name), at: new Map() };
-      } catch { tpl.emo = false; return null; } // (a skeleton of another kind keeps the older emotes)
+  // (2.66.0) on the lengths of the body it wears (articulation.js fitSkeleton): a clap worked out for shorter arms missed its own hands
+  let worn = null; const fitted = () => (worn && worn.userData.fit ? worn : null); // the body worn, once there is one
+  const emoOf = () => {
+    const body = fitted(), sex = body ? body.userData.fitted : genderOf(spec) === 'f' ? 'f' : 'm', k = body ? 'worn ' + sex : sex, all = tpl.emos || (tpl.emos = {});
+    if (!all[k]) {
+      const scene = SkeletonUtils.clone(tpl.scene);
+      if (body) fitCopy(scene, body.userData.fit);
+      const P = makePoser(scene, Object.values(clips));
+      for (const n of ['Hip', 'Waist', 'Spine01', 'Spine02', 'NeckTwist01', 'Head', 'L_Clavicle', 'R_Clavicle', 'L_ToeBase', 'R_ToeBase', 'L_Hand', 'R_Hand', 'L_Calf', 'R_Calf']) P.bone(n);
+      all[k] = { P, female: sex === 'f', names: P.bones.map((b) => b.name), at: new Map() };
     }
-    const key = id + (genderOf(spec) === 'f' ? 'f' : 'm') + i;
-    let F = tpl.emo.at.get(key);
+    return all[k];
+  };
+  const emoFrame = (id, i) => {
+    let E;
+    try { E = emoOf(); } catch { tpl.emo = false; return null; } // (a skeleton of another kind keeps the older emotes)
+    tpl.emo = E;
+    const key = id + i;
+    let F = E.at.get(key);
     if (!F) {
-      const says = EMOTE_MOVES[id].pose(tpl.emo.P, i / EMO_FPS, genderOf(spec) === 'f');
-      const q = new Float32Array(tpl.emo.P.bones.length * 4);
-      tpl.emo.P.bones.forEach((b, k) => b.quaternion.toArray(q, k * 4));
-      F = { q, hip: tpl.emo.P.bone('Hip').position.toArray(), says: says || null };
-      tpl.emo.at.set(key, F);
+      const says = EMOTE_MOVES[id].pose(E.P, i / EMO_FPS, E.female);
+      const q = new Float32Array(E.P.bones.length * 4);
+      E.P.bones.forEach((b, k) => b.quaternion.toArray(q, k * 4));
+      F = { q, hip: E.P.bone('Hip').position.toArray(), says: says || null };
+      E.at.set(key, F);
     }
     return F;
   };
@@ -2229,6 +2238,7 @@ export function instantiate(tpl) {
       // (0.97) walking (Ctrl), weapons are put away: on the hip or across the back, until a blow or a skill
       if (s.sheatheStyle === 'face' && !move && attackLeft > 0 && wasStowed === false) attackLeft = 0; // (1.74.26) Quiet Sheath: now, not after the swing
       // the emotes, before anything is hung on the body: what is put away on the back goes where the back has gone
+      worn = this.avatarBody || null;
       const acted = riseId && rising > 0 && !s.dead ? riseId : s.emote && !s.moving && !s.dead && !move && attackLeft <= 0 ? emoteOf(s.emote) : null;
       let actedFx = null;
       if (acted || emoW > 0) {
@@ -2509,9 +2519,12 @@ export function instantiate(tpl) {
      * { yaw, pitch } or null. Returns { spark, at }: a mage's light above the palm, how bright and where (world), or null.
      */
     stand(dt, { stance, look = null }) {
+      const fit = this.avatarBody ? this.avatarBody.userData.fit : null;
+      if (stand && stand.fit !== fit) stand = null; // (2.66.0) another body: other lengths
       if (!stand) {
         const copy = SkeletonUtils.clone(tpl.scene);
-        stand = { P: makePoser(copy, []), pairs: null, stander: null, res: { main: {}, off: {} }, hold: {}, palms: {}, fx: { spark: 0, at: new THREE.Vector3() } };
+        if (fit) fitCopy(copy, fit);
+        stand = { fit, P: makePoser(copy, []), pairs: null, stander: null, res: { main: {}, off: {} }, hold: {}, palms: {}, fx: { spark: 0, at: new THREE.Vector3() } };
         stand.pairs = stand.P.bones.map((b) => [byName(b.name), b]).filter(([a]) => a);
       }
       if (!stand.stander || stand.stander.stance !== stance) stand.stander = makeStander(stance, (this.avatarBody ? this.avatarBody.id : 1) % 97);

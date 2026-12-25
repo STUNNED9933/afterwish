@@ -3,6 +3,54 @@
 import { Bone, Matrix4, Quaternion, Skeleton, Vector3, MathUtils } from 'three';
 
 export const EXPRESSIONS = ['blink','smile','speak','scowl'];
+// (2.66.0) Ko Ko: "overall the faces need to be better place on the body" and "the arms were already quite bad". Everyone wears one body, but each class walks on the bones of the model it first
+// had: the neck a sixth shorter in one and a third longer in the next, the arms up to thirty degrees off and a third short. The body was cut up and slid over to them piece by piece, so
+// sleeves broke at the elbow and heads sat where they could. Now the bones are fitted to the body: from the hips up they take its lengths, and each limb's skin is laid along its bone. The clips
+// turn bones and move nothing but the hips, so every one of them still plays as it was made. Legs keep their own length (the feet know where the ground is) and the skin of a leg stretches to it.
+const UPPER=['Waist','Spine01','Spine02','NeckTwist01','NeckTwist02','Head',...['L','R'].flatMap(k=>['_Clavicle','_Upperarm','_UpperarmTwist01','_UpperarmTwist02','_Forearm','_ForearmTwist01','_ForearmTwist02','_Hand'].map(n=>k+n))];
+const LIMBS=[['_Upperarm','_Forearm'],['_Forearm','_Hand'],['_Thigh','_Calf'],['_Calf','_Foot']];
+/** Lay a skeleton along a body: { bones, inverses } as they were made, rest: the body's own places by bone ([front, up, right], metres). Returns each bone's matrix in the body's rest. */
+function layAlong(bones,inverses,rest) {
+  const was=inverses.map(m=>new Matrix4().copy(m).invert()), at=was.map(m=>new Vector3().setFromMatrixPosition(m)), ix=n=>bones.findIndex(b=>b.name===n), turn=bones.map(()=>null), pull=bones.map(()=>null);
+  for (const k of ['L','R']) for (const [a,b] of LIMBS) {
+    const i=ix(k+a), j=ix(k+b); if (i<0 || j<0 || !rest[k+a] || !rest[k+b]) continue;
+    const own=at[j].clone().sub(at[i]), to=new Vector3(...rest[k+b]).sub(new Vector3(...rest[k+a])), q=new Quaternion().setFromUnitVectors(own.clone().normalize(),to.clone().normalize());
+    const leg=a==='_Thigh' || a==='_Calf' ? { axis:to.clone().normalize(), by:own.length()/to.length() } : null;
+    for (const n of [i,ix(k+a+'Twist01'),ix(k+a+'Twist02')]) if (n>=0) { turn[n]=q; pull[n]=leg; }
+  }
+  const out=was.map((m,i)=>{
+    const p=rest[bones[i].name]; if (!p) return m;
+    const B=new Matrix4().copy(m).setPosition(0,0,0); if (turn[i]) B.premultiply(new Matrix4().makeRotationFromQuaternion(turn[i]));
+    return B.setPosition(...p);
+  });
+  return { rest:out, pull };
+}
+/** The lengths from the hips up, on a bare copy of a class's skeleton (for poses worked out ahead: rigged.js). bones: by their names; skel: the skeleton as it was made. */
+function setLengths(find,parents,rest) { const v=new Vector3(); for (const [name,par,B] of parents) { const b=find(name); if (b && UPPER.includes(name)) b.position.copy(v.setFromMatrixPosition(rest[B[0]]).applyMatrix4(new Matrix4().copy(rest[B[1]]).invert())); } }
+export function fitSkeleton(body,part,sex) {
+  const u=body.userData, own=u.skel ||= { bones:body.skeleton.bones.slice(), inverses:body.skeleton.boneInverses.map(m=>m.clone()) };
+  if (u.fitted===sex) return;
+  const { bones,inverses }=own, L=layAlong(bones,inverses,Object.fromEntries(part.bones)), pairs=[];
+  bones.forEach((b,i)=>{ const p=bones.indexOf(b.parent); if (p>=0) pairs.push([b.name,b.parent.name,[i,p]]); });
+  setLengths(n=>bones.find(b=>b.name===n),pairs,L.rest);
+  const S=new Matrix4(), T=new Matrix4();
+  const inv=L.rest.map((B,i)=>{
+    const m=new Matrix4().copy(B).invert(), leg=L.pull[i]; if (!leg) return m;
+    const p=new Vector3().setFromMatrixPosition(B), a=leg.axis, k=leg.by-1;
+    S.set(1+k*a.x*a.x,k*a.x*a.y,k*a.x*a.z,0, k*a.x*a.y,1+k*a.y*a.y,k*a.y*a.z,0, k*a.x*a.z,k*a.y*a.z,1+k*a.z*a.z,0, 0,0,0,1);
+    return m.multiply(T.makeTranslation(p)).multiply(S).multiply(T.makeTranslation(p.negate()));
+  });
+  const digits=body.skeleton.digits, joints=body.skeleton.joints;
+  for (const d of digits || []) d.bone.removeFromParent();
+  for (const j of joints || []) j.bone.removeFromParent();
+  const old=body.skeleton;
+  body.skeleton=new Skeleton(bones.slice(),inv);
+  body.skeleton.restQ=new Map(L.rest.map((B,i)=>[bones[i],new Quaternion().setFromRotationMatrix(new Matrix4().extractRotation(B))]));
+  if (u.fitted) old.dispose();
+  u.fitted=sex; u.fit={ pairs, rest:L.rest };
+}
+/** The same lengths on a copy of this class's bones. fit: body.userData.fit. */
+export function fitCopy(scene,fit) { const by=new Map(); scene.traverse(o=>{ if (o.isBone) by.set(o.name,o); }); setLengths(n=>by.get(n),fit.pairs,fit.rest); return scene; }
 export function addDigits(body,part) {
   if (body.skeleton.digits || !part.fingers) return;
   const old=body.skeleton, bones=old.bones.slice(), inverses=old.boneInverses.slice();
@@ -22,8 +70,26 @@ export function addDigits(body,part) {
     inverses.push(world.invert());
     digits.push({bone,rest:bone.quaternion.clone(),finger,joint,right:wrist==='R_Hand',curl:0,spread:0});
   }
+  // (2.66.0) a joint between the two halves of each arm and leg (softJoints)
+  const joints=[];
+  for (const k of ['L','R']) for (const [up,low,name,twist] of [['_Upperarm','_Forearm','_Elbow',true],['_Thigh','_Calf','_Knee',false]]) {
+    const u=bones.findIndex(b=>b.name===k+up), l=bones.findIndex(b=>b.name===k+low);
+    if (u<0 || l<0 || bones[l].parent!==bones[u]) continue;
+    const bone=new Bone(); bone.name=k+name; bone.position.copy(bones[l].position);
+    bones[u].add(bone); bones.push(bone); inverses.push(inverses[l].clone());
+    const t1=twist && bones.find(b=>b.name===k+up+'Twist01'), t2=twist && bones.find(b=>b.name===k+up+'Twist02'); // (the second hangs from the first: its share is what it adds)
+    const parts=t1 && t2 && t1.parent===bones[u] && t2.parent===t1 ? [{ b:t1, share:.30, first:1 },{ b:t2, share:.48, first:0 }] : [];
+    joints.push({ bone, i:bones.length-1, upper:bones[u], lower:bones[l], up:k+up, low:k+low, parts });
+  }
   body.skeleton=new Skeleton(bones,inverses);
+  body.skeleton.restQ=old.restQ;
   body.skeleton.digits=digits;
+  body.skeleton.joints=joints;
+  for (const j of joints) {
+    j.rest=relRest(body.skeleton,j.lower); j.back=j.rest.clone().invert(); j.bone.quaternion.copy(j.rest);
+    j.axis=j.lower.position.clone().normalize();
+    if (j.parts.length) { j.upBack=relRest(body.skeleton,j.upper).invert(); for (const t of j.parts) t.rest=relRest(body.skeleton,t.b); }
+  }
   old.dispose();
 }
 
@@ -86,8 +152,46 @@ export function animateDigits(skeleton,dt,shapes,time,emote,quick) {
     bone.quaternion.copy(d.rest).multiply(d.now);
   }
 }
+// (2.66.0) Ko Ko: "it breaks the arm especially at the elbow. actually the arms were already quite bad". An elbow was one hinge: the skin round it was shared between two bones up to
+// a hundred and thirty degrees apart, and what is shared between those is drawn in to the middle, so a bent sleeve fell flat like a straw. Now a third bone sits at the joint and takes half
+// the bend: the ring of skin at the elbow is its own and keeps its shape, and on either side the skin is shared between two that are half as far apart. Knees too.
+/** Give the skin at each elbow and knee to the bone between (skin, weight: four a point, as three.js reads them). Doing it twice changes nothing. */
+export function softWeights(skeleton,skin,weight) {
+  if (!skeleton.joints?.length) return;
+  const J=skeleton.joints, side=new Int8Array(skeleton.bones.length); // which half of which joint a bone is: 2j+1 the upper, 2j+2 the lower
+  skeleton.bones.forEach((b,i)=>{ J.forEach((j,n)=>{ if (b.name===j.up || b.name.startsWith(j.up+'Twist')) side[i]=2*n+1; else if (b.name===j.low || b.name.startsWith(j.low+'Twist')) side[i]=2*n+2; }); });
+  for (let v=0;v<weight.length;v+=4) {
+    let n=-1, a=0, b=0;
+    for (let h=0;h<4;h++) { const w=weight[v+h], s=side[skin[v+h]]; if (!(w>0) || !s) continue; const m=(s-1)>>1; if (n<0) n=m; if (m!==n) continue; if (s&1) a+=w; else b+=w; }
+    if (n<0 || !(a>0 && b>0)) continue;
+    const f=b/(a+b), ka=Math.max(0,1-2*f)/(1-f), kb=Math.max(0,2*f-1)/f; // (one of the two is always none: its place is free for the bone between)
+    let mid=(a+b)*(1-Math.abs(2*f-1)), slot=-1;
+    for (let h=0;h<4;h++) { const s=side[skin[v+h]]; if (weight[v+h]>0 && s && (s-1)>>1===n) weight[v+h]*=s&1 ? ka : kb; if (!(weight[v+h]>0) && slot<0) slot=h; }
+    skin[v+slot]=J[n].i; weight[v+slot]=mid;
+  }
+}
+const tw=new Quaternion(), rel=new Quaternion(), half=new Quaternion();
+/** How far a turn goes round an axis, in radians. */
+const roundAxis=(r,x)=>{ let a=2*Math.atan2(r.x*x.x+r.y*x.y+r.z*x.z,r.w); if (a>Math.PI) a-=2*Math.PI; else if (a<-Math.PI) a+=2*Math.PI; return a; };
+/** Every frame, once the body is posed: the bones between at half the bend, and an upper arm's own turning spread along it from the shoulder, not all wrung out there. */
+export function softJoints(skeleton) {
+  for (const j of skeleton.joints || []) {
+    rel.copy(j.lower.quaternion).multiply(j.back);
+    // the bend, and what the lower half is turned about its own length. The solvers roll an upper arm one way and the forearm back the other, as much as half round, and the skin of the elbow
+    // was wrung between them. The elbow goes with the forearm, and the upper arm makes up all of the difference, a little at a time from the shoulder down.
+    const e=roundAxis(rel,j.axis);
+    half.identity().slerp(tw.setFromAxisAngle(j.axis,-e).premultiply(rel),.5); if (half.w<0) half.set(-half.x,-half.y,-half.z,-half.w);
+    j.bone.scale.setScalar(1/Math.max(.8,Math.cos(Math.acos(Math.min(1,half.w))/2))); // what is lost between two bones is given back
+    j.bone.quaternion.copy(half).multiply(tw.setFromAxisAngle(j.axis,j.parts.length ? e : e/2)).multiply(j.rest);
+    if (!j.parts.length) continue;
+    rel.copy(j.upBack).multiply(j.upper.quaternion);
+    const a=roundAxis(rel,j.axis); let all=a+e; if (all>Math.PI) all-=2*Math.PI; else if (all<-Math.PI) all+=2*Math.PI;
+    for (const t of j.parts) t.b.quaternion.copy(tw.setFromAxisAngle(j.axis,all*t.share-a*t.first)).multiply(t.rest);
+  }
+}
 /** The forearm's skin turns with the wrist, more the nearer it is, so a turned hand never wrings its sleeve. */
 export function turnWrists(skeleton) {
+  softJoints(skeleton);
   const T=skeleton.twists ||= ['L','R'].map(k=>{
     const by=n=>skeleton.bones.find(b=>b.name===k+n), hand=by('_Hand'), t1=by('_ForearmTwist01'), t2=by('_ForearmTwist02');
     if (!hand || !t1 || !t2 || t1.parent!==hand.parent || t2.parent!==t1) return null;
@@ -102,6 +206,7 @@ export function turnWrists(skeleton) {
   }
 }
 const relRest=(skeleton,b)=>{
+  const Q=skeleton.restQ; if (Q?.has(b)) return Q.has(b.parent) ? Q.get(b.parent).clone().invert().multiply(Q.get(b)) : Q.get(b).clone();
   const i=skeleton.bones.indexOf(b), p=skeleton.bones.indexOf(b.parent), m=new Matrix4().copy(skeleton.boneInverses[i]).invert(), at=new Quaternion();
   if (p>=0) m.premultiply(skeleton.boneInverses[p]);
   m.decompose(new Vector3(),at,new Vector3());

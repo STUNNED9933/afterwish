@@ -188,7 +188,7 @@ if __name__ == '__main__':
     for sex in 'fm':
         if sex not in want: continue
         import importlib; H = importlib.import_module('hero_'+sex); b = meta[sex]['bones']; part, J = H.build(b, meta[sex]['fingers']); m = assemble(part, W, 1 if draft else 2); rgb = loose_tints(part, m); X = m['xyz']; hip = J['Hip'][1]
-        x, y, z = X.T; bl = sm(hip, hip+320, y)*sm(560, 260, np.abs(x)); mi = ga(y-hip-115, 116)*sm(320, 190, np.abs(x)); keys = dict(build=np.stack([bl*x*.135, 0*x, bl*z*.13], 1), waist=np.stack([mi*x*.18, 0*x, mi*z*.12], 1))
+        from build_key import body_keys; keys = body_keys(X, part.bones, sex)
         c = part.P[0]; new[sex] = pack_part(m, part.bones, meta[sex]['fingers'], keys, rgb=rgb, dye=np.where(m['zone'] == 8, 1, np.where(m['zone'] == 7, 3, 0))); new[sex]['skirt'] = [0, 2*(c.nu+1)*(c.nv+1)]
         if os.path.isdir('/tmp/work/body'): Image.fromarray((srgb(m['col'])*255).astype('u1')).save(f'/tmp/work/body/{sex}_col.png')
     if 'headm' in want: import hero_m; new['VisageM'] = hero_m.head(W, draft)

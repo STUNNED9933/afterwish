@@ -1,7 +1,7 @@
 // (19 Dec) Blender exports two costume meshes, two Tripo heads with shape keys and
 // hair meshes. Bake the chosen combination into a single skinned draw per player.
 import * as THREE from 'three';
-import { addDigits, EXPRESSIONS } from './articulation.js';
+import { addDigits, fitSkeleton, softWeights, EXPRESSIONS } from './articulation.js';
 import { DYES, fullLook } from '../sim/appearance.js';
 import { trackLoad } from './loadstats.js';
 
@@ -75,7 +75,7 @@ export function loadAvatars() {
   if (parts || typeof location==='undefined' || location.protocol==='file:') return;
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(),12000);
-  loading = fetch('models/avatars.bin?v=11', { signal: controller.signal })
+  loading = fetch('models/avatars.bin?v=12', { signal: controller.signal })
     .then(r=>{ if (!r.ok) throw Error('Missing avatar pack'); return r.arrayBuffer(); })
     .then(readAvatars)
     .then(()=>Promise.all([parts.f,parts.m,parts.VisageF,parts.VisageM].map(decodeAtlas)))
@@ -120,6 +120,7 @@ export function sculptHero(body, raw) {
   const a = fullLook(raw);
   const selection = [parts[a.body], headPart(a)];
   const palette = [new THREE.Color(0xffffff), ...['skin','hair','eyes','cloth'].map(k=>new THREE.Color(DYES[k][a[k]]))];
+  fitSkeleton(body,parts[a.body],a.body);
   addDigits(body,parts[a.body]);
   const bones = {};
   body.skeleton.bones.forEach((bone,i)=>{
@@ -191,6 +192,7 @@ export function sculptHero(body, raw) {
     start+=part.n;
   }
   const g = new THREE.BufferGeometry();
+  softWeights(body.skeleton,skin,weight);
   for (const [key,buffer,n] of [['position',pos,3],['color',color,3],['skinIndex',skin,4],['skinWeight',weight,4]]) {
     g.setAttribute(key,new THREE.BufferAttribute(buffer,n));
   }

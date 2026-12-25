@@ -9,6 +9,7 @@ import { RARITIES } from '../sim/items.js';
 import { addRim } from './environment.js';
 import { trackLoad } from './loadstats.js';
 import { bodySlide } from './sculpt.js';
+import { softWeights } from './articulation.js';
 
 /** Each family: its file and the tiers it is worn at, with how much is on it at that tier (a boss's piece has it all). */
 export const FAMILIES = [{ url: 'models/armour1.bin?v=4', tiers: { 10: 0, 30: 1, 50: 2 } },
@@ -108,6 +109,7 @@ export function makeArmour(body, codes, cls, look) {
       rgb[v * 3] = c.r * sh; rgb[v * 3 + 1] = c.g * sh; rgb[v * 3 + 2] = c.b * sh; feel[v * 2] = f[0]; feel[v * 2 + 1] = f[1];
     }
   }
+  softWeights(body.skeleton, skin, weight); // (2.66.0) elbows and knees bend as the body's do
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(xyz, 3));
   g.setAttribute('color', new THREE.BufferAttribute(rgb, 3));
@@ -151,7 +153,7 @@ export function pinSkin(f, codes, cls, sex) {
       }
     }
   }
-  if (f.pinned) S.needsUpdate = W.needsUpdate = true;
+  if (f.pinned) { softWeights(body.skeleton, S.array, W.array); S.needsUpdate = W.needsUpdate = true; }
 }
 
 /**

@@ -348,7 +348,7 @@ function goalWords(q) {
   if (g.expedition) return 'Open the Expedition (the HUD button) and collect its Seals'; // (2.6.2)
   if (g.spirit) return 'Draw the Sleeping Blade (More, then Blade) and clear the Spirit Realm once'; // (2.21.0)
   if (g.fish) return g.fish > 1 ? `Catch ${g.fish} fish (any pool)` : 'Catch a fish (any pool)'; // (2.4.2) the angler's
-  if (g.gather) return `Bring ${g.gather} ${g.item || 'of them'}${g.gather > 1 && g.item && !/s$/.test(g.item) ? 's' : ''}, from ${g.enemy ? plural(ENEMIES[g.enemy].name) : 'enemies'}${g.map ? ' in ' + MAPS[g.map].name : ''}`; // (2.4.2) a road quest's "bring me these"
+  if (g.gather) return `Bring ${g.gather} ${g.item ? (g.gather > 1 && !/(s|glass)$/.test(g.item) ? g.item.replace(/^(\S+)( of .*)$|^(.*)$/, (_, a, b, c) => (a ? `${a}s${b}` : `${c}s`)) : g.item).toLowerCase() : 'of them'}, from ${g.enemy ? plural(ENEMIES[g.enemy].name) : 'enemies'}${g.map ? ' in ' + MAPS[g.map].name : ''}`; // (2.4.2) a road quest's "bring me these"
   if (g.nmTrial) return `Beat a Nightmare boss with ${g.nmTrial} or more ranks wagered (the Nightmare board), as ${q.job && SPECS[q.job] ? SPECS[q.job].name : 'your subclass'}`; // (1.24)
   if (g.ending) return 'Press the Unwishing Glass into the Starwell, and choose';
   if (g.weave) return 'Weave a thread onto a skill (the Loom tab, in your Inventory)'; // (1.10)
@@ -387,7 +387,10 @@ export function questMaps(q) {
 export const townOf = (who) => (NPCS[who] && NPCS[who].map && MAPS[NPCS[who].map] ? MAPS[NPCS[who].map].name : 'Haven');
 
 // (Act IV) names that are their own plural (the Remembered, the Uncalled)
-const plural = (n) => (/(Remembered|Uncalled)$/.test(n) ? n : /us$/.test(n) ? n.slice(0, -2) + 'i' : /f$/.test(n) ? n.slice(0, -1) + 'ves' : /(s|sh|ch)$/.test(n) ? n + 'es' : n + 's');
+/** More than one of an enemy, in words. (2.59.0) "Barkmans", "Tidewifes" and "The Veileds" were in the quests. */
+export const plural = (n) => (/^The (Unnamed|Answered|Veiled)$/.test(n) ? `of ${n.replace('The', 'the')}`
+  : /(Remembered|Uncalled|Unwoven|born|bound)$/.test(n) ? n : /man$/.test(n) ? n.slice(0, -2) + 'en' : /fe$/.test(n) ? n.slice(0, -2) + 'ves'
+    : /us$/.test(n) ? n.slice(0, -2) + 'i' : /f$/.test(n) ? n.slice(0, -1) + 'ves' : /(s|sh|ch)$/.test(n) ? n + 'es' : n + 's');
 
 /** (0.54.7) Where on the road an enemy or boss lives, for the quest text: " in Ashen Ridge or Spitter Fen". */
 function whereIs(type, word) {

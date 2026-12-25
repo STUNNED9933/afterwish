@@ -164,6 +164,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### First things first: bosses that say what to do, and windows gone over (2.59.0)
+
+- **Walls** (`wallNote` in main.js, `strongerSteps` in `guidepage.js`): coming into a boss's room, or at its Normal/Hard card, short of its Combat Power, the game says what it asks,
+  what you have and the first step that would help.
+- **Quest lines** (`goalWords`, `plural` in `hud.js`; `test/questwords.test.mjs`): `goal.what` is the job in words now ("Read the Fen's 2 glimmers"); irregular plurals; the test reads
+  every quest's line.
+- **Windows.** The Hearth's Night in four lines; one Dull Prism card with a choice of Ore; Bastian's bench opens on what can be made. Ex Voto lists those met, those on maps you have
+  walked, and counts the rest. A talk window always opens at its top. The Loom's empty sockets say so in a word. The fishing journal's unknown fish have their picture back, and Haven,
+  which has no pool, is off its list. A glimmer in Haven no longer stands on Merrow.
+- **Wiki** (`tools/site.mjs`): `starlit.html`; the Gear page says where gear comes from and what the Anvil does.
+
 ### Side by side: the party on screen, rifts with levels of their own (2.58.0)
 
 - **Party** (`src/ui/party.js`, `test/party.test.mjs`): a row an ally at the left: name, level, health; on another map, where, and Go (`joinMember`). On a server world the party is

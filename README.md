@@ -164,6 +164,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Round the fountain: walking, Go, loading, and a livelier Neve (2.55.0)
+
+Ko Ko, 25 December 2026, on one morning's play (quoted where each is).
+
+- **Walking** (`src/sim/footpath.js`; "keeps trying to walk the same way despite not being able to squeeze between blocking objects"): the straight way was looked at with a body
+  15% slimmer than the hero, so a gap between the two counted as clear. Now the hero's own body has to fit; the way round is found on a half-metre grid; no nearer for 0.4 s and
+  the next way is a wider one. Chasing an enemy uses the same. `test/footpath.test.mjs` clicks about on every map.
+- **Go** ("the go button for the expedition quest is wrong and not helpful"): it only ever walks its own quest's way, opens the window for a quest done in one (Expedition, Spirit
+  Realm, the Loom), and ends when what it was for is done. `test/gobutton.test.mjs` asks it of every quest. On a walk the dash works (E, `walkDash`), and the banner names both keys.
+- **Loading** ("lags and shows the lowest graphics for a split second"): two causes. The bar stood still while the skills were shown, and a bar still for ten seconds is let go; and
+  arriving (`mapChange`) was dealt with after the screen, which built the land a second time in sight.
+- **U** was two things (the Wishkin's stance, the collection): the collection is Shift+U.
+- **Neve** ("a little wrinkle which makes her look older", "just standing there and staring"): her cheeks are evened (`tools/mascot/neve/face.py`), she has lids to blink with, and
+  the What's new page shows her alive (`src/render/neve.js`): she greets, breathes, looks at the pointer and about her. The stills stand in without WebGL.
+- Tutorials for other classes are folded away; a fish not caught yet has a mystery picture (`assets/fish/mystery.webp`, ours).
+
 ### Every key counts: Z X C, V as a farming tool, and a field as even as the bosses (2.54.0)
 
 Ko Ko, 25 December 2026: "sharpshooter's z x c skills feel not worthy of their long cooldowns. all z x c skills need to be powerful for both mobbing and bossing while keeping

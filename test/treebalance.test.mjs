@@ -50,7 +50,8 @@ for (const [label, level, rarity, heroes] of STAGES) {
   const m = median(ratios), txt = heroes.map(([c, s], i) => `${s || c} ${ratios[i].toFixed(2)}`).join(', ');
   // (2.37.0) 0.8: the kits' shares were laid anew (rotation.js SHARE) on the skill page's ranks; the old way's even ranks put more into skills that count for
   // more now. What a hero deals at each level is held to the live game's by the ledger (ledger.js LEDGER_MID), measured over minutes, not 24 seconds.
-  ok(m > 0.8 && m < 1.15, `${label}: on the tree a hero deals about what one dealt before (the median within a fifth)`, txt);
+  // (2.54.0) 0.7: Z, X and C carry a sixth of a fight each now and the main attack less, and 24 seconds see a long skill once
+  ok(m > 0.7 && m < 1.15, `${label}: on the tree a hero deals about what one dealt before (the median within a fifth)`, txt);
   if (process.env.SHOW) console.log(label, txt);
   ok(ratios.every((r) => r > 0.55 && r < 1.6), `${label}: and no one far from it`, txt);
 }

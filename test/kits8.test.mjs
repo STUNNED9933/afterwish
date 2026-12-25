@@ -336,7 +336,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   {
     const { w, p, live } = hero();
     ok(w.kit.x.name === 'Earthsplitter' && w.kit.c.name === 'Flail Swing', 'the Warrior has Earthsplitter on R and Flail Swing on S');
-    const [on, off, beside] = live; on.x = p.x + 3; on.z = p.z + 0.3; off.x = p.x + 3; off.z = p.z + 4; beside.x = p.x + 2; beside.z = p.z - 1.6; // one on the way, one off it, one beside it (a fight is beside you)
+    const [on, off, beside] = live; on.x = p.x + 3; on.z = p.z + 0.3; off.x = p.x + 3; off.z = p.z + 7; /* (2.54.0: it breaks over what stands within 3 m of what it strikes) */ beside.x = p.x + 2; beside.z = p.z - 1.6; // one on the way, one off it, one beside it (a fight is beside you)
     p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: p.x + 5, z: p.z }); steps(w, 2);
     ok(p.fissure && p.fissure.pts.length === 1, 'Earthsplitter: the blade goes in where you stand');
     const ms = p.stats.ms;

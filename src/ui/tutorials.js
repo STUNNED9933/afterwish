@@ -468,6 +468,7 @@ export const TUTORIALS = {
     ],
   },
   magekit: { // (2.11.0) sim/magekit.js
+    cls: 'mage', // (2.55.0) whose it is: the others find it folded away
     name: 'Threefold Sigil',
     about: "The Mage's triangle of sigils.",
     where: 'the skill bar',
@@ -477,6 +478,7 @@ export const TUTORIALS = {
     ],
   },
   tripline: { // (2.15.4) Ko Ko: "different skills should have seperate tutorials rather than 2 clumped into 1" (was archerkit)
+    cls: 'archer', // (2.55.0) whose it is: the others find it folded away
     name: 'Tripline',
     about: "The Archer's rope.",
     where: 'the skill bar',
@@ -487,6 +489,7 @@ export const TUTORIALS = {
     ],
   },
   bankshot: { // (2.15.4) Ko Ko: "different skills should have seperate tutorials rather than 2 clumped into 1" (was archerkit)
+    cls: 'archer', // (2.55.0) whose it is: the others find it folded away
     name: 'Bank Shot',
     about: "The arrow that rebounds.",
     where: 'the skill bar',
@@ -497,6 +500,7 @@ export const TUTORIALS = {
     ],
   },
   earthsplitter: { // (2.15.4) Ko Ko: "different skills should have seperate tutorials rather than 2 clumped into 1" (was warriorkit)
+    cls: 'warrior', // (2.55.0) whose it is: the others find it folded away
     name: 'Earthsplitter',
     about: "The Warrior's fissure.",
     where: 'the skill bar',
@@ -507,6 +511,7 @@ export const TUTORIALS = {
     ],
   },
   flailswing: { // (2.15.4) Ko Ko: "different skills should have seperate tutorials rather than 2 clumped into 1" (was warriorkit)
+    cls: 'warrior', // (2.55.0) whose it is: the others find it folded away
     name: 'Flail Swing',
     about: "Seize an enemy and swing it.",
     where: 'the skill bar',
@@ -517,6 +522,7 @@ export const TUTORIALS = {
     ],
   },
   pickpocket: { // (2.15.4) Ko Ko: "different skills should have seperate tutorials rather than 2 clumped into 1" (was roguekit)
+    cls: 'rogue', // (2.55.0) whose it is: the others find it folded away
     name: 'Pickpocket',
     about: "Steal a blow from behind.",
     where: 'the skill bar',
@@ -527,6 +533,7 @@ export const TUTORIALS = {
     ],
   },
   shadowswap: { // (2.15.4) Ko Ko: "different skills should have seperate tutorials rather than 2 clumped into 1" (was roguekit)
+    cls: 'rogue', // (2.55.0) whose it is: the others find it folded away
     name: 'Shadow Swap',
     about: "Trade places with your dagger.",
     where: 'the skill bar',

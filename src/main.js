@@ -77,6 +77,7 @@ import { CHAR_SLOTS, NAME_RX, isClassName, clsOfKey, keyOk, pathOf, pathTaken, n
 import { openWardrobe } from './ui/wardrobe.js';
 import { gearLook } from './sim/appearance.js';
 import { renderSelect, renderMake } from './ui/chars.js'; // (15 Dec) character select and creation
+import { neveIn, neveOut } from './render/neve.js'; // (2.55.0) Neve beside the What's new page
 import { createCharStage } from './render/charstage.js'; // (2.3) the characters' models on the select screen
 import { createTutor } from './ui/tutor.js'; // (2.4) guided tutorials, on screen
 import { TUTORIALS } from './ui/tutorials.js'; // (2.4) and what each one shows
@@ -239,7 +240,8 @@ function start(hot = {}) {
   // (1.5) the loading screen (in the page from the first moment): gone once the title is up; back on the way into the
   // world, and on arriving somewhere whose people are still loading, until they are ready to be drawn
   const loading = new Loading([
-    'Space parries: just as a blow lands, for a perfect parry. Shift dashes.',
+    'Space parries: just as a blow lands, for a perfect parry. E carries you out of harm\'s way.',
+    'Go, beside a quest, walks you all the way there. E dashes on the way; Esc stops the walk.', // (2.55.0)
     'Hold a skill key to see where it lands; let go to cast. Right-click puts it down.',
     'Tab opens your gear: a green arrow marks an upgrade, and "Equip every upgrade" wears them all.',
     `L opens your skills; at level ${CONFIG.SPEC_LEVEL} your instructor in Haven lets you choose a subclass.`, // (1.32) it said level 10 (it has been 20 since 1.31.2)
@@ -294,7 +296,7 @@ function start(hot = {}) {
   const arrive = (title, { min = 500, max = 15000 } = {}) => { // (1.106) longer: a first visit on a slow line loads a lot
     loading.show(title);
     // (1.9.21) the scene's shaders too, compiled before it lets go; again once every model is in, for theirs
-    let castJob = null, frameAt = 0, steady = 0, readyAt = 0; // (2.51.3) the rehearsal; and frames in a row that came quickly
+    let castJob = null, castAt = 0, frameAt = 0, steady = 0, readyAt = 0; // (2.51.3) the rehearsal; and frames in a row that came quickly
     let sceneJob = null, warmedAll = false, drawnOnce = false, quietSig = '', quietAt = performance.now(), quiet = false, redrawAt = 0;
     // (1.70.2) what the first fights need (drops' models, one of every effect), started with the screen: in 1.70.1 it waited
     // for everything else, and a slow load that ran out the screen's time never reached it
@@ -318,9 +320,12 @@ function start(hot = {}) {
       const nowF = performance.now(), gap = nowF - frameAt; frameAt = nowF; steady = gap < 55 ? steady + 1 : 0;
       const ready = r >= 1 && warm && warmedAll && shaders && pics === 0;
       if (ready && drawnOnce && !castJob) castJob = startRehearsal();
-      if (castJob && !castJob.done) { quietAt = nowF; return 0.96; }
+      // (2.55.0) Ko Ko: "even after the loading page has completed, the game lags and shows the lowest graphics for a split second": while the skills were being shown the bar stood
+      // still, and a bar that stands still for ten seconds is let go (`stall` below). A card slow to take new pictures needed longer than that, so the screen lifted in the middle of
+      // it, on a land being built again. It moves now, a little each moment, for as long as it is at work.
+      if (castJob && !castJob.done) { quietAt = nowF; castAt = castAt || nowF; return 0.9 + 0.06 * Math.min(1, (nowF - castAt) / 20000); }
       if (ready && quiet && !readyAt) readyAt = nowF;
-      if (ready && quiet && steady < 12 && nowF - readyAt < 4000) return 0.98;
+      if (ready && quiet && steady < 12 && nowF - readyAt < 6000) return 0.97 + 0.02 * ((nowF - readyAt) / 6000);
       return ready && quiet ? 1 : 0.15 + 0.75 * r * (shaders ? (quiet ? (pics ? 0.97 : 1) : 0.95) : 0.9);
     }, { min, max, stall: 10000 }); // (1.106) it waits as long as loading moves (10 s with nothing new lets it go)
   };
@@ -660,11 +665,14 @@ function start(hot = {}) {
     if (world.player.quests[id] && world.player.quests[id].s !== 'done') { questSeek = null; questPins.follow('q:' + id); } else questSeek = id;
     hud.trackHtml = null;
     if (mode !== 'play') setMode('play');
+    const by = questWindow(id); if (by) { by(); return; } // (2.55.0) done in a window, not at a place
+    goFor = id;
     hud.drawQuestTracker(world);
     trailFrame(performance.now(), true);
     later(120, () => {
-      if (mode !== 'play' || world.mode !== 'explore' || autoWalk) return;
-      if (trailNow) { startAutoWalk(); return; }
+      if (mode !== 'play' || world.mode !== 'explore' || autoWalk) { goFor = null; return; }
+      if (trailNow && String(trailNow.id).replace('+', '') === id) { startAutoWalk(); return; }
+      goFor = null; // (2.55.0) never off on another quest's way: Go on the Expedition's walked to the Amberwood, whose quest had the line
       // already beside whoever gives it, or takes it back: straight into the talk
       const st = world.player.quests[id], who = !st || st.s === 'ready' ? world.questTaker(QUESTS[id].giver) : null;
       const o = who && world.interactables().find((x) => x.id === who);
@@ -672,6 +680,20 @@ function start(hot = {}) {
       hud.hint(notReadyWhy(world, id) || (st ? 'You are in the right place: the quest\'s own words say what to do here.' : `${QUESTS[id].name} is not open to you yet.`), 7);
     });
   }
+  /**
+   * (2.55.0) Some quests are done in a window: Go opens it. Ko Ko, 25 December 2026: "the go button for the expedition quest is wrong and not helpful. can you check that all the
+   * auto pathing is correct when clicking go?" (test/gobutton.test.mjs asks it of every quest: a place it leads to, or a window here.)
+   */
+  function questWindow(id) {
+    const st = world.player.quests[id], g = (QUESTS[id] && QUESTS[id].goal) || {};
+    if (!st || st.s !== 'active') return null;
+    if (g.expedition) return () => setMode('expedition');
+    if (g.spirit) return () => $('btn-spirit').click();
+    if (g.weave || g.pattern || g.mend) return () => { setMode('inventory'); const t = $('tab-loom'); if (t) t.click(); };
+    if (g.stories) { const next = ['scarf2', 'edric', 'tobin'].find((q) => QUESTS[q] && world.questState(q) !== 'done' && (world.player.quests[q] || world.questOpen(q))); return next ? () => goQuest(next) : () => hud.hint('No side story is open to you yet: they come as you climb. Talk to people with a mark over their heads.', 7); }
+    return null;
+  }
+  let goFor = null; // the quest a press of Go is walking for: the line is its own till the walk ends
   /** (2.52.0) The same for a place a lesson needs: { map, npc }, then `done` once the hero stands there. */
   let placeSeek = null;
   function goPlace(want, name, done) {
@@ -695,12 +717,12 @@ function start(hot = {}) {
     // (2.15.0) the whole walk says so, between legs and maps too (Ko Ko: "letting players know they are auto pathing,
     // which is cancelled upon clicking esc [tip included on how to cancel]")
     const q = trailNow.id && QUESTS[String(trailNow.id).replace('+', '')];
-    autoWalk = { at: performance.now(), next: 0, label: placeSeek ? placeSeek.name : q ? `"${q.name}"` : 'where the guide leads' };
+    autoWalk = { qid: q ? String(trailNow.id).replace('+', '') : null, was: q ? world.questState(String(trailNow.id).replace('+', '')) || '' : '', at: performance.now(), next: 0, label: placeSeek ? placeSeek.name : q ? `"${q.name}"` : 'where the guide leads' };
     autoWalkFrame(performance.now()); walkBtn();
   }
   function stopAutoWalk(why) {
     if (!autoWalk) return;
-    autoWalk = null;
+    autoWalk = null; goFor = null;
     guideBanner(null);
     if (guideWalk && guideWalk.auto) { guideWalk = null; pendingTalk = null; guideBanner(null); if (world) world.command({ type: 'stop' }); }
     if (why) hud.feedText(why);
@@ -714,11 +736,17 @@ function start(hot = {}) {
     if (mode === 'talk') return stopAutoWalk(); // arrived, and talking
     if (loading.open || mode !== 'play' || !world || !world.player || sceneOn) return; // (between maps: wait)
     if (world.player.dead) return stopAutoWalk();
+    // (2.55.0) what the walk was for has been done on the way (a quest to reach somewhere: you are there): it ends, and says so. It turned round for the reward, met the map it
+    // had come from, and stopped with "the way led back where it came from"
+    if (autoWalk.qid && (world.questState(autoWalk.qid) || '') !== autoWalk.was) {
+      const Q = QUESTS[autoWalk.qid], who = world.questState(autoWalk.qid) === 'ready' && NPCS[world.questTaker(Q.giver)];
+      return stopAutoWalk(who ? `You made it. Press Go on "${Q.name}" to take it back to ${who.name}.` : 'You are there.');
+    }
     if (autoWalk.map !== world.map.id) {
       // a new map: one already walked through on this walk means the way goes round in a circle (the line's next step
       // from there leads back): stop rather than walk it for ever
       autoWalk.seen = autoWalk.seen || [];
-      if (autoWalk.map && autoWalk.seen.includes(world.map.id)) return stopAutoWalk('The walk stopped: the way led back where it came from. Follow the line yourself from here.');
+      if (autoWalk.map && autoWalk.seen.includes(world.map.id)) return stopAutoWalk('The walk stopped here. Follow the arrows on the ground from this map.');
       if (autoWalk.map) autoWalk.seen.push(autoWalk.map);
       autoWalk.map = world.map.id;
     }
@@ -781,9 +809,24 @@ function start(hot = {}) {
   function guideBanner(name) {
     if (name == null) { if (guideEl) guideEl.classList.add('hidden'); return; }
     if (!guideEl) { guideEl = document.createElement('div'); guideEl.id = 'guide-walk'; guideEl.className = 'hidden'; document.body.appendChild(guideEl); }
-    const text = `Auto-walking to ${name || 'them'}… <span class="k">Esc</span> stops it`;
+    const dk = dashKey(); // (2.55.0) Ko Ko: "players should be able to use their dash skills to speed up the walking time, and have a tip to tell them they can exit the auto pathing"
+    const text = `<b>Walking you to ${name || 'them'}</b><span><span class="k">Esc</span> stop walking${dk ? ` · <span class="k">${esc(dk)}</span> dash` : ''}</span>`;
     if (guideEl.dataset.t !== text) { guideEl.innerHTML = text; guideEl.dataset.t = text; }
     guideEl.classList.remove('hidden');
+  }
+  // (2.55.0) the hero's own dash on a guided walk: thrown along the way, and the walk goes on from where it lands
+  const DASH_KINDS = new Set(['dash', 'blinkTo', 'leystep', 'road', 'rush']);
+  const dashSlots = () => (world && world.kit ? Object.keys(world.kit).filter((k) => world.kit[k] && DASH_KINDS.has(world.kit[k].kind) && !world.kit[k].passive) : []);
+  const dashKey = () => { const k = dashSlots()[0]; return k ? keyName(slotKey(k)) || '' : ''; };
+  function walkDash(slot) {
+    if (!guideWalk || !guideWalkOn() || !dashSlots().includes(slot)) return false;
+    const p = world.player, g = guideWalk, to = g.point ? g : world.interactables().find((x) => x.id === g.id);
+    if (!to || (p.cd && p.cd[slot] > 0) || Math.hypot(to.x - p.x, to.z - p.z) < 3.5) return true; // (nearly there: no overshooting it)
+    let a = to;
+    if (world.footPath && !world.walkLine(p.x, p.z, to.x, to.z, p.radius)) { const way = world.footPath(p.x, p.z, to.x, to.z, p.radius); if (way && way.length) a = way.find((q) => Math.hypot(q.x - p.x, q.z - p.z) > 1) || way[0]; }
+    world.command({ type: 'cast', slot, x: a.x, z: a.z, free: true });
+    g.redo = performance.now() + 420; g.still = 0;
+    return true;
   }
   // Esc during a guided walk hands the hero back (and closes nothing else)
   window.addEventListener('keydown', (e) => {
@@ -1052,7 +1095,10 @@ function start(hot = {}) {
     const seen = tutSeenSet();
     const box = miniPop('tut-pop', 'Tutorials', (body) => {
       const ids = TUT_ORDER.filter((id) => TUTORIALS[id]);
-      body.innerHTML = `<label class="tp-find"><input type="search" id="tp-q" aria-label="Search tutorials" placeholder="Search: parry, potions, cubes..." autocomplete="off" spellcheck="false"></label><p class="setting-desc"><b>Read</b> works anywhere. <b>Try it</b> takes you to the place, or opens the window, and plays it there.</p><div class="tp-list">${ids.map((id) => { const T = TUTORIALS[id]; return `<div class="tp-row${seen.has(id) ? ' seen' : ''}" data-id="${id}"><i aria-hidden="true">${seen.has(id) ? '✓' : ''}</i><div><b>${esc(T.name)}</b><span>${esc(T.about || '')}${T.where ? ` <em>(${esc(T.where)})</em>` : ''}</span></div><span class="tp-btns"><button type="button" class="tiny" data-tut-read="${id}">Read</button>${TUT_AT[id] ? `<button type="button" class="tiny primary" data-tut-do="${id}">Try it</button>` : ''}</span></div>`; }).join('')}</div><p class="tp-none hidden">No tutorial says that. Try one plain word, such as "gear" or "boss".</p>`;
+      // (2.55.0) Ko Ko: "reading other classes' skill tutorials like bank shot on samurai can confuse players": theirs are folded away at the end
+      const mineT = ids.filter((id) => !TUTORIALS[id].cls || TUTORIALS[id].cls === world.cls), otherT = ids.filter((id) => !mineT.includes(id));
+      const tutRow = (id) => { const T = TUTORIALS[id]; return `<div class="tp-row${seen.has(id) ? ' seen' : ''}" data-id="${id}"><i aria-hidden="true">${seen.has(id) ? '✓' : ''}</i><div><b>${esc(T.name)}</b><span>${esc(T.about || '')}${T.where ? ` <em>(${esc(T.where)})</em>` : ''}</span></div><span class="tp-btns"><button type="button" class="tiny" data-tut-read="${id}">Read</button>${TUT_AT[id] ? `<button type="button" class="tiny primary" data-tut-do="${id}">Try it</button>` : ''}</span></div>`; };
+      body.innerHTML = `<label class="tp-find"><input type="search" id="tp-q" aria-label="Search tutorials" placeholder="Search: parry, potions, cubes..." autocomplete="off" spellcheck="false"></label><p class="setting-desc"><b>Read</b> works anywhere. <b>Try it</b> takes you to the place, or opens the window, and plays it there.</p><div class="tp-list">${mineT.map(tutRow).join('')}${otherT.length ? `<details class="tp-others"><summary>Skills of other classes <small>${otherT.length}</small></summary>${otherT.map(tutRow).join('')}</details>` : ''}</div><p class="tp-none hidden">No tutorial says that. Try one plain word, such as "gear" or "boss".</p>`;
       // what each says is searched too, not only its name
       const words = new Map(ids.map((id) => { const T = TUTORIALS[id]; let t = `${T.name} ${T.about || ''} ${T.where || ''}`; try { for (const S of T.steps({ settings: () => settings, world: () => world, $, mode: () => mode, talking: () => null, leave: () => {}, keys: () => skillKeys(settings.skillKeys), walkTalk: () => {}, send: () => {} })) t += ` ${S.title || ''} ${typeof S.text === 'string' ? S.text.replace(/<[^>]+>/g, ' ') : ''}`; } catch { /* its name will do */ } return [id, t.toLowerCase()]; }));
       const find = () => {
@@ -1060,6 +1106,7 @@ function start(hot = {}) {
         let n = 0;
         const rows = [...body.querySelectorAll('.tp-row')];
         for (const r of rows) { const on = q.every((w) => words.get(r.dataset.id).includes(w)); r.classList.toggle('hidden', !on); r.style.order = on && q.length && TUTORIALS[r.dataset.id].name.toLowerCase().includes(q[0]) ? -1 : 0; if (on) n++; }
+        const oth = body.querySelector('.tp-others'); if (oth) { const any = [...oth.querySelectorAll('.tp-row')].some((r) => !r.classList.contains('hidden')); oth.classList.toggle('hidden', !any); oth.open = q.length > 0 && any; }
         body.querySelector('.tp-none').classList.toggle('hidden', n > 0);
       };
       body.querySelector('#tp-q').addEventListener('input', find);
@@ -4575,6 +4622,11 @@ if (!open) covers.push(cover(at, true));
     let t = null, id = null;
     placeFrame(now);
     if (!off && placeSeek) { t = guideTo(world, [placeSeek.want]); if (t) id = 'place'; } // (2.52.0) a lesson's place, on the way to it
+    if (!off && !t && goFor && QUESTS[goFor]) { // (2.55.0) Go was pressed on this one
+      const st = world.player.quests[goFor];
+      if (st && st.s !== 'done') { t = guideTarget(world, goFor); if (t) id = goFor; } else if (world.questOpen(goFor)) { const g = world.questTaker(QUESTS[goFor].giver); t = NPCS[g] ? guideTo(world, [{ map: NPCS[g].map || 'town', npc: g }]) : null; if (t) id = '+' + goFor; }
+    }
+    const held = !!t; // (nothing else takes the line while a press of Go, or a lesson's place, has it)
     if (questSeek && world && world.player) {
       const st = world.player.quests[questSeek];
       if (st && st.s !== 'done') { const q = questSeek; questSeek = null; questPins.follow('q:' + q); hud.trackHtml = null; }
@@ -4632,17 +4684,17 @@ if (!open) covers.push(cover(at, true));
     }
     // (1.37) never without a way: with nothing else to follow, the nearest thing to fight, or the way on
     // (1.65) the wyrm hunt: a wild wyrm on the map comes before anything; otherwise it takes the place of "the nearest thing to fight"
-    if (!off) { const wild = world.enemies.some((e) => !e.dead && e.wyrmId) || (wyrmDue && performance.now() < wyrmDue.until); if (wild || !t) { const w = wyrmWay(); if (w) { t = w; id = 'wyrm'; } } }
+    if (!off && !held) { const wild = world.enemies.some((e) => !e.dead && e.wyrmId) || (wyrmDue && performance.now() < wyrmDue.until); if (wild || !t) { const w = wyrmWay(); if (w) { t = w; id = 'wyrm'; } } }
     // (1.74) the subclass's collection: a meeting here now, or the row you clicked to follow, comes first; pinned, it
     // takes the place of "fight what is near" (Ko Ko: "showing players what the dotted guide is bringing them")
-    if (!off && world.player && world.player.spec !== 'sharpshooter') {
+    if (!off && !held && world.player && world.player.spec !== 'sharpshooter') {
       const cw = hud.trailCollect, here = world.troveOn && world.troveOn.spec === world.player.spec;
       if (here || (cw && cw.followed) || (!t && cw && cw.pinned)) { const w = collectWay(); if (w) { t = w; id = 'collect'; } }
     }
     // (1.102) Ko Ko: "make the guide temporarily lead to important events on the map like collection rare spawns".
     // A meeting or a wild wyrm already takes the line (above). A world event on this map (a Breach, a meteor, a shrine)
     // takes it too while it lasts, unless a meeting is on; the quest's own way stays, as the second line.
-    if (!off && world.happening && world.happening.x != null && id !== 'wyrm' && !(id === 'collect' && world.troveOn)) {
+    if (!off && !held && world.happening && world.happening.x != null && id !== 'wyrm' && !(id === 'collect' && world.troveOn)) {
       const ev = world.happening;
       if (t && !t2 && id && id !== 'collect' && id !== 'train') { t2 = t; id2 = id; }
       t = { x: ev.x, z: ev.z, r: Math.max(2, (ev.r || 6) * 0.5), fight: true }; id = 'event';
@@ -8733,7 +8785,7 @@ if (!open) covers.push(cover(at, true));
         ${row('H', 'Guide: what to do next for your level')}
         ${row('J', 'Journal')}
         ${row('B', 'Ex Voto (the bestiary)')}
-        ${row('U', 'Your subclass\'s collection (the Roost for a Sharpshooter)')}
+        ${row('Shift+U', 'Your subclass\'s collection (the Roost for a Sharpshooter)')}
         ${row('F', 'Use whatever is nearby when F has no available skill; or right-click it')}
         ${row('Esc | P', 'Menu and settings')}
         <div class="hp-head">With other people</div>
@@ -9212,6 +9264,7 @@ if (!open) covers.push(cover(at, true));
     canvas,
     renderer,
     getWorld: () => world,
+    walkDash: (slot) => walkDash(slot),
     isPlaying: () => mode === 'play' && !sceneOn && !guideWalkOn(), // (14 Dec) a story scene holds the hero still until it ends; (2.14.0) so does a guided walk
     actions,
   });
@@ -10163,7 +10216,7 @@ if (!open) covers.push(cover(at, true));
       const maps = wt ? Object.keys(FISH_WATER).filter((m) => FISH_WATER[m] === wt).map((m) => (MAPS[m] ? MAPS[m].name : m)) : [];
       return `<h3 class="fish-water${wt && wt === here ? ' here' : ''}">${wt ? esc(WATER_NAME[wt]) : 'Any pool'} <small>${wt ? esc(maps.join(', ')) : 'rare everywhere'}</small></h3>` + FISHES.filter((K) => K.water === wt).map((K) => {
         const got = J.caught[K.id], c = FISH_COLOR[K.rarity], odds = FISH.odds[['common', 'rare', 'epic', 'mythic', 'immortal'][K.rarity]] / (K.rarity === 0 ? 2 : 1);
-        return `<article class="roost-card fish-card${got ? '' : ' unmet'}" style="--c:${c}"><div class="fish-pic">${fishPic(K.id)}</div><header><span class="roost-dot" style="--c:${c}"></span><b>${got || K.rarity < 3 ? esc(K.name) : '???'}</b><small>${FISH_RARITY[K.rarity]}</small></header><p>${got ? esc(K.text) : K.map ? `Only in ${esc(MAPS[K.map] ? MAPS[K.map].name : K.map)}.` : `About ${odds >= 1 ? Math.round(odds) : odds} in 100 casts.`}</p><p class="roost-ad">${got ? `${esc(powerText(fishStat(K)))} for good` : `First catch: ${esc(powerText(fishStat(K)))} for good, ${FISH.tokens[K.rarity]} Wish Token${FISH.tokens[K.rarity] === 1 ? '' : 's'}`}</p><p class="roost-where">${got ? `Caught ${got[0].toLocaleString()} · longest ${got[1]} cm` : `${K.cm[0]} to ${K.cm[1]} cm`}${FISH.plums[K.rarity] ? ` · ${FISH.plums[K.rarity]} Ember Plum${FISH.plums[K.rarity] === 1 ? '' : 's'} each` : ''}</p></article>`;
+        return `<article class="roost-card fish-card${got ? '' : ' unmet'}" style="--c:${c}"><div class="fish-pic">${got ? fishPic(K.id) : '<img src="fish/mystery.webp" alt="Not caught yet" loading="lazy">'}</div><header><span class="roost-dot" style="--c:${c}"></span><b>${got || K.rarity < 3 ? esc(K.name) : '???'}</b><small>${FISH_RARITY[K.rarity]}</small></header><p>${got ? esc(K.text) : K.map ? `Only in ${esc(MAPS[K.map] ? MAPS[K.map].name : K.map)}.` : `About ${odds >= 1 ? Math.round(odds) : odds} in 100 casts.`}</p><p class="roost-ad">${got ? `${esc(powerText(fishStat(K)))} for good` : `First catch: ${esc(powerText(fishStat(K)))} for good, ${FISH.tokens[K.rarity]} Wish Token${FISH.tokens[K.rarity] === 1 ? '' : 's'}`}</p><p class="roost-where">${got ? `Caught ${got[0].toLocaleString()} · longest ${got[1]} cm` : `${K.cm[0]} to ${K.cm[1]} cm`}${FISH.plums[K.rarity] ? ` · ${FISH.plums[K.rarity]} Ember Plum${FISH.plums[K.rarity] === 1 ? '' : 's'} each` : ''}</p></article>`;
       }).join('');
     }).join('');
   }
@@ -10183,7 +10236,7 @@ if (!open) covers.push(cover(at, true));
   let notesLoaded = false;
   function toggleNotes(open) {
     const el = $('notes'); if (!el) return;
-    { const im = el.querySelector('.notes-neve'); if (im) im.src = `art/${['neve', 'neve_lean', 'neve_shh'][Math.floor(Date.now() / 86400000) % 3]}.webp`; } // (2.50.0) a different one of her ways of standing each day
+if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0) she herself, alive (render/neve.js); the picture stands in until she is there
     el.classList.toggle('hidden', !open);
     if (!open) return;
     $('notes-close').focus();
@@ -10627,8 +10680,9 @@ if (!open) covers.push(cover(at, true));
     else { const H = world.troveHunt ? world.troveHunt(p) : null; applyNow(e.detail && e.detail.on && H ? { type: 'trove', do: 'track', id: H.I.id, spec: p.spec } : { type: 'trove', do: 'untrack', spec: p.spec }); }
     hud.trackHtml = null;
   });
+  // (2.55.0) Ko Ko: "trying to do the pet tutorial, pressing u opening the wrong UI": U was the Wishkin's stance and the collection both. U is the Wishkin's; the collection is Shift+U
   window.addEventListener('keydown', (e) => {
-    if (e.code !== 'KeyU' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || mode !== 'play') return;
+    if (e.code !== 'KeyU' || !e.shiftKey || e.repeat || e.ctrlKey || e.metaKey || e.altKey || mode !== 'play') return;
     const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
     e.preventDefault(); openCollection();
   });
@@ -14435,7 +14489,7 @@ if (!open) covers.push(cover(at, true));
       const moved = Math.hypot(p.x - g.lastX, p.z - g.lastZ) > 0.15;
       g.lastX = p.x; g.lastZ = p.z;
       g.still = moved ? 0 : g.still + 1;
-      if (g.still > 90) { g.still = 0; if (g.point) world.command({ type: 'move', x: g.x, z: g.z }); else { const o = world.interactables().find((x) => x.id === g.id); if (o) { const keep = g; actions.walkToInteract(o); guideWalk = keep; } } }
+      if (g.still > 45 || (g.redo && now > g.redo)) { g.still = 0; g.redo = 0; if (g.point) world.command({ type: 'move', x: g.x, z: g.z }); else { const o = world.interactables().find((x) => x.id === g.id); if (o) { const keep = g; actions.walkToInteract(o); guideWalk = keep; } } }
       guideBanner(g.name);
     }
     if (pendingTalk) {
@@ -14475,6 +14529,7 @@ if (!open) covers.push(cover(at, true));
       } else if (freeze > 0) {
         freeze -= dt;
       } else if (loading.open && world.mode === 'explore') {
+        if (world.events.some((e) => e.type === 'mapChange')) drainEvents(); // (2.55.0) arriving is dealt with behind the screen: it waited for the first step after it, and the land was built again in sight
         acc = 0; // (2.15.4) Ko Ko: "before the player can see the map ... auto attack still goes off and kills mob in the background". The world waits behind the loading screen
       } else {
         // The simulation always advances in fixed steps, whatever the frame rate.
@@ -14537,7 +14592,7 @@ if (!open) covers.push(cover(at, true));
     trailFrame(now);
     renderer.crackOpen = !!(world.map && world.map.id === 'verge' && world.lacunaOpen && world.lacunaOpen()); // (1.5) (2.17.0) lacunaOpen
     const tDraw0 = performance.now(), views0 = renderer.views ? renderer.views.size : 0; // (1.56)
-    renderer.loadingUp = loading.open; // (1.56) behind the loading screen everything is built at once; in play, a few a frame
+    renderer.loadingUp = loading.open || performance.now() - (loading.hiddenAt || -1e9) < 450; // (1.56) behind the loading screen everything is built at once; in play, a few a frame
     unpackGate.rush = loading.open; // (1.58) and models are unpacked as fast as they come; in play, one a frame
     if (loading.open) preloadGate.shownAt = performance.now(); // (2.5.3) ahead-of-need loading keeps clear of the first seconds after it
     cine.frame(world, dt); // (1.83) the camera's lean and breath in a boss fight, before the picture is drawn

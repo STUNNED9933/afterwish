@@ -67,7 +67,8 @@ export class Input {
    * @param {function} o.isPlaying  () => boolean (false while a menu is open)
    * @param {object} o.actions      { toggleInventory, togglePause, toggleMute }
    */
-  constructor({ canvas, renderer, getWorld, isPlaying, actions }) {
+  constructor({ canvas, renderer, getWorld, isPlaying, actions, walkDash }) {
+    this.walkDash = walkDash || null; // (2.55.0) a dash while a guided walk has the hero
     this.canvas = canvas;
     this.renderer = renderer;
     this.getWorld = getWorld;
@@ -287,7 +288,7 @@ export class Input {
       if (w && w.practice) { e.preventDefault(); this.actions.practiceDummy(); return; }
     }
     // (1.82) U: the Wishkin's next stance (Resting, Heal, Attack, Guard, round again)
-    if (key === 'u' && !typing && this.isPlaying() && !e.repeat) {
+    if (key === 'u' && !e.shiftKey && !typing && this.isPlaying() && !e.repeat) {
       const w = this.getWorld();
       if (w && w.player && w.player.wishkin && w.mode === 'explore') { e.preventDefault(); w.command({ type: 'kinStance', stance: 'next' }); return; }
     }
@@ -336,6 +337,7 @@ export class Input {
       e.preventDefault();
       return;
     }
+    if (!typing && !this.isPlaying() && !e.ctrlKey && !e.metaKey && !e.altKey) { const ds = this.skillSlot(this.getWorld(), key); if (ds && this.walkDash && this.walkDash(ds)) { e.preventDefault(); return; } } // (2.55.0) a dash on a guided walk
     if (!this.isPlaying() || typing) return;
     // Ctrl, Shift or Alt + ability key spends a skill point, as in League. (0.62) Alt for Firefox, where
     // Ctrl+Q and the like are the browser's own; read by the key's place (e.code), so Alt on a Mac, which

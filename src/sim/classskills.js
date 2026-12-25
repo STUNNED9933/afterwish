@@ -225,7 +225,7 @@ export const breakMethods = {
     for (const o of this.enemies.slice()) {
       if (o === e || o.dead || o.state === 'spawn' || o.ally || S.seen[o.id] || dHypot(o.x - e.x, o.z - e.z) > B.r + (o.radius || 0)) continue;
       S.seen[o.id] = 1; n++;
-      this.hitEnemy(o, base * B.share, { source: opts.source, broke: true, canCrit: opts.canCrit });
+      this.hitEnemy(o, base * B.share, { source: opts.source, broke: true, chainEcho: true, canCrit: opts.canCrit }); // (an echo, as chains.js's are: it sets nothing else off)
     }
     if (n) this.emit('skillBreak', { x: e.x, z: e.z, r: B.r, slot: opts.source, spec: p.spec, hero: this.cur ? this.cur.pid : 0 });
   },

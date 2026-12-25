@@ -250,6 +250,7 @@ import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { craftMethods, LUCK } from './crafts.js'; // (2.53.0) the Wishkeep's trades, and Lucky Stars
 import { hallFree } from './wishkeep.js';
 import { fieldFactor } from './ledger.js'; // (2.54.0)
+import { footMethods } from './footpath.js'; // (2.55.0)
 import { TRAINING } from './wishkeep.js'; // (1.71.1)
 import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, statueCap, statueLight, STATUE_TIERS } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
 import { KEEP, HALLS, HALL_IDS, SETTLERS, SETTLER_IDS, settlersAt, settlerLevel, cleanKeep, CHAPTERS, RELIC_NAMES, TROOPS, TROOP_NAMES, SKILLS, BLESSINGS, MIRACLES, FOES, troopStats, troopSkills, troopSupport, troopGender, BLESSING_IDS, skillSlotSchool, skillSlotOpen, buildMax, BUILD_IDS, WORKS, WORK_IDS, BUILD_TIER, GROWTH, keepRates, keepStage, HERO_RARITY, HERO_RAR_MAX, NIGHT, tideSpecials, OMENS, nightOmen, RAID, raidLevel, HERO_GEAR, HERO_SLOTS, ARMORY_MAX, rollHeroGear, heroGearScore, heroGearUpgrade } from './wishkeep.js';
@@ -5646,18 +5647,21 @@ export class World {
           p.chaseT = (p.chaseT || 0) - dt;
           if (p.chaseT <= 0 || p.chaseId !== target.id) {
             p.chaseT = 0.2; p.chaseId = target.id;
-            p.chaseOk = this.lineFree(p.x, p.z, target.x, target.z, p.radius * 0.85);
+            p.chaseOk = !(p.chaseWide > this.time) && this.walkLine(p.x, p.z, target.x, target.z, p.radius);
             if (p.chaseOk) p.chasePath = null;
             else if (!p.chasePath || !p.chaseGoal || dHypot(p.chaseGoal.x - target.x, p.chaseGoal.z - target.z) > 1.5 || (p.chaseNav = (p.chaseNav || 0) - 0.2) <= 0) {
-              p.chasePath = this.navPath(p.x, p.z, target.x, target.z, 2500) || [];
+              p.chasePath = this.footPath(p.x, p.z, target.x, target.z, p.radius + (p.chaseWide > this.time ? 0.12 : 0)) || [];
               p.chaseGoal = { x: target.x, z: target.z }; p.chaseNav = 0.6;
             }
           }
           if (!p.chaseOk && p.chasePath) {
-            while (p.chasePath.length > 1 && dHypot(p.chasePath[0].x - p.x, p.chasePath[0].z - p.z) < 0.6) p.chasePath.shift();
-            if (p.chasePath.length > 1) ma = dAtan2(p.chasePath[0].z - p.z, p.chasePath[0].x - p.x);
+            while (p.chasePath.length > 1 && dHypot(p.chasePath[0].x - p.x, p.chasePath[0].z - p.z) < 0.25) p.chasePath.shift();
+            if (p.chasePath.length > 1 || (p.chasePath.length && dHypot(p.chasePath[0].x - p.x, p.chasePath[0].z - p.z) > 0.25)) ma = dAtan2(p.chasePath[0].z - p.z, p.chasePath[0].x - p.x);
           }
         }
+        // (2.55.0) no nearer for half a second: the next way is worked out a little wider, not the same one again
+        if (p.chaseSeen !== target.id || !p.chaseAt || dHypot(p.x - p.chaseAt.x, p.z - p.chaseAt.z) > 0.5) { p.chaseSeen = target.id; p.chaseAt = { x: p.x, z: p.z }; p.chaseStill = 0; }
+        else if ((p.chaseStill += dt) > 0.5) { p.chaseWide = this.time + 1.5; p.chaseT = 0; p.chaseNav = 0; p.chasePath = null; p.chaseAt = null; }
         this.movePlayer(dCos(ma), dSin(ma), speed * dt);
         p.facing = turnToward(p.facing, ma, 14 * dt);
       } else {
@@ -5694,19 +5698,20 @@ export class World {
       if (p.lineT <= 0 || !p.lineGoal || p.lineGoal.x !== tx || p.lineGoal.z !== tz) {
         p.lineT = 0.2;
         p.lineGoal = { x: tx, z: tz };
-        p.lineOk = !this.obstacles.length || this.lineFree(p.x, p.z, tx, tz, p.radius * 0.85);
+        p.lineOk = !this.obstacles.length || (!(p.wayWide > this.time) && this.walkLine(p.x, p.z, tx, tz, p.radius)); // (2.55.0) the hero's own body has to fit (sim/footpath.js)
       }
-      if (this.obstacles.length && dHypot(tx - p.x, tz - p.z) > 1.2 && !p.lineOk) {
+      if (this.obstacles.length && dHypot(tx - p.x, tz - p.z) > 0.4 && !p.lineOk) {
         if (!p.navPath || p.navT <= 0 || !p.navGoal || dHypot(p.navGoal.x - tx, p.navGoal.z - tz) > 1.5) {
           if (!p.navGoal || dHypot(p.navGoal.x - tx, p.navGoal.z - tz) > 1.5) p.bestPath = null; // another spot: its own measure
-          p.navPath = this.navPath(p.x, p.z, tx, tz, 2500) || [];
+          p.navPath = this.footPath(p.x, p.z, tx, tz, p.radius + (p.wayWide > this.time ? 0.12 : 0)) || [];
+          p.navShort = !!p.navPath.short; // (the spot itself cannot be stood on, or got to)
           p.navGoal = { x: tx, z: tz };
           p.navT = 0.6;
         }
-        while (p.navPath.length > 1 && dHypot(p.navPath[0].x - p.x, p.navPath[0].z - p.z) < 0.6) p.navPath.shift();
+        while (p.navPath.length > 1 && dHypot(p.navPath[0].x - p.x, p.navPath[0].z - p.z) < 0.25) p.navPath.shift();
         // (1.85) and a corner of the grid's path that the real shapes let it cut, it cuts (looked at with the way above)
-        if (p.lineT === 0.2) while (p.navPath.length > 1 && this.lineFree(p.x, p.z, p.navPath[1].x, p.navPath[1].z, p.radius * 0.85)) p.navPath.shift();
-        if (p.navPath.length > 1 || (p.navPath.length === 1 && dHypot(p.navPath[0].x - tx, p.navPath[0].z - tz) > 0.8)) { tx = p.navPath[0].x; tz = p.navPath[0].z; via = true; }
+        if (p.lineT === 0.2) while (p.navPath.length > 1 && this.lineFree(p.x, p.z, p.navPath[1].x, p.navPath[1].z, p.radius)) p.navPath.shift();
+        if (p.navPath.length > 1 || (p.navPath.length === 1 && dHypot(p.navPath[0].x - p.x, p.navPath[0].z - p.z) > (p.navShort ? 0.3 : 0.05))) { tx = p.navPath[0].x; tz = p.navPath[0].z; via = true; }
       } else p.navPath = null;
       // how far is left along the path (what "getting nearer" means while going round something: collide())
       if (via) { let L = dHypot(tx - p.x, tz - p.z); for (let i = 1; i < p.navPath.length; i++) L += dHypot(p.navPath[i].x - p.navPath[i - 1].x, p.navPath[i].z - p.navPath[i - 1].z); p.navLeft = L; } else p.navLeft = null;
@@ -17742,7 +17747,9 @@ inTown() {
           p.stuckT = 0;
         } else {
           p.stuckT += dt;
-          if (p.stuckT > 1.8 && p.castLock <= 0 && p.parryT <= 0) {
+          // (2.55.0) no nearer for a moment: the way is worked out again, wider, and not straight at it
+          if (p.stuckT > 0.4 && !(p.wayWide > this.time) && !(p.navShort && p.navPath && p.navPath.length <= 1)) { p.wayWide = this.time + 1.4; p.navPath = null; p.navT = 0; p.lineT = 0; }
+          if ((p.stuckT > 1.8 || (p.stuckT > 0.35 && p.navShort && p.navPath && p.navPath.length <= 1)) && p.castLock <= 0 && p.parryT <= 0) {
             p.moveTarget = null;
             p.attackMove = null;
             p.autoAcquire = true;
@@ -18455,6 +18462,7 @@ Object.assign(World.prototype, gearWorthMethods); // (2.12.2) sim/gearworth.js
 Object.assign(World.prototype, juggleMethods); // (2.13.0) sim/juggle.js
 Object.assign(World.prototype, lungeMethods); // (2.15.5) sim/lunge.js
 Object.assign(World.prototype, bossingMethods); // (2.16.0) sim/bossing.js
+Object.assign(World.prototype, footMethods); // (2.55.0) sim/footpath.js: the way a hero walks
 Object.assign(World.prototype, breakMethods); // (2.54.0) sim/classskills.js BREAK
 Object.assign(World.prototype, stillMethods); // (2.54.0) sim/stillpoint.js
 Object.assign(World.prototype, craftMethods); // (2.53.0) sim/crafts.js

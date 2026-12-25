@@ -1,7 +1,7 @@
-# (2.50.0) Neve's own ways of standing, made on her own bones: python3 pose.py  (neve.glb -> neve_p.glb)
+# (2.50.0) Neve's own ways of standing, made on her own bones: python3 pose.py  (neve_f.glb -> neve_p.glb)
 import bpy,math
 from mathutils import Vector,Matrix,Quaternion
-D='/tmp/work/neve/'; bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=D+'neve.glb'); C=bpy.context; sc=C.scene; sc.render.fps=30
+D='/tmp/work/neve2/'; bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=D+'neve_f.glb'); C=bpy.context; sc=C.scene; sc.render.fps=30
 for o in list(bpy.data.objects):
     if o.name.startswith('Ico'): bpy.data.objects.remove(o)
 arm=[o for o in bpy.data.objects if o.type=='ARMATURE'][0]; B=arm.pose.bones; ad=arm.animation_data
@@ -45,10 +45,14 @@ def behind(s,k=0): # a hand at the small of the back
     sg=1 if s=='L' else -1; c=(W('L_Upperarm')+W('R_Upperarm'))/2; q=(MW@B['Spine02'].matrix).to_quaternion()@Q0.inverted()
     t=c+q@Vector((-.098-(.012 if s=='R' else 0),sg*.022,-.268+(.012 if s=='R' else 0)+k)); ik(s+'_Upperarm',s+'_Forearm',s+'_Hand',t,q@Vector((-.55,sg*1.0,-.25)))
     aim(s+'_Hand',s+'_Hand',t) if 0 else None
+def lids(name,t): # (2.55.0) shut for a blink: now and then, once twice running
+    return any(a<=t<a+.13 for a in {'neve_idle':(.7,2.6,2.87,4.3),'neve_lean':(.35,1.7,3.1),'neve_shh':(.3,1.6,2.9),'neve_greet':(.3,1.5,2.2),'neve_cheeks':(.3,1.3,1.57,2.9)}[name])
 def keyall(f):
     for b in B:
         b.keyframe_insert('rotation_quaternion',frame=f); 
         if b.name in('Hip','Pelvis','Root'): b.keyframe_insert('location',frame=f)
+    k=1 if lids(ad.action.name,f/30) else .001
+    for q in 'LR': B['Lid'+q].scale=(k,k,k); B['Lid'+q].keyframe_insert('scale',frame=f)
 S=lambda x:0 if x<=0 else 1 if x>=1 else x*x*(3-2*x)
 def hold(t,a,b,c,d): return S((t-a)/(b-a))*(1-S((t-c)/(d-c)))
 TAU=math.tau
@@ -78,7 +82,7 @@ def palm(k,s): # the hand up, its fingers toward the sky
     b=B[s+'_Hand']; h=W(s+'_Hand'); f=(h-W(s+'_Forearm')).normalized(); want=f.lerp(Vector((.05,0,1)),.75*k).normalized(); q=f.rotation_difference(want); M=MW@b.matrix; b.matrix=MW.inverted()@(Matrix.Translation(h)@q.to_matrix().to_4x4()@Matrix.Translation(-h)@M); C.view_layer.update()
 def greet(t): # both heels off the ground, a small quick wave by her cheek
     k=hold(t,.05,.45,1.9,2.5); hop=abs(math.sin(min(t,1.0)*TAU))*S(t/.2)*(1-S((t-.9)/.2)); d=dict(stand(0)); d.update(hs=10*k,hl=-5*k-3,side=3*k,toe=.5*hop+.25*k,dz=.022*hop+.010*k,turn=-6*k); body(**d); behind('L')
-    behind('R'); a=W('R_Hand'); c=(W('L_Upperarm')+W('R_Upperarm'))/2; w=math.sin(t*TAU*2.6); up_=c+Vector((.10,-.150+.030*w,.030+.006*w)); mid=c+Vector((.09,-.20,-.16)); m=k; t2=a.lerp(mid,min(1,m*2)).lerp(up_,max(0,m*2-1)); ik('R_Upperarm','R_Forearm','R_Hand',t2,Vector((-.2,-1,-.8)))
+    behind('R'); a=W('R_Hand'); c=(W('L_Upperarm')+W('R_Upperarm'))/2; w=math.sin(t*TAU*2.6); up_=c+Vector((.10,-.192+.026*w,.024+.006*w)); mid=c+Vector((.09,-.20,-.16)); m=k; t2=a.lerp(mid,min(1,m*2)).lerp(up_,max(0,m*2-1)); ik('R_Upperarm','R_Forearm','R_Hand',t2,Vector((-.2,-1,-.8)))
     if m>.3: palm(k,'R'); rot('R_Hand',F,-18*w*k)
 def cheeks(t): # both hands to her cheeks, a little wriggle
     k=hold(t,.1,.7,2.5,3.2); s=math.sin(t*TAU*1.1)*k; d=dict(stand(0)); d.update(hs=9*s,side=2.5*s,dy=.008*s,hl=-3-4*k,toe=.3*k,dz=.011*k,turn=0); body(**d); h=W('Head'); q=(MW@B['Head'].matrix).to_quaternion()@QH.inverted()
@@ -86,6 +90,12 @@ def cheeks(t): # both hands to her cheeks, a little wriggle
         sg=1 if s_=='L' else -1; behind(s_); a=W(s_+'_Hand'); c=(W('L_Upperarm')+W('R_Upperarm'))/2; to=h+q@Vector((.078,sg*.078,-.075)); mid=c+Vector((.10,sg*.17,-.15)); t2=a.lerp(mid,min(1,k*2)).lerp(to,max(0,k*2-1)); ik(s_+'_Upperarm',s_+'_Forearm',s_+'_Hand',t2,Vector((.1,sg*.9,-.9)))
         if k>.3: palm(k,s_)
 mk('neve_idle',5,idle); mk('neve_lean',3.5,lean); mk('neve_shh',3.4,shh); mk('neve_greet',2.6,greet); mk('neve_cheeks',3.3,cheeks)
+for a_ in bpy.data.actions: # an eye is one or another, never halfway
+    if a_.name.startswith('neve_'):
+        for cb in a_.layers[0].strips[0].channelbags:
+            for fc in cb.fcurves:
+                if fc.data_path.endswith('scale'):
+                    for kp in fc.keyframe_points: kp.interpolation='CONSTANT'
 keep={'neve_idle','neve_lean','neve_shh','neve_greet','neve_cheeks'}
 for a in list(bpy.data.actions):
     if a.name not in keep: bpy.data.actions.remove(a)

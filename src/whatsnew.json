@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.55.0",
+  "title": "Round the fountain",
+  "items": [
+   "Your hero walks round what they cannot squeeze through, and tries another way when one is shut.",
+   "Go leads to its own quest every time, or opens the window it is done in. Dash on the way with E; Esc stops the walk.",
+   "The loading screen lifts once, when the land is truly ready. No more flash of half-built scenery.",
+   "U changes your Wishkin's stance. Your subclass's collection is on Shift+U now.",
+   "Neve breathes, blinks and looks up from her lantern. Tutorials for other classes are folded away."
+  ]
+ },
+ {
   "version": "2.54.0",
   "title": "Every key counts",
   "items": [

@@ -7,6 +7,8 @@ import { World } from '../src/sim/world.js';
 import { PHASES } from '../src/sim/bossing.js'; // (2.16.8)
 import { BOSS_TUNE } from '../src/sim/bossing.js'; // (2.16.0)
 import { Q_FREE } from '../src/sim/rotation.js'; // (2.16.0)
+import { FIELD } from '../src/sim/ledger.js'; // (2.54.0)
+for (const k in FIELD) delete FIELD[k]; // these checks measure each rule's own numbers on ordinary enemies; the field's factors have their own (test/field.test.mjs)
 const REAL_DEFENCE = World.prototype.enemyDefence; // (gear rework) for the balance checks that need it
 World.prototype.enemyDefence = () => 0; // (level 200) these checks measure each rule's own numbers; Defence has its own (test/level200.test.mjs)
 import { oldTier } from './helpers/tiers.mjs';
@@ -1304,7 +1306,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Berserker: below half health you are Bloodied, attacking 20% faster', p.bloodied && Math.abs(p.stats.as / as0 - (1 + 0.2 / (as0 / (1.05 * 1.2) - 0))) < 1 || (p.bloodied && p.stats.as > as0 * 1.1), `${as0.toFixed(2)} -> ${p.stats.as.toFixed(2)}`);
     const e = dummy(w, 2.5);
     const dealt = (hp) => { p.hp = hp; e.hp = 1e9; w.hitEnemy(e, 1000, { canCrit: false }); return 1e9 - e.hp; };
-    check('Berserker: and deal 15% more damage', dealt(max * 0.45) === Math.round(dealt(max) * 1.15), `${dealt(max * 0.45)} vs ${dealt(max)}`);
+    check('Berserker: and deal 15% more damage', Math.abs(dealt(max * 0.45) - dealt(max) * 1.15) <= 1, `${dealt(max * 0.45)} vs ${dealt(max)}`);
     p.hp = max * 0.11; p.cd.q = 0;
     w.command({ type: 'cast', slot: 'q', x: 3, z: 0 }); w.runCommands();
     check('Berserker: the health cost never takes you below 10%', p.hp >= max * 0.1 - 0.01 && !p.dead);

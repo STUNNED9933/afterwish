@@ -461,6 +461,18 @@ export const TUTORIALS = {
   },
   /** (2.6.3) The Tutorials page, the first time it opens. */
   // (2.6.5) the Cash Shop's tour, the first time it opens
+  // (2.62.0) the shop window (ui/counter.js)
+  counter: {
+    name: 'Shops',
+    about: 'Buying, selling, and buying back.',
+    where: 'A potion shop, the Bookseller or Crake',
+    soft: true,
+    steps: () => [
+      { target: '#counter .sh-buy .sh-list', title: 'What the shop has', text: '<b>Pick something, then how many.</b> A double-click takes one at once.', next: true },
+      { target: '#counter .sh-sell .sh-list', title: 'What you have', text: '<b>Any shop buys gear, potions and Ore.</b> The least of your gear is at the top. Pick as many pieces as you like.', next: true },
+      { target: '#counter [data-stab="back"]', title: 'Sold the wrong thing?', text: '<b>Buy it back here</b> at the price you were paid. The last twelve things are kept.', next: true },
+    ],
+  },
   cashshop: {
     name: 'Cash Shop',
     about: 'The Cash Shop: looks, never power.',

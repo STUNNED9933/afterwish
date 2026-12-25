@@ -247,8 +247,9 @@ const KEEP_CMDS = ['keepTribute', 'regalia', 'keepStatue', 'keepOffer', 'keepSta
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
-const TRIAL_LOCKED = new Set(['linkSet', 'craftCube', 'buyJobToken', 'changeSpec', 'hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', 'bossHall', ETERNAL_FORGE, 'snowball', 'appearance', 'cashClaim', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
+const TRIAL_LOCKED = new Set(['linkSet', 'craftCube', 'buyJobToken', 'changeSpec', 'hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', 'bossHall', ETERNAL_FORGE, 'snowball', 'appearance', 'cashClaim', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'shopSell', 'shopBack', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
+import { shopkeepMethods, cleanSold } from './shopkeep.js'; // (2.62.0) selling to a shop
 import { craftMethods, LUCK } from './crafts.js'; // (2.53.0) the Wishkeep's trades, and Lucky Stars
 import { hallFree } from './wishkeep.js';
 import { fieldFactor } from './ledger.js'; // (2.54.0)
@@ -1162,6 +1163,7 @@ export class World {
       // from before) has the training weapon, as a new hero does
       if (!(save.equipped && typeof save.equipped === 'object' && 'weapon' in save.equipped)) p.equipped.weapon = starterWeapon(this.cls);
       p.bag = (save.bag || []).slice(0, this.bagSize(p)).map((it) => migrateItem(it, this.cls)); // (0.30: rarity names moved); (1.99) every slot the hero has (it was the first 24, whatever a Bag Token had added)
+      p.sold = cleanSold(save.sold).map((x) => (x.item ? Object.assign(x, { item: migrateItem(x.item, this.cls) }) : x)); // (2.62.0) what a shop will sell back
       for (const slot of SLOTS) {
         // (0.75) Eternal pieces from before 0.75 made over with every stat, at ten times a made Immortal
         remakeEternal(p.equipped[slot], this.cls);
@@ -1546,6 +1548,7 @@ export class World {
       exp: p.exp,
       equipped: p.equipped,
       bag: p.bag,
+      sold: p.sold && p.sold.length ? p.sold : undefined, // (2.62.0)
       gold: p.gold,
       scrap: p.scrap,
       keys: p.keys,
@@ -1775,6 +1778,8 @@ export class World {
       else if (c.type === 'buyBook') this.buyBook(String(c.id || '')); // (2.5.2)
       else if (c.type === 'imprint') this.imprintPress(c.index, c.slot); // (1.90)
       else if (c.type === 'imprintScrap') this.imprintScrap(c.index); // (1.90)
+      else if (c.type === 'shopSell') this.shopSell(c); // (2.62.0) sim/shopkeep.js
+      else if (c.type === 'shopBack') this.shopBack(Number(c.i), Number(c.gold));
       else if (c.type === 'useBuy') this.useBuy(c.id, c.n); // (1.94) a provisioner's potions
       else if (c.type === 'useBrew') this.useBrew(c.kind, c.n); // (1.100) an elixir, from Wishbloom
       else if (c.type === 'emberClaim') this.emberClaim(Number(c.at)); // (2.38.0) the Ember Road (sim/emberroad.js)
@@ -18267,6 +18272,7 @@ Object.assign(World.prototype, bossingMethods); // (2.16.0) sim/bossing.js
 Object.assign(World.prototype, footMethods); // (2.55.0) sim/footpath.js: the way a hero walks
 Object.assign(World.prototype, breakMethods); // (2.54.0) sim/classskills.js BREAK
 Object.assign(World.prototype, stillMethods); // (2.54.0) sim/stillpoint.js
+Object.assign(World.prototype, shopkeepMethods); // (2.62.0) sim/shopkeep.js
 Object.assign(World.prototype, craftMethods); // (2.53.0) sim/crafts.js
 Object.assign(World.prototype, emberMethods); // (2.38.0) sim/emberroad.js
 Object.assign(World.prototype, danceMethods); // (2.39.0) sim/dance.js

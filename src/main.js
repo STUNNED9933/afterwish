@@ -129,7 +129,8 @@ import { RING_FOCUS, ringText, ringCost } from './sim/ring.js';
 import { ringInfoHtml } from './ui/ringinfo.js';
 import { BOUNTY, FRAGMENTS, REMNANT, EVENTS, EVENT_PAY, SIGIL } from './sim/surprises.js';
 import { clearAllOffline, listSaveKeys, loadSave, storeSave as storeSaveNow, clearSave, loadSettings, storeSettings, loadAccount, storeAccount as storeAccountNow , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
-import { traderShop, gearBench, cubeBench } from './ui/trader.js'; // (2.56.0)
+import { gearBench, cubeBench } from './ui/trader.js'; // (2.56.0)
+import { makeShop } from './ui/counter.js'; // (2.62.0) the shop window
 import { practiceSave, practiceBosses } from './sim/practice.js'; // (1.74.23) the Practice Yard
 import { goodImg, goodOf } from './ui/goods.js'; // (2.52.0) a picture for every thing
 import { rehearse, rehearsalKey } from './ui/rehearse.js'; // (2.51.3) every skill shown once behind the loading screen
@@ -589,6 +590,8 @@ function start(hot = {}) {
   let rebirthSureT = 0;
   let gearReturn = 'play';
   let talkTo = null; // the person being talked to
+  let shopTickAt = 0;
+  let shopStay = false; // (2.62.0) a shopkeeper's talk window stays open (a quest, or asked for from the shop)
   let reading = null; // the sign being read
   let talkNote = ''; // what they say after you hand a quest in
   let pendingTalk = null; // { id, until }: a person or sign you right-clicked and are walking to
@@ -742,7 +745,7 @@ function start(hot = {}) {
     const S = placeSeek;
     if (!S) return;
     if (now > S.until || !world || world.mode !== 'explore') { placeSeek = null; return; }
-    const there = world.map && world.map.id === S.want.map && (S.want.npc ? mode === 'talk' && talkTo === S.want.npc : mode === 'play' && !loading.open);
+    const there = world.map && world.map.id === S.want.map && (S.want.npc ? (mode === 'talk' || mode === 'counter') && talkTo === S.want.npc : mode === 'play' && !loading.open);
     if (there) { placeSeek = null; if (S.done) later(400, S.done); }
   }
   /**
@@ -1081,7 +1084,7 @@ function start(hot = {}) {
     if (!force && id !== 'kindled' && roadOpen()) toggleRoad(false);
     if (tutReplay.has(id)) { tutReplay.delete(id); force = true; }
     if (!force && T.was && tutSeenSet().has(T.was) && settings.tutSkipSeen !== false) return false; // (2.15.4) seen as part of the old two-in-one
-    const steps = T.steps({ settings: () => settings, world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' ? talkTo : null), leave: () => { if (mode !== 'play' && (mode === 'talk' || MENU_SCREENS.has(mode))) setMode('play'); }, keys: () => skillKeys(settings.skillKeys), walkTalk: (npc) => { const go = (n) => { if (!world || tutor.active !== id) return; const o = mode === 'play' && world.interactables().find((x) => x.id === npc); if (o) startGuideWalk(o); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } /* (2.12.2) walk there and talk on arrival; (2.14.0) a guided walk: the keys wait */, send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') { if (c.type === 'move' && c.x != null) startGuidePoint(c.x, c.z, c.to); else world.command(c); } else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); /* (2.14.3) a tutorial's walk to a place holds the keys too */ // (2.4.2) once the window it started from is closed
+    const steps = T.steps({ settings: () => settings, world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' || mode === 'counter' ? talkTo : null), leave: () => { if (mode !== 'play' && (mode === 'talk' || MENU_SCREENS.has(mode))) setMode('play'); }, keys: () => skillKeys(settings.skillKeys), walkTalk: (npc) => { const go = (n) => { if (!world || tutor.active !== id) return; const o = mode === 'play' && world.interactables().find((x) => x.id === npc); if (o) startGuideWalk(o); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } /* (2.12.2) walk there and talk on arrival; (2.14.0) a guided walk: the keys wait */, send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') { if (c.type === 'move' && c.x != null) startGuidePoint(c.x, c.z, c.to); else world.command(c); } else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); /* (2.14.3) a tutorial's walk to a place holds the keys too */ // (2.4.2) once the window it started from is closed
     // (2.4.2) a tutorial that guards: the "in a tutorial" status on (asked again while it plays), off when it ends
     let guardTimer = null;
     const guardOff = () => { clearInterval(guardTimer); guardTimer = null; document.body.classList.remove('tut-guard'); if (world) world.command({ type: 'tutorGuard', on: false }); };
@@ -1101,7 +1104,7 @@ function start(hot = {}) {
    * its own tutorial)". Every tutorial, ticked when seen, with Replay. From Help (?), and the pause menu's Help.
    */
   // (2.15.0) and every other tutorial after these (Ko Ko: "make an option to revisit all tutorials"): none left off
-  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'keep', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'starlit', 'cashshop'];
+  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'keep', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'starlit', 'counter', 'cashshop'];
   for (const id of Object.keys(TUTORIALS)) if (id !== 'tutpage' && !TUT_ORDER.includes(id)) TUT_ORDER.push(id); // (2.57.0) every one: nine were on no list, though the page says it has them all
   for (const id of Object.keys(TUTORIALS)) if (!TUT_ORDER.includes(id) && id !== 'tutpage') TUT_ORDER.push(id);
   /** (2.52.0) Where a lesson is played: its place in the world, or its window. */
@@ -1565,13 +1568,14 @@ function start(hot = {}) {
     if (next === 'title' && opening.active) { opening.cancel(); openingNext = null; document.body.classList.remove('op-on'); renderer.petLead = null; }
     if (realmOn && MENU_SCREENS.has(next)) leaveRealm(); // (2.12.0) out of the Test Realm, whichever way the menus are reached
     if (next === 'title' && openingPreview) { save = openingPreview.save; settings.cls = openingPreview.cls; openingPreview = null; } // (1.105) the tester's replay, left for the title: the hero is as it was
+    if (next !== 'talk') shopStay = false; // (2.62.0)
     const was = mode;
     mode = next;
     document.body.dataset.mode = mode;
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';
     // Drop keyboard focus from buttons so Space parries instead of re-clicking one.
     if (mode === 'play' && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'auction', 'cashshop', 'expedition', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake', 'worlds', 'channels']) $(id).classList.toggle('hidden', mode !== id);
+    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'counter', 'auction', 'cashshop', 'expedition', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake', 'worlds', 'channels']) $(id).classList.toggle('hidden', mode !== id);
     if (mode === 'talk' && next !== was) { const T = $('talk'); T.scrollTop = 0; T.firstElementChild.scrollTop = 0; } // (2.59.0) whoever you talk to, from the top (it kept how far down the last one was read)
     if (mode === 'chars') renderChars(); // (15 Dec)
     else charStage.stop(); // (2.3)
@@ -1603,6 +1607,7 @@ function start(hot = {}) {
     if (mode === 'journal') renderJournal();
     if (mode === 'guide') renderGuide(); // (2.5.1)
     if (mode === 'anvil') renderAnvil(); // (2.5.2)
+    if (mode === 'counter') { shopWin.render(); if (CONFIG.SYSTEM_TUTORIALS) later(200, () => { if (mode === 'counter') teach('counter'); }); } // (2.62.0)
     if (mode === 'auction') auctionOpen(); // (2.5.3)
     if (mode === 'cashshop') { renderCashShop(); if (CONFIG.SYSTEM_TUTORIALS) later(200, () => { if (mode === 'cashshop') teach('cashshop'); }); } // (2.6.5)
     if (mode === 'expedition') expedOpen(); // (2.6.1)
@@ -4646,6 +4651,7 @@ if (!open) covers.push(cover(at, true));
     const off = settings.questTrail === false || !world || world.mode !== 'explore' || world.trial || mode !== 'play' || !world.player || world.player.dead || opening.active || sceneOn; // (2.6.3) the opening's light leads alone (ChatGPT's first-hour review: the quest's trail competed with it), and a scene holds still
     let t = null, id = null;
     placeFrame(now);
+    if (mode === 'counter' && now > shopTickAt) { shopTickAt = now + 150; shopWin.tick(); } // (2.62.0) the shop follows what the server says you have
     if (!off && placeSeek) { t = guideTo(world, [placeSeek.want]); if (t) id = 'place'; } // (2.52.0) a lesson's place, on the way to it
     if (!off && !t && goFor && QUESTS[goFor]) { // (2.55.0) Go was pressed on this one
       const st = world.player.quests[goFor];
@@ -5067,39 +5073,17 @@ if (!open) covers.push(cover(at, true));
     img.onload = () => { if (img.dataset.face === url) img.style.visibility = ''; };
     img.src = url;
   }
-  /** (1.94) A provisioner's goods, at the foot of the talk window: Health Potions to buy, Greater ones to brew. */
-  function renderGoods() {
-    const list = $('talk-quests'), p = world.player;
-    let box = list.querySelector('.goods');
-    if (!box) { box = document.createElement('div'); box.className = 'goods'; list.appendChild(box); }
-    // (1.100) the shelves: Health and Mana Potions in the two largest sizes sold at your level (fixed amounts, fixed
-    // prices), and the elixirs brewed from Wishbloom (a share of your health and mana)
-    const herb = useCount(p, 'herb');
-    const sold = (sizes) => sizes.filter((id) => USE[id].level <= p.level).slice(-2);
-    const ico = (id) => goodImg(id, 'big');
-    const buyRow = (id) => {
-      const price = potionPrice(id), room = useRoom(p, id), can = Math.min(room, Math.floor(p.gold / price));
-      const btn = (n) => `<button type="button" class="${n === 1 ? 'primary' : 'ghost'}" data-buy="${n}" data-id="${id}" ${can >= n ? '' : 'disabled'}>Buy ${n} · ${(price * n).toLocaleString('en-US')} gold</button>`;
-      return `<div class="goods-row">${ico(id)}<div><b>${USE[id].name}</b><span>${useSays(id)}</span><em>You carry ${useCount(p, id)}${room <= 0 ? ' · no room for more in your Use tab' : ''}</em></div><div class="goods-btns">${btn(1)}${btn(10)}${btn(50)}</div></div>`;
-    };
-    const brewRow = (id) => {
-      const R = USE[id].brew, ok = p.level >= R.level, can = ok ? Math.floor(herb / R.herb) : 0;
-      const btn = (n) => `<button type="button" class="ghost" data-brew="${n}" data-kind="${id}" ${can >= n ? '' : 'disabled'}>Brew ${n}</button>`;
-      return `<div class="goods-row">${ico(id)}<div><b>${USE[id].name}</b><span>${useSays(id)} Brewed from ${R.herb === 1 ? 'a Wishbloom' : `${R.herb} Wishbloom`}.</span><em>${ok ? `You carry ${useCount(p, id)}` : `From level ${R.level} (you are ${p.level})`}</em></div><div class="goods-btns">${btn(1)}${btn(5)}</div></div>`;
-    };
-    box.innerHTML = `<h4 class="goods-h">Potions <small>your gold: ${Math.floor(p.gold).toLocaleString('en-US')} · Wishbloom: ${herb}</small></h4>`
-      + [...sold(HP_SIZES), ...sold(MP_SIZES)].map(buyRow).join('') + BREW_IDS.map(brewRow).join('')
-      + `<p class="goods-note">Key 1 drinks a health potion and key 2 a mana potion, straight from your Use tab (the bag's second tab). Larger sizes are sold as you level. Wishbloom comes from world events seen through: a meteor, a shrine, a Breach.</p>`;
-    if (!box.dataset.bound) {
-      box.dataset.bound = '1';
-      box.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-buy], [data-brew]');
-        if (!b || b.disabled) return;
-        applyNow(b.dataset.buy ? { type: 'useBuy', id: b.dataset.id, n: Number(b.dataset.buy) } : { type: 'useBrew', kind: b.dataset.kind, n: Number(b.dataset.brew) });
-        renderGoods();
-      });
-    }
-  }
+  // (2.62.0) Ko Ko: "Shop NPCs should have different UI, with options to buy and sell." ui/counter.js. Talking to a shopkeeper
+  // opens it straight away, unless they have a quest to give or a reward waiting; then the talk window has a row for it.
+  const isShop = (npc) => !!npc && world.mode === 'explore' && !!(npc.provisioner || npc.bookseller || npc.trader);
+  const shopQuests = (id) => QUEST_IDS.filter((q) => QUESTS[q].giver === id && (['active', 'ready'].includes(world.questState(q)) || world.questOpen(q)));
+  const shopWin = makeShop({
+    root: $('counter-body'), world: () => world, npc: () => NPCS[talkTo], npcId: () => talkTo, tooltip,
+    face: (id) => (PORTRAITS.has(id) ? `portraits/${id}.webp` : ''),
+    send: (c) => { applyNow(c); shopWin.tick(); }, offered: () => (trade && trade.state === 'open' ? new Set(trade.mine.ids) : null),
+    quests: () => shopQuests(talkTo).length, talk: () => { shopStay = true; setMode('talk'); }, close: () => setMode('play'), sfx: () => sfx.ui(), say: (t) => hud.feedText(t),
+    confirm: (html, ok, fn) => confirmModal({ title: 'Sell it?', html: `<p>${html}</p><p>It can be bought back for the same gold, until twelve more things are sold.</p>`, ok, onOk: fn }),
+  });
   function renderTalk() {
     const face = $('talk-face');
     if (face) {
@@ -5157,7 +5141,16 @@ if (!open) covers.push(cover(at, true));
     $('talk-name').textContent = npc.name;
     const list = $('talk-quests');
     list.innerHTML = '';
-    if (npc.provisioner) queueMicrotask(() => { if (talkTo && NPCS[talkTo] === npc) renderGoods(); }); // (1.94) under whatever quests they have, once those are drawn
+    if (isShop(npc)) {
+      const waits = shopQuests(talkTo).some((q) => world.questState(q) === 'ready' || (world.questState(q) !== 'active' && !QUESTS[q].repeat));
+      if (!waits && !shopStay) return void setMode('counter');
+      shopStay = true;
+      const row = document.createElement('div');
+      row.className = 'talk-station';
+      row.innerHTML = `${goodImg(npc.bookseller ? 'book' : npc.trader ? 'fragment' : 'hp3', 'big')}<div><b>${npc.bookseller ? 'Mastery Books' : npc.trader ? 'The trades' : 'The shop'}</b><span>Buy, sell and buy back</span></div><button type="button" class="primary" data-open-shop="1">Open the shop</button>`;
+      row.querySelector('button').addEventListener('click', () => setMode('counter'));
+      queueMicrotask(() => { if (mode === 'talk' && NPCS[talkTo] === npc && !list.querySelector('[data-open-shop]')) list.prepend(row); });
+    }
     let shown = 0, later = null;
     let keyNo = 0;
     // (1.11.5) a reward waiting first, then the main story, then side stories, then the repeatable ones (in the
@@ -5255,8 +5248,6 @@ if (!open) covers.push(cover(at, true));
       row.querySelector('button').addEventListener('click', () => setMode('anvil'));
       list.prepend(row); // (2.56.0) first: it stood under his caches, a long way down, and the smith's lesson lights it
     }
-    if (npc.bookseller && world.mode === 'explore') renderBooks(list); // (2.5.2) Mastery Books
-    if (npc.trader && world.mode === 'explore') traderShop(list, world, (c) => { applyNow(c); renderTalk(); }, renderTalk); // (2.56.0)
     // (1.7) people whose words move with the story: the line for the latest of their quests that is behind you
     const told = npc.greetBy && [...npc.greetBy].reverse().find(([q]) => ['ready', 'done'].includes(world.questState(q)));
     $('talk-line').textContent = talkTo === 'tomas' ? (world.player.tomasMet ? npc.idle : npc.greet) : talkNote || (told ? told[1] : after && !shown ? npc.after : shown ? npc.greet : npc.idle + (later !== null && world.player.level < later - 4 ? ` (More at level ${later - 4}.)` : ''));
@@ -5425,11 +5416,20 @@ if (!open) covers.push(cover(at, true));
       return;
     }
     if (!(p.renameTok > 0)) { box.innerHTML = '<h4>In the rolls</h4><p>Nothing for you to sign today.</p>'; list.appendChild(box); return; }
-    box.innerHTML = `<h4>Name Change Token</h4><p>This hero is still in the rolls as "${esc(CLASSES[world.cls].name)}". Your token lets you write a name of its own, <b>once</b>. No two characters may share a name.</p>
-      <form class="reg-form"><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" aria-label="New name" /><button type="submit" class="primary">Use the token</button></form>
-      <small class="reg-msg">${esc(renameMsg || '2 to 12 letters or numbers, _ between if you like (no spaces).')}</small>`;
+    // (2.62.0) Ko Ko: "same for name change token UI, needs improvement"
+    box.innerHTML = `<div class="reg-top">${goodImg('nameToken', 'big')}<div><h4>Name Change Token</h4><p>You are in the rolls as "${esc(CLASSES[world.cls].name)}". Write a name of your own. The token works once.</p></div></div>
+      <form class="reg-form"><label><span>New name</span><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Type a name" aria-label="New name" /><i class="reg-n">0 / 12</i></label><button type="submit" class="primary" disabled>Take this name</button></form>
+      <small class="reg-msg${renameMsg ? ' bad' : ''}">${esc(renameMsg || 'Letters, numbers and _. At least 2, no spaces. No two characters can share one.')}</small>`;
     list.appendChild(box);
     const form = box.querySelector('form'), input = form.querySelector('input');
+    input.addEventListener('input', () => { // told as it is typed, not after
+      const v = input.value.trim(), ok = NAME_RX.test(v) && !isClassName(v), msg = box.querySelector('.reg-msg');
+      form.querySelector('.reg-n').textContent = `${v.length} / 12`;
+      form.querySelector('button').disabled = !ok;
+      form.classList.toggle('ok', ok);
+      msg.classList.toggle('bad', v.length > 1 && !ok);
+      msg.textContent = v.length > 1 && isClassName(v) ? `"${v}" is a class's name. Choose another.` : 'Letters, numbers and _. At least 2, no spaces. No two characters can share one.';
+    });
     form.addEventListener('submit', (e) => {
       e.preventDefault();
       const name = input.value.trim().replace(/\s+/g, ' ');
@@ -5790,22 +5790,6 @@ if (!open) covers.push(cover(at, true));
   }
 
   /** (2.5.2) Aldo's shelves: a Mastery Book for each of this hero's 3rd and 4th Job skills, bought and read at once. */
-  function renderBooks(list) {
-    const p = world.player, tree = world.tree ? world.tree() : null;
-    const box = document.createElement('div');
-    box.className = 'quest vault books';
-    const B = CONFIG.MASTERY_BOOK;
-    const rows = (tree || []).filter((t) => t.book).map((t) => {
-      const have = !!(p.books && p.books[t.id]), lv = TAB_LEVEL_UI[t.tab] || 0, price = B.price[t.tab] || 0;
-      const why = have ? 'Read' : p.level < lv ? `From level ${lv}` : p.gold < price ? 'Not enough gold' : '';
-      const nm = t.name || (world.kit[t.slot] && world.kit[t.slot].name) || t.slot.toUpperCase();
-      return `<div class="vault-row"><div><b>Mastery Book: ${esc(nm)}</b><div class="odds">${t.tab === 'j3' ? '3rd' : '4th'} Job · its top ${t.max} → <b>${t.max + B.levels}</b>, and ${B.levels} points to spend on it · each level past ${t.max}: ${Math.round(B.step * 100 * 10) / 10}% more from it · ${price.toLocaleString()} gold</div></div><button type="button" class="${have ? 'ghost' : 'primary'}" data-book="${esc(t.id)}" ${why ? 'disabled' : ''}>${why || 'Buy and read'}</button></div>`;
-    }).join('');
-    box.innerHTML = `<h4>Mastery Books<small>${(p.gold || 0).toLocaleString()} gold</small></h4><p class="setting-desc">A book raises one skill's top by ${B.levels} levels and brings the points for them (the Skills window, L). Read once, yours for good on this hero and subclass.</p>${rows || '<p class="setting-desc">Choose a subclass first: the books are for its 3rd and 4th Job skills.</p>'}`;
-    for (const b of box.querySelectorAll('[data-book]')) b.addEventListener('click', () => { applyNow({ type: 'buyBook', id: b.dataset.book }); renderTalk(); });
-    list.appendChild(box);
-  }
-
   /**
    * (0.62) Bram's vault: Warden keys (and gold) open caches right here in Haven, so they are worth having
    * on the server world too. The same caches, odds and prices as the cache vault on the Ring's hub.
@@ -9102,7 +9086,7 @@ if (!open) covers.push(cover(at, true));
       if (mode === 'trial') return trialHome(); // (1.9.23)
       if (mode === 'play') setMode('pause');
       else if (mode === 'pause' && pauseIn === 'settings') pauseView('main'); // (1.9.50) Esc from Settings: back to the menu
-      else if (['pause', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'auction', 'cashshop', 'expedition', 'casebook', 'talents', 'festival'].includes(mode)) setMode('play');
+      else if (['pause', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'counter', 'auction', 'cashshop', 'expedition', 'casebook', 'talents', 'festival'].includes(mode)) setMode('play');
       else if (mode === 'transfer' || mode === 'mp') setMode('title');
       else if (mode === 'gear') setMode(gearReturn);
     },
@@ -13610,6 +13594,18 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (ev.lost > 0) hud.feedText(`No room in your Use tab for ${ev.lost > 1 ? `${ev.lost} ${USE[ev.id].name}s` : `a ${USE[ev.id].name}`}: it was left behind.`);
         if (mode === 'gear') inventory.render(world);
         break;
+      case 'shopSold': // (2.62.0) sim/shopkeep.js
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        sfx.pickup(2);
+        hud.feedText(`Sold ${ev.gear && ev.count > 1 ? `${ev.count} pieces` : ev.count > 1 ? `${ev.count.toLocaleString('en-US')} ${ev.name}${/Ore$/.test(ev.name) ? '' : 's'}` : ev.name} for ${ev.gold.toLocaleString('en-US')} gold.`);
+        if (world.mode === 'explore') persist();
+        break;
+      case 'shopBack':
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        sfx.pickup(2);
+        hud.feedText(`Bought back ${ev.name} for ${ev.gold.toLocaleString('en-US')} gold.`);
+        if (world.mode === 'explore') persist();
+        break;
       case 'useBought':
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         sfx.pickup(2);
@@ -13643,7 +13639,6 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         sfx.upgrade();
         hud.feedText(`Brewed ${ev.n} ${USE[ev.id].name}${ev.n > 1 ? 's' : ''} from ${ev.herb} Wishbloom (you carry ${ev.total}). Click one in the Use tab to put it on a potion key.`);
-        if (talkTo && NPCS[talkTo] && NPCS[talkTo].provisioner) renderGoods();
         if (world.mode === 'explore') persist();
         break;
       case 'useFull':

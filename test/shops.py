@@ -25,7 +25,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(800)
     pg.evaluate("() => game.talk('aldo')"); pg.wait_for_timeout(900)
     pg.screenshot(path='/tmp/books.png')
-    b1 = pg.query_selector('#talk [data-book]:not([disabled])')
+    b1 = pg.query_selector('#counter [data-buy-now]:not([disabled])')
     check('the Bookseller sells a book the hero can read', b1 is not None)
     if b1: b1.click(); pg.wait_for_timeout(700)
     check('...bought and read: its top is 10 higher', pg.evaluate("() => Object.keys(game.world.player.books || {}).length") == 1)

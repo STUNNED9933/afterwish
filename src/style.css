@@ -6371,3 +6371,5 @@ button u-bit.cost { background: rgba(0, 0, 0, 0.24); padding: 2px 9px 2px 6px; m
 #tutor .tu-act button { height: 42px; padding: 0 18px; font-size: 16px; }
 #tutor .tu-act button:not(.primary) { color: var(--bone); background: transparent; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; } #tutor .tu-act button:not(.primary):hover { border-color: var(--bone); }
 #tooltip .tt-stats.two { display: grid; grid-template-columns: repeat(3, 1fr); } #tooltip .tt-stats.two > div { min-width: 0; } #tooltip .tt-stats.two > div:nth-child(n + 4) { border-top: 1px solid #2c3349; } #tooltip .tt-stats.two > div:nth-child(3n) { border-right: 0; }
+/* (2.64.0) nothing of the fight over a window, or over the Knocked out card */
+body:not([data-mode='play']) #combo-count, body:not([data-mode='play']) #trove-prompt, body.is-down #trove-prompt, body.is-down #combo-count, body.is-down #progress-pops { opacity: 0 !important; }

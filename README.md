@@ -164,6 +164,9 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Small fixes (2.63.1)
+- `.tt-stats.two`: a skill's boxes in two rows once there are more than four. The guard tutorial finds the shown cell of two. `layoutOverlays` puts `#progress-pops` under `#trove-prompt`; both, and the combo count, hide off the play screen and while down.
+
 ### X keeps you safe, C binds, and shops buy (2.63.0)
 - **X (en1) is a guard** (`sim/enlight.js` GUARD): 3 to 5 seconds in which nothing reaches the hero (`p.xGuardT`, checked in `hitPlayerCore` and `takeDamage`), and a wave every half second within 8 m. The Samurai's Mirror Stance is that and a last cut; its old one-second counter is gone. A wave never sets off the reaction X has just primed (`opts.wave`), the Samurai's aside.
 - **C (en2) binds** (BIND, `bindFoe`): ordinary enemies 3 s, a boss 4 s, then `e.bindFree` for 90 s, for everyone. World-clock times, so they cost nothing on the wire. Not in a phase change, behind a mechanic or at a door stone; added to the end of a Break.

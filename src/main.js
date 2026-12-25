@@ -14337,7 +14337,9 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       if (bn && bn.classList.contains('rare') && bn.classList.contains('show') && hud.rareUntil > performance.now()) { setTop(bn, ty); ty += bn.getBoundingClientRect().height + 8; }
       else if (bn && !bn.classList.contains('rare') && bn.style.top) bn.style.top = '';
       const tp = $('trove-prompt');
-      if (tp && tp.classList.contains('on')) setTop(tp, Math.max(ty, 96));
+      const pops = $('progress-pops'), tpOn = tp && tp.classList.contains('on');
+      if (tpOn) setTop(tp, Math.max(ty, 96));
+      if (pops && pops.childElementCount) { if (tpOn) setTop(pops, Math.max(ty, 96) + tp.getBoundingClientRect().height + 8); else if (pops.style.top) pops.style.top = ''; } // (2.64.0) a quest's count stood on the X that marks the spot
     }
     // the right-hand column under the minimap: the room's badge, the Guide switch, the quest list, each under the last
     // (the Guide switch sat over the minimap's round bottom)

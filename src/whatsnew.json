@@ -1,5 +1,14 @@
 [
  {
+  "version": "2.63.1",
+  "title": "Small fixes",
+  "items": [
+   "The cards for X and C show every number in full.",
+   "The X and C tutorial lights up the key it is talking about.",
+   "The combo count and the Doubloon Chest's directions no longer lie over windows or the Knocked out card."
+  ]
+ },
+ {
   "version": "2.63.0",
   "title": "Untouchable, bound, and open for business",
   "items": [

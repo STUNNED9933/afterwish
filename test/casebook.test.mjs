@@ -37,7 +37,7 @@ check('every enemy on the road has a page', ['grunt', 'spitter', 'brute', 'stalk
 // Unlocking
 {
   const b = C.freshBook();
-  check('an unknown enemy reads ???', /\?\?\?/.test(C.pageHtml(b, 'grunt', false, [])));
+  check('an unknown enemy says it is not met, and its name is kept', /Not met yet/.test(C.pageHtml(b, 'grunt', false, [])) && !C.pageHtml(b, 'grunt', false, []).includes(ENEMIES.grunt.name)); // (2.59.0: it was "???")
   check('the first kill opens a page', C.note(b, 'kill', 'grunt') !== '' && b.kills.grunt === 1 && /Villagers/.test(C.pageHtml(b, 'grunt', false, [])));
   check('a second kill says nothing new', C.note(b, 'kill', 'grunt') === '');
   check('the second note waits for KEPT kills', !/neighbour/.test(C.pageHtml(b, 'grunt', true, [])) && /2 of 25/.test(C.pageHtml(b, 'grunt', true, [])));

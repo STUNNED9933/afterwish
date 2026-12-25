@@ -6320,3 +6320,11 @@ body:has(#inspect-panel:not(.hidden)) #players-panel { visibility: hidden; }
 .recipe .tr-ores { margin: 8px 0 0; }
 .recipe .tr-ores b { font-size: 14px; color: #fff; }
 .recipe .tr-ores span { font-size: 12px; }
+/* (2.59.0) small windows' cracks: help's heading, the mystery fish, the collections' titles, empty sockets, Ex Voto's list */
+#help-panel .hp-top { gap: 12px; }
+#help-panel .hp-top .hp-shift { margin: 0 auto 0 4px; }
+.fish-card .fish-pic { aspect-ratio: 12 / 7; }
+.shop-head h2 { flex: none; }
+.lm-sock.empty, .lm-sock.shut { min-height: 30px; text-align: center; }
+.case-further { margin: 2px 0 6px; padding: 3px 10px; color: var(--muted); font-size: 13.5px; }
+.case-item.unknown { color: #8c95ab; }

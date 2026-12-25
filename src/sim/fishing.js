@@ -40,7 +40,7 @@ export const FISH = {
   homeR: 9, homeLake: { x: 47, z: 0 }, // (its ground is kept clear in sim/maps.js) // (1.71) Ko Ko: "i want the wishkeep's fishing lake to be bigger, with an actual bridge"
 };
 /** Which water a map's pools hold. */
-export const FISH_WATER = { town: 'meadow', greenwood: 'meadow', wishkeep: 'meadow', fen: 'marsh', hollow: 'marsh', ridge: 'ash', keep: 'ash', maw: 'ash', frost: 'cold', spire: 'cold', dunes: 'sand', sanctum: 'star', wilds: 'star', asterfell: 'star' };
+export const FISH_WATER = { greenwood: 'meadow', wishkeep: 'meadow', fen: 'marsh', hollow: 'marsh', ridge: 'ash', keep: 'ash', maw: 'ash', frost: 'cold', spire: 'cold', dunes: 'sand', sanctum: 'star', wilds: 'star', asterfell: 'star' };
 export const WATER_NAME = { meadow: 'Meadow water', marsh: 'Marsh water', ash: 'Ash water', cold: 'Cold water', sand: 'Sand springs', star: 'Star water' };
 
 const f = (id, name, water, rarity, stat, cm, text, map = null) => ({ id, name, water, rarity, stat, cm, text, map });

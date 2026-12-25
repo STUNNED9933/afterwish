@@ -338,7 +338,7 @@ function goalWords(q) {
   if (g.sign) return `Find the glimmer: ${SIGNS[g.sign].title} (${MAPS[SIGNS[g.sign].map].name})`;
   if (g.signs) {
     const maps = [...new Set(g.signs.map((sid) => MAPS[SIGNS[sid].map].name))]; // (1.7) one map, or several
-    return `Find the ${g.signs.length} glimmers ${g.what || ''} in ${maps.length > 1 ? maps.slice(0, -1).join(', ') + ' and ' + maps[maps.length - 1] : maps[0]}`.replace('  ', ' ');
+    return `${g.what || `Read the ${g.signs.length} glimmers`} in ${maps.length > 1 ? maps.slice(0, -1).join(', ') + ' and ' + maps[maps.length - 1] : maps[0]}`; // (2.59.0) it read "Find the 2 glimmers of the Fen's glimmers read in Spitter Fen"
   }
   if (g.find) return g.find.length === 1 && NPCS[g.find[0]].findLabel ? `${NPCS[g.find[0]].findLabel.replace(/^Give her/, 'Give ' + NPCS[g.find[0]].name)} (${MAPS[NPCS[g.find[0]].where].name})` : `Find ${g.find.map((who) => NPCS[who].name).join(' and ')} (${[...new Set(g.find.map((who) => MAPS[NPCS[who].where].name))].join(', ')}) and walk them home`; // (1.7)
   if (g.wave) return `Clear wave ${g.wave} in the Echo Ring`;

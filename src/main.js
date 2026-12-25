@@ -93,7 +93,7 @@ import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } fr
 import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL } from './sim/jobs.js';
 import { AP_STATS, AP_NAMES, mainStats, apResetCost } from './sim/apstats.js';
 import { BOSS_HALL, BOSS_HALL_IDS, DIFFS, DIFF_IDS, PAY, hallNow, hallWhy, dayOf } from './sim/bosshall.js'; // (level 200)
-import { GAUNTLET, weekPlan, G_MODS, BOONS, DEPTH, depthMods, cleanGauntlet } from './sim/gauntlet.js'; // (2.16.0) the Echo Gauntlet
+import { GAUNTLET, gauntletLevel, weekPlan, G_MODS, BOONS, DEPTH, depthMods, cleanGauntlet } from './sim/gauntlet.js'; // (2.16.0) the Echo Gauntlet
 import { SPIRIT, cleanSpirit, spiritPay, spiritGrade, spiritLevel, spiritOpen, spiritFit } from './sim/spirit.js'; // (2.21.0) the Spirit Realm
 import { WORLD, worldBossName, worldBossKind, wbNow, worldTier, worldPool } from './sim/worldboss.js'; // (2.20.0) the World Boss
 import { BOSS_MECH, BOUNTY as BOSS_BOUNTY, bountyFor, bossLevels } from './sim/bossing.js'; // (2.16.0)
@@ -1532,12 +1532,14 @@ function start(hot = {}) {
     if (next === 'title' && opening.active) { opening.cancel(); openingNext = null; document.body.classList.remove('op-on'); renderer.petLead = null; }
     if (realmOn && MENU_SCREENS.has(next)) leaveRealm(); // (2.12.0) out of the Test Realm, whichever way the menus are reached
     if (next === 'title' && openingPreview) { save = openingPreview.save; settings.cls = openingPreview.cls; openingPreview = null; } // (1.105) the tester's replay, left for the title: the hero is as it was
+    const was = mode;
     mode = next;
     document.body.dataset.mode = mode;
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';
     // Drop keyboard focus from buttons so Space parries instead of re-clicking one.
     if (mode === 'play' && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'auction', 'cashshop', 'expedition', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake', 'worlds', 'channels']) $(id).classList.toggle('hidden', mode !== id);
+    if (mode === 'talk' && next !== was) { const T = $('talk'); T.scrollTop = 0; T.firstElementChild.scrollTop = 0; } // (2.59.0) whoever you talk to, from the top (it kept how far down the last one was read)
     if (mode === 'chars') renderChars(); // (15 Dec)
     else charStage.stop(); // (2.3)
     if (mode === 'title') { loginView(); refreshAccount(); } // (2.3) the login page
@@ -3970,7 +3972,7 @@ if (!open) covers.push(cover(at, true));
     $('talk-name').textContent = 'The Sleeping Blade';
     $('talk-keys').classList.add('hidden');
     const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-    $('talk-line').textContent = talkNote || `Draw it, and you and your party are pulled into the Spirit Realm: three halls of packs, the keepers, then the heart of the blade.\n\nYou have ${clock(SPIRIT.time)} and ${SPIRIT.lives} lives. The faster, the better it pays. Each friend you bring adds ${Math.round(SPIRIT.party * 100)}% for everyone.\n\nEach depth keeps its own level. What is too much today will not be in ten levels.\n\n${left > 0 ? `Full pay for ${left} more clear${left === 1 ? '' : 's'} today.` : 'Today\'s three full-pay clears are done: more clears pay a third (and still count for your best times).'}${why ? '\n\n' + why : ''}`;
+    $('talk-line').textContent = talkNote || `Draw it, and you and your party are pulled into the Spirit Realm: three halls of packs, the keepers, then the heart of the blade.\n\n${clock(SPIRIT.time)} and ${SPIRIT.lives} lives. The faster, the better it pays; each friend you bring adds ${Math.round(SPIRIT.party * 100)}% for everyone.\n\n${left > 0 ? `Full pay for ${left} more clear${left === 1 ? '' : 's'} today.` : 'Today\'s three full-pay clears are done: more clears pay a third (and still count for your best times).'}${why ? '\n\n' + why : ''}`;
     const list = $('talk-quests');
     list.innerHTML = '';
     const leader = !net || net.role === 'host' || !!net.server;
@@ -4223,7 +4225,7 @@ if (!open) covers.push(cover(at, true));
         <div class="wb-mine"><div><b>${n(rec.pts)}</b><small>your points this week</small></div><div><b>${left} of ${WORLD.strikes}</b><small>strikes left today</small></div><div><b>${rec.best ? n(rec.best) : '–'}</b><small>your best strike</small></div></div>
         <ol class="wb-tiers">${WORLD.tiers.map((t, i) => `<li class="${rec.pts >= t ? (rec.claimed > i ? 'taken' : 'open') : ''}"><b>${n(t)}</b><span>${WORLD.pay[i].shards} shards${WORLD.pay[i].prism ? ', a Dull Prism' : ''}${WORLD.pay[i].glass ? `, a ${p.level >= 100 ? 'Wishglass' : 'second Dull Prism'}` : ''}</span><em>${rec.claimed > i ? 'taken' : rec.pts >= t ? 'open' : ''}</em></li>`).join('')}
           <li class="${felled && rec.pts >= WORLD.minShare ? (rec.felled ? 'taken' : 'open') : ''}"><b>Felled</b><span>${WORLD.felled.shards} shards, ${WORLD.felled.prism} Dull Prisms, for everyone who gave ${WORLD.minShare} points</span><em>${rec.felled ? 'taken' : felled && rec.pts >= WORLD.minShare ? 'open' : ''}</em></li></ol>
-        <p class="setting-desc">A strike is ${Math.floor(WORLD.secs / 60)}:${String(WORLD.secs % 60).padStart(2, '0')} with five lives, against a boss of the ten your level is in. Every bar you break is 100 points, for anyone.</p>
+        <p class="setting-desc">A strike is ${Math.floor(WORLD.secs / 60)}:${String(WORLD.secs % 60).padStart(2, '0')} with five lives, against a boss of level ${gauntletLevel([{ player: p }])}. Every bar you break is 100 points, for anyone.</p>
         <div class="wb-acts"></div>`;
       list.appendChild(wb);
       const acts = wb.querySelector('.wb-acts');
@@ -4247,7 +4249,7 @@ if (!open) covers.push(cover(at, true));
       ${open > 1 ? `<div class="g-depths" role="group" aria-label="Echo Depth">${Array.from({ length: open }, (_, i) => i + 1).map((d) => `<button type="button" class="g-depth${d === gDepthPick ? ' on' : ''}" data-depth="${d}" aria-pressed="${d === gDepthPick}">Depth ${d}</button>`).join('')}</div>
       <p class="setting-desc">Depth ${gDepthPick}: bosses ${Math.round(100 * DEPTH.hp * (gDepthPick - 1))}% tougher and ${Math.round(100 * DEPTH.dmg * (gDepthPick - 1))}% fiercer, shards ${Math.round(100 * DEPTH.shards * (gDepthPick - 1))}% more${gDepthPick >= DEPTH.modsAt[0] ? `, ${mods.length} modifiers` : ''}. Clear all six to open the next.</p>` : ''}
       <div class="g-mods">${mods.map((m) => `<div><b>${esc(G_MODS[m].name)}</b> ${esc(G_MODS[m].desc)}</div>`).join('')}</div>
-      <p class="setting-desc">Six bosses of the ten your level is in, each a little tougher than the last. Five lives, thirty minutes. After each floor, take one of three boons (this run only). Pays starglass shards by the floor; your best this week goes on the board, by subclass.</p>
+      <p class="setting-desc">Six bosses, set for you at level ${gauntletLevel([{ player: p }])}, each a little tougher than the last. Five lives, thirty minutes. After each floor, take one of three boons (this run only). Pays starglass shards by the floor; your best this week goes on the board, by subclass.</p>
       <p class="setting-desc"><b>Your best this week:</b> ${esc(mine)}${g.best && g.best.floors ? ` · best ever ${g.best.depth > 1 ? `depth ${g.best.depth}, ` : ''}${g.best.floors}/${GAUNTLET.floors}` : ''}${open < DEPTH.max ? ` · clear all six at depth ${open} to open depth ${open + 1}` : ''}</p>
       ${board && board.top && board.top.length ? `<h4 class="breach-board-h">This week's board</h4><ol class="breach-board">${board.top.map(rowOf).join('')}</ol>` : '<p class="setting-desc">The board for this week is empty so far.</p>'}`;
     list.appendChild(box);
@@ -6101,7 +6103,7 @@ if (!open) covers.push(cover(at, true));
     b.unread = 0;
     caseBadge();
     saveBook();
-    if (!caseSel) caseSel = Casebook.firstPage(b);
+    if (!caseSel) { caseSel = Casebook.firstPage(b); if (!Casebook.anySeen(b)) caseSel = 'ev:events'; } // (2.59.0) nothing met yet: the world's events, not an empty page
     renderCasebook();
   }
   let caseWorld = 0; // (0.66) the world Ex Voto shows drop rates for (0: yours)
@@ -6146,7 +6148,7 @@ if (!open) covers.push(cover(at, true));
         <h4>An Unbound Breach <small>(once The Unmade has fallen)</small></h4><p class="case-rest">A tear opens. Stand at it and kill what pours through until it's sealed, before it closes by itself; its captain comes at half. It's as strong as the place it opens in, and it pays Tearglass as well (see Breaches and Tearglass).</p>
         <h4>What each pays, every hero there</h4>
         <table class="ev-pay"><thead><tr><th>Where</th><th>Wishdust</th><th>Shards</th><th>Breach: level · Tearglass</th></tr></thead><tbody>${rows}</tbody></table>
-        <p class="setting-desc">Where you are now is ${tierLabel(tier)} (highlighted). Also ${pct(SIGIL.event)} a Lucky Star each time. An Immortal is what an Eternal is fed with. A Breach's Tearglass doubles for the first ${BREACH.daily} each day.</p>`;
+        <p class="setting-desc">Where you are now is ${tierLabel(tier)} (highlighted). Also ${pct(SIGIL.event)} a Lucky Star each time. A Breach's Tearglass doubles for the first ${BREACH.daily} each day.</p>`;
     }
     // ev:breach
     const b = p.breach || {};
@@ -8744,7 +8746,7 @@ if (!open) covers.push(cover(at, true));
     el.classList.toggle('hidden', !open);
     if (!open) return; // (1.11.2) built each time it opens: what it says follows the story (the Loom)
     const row = (keys, what) => `<div class="hp-row"><span class="hp-keys">${keys.split(' | ').map((k) => k.split(' + ').map((x) => `<kbd>${x}</kbd>`).join(' + ')).join(' or ')}</span><span>${what}</span></div>`;
-    el.innerHTML = `<div class="hp-top"><b>Controls</b><span class="hp-shift setting-desc">Hold <kbd>Shift</kbd> for the details</span><button type="button" class="tiny" id="help-tuts" title="Play any tutorial again">Tutorials</button><button type="button" class="ghost tiny" id="help-close">Close <kbd>Esc</kbd></button></div>
+    el.innerHTML = `<div class="hp-top"><b>Controls</b><span class="hp-shift setting-desc">Hold <kbd>Shift</kbd> for the details</span><button type="button" class="ghost tiny" id="help-tuts" title="Play any tutorial again">Tutorials</button><button type="button" class="ghost tiny" id="help-close">Close <kbd>Esc</kbd></button></div>
       <p class="hp-sizes setting-desc">Every class, skill and boss is on <a href="https://afterwish.stunnedgames.net/wiki/" target="_blank" rel="noopener">the wiki</a>, written from the game itself.</p>
       <p class="hp-sizes setting-desc">Text or buttons too small? <b>Esc</b> → Settings → Display: <b>Interface size</b> and <b>Text size</b>.</p>
       <div class="hp-cols"><div>
@@ -10193,7 +10195,7 @@ if (!open) covers.push(cover(at, true));
   function renderFishbook() {
     const p = world.player, J = world.fishState ? world.fishState(p) : { caught: {}, casts: 0 }, P = journalPower(J);
     const here = world.map && FISH_WATER[world.map.id], pools = world.pools ? world.pools().length : 0;
-    $('fishbook-now').innerHTML = `<div class="roost-hunt"><div class="roost-plums"><b>${P.n}</b> of ${FISHES.length} kinds<small>${P.n ? `For good: ${esc(powerText(P))}` : 'Each kind caught for the first time gives a little for good.'}</small></div><div class="roost-track" style="--c:#4aa8ff"><b>${here ? `${esc(WATER_NAME[here])} here` : 'No pool on this map'}</b><span>${here ? `${pools} pool${pools === 1 ? '' : 's'}: the blue dots on the minimap` : 'Pools are on the road maps, in Haven and in the Wishkeep'}</span><small>Stand by a pool and right-click it to cast. When the float dips, press Space (or click) while the marker is on the bar: in the gold it is a perfect hook, and rarer fish come ${FISH.perfectBy}× as often. A heavy fish fights: one or two more pulls, each of which must be in the gold. ${J.casts.toLocaleString()} casts so far.</small></div></div>`;
+    $('fishbook-now').innerHTML = `<div class="roost-hunt"><div class="roost-plums"><b>${P.n}</b> of ${FISHES.length} kinds<small>${P.n ? `For good: ${esc(powerText(P))}` : 'Each kind caught for the first time gives a little for good.'}</small></div><div class="roost-track" style="--c:#4aa8ff"><b>${here ? `${esc(WATER_NAME[here])} here` : 'No pool on this map'}</b><span>${here ? (pools ? `${pools} pool${pools === 1 ? '' : 's'}: the blue dots on the minimap` : 'No pool just now') : 'Pools are on the maps along the road, and in the Wishkeep'}</span><small>Stand by a pool and right-click it to cast. When the float dips, press Space (or click) while the marker is on the bar: in the gold it is a perfect hook, and rarer fish come ${FISH.perfectBy}× as often. A heavy fish fights: one or two more pulls, each of which must be in the gold. ${J.casts.toLocaleString()} casts so far.</small></div></div>`;
     const waters = [...Object.keys(WATER_NAME), null];
     $('fishbook-grid').innerHTML = waters.map((wt) => {
       const maps = wt ? Object.keys(FISH_WATER).filter((m) => FISH_WATER[m] === wt).map((m) => (MAPS[m] ? MAPS[m].name : m)) : [];

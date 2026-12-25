@@ -38,7 +38,7 @@ export function renderLoom(root, world, ui, send, tooltip) {
     for (let i = 0; i < Math.max(3, L.sockets || 0); i++) { // (Act IV) a fourth socket, once it opens
       const t = byId.get(ids[i]);
       if (t) socks += `<button type="button" class="lm-sock full r${t.r}" data-unweave="${t.id}" title="Take it off" style="--rc:${RARITIES[t.r].color}">${threadLines(t).join('<br>')}</button>`;
-      else if (i < L.sockets) socks += `<div class="lm-sock empty">An empty socket: pick a thread below, then <b>${s.toUpperCase()}</b></div>`;
+      else if (i < L.sockets) socks += `<div class="lm-sock empty" title="An empty socket: pick a thread below, then ${s.toUpperCase()}">Empty</div>`;
       else socks += `<div class="lm-sock shut">Opens later in the story</div>`;
     }
     const sum = sums[s] || {};
@@ -109,7 +109,7 @@ export function renderLoom(root, world, ui, send, tooltip) {
       <ul class="lm-ms">${ms}</ul>
       <p class="setting-desc lm-note x-detail">Nightmare bosses are sized for the first Step, so a longer one ends fights sooner. It never changes the Eternity Essence a fight pays, or the leaderboard.</p>
     </div>
-    <h4 class="lm-h">Woven <small>${L.sockets} socket${L.sockets === 1 ? '' : 's'} a skill</small></h4>
+    <h4 class="lm-h">Woven <small>${L.sockets} socket${L.sockets === 1 ? '' : 's'} a skill: pick a thread below, then the skill's key</small></h4>
     <div class="lm-cols">${SL.map(col).join('')}</div>
     <h4 class="lm-h">Patterns <small>the same kind on 2 skills, and on all 4<span class="x-detail"> (an Eternal's second kind counts)</span></small></h4>
     <div class="lm-pats">${pats}</div>

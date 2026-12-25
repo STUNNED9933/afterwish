@@ -665,7 +665,7 @@ export const SIGNS = {
   nr5: { map: 'sporefall', spot: 'mid', rabbit: 5, title: 'A snow rabbit with other ears', text: "Mushrooms, where the ears should be. They suit it better than ears did any of the others.\n\nThere is a candle end beside it, and a boiled sweet, unwrapped, set down in front as if it might want one." },
   nr6: { map: 'thunderhead', spot: 'mid', rabbit: 6, title: 'A snow rabbit, tied down', text: "Two turns of good rope and a peg, against the wind. It is a carter's knot, the sort that holds a load over a pass.\n\nThe ears have blown off at least once. There are thumbprints where they were put back." },
   nr7: { map: 'glassfields', spot: 'mid', rabbit: 7, title: 'The seventh snow rabbit', text: "Nobody brings a cart up here. This snow was carried, in a bucket, and the bucket has been left: a merchant's stamp on the staves, half worn off.\n\nBoth ears are the same length. He must have been so pleased." },
-  haven3: { map: "town", spot: [-9.6,3.6], title: "A marker on the hill road", text: "TO THE ECHO STONES.\n\nUnderneath, in careful writing: \"The stones remember every fight. Bring a shard to wake them. And don't go in hoping to find someone you lost.\"\n\n— O.\n\nO. Sister Odile? She always talks about the stones as if they're listening.", id: "haven3" },
+  haven3: { map: "town", spot: [-11.6,2.2], title: "A marker on the hill road", text: "TO THE ECHO STONES.\n\nUnderneath, in careful writing: \"The stones remember every fight. Bring a shard to wake them. And don't go in hoping to find someone you lost.\"\n\n— O.\n\nO. Sister Odile? She always talks about the stones as if they're listening.", id: "haven3" },
   haven2: { map: "town", spot: [2,-5.9], title: "The well stone", text: "Nineteen names are carved round the rim of the well: the people who died in the first hard winter, before the star fell.\n\nNineteen names. Then nothing after. Wait... has nobody here died since?", id: "haven2" },
 
   // (1.92) the towns' glimmers: two in each
@@ -1233,7 +1233,7 @@ export const HERALD_LINES = [
 //   goal    { kill: n, enemy?, map?, boss? }  kill n enemies (of a type / on a map / a boss)
 //           { reach: mapId }                  walk into a map
 //           { read: n }                       have read n signs in total
-//           { sign: id } / { signs: [ids] }   read that sign / all of those signs
+//           { sign: id } / { signs: [ids], what }   read that sign / all of those signs (what: the job in words, before "in <the maps>")
 //           { wave: n }                       clear wave n in the Echo Ring (the arena)
 //   reward  exp:   fraction of the level's EXP bar
 //           gold, scrap: base amounts, scaled up by the quest's level
@@ -1732,7 +1732,7 @@ export const QUESTS = {
     reward: { exp: 0, gold: 1200, item: 5, tickets: 2 },
   },
   survey: {
-    giver: 'odile', level: 100, after: 'sand', name: "Tobin's Survey", goal: { signs: ['aster2', 'aster3', 'aster4', 'aster5'], what: "of Tobin's survey stones" },
+    giver: 'odile', level: 100, after: 'sand', name: "Tobin's Survey", goal: { signs: ['aster2', 'aster3', 'aster4', 'aster5'], what: "Read Tobin's 4 survey stones" },
     offer: "Wren told me what was under the cairn. So he found it after all.\n\nTobin surveyed everything. Would have surveyed the end of the world if you'd let him. Find his four stones in Asterfell. Whatever he knew, it needs knowing.",
     done: "He knew. All those years in the garden, he knew, and kept looking for another way so nobody would ever have to ask it of you.\n\nThe court's at the heart of the city. Whatever's keeping that day from ending, it starts there.",
     reward: { exp: 0, gold: 1400, item: 5, keys: 2 },
@@ -1871,7 +1871,7 @@ export const QUESTS = {
     reward: { exp: 0, gold: 20000, keys: 3, tickets: 4, dust: 15 },
   },
   l_asking: {
-    giver: 'ilse', level: 100, ch2: true, after: 'l_sprout', name: 'Someone Must Be Looking', goal: { signs: ['l_roll', 'l_temple', 'l_records', 'l_board'], what: 'of the places to ask' },
+    giver: 'ilse', level: 100, ch2: true, after: 'l_sprout', name: 'Someone Must Be Looking', goal: { signs: ['l_roll', 'l_temple', 'l_records', 'l_board'], what: 'Ask at the 4 places' },
     offer: "Rowan's gone to the watch-house. The temple's mine, Juni has the records hall, Sorrel the Guild board. Come along with each of us and read what they've got.\n\nCan't explain your memory. Can't explain why your cuts heal so slow either, or why someone built like you can barely lift a pack. But this much is sure: somebody, somewhere, is sick with missing you.",
     done: "Five days. The watch, the temple, the records hall, the Guild. Nothing. Nobody.\n\n...So here's what we do instead. Rowan drills you every morning till your arms remember what they're for. Whatever he breaks, I patch. Juni shows you every road out of town, and Sorrel asks you questions you can't answer. Sorrel says you're \"interesting\", which from Sorrel is high praise.\n\nWe'll get you back on your feet. The rest will come.",
     reward: { exp: 0, gold: 22000, keys: 3, tickets: 4, dust: 15 },
@@ -1945,7 +1945,7 @@ export const QUESTS = {
     reward: { exp: 0, gold: 28000, keys: 3, tickets: 5, dust: 20 },
   },
   l_notebook: {
-    giver: 'sorrel', level: 100, side: true, after: 'l_lesson', name: "Sorrel's Notebook", goal: { signs: ['l_n1', 'l_n2', 'l_n3', 'l_n4'], what: 'of the strange things looked at' },
+    giver: 'sorrel', level: 100, side: true, after: 'l_lesson', name: "Sorrel's Notebook", goal: { signs: ['l_n1', 'l_n2', 'l_n3', 'l_n4'], what: 'Look at the 4 strange things' },
     offer: "A theory, and no evidence. Four things reported that don't fit. Grey sand at the Brightwater bend that won't wash white. A thread caught on a thorn on Cairnfold, white and gold, like the scrap of cloth you woke up with. A mark burned into the watchtower stairs. And a spot in the glade the shepherds call \"where the birds won't sing\".\n\nGo and look at them. Don't write anything down. There will be questions.",
     done: "Black sand that stands up on its own. Thread from the same cloth you woke up beside. The Unbound's mark, carved over a crown. And a place in the glade where nothing sings, exactly where you were found.\n\nHere's the theory. The tear isn't a door. It's a wound, and a wound has to be on somebody. It's on you.\n\nStill thinking. Tell me if anything hurts.",
     reward: { exp: 0, gold: 30000, keys: 4, tickets: 6, dust: 25, item: 6 },
@@ -2009,7 +2009,7 @@ export const QUESTS = {
     reward: { exp: 0.5, gold: 180, scrap: 25, item: 3 },
   },
   nv_rabbits: {
-    giver: 'neve', level: 90, after: 'nv_coat', side: true, name: 'Not One of Mine', goal: { signs: ['nr1', 'nr2', 'nr3', 'nr4', 'nr5', 'nr6', 'nr7'], what: 'of the snow rabbits found' },
+    giver: 'neve', level: 90, after: 'nv_coat', side: true, name: 'Not One of Mine', goal: { signs: ['nr1', 'nr2', 'nr3', 'nr4', 'nr5', 'nr6', 'nr7'], what: 'Find the 7 snow rabbits' },
     offer: "Did you build a rabbit? At Thistledown, in the long grass? No. Nor did I.\n\nA pedlar told me about it. Then another one told me there's a rabbit at Cinder Hollow, sat in the ashes. It doesn't snow at Cinder Hollow. I went hot all over, and I don't do that.\n\nSeven, they reckon, one in every country from here to the Starfall. Would you go and look? Look at the ears for me. I want to know how whoever it is does the ears.",
     done: "The merchant? Him with the cart? He sold me this lantern! He never said a word!\n\nHe was there, you know. When I was built. His cart was stuck behind Ingrid's in the gate, and he'd to sit and look at me till somebody found a longer rope. An hour, he told me once. He said I'd a good face.\n\nSeven of them. In a bucket. ...The ears are awful, though, aren't they? I'll have to show him ears.",
     reward: { exp: 0.6, gold: 1500, dust: 8, keys: 1 },
@@ -2395,7 +2395,7 @@ export const QUESTS = {
   // Sanctum. A first life climbs at half the old pace now (CONFIG.FIRST_LIFE_EXP), and between the story's own quests
   // there were whole stretches with nothing to follow but "a map to grow on". These are what the tracker pins there.
   r_fenwords: {
-    giver: 'pip', level: 14, name: 'What the Fen Says', goal: { signs: ['fen1', 'fen2'], what: "of the Fen's glimmers read" },
+    giver: 'pip', level: 14, name: 'What the Fen Says', goal: { signs: ['fen1', 'fen2'], what: "Read the Fen's 2 glimmers" },
     offer: "There's two of them little lights out in the Fen. Wren says they're words somebody left. Can't read yet. Well. Can read 'Pip'. Could you go and read them for me? Don't have to tell me the sad bits.",
     done: "You read both? ...You've got a face like Wren gets. It's all right. Just tell me the bits with animals in.",
     reward: { exp: 0.7, gold: 90, item: 2, slot: 'helm' },
@@ -2407,7 +2407,7 @@ export const QUESTS = {
     reward: { exp: 0.8, gold: 130, scrap: 24, item: 2, slot: 'chest' },
   },
   r_ridgewords: {
-    giver: 'bram', level: 27, name: 'Whether They Are Kind', goal: { signs: ['ridge1', 'ridge2'], what: "of the Ridge's glimmers read" },
+    giver: 'bram', level: 27, name: 'Whether They Are Kind', goal: { signs: ['ridge1', 'ridge2'], what: "Read the Ridge's 2 glimmers" },
     offer: "There are two of them glimmers up on the Ashen Ridge. One's a letter. Know whose hand it's in, because the man who found it decided not to tell me, and it showed. Can't go up there and read it. You read them both. Then tell me one thing only: whether they're kind.",
     done: "Don't tell me what it says. Just yes or no. ...Kind. Course it is. Never wrote an unkind line in his life, and not about to start now. Take this. Go on, before I ask you for the rest.",
     reward: { exp: 0.8, gold: 150, scrap: 26, item: 3, slot: 'boots' },

@@ -833,13 +833,21 @@ export function listHtml(b, sel, visited) {
   for (const g of GROUPS) {
     parts.push(`<h3>${g.title}${g.sub ? `<small>${g.sub}</small>` : ''}</h3>`);
     if (g.note && g.noteAfter.some((id) => stage(b, id).seen)) parts.push(`<p class="case-group-note">${g.note}</p>`);
+    let further = 0; // (2.59.0) on maps this hero has not walked: counted in one line (it was a column of sixty "???")
     for (const id of g.ids) {
       const s = stage(b, id);
       if (s.rested) rested++;
-      const label = s.seen ? ENEMIES[id].name : '???';
+      if (!s.seen && id !== sel) {
+        const near = CASES[id].where ? '' : (WHERE[id] || []).find((k) => (visited || []).includes(k));
+        if (!near) { further++; continue; }
+        parts.push(`<button type="button" class="case-item unknown" data-case="${id}">Not met yet<small>${esc(MAPS[near].name)}</small></button>`);
+        continue;
+      }
+      const label = s.seen ? ENEMIES[id].name : 'Not met yet';
       const mark = s.rested ? `<small>${s.kills}</small>` : isBoss(id) && s.falls ? `<small class="falls">${s.falls} ✕</small>` : '';
       parts.push(`<button type="button" class="case-item ${id === sel ? 'on' : ''} ${s.rested ? '' : s.seen ? 'seen' : 'unknown'}" data-case="${id}">${esc(label)}${mark}</button>`);
     }
+    if (further) parts.push(`<p class="case-further">${further} not met yet, further on</p>`);
   }
   return { html: parts.join(''), rested, total: CASE_IDS.length, hint: visited };
 }
@@ -852,8 +860,8 @@ export function pageHtml(b, id, detail, visited, ctx = {}) {
   const boss = isBoss(id);
   const h = [];
   if (!s.seen) {
-    h.push(`<h3 class="case-name">???</h3><p class="case-where">${esc(whereHint(id, visited))}</p>`);
-    h.push(`<p class="setting-desc">${boss ? 'Not met yet.' : 'Not yet laid to rest. Its page opens the first time you do.'}</p>`);
+    h.push(`<h3 class="case-name">Not met yet</h3><p class="case-where">${esc(whereHint(id, visited))}</p>`);
+    h.push(`<p class="setting-desc">${boss ? 'Its page opens when you first see it.' : 'Its page opens the first time you lay one to rest.'}</p>`);
     return h.join('');
   }
   h.push(`<h3 class="case-name">${esc(def.name)}${def.title ? `<small>${esc(def.title)}</small>` : ''}</h3>`);
@@ -919,6 +927,8 @@ export function pageHtml(b, id, detail, visited, ctx = {}) {
 }
 
 /** The first page worth opening: the newest thing, or the first one met. */
+/** Has this account met anything at all? */
+export const anySeen = (b) => CASE_IDS.some((id) => stage(b, id).seen);
 export function firstPage(b) {
   return CASE_IDS.find((id) => stage(b, id).seen) || CASE_IDS[0];
 }

@@ -164,6 +164,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Side by side: the party on screen, rifts with levels of their own (2.58.0)
+
+- **Party** (`src/ui/party.js`, `test/party.test.mjs`): a row an ally at the left: name, level, health; on another map, where, and Go (`joinMember`). On a server world the party is
+  the roster's, in a friend's room whoever is there. A click opens the same card as a right-click on them.
+- **Echo Rifts** (`endgame.js` `riftLevel`, `riftOwn`, `riftTop`, `RIFT_TOUGH`; `tools/riftfit.mjs`): a tier has its own level, 35 to 200 over 34 tiers, then a sixth tougher each. A
+  hero of a tier's level in ordinary gear, alone, takes about four of the six minutes. They followed the leader's level, and at 200 the first thirty tiers were no fight at all.
+- **Cracks.** Skills not learnt show their picture (it read LEARN LEARN LEARN). "You are in a party" was said to strangers in Haven. Ranks, Echo Essence and talents that no longer
+  exist are out of the players list, the wallet and the inspect card. The boss's name and the damage list no longer share a place. `test/looks.test.mjs`: every land has a ground, a
+  sky, growth, colours and a bed of sound.
+
 ### Where it still falls: Starlit maps, Starlight, and the Far Lands' own ground (2.57.0)
 
 - **Starlight** (`src/sim/starlit.js`): every upgrade on what a hero wears, added up (0 to 100). **Starlit maps** (`farlands.js` `star`, `maps.js` `STARLIT_IDS`): one off the road

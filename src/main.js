@@ -1,5 +1,6 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
+import { PartyFrames, partyRows } from './ui/party.js'; // (2.58.0)
 import { riftTop, riftOwn, riftLevel, RIFT_LEVELS } from './sim/endgame.js'; // (2.58.0)
 import { starlightOf, starlitSteps } from './sim/starlit.js'; // (2.57.0)
 import { EVO_TIER_JOB } from './sim/evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
@@ -6065,7 +6066,6 @@ if (!open) covers.push(cover(at, true));
     const wait = world.actThreeWait ? world.actThreeWait() : null; // (0.70.4) why Wren has nothing yet
     const waitText = {
       unwish: "Wren's last story begins after the Unwish: at the Starwell, with the Asker gone, press in an Unwishing Glass and want nothing.",
-      rebirth: 'Wren has more to tell, but only to one who has begun again: rebirth once (Talents, under Rebirth), then come back to her at level 100. The Deep stays open to you.',
       level: 'Wren has more to tell you at level 100.',
     }[wait];
     $('journal-quests').innerHTML = (waitText ? `<div class="quest next"><h4>What comes next<small>Wren</small></h4><div class="goal">${esc(waitText)}</div></div>` : '') + (qs.join('') || '<p class="setting-desc jq-none">No quests in hand.</p>')
@@ -8201,7 +8201,7 @@ if (!open) covers.push(cover(at, true));
       else if (!mine && !full) btn += `<button type="button" data-act="partyInvite" data-pid="${pl.pid}" class="ghost" title="${myParty ? 'Invite them into your party' : 'Start a party with them: you lead it'}">Invite to party</button>`;
       const rk = pl.rank || { ess: 0 };
       const lowHere = pl.cls && rk.cls && rk.cls !== pl.cls && rankIndex(rk.here) < rankIndex(rk.ess); // (1.21) on a weaker class than their best
-      return `<tr class="${mine ? 'me' : ''}${inParty ? ' party' : ''}"><td>${rankBadge(rk.ess, rk.ess > 0 ? rk.cls : '')}${lowHere ? ` <span class="rank-here" title="Their rank on the class they are playing now">here: ${esc(rankOf(rk.here).name)}</span>` : ''}<br>${esc(pl.name)}${pl.title ? ` <span class="title-tag">${esc(pl.title)}</span>` : ''}${mine ? ' (you)' : ''}${inParty ? ' <span class="tag">party</span>' : ''}</td><td>${pl.cls ? esc(CLASSES[pl.cls] ? CLASSES[pl.cls].name : pl.cls) : ''} ${pl.level || ''}${pl.breach ? ` <span class="tag breach-tag" title="Best Unbound Breach sealed">Breach ${pl.breach}</span>` : ''}</td><td>${esc(where(pl))}</td><td>${btn}</td></tr>`;
+      return `<tr class="${mine ? 'me' : ''}${inParty ? ' party' : ''}"><td>${CONFIG.NIGHTMARE_ON || rk.ess > 0 ? rankBadge(rk.ess, rk.ess > 0 ? rk.cls : '') : ''}${lowHere ? ` <span class="rank-here" title="Their rank on the class they are playing now">here: ${esc(rankOf(rk.here).name)}</span>` : ''}${CONFIG.NIGHTMARE_ON || rk.ess > 0 ? '<br>' : ''}${esc(pl.name)}${pl.title ? ` <span class="title-tag">${esc(pl.title)}</span>` : ''}${mine ? ' (you)' : ''}${inParty ? ' <span class="tag">party</span>' : ''}</td><td>${pl.cls ? esc(CLASSES[pl.cls] ? CLASSES[pl.cls].name : pl.cls) : ''} ${pl.level || ''}${pl.breach ? ` <span class="tag breach-tag" title="Best Unbound Breach sealed">Breach ${pl.breach}</span>` : ''}</td><td>${esc(where(pl))}</td><td>${btn}</td></tr>`;
     });
     // (1.9.9) the server's best Breach sealers, online or not
     const board = (title, list) => Array.isArray(list) && list.length
@@ -8244,6 +8244,17 @@ if (!open) covers.push(cover(at, true));
    * Right-click someone you meet: who they are, and a wave, a party invite (or a request to join theirs), their gear.
    * Someone faint (an echo: this map, another channel) can be invited too; once in your party, Go to them.
    */
+  /** (2.58.0) Your party at the left of the screen (ui/party.js). */
+  let partyUi = null;
+  function partyDraw() {
+    if (!net && !partyUi) return;
+    if (!partyUi) partyUi = new PartyFrames({
+      onCard: (pid, x, y) => { if (world.allies && world.allies().some((a) => a.pid === pid)) openHeroCard({ pid }, x, y); else if (net && net.server) net.room.send({ t: 'cmd', cmd: { type: 'inspect', pid } }); },
+      onGo: (pid) => { if (net && net.server) net.room.send({ t: 'cmd', cmd: { type: 'joinMember', pid } }); },
+    });
+    const on = !!net && mode === 'play' && world && world.mode === 'explore';
+    partyUi.draw(on ? partyRows({ allies: world.allies ? world.allies() : [], roster: net.server ? net.roster || {} : null, me: net.pid, room: !net.server, mapName: MAP_NAME }) : [], performance.now());
+  }
   function openHeroCard(ally, cx, cy) {
     if (mode !== 'play') return;
     const r = net && net.roster;
@@ -8394,19 +8405,10 @@ if (!open) covers.push(cover(at, true));
     }
     const w = msg.who;
     const spec = w.spec && SPECS[w.spec];
-    const tree = spec ? spec.talents : [];
-    const picked = tree.filter((t) => w.talents && w.talents[t.id] > 0);
-    const rows = { minor: 'Minor', major: 'Major', capstone: 'Capstone' };
-    const talents = picked.length
-      ? Object.keys(rows).map((row) => {
-          const ts = picked.filter((t) => t.row === row);
-          return ts.length ? `<div class="insp-row"><span class="insp-rowname">${rows[row]}</span>${ts.map((t) => `<span class="insp-tal" title="${esc(typeof t.desc === 'function' ? t.desc(w.talents[t.id]) : t.desc)}">${esc(t.name)} <b>${w.talents[t.id]}/${t.max}</b></span>`).join('')}</div>` : '';
-        }).join('')
-      : '<p class="setting-desc">No talents taken yet.</p>';
     box.innerHTML = `<div class="insp-head"><div><h3>${esc(w.name)}${w.title ? ` <span class="title-tag">${esc(w.title)}</span>` : ''}</h3>
-      <div class="setting-desc">${esc(CLASSES[w.cls] ? CLASSES[w.cls].name : w.cls)}${spec ? ` · ${esc(spec.name)}` : ''} · level ${w.level}${w.rebirths ? ` · reborn ${w.rebirths}×` : ''}${w.breach ? ` · Breach level ${w.breach} sealed` : ''}</div></div>
+      <div class="setting-desc">${esc(CLASSES[w.cls] ? CLASSES[w.cls].name : w.cls)}${spec ? ` · ${esc(spec.name)}` : ''} · level ${w.level}${w.breach ? ` · Breach level ${w.breach} sealed` : ''}</div></div>
       <div class="insp-cp"><b>${Math.round(w.cp).toLocaleString()}</b><span>Combat power</span><small>Might ${Math.round(w.might).toLocaleString()} · Resolve ${Math.round(w.resolve).toLocaleString()}</small></div></div>
-      <h4>Gear</h4><div class="insp-gear"></div><h4>Talents</h4>${talents}
+      <h4>Gear${starlightOf(w) > 0 ? ` <small class="insp-star"><b class="st-light">★ ${starlightOf(w)}</b> Starlight</small>` : ''}</h4><div class="insp-gear"></div>
       <button type="button" data-act="close" class="ghost">Close</button>`;
     const gear = box.querySelector('.insp-gear');
     for (const slot of [...SLOTS, 'keepsake']) {
@@ -12445,11 +12447,11 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'partyEchoes':
         // (0.61) the lore of sharing a map
-        hintOnce('partyEchoes', 'You are in a party. More enemies come, enough for each of you, and a boss has more health for each hero beside you. Together you still bring it down faster than alone.', 14);
+        if (!world.map || !world.map.safe) hintOnce('partyEchoes', 'You are not alone out here. More enemies come, enough for each of you, and a boss has more health for each hero beside you. Together you still bring it down faster.', 12); // (2.57.1) out on the road only: it was said in Haven, of a party nobody was in
         break;
       case 'partyBoss':
         hud.feedText(`${ev.name} feels ${ev.n} wishes against it: ${Math.round(ev.hp * 100)}% health, and harder to stagger.`);
-        hintOnce('partyEchoes', 'You are in a party. More enemies come, enough for each of you, and a boss has more health for each hero beside you. Together you still bring it down faster than alone.', 14);
+        if (!world.map || !world.map.safe) hintOnce('partyEchoes', 'You are not alone out here. More enemies come, enough for each of you, and a boss has more health for each hero beside you. Together you still bring it down faster.', 12); // (2.57.1) out on the road only: it was said in Haven, of a party nobody was in
         break;
       case 'farLevel': {
         // (0.61) the first time a longer word; after that, a reminder at most every 30 seconds, for 5
@@ -14532,6 +14534,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     if (!MENU_SCREENS.has(mode) && !rehearsing) renderer.render(world, alpha, dt); // (2.3.1) nothing behind the menus
     const tDraw1 = performance.now();
     hud.update(world, renderer, dt);
+    partyDraw();
     const tHud = performance.now();
     voiceFrame(now); // (0.99) chatter as you pass, a hurt hero's cry
     if (world && world.map && world.map.id === KEEP.map && now >= keepClockAt) {

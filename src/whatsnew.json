@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.58.0",
+  "title": "Side by side",
+  "items": [
+   "Your party is at the left of the screen: each friend's level and health, and when they are on another map, where, with a button to go to them.",
+   "Echo Rifts: every tier has a level of its own now, 35 to 200, and is worth its shard. The tiers up to your own level are open to you.",
+   "Skills you have not learnt yet show their picture on the bar, with a gold plus when a point is waiting.",
+   "Looking at another player shows their Starlight. The players list and the chat no longer lie across each other or your windows.",
+   "Potion counts, map names and warnings are easier to read on snow and on small screens."
+  ]
+ },
+ {
   "version": "2.57.0",
   "title": "Where it still falls",
   "items": [

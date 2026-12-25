@@ -695,7 +695,8 @@ function start(hot = {}) {
     trailFrame(performance.now(), true);
     later(120, () => {
       if (mode !== 'play' || world.mode !== 'explore' || autoWalk) { goFor = null; return; }
-      if (trailNow && String(trailNow.id).replace('+', '') === id) { startAutoWalk(); return; }
+      const aim = walkAim();
+      if (aim && String(aim.id).replace('+', '') === id) { startAutoWalk(); return; }
       goFor = null; // (2.55.0) never off on another quest's way: Go on the Expedition's walked to the Amberwood, whose quest had the line
       // already beside whoever gives it, or takes it back: straight into the talk
       const st = world.player.quests[id], who = !st || st.s === 'ready' ? world.questTaker(QUESTS[id].giver) : null;
@@ -703,7 +704,8 @@ function start(hot = {}) {
       if (o && Math.hypot(o.x - world.player.x, o.z - world.player.z) < 8) { talkTo = who; talkNote = ''; setMode('talk'); return; }
       const rd = trailAim && trailAim.t.read && world.interactables().find((x) => x.id === trailAim.t.read);
       if (rd && st && st.s === 'active') { startGuideWalk(rd); guideWalk.auto = true; return; } // (2.61.0)
-      hud.hint(notReadyWhy(world, id) || (st ? `This is the place. ${goalText(QUESTS[id])}.` : `${QUESTS[id].name} is not open to you yet.`), 7);
+      const giver = !st && world.questOpen(id) && NPCS[world.questTaker(QUESTS[id].giver)];
+      hud.hint(bossOn() ? 'A boss is awake here: Go waits until the fight is over.' : notReadyWhy(world, id) || (st ? `This is the place. ${goalText(QUESTS[id])}.` : giver ? `${giver.name} has "${QUESTS[id].name}" for you, in ${MAPS[giver.map || 'town'].name}.` : `${QUESTS[id].name} is not open to you yet.`), 7);
     });
   }
   /** (2.56.0) The inventory, on one of its tabs. (Three buttons asked for a window called 'inventory', which has never existed: they shut everything and left the game nowhere.) */
@@ -730,7 +732,7 @@ function start(hot = {}) {
     placeSeek = { want, name, done, until: performance.now() + 240000 };
     if (mode !== 'play') setMode('play');
     trailFrame(performance.now(), true);
-    later(120, () => { if (placeSeek && trailNow && !autoWalk && mode === 'play') startAutoWalk(); });
+    later(120, () => { if (placeSeek && walkAim() && !autoWalk && mode === 'play') startAutoWalk(); });
   }
   /** Is it there yet? Asked a few times a second. */
   function placeFrame(now) {
@@ -740,7 +742,13 @@ function start(hot = {}) {
     const there = world.map && world.map.id === S.want.map && (S.want.npc ? mode === 'talk' && talkTo === S.want.npc : mode === 'play' && !loading.open);
     if (there) { placeSeek = null; if (S.done) later(400, S.done); }
   }
+  /**
+   * (2.61.1) Where a walk goes next. A portal, a waystone or the Waygate a step away is still to be stood on: the line on the ground has ended there, and the walk ended with it.
+   * Go pressed beside a portal said "not open to you yet", and did so at every press.
+   */
+  const walkAim = () => trailNow || (trailAim && (trailAim.t.portal || trailAim.t.gate || trailAim.t.stone) ? trailAim : null);
   function startAutoWalk() {
+    const trailNow = walkAim();
     if (!trailNow) return;
     // (2.15.0) the whole walk says so, between legs and maps too (Ko Ko: "letting players know they are auto pathing,
     // which is cancelled upon clicking esc [tip included on how to cancel]")
@@ -786,7 +794,7 @@ function start(hot = {}) {
       autoWalk.portal = null;
     }
     if (autoWalk.to) { const to = autoWalk.to; autoWalk.to = null; applyNow({ type: 'travel', to }); autoWalk.next = now + 1500; return; } // stood on it, no menu: go
-    const T = trailNow && trailNow.t;
+    const trailNow = walkAim(), T = trailNow && trailNow.t;
     // (2.52.0) a few steps short of someone, where the line on the ground has already ended: the rest of the way, and the talk
     const end = (q) => q && (q.npc || q.read); // (2.61.0) a glimmer is read on arrival, as a person is talked to: Go stood a newcomer beside it and said nothing
     if (!T && trailAim && end(trailAim.t) && !autoWalk.beside) { const o = world.interactables().find((x) => x.id === end(trailAim.t)); if (o) { autoWalk.beside = true; autoWalk.next = now + 400; startGuideWalk(o); guideWalk.auto = true; return; } }
@@ -2932,7 +2940,7 @@ if (!open) covers.push(cover(at, true));
         const go = document.createElement('button'), qn = QUESTS[String(trailWay.id || '').replace('+', '')];
         go.type = 'button'; go.className = 'travel-guide';
         go.innerHTML = `<span class="tg-mark">◆</span><span class="tg-text"><b>${trailWay.npc ? `${esc(trailWay.here)} is waiting for you here` : `On foot from here: ${esc(trailWay.here)}`}</b><small>${qn ? esc(qn.name) + ' · ' : ''}click to walk there</small></span>`;
-        go.addEventListener('click', () => { setMode('play'); trailFrame(performance.now(), true); later(120, () => { if (trailNow && !autoWalk) startAutoWalk(); }); });
+        go.addEventListener('click', () => { setMode('play'); trailFrame(performance.now(), true); later(120, () => { if (walkAim() && !autoWalk) startAutoWalk(); }); });
         ($('travel-guide-slot') || here).appendChild(go);
       }
       // (2.52.0) and with nothing to follow, the best hunting for this level: the window never opens without a way on

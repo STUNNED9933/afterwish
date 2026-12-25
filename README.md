@@ -171,7 +171,7 @@ also keeps its own beat instead of the frame that noticed it.
   15% and hurt 10, 25, 50 or 100% more. Each hero's own, in a party too. No story quest and no region log needs one. The map's card, the line by the map's name, a tutorial, and
   Bram's quest `starlight` say so. `test/starlit.test.mjs`.
 - **Get stronger** (`guidepage.js` `strongerSteps`, `WALL_PLUS`): the Guide says what the gear worn lacks for its level: nothing below 20, upgrades from 60 (+1) to 200 (+10).
-- **The Far Lands' ground** (`farlook.js` `FAR_GROUND`, `FAR_MOOD`): the eight had none since 0.200, and stood on the Greenwood's grass in its daylight. Now each its own, and each
+- **The Far Lands' ground** (`farlook.js` `FAR_GROUND`, `FAR_MOOD`): the eight had none since they were made, and stood on the Greenwood's grass in its daylight. Now each its own, and each
   Starlit land the same by night (`star_*`).
 - Tutorials: nine were on no list; all are on the Tutorials page now. The wiki's Spirit Realm and Gear pages say what is true.
 

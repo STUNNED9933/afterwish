@@ -54,7 +54,7 @@ function partsOf(rid) {
   const walk = ids.filter((id) => { const m = MAPS[id]; return m && !m.safe && !m.bossOnly && !m.danger && !m.starlit && !later(m); });
   const danger = ids.filter((id) => MAPS[id] && MAPS[id].danger && !later(MAPS[id]));
   const bosses = ids.filter((id) => MAPS[id] && MAPS[id].bossOnly && MAPS[id].boss && !later(MAPS[id])).map((id) => MAPS[id].boss);
-  const signs = Object.keys(SIGNS).filter((s) => ids.includes(SIGNS[s].map) && MAPS[SIGNS[s].map] && !later(MAPS[SIGNS[s].map]));
+  const signs = Object.keys(SIGNS).filter((s) => ids.includes(SIGNS[s].map) && MAPS[SIGNS[s].map] && !MAPS[SIGNS[s].map].starlit /* (2.57.0) never a Starlit map's: it is off the road */ && !later(MAPS[SIGNS[s].map]));
   // the town's people's quests; Haven's four give quests for the whole road, so the Greenwood's are Haven's below the
   // level the next region starts at
   const band = regionBand(rid), top = band ? band[1] : 19;

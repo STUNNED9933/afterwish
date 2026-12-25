@@ -599,18 +599,18 @@ export function setCounts(equipped) {
 
 // --- Misc items (0.32): stackable things kept in the pouch, not the bag -------------
 export const MISC = {
-  glass: { name: 'Unwishing Glass', desc: 'Takes back every Wish point you have spent, to spend again (on the Wishborne panel, T).', color: '#c9a6ff' },
+  glass: { name: 'Unwishing Glass', desc: 'Every Hyper Stat point back, to spend again, for no gold (Skills, Stats, Hyper Stats). From level 101.', color: '#c9a6ff' },
   fragment: { name: 'Immortal Fragment', desc: 'From the daily bosses (the Boss Hall). Crake, in Haven, trades gear, Wishglass and Starfire for them.', color: '#ffd24a' },
-  eternalFragment: { name: 'Eternal Fragment', desc: 'From the weekly bosses (the Boss Hall). Forge an Eternal piece (20) and raise its level (the Eternal tab). Bound to this hero: it cannot be traded, sold, stored or passed to another hero, even one of your own.', color: '#ff3d4f', bound: true }, // (level 200); (2.16.8) Ko Ko: "not tradable not even between characters of same account"
+  eternalFragment: { name: 'Eternal Fragment', desc: 'From the weekly bosses (the Boss Hall). Crake, in Haven, trades an Eternal piece for 20; more of them raise its level (the Eternal tab). Bound to this hero: it cannot be traded, sold, stored or passed to another hero, even one of your own.', color: '#ff3d4f', bound: true }, // (level 200); (2.16.8) Ko Ko: "not tradable not even between characters of same account"
   scarf: { name: 'Red Scarf', desc: "Knitted by Pip's mother, twice round the neck. A keepsake (Red Scarf, Part Two).", color: '#d0402a' },
-  apScroll: { name: 'Stat Reset Scroll', desc: 'Every stat point back, to place again, for no gold. Used from Skills, Stats (Reset). One came to every hero when Auto Assign changed; the festival\'s stall has one each time the lights go up.', color: '#b8f0c8' }, // (2.19.0)
+  apScroll: { name: 'Stat Reset Scroll', desc: 'Every stat point back, to place again, for no gold. Used from Skills, Stats (Reset). The festival\'s stall has one, and Liesl brews them.', color: '#b8f0c8' }, // (2.19.0)
   lantern: { name: 'Frostlight Lantern', desc: 'Handed out during the Frostlight Festival. Spend them at the festival stall (the Festival button).', color: '#9fd8ff' }, // (1.9.4)
   tearglass: { name: 'Tearglass', desc: 'What is left of a sealed Unbound Breach. Spend it at the exchange in Ex Voto (Breaches and Tearglass).', color: '#ff8a3a' }, // (1.9.1)
   jobToken: { name: 'Job Change Token', desc: 'Change your subclass to another of your class, at your instructor by the well in Haven. Bought from your instructor for gold.', color: '#e0b040' }, // (14 Dec)
   sand: { name: 'Recasting Sand', desc: "Rolls a piece's flames again (the Anvil, Flames): more for higher tiers. From elites, Storied enemies, bosses, danger maps and sealed Breaches.", color: '#e8c98a' }, // (1.90); (gear rework) it rolls flames now
-  starfire: { name: 'Starfire', desc: "Rolls a piece's flames again, better than Sand: tiers 2 to 7 (boss gear two up), now and then the top tier. From Hard bosses and the top shop.", color: '#ff9a4a' }, // (gear rework)
+  starfire: { name: 'Starfire', desc: "Rolls a piece's flames again, better than Sand: tiers 2 to 7 (boss gear two up), now and then the top tier. From Hard bosses, the Sleeping Blade past depth 3, and Crake in Haven.", color: '#ff9a4a' }, // (gear rework)
   ward: { name: 'Anvil Ward', desc: 'Stops one break on the Anvil (tempering past +10). It is used up only when it saves the piece.', color: '#8fd0ff' }, // (1.90)
-  sigil: { name: 'Lucky Star', desc: 'Break it open: for 30 minutes enemies drop half again as much, and a boss\'s rare finds come half again as often. It runs down only outside towns, and up to two hours can be stored up. (It was a Remnant Sigil: a boss\'s altar calls its Remnant for nothing now, once a day.)', color: '#a64bff' },
+  sigil: { name: 'Lucky Star', desc: 'Break it open: for 30 minutes enemies drop half again as much, and a boss\'s rare finds come half again as often. It runs down only outside towns, and up to two hours can be stored up.', color: '#a64bff' },
   coin: { name: 'Boss Coin', desc: 'From the Boss Hall and the bosses of the Deep and Caelum. Crake, in Haven, trades Emberdeep and Heavenwrought gear for them.', color: '#ffcf6a' }, // (gear rework, stage 4)
   ...ORE_MISC, // (gear rework, stage 4)
 };

@@ -245,6 +245,8 @@ export const FAR = {
         reward: { exp: 0.3, gold: 8000, item: 5, dust: 8 } },
     },
     signs: {
+      sm_z1: { map: 'lowstars', spot: 'in', title: "A child's bucket", text: 'A tin bucket at the edge of a pool, with a star in it no bigger than a pea. Someone has written on the side in chalk: PUT BACK AFTER LOOKING.' },
+      sm_z2: { map: 'lowstars', spot: 'out', title: "Pell's reckoning", text: "Notches on a post, in Pell's hand. Stars overhead: 0. Stars in the pools: 41. Below, scratched later: 42. I counted twice." },
       sm_s1: { map: 'tidewrack', title: 'An oar in the sand', text: "An oar, worn silver by the sea. Cut into the blade, still clear: MABRY. And below, in a newer hand: CAME HOME." },
       sm_s2: { map: 'lampisle', title: 'The keeper\'s log', text: "\"Night of the long storm. Lamp trimmed at dusk. Boats all in but the Margery.\n\nIf she comes past the point I'll have her in. I'll not let the light go out while there's one still on the water.\"\n\nThe last line is the same hand. The ink is fresh." },
       sm_t1: { map: 'brinemark', spot: [9.4, 2.7], title: "The harbour board", text: "WATCH ROTA, LAMP-SIDE. Every name crossed out but one, and that one written over so many times the board has worn through.\n\nThe name is TOBIN." },
@@ -324,6 +326,8 @@ export const FAR = {
         reward: { exp: 0.3, gold: 8000, item: 5, dust: 8 } },
     },
     signs: {
+      aw_z1: { map: 'nightorchard', spot: 'in', title: "A picker's ladder", text: 'A ladder against a tree, its top rungs worn pale. The basket beneath it is full of fruit still glowing. The dust on the handle is years deep.' },
+      aw_z2: { map: 'nightorchard', spot: 'out', title: 'A price board', text: 'A market board, the chalk nearly gone. PEARS, two a copper. PLUMS, three. LIT ONES, not for sale, and under it, smaller: we tried one.' },
       aw_s1: { map: 'copperleaf', title: 'A slice of amber', text: "A slice, cut thin, left on a stump. Inside: a curl of smoke the shape of a word. Tilde would say it curls to the left.\n\nSomeone, once, wished for something very much." },
       aw_s2: { map: 'heldbreath', title: 'A price list', text: "\"FOR SALE AT THE ROAD. Wishes, old: 2 silver. Wishes, love: 5 silver. Wishes, unspoken (rare): ask.\"\n\nThe last line is crossed out, hard enough to tear the paper." },
       aw_t1: { map: 'sapwell', spot: [9.4, 2.7], title: "The cutters' rule", text: "Burned into a board over the mill door:\n\nCUT WHAT'S PRETTY. LEAVE WHAT'S SPOKEN.\n\nUnder it, newer, in chalk: and never the Heartwood." },
@@ -403,6 +407,8 @@ export const FAR = {
         reward: { exp: 0.3, gold: 8000, item: 5, dust: 8 } },
     },
     signs: {
+      vm_z1: { map: 'lanternmire', spot: 'in', title: "The lamplighter's book", text: 'A book in an oilskin bag, a line for every lamp. The last hundred pages all say the same: found it lit. Did not light it.' },
+      vm_z2: { map: 'lanternmire', spot: 'out', title: 'A grave with no name', text: 'A lamp, a stone, and no name on the stone. Somebody has left a chair beside it. The seat is dry, on a moor where nothing is dry.' },
       vm_s1: { map: 'greyfen', title: 'Footprints', text: "Footprints in the mud, going out onto the fen. No footprints coming back.\n\nBeside them, scratched on a stone: WALK TO THE BELL." },
       vm_s2: { map: 'barrow', title: 'Writing on the door', text: "Old letters, cut deep: HERE LIES ALDRIC, KING OF THE MOOR. HIS QUEEN ASKED TO HEAR HIM ONCE MORE.\n\nAnd under it, newer, scratched with something sharp: SHE IS STILL ASKING." },
       vm_t1: { map: 'bellhollow', spot: [9.4, 2.7], title: "The ringers' roll", text: "A roll of names on the bell-tower door, three hundred years of them, one ringer after another. Every ringer rang the hour without a miss. The current one is MAUD." },
@@ -482,6 +488,8 @@ export const FAR = {
         reward: { exp: 0.3, gold: 12000, item: 5, dust: 10 } },
     },
     signs: {
+      ir_z1: { map: 'starseam', spot: 'in', title: "A foreman's chalk line", text: 'A line across the rock in chalk: DIG NO FURTHER. The rock on the far side has been cut away from behind, very neatly, right up to the line.' },
+      ir_z2: { map: 'starseam', spot: 'out', title: 'Two lunch pails', text: 'Two pails on a ledge, side by side. One holds bread gone to stone. The other holds a bit of the seam, wrapped in a clean cloth, the way you would keep a slice for a friend.' },
       ir_s1: { map: 'slagterrace', title: 'A shift board', text: "SHIFT BOARD. Day: Greta, Tam, Hilde, Ro. Night: Peck, Joss, Ada.\n\nUnder NIGHT, in chalk, someone has added a fourth name, and rubbed it out, and added it again." },
       ir_s2: { map: 'oldstar', title: 'A miner\'s note', text: "\"Found it at the end of the new drift. Black, round, warm as a hand. When I put my lamp near it the lamp went dim, and the stone went... not bright. Hopeful.\n\nI took my lamp away. I think it was sorry.\"" },
       ir_t1: { map: 'lampshaft', spot: [9.4, 2.7], title: "The lamp board", text: "Four hundred and twelve hooks, a name above each. A lamp on most of them. Twenty-two are empty, and Wick has written NOT FORGOTTEN under every one." },
@@ -561,6 +569,8 @@ export const FAR = {
         reward: { exp: 0.3, gold: 12000, item: 5, dust: 10 } },
     },
     signs: {
+      ml_z1: { map: 'secondsky', spot: 'in', title: 'A chart, pinned under a stone', text: 'A star chart, drawn looking down. Every star in it is where it should be but one. Beside that one the astronomer has written: moved when I moved.' },
+      ml_z2: { map: 'secondsky', spot: 'out', title: 'Skate marks', text: 'Two lines cut in the ice, side by side, as far as you can see. Halfway along they become one line. Neither of them stops.' },
       ml_s1: { map: 'glassreed', title: 'A covered mirror', text: "A hand-mirror in the reeds, wrapped tight in cloth. Tied to it, a tag: NOT YET." },
       ml_s2: { map: 'underlake', title: 'Writing backwards', text: "Words cut into the ice, backwards, so they read right from above:\n\n\"I WOULD HAVE STAYED.\"" },
       ml_t1: { map: 'stiltwater', spot: [9.4, 2.7], title: "A covered mirror", text: "The town mirror, wrapped in frosted glass. Tied to its frame, dozens of little tags, one for each person in town. Most say not today. One says I'm ready. It is not signed." },
@@ -640,6 +650,8 @@ export const FAR = {
         reward: { exp: 0.3, gold: 12000, item: 5, dust: 10 } },
     },
     signs: {
+      gr_z1: { map: 'sunkendome', spot: 'in', title: 'The night book', text: "The star-watchers' night book, its pages gone to gold. The last entry can still be read by touch: king asleep at last. Sky clear. Counted them all again, for something to do." },
+      gr_z2: { map: 'sunkendome', spot: 'out', title: 'A brass eyepiece', text: 'The eyepiece of a great telescope, green with the sea. Look through it and there is only the dome above, with a hole in it, and one star exactly filling the hole.' },
       gr_s1: { map: 'goldshallows', title: 'A gold coin', text: "A coin, bigger than a palm. On one side, the king's face. On the other, where a coin would have a crest, a little gold dog, curled asleep." },
       gr_s2: { map: 'hallofcoins', title: 'The king\'s decree', text: "BY ORDER OF AUREL, KING: let nothing I love be lost.\n\nBelow, in a smaller hand, the scribe's note: His Majesty did not specify how." },
       gr_t1: { map: 'tarnish', spot: [9.4, 2.7], title: "The divers' rule", text: "Painted big on a gold roof-beam: GLOVES ON. EYES OPEN. COME BACK.\n\nSomeone has added, smaller: and don't look at the faces." },
@@ -719,6 +731,8 @@ export const FAR = {
         reward: { exp: 0.3, gold: 16000, item: 5, dust: 12 } },
     },
     signs: {
+      hc_z1: { map: 'nightterrace', spot: 'in', title: "A tea-taster's note", text: 'A slip of paper in a tin. First pour: rain. Second pour: iron. Third pour: a night I had forgotten, all of it. Do not sell this one.' },
+      hc_z2: { map: 'nightterrace', spot: 'out', title: 'A step with no stair', text: 'One carved step, standing by itself on the terrace. The promise cut in it reads: I will come back for the rest of these.' },
       hc_s1: { map: 'thousandsteps', title: 'A carved step', text: "Carved into the stone of the step, worn smooth by feet:\n\n\"I WILL COME BACK FOR YOU.\"\n\nThe next step: \"I PROMISE.\"" },
       hc_s2: { map: 'cloudgate', title: 'The first abbot\'s rule', text: "\"Only the worthy shall reach the top.\"\n\nUnder it, scratched by someone in a hurry: \"WHO SAYS?\"" },
       hc_t1: { map: 'mistcup', spot: [9.4, 2.7], title: "The teahouse wall", text: "A wall of little wooden plaques, one for each pilgrim who passed through to climb the Stair. Thousands. Not one is turned to 'returned'." },
@@ -798,6 +812,8 @@ export const FAR = {
         reward: { exp: 0.3, gold: 16000, item: 5, dust: 12 } },
     },
     signs: {
+      bf_z1: { map: 'longspine', spot: 'in', title: 'A pattern in small bones', text: 'Small bones laid out in the grass in the shape of a hunter with a raised arm. The grass has grown everywhere but between them.' },
+      bf_z2: { map: 'longspine', spot: 'out', title: "A rider's cairn", text: 'A cairn with a saddle on it. Cut into the leather, in three different hands: rode to the end of it. It goes on. It goes on.' },
       bf_s1: { map: 'grasssea', title: 'A carved bone', text: "A rib, cut with marks: a line for each winter the clan has camped here. Hundreds. Near the end, the marks change: a star, and then lines again." },
       bf_s2: { map: 'skullhollow', title: 'A song, scratched', text: "Words scratched in the bone, a sleeping-song:\n\n\"Lie down, big one. The world is big enough. You are big enough. Lie down.\"" },
       bf_t1: { map: 'ribcamp', spot: [9.4, 2.7], title: "The clan fire's stones", text: "The fire-ring under the rib, each stone painted with a sign: a horse, a hand, a star. Kesh says every stone is a grandmother. The newest stone is blank." },

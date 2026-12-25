@@ -6276,3 +6276,6 @@ body.form-on #tutor-held { bottom: 404px; }
 .k-starlit > .at-pip, .at-pip.k-starlit { width: 22px; height: 22px; background: radial-gradient(circle, #eaf6ff 0%, #7fb8ff 60%, #3a5aa8 100%); border-color: #eaf6ff; color: #0c1836; box-shadow: 0 0 10px rgba(150, 205, 255, 0.9); font-size: 0; }
 .k-starlit > .at-pip::after, .at-pip.k-starlit::after { content: '★'; font-size: 13px; line-height: 1; }
 .at-tk.k-starlit { background: rgba(127, 184, 255, 0.22); color: #bfe2ff; }
+/* (2.57.1) a boss's name stands where the damage list is: the list waits for it */
+#boss-meter { transition: opacity 0.3s; }
+#cine.card ~ #top #boss-meter, #cine.card ~ #boss-meter { opacity: 0; }

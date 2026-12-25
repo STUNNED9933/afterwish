@@ -75,5 +75,17 @@ check('the server takes both commands from a friend', FRIEND_CMDS.has('shopSell'
   check('"what I don\'t need" never picks the upgraded, the locked, or Mythic', !sp.includes('up') && !sp.includes('m') && !sp.includes('lk'), sp);
 }
 void rollItem;
+{ // (2.64.0) the travelling merchant is a shop too, and buys beside him
+  const w = mk(), p = w.player; w.loadMap('ridge'); w.step(DT); w.enemies.length = 0;
+  w.merchant = { id: 5, x: p.x + 1, z: p.z, left: 100, stock: [{ kind: 'dust', n: 50, label: '50 Wishdust', gold: 100, tickets: 0 }, { kind: 'gear', min: 4, label: 'Mystery gear (Mythic or better)', gold: 0, tickets: 15 }] };
+  const T = shopTabs(w, { merchant: true, me: w.cur.pid })[0].goods;
+  check('his wares, with what each costs', T.length === 2 && T[0].cost[0].n === 100 && T[1].name === 'Mystery gear' && T[1].says === 'Mythic or better.' && T[1].cost[0].pic === 'tickets', JSON.stringify(T.map((g) => [g.name, g.says])));
+  const d0 = p.dust; p.gold = 500; go(w, T[0].cmd());
+  check('bought from him, once', p.dust > d0 && p.gold === 400 && shopTabs(w, { merchant: true, me: w.cur.pid })[0].goods[0].done === 'Sold', [p.dust - d0, p.gold]);
+  p.misc.ore100 = 5; const g = p.gold; go(w, { type: 'shopSell', misc: 'ore100', n: 5 });
+  check('and he buys', p.gold > g && p.misc.ore100 === 0);
+  w.merchant.x += 30; p.misc.ore100 = 5; go(w, { type: 'shopSell', misc: 'ore100', n: 5 });
+  check('not from across the map', p.misc.ore100 === 5);
+}
 console.log(bad ? `FAILED ${bad} of ${n}` : `ALL PASSED (${n})`);
 process.exit(bad ? 1 : 0);

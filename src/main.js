@@ -3216,44 +3216,21 @@ if (!open) covers.push(cover(at, true));
   /** (2.52.0) A quest's reward as chips, a picture to each. */
   const rewardChips = (id) => `<span class="rw-chips">${rewardText(id).split(' · ').map((t) => `<span class="rw">${goodImg(t.replace(/<[^>]+>/g, ''), 'small')}${t}</span>`).join('')}</span>`;
 
-  /** The travelling merchant's wares (0.31), in the conversation panel. */
+  /** The travelling merchant (0.31), once he has gone; while he is here he is a shop like any other ((2.64.0) ui/counter.js). */
   function renderMerchant() {
-    const mc = world.merchant;
-    const p = world.player;
     $('talk-role').textContent = 'Wanders the roads';
     $('talk-name').textContent = 'Travelling Merchant';
-    const list = $('talk-quests');
-    list.innerHTML = '';
+    $('talk-quests').innerHTML = '';
     $('talk-keys').classList.add('hidden');
-    if (!mc) {
-      $('talk-line').textContent = 'He has packed up and gone.';
-      return;
-    }
+    $('talk-line').textContent = 'He has packed up and gone.';
+  }
+  function merchantAsNpc() {
+    const mc = world.merchant;
+    if (!mc) return null;
     // (2.42.0) once the seven snow rabbits are found out (Neve's nv_rabbits), he owns up to them
-    const rabbits = world.questState && world.questState('nv_rabbits') === 'done' && (Number(mc.id) || 0) % 2 === 0 ? `"You told her. She made me sit in Haven's gate and do ears till my fingers went. What'll you have?" (Leaves in ${Math.ceil(mc.left / 60)} minute${mc.left > 60 ? 's' : ''}.)` : '';
-    $('talk-line').textContent = talkNote || rabbits || `"Wishes, mostly. Other people's. Don't ask what's in the bag; that's what you're paying for." (Leaves in ${Math.ceil(mc.left / 60)} minute${mc.left > 60 ? 's' : ''}. You have ${p.gold} gold and ${p.tickets} shard${p.tickets === 1 ? '' : 's'}.)`;
-    const me = net ? net.pid : world.cur.pid;
-    if (p.merchantCd > 0 && p.merchantId !== mc.id && mc.id != null) {
-      const w = document.createElement('p');
-      w.className = 'setting-desc';
-      w.textContent = `You bought from another merchant not long ago: you can buy here again in ${Math.ceil(p.merchantCd / 60)} minute${p.merchantCd > 60 ? 's' : ''}.`;
-      list.appendChild(w);
-    }
-    mc.stock.forEach((s, i) => {
-      s = Object.assign({}, s, { sold: !!(s.sold || (s.bought && s.bought[me])) });
-      const el = document.createElement('div');
-      el.className = 'quest' + (s.ware ? ' ware' : '') + (s.kind === 'sigil' ? ' ware-gold' : '');
-      const price = s.gold ? `${s.gold.toLocaleString()} gold` : `${s.tickets} shard${s.tickets === 1 ? '' : 's'}`;
-      el.innerHTML = `<h4>${esc(s.label)}<small>${price}</small></h4>`;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = s.sold ? 'ghost' : 'primary';
-      btn.textContent = s.sold ? 'Sold' : `Buy · ${price}`;
-      btn.disabled = s.sold || p.gold < s.gold || p.tickets < s.tickets;
-      btn.addEventListener('click', () => { talkNote = ''; applyNow({ type: 'buyMerchant', i }); });
-      el.appendChild(btn);
-      list.appendChild(el);
-    });
+    const rabbits = world.questState && world.questState('nv_rabbits') === 'done' && (Number(mc.id) || 0) % 2 === 0;
+    const m = Math.ceil(mc.left / 60);
+    return { name: 'Travelling Merchant', role: `Leaves in ${m} minute${m === 1 ? '' : 's'}`, merchant: true, me: net ? net.pid : world.cur.pid, shopLine: rabbits ? "You told her. She made me sit in Haven's gate and do ears till my fingers went. What'll you have?" : "Wishes, mostly. Other people's. Don't ask what's in the bag; that's what you're paying for." };
   }
 
   /** The bounty board in Haven (0.33): three jobs, each worth Immortal Fragments and something more. */
@@ -5080,7 +5057,7 @@ if (!open) covers.push(cover(at, true));
   const isShop = (npc) => !!npc && world.mode === 'explore' && !!(npc.provisioner || npc.bookseller || npc.trader);
   const shopQuests = (id) => QUEST_IDS.filter((q) => QUESTS[q].giver === id && (['active', 'ready'].includes(world.questState(q)) || world.questOpen(q)));
   const shopWin = makeShop({
-    root: $('counter-body'), world: () => world, npc: () => NPCS[talkTo], npcId: () => talkTo, tooltip,
+    root: $('counter-body'), world: () => world, npc: () => (talkTo === 'merchant' ? merchantAsNpc() : NPCS[talkTo]), npcId: () => talkTo, tooltip,
     face: (id) => (PORTRAITS.has(id) ? `portraits/${id}.webp` : ''),
     send: (c) => { applyNow(c); shopWin.tick(); }, offered: () => (trade && trade.state === 'open' ? new Set(trade.mine.ids) : null),
     quests: () => shopQuests(talkTo).length, talk: () => { shopStay = true; setMode('talk'); }, close: () => setMode('play'), sfx: () => sfx.ui(), say: (t) => hud.feedText(t),
@@ -5093,7 +5070,7 @@ if (!open) covers.push(cover(at, true));
       face.classList.toggle('hidden', !has);
       if (has) setFace(face.querySelector('img'), `portraits/${talkTo}.webp`);
     }
-    if (talkTo === 'merchant') return renderMerchant();
+    if (talkTo === 'merchant') return world.merchant ? void setMode('counter') : renderMerchant(); // (2.64.0) the shop window
     if (talkTo === 'bounties') return renderBounties();
     if (talkTo === 'altar') return renderAltar();
     if (talkTo === 'delve') return renderDelve();
@@ -12890,7 +12867,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'merchantLeave':
         hud.feedText('The travelling merchant has moved on.');
-        if (mode === 'talk' && talkTo === 'merchant') setMode('play');
+        if ((mode === 'talk' || mode === 'counter') && talkTo === 'merchant') setMode('play');
         break;
       // (0.80) the Wishkeep
       case 'keepFounded':

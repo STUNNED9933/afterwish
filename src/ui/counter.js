@@ -45,6 +45,15 @@ export function shopTabs(world, npc) {
       return { key: t.id, pic: 'book', name: nm, says: `Its top level goes from ${t.max} to ${t.max + B.levels}, and the ${B.levels} points come with it.`, cost: gold(B.price[tab] || 0), done: have ? 'Read' : '', why: p.level < TAB_LEVEL[tab] ? `From level ${TAB_LEVEL[tab]}` : '', verb: 'Buy and read', cmd: () => ({ type: 'buyBook', id: t.id }) };
     }), note: 'Choose a subclass at level 30 to see its books.', noteEmpty: true }));
   }
+  if (npc.merchant) { // (2.64.0) the travelling merchant's wares, one of each for everyone
+    const mc = world.merchant, me = npc.me, wait = p.merchantCd > 0 && p.merchantId !== (mc && mc.id) && mc && mc.id != null;
+    return [{ id: 'wares', name: 'Wares', goods: ((mc && mc.stock) || []).map((s, i) => {
+      const gone = !!(s.sold || (s.bought && s.bought[me])), gear = ['gear', 'set', 'immortal'].includes(s.kind);
+      const pic = { gear: 'gearBox', set: 'gearBox', immortal: 'gearBox', tickets: 'tickets' }[s.kind] || s.kind;
+      const [name, rest] = /^(.*?) \((.*)\)$/.exec(s.label) ? /^(.*?) \((.*)\)$/.exec(s.label).slice(1) : [s.label, ''];
+      return { key: String(i), pic, name, says: rest ? rest[0].toUpperCase() + rest.slice(1) + '.' : 'One for each hero, every visit.', cost: [...(s.gold ? [{ pic: 'gold', name: 'Gold', n: s.gold, have: p.gold }] : []), ...(s.tickets ? [{ pic: 'tickets', name: 'Shards', n: s.tickets, have: p.tickets }] : [])], left: gear ? rest : '', done: gone ? 'Sold' : '', why: wait ? 'Bought from another' : gear && full ? 'Your bag is full' : '', verb: 'Buy', cmd: () => ({ type: 'buyMerchant', i }) };
+    }), note: wait ? `You bought from another merchant not long ago. You can buy from this one in ${Math.ceil(p.merchantCd / 60)} min.` : '' }];
+  }
   if (npc.trader) {
     const left = GEAR_SLOTS.filter((s) => !world.eternalAt(s));
     const odd = (cur, name) => ODDS.filter((o) => o.cur === cur).map((o) => {
@@ -85,8 +94,8 @@ export const spare = (world, list) => list.filter((g) => !g.why && g.item.rarity
 export function makeShop(o) {
   const st = { npc: null, tab: null, pick: null, n: 1, slot: null, sTab: 'gear', sPick: new Set(), sN: 1, sig: '' };
   const root = o.root;
-  const say = () => { const w = o.world(), n = o.npc(); return (n && (typeof n.shopLine === 'string' ? n.shopLine : n.idle || n.greet)) || ''; };
-  const sig = () => { const p = o.world().player; return [o.npcId(), p.level, p.gold, p.tickets, p.dust, p.bag.length, p.bag.map((b) => b && b.id + (b.locked ? 'L' : '')).join(), (p.use || []).map((u) => u.id + u.n).join(), JSON.stringify(p.misc || {}), (p.sold || []).length, Object.keys(p.books || {}).length].join('|'); };
+  const say = () => { const n = o.npc(); return (n && (typeof n.shopLine === 'string' ? n.shopLine : n.idle || n.greet)) || ''; };
+  const sig = () => { const p = o.world().player; return [o.npcId(), p.level, p.gold, p.tickets, p.dust, p.bag.length, p.bag.map((b) => b && b.id + (b.locked ? 'L' : '')).join(), (p.use || []).map((u) => u.id + u.n).join(), JSON.stringify(p.misc || {}), (p.sold || []).length, Object.keys(p.books || {}).length, o.npcId() === 'merchant' && o.world().merchant ? JSON.stringify(o.world().merchant.stock.map((s) => [s.sold, s.bought])) + Math.ceil(o.world().merchant.left / 60) : ''].join('|'); };
 
   const buyNow = (g, n) => { if (!g || g.why || g.done || g.cost.some((c) => (c.have || 0) < c.n * n)) return; if (g.slots && !st.slot) return; o.send(g.cmd(n, st.slot)); };
   const sellNow = (list, n) => {
@@ -133,7 +142,7 @@ export function makeShop(o) {
           <div class="sh-do">${g.many ? counter(st.n, Math.max(0, g.max), 'buy') : ''}<button type="button" class="primary" data-buy-now ${buyWhy ? 'disabled' : ''}>${buyWhy ? esc(buyWhy) : `${esc(g.verb)} ${g.many ? `${num(st.n)} ` : ''}${g.cost.map((c) => coin(c.pic, c.n * st.n, false, c.name)).join('')}`}</button></div>` : ''}${T.note && !T.noteEmpty && T.goods.length ? `<p class="sh-note">${esc(T.note)}</p>` : ''}</footer>
       </section>
       <section class="sh-half sh-sell" aria-label="What you have">
-        <header class="sh-head"><img src="portraits/class/${face}.webp" alt="" draggable="false"><div><h2>${esc(p.charName || 'Your bag')}</h2><p class="sh-gold">${goodImg('gold')}<b>${num(p.gold)}</b><span>gold</span></p></div>
+        <header class="sh-head"><img src="portraits/class/${face}.webp" alt="" draggable="false"><div><h2>${esc(p.charName || 'Your bag')}</h2><p class="sh-gold">${goodImg('gold')}<b>${num(p.gold)}</b><span>gold</span>${npc.merchant ? `${goodImg('tickets')}<b class="sh-shards">${num(p.tickets)}</b><span>shards</span>` : ''}</p></div>
           <span class="sh-btns">${quests ? `<button type="button" class="ghost" data-talk>Quests</button>` : ''}<button type="button" class="ghost" data-close>Close <kbd>Esc</kbd></button></span></header>
         <div class="sh-tabs" role="tablist">${sTabs.map((t) => `<button type="button" role="tab" data-stab="${t.id}" aria-selected="${t === S}">${esc(t.name)}${t.list.length ? ` <i>${t.list.length}</i>` : ''}</button>`).join('')}</div>
         <div class="sh-list" role="listbox" aria-multiselectable="${S.id === 'gear'}">${S.list.map((x) => `<button type="button" role="option" class="sh-row${x.why ? ' off' : ''}" data-mine="${esc(x.key)}" aria-selected="${st.sPick.has(x.key)}"><span class="sh-pic"${x.color ? ` style="--c:${x.color}"` : ''}>${x.item ? gearIcon(x.item) : goodImg(x.pic)}</span><span class="sh-name"><b${x.color ? ` style="color:${x.color}"` : ''}>${esc(x.name)}</b><span class="sh-costs">${coin('gold', x.gold, false, 'Gold')}${x.have ? '<small>each</small>' : ''}</span></span><em>${x.why ? esc(x.why) : x.have ? `×${num(x.have)}` : esc(x.says || '')}</em></button>`).join('') || `<p class="sh-none">${esc(S.none)}</p>`}</div>

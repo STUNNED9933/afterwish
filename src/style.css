@@ -6363,3 +6363,6 @@ button u-bit.cost { background: rgba(0, 0, 0, 0.24); padding: 2px 9px 2px 6px; m
 .slot.guarding { box-shadow: 0 0 0 2px #fff, 0 0 18px 4px rgba(255, 255, 255, 0.55); } .slot.guarding::after { content: attr(data-guard); position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; font: 800 24px/1 var(--body); color: #fff; background: rgba(20, 30, 60, 0.55); border-radius: inherit; text-shadow: 0 1px 3px #000; }
 #boss-bind { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; padding: 2px 9px 2px 6px; font-size: 13.5px; color: #c3cadb; background: rgba(6, 9, 20, 0.6); border: 1px solid rgba(160, 175, 210, 0.4); border-radius: 12px; pointer-events: auto; } #boss-bind.hidden { display: none; }
 #boss-bind svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; } #boss-bind.held { color: #ffe29a; border-color: #ffd24a; box-shadow: 0 0 10px rgba(255, 210, 74, 0.5); }
+.sh-gold .sh-shards { color: #bfe8ff; } .sh-gold b + span { margin-right: 10px; }
+/* (2.64.0) a lone button in a talk window keeps clear of the cards round it */
+#talk-quests > button { display: block; margin: 0 0 14px; }

@@ -7,6 +7,8 @@
 // with the hero, so a wrong click is never a lost piece.
 import { USE, useCount, useAdd, useTake } from './consumables.js';
 import { MISC } from './items.js';
+import { CONFIG } from '../config.js';
+import { dHypot } from './dmath.js';
 
 export const SHOP = { back: 12, potion: 0.25, ore: 0.4, kills: [2, 4, 8, 15, 30, 60, 120] };
 /** About the gold of one ordinary kill at a level (measured in the fields). */
@@ -30,8 +32,11 @@ export function cleanSold(raw) {
 }
 
 export const shopkeepMethods = {
-  /** A shop buys here: in a town, exploring. */
-  shopHere() { return this.provisionerHere(); },
+  /** A shop buys here: in a town, exploring; (2.64.0) or beside the travelling merchant. */
+  shopHere() {
+    const mc = this.merchant, p = this.player;
+    return this.provisionerHere() || (this.mode === 'explore' && !this.trial && !!mc && dHypot(p.x - mc.x, p.z - mc.z) <= CONFIG.INTERACT_RANGE + 1.5);
+  },
   /** Sell gear by its id (several at once), or `n` of a potion or an Ore. */
   shopSell(c) {
     const p = this.player;

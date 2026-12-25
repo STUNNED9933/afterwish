@@ -38,7 +38,7 @@ import { Hud, Tooltip, svg, questPins } from './ui/hud.js';
 import { EXPEDITION, EXP_SHOP, fresh as expedFresh, collect as expedCollect, upgrade as expedUpgrade, buy as expedBuy, giveTo as expedGive, view as expedView } from './net/expedition.js'; // (2.6.1) Expeditions
 import { isTown as isTownMap } from './sim/maps.js'; // (2.5.3) the Auction House, in any town
 import { TAB_LEVEL as TAB_LEVEL_UI } from './sim/skilltree.js'; // (2.5.2) the Bookseller
-import { guidePage } from './ui/guidepage.js'; // (2.5.1) the Guide (H)
+import { guidePage, strongerSteps } from './ui/guidepage.js'; // (2.5.1) the Guide (H)
 import { aimsItself, handAimByDefault } from './sim/aim.js'; // (1.74.29) the per-skill aim list in Settings
 import { Inventory, itemCell } from './ui/inventory.js';
 import { nudge, clearNudge, nudgeShowing, nudgeFollow } from './ui/nudge.js'; // (2.6.9) glowing borders where to click
@@ -6710,6 +6710,15 @@ if (!open) covers.push(cover(at, true));
   // (2.51.3) a boss's door, when today's reward from it has been had: said before going in, not after the fight
   let doorAsk = null;
   const shutDoor = () => { doorAsk = null; $('boss-door').classList.add('hidden'); };
+  /** (2.59.0) Short of what a boss asks: what it asks, what you have, and the first thing to do about it ('' when you are ready). */
+  function wallNote(type) {
+    const q = QUEST_IDS.find((id) => QUESTS[id].goal && QUESTS[id].goal.boss === type && BOSS_CP[id] != null);
+    if (!q) return '';
+    const ask = Array.isArray(BOSS_CP[q]) ? BOSS_CP[q][0] : BOSS_CP[q], cp = measureCp();
+    if (!(cp > 0) || cp >= ask) return '';
+    const step = strongerSteps(world, 1)[0];
+    return `It asks for about ${fmtCp(ask)} Combat Power, and you have ${fmtCp(cp)}. ${step ? `First: ${step.name.charAt(0).toLowerCase()}${step.name.slice(1)}.` : 'A few more levels, or a friend, will do it.'} The Guide (H) has the rest.`;
+  }
   function askDoor(ev) {
     doorAsk = ev;
     const left = 86400000 - (Date.now() % 86400000), h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000);
@@ -13289,6 +13298,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
           const bd = world.player.bossDay, day = Math.floor(Date.now() / 86400000), now = bd && bd.day === day, paid = !!(now && bd.hd && bd.hd[ev.boss]), star = !(bd && bd.week === Math.floor(day / 7) && bd.hard && bd.hard[ev.boss]);
           $('lair-pick-hard').textContent = `Three times its health, 1.6 times its damage. ${paid ? 'Beaten on Hard today: nothing more from it until tomorrow.' : `Today's first kill: a level ${ev.tier || ''} piece with better flames, and a Sealed Prism for gear up to level ${ev.tier || ''}${star ? ', and this week\'s Starfire' : ''}.`}`;
         }
+        { const n = wallNote(ev.boss); $('lair-pick-wall').textContent = n; $('lair-pick-wall').classList.toggle('hidden', !n); } // (2.59.0)
         $('lair-pick').classList.remove('hidden');
         break;
       case 'bossDoor': if (!ev.ally) askDoor(ev); break; // (2.51.3)
@@ -13977,6 +13987,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
           const over = MAPS[world.map.id].level - world.player.level;
           if (over > LEVEL_BAND.full) later(1500, () => hud.hint(`${world.map.name} is above you. Its enemies are ${over} or more levels up: they hit much harder, your blows count for less, and they pay less EXP than enemies within ${LEVEL_BAND.full} levels of you. The way back is behind you.`, 10));
         }
+        // (2.59.0) into a boss's room short of what it asks: said once as you arrive, with what to do
+        if (world.map && MAPS[world.map.id] && MAPS[world.map.id].bossOnly && MAPS[world.map.id].boss) { const n = wallNote(MAPS[world.map.id].boss); if (n) later(2600, () => { if (world && world.map && world.map.id === ev.id) hud.hint(`This will be hard. ${n}`, 9); }); }
         // (2.57.0) a Starlit map: its tutorial the first time; short of what it asks, what that does, every visit
         if (world.map && world.map.starlit) {
           const S = world.starlit(), ask = world.map.starlit, have = starlightOf(world.player);

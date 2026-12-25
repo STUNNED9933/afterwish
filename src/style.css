@@ -6312,3 +6312,5 @@ body:has(.screen:not(.hidden)) #chat-log:not(.open) { z-index: 19; } /* (2.57.1)
 /* looking at someone: the list they were picked from steps back */
 body:has(#inspect-panel:not(.hidden)) #players-panel { visibility: hidden; }
 .insp-star { margin-left: 8px; font-weight: 500; color: #a9b8d4; }
+.lp-wall { padding: 8px 12px; border-radius: 8px; background: rgba(255, 190, 90, 0.12); border: 1px solid rgba(255, 200, 110, 0.45); color: #ffe0a8; }
+.lp-wall.hidden { display: none; }

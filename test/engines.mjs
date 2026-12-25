@@ -25,7 +25,7 @@ for (const name of (process.argv[2] || 'firefox,webkit').split(',')) {
     const page = await b.newPage({ viewport: { width: 1280, height: 720 } });
     page.setDefaultTimeout(90000);
     page.on('pageerror', (e) => errs.push(String(e.stack || e.message).slice(0, 400)));
-    page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load|WebGL|blocked|CORS|Cross-Origin/i.test(m.text())) errs.push('console: ' + m.text().slice(0, 300)); });
+    page.on('console', (m) => { if (m.type() === 'error' && !/404|Failed to load|WebGL|blocked|CORS|Cross-Origin|GSI_LOGGER/i.test(m.text())) errs.push('console: ' + m.text().slice(0, 300)); });
     await page.addInitScript(() => { window.__noWarm = true; localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({ graphics: 'low', muted: true, openingSeen: true, sizesTold: true, walkTold: true })); });
     await page.goto(url);
     await page.waitForFunction(() => window.game);
@@ -41,7 +41,9 @@ for (const name of (process.argv[2] || 'firefox,webkit').split(',')) {
     for (const k of ['q', 'w', 'e', 'a', 's', 'Space', '1', 'z', 'x']) { await page.mouse.move(760, 300); await page.keyboard.press(k); await page.waitForTimeout(400); }
     await page.mouse.click(820, 260, { button: 'right' });
     await page.waitForTimeout(1500);
-    await page.screenshot({ path: `${out}/${name}_play.png` });
+    const shot = await page.screenshot({ path: `${out}/${name}_play.png` });
+    say(`the picture of the fight: ${Math.round(shot.length / 1024)} KB`); // (a black or empty scene is a tenth of a drawn one)
+    if (shot.length < 400 * 1024) throw new Error(`the world was not drawn (${shot.length} bytes)`);
     for (const [k, w] of [['Tab', 'gear'], ['l', 'talents'], ['j', 'journal'], ['m', 'map'], ['h', 'guide'], ['Escape', 'pause']]) {
       await page.evaluate(() => game.tutor.cancel());
       await page.keyboard.press(k); await page.waitForTimeout(1200);

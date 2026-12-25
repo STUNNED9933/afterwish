@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.63.0",
+  "title": "Untouchable, bound, and open for business",
+  "items": [
+   "X now makes every class untouchable for 3 to 5 seconds while it strikes everything near you. Mirror Stance is a storm of cuts.",
+   "C binds. A boss it hits is held for 4 seconds, then can't be bound again for 90. A chain by its health counts down.",
+   "Z, X and C hit much harder for their long cooldowns.",
+   "Shops have a window of their own. Sell gear, potions and Ore for gold, and buy back the last 12 things you sold.",
+   "From level 60 to 100, Corsair and Windrunner no longer deal two or three times what other classes do."
+  ]
+ },
+ {
   "version": "2.62.0",
   "title": "Burning, and lines you can read",
   "items": [

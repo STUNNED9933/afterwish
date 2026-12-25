@@ -236,8 +236,60 @@ function riding(r, id, secs, { kind = 'sigil', c1, c2, frame = F.GLOW, size = 2.
   lasting(r, null, secs, (t) => { const g = at(); if (!g) return; if (Math.random() < 0.4 * (V.quality || 1)) V.emit({ x: g.x + rnd(0.5), y: 2.6 + rnd(0.3), z: g.z + rnd(0.5), n: 1, frame, color: c1, color2: c2, size: 0.35, life: 0.5, up: 0.6, always: true }); });
 }
 
+/** (2.63.0) X's guard in each subclass's own colours and stuff: [light, deep, particle, how a wave looks]. */
+export const GUARD_LOOK = {
+  berserker: [0xff7a5a, 0x9a0a0a, F.EMBER, 'cut'], bulwark: [0xfff0c0, 0xffb830, F.STAR, 'sun'], samurai: [0xf4f7ff, 0x8a9ac8, F.BLADE, 'cuts'],
+  sharpshooter: [0xffe08a, 0xff6a10, F.EMBER, 'ring'], windrunner: [0xd6fff0, 0x5ad0a8, F.FEATHER, 'cut'], grovekeeper: [0xd8ffb0, 0x4a9a3a, F.LEAF, 'thorn'],
+  assassin: [0xd8c0ff, 0x5a2a9a, F.SHARD, 'cuts'], shadowdancer: [0xe0c8ff, 0x6a3ac0, F.WISP, 'cut'], corsair: [0xffd890, 0xd05a1a, F.SPARK, 'blast'],
+  pyromancer: [0xffc070, 0xff4a10, F.FLAME, 'blast'], frostbinder: [0xf0fbff, 0x7ac8ff, F.SNOW, 'ice'], leymage: [0xd8d0ff, 0x7a5aff, F.RUNE, 'ring'],
+};
+/** Where the hero an event is about stands, as it moves. */
+const heroOf = (r, ev) => { const a = () => (r.allyAt && ev.hero !== undefined ? r.allyAt(ev.hero) : null); return a() ? () => a() || { x: ev.x, z: ev.z } : () => (r.hero ? r.hero.group.position : { x: ev.x, z: ev.z }); };
+
+/** (2.63.0) C's bind: chains of light round what it holds, for as long as it holds. */
+export function boundFx(r, ev) {
+  const V = r.vfx, [c1, c2] = GUARD_LOOK[ev.spec] || GUARD_LOOK.samurai, at = enemyAt(r, ev.id), big = ev.type === 'bossBound', S = big ? 3.2 : 1.5;
+  V.decal({ x: ev.x, z: ev.z, kind: 'sigil', size: S * 2, color: c2, dur: ev.secs, spin: -1.6, alpha: 0.95, follow: at });
+  lasting(r, null, ev.secs, (t) => { // two rings of links, going round it opposite ways
+    const g = at(); if (!g) return;
+    for (let i = 0; i < (big ? 4 : 1); i++) { const w = i % 2 ? 1 : -1, a = t * 5 * w + i * 1.571; V.emit({ x: g.x + Math.cos(a) * S * 0.55, y: (i < 2 ? 0.9 : 2.1) + Math.sin(a * 2) * 0.25, z: g.z + Math.sin(a) * S * 0.55, n: 1, frame: F.RING, color: c1, color2: c2, size: big ? 0.55 : 0.35, life: 0.28, always: true }); }
+  });
+  if (big) { V.ring({ x: ev.x, z: ev.z, r0: 7, r1: 1.4, color: c1, dur: 0.35, thick: 0.12 }); r.shake = Math.max(r.shake, 0.35); }
+  return true;
+}
+
 export function enlFx(r, ev) {
   const V = r.vfx, x = ev.x, z = ev.z;
+  if (ev.kind === 'guard' || ev.kind === 'guardWave' || ev.kind === 'guardEnd') {
+    const [c1, c2, frame, look] = GUARD_LOOK[ev.spec] || GUARD_LOOK.samurai, at = heroOf(r, ev); // (drawn with what every other skill is drawn with)
+    if (ev.kind === 'guard') { // a small dome on the hero for as long as nothing can touch them, and a ring on the ground
+      V.dome({ x, z, radius: 2, dur: ev.secs, color: c1, follow: at });
+      V.decal({ x, z, kind: 'rune', size: 4.4, color: c2, dur: ev.secs, spin: 1.2, alpha: 0.85, follow: at });
+      lasting(r, null, ev.secs, () => { if (Math.random() > 0.6 * (V.quality || 1)) return; const g = at(), a = Math.random() * 6.283; V.emit({ x: g.x + Math.cos(a) * 1.7, y: 0.3, z: g.z + Math.sin(a) * 1.7, n: 1, frame, color: c1, color2: c2, size: 0.4, life: 0.7, up: 2.2, always: true }); });
+      burst(V, x, z, 3, { c1, c2, frame, n: 26, up: 3 });
+      r.shake = Math.max(r.shake, 0.25);
+      return true;
+    }
+    if (ev.kind === 'guardEnd') { V.ring({ x, z, r0: 2, r1: 0.4, color: c1, dur: 0.25, thick: 0.1 }); return true; }
+    const R = ev.r || 8, k = (ev.n || 0) * 0.9;
+    V.ring({ x, z, r0: 1, r1: R, color: c1, dur: 0.42, thick: 0.1 });
+    V.emit({ x, y: 0.7, z, n: 16, frame, color: c1, color2: c2, size: 0.5, life: 0.5, speed: R * 2, up: 1, drag: 1.6 });
+    if (look === 'cut' || look === 'cuts') {
+      for (let i = 0; i < (look === 'cuts' ? 3 : 2); i++) V.arc({ x, z, y: 0.7 + i * 0.35, dir: k + i * 2.1, range: R * (0.95 - i * 0.18), angle: 2.7, color: c1, color2: c2, dur: 0.34, flip: i % 2 === 1, width: 0.36, tilt: i ? 0.25 : 0 });
+      // cuts that keep coming all round until the next wave: the blade is everywhere at once
+      const N = Math.round((look === 'cuts' ? (ev.spec === 'samurai' ? 11 : 8) : 5) * (0.5 + 0.5 * (V.quality || 1)));
+      for (let i = 0; i < N; i++) V.later(0.04 + (i / N) * 0.44, () => {
+        const h = at(), a = k * 2.7 + i * 2.4, d = R * (0.22 + 0.6 * Math.abs(Math.sin(i * 1.9 + k))), px = h.x + Math.cos(a) * d, pz = h.z + Math.sin(a) * d;
+        V.arc({ x: px, z: pz, y: 0.5 + (i % 3) * 0.55, dir: a + 1.4 + (i % 2) * 2, range: 2.6 + (i % 4) * 0.5, angle: 2.3, color: 0xffffff, color2: c2, dur: 0.24, flip: i % 2 === 1, width: 0.5, tilt: (i % 3) * 0.35 });
+        V.emit({ x: px, y: 1, z: pz, n: 2, frame, color: c1, color2: c2, size: 0.35, life: 0.35, speed: 6, drag: 2 });
+      });
+    } else if (look === 'ice') V.iceSpikes({ x, z, radius: R * 0.8, n: 8, dur: 0.7 });
+    else if (look === 'thorn') V.thorns({ x, z, radius: R * 0.7, n: 8, dur: 0.6, kind: 'thorn' });
+    else if (look === 'sun') V.decal({ x, z, kind: 'sun', size: R * 1.7, color: c2, dur: 0.45, alpha: 0.7, spin: 1 });
+    else if (look === 'blast') for (let i = 0; i < 3; i++) { const a = k + i * 2.094; V.emit({ x: x + Math.cos(a) * R * 0.55, y: 0.8, z: z + Math.sin(a) * R * 0.55, n: 9, frame, color: c1, color2: c2, size: 0.8, life: 0.4, speed: 4, up: 2.5 }); }
+    else V.decal({ x, z, kind: 'sigil', size: R * 1.5, color: c2, dur: 0.45, alpha: 0.7, spin: 2 });
+    return true;
+  }
   const hero = () => (r.hero ? r.hero.group.position : { x, z });
   switch (ev.kind) {
     case 'zoneEnd': (r.enlEnded || (r.enlEnded = new Set())).add(ev.id); return true;
@@ -275,10 +327,10 @@ export function enlFx(r, ev) {
     case 'wallWave': return true;
     case 'waveStep': burst(V, x, z, 3, { c1: 0xfff6d0, c2: 0xffc040, frame: F.STAR, n: 16, glow: false }); return true;
     // ---- Samurai
-    case 'stance': lasting(r, null, ev.secs || 1, () => { const h = hero(); V.emit({ x: h.x + rnd(0.6), y: 1 + Math.random(), z: h.z + rnd(0.6), n: 1, frame: F.PETAL, color: 0xf0f4ff, color2: 0x9aa4c0, size: 0.3, life: 0.4, always: true }); }); V.ring({ x, z, r0: 1.6, r1: 1.4, color: 0xf0f4ff, dur: 1, thick: 0.06 }); return true;
-    case 'counter':
+    case 'stance': lasting(r, null, ev.secs || 3, () => { const h = hero(); V.emit({ x: h.x + rnd(0.6), y: 1 + Math.random(), z: h.z + rnd(0.6), n: 1, frame: F.PETAL, color: 0xf0f4ff, color2: 0x9aa4c0, size: 0.3, life: 0.4, always: true }); }); V.ring({ x, z, r0: 1.6, r1: 1.4, color: 0xf0f4ff, dur: 1, thick: 0.06 }); return true;
+    case 'counter': // (2.63.0) Mirror Stance's last cut
       V.emit({ x, y: 1.2, z, n: 1, frame: F.GLOW, color: 0xffffff, size: 10, life: 0.12, always: true });
-      for (let i = 0; i < 3; i++) { const a = Math.random() * Math.PI; V.wake({ x0: x - Math.cos(a) * 4, z0: z - Math.sin(a) * 4, x1: x + Math.cos(a) * 4, z1: z + Math.sin(a) * 4, style: 'steel', dur: 0.3 }); }
+      for (let i = 0; i < 3; i++) { const a = Math.random() * Math.PI; const L = (ev.r || 6) * 0.95; V.wake({ x0: x - Math.cos(a) * L, z0: z - Math.sin(a) * L, x1: x + Math.cos(a) * L, z1: z + Math.sin(a) * L, style: 'steel', dur: 0.36, width: 1.4 }); }
       r.shake = Math.max(r.shake, 0.4);
       return true;
     case 'stanceCut': V.arc({ x, z, dir: ev.dir || 0, range: 5, angle: 1.4, color: 0xf0f4ff, color2: 0x6a7aa0, dur: 0.3, width: 0.5 }); return true;

@@ -8,7 +8,7 @@ import { F } from './vfx.js';
 import { gust, burstOfAir } from './windfx.js';
 import { stillStrike } from './stillfx.js'; // (2.54.0) Dimension Step's still point
 import { fifthCall, fifthWave } from './fifthfx.js'; // (2.21.0) the 5th Job skills, seen
-import { job3Fx, enlFx, awFx, codexFx, riposteFx, momentumFx, kinFx } from './job3fx.js'; // (1.74.38); (1.75) enlFx
+import { job3Fx, enlFx, boundFx, awFx, codexFx, riposteFx, momentumFx, kinFx } from './job3fx.js'; // (1.74.38); (1.75) enlFx
 import { kitSpecies, kitTexture } from './naturekit.js'; // (1.74.5) the Grovekeeper's roots
 
 // (1.74.5) A bare tree of the nature kit, painted dark, most of it under the ground: what shows is its crown of
@@ -905,6 +905,8 @@ export function skillEvent(r, ev, world) {
     case 'jobFx':
       jobFx(r, ev);
       return true;
+    case 'bound': case 'bossBound': // (2.63.0) C holds it (render/job3fx.js)
+      return boundFx(r, ev);
     case 'enlFx':
       enlFx(r, ev); // (1.75) the X and C of Enlightenment (render/job3fx.js)
       return true;

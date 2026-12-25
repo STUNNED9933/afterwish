@@ -667,7 +667,7 @@ export const chainMethods = {
   /** Every hit passes here (world.js hitEnemy): a skill striking a primed enemy sets off its reaction. */
   chainStruck(e, dmg, opts) {
     const p = this.player, spec = p && p.spec, R = spec && REACTIONS[spec];
-    if (!R || !opts || opts.chainEcho || opts.dot || opts.sigPet || opts.basic || !(dmg > 0)) return;
+    if (!R || !opts || (opts.wave && p.spec !== 'samurai') /* (2.63.0) X's waves: it would set off what it has just laid */ || opts.chainEcho || opts.dot || opts.sigPet || opts.basic || !(dmg > 0)) return;
     if (R.mark && (R.mark.slots ? R.mark.slots.includes(opts.source) : opts.source === R.mark.slot)) { // (1.60) a mark laid by one skill (1.62: or two), for the others
       if (!e.dead && this.abilityUnlocked(opts.source)) { const fresh = !(e.cmT > this.time && e.cmSpec === spec && e.cmPid === this.cur.pid); e.cmT = this.time + R.mark.lasts; e.cmPid = this.cur.pid; e.cmSpec = spec; if (fresh && R.mark.show) this.emit('primed', { spec, name: R.primer, id: e.id, x: e.x, z: e.z, lasts: R.mark.lasts }); }
       return;

@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### X keeps you safe, C binds, and shops buy (2.63.0)
+- **X (en1) is a guard** (`sim/enlight.js` GUARD): 3 to 5 seconds in which nothing reaches the hero (`p.xGuardT`, checked in `hitPlayerCore` and `takeDamage`), and a wave every half second within 8 m. The Samurai's Mirror Stance is that and a last cut; its old one-second counter is gone. A wave never sets off the reaction X has just primed (`opts.wave`), the Samurai's aside.
+- **C (en2) binds** (BIND, `bindFoe`): ordinary enemies 3 s, a boss 4 s, then `e.bindFree` for 90 s, for everyone. World-clock times, so they cost nothing on the wire. Not in a phase change, behind a mechanic or at a door stone; added to the end of a Break.
+- **Z, X and C (b3, en1, en2) are worth more** (`tools/sharefit.mjs` TARGET), and the twelve are evened again.
+- **Between the ledger's rungs:** shares and ledger factors are drawn by ratio now, there is a rung at 80, and the old CYCLE_FIT table is off. At 80 a Corsair dealt three times the middle. `node tools/between.mjs` measures the levels nobody fits.
+- **Shops** (`ui/counter.js`, `sim/shopkeep.js`): the shop's goods on the left, yours on the right. Prices to sell at are a number of ordinary kills; `player.sold` (saved, 12) is what can be bought back. `test/shopkeep.test.mjs` holds that no cache or potion sells for more than it costs.
+
 ### Burning by the week, and lines you can read (2.62.0)
 - **Burning**: an account has one Burning character as an event opens and one more every five days of it (`burnAllowance` in `src/sim/chars.js`, `CONFIG.BURNING.every`), whenever it came. Deleting one gives its Burning back, and is the only way to choose again; a flame is no longer handed over. Accounts with more keep them. The creation page and the delete question say so.
 - **Deleting a character online**: from the select page, its name typed. `POST /account/delete-character` (`game-server/api.mjs`, `accounts.mjs deleteChar`): at most three a day; a whole copy stays in `chars/deleted/<account>.json` for 30 days (`undeleteChar`). `test/deletechar.test.mjs`.

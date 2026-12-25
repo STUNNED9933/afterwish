@@ -30,7 +30,22 @@ export const ENLIGHTEN = [
   { n: 2, numeral: 'II', name: 'The Second Enlightenment', level: 60, boss: 'boss', bossName: 'the Warden', slot: 'en2', key: 'C' },
 ];
 export const ENL_SLOTS = ['en1', 'en2'];
-export const ENL = { linkFor: 4 }; // how long after a Mirror Stance counter Hundred Blossoms is "with X"
+/**
+ * (2.63.0) Ko Ko, 26 Dec 2026: "Can you make all the x skills function as a source for a 3-5 second i-frame for all classes? I want z x c to
+ * be powerful skills players are happy to unlock"; "We also should have a binding skill for all classes somewhere in their kit, with bossing
+ * gaining immunity to binding for a long period after being binded once (just like maple)".
+ *
+ * X, the GUARD: for `secs` (three; four or five for the heroes who are slow or stand still to fight) nothing touches the hero: no blow, shot,
+ * pool, Doom, stun or hold. All the while a wave goes out from them every half second (`r` m); together the waves strike as hard as `total`
+ * times the skill. The skill's own work (the tether, the wall, the anchor) goes on beside it.
+ * C, the BIND: what C strikes is held where it stands: an ordinary enemy three seconds, a boss four. A boss once bound cannot be bound again,
+ * by anyone, for `free` seconds after. Not while it changes phase or stands behind a mechanic: then the hold waits for C's next blow, or is
+ * not spent. A Broken boss is held on after its Break ends.
+ */
+export const GUARD = { secs: 3, of: { berserker: 4, pyromancer: 4, grovekeeper: 4, leymage: 4, bulwark: 5, frostbinder: 5 }, every: 0.5, r: 8, total: 3 };
+export const guardSecs = (spec) => GUARD.of[spec] || GUARD.secs;
+export const BIND = { boss: 4, foe: 3, free: 90, lasts: 6 };
+export const ENL = { linkFor: 4 }; // how long after Mirror Stance Hundred Blossoms is "with X"
 
 /**
  * (1.98) Is the Third Job's trial (Hush, in Lanternrest) still to pass? Asked of a hero on the job path: one who has
@@ -51,6 +66,9 @@ export function nextEnlighten(p) {
 const dX = (s, lvl) => 1.9 * s.ad + 25 + 8 * lvl;
 const dC = (s, lvl) => 3.2 * s.ad + 40 + 13 * lvl;
 const X = (o) => ({ type: 'enl', enl: o.kind, enlN: 1, unlock: 40, cd: 14, rankOf: 'r', dmg: dX, ...o });
+/** The lines every X and every C share, put on each below (GUARD, BIND). */
+const guardLine = (spec) => `For ${guardSecs(spec)} seconds nothing can touch you, and a wave strikes everything within ${GUARD.r} m twice a second.`;
+const bindLine = `Holds what it strikes for ${BIND.foe} seconds, a boss for ${BIND.boss}. A boss can't be held again for ${BIND.free} seconds after that.`;
 const C = (o) => ({ type: 'enl', enl: o.kind, enlN: 2, unlock: 70, cd: 22, rankOf: 'r', dmg: dC, ...o });
 
 /** Each subclass's X (en1) and C (en2). `desc`: the whole of it; `short`: the bar's line; `withX`: C's chain. */
@@ -74,12 +92,12 @@ export const ENL_SKILLS = {
       short: 'Toll a bell of light round you: stuns, and Taunted enemies hear it twice.' }),
   },
   samurai: {
-    en1: X({ kind: 'stance', move: 'guard', name: 'Mirror Stance', icon: 'riposte', cd: 12,
-      desc: 'Take a counter stance for a second. A blow that comes is turned aside, and you answer: you appear behind whoever struck and cut everything within 6 m in a flash, leaving three Open Wounds. If nothing comes, a lesser cut goes out in front as the stance ends.',
-      short: 'Counter stance: turn a blow aside and cut everything round its striker.' }),
+    en1: X({ kind: 'stance', move: 'guard', name: 'Mirror Stance', icon: 'riposte', cd: 12, wave: 1.7,
+      desc: 'Your blade is everywhere at once: each wave is a ring of cuts that opens a Wound (up to three). As the stance ends, one great cut goes through everything within 9 m.',
+      short: 'Untouchable for 3 s while your blade cuts all round you, then one great cut.' }),
     en2: C({ kind: 'blossoms', move: 'iai', name: 'Hundred Blossoms', icon: 'stab', range: 12,
       desc: 'A drawing dash 12 m along your aim: everything on the path is cut and Wounded. Half a second later petals fall on every Wounded enemy near the path: 40% for each wound it carries (up to three).',
-      withX: 'Within 4 seconds of a Mirror Stance counter: you cut the path twice, there and back.',
+      withX: 'During Mirror Stance, or within 4 seconds of it: you cut the path twice, there and back.',
       short: 'A drawing dash that wounds; petals then fall on every wounded enemy.' }),
   },
   sharpshooter: {
@@ -168,6 +186,15 @@ export const ENL_SKILLS = {
   },
 };
 
+for (const [spec, K] of Object.entries(ENL_SKILLS)) { // (2.63.0)
+  K.en1.guard = guardSecs(spec);
+  K.en1.desc = `${guardLine(spec)} ${K.en1.desc}`;
+  if (spec !== 'samurai') K.en1.short = `Untouchable for ${guardSecs(spec)} s, striking all round you. ${K.en1.short}`;
+  K.en2.bind = BIND.boss;
+  K.en2.desc = `${K.en2.desc} ${bindLine}`;
+  K.en2.short = `${K.en2.short} It holds a boss for ${BIND.boss} s.`;
+}
+
 /** The text a locked X or C shows: what it asks, and what is done. */
 export function enlightWhy(p, n) {
   const E = ENLIGHTEN[n - 1], have = enlightOf(p);
@@ -241,7 +268,7 @@ export const enlightMethods = {
     switch (spec) {
       case 'berserker': return this.enemies.some((e) => !e.dead && e.enlTether && e.enlTether.pid === pid && e.enlTether.until > this.time);
       case 'bulwark': return this.enlMine('sunwall').length > 0;
-      case 'samurai': return this.time - (p.enlCounterAt ?? -99) <= ENL.linkFor;
+      case 'samurai': return p.xGuardT > 0 || this.time - (p.enlCounterAt ?? -99) <= ENL.linkFor;
       case 'sharpshooter': return this.enemies.some((e) => !e.dead && e.enlHeld && e.enlHeld.pid === pid && e.enlHeld.until > this.time);
       case 'windrunner': return this.enlMine('road').length > 0;
       case 'grovekeeper': return this.enlMine('seed').length > 0;
@@ -258,6 +285,8 @@ export const enlightMethods = {
   /** (castAbility0) X or C goes off. */
   castEnl(slot, def, x, z, a, dmg, range) {
     const p = this.player, spec = p.spec, pid = this.cur.pid;
+    if (slot === 'en1') this.guardStart(dmg, def); // (2.63.0)
+    else this.cur.bind = { until: this.time + BIND.lasts, ids: [] };
     dmg *= def.k ?? 1; // (each skill's share, set from the average-player bench: test/bench-dps.mjs ENL=2)
     p.facing = a;
     p.castLock = def.lock ?? 0.2;
@@ -272,7 +301,6 @@ export const enlightMethods = {
         const list = this.job3Near(p.x, p.z, range).slice(0, 3);
         for (const e of list) { e.enlTether = { pid, until: this.time + 6 }; this.hitEnemy(e, dmg * 0.4, { source: slot }); this.enlPrime(e, spec); } // (struck first, then Gashed: its own blow sets nothing off)
         this.enlFx('tether', { x: p.x, z: p.z, ids: list.map((e) => e.id), secs: 6 });
-        if (!list.length) this.emit('noTarget', { slot, x: p.x, z: p.z });
         break;
       }
       case 'rush': {
@@ -316,10 +344,8 @@ export const enlightMethods = {
       }
       // ---------------------------------------------------------------- Samurai
       case 'stance': {
-        p.enlStance = { until: this.time + 1, dmg, slot };
-        p.castLock = 0.15; p.moveTarget = null;
-        this.delayed.push({ t: 1.02, kind: 'jobEnl', what: 'stanceEnd', pid });
-        this.enlFx('stance', { x: p.x, z: p.z, secs: 1 });
+        p.castLock = 0.15;
+        this.enlFx('stance', { x: p.x, z: p.z, secs: guardSecs(spec) });
         break;
       }
       case 'blossoms': {
@@ -402,7 +428,7 @@ export const enlightMethods = {
       // ---------------------------------------------------------------- Assassin
       case 'brand': {
         const t = this.foeFor(x, z, 4, range, range + 2, range);
-        if (!t) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; break; }
+        if (!t) break; // (2.63.0) nobody to brand: the guard and its waves all the same
         this.hitEnemy(t, dmg * 0.4, { source: slot });
         t.enlBrand = { pid, until: this.time + 6, stored: 0 };
         t.exposedT = Math.max(t.exposedT || 0, 6); t.exposedPid = pid;
@@ -484,7 +510,7 @@ export const enlightMethods = {
       // ---------------------------------------------------------------- Pyromancer
       case 'seed': {
         const t = this.foeFor(x, z, 4, range, range + 2, range);
-        if (!t) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; break; }
+        if (!t) break; // (2.63.0)
         t.enlSeed = { pid, until: this.time + 8, n: 0, dmg };
         this.hitEnemy(t, dmg * 0.4, { source: slot });
         this.enlFx('seed', { x: t.x, z: t.z, id: t.id, secs: 8 });
@@ -559,27 +585,60 @@ export const enlightMethods = {
     if (P.n <= 0) p.enlPuppet = null;
   },
 
-  /** (takeDamage) Mirror Stance: a blow comes while the stance holds. True when it was turned aside. */
-  enlStanceHit(src) {
-    const p = this.player, S = p.enlStance;
-    if (!S || this.time > S.until) return false;
-    p.enlStance = null;
-    const e = src && src.id != null && !src.dead ? src : this.job3Near(p.x, p.z, 8)[0];
-    if (e) {
-      const a = dAtan2(p.z - e.z, p.x - e.x) + Math.PI, behind = this.clampToArena(e.x + dCos(a) * (e.radius + 1), e.z + dSin(a) * (e.radius + 1), p.radius);
-      p.x = p.px = behind.x; p.z = p.pz = behind.z; p.facing = dAtan2(e.z - p.z, e.x - p.x);
+  /** (2.63.0) X goes off: nothing touches the hero for a while, and waves go out from them (guardStep). */
+  guardStart(dmg, def) {
+    const p = this.player, secs = guardSecs(p.spec);
+    p.xGuardT = secs;
+    this.cur.guard = { next: 0.2, left: Math.round(secs / GUARD.every), dmg: (dmg * GUARD.total * (def.wave || 1)) / Math.round(secs / GUARD.every), slot: 'en1', n: 0 };
+    if (p.stunT > 0) p.stunT = 0;
+    if (p.rootT > 0) p.rootT = 0;
+    this.enlFx('guard', { x: p.x, z: p.z, secs, spec: p.spec });
+  },
+  guardStep(dt) {
+    const p = this.player, G = this.cur && this.cur.guard;
+    if (p.xGuardT > 0) { p.xGuardT = Math.max(0, p.xGuardT - dt); if (p.dead) p.xGuardT = 0; }
+    if (!G) return;
+    if (p.dead) { this.cur.guard = null; return; }
+    G.next -= dt;
+    if (G.next <= 0 && G.left > 0) {
+      G.next += GUARD.every; G.left--; G.n++;
+      const sam = p.spec === 'samurai';
+      for (const e of this.job3Near(p.x, p.z, GUARD.r)) { if (sam && G.n <= 3) this.job3Touch(e, { wound: true }); this.hitEnemy(e, G.dmg, { source: G.slot, wave: true }); }
+      this.enlFx('guardWave', { x: p.x, z: p.z, r: GUARD.r, spec: p.spec, n: G.n });
     }
-    for (const o of this.job3Near(p.x, p.z, 6)) { this.enlPrime(o, 'samurai'); this.hitEnemy(o, S.dmg * 1.3, { source: S.slot }); }
-    p.enlCounterAt = this.time;
-    p.hideT = Math.max(p.hideT || 0, 0.25);
-    this.job3Name('Mirror Stance', p.x, p.z, true);
-    this.enlFx('counter', { x: p.x, z: p.z, r: 6 });
-    return true;
+    if (p.xGuardT > 0) return;
+    this.cur.guard = null;
+    if (p.spec === 'samurai') { // Mirror Stance ends in one great cut
+      for (const e of this.job3Near(p.x, p.z, 9)) this.hitEnemy(e, G.dmg * 2.5, { source: G.slot, wave: true });
+      p.enlCounterAt = this.time;
+      this.enlFx('counter', { x: p.x, z: p.z, r: 9 });
+    }
+    this.enlFx('guardEnd', { x: p.x, z: p.z, spec: p.spec });
+  },
+
+  /** (2.63.0) C has struck `e`: it is held where it stands, a boss once in BIND.free seconds. */
+  bindFoe(e) {
+    const B = this.cur && this.cur.bind;
+    if (!B || this.time > B.until || e.dead || B.ids.includes(e.id) || e.tide || e.trial) return;
+    if (!e.def.boss || e.def.dummy) {
+      B.ids.push(e.id);
+      if (!e.def.dummy && !e.def.still) this.stun(e, BIND.foe);
+      return void this.emit('bound', { id: e.id, x: e.x, z: e.z, secs: BIND.foe, spec: this.player.spec });
+    }
+    if (e.shiftT > 0 || e.mech || e.lairHold || e.offerT > 0 || e.state === 'spawn' || e.state === 'waiting') return; // (its next blow may hold it)
+    B.ids.push(e.id);
+    if (this.time < (e.bindFree || 0)) return void this.emit('bindNo', { id: e.id, x: e.x, z: e.z, left: Math.ceil(e.bindFree - this.time), hero: this.cur.pid });
+    const secs = BIND.boss + Math.max(0, e.brokenT || 0);
+    e.bindTill = Math.round((this.time + secs) * 100) / 100;
+    e.bindFree = Math.round((e.bindTill + BIND.free) * 100) / 100;
+    this.stun(e, secs);
+    this.emit('bossBound', { id: e.id, x: e.x, z: e.z, secs, spec: this.player.spec });
   },
 
   /** (hitEnemy, after the blow) What X and C leave on enemies: the tether, the brand, the seed; the keg and the road. */
   enlOnHit(e, dmg, opts) {
     const p = this.player, pid = this.cur ? this.cur.pid : 0, src = opts.source;
+    if (src === 'en2' && !opts.dot && dmg > 0) this.bindFoe(e); // (2.63.0)
     if (opts.enl || opts.dot || !src || !(dmg > 0)) return;
     if (e.enlTether && e.enlTether.pid === pid && e.enlTether.until > this.time) {
       for (const o of this.enemies) if (o !== e && !o.dead && o.enlTether && o.enlTether.pid === pid && o.enlTether.until > this.time) { this.hitEnemy(o, dmg * 0.25, { source: src, enl: true, chainEcho: true, raw: true, canCrit: false }); o.cmT = Math.max(o.cmT || 0, this.time + 1); }
@@ -634,7 +693,7 @@ export const enlightMethods = {
   /** Each step, for the hero: X's and C's things on the ground, the brands and seeds running out. */
   enlStep(dt) {
     const p = this.player, pid = this.cur ? this.cur.pid : 0, Z = this.enlZones;
-    if (p.enlStance && this.time > p.enlStance.until + 0.05) p.enlStance = null;
+    this.guardStep(dt); // (2.63.0)
     if (p.enlPuppet && this.time > p.enlPuppet.until) p.enlPuppet = null;
     if (p.enlAnchor && this.time > p.enlAnchor.until) p.enlAnchor = null;
     for (const e of this.enemies) {
@@ -738,19 +797,6 @@ export const enlightMethods = {
         }
         case 'toll': { const e = this.enemyById(d.id); if (e && !e.dead) { this.hitEnemy(e, d.dmg, { source: 'en2' }); this.enlFx('toll', { x: e.x, z: e.z }); } break; }
         case 'wave': this.job3Blast(d.x, d.z, 3, d.dmg, 'en2'); this.enlFx('waveStep', { x: d.x, z: d.z }); break;
-        case 'stanceEnd': {
-          if (!p.enlStance) break; // a blow came: the counter went
-          const S = p.enlStance; p.enlStance = null;
-          const a = p.facing || 0, c = dCos(a), s = dSin(a);
-          for (const e of this.enemies) {
-            if (e.dead || e.state === 'spawn') continue;
-            const rx = e.x - p.x, rz = e.z - p.z, along = rx * c + rz * s;
-            if (along < 0 || along > 5 + e.radius || Math.abs(rz * c - rx * s) > 2.5 + e.radius) continue;
-            this.job3Touch(e, { wound: true }); this.hitEnemy(e, S.dmg * 0.7, { source: S.slot });
-          }
-          this.enlFx('stanceCut', { x: p.x, z: p.z, dir: a });
-          break;
-        }
         case 'blossomBack': {
           for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && segDist(e.x, e.z, d.sx, d.sz, d.ex, d.ez) <= 1.6 + e.radius) { this.job3Touch(e, { wound: true }); this.hitEnemy(e, d.dmg, { source: 'en2' }); }
           p.dash = { t: 0, dur: 0.2, sx: p.x, sz: p.z, ex: d.sx, ez: d.sz, hit: new Set(), dmg: 0, refunded: true, slot: 'recoil', width: 0 };

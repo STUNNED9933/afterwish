@@ -144,6 +144,8 @@ export function skillStats(world, slot, b) {
   }
   const reach = def.range >= 900 ? 'Whole map' : def.range > 0 ? `${num(def.range * ((world.mods && world.mods[slot + 'Range']) || 1))} m` : def.radius > 0 ? `${num(def.radius)} m round` : '';
   if (reach) out.push({ k: 'Reach', v: reach });
+  if (def.guard) out.push({ k: 'Untouchable', v: `${num(def.guard)} s` }); // (2.63.0) X
+  if (def.bind) out.push({ k: 'Holds a boss', v: `${num(def.bind)} s` }); // C
   let cd = 0;
   try { cd = b && b.cd ? b.cd.final : world.abilityCooldown(slot); } catch { cd = def.cd || 0; }
   if (slot === 'q') cd = Math.min(cd, Q_FREE);

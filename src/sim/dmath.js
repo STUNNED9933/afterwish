@@ -166,3 +166,6 @@ export function dLog2(x) {
   for (let k = 0; k < 20; k++) { sum += t / (2 * k + 1); t *= z2; }
   return e + (2 * sum) / 0.6931471805599453;
 }
+
+/** (2.63.0) a to the power of k, for a above zero. */
+export const dPow = (a, k) => (k === 0 ? 1 : k === 1 ? a : dExp(k * dLog2(a) * 0.6931471805599453));

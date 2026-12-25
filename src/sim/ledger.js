@@ -10,9 +10,11 @@
 // Written by `node tools/ledger.mjs --fit` (measure, fit, measure again); never by hand. test/ledger.test.mjs measures
 // again and fails when a subclass leaves the band (LEDGER_BAND of the middle) at any rung, so a new skill or a change
 // that tips a kit is caught the same day.
+import { dPow } from './dmath.js';
 export const LEDGER_RUNGS = [
   { level: 30, rarity: 2, plus: 0, job: 0 },
   { level: 60, rarity: 3, plus: 0, job: 1 },
+  { level: 80, rarity: 3, plus: 0, job: 1 }, // (2.63.0) halfway: nothing was measured between 60 and 100, and at 80 a Corsair dealt three times what the others did, a Windrunner twice
   { level: 100, rarity: 4, plus: 5, job: 1 },
   { level: 150, rarity: 5, plus: 5, job: 1 },
   { level: 200, rarity: 6, plus: 10, job: 1 },
@@ -20,25 +22,25 @@ export const LEDGER_RUNGS = [
 export const LEDGER_BAND = 0.12;
 // (2.37.0) What the middle of the twelve dealt at each rung in 2.36.0, on the same fights: the fit aims here, so evening the kits among
 // themselves can never move the whole game (enemies' health is set against it). Change it only when all of them are meant to hit harder or softer.
-export const LEDGER_MID = [8160, 42830, 1129600, 6504300, 48713300];
+export const LEDGER_MID = [8160, 42830, 165000 /* (2.63.0) what it was: the middle of 2.62.0 */, 1129600, 6504300, 48713300];
 // Kits whose two minutes hang on a roll of the dice (the Sharpshooter's dragon waking, the Corsair's luck): the same
 // fights measured twice over other seeds moved them 20 to 30% (tools/ledger.mjs SEED0=30), so their band is wider
 export const LEDGER_NOISY = { sharpshooter: 0.35, corsair: 0.3, shadowdancer: 0.2 /* (2.38.0) how often his eclipse finds the boss in the open: 84 to 105% on the same table */ };
 export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 'windrunner', 'grovekeeper', 'assassin', 'shadowdancer', 'corsair', 'pyromancer', 'frostbinder', 'leymage'];
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
-  berserker: [0.741, 1.02, 1.106, 1.14, 1.002],
-  bulwark: [0.669, 1.112, 1.054, 1.141, 1.126],
-  samurai: [0.624, 0.787, 0.732, 0.92, 1.003],
-  sharpshooter: [0.497, 0.573, 0.846, 0.555, 0.669],
-  windrunner: [0.554, 0.51, 1.578, 1.01, 0.847],
-  grovekeeper: [1.103, 1.741, 1.861, 1.522, 1.347],
-  assassin: [0.266, 0.407, 0.24, 0.24, 0.216],
-  shadowdancer: [0.077, 0.155, 0.314, 0.197, 0.159],
-  corsair: [0.565, 0.502, 1.339, 1.371, 1.061],
-  pyromancer: [0.619, 0.75, 0.809, 0.917, 0.809],
-  frostbinder: [0.894, 0.825, 0.802, 0.975, 1.24],
-  leymage: [0.467, 0.468, 0.503, 0.499, 0.448],
+  berserker: [0.463, 0.63, 0.761, 0.745, 0.69, 0.658],
+  bulwark: [0.454, 0.808, 0.967, 0.948, 0.991, 1.028],
+  samurai: [0.642, 0.8, 0.839, 0.695, 0.61, 0.562],
+  sharpshooter: [0.666, 0.633, 0.842, 0.886, 0.663, 0.627],
+  windrunner: [0.614, 0.521, 0.951, 1.471, 1.049, 0.754],
+  grovekeeper: [1.339, 1.943, 2.118, 2.224, 1.533, 1.201],
+  assassin: [0.249, 0.299, 0.311, 0.27, 0.257, 0.214],
+  shadowdancer: [0.097, 0.201, 0.373, 0.314, 0.204, 0.153],
+  corsair: [1.82, 1.991, 2.161, 1.666, 1.536, 1.178],
+  pyromancer: [0.504, 0.658, 0.809, 0.822, 1.02, 0.894],
+  frostbinder: [1.078, 0.796, 0.873, 0.679, 0.802, 0.736],
+  leymage: [0.321, 0.36, 0.4, 0.413, 0.452, 0.412],
 };
 // @ledger-end
 
@@ -48,7 +50,7 @@ export function ledgerFactor(spec, level) {
   if (!T) return 1;
   const R = LEDGER_RUNGS;
   if (!(level > R[0].level)) return T[0];
-  for (let i = 1; i < R.length; i++) if (level <= R[i].level) return T[i - 1] + ((T[i] - T[i - 1]) * (level - R[i - 1].level)) / (R[i].level - R[i - 1].level);
+  for (let i = 1; i < R.length; i++) if (level <= R[i].level) return T[i - 1] * dPow(T[i] / T[i - 1], (level - R[i - 1].level) / (R[i].level - R[i - 1].level)); // (2.63.0) by ratio, as the shares are: a falling line times a rising one bulged between the rungs
   return T[R.length - 1];
 }
 
@@ -60,18 +62,18 @@ export function ledgerFactor(spec, level) {
 export const FIELD_LEVELS = [30, 45, 60, 80, 100, 200];
 // @field-table
 export const FIELD = {
-  berserker: [1.37, 1.26, 1.16, 1.2, 1.24, 1.13],
-  bulwark: [0.56, 0.5, 0.5, 0.5, 0.7, 0.8],
-  samurai: [0.7, 0.54, 0.52, 0.67, 0.9, 1.06],
-  sharpshooter: [0.7, 0.78, 1.16, 1.29, 1.48, 1.35],
-  windrunner: [1.14, 1.33, 1.34, 1.16, 1.49, 1.35],
-  grovekeeper: [1.39, 1.21, 0.99, 0.86, 0.7, 0.8],
-  assassin: [1.71, 1.51, 1.25, 1.17, 0.8, 0.8],
-  shadowdancer: [2.59, 2.8, 2.8, 2.11, 1.53, 1.33],
-  corsair: [0.77, 0.7, 0.62, 0.54, 0.7, 0.8],
-  pyromancer: [0.79, 0.91, 0.99, 1.03, 0.89, 0.84],
-  frostbinder: [0.64, 0.63, 0.68, 0.61, 0.7, 0.8],
-  leymage: [1.56, 2.05, 2.39, 2.8, 1.8, 1.35],
+  berserker: [2.21, 1.74, 1.15, 0.91, 1.1, 1.15],
+  bulwark: [0.5, 0.5, 0.5, 0.5, 0.7, 0.8],
+  samurai: [1.23, 0.6, 0.5, 0.54, 0.76, 0.85],
+  sharpshooter: [0.62, 0.71, 1.4, 2.28, 1.8, 1.35],
+  windrunner: [1.19, 1.33, 1.73, 1.98, 1.8, 1.35],
+  grovekeeper: [2.04, 1.42, 1.1, 0.9, 0.7, 0.8],
+  assassin: [2.8, 2.8, 2.8, 1.62, 1.1, 1.05],
+  shadowdancer: [2.8, 2.59, 2.31, 1.4, 1.2, 1.2],
+  corsair: [0.68, 0.68, 0.6, 0.57, 0.7, 0.8],
+  pyromancer: [0.75, 0.9, 0.95, 1.13, 1.24, 1.13],
+  frostbinder: [0.5, 0.58, 0.68, 0.58, 0.7, 0.8],
+  leymage: [1.55, 2.02, 2.75, 2.8, 1.8, 1.35],
 };
 // @field-end
 export function fieldFactor(spec, level) {

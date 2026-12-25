@@ -5,6 +5,7 @@
 // class and subclass. The passives, marks and reactions are read from the game's data (sim/classes, talents, skillbook,
 // chains), so they stay true when a skill changes; the general words use the sim's own numbers (CONFIG).
 // A line each by default; the full text opens under it. A filter box finds a word.
+import { BIND } from '../sim/enlight.js'; // (2.63.0)
 import { CLASSES } from '../sim/classes.js';
 import { SPECS } from '../sim/talents.js';
 import { BOOK, PASSIVE_SLOTS, PASSIVE_LEVELS } from '../sim/skillbook.js';
@@ -60,6 +61,8 @@ function fightWords() {
     item('Red attack', 'Cannot be parried. Walk out of the red area, or dash through it.'),
     item('Amber attack', 'A Dominion, from the bosses of Caelum. Only a perfect parry turns it; a dash slips it.'),
     item('Stunned', `Cannot act, and takes ${pc(CONFIG.STUN_DAMAGE_BONUS - 1)} more damage from everything.`),
+    item('Untouchable', 'While an X skill runs: no blow, shot, pool or stun reaches you, whatever its color.'),
+    item('Bound', `Held where it stands by a C skill: a boss for ${BIND.boss} seconds. A boss held once can't be held again, by anyone, for ${BIND.free} seconds; the chain by its health counts down.`),
     item('Mark', 'What your subclass leaves on an enemy. Strike a marked enemy with your other skills and each sets off a burst of its own.', 'Which skill leaves your mark, and what each of the others does to it, is under Your hero.'),
     item('Dimension Step', 'V, in two modes; Shift + V changes them. Echo: your attacks set it off by themselves, striking wide every few seconds. Still: V sets a still point down where you aim, and it strikes all round it.'),
     item('Auto-aim', 'A skill goes at the enemy nearest your cursor. Dashes and things you put down go exactly where you point.', 'To aim everything by hand: Settings, "Aim skill-shots for me".'),

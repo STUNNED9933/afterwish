@@ -1203,6 +1203,7 @@ export class Hud {
         slot.el.classList.toggle('vacant', !open);
         slot.el.classList.toggle('empty', !open);
         slot.el.classList.toggle('combo', open && s === 'en2' && enlLink && !(p.cd[s] > 0));
+        if (s === 'en1') { const g = p.xGuardT > 0 ? Math.ceil(p.xGuardT) : 0; if (g !== slot.guardN) { slot.guardN = g; slot.el.classList.toggle('guarding', g > 0); slot.el.dataset.guard = g || ''; } } // (2.63.0) untouchable, and for how long
         if (!open) { slot.el.classList.add('locked'); slot.lock.textContent = ENLIGHTEN[n - 1].numeral; this.setCooldown(slot, 0, 1); continue; }
       }
       slot.el.classList.toggle('hidden', !def);
@@ -1593,6 +1594,17 @@ export class Hud {
         $('boss-break').classList.toggle('broken', brk === 'B');
         $('boss-break-fill').style.transform = `scaleX(${brk === 'B' ? 1 : brk / 40})`;
         $('boss-break').querySelector('.bk-label').textContent = brk === 'B' ? 'Broken!' : 'Break';
+      }
+    }
+    { // (2.63.0) C's hold on it, then how long until it can be held again
+      const held = real ? (boss.bindTill || 0) - world.time : 0, wait = real ? (boss.bindFree || 0) - world.time : 0;
+      const bk = held > 0 ? `H${Math.ceil(held)}` : wait > 0 ? `W${Math.ceil(wait)}` : '';
+      if (bk !== this.lastBind) {
+        this.lastBind = bk;
+        const el = $('boss-bind');
+        el.classList.toggle('hidden', !bk);
+        el.classList.toggle('held', bk[0] === 'H');
+        el.querySelector('b').textContent = bk[0] === 'H' ? `Bound ${bk.slice(1)}` : bk.slice(1);
       }
     }
     const P = world.player, M = world.map && MAPS[world.map.id];

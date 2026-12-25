@@ -9,7 +9,7 @@ const { World } = await import(repo + '/src/sim/world.js');
 World.prototype.enemyDefence = () => 0; // (level 200) these checks measure each rule's own numbers; Defence has its own (test/level200.test.mjs)
 const { CONFIG } = await import(repo + '/src/config.js');
 const { SPECS } = await import(repo + '/src/sim/talents.js');
-const { ENL_SKILLS, ENLIGHTEN, enlightOf, enlightWhy } = await import(repo + '/src/sim/enlight.js');
+const { GUARD, guardSecs, BIND, ENL_SKILLS, ENLIGHTEN, enlightOf, enlightWhy } = await import(repo + '/src/sim/enlight.js');
 const { rebirthSave } = await import(repo + '/src/sim/rebirth.js');
 const { DEFAULT_SKILL_KEYS, SKILL_SLOTS, BAR_ROWS } = await import(repo + '/src/ui/skillkeys.js');
 const { geared } = await import(repo + '/test/balance.mjs');
@@ -87,11 +87,10 @@ for (const spec of Object.keys(ENL_SKILLS)) {
   {
     const t = setup(spec, 2, spec === 'grovekeeper' ? [[12, 0], [13, 3], [13, -3], [16, 0]] : undefined);
     const tx = spec === 'grovekeeper' ? t.x0 + 8 : t.e.x, tz = spec === 'grovekeeper' ? t.z0 + 0 : t.e.z;
-    if (spec === 'samurai') { t.fresh(); t.w.command({ type: 'cast', slot: 'en1', x: t.e.x, z: t.e.z, free: true }); t.run(0.2); t.w.takeDamage(10, t.e); t.run(0.3); }
+    if (spec === 'samurai') { t.fresh(); t.w.command({ type: 'cast', slot: 'en1', x: t.e.x, z: t.e.z, free: true }); t.run(0.4); } // (2.63.0) it was a second's counter stance; C is lit all through it now
     else if (spec === 'frostbinder') { t.cast('en1', t.x0 + 1, t.z0, 0.3); }
     else t.cast('en1', tx, tz, spec === 'sharpshooter' ? 0.5 : 0.4);
     if (spec === 'sharpshooter') { const snare = (t.w.enlZones || []).find((z) => z.kind === 'snare'); if (snare) { snare.x = t.e.x; snare.z = t.e.z; } t.run(0.3); }
-    if (spec === 'samurai') ok(t.named('Mirror Stance').length === 1, 'samurai: Mirror Stance turns a blow aside and answers it');
     ok(t.w.enlLinkReady(), `${spec}: after ${X.name}, ${C.name} is lit (its "with X" is ready)`);
     t.cast('en2', spec === 'windrunner' ? t.x0 + 6 : spec === 'grovekeeper' ? t.x0 + 12 : t.e.x, spec === 'grovekeeper' ? t.z0 : t.e.z, 1.6);
     ok(t.named(CHAIN[spec]).length >= 1, `${spec}: ${C.name} with ${X.name}: ${C.withX}`, t.evs.filter((v) => v.type === 'chain').map((v) => v.name).join());
@@ -151,6 +150,54 @@ for (const spec of Object.keys(ENL_SKILLS)) {
   const a0 = t.hp(), b0 = u.hp();
   t.cast('en2', t.e.x, t.e.z, 1); u.cast('en2', u.e.x, u.e.z, 1);
   ok(a0 - t.hp() > (b0 - u.hp()) * 1.2, 'Absolute Cold strikes harder for every Hoarfrost', `${Math.round(a0 - t.hp())} vs ${Math.round(b0 - u.hp())}`);
+}
+// ---- (2.63.0) X, the guard: nothing touches you for three to five seconds, and waves strike all round
+for (const spec of Object.keys(ENL_SKILLS)) {
+  const t = setup(spec), want = guardSecs(spec);
+  const h0 = t.es.map((e) => e.hp);
+  t.fresh(); t.w.command({ type: 'cast', slot: 'en1', x: t.e.x, z: t.e.z, free: true }); t.run(0.1);
+  t.p.invuln = 0; t.p.dash = null;
+  const hp0 = t.p.hp = t.p.stats.maxHp;
+  const r = [t.w.hitPlayer(1e6, { src: t.e }), t.w.hitPlayer(1e6, { src: t.e, parryable: false }), t.w.hitPlayer(10, { src: t.e, parryable: false, doom: 0.9 }), t.w.hitPlayer(1e6, { src: t.e, dominion: true }), t.w.takeDamage(1e6, t.e, false)];
+  const safe = t.p.hp === hp0 && !t.p.dead;
+  t.p.invuln = 1e9;
+  let secs = 0.1; while (t.p.xGuardT > 0 && secs < 9) { t.run(1 / 60); secs += 1 / 60; }
+  ok(safe, `${spec}: nothing touches you in ${ENL_SKILLS[spec].en1.name}`, r.join());
+  ok(want >= 3 && want <= 5 && Math.abs(secs - want) < 0.1, `${spec}: ...for ${want} seconds`, secs.toFixed(2));
+  t.run(0.2);
+  ok(t.fx('guardWave').length === want * 2 && t.es.every((e, i) => (Math.hypot(e.x - t.p.x, e.z - t.p.z) > GUARD.r - 0.5) || e.hp < h0[i]), `${spec}: its waves strike everything near`, String(t.fx('guardWave').length));
+  t.p.invuln = 0; t.p.shield = 0; t.p.dguard = false; t.w.takeDamage(t.p.stats.maxHp * 3, t.e, false);
+  ok(t.p.hp < hp0 || t.p.dead, `${spec}: and it ends`);
+}
+// ---- C, the bind: what it strikes is held; a boss once in ninety seconds, by anyone
+for (const spec of Object.keys(ENL_SKILLS)) {
+  const t = setup(spec);
+  const b = t.w.spawnEnemy('boss', { x: t.x0 + 5, z: t.z0, level: 100 });
+  b.maxHp = 1e12; b.hp = 9e11; b.state = 'chase'; b.hx = 5; b.hz = 0;
+  t.es.length = 0; t.w.enemies = [b];
+  const go = () => { t.p.x = t.p.px = t.x0; t.p.z = t.p.pz = t.z0; b.x = b.px = t.x0 + 5; b.z = b.pz = t.z0; b.hp = 9e11; t.evs.length = 0; t.cast('en2', b.x, b.z, 1.6); };
+  b.state = 'recover'; b.t = 1e9; b.atkCd = 1e9;
+  go();
+  const n = t.evs.filter((v) => v.type === 'bossBound').length;
+  ok(n === 1 && b.state === 'stunned' && b.bindTill > t.w.time && b.bindTill - t.w.time <= BIND.boss, `${spec}: ${ENL_SKILLS[spec].en2.name} holds a boss`, `${n} ${b.state}`);
+  t.run(BIND.boss + 0.5);
+  ok(b.state !== 'stunned', `${spec}: ...for ${BIND.boss} seconds`);
+  b.state = 'recover'; b.t = 1e9;
+  go();
+  ok(!t.evs.some((v) => v.type === 'bossBound') && t.evs.filter((v) => v.type === 'bindNo').length === 1 && b.state !== 'stunned', `${spec}: and not again while it is immune (said once)`);
+  t.w.time = b.bindFree + 1; b.state = 'recover'; b.t = 1e9;
+  go();
+  ok(t.evs.some((v) => v.type === 'bossBound'), `${spec}: and again after`);
+}
+{
+  const t = setup('berserker');
+  t.cast('en2', t.e.x, t.e.z, 1);
+  ok(t.es.some((e) => e.state === 'stunned' && e.stunT > 1.2) && t.evs.some((v) => v.type === 'bound'), 'an ordinary enemy is held longer than a stun');
+  const b = t.w.spawnEnemy('boss', { x: t.p.x + 3, z: t.p.z, level: 100 }); b.state = 'recover'; b.t = 1e9; b.hp = b.maxHp = 1e12;
+  t.w.cur.bind = { until: t.w.time + 5, ids: [] }; b.shiftT = 2; t.w.bindFoe(b);
+  ok(!(b.bindFree > 0) && !t.w.cur.bind.ids.length, 'a boss changing phase is not held, and the hold is not spent');
+  b.shiftT = 0; b.brokenT = 5; t.w.bindFoe(b);
+  ok(Math.abs(b.bindTill - t.w.time - 5 - BIND.boss) < 0.05, 'a Broken boss is held on after its Break');
 }
 // ---- the Practice Yard opens them for trying
 {

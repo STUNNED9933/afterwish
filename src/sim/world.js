@@ -5795,6 +5795,11 @@ export class World {
     const m = this.mods;
     if (p.dead) return 'none';
     if (p.arriveT > 0) { if (proj) proj.dead = true; return 'dodged'; } // (1.45) just arrived: nothing reaches them yet
+    if (p.xGuardT > 0) { // (2.63.0) X: nothing touches you (sim/enlight.js GUARD)
+      if (proj) proj.dead = true;
+      this.emit('dodge', { x: p.x, z: p.z, shadow: true, guard: true });
+      return 'dodged';
+    }
     if (p.evadeT > 0) {
       // (2.16.8) Slip (the Assassin): a blink's moment untouchable. Ko Ko: "assassins should have defensive tools like
       // i-frames/dodge frame to help survivability"
@@ -6429,7 +6434,7 @@ export class World {
     if (this.practice && this.practice.god) return 'none'; // (1.74.23) the Practice Yard, taking no damage
     if (p.limitT > 0) return 'none'; // (1.8) between moments
     if (p.hideT > 0) return 'none'; // (1.14) in the shadow
-    if (p.enlStance && dmg > 0 && this.enlStanceHit(src)) return 'none'; // (1.75) Mirror Stance: turned aside, and answered
+    if (p.xGuardT > 0) return 'none'; // (2.63.0) X: nothing touches you
     if (this.glassChest && this.glassChest.carried === this.cur.pid && dmg > 0) {
       // (1.17) carrying the cursed chest: they hit harder, and any blow knocks it from your hands
       dmg *= GLASS_CHEST.harder;
@@ -6686,7 +6691,7 @@ export class World {
    * gauge, V inside her stopped moment breaks it (stolenBreak): her cuts never land, and you Step.
    */
   stolenStep(e, atk, p) {
-    if (p.dead || p.limitT > 0) return;
+    if (p.dead || p.limitT > 0 || p.xGuardT > 0) return;
     const hold = atk.hold || 1.3;
     p.heldT = hold;
     p.heldBy = e.id;
@@ -15260,7 +15265,7 @@ export class World {
       this.emit('strike', { id: e.id, shape: 'ring', x: e.x, z: e.z, radius: 4, inner: 3.2, parryable: false, fx: atk.fx || null });
     } else if (atk.shape === 'tether') {
       // (1.10) a thread binds you to it, if you are within reach as it lands (run it to breaking, or cut it with V)
-      if (dist(p.x, p.z, e.x, e.z) <= (atk.snap || 15) && !p.dead && !(p.limitT > 0)) {
+      if (dist(p.x, p.z, e.x, e.z) <= (atk.snap || 15) && !p.dead && !(p.limitT > 0) && !(p.xGuardT > 0)) {
         p.tether = { src: e.id, t: atk.hold || 7, tick: 0, dmg: atk.dmg * e.dmgMult, level: e.level, snap: atk.snap || 15, reel: atk.reel || 1, fx: atk.fx || null };
         this.emit('tether', { id: e.id, x: e.x, z: e.z, tx: p.x, tz: p.z, fx: atk.fx || null, hold: p.tether.t });
       } else this.emit('strike', { id: e.id, shape: 'beam', x: e.x, z: e.z, dir: a, length: atk.snap || 15, width: 0.45, parryable: false, fx: atk.fx || null });

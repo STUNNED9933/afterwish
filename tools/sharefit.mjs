@@ -11,9 +11,11 @@ const { SPECS } = await import(repo + '/src/sim/talents.js'); const R = await im
 // long cooldown skills should also be a good portion of boss damages". A skill pressed every twelve seconds dealt less a press than a main attack pressed every one:
 // 2 or 3 in the hundred each. Now each of Z, X and C is worth about a sixth of what a hero deals on foot, so a press of a twelve-second skill is worth two or three
 // seconds of them, and the long ones (B3, the two Enlightened, the ultimate) as much a press again.
-export const TARGET = { q: 13, w: 5, e: 3, z: 16, x: 18, c: 17, b1: 8, b2: 8, b3: 9, en1: 8, en2: 9, r: 8 };
+// (2.63.0) Ko Ko, 26 Dec: "I want z x c to be powerful skills players are happy to unlock": the KEYS Z, X and C (the skills of a minute and two: b3, en1, en2;
+// the slots called z, x and c are on W, R and S). A press of X was worth five seconds of fighting; it is worth eight or nine now, a press of C eighteen.
+export const TARGET = { q: 13, w: 5, e: 3, z: 13, x: 14, c: 13, b1: 8, b2: 8, b3: 13, en1: 15, en2: 15, r: 9 };
 export const TARGET_OF = {
-  shadowdancer: { b3: 11 } /* (2.42.0) Eclipse is her payoff */, berserker: { q: 12, w: 11 }, samurai: { q: 13, w: 9 }, sharpshooter: { q: 9, r: 14 }, leymage: { q: 12, r: 11 }, pyromancer: { q: 11, e: 7 }, frostbinder: { q: 11 }, windrunner: { q: 13 },
+  shadowdancer: { b3: 15 } /* (2.42.0) Eclipse is her payoff */, berserker: { q: 12, w: 11 }, samurai: { q: 13, w: 9 }, sharpshooter: { q: 9, r: 14 }, leymage: { q: 12, r: 11 }, pyromancer: { q: 11, e: 7 }, frostbinder: { q: 11 }, windrunner: { q: 13 },
 };
 const RUNG = { 60: [3, 0], 100: [4, 5], 200: [6, 10] };
 const bench = (spec, level) => new Promise((res) => {
@@ -31,7 +33,7 @@ const write = () => {
   const s = fs.readFileSync(file, 'utf8'), a = s.indexOf('// @share-table'), b = s.indexOf('// @share-end');
   fs.writeFileSync(file, s.slice(0, a) + '// @share-table\nexport const SHARE = {\n' + Object.entries(T).map(([k, v]) => `  ${k}: { ${Object.entries(v).map(([q, m]) => `${q}: [${m.map((x) => Number(x.toPrecision(3))).join(', ')}]`).join(', ')} },`).join('\n') + '\n};\n' + s.slice(b));
 };
-const Prev = {}, none = new Set(); // keys that deal nothing of their own (a roll, a buff, a call): raising them changed nothing
+const Prev = {}, none = new Set(['shadowdancerw', 'grovekeeperw'] /* (2.63.0) a shadow placed, a spirit called: what they do is dealt under other names */); // keys that deal nothing of their own (a roll, a buff, a call): raising them changed nothing
 const specs = process.argv[2] ? process.argv[2].split(',') : Object.keys(SPECS), L = [60, 100, 200], base = {};
 const each = async (f) => { const q = specs.flatMap((s) => L.map((l, i) => [s, l, i])); await Promise.all([0, 1].map(async () => { while (q.length) await f(...q.shift()); })); };
 for (let round = 0; round <= (Number(process.env.ROUNDS) || 6); round++) {

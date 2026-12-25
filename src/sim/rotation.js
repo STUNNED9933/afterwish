@@ -15,6 +15,8 @@
 //   mods    numbers the rebuilt kit changes in the subclass's own rules (a shadow standing longer)
 //   role    a line for its tooltip: where it sits in the rotation
 
+import { dPow } from './dmath.js';
+
 /** Khali's 2-minute burst, in Afterwish's words: every skill this much harder while it lasts. */
 export const BURST = { dur: 30, more: 0.3 };
 
@@ -36,7 +38,7 @@ export const ROTATION = {
     b2: { cd: 10, mul: 1.82 * SD, role: 'A short skill: between throws, as it comes back.' },
     b3: { cd: 20, mul: 2.5 * SD, role: 'Your payoff, every 20 seconds: with three shadows standing, call them all in.' }, // (2.42.0) was every minute
     w: { cd: 14, role: 'Every 14 seconds: a shadow where you want one, for 15 seconds.' },
-    en1: { cd: 60, mul: 8.6 * SD, role: 'Every minute: set the puppet up before your burst.' },
+    en1: { cd: 60, mul: 8.6 * SD, role: 'Every minute: for a great blow you would have to run from, or to stand in one and burst.' },
     en2: { cd: 120, mul: 10.9 * SD, burstBuff: { ...BURST, reset: ['e'] }, role: `The burst, every 2 minutes: for ${BURST.dur} seconds every skill of yours deals ${Math.round(BURST.more * 100)}% more, and Nightstep is ready at once.` },
     r: { cd: 120, mul: SD_R * SD, qMult: (1.8 * SD_R) / SD_Q, /* its own throws of Q: the old 1.8 of Q, at the finisher's scale */ role: 'The finisher, every 2 minutes: end the burst on it.' },
   },
@@ -56,9 +58,9 @@ const SLOT_CD = { e: 5, z: 6, c: 8, b2: 10, x: 12, b1: 14, w: 30, b3: 60, en1: 6
 const SLOT_ROLE = {
   e: 'Your dash, every 5 seconds.', z: 'A short skill: between your main attacks, as it comes back.', c: 'A short skill: between your main attacks, as it comes back.',
   x: 'A short skill: between your main attacks, as it comes back.', b1: 'A short skill: between your main attacks, as it comes back.', b2: 'A short skill: between your main attacks, as it comes back.',
-  w: 'Every 30 seconds.', b3: 'Every minute.', en1: 'Every minute: set it up before your burst.',
+  w: 'Every 30 seconds.', b3: 'Every minute.', en1: 'Every minute: for a great blow you would have to run from, or to stand in one and burst.',
 };
-const BURST_ROLE = `The burst, every 2 minutes: for ${BURST.dur} seconds every skill of yours deals ${Math.round(BURST.more * 100)}% more.`;
+const BURST_ROLE = `The burst, every 2 minutes: for ${BURST.dur} seconds every skill of yours deals ${Math.round(BURST.more * 100)}% more, and it opens with the boss held.`;
 /** A kit on the cycle. eff: the old paces; keep: its own main loop; r: 'form' | 'finisher' | null (T as it was). */
 function cycle({ eff, keep = [], scale = 1, r = null, formDmg = 0, formTime = 0, cd = {}, mods = null, part = {} }) {
   const out = {};
@@ -119,21 +121,22 @@ export const isRotationSpec = (spec) => !!ROTATION[spec];
 export const SHARE_LEVELS = [60, 100, 200];
 // @share-table
 export const SHARE = {
-  berserker: { q: [0.51, 0.668, 0.61], w: [0.197, 0.154, 0.1], e: [0.39, 0.559, 0.761], z: [2.49, 0.437, 0.751], x: [2.04, 0.819, 0.796], c: [6.79, 2.6, 3], b1: [3.64, 0.827, 1.97], b2: [1.42, 0.412, 0.639], b3: [4.18, 0.466, 0.967], en1: [1, 5.02, 13.5], en2: [1, 4.86, 3.39] },
-  bulwark: { q: [0.206, 0.152, 0.154], w: [0.166, 0.1, 0.1], e: [0.326, 0.287, 0.309], z: [3.56, 5.17, 5.99], x: [3.73, 5.29, 5.78], c: [8.45, 13.4, 14.2], b1: [3.14, 4.31, 4.99], b2: [4.79, 7.33, 9.01], b3: [14.2, 6.8, 7.24], r: [4.74, 4.47, 7.05], en1: [1, 8.25, 9.41], en2: [1, 5.03, 3.99] },
-  sharpshooter: { q: [9.71, 7.83, 8.48], w: [6.56, 6.25, 12.6], e: [60, 60, 60], z: [5.27, 1.25, 2.24], x: [10.9, 5.11, 8.18], c: [5.84, 0.734, 1.55], b1: [4.54, 1.87, 2.74], b2: [1.24, 0.279, 0.276], b3: [2.05, 0.164, 0.405], en1: [1, 0.147, 0.483], en2: [1, 0.349, 0.854], r: [3.12, 1.72, 0.342] },
-  windrunner: { q: [0.268, 0.152, 0.179], w: [0.297, 0.1, 0.1], z: [2.41, 0.188, 0.454], x: [16, 0.798, 1.95], c: [4.22, 0.223, 0.54], b1: [1.68, 0.128, 0.299], b2: [1.72, 0.126, 0.292], b3: [12.9, 0.281, 0.766], en1: [1, 0.906, 1.69], en2: [1, 0.467, 0.556] },
-  assassin: { q: [0.1, 0.172, 0.313], w: [1.93, 5, 4.73], z: [4.98, 8.94, 11], x: [5.72, 9.97, 16.3], c: [27, 57.3, 60], b1: [6, 11.7, 17.8], b2: [15.2, 29.3, 45.1], b3: [14.3, 7.86, 13.1], r: [1.46, 5.02, 3.78], en2: [1, 46.6, 32.4], en1: [1, 6.07, 1.76] },
-  shadowdancer: { q: [2.49, 2.12, 3.63], z: [8.67, 2.8, 7.8], x: [33.5, 15.7, 46.5], c: [57.1, 28, 60], b1: [5.92, 0.812, 1.89], b2: [4.43, 2.15, 5.73], b3: [16.7, 3.5, 9.82], en1: [1, 3.94, 10.3], en2: [1, 10.1, 11.8] },
-  pyromancer: { q: [1.51, 1.07, 0.984], w: [0.709, 0.608, 0.568], e: [0.352, 0.382, 0.396], z: [8.87, 2.86, 2.82], x: [2.81, 0.991, 0.813], c: [60, 22.8, 27.6], b1: [3.75, 1.45, 1.04], b2: [3.25, 0.995, 1.06], b3: [47.6, 8.34, 12.7], en1: [1, 0.476, 0.451] },
-  frostbinder: { q: [0.608, 0.928, 1.06], w: [0.764, 1.07, 0.874], e: [0.609, 0.881, 1.44], z: [1.83, 1.35, 1.72], x: [0.524, 0.443, 0.574], c: [23.8, 22.8, 17.9], b1: [0.772, 0.591, 0.828], b2: [1.08, 0.811, 0.951], b3: [9.69, 2.16, 1.69], en1: [1, 1.08, 1.09] },
-  samurai: { q: [0.168, 0.167, 0.105], w: [0.729, 0.517, 0.38], e: [0.27, 0.208, 0.171], z: [2.79, 11.4, 9.6], x: [2.52, 9.46, 9.01], c: [5.67, 22.9, 19.4], b1: [6.13, 41.7, 15.3], b2: [2.16, 6.92, 5.94], b3: [2, 4.69, 3.81], r: [21.1, 11.7, 23], en1: [1, 17.7, 41.5], en2: [1, 20.5, 3.04] },
-  grovekeeper: { q: [0.1, 0.1, 0.1], z: [2.6, 3.15, 6.22], x: [10.6, 14.4, 28.2], c: [3.33, 3.46, 7.28], b1: [3.87, 4.25, 7.91], b3: [3.18, 2.16, 2.42], en1: [1, 0.81, 1.86], en2: [1, 3.53, 4.31] },
-  leymage: { q: [3.06, 1.95, 2.61], z: [8.09, 7.51, 12.4], x: [3.24, 8.46, 8.63], c: [60, 51.4, 50.2], b1: [6.62, 20.3, 29.9], b2: [4.05, 5.54, 10.7], b3: [2.03, 0.657, 2.27], en2: [1, 1.45, 1.15] },
-  corsair: { q: [0.19, 0.242, 0.241], e: [0.511, 0.989, 1.07], z: [3.29, 0.302, 0.356], x: [7.55, 0.944, 0.981], c: [13.2, 3.35, 4.26], b1: [2.9, 0.763, 1.01], b2: [4.88, 1.24, 1.6], en1: [1, 0.134, 0.174], en2: [1, 0.76, 0.56] },
+  berserker: { q: [1.02, 1.25, 1.37], e: [0.885, 1.07, 1.64], z: [4.09, 0.928, 1.13], x: [2.96, 0.947, 1.28], c: [10.6, 2.36, 4.2], b1: [9.12, 1.67, 3.66], b2: [2.54, 0.623, 1.57], b3: [25.4, 3.4, 1.85], en1: [1, 1.22, 2.4], en2: [1, 14.1, 11.6], w: [0.917, 0.47, 0.402] },
+  bulwark: { q: [0.21, 0.19, 0.198], w: [0.17, 0.118, 0.126], e: [0.335, 0.332, 0.368], z: [3.16, 5.31, 6.52], x: [2.95, 4.81, 5.66], c: [6.69, 10.7, 13.2], b1: [4.19, 6.35, 8.11], b2: [5.19, 7.8, 10.4], b3: [21.4, 11.4, 13], r: [5.39, 6.84, 9.94], en1: [1, 3.62, 3.9], en2: [1, 9.1, 4.66] },
+  sharpshooter: { q: [8.05, 6.72, 9.92], w: [4.93, 5.71, 15.5], e: [60, 60, 60], z: [3.65, 1.1, 1.38], x: [6.22, 2.82, 7.27], c: [3.61, 0.697, 1.18], b1: [3.19, 1.55, 2.32], b2: [1.21, 0.235, 0.342], b3: [2.57, 0.275, 0.576], en1: [1, 0.154, 0.393], en2: [1, 0.384, 0.716], r: [7.91, 2.42, 0.352] },
+  windrunner: { q: [0.288, 0.138, 0.163], w: [0.376, 0.1, 0.1], z: [2.48, 0.153, 0.357], x: [12.7, 0.615, 1.65], c: [3.1, 0.165, 0.37], b1: [2.26, 0.126, 0.349], b2: [2.08, 0.123, 0.286], b3: [15.6, 0.362, 1.1], en1: [1, 0.121, 0.391], en2: [1, 0.657, 0.653] },
+  assassin: { q: [0.1, 0.159, 0.281], w: [2.03, 5.37, 5.57], z: [4.62, 6.79, 8.39], x: [5.76, 7.38, 10.1], c: [27.5, 40.4, 46.8], b1: [9.93, 11.3, 20.6], b2: [21, 24.3, 48.4], b3: [40.4, 14.1, 12], r: [5.52, 5.26, 7.48], en2: [1, 60, 49.2], en1: [1, 2.76, 2.68] },
+  shadowdancer: { q: [2.68, 1.99, 4.01], z: [7.69, 1.94, 5.78], x: [26.4, 11.6, 27.2], c: [48.3, 18.2, 53.8], b1: [7.06, 0.952, 2.14], b2: [5.55, 1.89, 4.92], b3: [22.2, 4.4, 11.5], en1: [1, 3.09, 8.3], en2: [1, 10.8, 14.3] },
+  pyromancer: { q: [1.7, 1.1, 1], w: [0.612, 0.382, 0.701], e: [0.374, 0.389, 0.406], z: [7.75, 2.31, 2.47], x: [2.52, 0.808, 0.666], c: [60, 18.4, 12.5], b1: [5.82, 1.31, 1.73], b2: [3.01, 1.32, 0.978], b3: [60, 9.24, 15.2], en1: [1, 0.615, 0.527] },
+  frostbinder: { q: [0.725, 0.942, 1.04], w: [0.891, 1.1, 1.35], e: [0.741, 1.1, 1.2], z: [1.66, 1.32, 1.59], x: [0.427, 0.375, 0.49], c: [15.6, 23.7, 13.5], b1: [1.38, 1.15, 1.08], b2: [1.42, 0.908, 1.24], b3: [11.4, 2.76, 4.21], en1: [1, 0.733, 0.776] },
+  samurai: { q: [0.177, 0.218, 0.253], w: [0.892, 0.691, 0.889], e: [0.266, 0.301, 0.356], z: [2.58, 12.5, 15.7], x: [1.91, 9.13, 14], c: [4.14, 23.7, 33.2], b1: [8.75, 48.2, 52.9], b2: [1.89, 11.8, 16.4], b3: [3.29, 8.67, 12.4], r: [24.5, 44.8, 40.8], en1: [1, 5.13, 6.38], en2: [1, 43, 21.2] },
+  grovekeeper: { q: [0.1, 0.1, 0.1], z: [2.04, 2.38, 4.83], x: [8.45, 10, 21.8], c: [2.44, 2.56, 5.35], b1: [4.16, 5.11, 9.9], b3: [4.71, 3.06, 4.38], en1: [1, 0.924, 2.37], en2: [1, 6.05, 7.37] },
+  leymage: { q: [3.47, 2.46, 2.93], z: [7.59, 7.78, 12.6], x: [2.92, 7.83, 10.3], c: [60, 45.9, 36.2], b1: [7.55, 20.2, 52], b2: [4.69, 8.71, 9.25], b3: [3.39, 1.28, 2.02], en2: [1, 2.23, 1.38], en1: [1, 6.88, 9.09] },
+  corsair: { q: [0.114, 0.131, 0.127], e: [0.451, 0.755, 0.736], z: [3.49, 0.161, 0.154], x: [5.67, 0.418, 0.556], c: [11.1, 1.86, 2.42], b1: [4.48, 0.564, 0.775], b2: [6.35, 0.89, 1.36], en1: [1, 0.1, 0.185], en2: [1, 0.645, 0.24] },
 };
 // @share-end
-const shareAt = (m, l) => (l <= 60 ? m[0] : l <= 100 ? m[0] + ((m[1] - m[0]) * (l - 60)) / 40 : l < 200 ? m[1] + ((m[2] - m[1]) * (l - 100)) / 100 : m[2]);
+// (2.63.0) by ratio, not by difference: a skill going from twelve times to a sixth of its number was still six times at level 80, where it should be one and a half
+const shareAt = (m, l) => (l <= 60 ? m[0] : l <= 100 ? m[0] * dPow(m[1] / m[0], (l - 60) / 40) : l < 200 ? m[1] * dPow(m[2] / m[1], (l - 100) / 100) : m[2]);
 
 /** The kit, with a rebuilt subclass's cooldowns and damage written in (anyone else's, as it was). */
 export function applyRotation(kit, spec) {
@@ -174,6 +177,8 @@ export const CYCLE_FIT = {
   samurai: [0.898, 1.031, 1.17, 0.992, 0.804], grovekeeper: [1.027, 0.981, 1.218, 1.059, 0.973], leymage: [0.679, 0.749, 0.966, 1.079, 1.151], corsair: [2.909, 4.506, 1.007, 0.929, 0.99],
 };
 export function cycleFit(spec, level) {
+  return 1; // (2.63.0) the ledger (sim/ledger.js) evens the twelve now; this older table, left under it, made a Corsair of 75 deal four and a half times his number
+  // eslint-disable-next-line no-unreachable
   const F = CYCLE_FIT[spec], L = CYCLE_FIT_LEVELS;
   if (!F) return 1;
   if (level <= L[0]) return F[0];

@@ -101,6 +101,16 @@ export const TUTORIALS = {
     },
   },
   /** (2.15.5) The Q lunge (sim/lunge.js): played the first time a melee hero's Q lunges in. */
+  /** (2.63.0) X and C (sim/enlight.js GUARD, BIND): once X is learnt. */
+  guard: {
+    name: 'X and C',
+    about: 'X: nothing can touch you for a few seconds. C holds a boss still.',
+    soft: true,
+    steps: () => [
+      { target: '#ability-bar .slot[data-slot="en1"]', title: 'X keeps you safe', text: '<b>For a few seconds nothing can touch you</b>, and everything near you is struck. Keep it for the blow you can\'t get out of.', next: true },
+      { target: '#ability-bar .slot[data-slot="en2"]', title: 'C holds a boss', text: '<b>A boss struck by C stops where it is.</b> It can\'t be held again for a while: the chain by its health counts down.', next: true },
+    ],
+  },
   lunge: {
     name: 'Q lunges in',
     about: 'A melee Q pressed at an enemy a few metres out of reach lunges you in, and the Q goes off where you land.',

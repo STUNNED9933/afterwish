@@ -21,7 +21,7 @@ for (const spec of Object.keys(SPECS)) for (const level of [35, 200]) {
     if (!S.length || !S[0].v || BAD.test(JSON.stringify(S))) bad.push(`${slot} ${JSON.stringify(S)}`);
     if (!S.some((x) => x.k === 'Cooldown' && x.v)) noCd.push(slot);
     if (S[0].k === 'Damage') { withDamage++; if (!/^[\d,]+%$/.test(S[0].v) || parseInt(S[0].v.replace(/,/g, ''), 10) < 1) blank.push(`${slot} ${S[0].v}`); }
-    const ORDER = ['Damage', 'Hits', 'Reach', 'Cooldown', 'Mana'], ks = S.map((x) => (ORDER.includes(x.k) ? x.k : 'Damage'));
+    const ORDER = ['Damage', 'Hits', 'Reach', 'Untouchable', 'Holds a boss' /* (2.63.0) X and C */, 'Cooldown', 'Mana'], ks = S.map((x) => (ORDER.includes(x.k) ? x.k : 'Damage'));
     if (ks.join() !== [...ks].sort((x, y) => ORDER.indexOf(x) - ORDER.indexOf(y)).join() || new Set(S.map((x) => x.k)).size !== S.length) order.push(`${slot} ${S.map((x) => x.k).join()}`);
     const h = hitsOf(w, a); if (h != null && !(h >= 2 && h <= 60)) bad.push(`${slot} hits ${h}`);
     for (const c of combosOf(w, slot)) {

@@ -270,7 +270,8 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
       if (rx.share && (rx.leap || rx.radius)) ok(echo.get(A.foes[1].id) >= 1 && echo.get(A.foes[2].id) >= 1, `${spec} ${slot}: ${rx.name} strikes the others near it`);
       const bare = go(spec, slot, false);
       // (a kit whose own cuts lay its primer as they strike, the Samurai's wounds, may prime during the cast: only the others are bare for sure)
-      if (spec !== 'samurai') ok(chains(bare.evs, rx.name).length === 0, `${spec} ${slot}: no ${R.primer}, no ${rx.name}`, String(chains(bare.evs, rx.name).length));
+      // (2.63.0) nor a Bulwark's X: enemies struck by its waves come at the wall one after another, the later ones Taunted by then
+      if (spec !== 'samurai' && !(spec === 'bulwark' && slot === 'en1')) ok(chains(bare.evs, rx.name).length === 0, `${spec} ${slot}: no ${R.primer}, no ${rx.name}`, String(chains(bare.evs, rx.name).length));
     }
   }
   { // the marks are shown once when laid, and what "remark" strikes bears the mark

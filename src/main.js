@@ -819,7 +819,7 @@ function start(hot = {}) {
   let comboT = 0; // (2.15.2) the kill streak's counter, hidden when the streak lapses
   // (2.14.14) Drink for me (Settings): a potion under 40% health, a mana potion under 25% mana, as a MapleStory pet
   // drinks them; sent as the 1 and 2 keys send them, so the world's own rules (cooldowns, what is carried) apply.
-  let autoPotAt = 0, autoPotRest = 0;
+  let autoPotAt = 0, autoPotRest = 0, guardAskAt = 0;
   // (2.15.0) the Drink for me tutorial's buttons (in its card), and when it comes: the first time health runs under 40%
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-autopot]'); if (!b) return;
@@ -833,6 +833,8 @@ function start(hot = {}) {
       autoPotAt = now + 1000;
       teach('autopot');
     }
+    // (2.63.0) X and C, once X is learnt (tutorials.js guard): in a quiet moment
+    if (lessonsOn && CONFIG.SYSTEM_TUTORIALS && mode === 'play' && now >= guardAskAt) { guardAskAt = now + 2000; const gp = world && world.mode === 'explore' && !world.trial && !world.practice && world.player; if (gp && !gp.dead && !tutSeenSet().has('guard') && !bossOn() && !tutor.active && world.time - (gp.combatAt ?? -99) > 4 && world.kit.en1 && world.abilityUnlocked('en1')) teach('guard'); }
     if (!settings.autoPot || now < autoPotAt || now < autoPotRest || mode !== 'play' || sceneOn || !world || world.mode !== 'explore' || world.trial) return;
     autoPotAt = now + 250;
     const p = world.player;
@@ -1104,7 +1106,7 @@ function start(hot = {}) {
    * its own tutorial)". Every tutorial, ticked when seen, with Replay. From Help (?), and the pause menu's Help.
    */
   // (2.15.0) and every other tutorial after these (Ko Ko: "make an option to revisit all tutorials"): none left off
-  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'keep', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'starlit', 'counter', 'cashshop'];
+  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'guard', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'keep', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'starlit', 'counter', 'cashshop'];
   for (const id of Object.keys(TUTORIALS)) if (id !== 'tutpage' && !TUT_ORDER.includes(id)) TUT_ORDER.push(id); // (2.57.0) every one: nine were on no list, though the page says it has them all
   for (const id of Object.keys(TUTORIALS)) if (!TUT_ORDER.includes(id) && id !== 'tutpage') TUT_ORDER.push(id);
   /** (2.52.0) Where a lesson is played: its place in the world, or its window. */
@@ -11344,7 +11346,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'dodge':
       case 'dodged': // (1.31.4)
-        hud.float(renderer, ev.x, 2.8, ev.z, 'Dodged', 'word');
+        if (ev.guard) { if (world.time - (hud.guardSaid || -9) < 0.6 && world.time >= hud.guardSaid) break; hud.guardSaid = world.time; } // (2.63.0) a storm of blows on X's guard: said twice a second at most
+        hud.float(renderer, ev.x, 2.8, ev.z, ev.guard ? 'Untouched' : 'Dodged', 'word');
         break;
       // (1.31.4) things that happened without a word (found by test/contract/presentation.test.mjs)
       case 'respawn':
@@ -11714,7 +11717,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       // (2.38.0) X, C and the 5th Job's skill: they had no sound at all (going off, it is their 'cast'; here, as they land)
       case 'enlFx': {
         if (net && ev.hero !== undefined && ev.hero !== net.pid) break;
-        const slot = { brandBurst: 'en1', kegBlow: 'en1', seedErupt: 'en1', counter: 'en1', snareShut: 'en1', slam: 'en2', petals: 'en2', toll: 'en2', erupt: 'en2', slam2: 'en2', hurl: 'en2', waltzHome: 'en2', sunfall: 'en2', zeroGather: 'en2', converge: 'en2', gate: 'en2', lance: 'en2' }[ev.kind];
+        const slot = { brandBurst: 'en1', kegBlow: 'en1', seedErupt: 'en1', counter: 'en1', snareShut: 'en1', guard: 'en1', slam: 'en2', petals: 'en2', toll: 'en2', erupt: 'en2', slam2: 'en2', hurl: 'en2', waltzHome: 'en2', sunfall: 'en2', zeroGather: 'en2', converge: 'en2', gate: 'en2', lance: 'en2' }[ev.kind];
         if (slot && world.kit[slot]) later((ev.delay || (ev.kind === 'gate' ? 0.15 : ev.kind === 'lance' ? 0.12 : 0)) * 1000, () => { if (world && world.kit[slot]) sfx.named(world.kit[slot].name, { burst: true, vol: 0.5, wet: 0.3 }); });
         break;
       }
@@ -12236,6 +12239,20 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         hud.feedText('Warden key and a skill shard earned');
         break;
       // (2.16.0) Bossing 2.0 (sim/bossing.js)
+      case 'bound': break; // (2.63.0) drawn (render/job3fx.js boundFx)
+      case 'bossBound': { // (2.63.0) C holds a boss (sim/enlight.js bindFoe)
+        const be = world.enemyById(ev.id);
+        if (be) hud.float(renderer, be.x, (be.def.height || 3) + 1.6, be.z, 'Bound!', 'word perfect');
+        sfx.stagger(); sfx.tone(196, 0.5, { type: 'triangle', vol: 0.14, slide: -40 }); sfx.tone(1568, 0.3, { type: 'sine', vol: 0.08, delay: 0.04 });
+        if (!(settings.tipsSeen || []).includes('bossBound')) { hud.hint(`Bound: it can't move for ${Math.round(ev.secs)} seconds. The chain by its health shows when it can be bound again.`, 7); (settings.tipsSeen = settings.tipsSeen || []).push('bossBound'); saveSettings(); }
+        break;
+      }
+      case 'bindNo': {
+        if (net && ev.hero !== undefined && ev.hero !== net.pid) break;
+        const be = world.enemyById(ev.id);
+        if (be) hud.float(renderer, be.x, (be.def.height || 3) + 1.6, be.z, `Can't be bound for ${ev.left} s`, 'word');
+        break;
+      }
       case 'bossBreak': {
         const be = world.enemyById(ev.id);
         if (be) hud.float(renderer, be.x, (be.def.height || 3) + 1.6, be.z, ev.n > 1 ? `Broken ×${ev.n}!` : 'Broken!', 'word perfect');

@@ -118,7 +118,7 @@ export function makeShop(o) {
     if (stack) st.sN = Math.max(1, Math.min(one.have, st.sN));
     const scroll = keep ? [...root.querySelectorAll('.sh-list')].map((e) => e.scrollTop) : [0, 0];
     const short = g && g.cost.some((c) => (c.have || 0) < c.n * st.n);
-    const buyWhy = !g ? '' : g.done || g.why || (short ? `Not enough ${g.cost.find((c) => (c.have || 0) < c.n * st.n).name}` : g.slots && !st.slot ? 'Choose a slot' : '');
+    const buyWhy = !g ? '' : g.done || g.why || (short ? `Not enough ${g.cost.find((c) => (c.have || 0) < c.n * st.n).name.replace("Gold", "gold")}` : g.slots && !st.slot ? 'Choose a slot' : '');
     const face = p.spec || w.cls, total = st.sTab === 'back' ? (one ? one.gold : 0) : stack ? one.gold * st.sN : picked.reduce((a, x) => a + x.gold, 0);
     const backWhy = st.sTab === 'back' && one && p.gold < one.gold;
     const quests = o.quests ? o.quests() : 0;
@@ -138,7 +138,7 @@ export function makeShop(o) {
         <div class="sh-tabs" role="tablist">${sTabs.map((t) => `<button type="button" role="tab" data-stab="${t.id}" aria-selected="${t === S}">${esc(t.name)}${t.list.length ? ` <i>${t.list.length}</i>` : ''}</button>`).join('')}</div>
         <div class="sh-list" role="listbox" aria-multiselectable="${S.id === 'gear'}">${S.list.map((x) => `<button type="button" role="option" class="sh-row${x.why ? ' off' : ''}" data-mine="${esc(x.key)}" aria-selected="${st.sPick.has(x.key)}"><span class="sh-pic"${x.color ? ` style="--c:${x.color}"` : ''}>${x.item ? gearIcon(x.item) : goodImg(x.pic)}</span><span class="sh-name"><b${x.color ? ` style="color:${x.color}"` : ''}>${esc(x.name)}</b><span class="sh-costs">${coin('gold', x.gold, false, 'Gold')}${x.have ? '<small>each</small>' : ''}</span></span><em>${x.why ? esc(x.why) : x.have ? `×${num(x.have)}` : esc(x.says || '')}</em></button>`).join('') || `<p class="sh-none">${esc(S.none)}</p>`}</div>
         <footer class="sh-foot"><div class="sh-do">${stack ? counter(st.sN, one.have, 'sell') : S.id === 'gear' && S.list.length ? '<button type="button" class="ghost" data-spare title="Everything no better than what you wear. Never Mythic or above, upgraded or locked.">Pick what I don\'t need</button>' : ''}
-          <button type="button" class="primary" data-sell-now ${picked.length && !backWhy ? '' : 'disabled'}>${!picked.length ? (S.id === 'back' ? 'Pick something to buy back' : 'Pick something to sell') : backWhy ? 'Not enough Gold' : `${S.id === 'back' ? 'Buy back' : `Sell ${stack ? num(st.sN) : picked.length > 1 ? picked.length : ''}`} ${coin('gold', total, false, 'Gold')}`}</button></div>
+          <button type="button" class="primary" data-sell-now ${picked.length && !backWhy ? '' : 'disabled'}>${!picked.length ? (S.id === 'back' ? 'Pick something to buy back' : 'Pick something to sell') : backWhy ? 'Not enough gold' : `${S.id === 'back' ? 'Buy back' : `Sell ${stack ? num(st.sN) : picked.length > 1 ? picked.length : ''}`} ${coin('gold', total, false, 'Gold')}`}</button></div>
           <p class="sh-note">${S.id === 'gear' ? 'Scrapping it in your inventory gives scrap and Ore instead.' : S.id === 'back' ? 'At what you were paid.' : 'Double-click sells one.'}</p></footer>
       </section>`;
     root.querySelectorAll('.sh-list').forEach((e, i) => { e.scrollTop = scroll[i] || 0; });

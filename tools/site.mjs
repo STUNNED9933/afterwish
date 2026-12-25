@@ -28,6 +28,8 @@ import { WORLD } from '../src/sim/worldboss.js';
 import { TUTORIALS } from '../src/ui/tutorials.js';
 import { SPEC_RATINGS } from '../src/ui/findmain.js';
 import { FIFTH } from '../src/sim/fifth.js';
+import { STARLIT, starlitSteps } from '../src/sim/starlit.js'; // (2.59.0)
+import { STARLIT_IDS, MAPS as GAME_MAPS } from '../src/sim/maps.js';
 import { SPIRIT, SPIRIT_ROOMS, spiritPay, spiritLevel } from '../src/sim/spirit.js'; // (2.21.0)
 import { BOSS_HALL } from '../src/sim/bosshall.js';
 
@@ -212,7 +214,7 @@ footer span { margin-right: auto; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .pic img, .strip img, .who-card, .cta, .bar .play { transition: none; } }
 `;
 
-const ART = { about: 'heroes_four', wiki: 'land_greenwood_hr', start: 'land_haven_frost_hr', classes: 'hounds', bosses: 'boss_warden', world: 'land_skyroad', gear: 'npc_bram', systems: 'npc_magistra', rankings: 'land_zenith', spirit: 'dark_tear', studio: 'land_sunmere_hr', close: 'land_haven_frost_hr' };
+const ART = { about: 'heroes_four', wiki: 'land_greenwood_hr', start: 'land_haven_frost_hr', classes: 'hounds', bosses: 'boss_warden', world: 'land_skyroad', gear: 'npc_bram', systems: 'npc_magistra', rankings: 'land_zenith', spirit: 'dark_tear', starlit: 'land_starwell', studio: 'land_sunmere_hr', close: 'land_haven_frost_hr' };
 const banner = ({ art, title, lede = '', tag = '', pos = '', tall = false, more = '', up = '../' }) => `<header class="banner${tall ? ' tall' : ''}" style="--art: url('${up}art/${art}.webp')${pos ? `; --pos: ${pos}` : ''}"><div>
   ${tag ? `<span class="tag">${esc(tag)}</span>` : ''}<h1>${esc(title)}</h1>
   ${lede ? `<p class="lede">${lede}</p>` : ''}${more}
@@ -375,7 +377,7 @@ ${notes.length ? `<h2>Newest changes</h2>\n<ul class="news">${notes.slice(0, 5).
   }));
 
   // ---- the wiki
-  const SECTIONS = [['index.html', 'Wiki home'], ['start.html', 'Start here'], ['classes.html', 'Classes'], ['stories.html', 'Class stories'], ['bosses.html', 'Bosses'], ['spirit.html', 'Spirit Realm'], ['world.html', 'World'], ['gear.html', 'Gear'], ['systems.html', 'Systems']];
+  const SECTIONS = [['index.html', 'Wiki home'], ['start.html', 'Start here'], ['classes.html', 'Classes'], ['stories.html', 'Class stories'], ['bosses.html', 'Bosses'], ['spirit.html', 'Spirit Realm'], ['starlit.html', 'Starlit maps'], ['world.html', 'World'], ['gear.html', 'Gear'], ['systems.html', 'Systems']];
   const sideNav = (path) => `<nav class="side" aria-label="Wiki">${SECTIONS.map(([href, label]) => `<a href="${href}"${href === path ? ' aria-current="page"' : ''}>${label}</a>${href === 'classes.html' && (path === 'classes.html' || D.specs.some((s) => `${s.id}.html` === path)) ? twelve.map((s) => `<a class="sub" href="${s.id}.html"${`${s.id}.html` === path ? ' aria-current="page"' : ''}>${esc(s.name)}</a>`).join('') : href === 'stories.html' && /^stor(ies|y-)/.test(path) ? D.classes.filter((c) => ORIGINS[c.id]).map((c) => `<a class="sub" href="story-${c.id}.html"${`story-${c.id}.html` === path ? ' aria-current="page"' : ''}>${esc(c.name)}: ${esc(ORIGINS[c.id].name)}</a>`).join('') : ''}`).join('')}</nav>`;
   const wiki = (path, title, desc, top, body) => put(`wiki/${path}`, page({ site, depth: 1, current: 'wiki', title: `${title} | Afterwish wiki`, desc, top, side: sideNav(path), body }));
   const tile = (href, art, title, line) => `<a class="pic" href="${href}"><img src="../art/${art}.webp" alt="" loading="lazy"><div><h3>${title}</h3><p>${line}</p></div></a>`;
@@ -387,6 +389,7 @@ ${notes.length ? `<h2>Newest changes</h2>\n<ul class="news">${notes.slice(0, 5).
   ${tile('stories.html', 'keep_plaza', 'Class stories', 'A different first story for each class.')}
   ${tile('bosses.html', ART.bosses, 'Bosses', 'Lives, grades, and what each boss does.')}
   ${tile('spirit.html', ART.spirit, 'Spirit Realm', 'Five timed halls, depths and grades.')}
+  ${tile('starlit.html', ART.starlit, 'Starlit maps', 'Thicker packs and half again the EXP, for gear that shines.')}
   ${tile('world.html', ART.world, 'World', `${D.regions.length} regions and their levels.`)}
   ${tile('gear.html', ART.gear, 'Gear', 'Sets, rarities, potential and how to upgrade.')}
   ${tile('systems.html', ART.systems, 'Systems', `${D.systems.length} systems, one line each.`)}
@@ -400,7 +403,7 @@ ${notes.length ? `<h2>Newest changes</h2>\n<ul class="news">${notes.slice(0, 5).
 <li><h3>Parry</h3><p>Press <kbd>Space</kbd> just before a blow lands. The enemy staggers and you take nothing. A red wind-up cannot be parried: step out of it.</p></li>
 <li><h3>Follow the gold quest</h3><p>The quest list on the right always shows one next step. <b>Walk there</b> takes you to it.</p></li>
 <li><h3>Your path at level 30</h3><p>You choose your subclass when you make your hero, and your instructor's trial at level 30 makes you one. <a href="classes.html">Compare the twelve.</a></p></li>
-<li><h3>Wear what drops</h3><p>Open the bag with <kbd>Tab</kbd>. A green arrow means better than what you wear. Your stat points place themselves into the right stat.</p></li>
+<li><h3>Wear what drops</h3><p>Open the bag with <kbd>Tab</kbd>. A green arrow means better than what you wear. Auto Assign puts your stat points where they help most.</p></li>
 <li><h3>Fight the Warden</h3><p>The first boss waits near level 40. You have ${LIVES.n} lives. Read <a href="bosses.html">how boss fights work</a> first if you like.</p></li>
 </ol>
 <h2>Keys worth knowing</h2>
@@ -509,10 +512,28 @@ ${table(['Grade', 'Finish within', 'Recasting Sand at depth 1', 'at depth 5', 'a
   wiki('world.html', 'World', `The ${D.regions.length} regions of Afterwish and the levels of each.`,
     banner({ art: ART.world, pos: '45%', title: 'World', lede: `${D.regions.length} regions. Each has a town, roads to level on, and a gear set of its own.` }),
     `<div class="pics tallish">${D.regions.map((r) => `<div class="pic"><img src="../art/${esc(r.art)}.webp" alt="" loading="lazy"><div>${r.band ? `<span class="lv">Levels ${r.band[0]} to ${r.band[1]}</span>` : ''}<h3>${esc(r.name)}</h3><p>${esc(r.land)}</p><p class="soft">${esc(r.maps.filter((m) => !m.boss).map((m) => m.name).join(', '))}</p></div></div>`).join('\n')}</div>`);
-  /* gear */ wiki('gear.html', 'Gear', 'Gear in Afterwish: slots, sets by level, rarities, potential and prisms.',
-    banner({ art: ART.gear, pos: '35%', title: 'Gear', lede: `${GEAR_SLOTS.length} slots: ${esc(GEAR_SLOTS.join(', '))}. A set is the same strength for every class.` }),
+  wiki('starlit.html', 'Starlit maps', 'The Starlit maps of Afterwish: what Starlight is, what each map asks, and what they pay.',
+    banner({ art: ART.starlit, pos: '45%', title: 'Starlit maps', lede: `${STARLIT_IDS.length} places in the Far Lands where the star\'s light still falls.` }),
+    `<h2>Starlight</h2>
+<p>Every upgrade on what you wear is one Starlight. Five pieces at +6 are 30. It is under your Combat Power in the Inventory.</p>
+<h2>The maps</h2>
+${table(['Map', 'Levels', 'Starlight asked', 'What lies there'], STARLIT_IDS.map((id) => `<tr><td><b>${esc(GAME_MAPS[id].name)}</b></td><td class="n">${GAME_MAPS[id].level} to ${GAME_MAPS[id].level + GAME_MAPS[id].levelSpan}</td><td class="n">${GAME_MAPS[id].starlit}</td><td>${esc(GAME_MAPS[id].blurb)}</td></tr>`))}
+<h2>With enough, and without</h2>
+${table(['Starlight, where 40 is asked', 'Your damage', 'Damage you take', 'EXP'], starlitSteps(40).map((r, i) => `<tr><td class="n">${r.from}${i ? '' : ' or more'}</td><td class="n">${Math.round(r.dealt * 100)}%</td><td class="n">${Math.round(r.taken * 100)}%</td><td class="n">${r.exp > 1 ? `×${r.exp}` : '×1'}</td></tr>`))}
+<p>More enemies stand on a Starlit map than anywhere else on the road (${STARLIT.spawns} camps, where other maps of the Far Lands have 18). Nothing in the story needs one.</p>`);
+  wiki('gear.html', 'Gear', 'Gear in Afterwish: slots, sets by level, rarities, potential and prisms.',
+    banner({ art: ART.gear, pos: '35%', title: 'Gear', lede: `${GEAR_SLOTS.length} slots: ${esc(GEAR_SLOTS.map((s) => (s === 'chest' ? 'armor' : s)).join(', '))}. A set is the same strength for every class.` }),
     `<h2>Sets by level</h2>
 ${table(['From level', 'Set', 'Found in'], D.sets.map((s) => `<tr><td class="n">${s.tier}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.area)}</td></tr>`))}
+<h2>Where gear comes from</h2>
+<ul class="cards">
+  <li><b>Bosses</b> give the best of each level: one or two pieces the first time you beat each one in a day.</li>
+  <li><b>Bastian</b>, the smith in your Wishkeep, makes it from Ore. His trade\'s level decides how high.</li>
+  <li><b>Crake</b>, in Haven, trades it for the Boss Hall\'s fragments and coins. Eternal gear comes only from him.</li>
+  <li><b>Quests</b> and ordinary enemies give the rest, to carry you between bosses.</li>
+</ul>
+<h2>The anvil</h2>
+<p>Each pass adds one level to a piece and makes all its stats stronger. To +10 it always lands. Past that it can fail, and the odds are shown first. Every upgrade is also one <a href="starlit.html">Starlight</a>.</p>
 <h2>Rarities</h2>
 <p>A piece's level is what makes it strong. Its rarity is how good its flames are: bonus stats, six stars at the most. Recasting Sand and Starfire roll them again.</p>
 ${table(['Rarity'], RARITIES.map((r) => `<tr><td><span class="dot" style="background: ${esc(r.color)}"></span>${esc(r.name)}</td></tr>`))}
@@ -526,7 +547,7 @@ ${table(['Prism', 'Comes from'], Object.values(CUBES).map((c) => `<tr><td><span 
   wiki('systems.html', 'Systems', 'Every system in Afterwish in one line each.',
     banner({ art: ART.systems, pos: '30%', title: 'Systems', lede: 'Each of these has a short lesson in the game the first time you meet it. You can skip any of them and replay it from the guide (<kbd>H</kbd>).' }),
     table(['System', 'What it is'], D.systems.map((s) => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.about)}</td></tr>`)));
-  return { pages: 8 + D.specs.length + 3 + 1 + stories.length, data: D }; // (2.21.0) and the Spirit Realm's page; (2.30.0) and the class stories: their index and a page each
+  return { pages: 9 /* (2.59.0) the Starlit maps */ + D.specs.length + 3 + 1 + stories.length, data: D }; // (2.21.0) and the Spirit Realm's page; (2.30.0) and the class stories: their index and a page each
 }
 
 if (process.argv[1] && process.argv[1].endsWith('site.mjs')) {

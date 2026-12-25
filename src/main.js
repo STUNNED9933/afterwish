@@ -1,5 +1,6 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
+import './ui/toggle.js'; // (2.61.1) first: a class asked for with nothing is off
 import { PartyFrames, partyRows } from './ui/party.js'; // (2.58.0)
 import { riftTop, riftOwn, riftLevel, RIFT_LEVELS } from './sim/endgame.js'; // (2.58.0)
 import { starlightOf, starlitSteps } from './sim/starlit.js'; // (2.57.0)
@@ -108,6 +109,7 @@ import { TITLE_BY_ID } from './sim/titles.js'; // (1.77)
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { createTester } from './ui/tester.js'; // (1.105)
 import { goalText, questSteps, questStepsHtml, questStepsLine, setGearClass, townOf, questMaps, clearTrackScope, shortDesc, descBlocks } from './ui/hud.js';
+import { hitName } from './ui/hitnames.js';
 import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy, trainMap, storiesStep } from './ui/guide.js'; // (1.26) the quest trail
 import { fishSvg } from './ui/fishart.js'; // (1.69)
 import { CREDITS as GAME_CREDITS } from './ui/credits.js'; // (1.71.1)
@@ -1220,6 +1222,7 @@ function start(hot = {}) {
     if (!world || !world.player || world.mode !== 'explore' || world.trial || tutor.active || opening.active || sceneOn || (loading && loading.open) || openingPreview) return;
     const p = world.player;
     if (mode === 'talk' && !Object.keys(p.quests || {}).length && [...document.querySelectorAll('#talk-quests button')].some((b) => /accept/i.test(b.textContent) && !b.disabled)) { teach('quests'); return; }
+    if (autoWalk || !$('boss-result').classList.contains('hidden') || !$('ko-recap').classList.contains('hidden')) return; // (2.61.1) nor on the way somewhere, nor over a boss's result card (it opened on the Warden's fall)
     if (mode !== 'play' || settings.wrenCall || ($('job-card-pop') && !$('job-card-pop').classList.contains('hidden')) || now - lastTutEnd < 60000 || p.dead || p.hp < p.stats.maxHp * 0.6) return;
     if (world.enemies.some((e) => !e.dead && !e.ally && Math.hypot(e.x - p.x, e.z - p.z) < 11)) return; // (a calm moment: nothing close)
     const tutSeen = tutSeenSet();
@@ -12366,7 +12369,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         hud.hint(ev.why === 'level' ? `The Gauntlet opens at level ${ev.level}.` : 'Enter the Gauntlet from Haven (the Echo Ring, on the west side).', 5);
         break;
       case 'bossResult':
-        hud.bossResult(ev, (k) => (k === 'basic' ? 'Basic attacks' : k === 'over time' ? 'Over time' : (world.kit && world.kit[k] && world.kit[k].name) || k));
+        hud.bossResult(ev, (k) => hitName(world, k)); // (2.61.1) every source by a name
         if (ev.grade === 'S') sfx.levelUp(); else sfx.coins();
         if (CONFIG.SYSTEM_TUTORIALS && lessonsOn && !tutSeenSet().has('bossing')) later(1200, () => { if (mode === 'play') teach('bossing'); });
         break;
@@ -13575,7 +13578,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) later(1800, () => hud.rare('Your Second Job is waiting', world.specNeedsTrial() ? 'Your instructor in Haven sets a trial. Pass it and you choose a subclass: its skills all at once. Elder Wren has something to tell you about it.' : 'You can choose a subclass now, with your instructor by the well in Haven, and its skills come with it.')); // (1.98) it was a hint
         else if (ev.level === ENLIGHTEN[0].level && job3Owed(p)) later(1800, () => hud.rare('Your Third Job is waiting', "X and C, the pair that chains, both at once. Hush sets the trial, in Lanternrest: Gloomcap's town.")); // (1.98)
         else if (ev.level === JOB1.level && !p.job1) later(1800, () => hud.rare('Your First Job is waiting', `Four skills at once: ${JOB1.slots.map((k) => slotKey(k) || k).join(', ').toUpperCase()}. Elder Wren knows who to see, by the well in Haven.`)); // (1.91)
-        else if (p.spec && world.talentPoints() > 0 && talentPointsAt(ev.level) > talentPointsAt(ev.level - 1)) hud.feedText('Talent point earned · press L');
+        else if (p.spec && world.talentPoints() > 0 && talentPointsAt(ev.level) > talentPointsAt(ev.level - 1)) hud.feedText('Skill point earned · press L');
         talentBadge();
         break;
       }

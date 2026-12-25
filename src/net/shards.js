@@ -21,7 +21,8 @@ import { TITLES, bestTitle } from '../sim/trial.js';
 import { titleOf } from '../sim/titles.js';
 import { fellowLevel, cleanFellows } from '../sim/fellowship.js';
 import { linksOfSave, cleanLinks, LINK_CLASSES } from '../sim/links.js'; // (14 Dec)
-import { keyOk, clsOfKey, NAME_RX, CHAR_SLOTS, pathTaken, newCharSave, lightFlame, spacelessName } from '../sim/chars.js'; // (15 Dec) characters
+import { SPECS } from '../sim/talents.js'; // (2.65.1)
+import { keyOk, clsOfKey, pathOf, NAME_RX, CHAR_SLOTS, pathTaken, newCharSave, lightFlame, spacelessName } from '../sim/chars.js'; // (15 Dec) characters
 import { huntWeek } from '../sim/breach.js';
 import { BOARD_SCORE } from '../sim/ranks.js'; // (level 200)
 import { makeSnapshot, eventFor, compactEvents, NET_VERSION } from './sync.js';
@@ -309,9 +310,21 @@ export class ServerWorld {
     if ([...this.players.values()].some((pl) => pl.accountId === id && pl.charKey === key)) this.signOut(id);
   }
 
+  /** (2.65.1) Why this account cannot come in as `key`: a hero it has not got, and cannot make now (`made`: what the creation page sent). '' if it can. */
+  noSuchHero(acct, key, made) {
+    const cls = clsOfKey(key), spec = key.split('~')[0];
+    if (key === cls || this.accounts.getChar(acct.id, key)) return '';
+    const mine = this.accounts.charsOf(acct.id) || {}, all = Object.values(mine).filter(Boolean), new_ = !!(made && NAME_RX.test(String(made.name || '')));
+    if (new_ && pathTaken(spec, all)) {
+      const o = all.find((s) => pathOf(s) === spec), N = SPECS[spec].name;
+      return `This account already has ${/^[AEIOU]/.test(N) ? 'an' : 'a'} ${N}: ${o.name ? `${o.name}, ` : ''}level ${o.level || 1}. An account has one character of each path, so ${made.name} was not made.`;
+    }
+    if (new_) return Object.keys(mine).length >= CHAR_SLOTS ? `Every character slot on this account is taken, so ${made.name} was not made.` : '';
+    return all.length ? 'That character is not on this account. Choose another.' : ''; // (nobody at all yet: a first hero of its class, as ever)
+  }
   join(conn, hello) {
-    const say = (reason) => {
-      this.send(conn, { t: 'reject', reason });
+    const say = (reason, why) => {
+      this.send(conn, { t: 'reject', reason, why });
       this.close(conn, reason);
     };
     if (hello.v !== NET_VERSION) return say('You and the server are on different versions of the game. Reload the page (Ctrl+F5) and try again.');
@@ -344,6 +357,9 @@ export class ServerWorld {
       const free = this.accounts.nameFree(hello.made.name, acct.id, hello.char);
       if (!free.ok) return say(free.reason);
     }
+    // (2.65.1) Ko Ko, 26 Dec 2026: "i made a new ley mage, but it logged me into my lv 120 mage (but with a different name)". A character this account does not have and may not make
+    // was answered with its class's own hero, the new name over their head, and nobody told. Now it is refused, and says why: nobody is ever given another hero than the one they chose
+    if (acct && keyOk(hello.char)) { const no = this.noSuchHero(acct, hello.char, hello.made); if (no) return say(no, 'hero'); }
     if (previous) this.signOut(acct.id);
     const pid = this.nextPid++;
     let name = clean(hello.name, 16) || 'Player';

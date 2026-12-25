@@ -1,5 +1,13 @@
 [
  {
+  "version": "2.65.1",
+  "title": "The right hero",
+  "items": [
+   "Making a second character of a path you already have no longer signs you in as the first one. The page now shows it as already made.",
+   "If a character can't be made or found, the select screen tells you why."
+  ]
+ },
+ {
   "version": "2.65.0",
   "title": "Pings",
   "items": [

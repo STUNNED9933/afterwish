@@ -16,7 +16,7 @@ export class ServerRoom {
     return new Promise((resolve, reject) => {
       let done = false;
       let joined = false; // (1.31.5) welcomed in: only then is a close "the connection was lost"
-      const fail = (why) => {
+      const fail = (why, kind) => {
         if (done) return;
         done = true;
         try {
@@ -24,7 +24,7 @@ export class ServerRoom {
         } catch (err) {
           /* already closed */
         }
-        reject(new Error(why));
+        reject(Object.assign(new Error(why), { kind }));
       };
       let ws;
       try {
@@ -51,7 +51,7 @@ export class ServerRoom {
             resolve(msg);
           } else if (msg.t === 'reject') {
             clearTimeout(timer);
-            fail(msg.reason);
+            fail(msg.reason, msg.why);
           }
           return;
         }

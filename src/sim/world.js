@@ -75,7 +75,7 @@ export const isUltimate = (def) => !!def && (!!def.ult || (def.key === 'R' && de
 treeData(CLASSES, SPECS); // (skills rework) the skill trees are built from the classes' and subclasses' kits
 export const cdBase = (def) => (isUltimate(def) || (def && def.realCd) ? 1 : def && def.key === 'E' ? CONFIG.CD_BASE_MOVE : CONFIG.CD_BASE);
 export const DEFENCE = { mob: 0.05, elite: 0.1, boss: 0.1, bossRise: 0.6, endgame: 0.2, cap: 0.9 };
-import { AP_STATS, AP_PER_LEVEL, AP_START, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp, gearFactor, convertAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
+import { AP_STATS, AP_PER_LEVEL, AP_START, AP_AUTO_UNTIL, AP_FREE, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp, gearFactor, convertAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
 import { refresh as refreshPiece, rollFlames, flameCost, flameBlock, makePiece, tierFor, GEAR_SLOTS, GEAR_TIERS } from './gear.js'; // (gear rework)
 import { BREATH, breathMethods } from './lastbreath.js'; // (2.47.0)
@@ -1492,6 +1492,7 @@ export class World {
         st[k] = own[k] + sigs[k] + worn[k];
       }
       Object.assign(p.stats, st);
+      if (p.ap && !this.trial && p.ap.free > 0) own[sigMain] += p.ap.free * AP_FREE; // (2.61.0) points not placed yet: most of what they will be (not shown among the stats)
       // (gear rework) your own AP against what Auto-assign makes at your level, and your gear's stats against what it
       // makes at the level a piece's stats were sized for (100 at most): a level gained past 100 never makes the stats on
       // your gear count for less (MapleStory: a level adds its AP; it takes nothing away)
@@ -7063,7 +7064,7 @@ export class World {
         if (p.beyondShards >= CONFIG.SKILL_SHARDS) { p.beyondShards -= CONFIG.SKILL_SHARDS; p.beyondPts = (p.beyondPts || 0) + 1; }
       }
       if (p.level > HYPER_FROM) this.emit('hyperPoints', { level: p.level, free: hyperFree(p.level, p.hyper), x: p.x, z: p.z }); // (level 200)
-      if (p.ap) { p.ap.free += AP_PER_LEVEL; if (p.apAuto) this.apAutoPlace(p); else this.emit('apPoints', { free: p.ap.free, x: p.x, z: p.z }); } // (level 200) 5 AP a level
+      if (p.ap) { p.ap.free += AP_PER_LEVEL; if (p.apAuto || p.level <= AP_AUTO_UNTIL) this.apAutoPlace(p); else { this.recalcStats(); this.emit('apPoints', { free: p.ap.free, x: p.x, z: p.z }); } } // (level 200) 5 AP a level
     }
     if (p.burning && p.level !== levelWas) this.kindleGear(); // (2.16.8) the Kindled set keeps up (sim/kindled.js)
     if (p.level > levelWas) this.levelBurst(); // (15 Dec) once, however many levels at once

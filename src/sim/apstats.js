@@ -20,6 +20,14 @@ export const AP_NAMES = { str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK' };
 export const AP_PER_LEVEL = 5;
 export const AP_START = 4;
 /**
+ * (2.61.0) Up to this level a level's points place themselves, as MapleStory's beginners' do; the first five to place by hand
+ * come after the First Job. And points nobody has placed count for this share of what they would in the main stat.
+ * A hero's power is measured against one whose points are all placed, so a newcomer who had not found the Stats page
+ * yet lost attack with every level: 37 at level 1, 22 at level 2, 9 at level 9.
+ */
+export const AP_AUTO_UNTIL = 10;
+export const AP_FREE = 0.8;
+/**
  * What Auto-assign gives the secondary stat each level (the main gets the rest).
  * (2.19.0) None. Ko Ko, 22 December 2026: "maple also auto assigns to main stat, it should be the only correct way".
  * It was one a level, which made Auto-assign about 9% weaker at level 100 than putting everything in the main stat

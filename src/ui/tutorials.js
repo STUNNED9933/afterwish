@@ -406,7 +406,7 @@ export const TUTORIALS = {
       ];
     },
   },
-  /** Stat points: from level 2, five a level, and Auto Assign. */
+  /** Stat points: five a level, by hand from level 11 (they place themselves until then), and Auto Assign. */
   stats: {
     soft: true, // (2.6.3) a first-minutes lesson: a system's own tutorial may cut in
     name: 'Stat points',
@@ -415,7 +415,7 @@ export const TUTORIALS = {
       const p = () => world().player;
       const statsOpen = () => onScreen('#ap-panel .st-auto');
       return [
-        { target: () => (mode() === 'talents' ? null : document.getElementById('btn-talents')), title: 'Stat points', text: '<b>Every level gives you 5 stat points.</b>', do: `Open Skills ${kbd('L')}`, until: () => mode() === 'talents' },
+        { target: () => (mode() === 'talents' ? null : document.getElementById('btn-talents')), title: 'Stat points', text: '<b>Every level gives you 5 stat points.</b> Until level 10 they placed themselves. From now on they are yours to place.', do: `Open Skills ${kbd('L')}`, until: () => mode() === 'talents' },
         { target: () => (statsOpen() ? null : document.querySelector('#talents-views [data-view="char"]')), title: 'Your stats', text: '<b>They are placed on the Stats page.</b>', do: 'Open Stats', until: statsOpen, lost: { target: () => document.getElementById('btn-talents'), text: `Open the Skills window again (${kbd('L')}).` } },
         { target: () => document.querySelector('#ap-panel .st-auto'), title: 'Auto Assign', text: '<b>One press puts every point where your class needs it.</b> You can place them by hand too.', do: 'Press Auto Assign', until: () => !(p().ap && p().ap.free > 0), lost: { target: () => document.getElementById('btn-talents'), text: `Open the Skills window again (${kbd('L')}), then Stats.` } },
         { target: null, title: 'Stronger already', text: `<b>That is all there is to it.</b> A number on the Skills button means there are more to place. ${kbd('Esc')} closes the window.`, next: true },

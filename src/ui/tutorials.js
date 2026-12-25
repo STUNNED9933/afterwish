@@ -516,7 +516,7 @@ export const TUTORIALS = {
     name: 'Tutorials',
     about: 'This page.',
     steps: () => [
-      { target: '#tut-pop .tp-list', title: 'Every tutorial', text: 'Each tutorial in the game is here: those you have seen are ticked. <b>Replay</b> plays one again (a window\'s tour plays the next time you open that window).', next: true, quitIf: () => !onScreen('#tut-pop .tp-list') },
+      { target: '#tut-pop .tp-list', title: 'Every tutorial', text: 'Each tutorial in the game is here: those you have seen are ticked. <b>Read</b> goes through one wherever you are. <b>Try it</b> takes you to where it is played.', next: true, quitIf: () => !onScreen('#tut-pop .tp-list') },
     ],
   },
 };

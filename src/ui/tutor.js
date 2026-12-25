@@ -59,8 +59,8 @@ export function createTutor(env) {
     run.pages = run.pages || [];
     run.top = Math.max(run.top ?? 0, i);
     const pg = run.pages[i] || (S.page ? env.where && env.where(S.page) : null);
-    if ((back || run.pages[i]) && pg && env.goTo) env.goTo(pg); // shown before (gone back to, or on again after Back): the page it was on
-    else if (S.page && env.goTo) env.goTo(env.where ? env.where(S.page) : S.page);
+    if ((back || run.pages[i]) && pg && env.goTo && !run.read) env.goTo(pg); // shown before (gone back to, or on again after Back): the page it was on
+    else if (S.page && env.goTo && !run.read) env.goTo(env.where ? env.where(S.page) : S.page);
     if (!run.pages[i] && env.where) run.pages[i] = env.where(S.page);
     run.i = i;
     run.el = null;
@@ -70,12 +70,12 @@ export function createTutor(env) {
     root.querySelector('.tu-title').textContent = S.title || '';
     run.text = null; setText(S);
     const nx = root.querySelector('.tu-next');
-    const reread = i < run.top; // gone back to: read again, nothing to redo
+    const reread = i < run.top || !!run.read; // gone back to, or only being read (2.52.0): nothing to do on it
     nx.textContent = i === run.steps.length - 1 && (reread || (!S.until && !S.click)) ? 'Got it' : 'Next';
     nx.classList.toggle('hidden', !reread && !S.next && !(!S.until && !S.click));
     root.querySelector('.tu-back').classList.toggle('hidden', i === 0);
     card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
-    if (S.before) S.before();
+    if (S.before && !run.read) S.before();
     if (env.onStep) env.onStep(run.id, S, reread); // (2.15.4) read, or do: Divine Providence holds you still only to read
   }
   // (2.6.3) a step's text can be worked out as it plays (`text: () => html`: where to go, from where you are now), and a
@@ -153,7 +153,7 @@ export function createTutor(env) {
     if (!run) return;
     const S = run.steps[run.i];
     const at = run.i; // (once: a step done by its click and by its `until` together moves on one step, not two)
-    if (S.click && run.i >= (run.top ?? 0) && run.el && run.el.contains(e.target)) setTimeout(() => { if (run && run.i === at) advance(); }, 0);
+    if (S.click && !run.read && run.i >= (run.top ?? 0) && run.el && run.el.contains(e.target)) setTimeout(() => { if (run && run.i === at) advance(); }, 0);
   }, true);
 
   function place() {
@@ -162,7 +162,7 @@ export function createTutor(env) {
     if (!el && S.lost) { const alt = find(S.lost.target); if (alt || !S.target || run.seen) { el = alt; lost = true; } }
     if (el && !lost) run.seen = run.everSeen = true;
     run.el = el;
-    if (lost || S.lost || typeof S.text === 'function') setText(S, lost);
+    if (lost || S.lost || typeof S.text === 'function') setText(S, lost && !run.read);
     const pad = S.pad ?? 8, vw = innerWidth, vh = innerHeight;
     if (el) {
       // out of sight in a window that scrolls: brought into view, once a step
@@ -194,7 +194,7 @@ export function createTutor(env) {
     root.classList.toggle('hidden', !!paused);
     if (paused) return;
     const S = run.steps[run.i];
-    const reread = run.i < (run.top ?? 0);
+    const reread = run.i < (run.top ?? 0) || !!run.read;
     // (2.51.3) Ko Ko: "while i was reading the tutorial after the boss fight, it disappeared half way after i click back and i can't return". The first page lights the
     // fight's result, which had closed by itself: Back held the tutorial for a window that never opens again. A page gone back to is read, so it plays with nothing lit;
     // and a held one can be carried on with from its card (run.free), its window there or not.
@@ -208,13 +208,13 @@ export function createTutor(env) {
     } else run.goneAt = 0;
     if (!reread && S.skipIf && S.skipIf()) return advance(); // (2.6.3) already done another way: on to the next step // (2.6.3) a window's tour, and the window closed: it ends (Tutorials, in Help, plays it again)
     if (!reread && S.until && S.until()) return advance();
-    if (S.each && (run.eachAt = (run.eachAt || 0) + 1) % 20 === 1) S.each(); // (2.6.3) a third of a second: e.g. walk on once a new map is in
+    if (S.each && !run.read && (run.eachAt = (run.eachAt || 0) + 1) % 20 === 1) S.each(); // (2.6.3) a third of a second: e.g. walk on once a new map is in
     place();
   }
   requestAnimationFrame(frame);
 
   function start(id, steps, opts = {}) {
-    run = { id, steps, i: 0, name: opts.name, onEnd: opts.onEnd, soft: !!opts.soft, where: opts.where, replay: !!opts.force };
+    run = { id, steps, i: 0, name: opts.name, onEnd: opts.onEnd, soft: !!opts.soft, where: opts.where, replay: !!opts.force, read: !!opts.read };
     root.classList.remove('hidden');
     if (env.onStart) env.onStart(id, run);
     show(0);

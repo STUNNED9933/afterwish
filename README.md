@@ -164,6 +164,22 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Take me there: Go, the Waygate, the Journal, and a picture for everything (2.52.0)
+
+Ko Ko, 25 December 2026: the Waygate "would be better if it always show a button to bring players to where they need to go ... many players will rely blindly on the
+guide and only seek combat"; "a search function in the tutorials would be good"; "the journal is getting crowded, could use more readability"; "there needs to be icons for
+all the items from the shop".
+
+- **Go** (main.js `goQuest`, `goPlace`): on every quest in the tracker, the Journal and the list of quests to take. On this map it walks you there; elsewhere it opens the
+  Waygate with the place ready, travels on one click, and walks on once you arrive.
+- **The Waygate** always leads with one button (`trailWay`): where the quest you follow needs you, someone waiting on this very map, or with nothing to follow, the best
+  hunting for your level.
+- **Tutorials** (`tutorialRead`, `tutorialDo`): searchable; *Read* goes through one wherever you are, *Try it* takes you to where it is played.
+- **The Journal**: one line a quest (`.jq`), its goal and rewards under it; quests to take can be searched, and those long outgrown stay hidden until asked for.
+- **Pictures** (`src/ui/goods.js`, `assets/icons/items/`, made by `tools/art/items/icons.py`): one for every potion, cube, ore, token and thing sold, the same in the shops,
+  the bag, a quest's rewards and the feed. `test/goods.test.mjs` holds every shelf to it.
+- **The Expedition** plays the account's own heroes' films over the map in place of the walking line of dots.
+
 ### Bosses wait for you; skills are ready before you are (2.51.3)
 
 From Ko Ko's playtest on Christmas morning.

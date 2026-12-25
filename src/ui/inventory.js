@@ -1,4 +1,5 @@
 // The gear drawer: equipped items, stats, and the bag.
+import { goodImg } from './goods.js'; // (2.52.0)
 import { useArt } from './emberroad.js'; // (2.38.0)
 import { sourcesOf, usesOf } from '../sim/sources.js';
 import { lookStat, powerText, ownStat } from '../sim/shop.js'; // (1.49)
@@ -505,7 +506,7 @@ export class Inventory {
       const s = list[i];
       if (s && USE[s.id]) {
         const key = s.id === k1 && s.id === k2 ? '1 2' : s.id === k1 ? '1' : s.id === k2 ? '2' : ''; // (1.100) the key that drinks this kind now
-        cells.push(`<button type="button" class="cell use-cell has${key ? ' belt' : ''}" data-use="${i}" style="--c:${USE[s.id].color}" aria-label="${USE[s.id].name}, ${s.n}${key ? `, on key ${key}` : ''}"><i class="use-ico${USE[s.id].glyph ? ' g-' + USE[s.id].glyph : ''}" aria-hidden="true">${USE[s.id].open ? useArt(s.id) : ''}</i>${key ? `<span class="use-key">${key}</span>` : ''}<span class="use-n">${s.n}</span></button>`);
+        cells.push(`<button type="button" class="cell use-cell has${key ? ' belt' : ''}" data-use="${i}" style="--c:${USE[s.id].color}" aria-label="${USE[s.id].name}, ${s.n}${key ? `, on key ${key}` : ''}">${goodImg(s.id) || `<i class="use-ico${USE[s.id].glyph ? ' g-' + USE[s.id].glyph : ''}" aria-hidden="true">${USE[s.id].open ? useArt(s.id) : ''}</i>`}${key ? `<span class="use-key">${key}</span>` : ''}<span class="use-n">${s.n}</span></button>`);
       }
       else if (i < slots) cells.push('<span class="cell use-cell" aria-label="An empty slot"></span>');
       else cells.push('<span class="cell locked" aria-label="A locked slot"></span>');
@@ -787,7 +788,7 @@ export class Inventory {
     if (pouch) {
       const have = MISC_IDS.filter((id) => (p.misc && p.misc[id]) > 0);
       pouch.innerHTML = `<span class="pouch-label">Pouch</span>` + (have.length
-        ? have.map((id) => `<span class="pouch-item" data-misc="${id}" style="border-color:${MISC[id].color}"><b style="color:${MISC[id].color}">${p.misc[id]}×</b> ${MISC[id].name}</span>`).join('')
+        ? have.map((id) => `<span class="pouch-item" data-misc="${id}" style="border-color:${MISC[id].color}">${goodImg(id)}<b style="color:${MISC[id].color}">${p.misc[id]}×</b> ${MISC[id].name}</span>`).join('')
         : '<span class="pouch-empty">Empty. Unwishing Glass and other keepsakes go here, not in the bag.</span>');
       // the gear screen's own tooltip (it was the browser's plain white one), with where to find more
       for (const el of pouch.querySelectorAll('.pouch-item')) {
@@ -1135,7 +1136,7 @@ export class Inventory {
       const el = document.createElement('span');
       el.className = 'wallet-chip';
       el.style.setProperty('--c', w.color);
-      el.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${w.icon}</svg><b>${shortNum(have[w.key])}</b><span class="wallet-name">${w.name}</span>`; // (1.12.7) 2.29B; the whole number on hover
+      el.innerHTML = `${goodImg(w.key) || `<svg viewBox="0 0 24 24" aria-hidden="true">${w.icon}</svg>`}<b>${shortNum(have[w.key])}</b><span class="wallet-name">${w.name}</span>`; // (1.12.7) 2.29B; the whole number on hover
       el.setAttribute('aria-label', `${w.name}: ${have[w.key]}`);
       el.addEventListener('mouseenter', () => this.tooltip.show(walletTooltip(w, have[w.key]), el, w.color));
       el.addEventListener('mouseleave', () => this.tooltip.hide());

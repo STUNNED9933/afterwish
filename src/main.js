@@ -121,6 +121,7 @@ import { ringInfoHtml } from './ui/ringinfo.js';
 import { BOUNTY, FRAGMENTS, REMNANT, EVENTS, EVENT_PAY, SIGIL } from './sim/surprises.js';
 import { clearAllOffline, listSaveKeys, loadSave, storeSave as storeSaveNow, clearSave, loadSettings, storeSettings, loadAccount, storeAccount as storeAccountNow , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
 import { practiceSave, practiceBosses } from './sim/practice.js'; // (1.74.23) the Practice Yard
+import { goodImg, goodOf } from './ui/goods.js'; // (2.52.0) a picture for every thing
 import { rehearse, rehearsalKey } from './ui/rehearse.js'; // (2.51.3) every skill shown once behind the loading screen
 import { realmHero, realmGear } from './sim/realmhero.js'; // (2.12.0) the Test Realm
 import { SPEC_RATINGS as MAIN_RATINGS, MAIN_QUESTIONS, findMain } from './ui/findmain.js'; // (2.16.8) Find your main
@@ -625,7 +626,7 @@ function start(hot = {}) {
   // guided walk (the keys wait; Esc takes over): to a portal and through it, to the Waygate or a waystone and on to where
   // it goes, to someone (and the conversation opens), or to where a quest's work is. It stops there, when the hero is
   // struck, after two minutes, or when the line has nowhere to go.
-  let trailNow = null, autoWalk = null, walkEl = null;
+  let trailAim = null, trailNow = null, autoWalk = null, walkEl = null;
   function walkBtn() {
     const show = !!trailNow && mode === 'play' && !!world && world.mode === 'explore' && !world.trial && !(world.player && world.player.dead) && !(net && net.role === 'client' && !net.server); // (not a friend's hero in someone else's room: the host walks the map)
     if (!walkEl) {
@@ -645,12 +646,54 @@ function start(hot = {}) {
     if (walkEl.textContent !== txt) walkEl.textContent = txt;
     walkEl.title = autoWalk ? 'Stop the walk (Esc does too)' : 'Walk the guide line for me: to the next place, through portals and the Waygate, and talk to whoever is at the end';
   }
+  /**
+   * (2.52.0) Take me there. Ko Ko, 25 Dec 2026: "when following the guide, sometimes it brings you to the waygate, but it doesn't tell you where to go. would be better if
+   * it always show a button to bring players to where they need to go ... many players will rely blindly on the guide". One press from the tracker, the Journal or the
+   * Guide: the quest is followed and the whole way is walked, Waygates and portals and all, to whoever has it, whoever waits for it, or where its work is.
+   */
+  function goQuest(id) {
+    if (!world || !world.player || !QUESTS[id]) return;
+    if (autoWalk) stopAutoWalk();
+    placeSeek = null;
+    if (world.player.quests[id] && world.player.quests[id].s !== 'done') { questSeek = null; questPins.follow('q:' + id); } else questSeek = id;
+    hud.trackHtml = null;
+    if (mode !== 'play') setMode('play');
+    hud.drawQuestTracker(world);
+    trailFrame(performance.now(), true);
+    later(120, () => {
+      if (mode !== 'play' || world.mode !== 'explore' || autoWalk) return;
+      if (trailNow) { startAutoWalk(); return; }
+      // already beside whoever gives it, or takes it back: straight into the talk
+      const st = world.player.quests[id], who = !st || st.s === 'ready' ? world.questTaker(QUESTS[id].giver) : null;
+      const o = who && world.interactables().find((x) => x.id === who);
+      if (o && Math.hypot(o.x - world.player.x, o.z - world.player.z) < 8) { talkTo = who; talkNote = ''; setMode('talk'); return; }
+      hud.hint(notReadyWhy(world, id) || (st ? 'You are in the right place: the quest\'s own words say what to do here.' : `${QUESTS[id].name} is not open to you yet.`), 7);
+    });
+  }
+  /** (2.52.0) The same for a place a lesson needs: { map, npc }, then `done` once the hero stands there. */
+  let placeSeek = null;
+  function goPlace(want, name, done) {
+    if (!world || world.mode !== 'explore') return;
+    if (autoWalk) stopAutoWalk();
+    placeSeek = { want, name, done, until: performance.now() + 240000 };
+    if (mode !== 'play') setMode('play');
+    trailFrame(performance.now(), true);
+    later(120, () => { if (placeSeek && trailNow && !autoWalk && mode === 'play') startAutoWalk(); });
+  }
+  /** Is it there yet? Asked a few times a second. */
+  function placeFrame(now) {
+    const S = placeSeek;
+    if (!S) return;
+    if (now > S.until || !world || world.mode !== 'explore') { placeSeek = null; return; }
+    const there = world.map && world.map.id === S.want.map && (S.want.npc ? mode === 'talk' && talkTo === S.want.npc : mode === 'play' && !loading.open);
+    if (there) { placeSeek = null; if (S.done) later(400, S.done); }
+  }
   function startAutoWalk() {
     if (!trailNow) return;
     // (2.15.0) the whole walk says so, between legs and maps too (Ko Ko: "letting players know they are auto pathing,
     // which is cancelled upon clicking esc [tip included on how to cancel]")
     const q = trailNow.id && QUESTS[String(trailNow.id).replace('+', '')];
-    autoWalk = { at: performance.now(), next: 0, label: q ? `"${q.name}"` : 'where the guide leads' };
+    autoWalk = { at: performance.now(), next: 0, label: placeSeek ? placeSeek.name : q ? `"${q.name}"` : 'where the guide leads' };
     autoWalkFrame(performance.now()); walkBtn();
   }
   function stopAutoWalk(why) {
@@ -686,6 +729,8 @@ function start(hot = {}) {
     }
     if (autoWalk.to) { const to = autoWalk.to; autoWalk.to = null; applyNow({ type: 'travel', to }); autoWalk.next = now + 1500; return; } // stood on it, no menu: go
     const T = trailNow && trailNow.t;
+    // (2.52.0) a few steps short of someone, where the line on the ground has already ended: the rest of the way, and the talk
+    if (!T && trailAim && trailAim.t.npc && !autoWalk.beside) { const o = world.interactables().find((x) => x.id === trailAim.t.npc); if (o) { autoWalk.beside = true; autoWalk.next = now + 400; startGuideWalk(o); guideWalk.auto = true; return; } }
     if (!T) return stopAutoWalk(autoWalk.legs ? null : 'Nowhere to walk to from here.');
     autoWalk.legs = (autoWalk.legs || 0) + 1;
     autoWalk.next = now + 400;
@@ -742,7 +787,7 @@ function start(hot = {}) {
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || ((!guideWalk || !guideWalkOn()) && !autoWalk)) return;
     e.preventDefault(); e.stopImmediatePropagation();
-    if (autoWalk) { stopAutoWalk(); return; }
+    if (autoWalk) { placeSeek = null; stopAutoWalk(); return; }
     guideWalk = null; pendingTalk = null; guideBanner(null);
     if (world) world.command({ type: 'stop' });
   }, true);
@@ -971,18 +1016,56 @@ function start(hot = {}) {
   // (2.15.0) and every other tutorial after these (Ko Ko: "make an option to revisit all tutorials"): none left off
   const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'cashshop'];
   for (const id of Object.keys(TUTORIALS)) if (!TUT_ORDER.includes(id) && id !== 'tutpage') TUT_ORDER.push(id);
+  /** (2.52.0) Where a lesson is played: its place in the world, or its window. */
+  const TUT_AT = {
+    anvil: { want: () => ({ map: 'town', npc: 'bram' }), name: 'Bram and the anvil' },
+    fishing: { want: () => ({ map: 'greenwood' }), name: 'the water on the Greenwood Trail' },
+    jobadv: { want: () => ({ map: 'town', npc: Object.keys(NPCS).find((k) => NPCS[k].masterCls === world.cls) }), name: 'your instructor' },
+    stats: { play: true }, skills: { play: true },
+    cubes: { open: () => { setMode('inventory'); const t = $('tab-pot'); if (t) t.click(); } }, flames: { open: () => setMode('inventory') },
+    links: { open: () => openLinks() }, hyper: { open: () => openHyper() }, expedition: { open: () => setMode('expedition') }, cashshop: { open: () => setMode('cashshop') },
+  };
+  function tutorialDo(id) {
+    const T = TUTORIALS[id], A = TUT_AT[id];
+    if (!T || !A) return;
+    if (tutor.active) tutor.skip(); // (one being read is put down)
+    if (A.play) { if (mode !== 'play') setMode('play'); later(250, () => teach(id, true)); return; }
+    if (A.open) { if (T.where) tutReplay.add(id); A.open(); later(400, () => { if (tutor.active !== id) teach(id, true); }); return; }
+    const want = A.want();
+    if (!want.npc && want.map === (world.map && world.map.id)) { if (mode !== 'play') setMode('play'); later(250, () => teach(id, true)); return; }
+    goPlace(want, A.name, () => teach(id, true));
+  }
+  /** Read it through, wherever you are: every page has Next, and nothing waits to be done. */
+  function tutorialRead(id) {
+    const T = TUTORIALS[id];
+    if (!T || !world || !world.player) return;
+    tutReplay.delete(id);
+    const steps = T.steps({ settings: () => settings, world: () => world, $, mode: () => mode, talking: () => null, leave: () => {}, keys: () => skillKeys(settings.skillKeys), walkTalk: () => {}, send: () => {} });
+    if (tutor.active) tutor.skip();
+    tutor.play(id, steps, { name: T.name, force: true, read: true });
+  }
   function openTutorials() {
+    // (2.52.0) Ko Ko: "a search function in the tutorials would be good. replaying quests in game exactly also can be a bit confusing, especially if they are at the wrong
+    // location or map and can't find the npc to talk to". Read works anywhere; Try it takes you to where it is played, or opens its window, and plays it there.
     const seen = tutSeenSet();
     const box = miniPop('tut-pop', 'Tutorials', (body) => {
-      body.innerHTML = `<p class="setting-desc">Every tutorial in the game. Ticked: seen. Replay plays one again.</p><div class="tp-list">${TUT_ORDER.filter((id) => TUTORIALS[id]).map((id) => { const T = TUTORIALS[id]; return `<div class="tp-row${seen.has(id) ? ' seen' : ''}"><i aria-hidden="true">${seen.has(id) ? '✓' : ''}</i><div><b>${esc(T.name)}</b><span>${esc(T.about || '')}${T.where ? ` <em>(${esc(T.where)})</em>` : ''}</span></div><button type="button" class="tiny" data-tut="${id}">Replay</button></div>`; }).join('')}</div>`;
-      for (const b of body.querySelectorAll('[data-tut]')) b.addEventListener('click', () => {
-        const id = b.dataset.tut, T = TUTORIALS[id];
-        $('tut-pop').classList.add('hidden');
-        sfx.ui();
-        if (T.where) { tutReplay.add(id); hud.feedText(`${T.name}: open ${T.where}, and its tour plays.`); return; }
-        if (mode !== 'play' && !MENU_SCREENS.has(mode)) setMode('play');
-        later(250, () => teach(id, true));
-      });
+      const ids = TUT_ORDER.filter((id) => TUTORIALS[id]);
+      body.innerHTML = `<label class="tp-find"><input type="search" id="tp-q" aria-label="Search tutorials" placeholder="Search: parry, potions, cubes..." autocomplete="off" spellcheck="false"></label><p class="setting-desc"><b>Read</b> works anywhere. <b>Try it</b> takes you to the place, or opens the window, and plays it there.</p><div class="tp-list">${ids.map((id) => { const T = TUTORIALS[id]; return `<div class="tp-row${seen.has(id) ? ' seen' : ''}" data-id="${id}"><i aria-hidden="true">${seen.has(id) ? '✓' : ''}</i><div><b>${esc(T.name)}</b><span>${esc(T.about || '')}${T.where ? ` <em>(${esc(T.where)})</em>` : ''}</span></div><span class="tp-btns"><button type="button" class="tiny" data-tut-read="${id}">Read</button>${TUT_AT[id] ? `<button type="button" class="tiny primary" data-tut-do="${id}">Try it</button>` : ''}</span></div>`; }).join('')}</div><p class="tp-none hidden">No tutorial says that. Try one plain word, such as "gear" or "boss".</p>`;
+      // what each says is searched too, not only its name
+      const words = new Map(ids.map((id) => { const T = TUTORIALS[id]; let t = `${T.name} ${T.about || ''} ${T.where || ''}`; try { for (const S of T.steps({ settings: () => settings, world: () => world, $, mode: () => mode, talking: () => null, leave: () => {}, keys: () => skillKeys(settings.skillKeys), walkTalk: () => {}, send: () => {} })) t += ` ${S.title || ''} ${typeof S.text === 'string' ? S.text.replace(/<[^>]+>/g, ' ') : ''}`; } catch { /* its name will do */ } return [id, t.toLowerCase()]; }));
+      const find = () => {
+        const q = body.querySelector('#tp-q').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+        let n = 0;
+        const rows = [...body.querySelectorAll('.tp-row')];
+        for (const r of rows) { const on = q.every((w) => words.get(r.dataset.id).includes(w)); r.classList.toggle('hidden', !on); r.style.order = on && q.length && TUTORIALS[r.dataset.id].name.toLowerCase().includes(q[0]) ? -1 : 0; if (on) n++; }
+        body.querySelector('.tp-none').classList.toggle('hidden', n > 0);
+      };
+      body.querySelector('#tp-q').addEventListener('input', find);
+      body.querySelector('#tp-q').addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); }); // (letters are typed, not keys of the game)
+      const shut = () => { $('tut-pop').classList.add('hidden'); sfx.ui(); if (mode !== 'play' && !MENU_SCREENS.has(mode)) setMode('play'); };
+      for (const b of body.querySelectorAll('[data-tut-read]')) b.addEventListener('click', () => { shut(); if (MENU_SCREENS.has(mode)) return; later(150, () => tutorialRead(b.dataset.tutRead)); });
+      for (const b of body.querySelectorAll('[data-tut-do]')) b.addEventListener('click', () => { shut(); if (MENU_SCREENS.has(mode)) return; tutorialDo(b.dataset.tutDo); });
+      later(60, () => { const q = $('tp-q'); if (q) q.focus(); });
     });
     void box;
     later(150, () => teach('tutpage'));
@@ -2379,7 +2462,7 @@ function start(hot = {}) {
     const shop = FEST_SHOP.map((S) => {
       const owned = S.once && f.owned.includes(S.id);
       const left = festLeft(fNow, S.id), out = S.limit && left <= 0; // (1.99) so many a hero, an event
-      return `<button type="button" class="fest-buy${owned || out ? ' owned' : ''}" data-fbuy="${S.id}" ${owned || out || lanterns < S.cost ? 'disabled' : ''}><b>${S.name}</b><span>${S.desc}</span><em>${owned ? 'Yours' : out ? `All ${S.limit} bought` : `${S.cost} lanterns${S.limit ? ` · ${left} of ${S.limit} left` : ''}`}</em></button>`;
+      return `<button type="button" class="fest-buy${owned || out ? ' owned' : ''}" data-fbuy="${S.id}" ${owned || out || lanterns < S.cost ? 'disabled' : ''}>${goodImg(S.use || S.misc, 'big', S.name) || `<i class="good big none" aria-hidden="true">✦</i>`}<b>${S.name}</b><span>${S.desc}</span><em>${owned ? 'Yours' : out ? `All ${S.limit} bought` : `${S.cost} lanterns${S.limit ? ` · ${left} of ${S.limit} left` : ''}`}</em></button>`;
     }).join('');
     // (1.99) the bar: enemies near your level, and bosses, fill it; each fill pays, up to a cap a day
     const today = f.day === day, barPaid = today ? f.barPaid || 0 : 0, barNow = today ? f.bar || 0 : 0, capped = barPaid >= FEST_BAR.cap;
@@ -2785,8 +2868,15 @@ if (!open) covers.push(cover(at, true));
     // (Ko Ko, 8 December 2026: "The dotted line guides do not help after bringing the players to the waystone, where
     // new players might not know which map to teleport to.")
     {
-      let dest = null, why = '';
-      for (const q of hud.trailQuests || []) {
+      // (2.52.0) whatever the line on the ground was leading to is what this window opens on: a quest to take or hand in, a map to grow on, a job, a lesson's place
+      let dest = null, why = '', headNow = '';
+      if (!travelLook && trailWay && trailWay.map === world.map.id && MAPS[trailWay.dest]) {
+        const k = String(trailWay.id || ''), qn = QUESTS[k.replace('+', '')];
+        dest = trailWay.dest;
+        if (qn) { why = qn.name; headNow = k[0] === '+' ? 'A new quest waits in' : 'Your quest leads to'; }
+        else { headNow = k === 'train' ? 'To grow stronger:' : 'The way goes on to'; why = k === 'train' ? 'it suits your level' : k === 'jobadv' ? 'your job advancement' : k === 'place' && placeSeek ? placeSeek.name : k === 'collect' ? 'what you are collecting' : ''; }
+      }
+      if (!dest) for (const q of hud.trailQuests || []) {
         const t = guideTarget(world, q);
         if (t && (t.gate || t.stone)) { dest = t.gate || t.stone; why = QUESTS[q] ? QUESTS[q].name : ''; break; }
         if (t) break; // (its trail ends on this map: nothing to travel for)
@@ -2800,7 +2890,7 @@ if (!open) covers.push(cover(at, true));
       // waygate". With a quest whose boss the hero is not ready for, the trail leads to a map to grow on instead; the
       // label called that "your quest", and this window said nothing. Both now say which it is and why; and a quest's
       // leg that stops short of its map says where it goes on to.
-      let head = 'Your quest leads to', onward = '';
+      let head = headNow || 'Your quest leads to', onward = '';
       if (dest) {
         const q = (hud.trailQuests || []).find((x) => QUESTS[x] && QUESTS[x].name === why), last = q ? (questWants(world, q) || []).map((x) => x.map).find((m) => m && MAPS[m]) : null;
         if (last && last !== dest) onward = `then on foot to ${MAPS[last].name}`;
@@ -2813,12 +2903,27 @@ if (!open) covers.push(cover(at, true));
           if (dest !== hud.trailTrain) onward = `then on foot to ${MAPS[hud.trailTrain].name}`;
         }
       }
+      // (2.52.0) the next step is on this very map (someone to see, a door to walk through): it says so, and walks there
+      if (!dest && !travelLook && travelStone == null && trailWay && trailWay.map === world.map.id && trailWay.here) {
+        const go = document.createElement('button'), qn = QUESTS[String(trailWay.id || '').replace('+', '')];
+        go.type = 'button'; go.className = 'travel-guide';
+        go.innerHTML = `<span class="tg-mark">◆</span><span class="tg-text"><b>${trailWay.npc ? `${esc(trailWay.here)} is waiting for you here` : `On foot from here: ${esc(trailWay.here)}`}</b><small>${qn ? esc(qn.name) + ' · ' : ''}click to walk there</small></span>`;
+        go.addEventListener('click', () => { setMode('play'); trailFrame(performance.now(), true); later(120, () => { if (trailNow && !autoWalk) startAutoWalk(); }); });
+        ($('travel-guide-slot') || here).appendChild(go);
+      }
+      // (2.52.0) and with nothing to follow, the best hunting for this level: the window never opens without a way on
+      if ((!dest || dest === world.map.id) && travelStone == null && !travelLook) {
+        const lv = world.player.level;
+        const fit = Object.values(REGIONS).flatMap((R) => Object.keys(R.maps)).filter((m) => MAPS[m] && !MAPS[m].safe && !MAPS[m].bossOnly && !MAPS[m].lairOf && m !== world.map.id && (!world.wayReaches || world.wayReaches(m)) && (world.mapKnown(m) || (world.wayField && world.wayField(m)))).map((m) => [m, mapLevels(m)]).filter(([, L]) => L && lv >= L[0] - 1 && lv <= L[1] + 3).sort((a, b) => Math.abs((a[1][0] + a[1][1]) / 2 - lv) - Math.abs((b[1][0] + b[1][1]) / 2 - lv))[0];
+        if (fit) { dest = fit[0]; head = 'Good hunting for you:'; why = `levels ${fit[1][0]} to ${fit[1][1]}, you are ${lv}`; onward = ''; }
+      }
       if (dest && MAPS[dest] && dest !== world.map.id) {
         const go = document.createElement('button');
         go.type = 'button';
         go.className = 'travel-guide';
-        go.innerHTML = `<span class="tg-mark">◆</span><span class="tg-text"><b>${head} ${esc(MAPS[dest].name)}</b><small>${why ? esc(why) + ' · ' : ''}${onward ? esc(onward) + ' · ' : ''}click to travel there now</small></span>`;
-        go.addEventListener('click', () => { setMode('play'); applyNow({ type: 'travel', to: dest }); });
+        go.innerHTML = `<span class="tg-mark">◆</span><span class="tg-text"><b>${head} ${esc(MAPS[dest].name)}</b><small>${why ? esc(why) + ' · ' : ''}${onward ? esc(onward) + ' · ' : ''}click to go now</small></span>`;
+        const walkOn = !!trailWay && trailWay.dest === dest; // (2.52.0) and on foot from there, to the end of the line
+        go.addEventListener('click', () => { if (walkOn) autoWalk = { at: performance.now(), next: performance.now() + 1500, label: why ? `"${why}"` : 'where the guide leads', map: world.map.id }; setMode('play'); applyNow({ type: 'travel', to: dest }); });
         ($('travel-guide-slot') || here).appendChild(go);
       }
     }
@@ -3058,6 +3163,9 @@ if (!open) covers.push(cover(at, true));
     if (id === 'scarf2') parts.push('a keepsake, maybe');
     return parts.join(' · ');
   }
+
+  /** (2.52.0) A quest's reward as chips, a picture to each. */
+  const rewardChips = (id) => `<span class="rw-chips">${rewardText(id).split(' · ').map((t) => `<span class="rw">${goodImg(t.replace(/<[^>]+>/g, ''), 'small')}${t}</span>`).join('')}</span>`;
 
   /** The travelling merchant's wares (0.31), in the conversation panel. */
   function renderMerchant() {
@@ -4382,6 +4490,7 @@ if (!open) covers.push(cover(at, true));
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); popFresh(el);
     clearTimeout(wyrmPrompt.t); wyrmPrompt.t = setTimeout(() => el.classList.remove('on'), (ev.secs || WYRM.spentFor) * 1000);
   }
+  let trailWay = null; // (2.52.0) the gate or stone the line ends on here, and where it goes on to
   let questSeek = null; // (2.6.3) a quest not yet taken, followed from the Guide page: the trail leads to its giver
   /** (2.39.1) A boss awake and near. */
   const bossOn = () => !!world && !!world.player && world.enemies.some((e) => !e.dead && e.def && e.def.boss && !e.def.dummy && e.aggro && !e.lairHold && Math.hypot(e.x - world.player.x, e.z - world.player.z) < 26);
@@ -4392,13 +4501,15 @@ if (!open) covers.push(cover(at, true));
     trailAt = now + 350;
     const off = settings.questTrail === false || !world || world.mode !== 'explore' || world.trial || mode !== 'play' || !world.player || world.player.dead || opening.active || sceneOn; // (2.6.3) the opening's light leads alone (ChatGPT's first-hour review: the quest's trail competed with it), and a scene holds still
     let t = null, id = null;
+    placeFrame(now);
+    if (!off && placeSeek) { t = guideTo(world, [placeSeek.want]); if (t) id = 'place'; } // (2.52.0) a lesson's place, on the way to it
     if (questSeek && world && world.player) {
       const st = world.player.quests[questSeek];
       if (st && st.s !== 'done') { const q = questSeek; questSeek = null; questPins.follow('q:' + q); hud.trackHtml = null; }
       else if (st || !world.questOpen(questSeek)) questSeek = null;
     }
     // (2.6.3) a tutorial that walks you somewhere for its quest (the angler's to the water): that quest leads the line
-    if (!off && tutor.active) {
+    if (!off && !t && tutor.active) {
       const tq = Object.keys(QUEST_TEACHES).find((q) => QUEST_TEACHES[q] === tutor.active && world.questState(q) === 'active');
       if (tq) { t = guideTarget(world, tq); if (t) id = tq; }
       // the job advancement's guide walks you to your instructor: the line goes there too (not to Wren's "Someone by the
@@ -4497,7 +4608,9 @@ if (!open) covers.push(cover(at, true));
       renderer.setBeacon(bt && !bossOn() && (!close || bt.npc) ? { x: bt.x, z: bt.z, npc: !!bt.npc, close: !!close, label, icon, col: colB } : null);
     }
     if (bossOn()) t = null; // (2.39.1) in a boss fight the ground is the fight's: no arrows across it, no beacon, no Walk there
+    trailAim = !off && t ? { t, id } : null;
     trailNow = !off && t && !there(t) ? { t, id } : null; // (2.14.6) for Walk there
+    if (mode === 'play' && !off) trailWay = t ? (t.gate || t.stone ? { map: world.map.id, dest: t.gate || (t.stone === true ? 'town' : t.stone), id } : { map: world.map.id, here: t.npc ? NPCS[t.npc] && NPCS[t.npc].name : t.portal && MAPS[t.portal] ? MAPS[t.portal].name : '', npc: !!t.npc, id }) : null; // (2.52.0) what the Waygate's own window opens on
     walkBtn();
     if (there(t)) t = null;
     if (there(t2)) t2 = null;
@@ -4814,7 +4927,7 @@ if (!open) covers.push(cover(at, true));
     // prices), and the elixirs brewed from Wishbloom (a share of your health and mana)
     const herb = useCount(p, 'herb');
     const sold = (sizes) => sizes.filter((id) => USE[id].level <= p.level).slice(-2);
-    const ico = (id) => `<i class="use-ico" style="--c:${USE[id].color}" aria-hidden="true"></i>`;
+    const ico = (id) => goodImg(id, 'big');
     const buyRow = (id) => {
       const price = potionPrice(id), room = useRoom(p, id), can = Math.min(room, Math.floor(p.gold / price));
       const btn = (n) => `<button type="button" class="${n === 1 ? 'primary' : 'ghost'}" data-buy="${n}" data-id="${id}" ${can >= n ? '' : 'disabled'}>Buy ${n} · ${(price * n).toLocaleString('en-US')} gold</button>`;
@@ -5391,6 +5504,17 @@ if (!open) covers.push(cover(at, true));
     if (mode === 'expedition') renderExped();
   }
   let expedTick = null;
+  /**
+   * (2.52.0) Ko Ko: "the expedition moving animation at the top left needs improving": it was three coloured blocks and a round one. It shows the heroes who are really out
+   * there now: each of the account's own, of level 60 and up, fighting in the land its film was taken in, one after another.
+   */
+  let filmAt = 0, expedSecs = 0;
+  function expedFilm(full) {
+    const out = (expedOnline() ? onlineChars() : charList()).filter((c) => (c.level || 1) >= EXPEDITION.heroFrom).sort((a, b) => (b.level || 1) - (a.level || 1));
+    const c = out.length ? out[filmAt % out.length] : null, path = c && SPECS[c.spec || c.path] ? c.spec || c.path : null;
+    if (!path) return '<div class="xp-film" aria-hidden="true"><img src="art/atlas/greenwood.webp" alt=""></div>';
+    return `<div class="xp-film${full ? ' full' : ''}" aria-hidden="true"><video muted autoplay loop playsinline src="art/clip_${path}.mp4"></video><span><b>${esc(c.name || SPECS[path].name)}</b> ${esc(SPECS[path].name)} · Lv ${c.level}</span></div>`;
+  }
   function renderExped() {
     const root = $('exped-body');
     if (XP.locked) { root.innerHTML = `<p class="setting-desc">${esc(XP.locked)} Your heroes then go out on their own: the stronger your account's heroes, the faster Seals pile up, even while you are away. Spend them on EXP, Immortal Fragments, cubes and anvil supplies.</p>`; return; }
@@ -5399,9 +5523,9 @@ if (!open) covers.push(cover(at, true));
     const live = Math.min(V.cap, Math.floor(V.stored + V.rate * (Date.now() - XP.at) / 3600e3));
     const full = live >= V.cap, pct = V.cap ? Math.min(1, live / V.cap) : 0;
     const toStage = V.stage < EXPEDITION.stageMax ? EXPEDITION.stageEvery - (V.earned % EXPEDITION.stageEvery) : 0;
-    const shop = EXP_SHOP.map((it) => { const left = it.per - (V.bought[it.id] || 0); return `<div class="xp-item"><b>${esc(it.name)}</b><span>${esc(it.text)}</span><em>${it.cost} Seals · ${left} of ${it.per} left this week</em><button type="button" class="primary" data-xp-buy="${it.id}" ${left > 0 && V.coins >= it.cost ? '' : 'disabled'}>Buy</button></div>`; }).join('');
+    const shop = EXP_SHOP.map((it) => { const left = it.per - (V.bought[it.id] || 0); return `<div class="xp-item">${goodImg(it.name, 'big')}<b>${esc(it.name)}</b><span>${esc(it.text)}</span><em>${it.cost} Seals · ${left} of ${it.per} left this week</em><button type="button" class="primary" data-xp-buy="${it.id}" ${left > 0 && V.coins >= it.cost ? '' : 'disabled'}>Buy</button></div>`; }).join('');
     root.innerHTML = `<div class="xp-top">
-        <div class="xp-scene${full ? ' full' : ''}" aria-hidden="true"><i></i><i></i><i></i><u></u></div>
+        ${expedFilm(full)}
         <div class="xp-stats"><h3>Stage ${V.stage + 1}</h3><p>${V.heroes} hero${V.heroes === 1 ? '' : 'es'} out (strength ${V.points}) · <b>${V.rate}</b> Seals an hour${V.stage ? ` (+${Math.round(V.stage * EXPEDITION.stagePct * 100)}% from stages)` : ''}</p><p class="setting-desc">${toStage ? `${toStage} more Seals earned and they push on to stage ${V.stage + 2} (1% faster).` : 'As far as they can go.'} Every hero of level ${EXPEDITION.heroFrom} or more on your account adds to the strength, the higher the more.</p></div></div>
       <div class="xp-chest"><div class="xp-bar"><i style="width:${(pct * 100).toFixed(1)}%"></i></div><p><b>${live}</b> of ${V.cap} Seals in the chest${full ? ' · <b class="xp-full">full: collect them, or the expedition stops earning</b>' : ` · full in ${((V.cap - live) / Math.max(0.01, V.rate)).toFixed(1)} h`}</p><button type="button" class="primary xp-collect" data-xp-collect>Collect</button></div>
       <div class="xp-camp"><p>Camp level <b>${V.lvl}</b> · the chest holds ${V.capHours} hours · <b>${V.coins}</b> Seals to spend</p>${V.next != null ? `<button type="button" class="ghost" data-xp-up ${V.coins >= V.next ? '' : 'disabled'}>Grow the camp (${V.next} Seals): ${Math.round(EXPEDITION.ratePerLvl * 100)}% faster, an hour more in the chest</button>` : '<p class="setting-desc">The camp is as big as it gets.</p>'}</div>
@@ -5410,7 +5534,7 @@ if (!open) covers.push(cover(at, true));
     const col = root.querySelector('[data-xp-collect]'); if (col) col.addEventListener('click', () => expedSend('collect'));
     const up = root.querySelector('[data-xp-up]'); if (up) up.addEventListener('click', () => expedSend('upgrade'));
     for (const b of root.querySelectorAll('[data-xp-buy]')) b.addEventListener('click', () => expedSend('buy', { id: b.dataset.xpBuy }));
-    if (!expedTick) expedTick = setInterval(() => { if (mode !== 'expedition') { clearInterval(expedTick); expedTick = null; return; } const n = $('exped-body').querySelector('.xp-chest p b'); if (n && XP.view) { const V2 = XP.view; const l2 = Math.min(V2.cap, Math.floor(V2.stored + V2.rate * (Date.now() - XP.at) / 3600e3)); if (String(l2) !== n.textContent) renderExped(); } }, 1000);
+    if (!expedTick) expedTick = setInterval(() => { if (mode !== 'expedition') { clearInterval(expedTick); expedTick = null; return; } expedSecs = (expedSecs || 0) + 1; if (expedSecs % 8 === 0) { filmAt++; const f = $('exped-body').querySelector('.xp-film'); if (f) f.outerHTML = expedFilm(f.classList.contains('full')); } const n = $('exped-body').querySelector('.xp-chest p b'); if (n && XP.view) { const V2 = XP.view; const l2 = Math.min(V2.cap, Math.floor(V2.stored + V2.rate * (Date.now() - XP.at) / 3600e3)); if (String(l2) !== n.textContent) renderExped(); } }, 1000);
   }
 
   /**
@@ -5588,21 +5712,26 @@ if (!open) covers.push(cover(at, true));
    * story next goes on, if it is waiting for a level.
    */
   /** (1.27.2) A quest not yet taken can be pinned to the tracker's Focus too: to find who has it, or what it waits for. */
-  function availPin(id) {
-    const key = 'q:' + id, on = questPins.pinned(key);
-    return `<button type="button" class="jq-pin avail-pin${on ? ' on' : ''}" data-jpin="${key}" title="${on ? 'Unpin from the tracker\'s Focus' : 'Pin to the tracker\'s Focus: it shows who has it (and the quest trail leads there once it opens)'}">${on ? '★ Pinned' : '☆ Pin'}</button>`;
-  }
+  const jqOpen = new Map(); // (2.52.0) which quests stand open in the Journal, as you left them
+  const jgo = (id) => `<button type="button" class="jgo" data-jgo="${id}" title="Take me there: walks the whole way, Waygates and all. Esc stops it.">Go</button>`;
+  const jstar = (key, on) => `<button type="button" class="jstar${on ? ' on' : ''}" data-jpin="${key}" aria-pressed="${on}" title="${on ? 'Unpin from the tracker\'s Focus' : 'Pin to the tracker\'s Focus'}">${on ? '★' : '☆'}</button>`;
+  let availAll = false, availWords = '';
   function renderAvailable() {
-    const p = world.player;
-    if (!$('journal-avail').dataset.bound) {
-      $('journal-avail').dataset.bound = '1';
-      $('journal-avail').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-jpin]');
+    const p = world.player, root = $('journal-avail');
+    if (!root.dataset.bound) {
+      root.dataset.bound = '1';
+      root.innerHTML = '<div class="ja-top"><input type="search" id="ja-q" placeholder="Search quests, people, places" autocomplete="off" spellcheck="false" aria-label="Search quests"><button type="button" class="ja-all" id="ja-all"></button></div><div id="ja-list"></div>';
+      root.addEventListener('click', (e) => {
+        const b = e.target.closest('[data-jpin], [data-jgo], #ja-all');
         if (!b) return;
-        questPins.pin(b.dataset.jpin);
-        renderAvailable();
+        e.preventDefault();
         sfx.ui && sfx.ui();
+        if (b.dataset.jgo) { goQuest(b.dataset.jgo); return; }
+        if (b.id === 'ja-all') availAll = !availAll; else questPins.pin(b.dataset.jpin);
+        renderAvailable();
       });
+      $('ja-q').addEventListener('input', () => { availWords = $('ja-q').value.trim().toLowerCase(); renderAvailable(); });
+      $('ja-q').addEventListener('keydown', (e) => { if (e.key !== 'Escape') e.stopPropagation(); });
     }
     const groups = {};
     for (const id of QUEST_IDS) {
@@ -5620,17 +5749,25 @@ if (!open) covers.push(cover(at, true));
       if (q.after && world.questState(q.after) !== 'done') continue;
       if (!world.questOpen(id)) { next = q; break; }
     }
-    const order = ['main', 'special', 'feature', 'story', 'side', 'repeat']; // (1.20) Special Quests next to the story
+    const order = ['main', 'job', 'special', 'feature', 'origin', 'story', 'side', 'repeat']; // (1.20) Special Quests next to the story
+    const where = (q) => { const t = world.questTaker(q.giver); return `${NPCS[t].name}, ${townOf(t)}`; };
+    // (2.52.0) side quests far under your level are put away (a hero of 118 was shown forty of them): the button brings them back
+    const old = (q) => ['side', 'story', 'repeat'].includes(q.cat) && p.level - (q.level || 1) > 20;
+    const hit = (q) => !availWords || `${q.name} ${where(q)} ${(QUEST_CATS[q.cat] || {}).name || ''}`.toLowerCase().includes(availWords);
+    let away = 0;
     const html = [];
     for (const cat of order) {
-      const list = groups[cat] || [];
-      if (!list.length && !(cat === 'main' && next)) continue;
+      const all = (groups[cat] || []).filter(hit).sort((a, b) => (b.level || 0) - (a.level || 0)), list = all.filter((q) => availAll || availWords || !old(q));
+      away += all.length - list.length;
+      if (!list.length && !(cat === 'main' && next && !availWords)) continue;
       const c = QUEST_CATS[cat];
-      html.push(`<div class="avail-head qcat-${cat}">${c.icon} ${c.name}<small>${esc(c.note)}</small></div>`);
-      for (const q of list) html.push(`<div class="avail">${availPin(q.id)}<b>${esc(q.name)}</b><small>level ${q.level} · ${esc(NPCS[world.questTaker(q.giver)].name)}, in ${townOf(world.questTaker(q.giver))}</small></div>`);
-      if (cat === 'main' && next && !list.length) html.push(`<div class="avail locked">${availPin(next.id)}<b>${esc(next.name)}</b><small>The main story goes on at level ${questOpensAt(next)} (you are ${p.level}) · ${esc(NPCS[world.questTaker(next.giver)].name)}</small></div>`);
+      html.push(`<div class="avail-head qcat-${cat}" title="${esc(c.note)}">${c.icon} ${c.name} <i>${list.length || ''}</i></div>`);
+      for (const q of list) html.push(`<div class="ja"><span class="jq-ic qcat-${cat}">${c.icon}</span><span class="jq-nm"><b>${esc(q.name)}</b><small>${esc(where(q))}</small></span><span class="ja-lv${p.level - (q.level || 1) > 20 ? ' old' : ''}">Lv ${q.level || 1}</span>${jgo(q.id)}${jstar('q:' + q.id, questPins.pinned('q:' + q.id))}</div>`);
+      if (cat === 'main' && next && !list.length) html.push(`<div class="ja locked"><span class="jq-ic qcat-main">${c.icon}</span><span class="jq-nm"><b>${esc(next.name)}</b><small>The story goes on at level ${questOpensAt(next)} (you are ${p.level})</small></span>${jstar('q:' + next.id, questPins.pinned('q:' + next.id))}</div>`);
     }
-    $('journal-avail').innerHTML = html.join('') || '<p class="setting-desc">Nothing new to take up just now. Look again after your next level, or the next part of the main story.</p>';
+    $('ja-all').textContent = availAll ? 'Hide outgrown quests' : away ? `${away} outgrown quest${away === 1 ? '' : 's'} hidden` : '';
+    $('ja-all').classList.toggle('hidden', !(availAll || away));
+    $('ja-list').innerHTML = html.join('') || `<p class="setting-desc">${availWords ? 'No open quest matches that.' : 'Nothing new to take up just now. Look again after your next level, or the next part of the main story.'}</p>`;
   }
   /**
    * (1.74.25) Goals (ui/goals.js): every long chase, how far along, and the next step of each; ☆ puts one on the tracker
@@ -5756,14 +5893,7 @@ if (!open) covers.push(cover(at, true));
     // stayed on the story): it now leads to whoever gives it, and once taken, on along the quest's own way
     // (2.15.0) Ko Ko: "clicking follow on the guide should open the npc dialog and auto path to location needed": Follow
     // starts Walk there at once (it opens the talk with whoever gives the quest, or walks the quest's way)
-    for (const b of root.querySelectorAll('[data-follow-q]')) b.addEventListener('click', () => { const id = b.dataset.followQ; if (world.player.quests[id]) { questSeek = null; questPins.follow('q:' + id); } else questSeek = id; hud.trackHtml = null; setMode('play'); trailFrame(performance.now(), true); later(120, () => {
-      if (mode !== 'play' || world.mode !== 'explore' || autoWalk) return;
-      if (trailNow) { startAutoWalk(); return; }
-      // already beside whoever gives it: straight into the talk
-      const giver = !world.player.quests[id] && QUESTS[id] && world.questTaker(QUESTS[id].giver);
-      const o = giver && world.interactables().find((x) => x.id === giver);
-      if (o && Math.hypot(o.x - world.player.x, o.z - world.player.z) < 8) { talkTo = giver; talkNote = ''; setMode('talk'); }
-    }); });
+    for (const b of root.querySelectorAll('[data-follow-q]')) b.addEventListener('click', () => goQuest(b.dataset.followQ));
     void p;
   }
 
@@ -5773,11 +5903,16 @@ if (!open) covers.push(cover(at, true));
     let done = 0;
     // (1.13.8) by kind (the main story first), with what you pinned on top and what you hid at the bottom; each
     // can be pinned to the tracker's Focus (★) or hidden from the tracker
-    const card = (id, st, q) => {
-      const need = world.questNeed(q), key = 'q:' + id, pinned = questPins.pinned(key), hidden = questPins.hidden(key);
-      const tools = `<span class="jq-tools"><button type="button" class="jq-pin${pinned ? ' on' : ''}" data-jpin="${key}" title="${pinned ? 'Unpin from the tracker\'s Focus' : 'Pin to the tracker\'s Focus'}">${pinned ? '★ Pinned' : '☆ Pin'}</button><button type="button" class="jq-hide${hidden ? ' on' : ''}" data-jhide="${key}" title="${hidden ? 'Show it in the tracker again' : 'Hide it from the tracker (it stays here)'}">${hidden ? 'Show' : 'Hide'}</button></span>`;
-      return `<div class="quest ${st.s === 'ready' ? 'ready' : ''}${hidden ? ' muted' : ''}"><div class="jq-top">${catBadge(q)}${tools}</div><h4>${esc(q.name)}<small>${NPCS[world.questTaker(q.giver)].name}</small></h4><div class="goal">${st.s === 'ready' ? 'Done. Return to ' + NPCS[world.questTaker(q.giver)].name + ' in ' + townOf(world.questTaker(q.giver)) + '.' : questStepsHtml(questSteps(world, id, q, st), esc)}</div><div class="rewards">Reward: ${rewardText(id)}</div></div>`;
+    // (2.52.0) Ko Ko: "the journal is getting crowded, could use more readability". A quest is one line now: its kind's mark, its name, how far along, Go and a star. Click it
+    // for its steps and its reward (the first in hand, what is ready and what you pinned stand open).
+    const card = (id, st, q, open = false) => {
+      const key = 'q:' + id, pinned = questPins.pinned(key), hidden = questPins.hidden(key), who = world.questTaker(q.giver), ready = st.s === 'ready';
+      const steps = ready ? [] : questSteps(world, id, q, st), done = steps.reduce((n, S) => n + Math.min(1, S.need > 0 ? S.n / S.need : S.done ? 1 : 0), 0), pct = ready ? 100 : steps.length ? Math.round((done / steps.length) * 100) : 0;
+      const isOpen = jqOpen.has(id) ? jqOpen.get(id) : open || pinned || ready;
+      return `<details class="jq${ready ? ' ready' : ''}${hidden ? ' muted' : ''}" data-jq="${id}"${isOpen ? ' open' : ''}><summary><span class="jq-ic qcat-${q.cat}" title="${esc((QUEST_CATS[q.cat] || QUEST_CATS.side).name)}">${(QUEST_CATS[q.cat] || QUEST_CATS.side).icon}</span><span class="jq-nm"><b>${esc(q.name)}</b><small>${ready ? 'Done: back to ' : ''}${esc(NPCS[who].name)}, ${esc(townOf(who))}</small></span><span class="jq-pct${ready ? ' full' : ''}" style="--p:${pct}" title="${ready ? 'Ready to hand in' : `${pct}% done`}">${ready ? '✓' : steps.length === 1 && steps[0].need > 1 ? `${steps[0].n}/${steps[0].need}` : pct ? pct + '%' : ''}</span>${jgo(id)}${jstar(key, pinned)}</summary>
+        <div class="jq-body">${ready ? '' : `<div class="goal">${questStepsHtml(steps, esc)}</div>`}<div class="rewards">${rewardChips(id)}</div><button type="button" class="jq-hide link-btn" data-jhide="${key}">${hidden ? 'Show it in the tracker again' : 'Hide it from the tracker'}</button></div></details>`;
     };
+    let first = true;
     const pinnedQ = [], hiddenQ = [], byCat = {};
     for (const id of QUEST_IDS) {
       const st = p.quests[id];
@@ -5786,7 +5921,7 @@ if (!open) covers.push(cover(at, true));
       if (st.s === 'done') { done++; continue; }
       const key = 'q:' + id;
       const list = questPins.hidden(key) ? hiddenQ : questPins.pinned(key) ? pinnedQ : (byCat[QUEST_CATS[q.cat] ? q.cat : 'side'] = byCat[QUEST_CATS[q.cat] ? q.cat : 'side'] || []);
-      list.push(card(id, st, q));
+      list.push(card(id, st, q, first)); if (list !== hiddenQ) first = false;
     }
     const head = (name, n, note = '') => `<div class="jq-head">${name} <i>${n}</i>${note ? `<small>${note}</small>` : ''}</div>`;
     if (pinnedQ.length) qs.push(head('★ Pinned', pinnedQ.length, 'Shown in the tracker\'s Focus tab'), ...pinnedQ);
@@ -5795,8 +5930,10 @@ if (!open) covers.push(cover(at, true));
     if (!$('journal-quests').dataset.bound) {
       $('journal-quests').dataset.bound = '1';
       $('journal-quests').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-jpin], [data-jhide]');
+        const b = e.target.closest('[data-jpin], [data-jhide], [data-jgo]');
         if (!b) return;
+        e.preventDefault(); // (a button in the line it folds by: the line stays as it is)
+        if (b.dataset.jgo) { sfx.ui(); goQuest(b.dataset.jgo); return; }
         if (b.dataset.jpin) questPins.pin(b.dataset.jpin);
         else questPins.hide(b.dataset.jhide);
         const keep = $('journal-quests').scrollTop;
@@ -5804,6 +5941,7 @@ if (!open) covers.push(cover(at, true));
         $('journal-quests').scrollTop = keep;
         sfx.ui && sfx.ui();
       });
+      $('journal-quests').addEventListener('toggle', (e) => { const d = e.target.closest && e.target.closest('[data-jq]'); if (d) jqOpen.set(d.dataset.jq, d.open); }, true);
     }
     const waiting = ['wren', 'bram', 'odile', 'lark', 'pip', 'neve'].filter((n) => world.npcMarker(n) === '!').map((n) => NPCS[n].name);
     const wait = world.actThreeWait ? world.actThreeWait() : null; // (0.70.4) why Wren has nothing yet
@@ -5896,7 +6034,7 @@ if (!open) covers.push(cover(at, true));
     const twists = breachTwists(wk).map((t, i) => `<li><b>${BREACH_TWISTS[t].name}</b> (level ${TWIST_AT[i]} and up): ${BREACH_TWISTS[t].desc}</li>`).join('');
     const onTier = (lvl) => tiers.find((t) => t >= 2 && breachLevelFor(t) >= lvl);
     const marks = BREACH_MILESTONES.map((m) => { const t = onTier(m.lv); return `<li class="ev-first">${(b.best || 0) >= m.lv ? '✓' : '○'} Level ${m.lv}${t ? ` (${tierLabel(t)})` : ''}: ${m.label}</li>`; }).join('');
-    const shop = BREACH_SHOP.map((S) => `<button type="button" data-buy="${S.id}" ${glass < S.cost || (S.needBest && (b.best || 0) < S.needBest) ? 'disabled' : ''}><b>${S.name}</b><span>${S.desc}</span><em>${S.cost} Tearglass</em></button>`).join('');
+    const shop = BREACH_SHOP.map((S) => `<button type="button" data-buy="${S.id}" ${glass < S.cost || (S.needBest && (b.best || 0) < S.needBest) ? 'disabled' : ''}>${goodImg(S.misc || S.kind, 'big', S.name)}<b>${S.name}</b><span>${S.desc}</span><em>${S.cost} Tearglass</em></button>`).join('');
     return `<h3 class="case-name">Unbound Breaches<small>and the Tearglass they pay</small></h3>
       <p class="case-lore">Since the tear opened, the Unbound push through wherever the world is thin. Once The Unmade has fallen a Breach is one of the world's events, in the places past it: it opens by itself, as strong as the place it opens in, and you seal it by killing what comes through.</p>
       <p class="case-counts">${tier >= 2 ? `Where you are (${tierShort(tier)}) a Breach is level ${lv}: ${breachPay(lv)} Tearglass, ${tearwovenChance(lv) ? `${pct(tearwovenChance(lv))} a Tearwoven piece (a set for any class)` : 'Tearwoven from Peril III (the Starwell)'}.` : 'Breaches open in the places past The Unmade (Asterfell, the Starwell, the Shattered Wilds) and in Lacuna, not here.'} Today's double pay: ${doubles} of ${BREACH.daily} left. Best sealed: ${b.best ? `level ${b.best}` : 'none yet'}.</p>
@@ -9661,7 +9799,7 @@ if (!open) covers.push(cover(at, true));
         : have ? `<button type="button" class="primary" data-cash-use="${item.id}">Change my look</button>`
         : `<button type="button" class="primary" data-cash-get="${item.id}">Get</button>`;
       return `<div class="cash-item" data-cash="${item.id}">
-        <div class="cash-icon" style="--c:${U.color}"><i class="use-ico${U.glyph ? ' g-' + U.glyph : ''}" aria-hidden="true"></i></div>
+        <div class="cash-icon" style="--c:${U.color}">${goodImg(item.id, 'big')}</div>
         <div class="cash-text"><b>${esc(U.name)}</b><span>${esc(item.blurb)}</span><small>${have ? `You have ${have}. Get another once it is used.` : 'One at a time while it is free.'}</small></div>
         <div class="cash-price">${item.free ? '<b>Free</b><small>for now</small>' : ''}</div>
         <div class="cash-act">${act}</div>
@@ -10412,6 +10550,7 @@ if (!open) covers.push(cover(at, true));
     setTimeout(() => { renderTrove(); hud.trackHtml = null; }, 60);
   });
   document.addEventListener('trove-open', () => openCollection()); // the tracker's row
+  document.addEventListener('go-quest', (e) => { sfx.ui(); goQuest(e.detail.id); }); // (2.52.0) the tracker's button
   document.addEventListener('trove-pin', (e) => { // the tracker's star: pin (track) or unpin
     const p = world && world.player; if (!p) return;
     if (p.spec === 'sharpshooter') { const H = world.wyrmHunt ? world.wyrmHunt(p) : null; if (e.detail && e.detail.on && H) applyNow({ type: 'wyrm', do: 'track', id: H.W.id }); else applyNow({ type: 'wyrm', do: 'untrack' }); }

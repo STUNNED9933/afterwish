@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.52.0",
+  "title": "Just take me there",
+  "items": [
+   "Go: a button on every quest, in the tracker and the Journal. It walks you there, or through the Waygate and on.",
+   "The Waygate always opens with a button to where you are needed next, or to the best hunting for your level.",
+   "The Journal shows one line a quest, with a search. Quests you have outgrown are tucked away until you ask.",
+   "Tutorials can be searched, and read from anywhere. Try it takes you to the place.",
+   "Nearly a hundred new pictures: potions, cubes, ores, tokens and everything the shops sell. Your own heroes star in the Expedition."
+  ]
+ },
+ {
   "version": "2.51.3",
   "title": "Ready when you are",
   "items": [

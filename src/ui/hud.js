@@ -1,3 +1,4 @@
+import { goodImg } from './goods.js'; // (2.52.0)
 import { STICKER_BY_ID } from '../sim/emotes.js';
 import { Q_FREE } from '../sim/rotation.js'; // (2.15.4) Q is free for everyone: its tooltip says so
 import { LUNGE } from '../sim/lunge.js'; // (2.15.5)
@@ -2605,7 +2606,9 @@ export class Hud {
       // every quest row says it can be clicked to follow; the one the trail is on now is marked
       if (!r.key.startsWith('q:')) return r.html;
       const on = this.trailOn === qid(r) || this.trailOn2 === qid(r); // (1.29) either of the two trails
-      return r.html.replace('<div class="qt', `<div data-follow="${escT(r.key)}" title="${trailFollow === r.key ? 'Click: stop following this' : 'Click: follow this quest\'s trail'}" class="qt follow${on ? ' trail' : ''}`);
+      // (2.52.0) and a button that takes you there
+      const go = `<button type="button" class="qt-go" data-go-quest="${escT(qid(r))}" title="Take me there: walks the whole way, Waygates and all. Esc stops it.">Go</button>`;
+      return r.html.replace('<b>', `${go}<b>`).replace('<div class="qt', `<div data-follow="${escT(r.key)}" title="${trailFollow === r.key ? 'Click: stop following this' : 'Click: follow this quest\'s trail'}" class="qt follow${on ? ' trail' : ''}`);
     };
     const tabs = `<div class="qt-tabs"><button type="button" data-tab="focus" class="${trackTab === 'focus' ? 'on' : ''}" title="What you've pinned (☆), or before you pin anything, what is suggested">Focus <i>${focus.length}</i></button><button type="button" data-tab="all" class="${trackTab === 'all' ? 'on' : ''}" title="Everything, by kind">All <i>${all.length}</i></button></div>`;
     let body;
@@ -2701,6 +2704,8 @@ export class Hud {
           if (this.onTrail) this.onTrail();
           return;
         }
+        const goq = e.target.closest('[data-go-quest]');
+        if (goq) { goq.blur(); document.dispatchEvent(new CustomEvent('go-quest', { detail: { id: goq.dataset.goQuest } })); return; } // (2.52.0)
         const pinBtn = e.target.closest('.qt-pin');
         const tab = e.target.closest('.qt-tabs button');
         const h = e.target.closest('.qt-head');
@@ -3098,6 +3103,7 @@ export class Hud {
     const el = document.createElement('div');
     el._line = text; el._n = 1;
     el.className = 'feed-item';
+    if (/^(Found|Bought|Crafted|Put in storage|Taken from storage)\b|^\+/.test(text)) { const g = goodImg(String(text).replace(/<[^>]+>/g, ''), 'small'); if (g) el.insertAdjacentHTML('beforeend', g); } // (2.52.0) what was found, seen
     // (1.11) plain text, except a key in <kbd>…</kbd> (built as an element, never parsed as HTML)
     String(text).split(/(<kbd>[^<]{1,12}<\/kbd>)/).forEach((part) => {
       const k = /^<kbd>([^<]{1,12})<\/kbd>$/.exec(part);

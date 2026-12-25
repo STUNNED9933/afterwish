@@ -88,6 +88,10 @@ function copySkillIcons() {
     mkdirSync('dist/icons/trove', { recursive: true });
     for (const f of readdirSync('assets/icons/trove')) if (f.endsWith('.webp')) copyFileSync(`assets/icons/trove/${f}`, `dist/icons/trove/${f}`);
   }
+  if (existsSync('assets/icons/items')) { // (2.52.0) src/ui/goods.js
+    mkdirSync('dist/icons/items', { recursive: true });
+    for (const f of readdirSync('assets/icons/items')) if (f.endsWith('.webp')) copyFileSync(`assets/icons/items/${f}`, `dist/icons/items/${f}`);
+  }
   if (existsSync('assets/icons/gear')) {
     mkdirSync('dist/icons/gear', { recursive: true });
     for (const f of readdirSync('assets/icons/gear')) if (f.endsWith('.webp')) copyFileSync(`assets/icons/gear/${f}`, `dist/icons/gear/${f}`);

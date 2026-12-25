@@ -164,6 +164,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Go always goes somewhere (2.61.1)
+- **Go**: beside a portal, a waystone or the Waygate it said "not open to you yet" and did nothing; it now steps in. On a quest that waits for a level it leads to what brings the level. Haven Grows leads to the next step of the three side stories, from the first errand. In the Spirit Realm, or with a boss awake, it says why it waits.
+- **Kill quests' twists** (parries, streaks and the like): after twice the kills again, the twist is let go; the tracker says how many.
+- **Lessons** wait for an open page, a walk, a boss's result card. The Ember Road's page closes with its lesson.
+- **Screen**: the walk's banner no longer covers the hint and the skill points' note; nudges keep off the potions, the gold and boss fights; the feed stays under the quest list; a boss's words keep off its mechanic's line; a locked passive's "Lv 52" flickered between two looks every frame (`classList.toggle(name, undefined)` flips: `src/ui/toggle.js`).
+- **Boss result card**: every source of damage has a name (`src/ui/hitnames.js`, `test/hitnames.test.mjs`); it printed "cx 6%".
+- **Starry ground** (Starfall Sanctum, the Spirit Realm): the walkable pools looked like holes in the floor; they are shallow water with the stars in it.
+
 ### First steps: what a newcomer meets (2.61.0)
 
 - **A level never makes a hero weaker** (`apstats.js` `AP_AUTO_UNTIL`, `AP_FREE`; `test/levelup.test.mjs`). A hero's attack is measured against one whose stat points are all placed, so

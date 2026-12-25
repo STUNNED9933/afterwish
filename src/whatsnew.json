@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.61.1",
+  "title": "Go always goes somewhere",
+  "items": [
+   "Go works beside portals and waystones, and on a quest that waits for a level it leads you to what brings that level.",
+   "Can't manage a quest's parries or streaks? Bring down enough extra enemies and it lets you off. The quest list says how many.",
+   "Tutorials wait for a quiet moment: not over an open page, during a walk or on a boss's result card.",
+   "Less overlap on screen: pop-ups keep clear of your potions, gold, quest list and boss warnings.",
+   "Boss result cards name every source of your damage. The dark starry pools are water now, no longer holes."
+  ]
+ },
+ {
   "version": "2.61.0",
   "title": "First steps",
   "items": [

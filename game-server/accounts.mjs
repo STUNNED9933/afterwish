@@ -9,6 +9,7 @@
 //
 // No emails or real names are kept: Google's account number ("sub") and Discord's user id, and the
 // name the player chose. Nothing here talks to Google or Discord (that is auth.mjs).
+import { featOf, featBetter, FEATS } from '../src/sim/feats.js'; // (2.64.0)
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -468,6 +469,15 @@ export class AccountStore {
         this.touch('accounts');
       }
     }
+    // (2.64.0) the Feat of the Month: the account's best of the month, by any of its heroes (sim/feats.js)
+    const FT = save.feat;
+    if (FT && FT.month > 0 && FT.score != null) {
+      const id = featOf(FT.month | 0).id, score = Math.max(0, Math.min(1e5, Math.floor(Number(FT.score) || 0))), was = a.feat && a.feat.month === FT.month ? a.feat.score : null;
+      if ((!a.feat || FT.month >= a.feat.month) && featBetter(id, score, was)) {
+        a.feat = { month: FT.month | 0, score, name: typeof save.name === 'string' ? save.name.slice(0, 12) : '', spec: String(save.path || save.spec || cls).split('~')[0].slice(0, 16), at: this.now() };
+        this.touch('accounts');
+      }
+    }
     // (2.20.0) the World Boss: this hero's points for its week, into the server's pool (sim/worldboss.js)
     const WB = save.worldBoss;
     if (WB && WB.week > 0 && WB.pts > 0) {
@@ -490,6 +500,13 @@ export class AccountStore {
     const top = rows.slice(0, n), bySpec = {};
     for (const r of rows) if (!bySpec[r.spec]) bySpec[r.spec] = r; // each subclass's best
     return { top: top.map(({ at, ...r }) => r), bySpec: Object.fromEntries(Object.entries(bySpec).map(([k, { at, ...r }]) => [k, r])) };
+  }
+  /** (2.64.0) The Feat of the Month's board: each account's best, the first there ahead of an equal. A banned account is not listed. */
+  featTop(month, n = 10) {
+    const id = featOf(month).id, low = FEATS[id].better === 'low';
+    return Object.values(this.accounts).filter((a) => a.feat && a.feat.month === month && !a.retired && !(a.mod && a.mod.ban > this.now()))
+      .sort((x, y) => (low ? x.feat.score - y.feat.score : y.feat.score - x.feat.score) || (x.feat.at || 0) - (y.feat.at || 0))
+      .slice(0, n).map((a) => ({ name: a.feat.name || a.heroName || '', spec: a.feat.spec, score: a.feat.score }));
   }
   /** (1.9.17) This week's board: the highest Breaches sealed in week `week` (first there ranks higher). */
   breachWeekTop(week, n = 10) {

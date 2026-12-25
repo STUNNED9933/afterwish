@@ -131,6 +131,8 @@ import { BOUNTY, FRAGMENTS, REMNANT, EVENTS, EVENT_PAY, SIGIL } from './sim/surp
 import { clearAllOffline, listSaveKeys, loadSave, storeSave as storeSaveNow, clearSave, loadSettings, storeSettings, loadAccount, storeAccount as storeAccountNow , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
 import { gearBench, cubeBench } from './ui/trader.js'; // (2.56.0)
 import { makeShop } from './ui/counter.js'; // (2.62.0) the shop window
+import { featCard, featRow } from './ui/featcard.js'; // (2.64.0) the Feat of the Month
+import { FEAT, RANKS as FEAT_RANKS, featOf, monthOf, monthName } from './sim/feats.js';
 import { practiceSave, practiceBosses } from './sim/practice.js'; // (1.74.23) the Practice Yard
 import { goodImg, goodOf } from './ui/goods.js'; // (2.52.0) a picture for every thing
 import { rehearse, rehearsalKey } from './ui/rehearse.js'; // (2.51.3) every skill shown once behind the loading screen
@@ -828,11 +830,23 @@ function start(hot = {}) {
     sfx.ui();
     if (settings.autoPot) hud.feedText('Drink for me is on (Inventory, Use tab).');
   });
+  /** (2.64.0) Once a month, in a quiet moment in town: what this month's feat is, and where to read it. */
+  let featAskAt = 0;
+  function featHello(now) {
+    if (now < featAskAt || mode !== 'play' || !world || world.mode !== 'explore' || !world.map) return;
+    featAskAt = now + 3000;
+    const p = world.player, m = monthOf(Date.now());
+    if (!p || p.dead || p.level < FEAT.from || settings.featSeen === m || world.trial || world.practice || realmOn || !world.inTown() || tutor.active) return;
+    settings.featSeen = m; storeSettings(settings);
+    if (!tutSeenSet().has('feat') && lessonsOn && CONFIG.SYSTEM_TUTORIALS) return void teach('feat');
+    hud.hint(`${monthName(m)}'s feat is ${featOf(m).name}. ${featOf(m).says} It is in the Guide (H).`, 9);
+  }
   function autoPotFrame(now) {
     if (!settings.autoPot && !settings.autoPotAsked && !bossOn() && $('boss-result').classList.contains('hidden') && !tutSeenSet().has('autopot') && now >= autoPotAt && mode === 'play' && world && world.mode === 'explore' && !world.trial && world.player && !world.player.dead && world.player.stats && world.player.level >= 8 && world.player.hp < world.player.stats.maxHp * 0.4 && !tutor.active) {
       autoPotAt = now + 1000;
       teach('autopot');
     }
+    featHello(now); // (2.64.0)
     // (2.63.0) X and C, once X is learnt (tutorials.js guard): in a quiet moment
     if (lessonsOn && CONFIG.SYSTEM_TUTORIALS && mode === 'play' && now >= guardAskAt) { guardAskAt = now + 2000; const gp = world && world.mode === 'explore' && !world.trial && !world.practice && world.player; if (gp && !gp.dead && !tutSeenSet().has('guard') && !bossOn() && !tutor.active && world.time - (gp.combatAt ?? -99) > 4 && world.kit.en1 && world.abilityUnlocked('en1')) teach('guard'); }
     if (!settings.autoPot || now < autoPotAt || now < autoPotRest || mode !== 'play' || sceneOn || !world || world.mode !== 'explore' || world.trial) return;
@@ -1106,7 +1120,7 @@ function start(hot = {}) {
    * its own tutorial)". Every tutorial, ticked when seen, with Replay. From Help (?), and the pause menu's Help.
    */
   // (2.15.0) and every other tutorial after these (Ko Ko: "make an option to revisit all tutorials"): none left off
-  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'guard', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'keep', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'starlit', 'counter', 'cashshop'];
+  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'guard', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'keep', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'starlit', 'counter', 'feat', 'cashshop'];
   for (const id of Object.keys(TUTORIALS)) if (id !== 'tutpage' && !TUT_ORDER.includes(id)) TUT_ORDER.push(id); // (2.57.0) every one: nine were on no list, though the page says it has them all
   for (const id of Object.keys(TUTORIALS)) if (!TUT_ORDER.includes(id) && id !== 'tutpage') TUT_ORDER.push(id);
   /** (2.52.0) Where a lesson is played: its place in the world, or its window. */
@@ -4180,7 +4194,7 @@ if (!open) covers.push(cover(at, true));
       })() : '';
       return `<tr class="${done ? 'past' : ''}"><td><b>${esc(B.name)}</b><br><small>Level ${B.level} · ${esc(B.blurb)}</small>${road}</td><td><small>${pays}</small></td><td>${done ? `<i>Cleared on ${DIFFS[done].name}</i>` : btns}</td></tr>`;
     };
-    box.innerHTML = `<div class="rt-card"><h3>The Boss Hall</h3><p class="setting-desc">Daily bosses can be cleared once a day (resets in ${hm(untilDay)}), weekly ones once a week (resets in ${hm(untilWeek)}), on Normal or Hard. Hard opens once you have beaten Normal. Only daily bosses give Immortals and Immortal Fragments; only weekly ones give Eternal Fragments.${inTown ? '' : ' <b>Go in from a town.</b>'}</p>
+    box.innerHTML = `<div class="rt-card"><h3>The Boss Hall</h3>${featRow(p, now)}<p class="setting-desc">Daily bosses can be cleared once a day (resets in ${hm(untilDay)}), weekly ones once a week (resets in ${hm(untilWeek)}), on Normal or Hard. Hard opens once you have beaten Normal. Only daily bosses give Immortals and Immortal Fragments; only weekly ones give Eternal Fragments.${inTown ? '' : ' <b>Go in from a town.</b>'}</p>
       <table><thead><tr><th>Daily</th><th>Pays</th><th></th></tr></thead><tbody>${BOSS_HALL_IDS.filter((id) => BOSS_HALL[id].kind === 'daily').map(row).join('')}</tbody>
       <thead><tr><th>Weekly</th><th>Pays</th><th></th></tr></thead><tbody>${BOSS_HALL_IDS.filter((id) => BOSS_HALL[id].kind === 'weekly').map(row).join('')}</tbody></table>
       ${bossRecordsHtml(p)}
@@ -6008,7 +6022,7 @@ if (!open) covers.push(cover(at, true));
       + `<div class="gd-row"><b>Rankings</b><span>every hero on the server, by level and Combat Power</span><button type="button" class="gd-go" data-ranks>Open</button></div>`;
     // (2.57.0) what makes you ready for the next wall, only while something is missing
     const strong = g.stronger.length ? `<h3 class="gd-h">Get stronger</h3>${g.stronger.map((x) => `<div class="gd-row"><b>${esc(x.name)}</b><span>${esc(x.why)}</span><button type="button" class="gd-go" data-strong="${x.go}">${{ anvil: 'Anvil', bag: 'Inventory', stats: 'Stats', bosses: 'Boss Hall' }[x.go] || 'Go'}</button></div>`).join('')}` : '';
-    root.innerHTML = `<h3 class="gd-h">Next</h3>${next}<h3 class="gd-h">Your next job</h3>${job}${strong}<h3 class="gd-h">Where to level</h3>${maps}<h3 class="gd-h">Bosses to beat</h3>${bosses}<h3 class="gd-h">This week</h3>${week}<h3 class="gd-h">Quests for your level</h3>${quests}<p class="setting-desc gd-wiki">Every class, skill and boss is on <a href="https://afterwish.stunnedgames.net/wiki/" target="_blank" rel="noopener">the wiki</a>.</p>`;
+    root.innerHTML = `<h3 class="gd-h">Next</h3>${next}<h3 class="gd-h">Your next job</h3>${job}${strong}<h3 class="gd-h">Where to level</h3>${maps}<h3 class="gd-h">Bosses to beat</h3>${bosses}<h3 class="gd-h">This month</h3>${featCard(p, Date.now(), net && net.roster && net.roster.feat, p.charName)}<h3 class="gd-h">This week</h3>${week}<h3 class="gd-h">Quests for your level</h3>${quests}<p class="setting-desc gd-wiki">Every class, skill and boss is on <a href="https://afterwish.stunnedgames.net/wiki/" target="_blank" rel="noopener">the wiki</a>.</p>`;
     for (const b of root.querySelectorAll('[data-ring]')) b.addEventListener('click', () => { if (world.map && world.map.id === 'town') { talkTo = 'ringstones'; talkNote = ''; setMode('talk'); } else { setMode('play'); applyNow({ type: 'travel', to: 'town' }); hud.hint('The Echo Ring is on the west side of Haven.', 6); } });
     for (const b of root.querySelectorAll('[data-strong]')) b.addEventListener('click', () => strongerGo(b.dataset.strong));
     for (const b of root.querySelectorAll('[data-ranks]')) b.addEventListener('click', () => { setMode('play'); rankings.toggle(true); });
@@ -12346,6 +12360,12 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'gRefused':
         if (ev.why === 'strikes') { hud.hint(`All ${ev.n} of today's strikes at the World Boss are used. They come back tomorrow.`, 5); break; } // (2.20.0)
         hud.hint(ev.why === 'level' ? `The Gauntlet opens at level ${ev.level}.` : 'Enter the Gauntlet from Haven (the Echo Ring, on the west side).', 5);
+        break;
+      case 'featRank': // (2.64.0) sim/feats.js
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        hud.banner(`${FEAT_RANKS[ev.rank]}: ${ev.name}`, ev.rank === 1 ? 'A new title. Wear it from the emote wheel.' : ev.rank === 2 ? `${monthName(ev.month)}'s weapon glow is yours.` : 'Gold. The title has a star now.');
+        sfx.levelUp();
+        if (world.mode === 'explore') persist();
         break;
       case 'bossResult':
         hud.bossResult(ev, (k) => hitName(world, k)); // (2.61.1) every source by a name

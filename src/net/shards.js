@@ -7,6 +7,7 @@
 // server/src/world-do.js feeds it connections and messages, and test/shards.test.mjs drives it in Node.
 // Each copy is an ordinary World (the same rules as single player); a hero who leaves one is moved
 // to another by goMap's travelHook, carried across in their save.
+import { monthOf } from '../sim/feats.js'; // (2.64.0)
 import { cleanStash } from '../sim/gearsources.js'; // (gear rework, stage 4)
 import { primordialsOf, emberOf, NM_CHAMPIONS, NIGHTMARE_TIER } from '../sim/endgame.js';
 import { steadyRatings } from '../power.js';
@@ -1225,6 +1226,7 @@ export class ServerWorld {
         this.breachTopList = this.accounts.breachTop(10);
         this.breachWeekList = this.accounts.breachWeekTop ? this.accounts.breachWeekTop(huntWeek(Date.now()), 10) : []; // (1.9.17)
         this.gauntletList = this.accounts.gauntletTop ? this.accounts.gauntletTop(huntWeek(Date.now()), 10) : null; // (2.16.0) the Echo Gauntlet's week
+        this.featList = this.accounts.featTop ? this.accounts.featTop(monthOf(Date.now()), 10) : null; // (2.64.0) the Feat of the Month
         // (2.20.0) the World Boss's pool: on the roster for the Ring's window, and on every copy of the world so a hero's
         // claim of the felled chest is judged against everyone's points (sim/worldboss.js wbClaim reads world.wbShared)
         this.wbPool = this.accounts.worldPool ? this.accounts.worldPool(huntWeek(Date.now()), WORLD.goalPer) : null;
@@ -1276,7 +1278,7 @@ export class ServerWorld {
         return { mid: party.ids.get(k), name: party.names.get(k) || '?', pid: on, lead: k === party.leaderKey, me: k === o.key };
       }) : null;
       const meNow = players.find((x) => x.pid === o.pid);
-      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, gauntlet: this.gauntletList || null, wb: this.wbPool || null, nmTop, nmMe: this.nmPlaceFor(o, meNow ? meNow.cls : ''), nmMine: this.nmPlacesFor(o), party: party ? { id: party.id, leader: this.actingLeader(party), sub: party.members.has(party.leader) ? 0 : this.actingLeader(party), members: [...party.members], everyone, asks: this.actingLeader(party) === o.pid && party.asks ? [...party.asks] : [] } : null, invites: [...o.invites] });
+      this.send(o.conn, { t: 'roster', world: this.name, players, breachTop, breachWeek, gauntlet: this.gauntletList || null, feat: this.featList || null, wb: this.wbPool || null, nmTop, nmMe: this.nmPlaceFor(o, meNow ? meNow.cls : ''), nmMine: this.nmPlacesFor(o), party: party ? { id: party.id, leader: this.actingLeader(party), sub: party.members.has(party.leader) ? 0 : this.actingLeader(party), members: [...party.members], everyone, asks: this.actingLeader(party) === o.pid && party.asks ? [...party.asks] : [] } : null, invites: [...o.invites] });
     }
   }
 

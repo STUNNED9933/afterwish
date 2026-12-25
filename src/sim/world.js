@@ -249,6 +249,7 @@ export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roll
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
 const TRIAL_LOCKED = new Set(['linkSet', 'craftCube', 'buyJobToken', 'changeSpec', 'hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', 'bossHall', ETERNAL_FORGE, 'snowball', 'appearance', 'cashClaim', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'shopSell', 'shopBack', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
+import { featMethods, cleanFeat } from './feats.js'; // (2.64.0) the Feat of the Month
 import { shopkeepMethods, cleanSold } from './shopkeep.js'; // (2.62.0) selling to a shop
 import { craftMethods, LUCK } from './crafts.js'; // (2.53.0) the Wishkeep's trades, and Lucky Stars
 import { hallFree } from './wishkeep.js';
@@ -1074,6 +1075,7 @@ export class World {
       hall: cleanHall(save?.hall), // (level 200) the Boss Hall: today's and this week's clears, and what has fallen on which difficulty
       bossBest: cleanBossBest(save?.bossBest), // (2.16.0) each boss's best on this hero: { 'type[:diff]': { t, g, n } }
       bounty: save && save.bounty && typeof save.bounty === 'object' ? { day: Math.floor(Number(save.bounty.day) || 0), boss: String(save.bounty.boss || '').slice(0, 32) } : null, // (2.16.0)
+      feat: save && save.feat ? cleanFeat(save.feat) : null, // (2.64.0) the Feat of the Month
       gauntlet: save && save.gauntlet ? cleanGauntlet(save.gauntlet) : null, // (2.16.0) the Echo Gauntlet
       worldBoss: save && save.worldBoss ? cleanWorldBoss(save.worldBoss) : null, // (2.20.0) the World Boss: this week's points, strikes and chests
       hallRun: null, // (level 200) the boss this hero went in for: { id, diff }
@@ -1645,6 +1647,7 @@ export class World {
       hall: JSON.parse(JSON.stringify(p.hall || {})), // (level 200)
       bossBest: p.bossBest ? JSON.parse(JSON.stringify(p.bossBest)) : undefined, // (2.16.0) best time and grade a boss
       bounty: p.bounty ? { day: p.bounty.day | 0, boss: String(p.bounty.boss || '').slice(0, 32) } : undefined, // (2.16.0) the day's Boss Bounty, taken
+      feat: p.feat ? cleanFeat(p.feat) : undefined, // (2.64.0)
       gauntlet: p.gauntlet ? cleanGauntlet(p.gauntlet) : undefined, // (2.16.0) the Echo Gauntlet: this week's best and the best ever
       worldBoss: p.worldBoss ? cleanWorldBoss(p.worldBoss) : undefined, // (2.20.0) the World Boss
       rebirth: p.rebirth,
@@ -2450,6 +2453,7 @@ export class World {
     if ((!(R.hp > 0) || hpFull) && (!(R.mp > 0) || mpFull)) return; // nothing it would restore
     useTake(p, id, 1);
     p[cdKey] = this.bossAwake() ? CONFIG.POTION_COOLDOWN_BOSS : CONFIG.POTION_COOLDOWN;
+    if (p.bossFight && R.hp > 0) p.bossFight.pots = (p.bossFight.pots || 0) + 1; // (2.64.0) for a feat asked without one
     if (R.hp > 0) this.healPlayer(R.hp, true);
     let gained = 0;
     if (R.mp > 0) { const was = p.mp || 0; p.mp = Math.min(p.stats.maxMp || 0, was + R.mp); gained = Math.round(p.mp - was); }
@@ -18277,6 +18281,7 @@ Object.assign(World.prototype, bossingMethods); // (2.16.0) sim/bossing.js
 Object.assign(World.prototype, footMethods); // (2.55.0) sim/footpath.js: the way a hero walks
 Object.assign(World.prototype, breakMethods); // (2.54.0) sim/classskills.js BREAK
 Object.assign(World.prototype, stillMethods); // (2.54.0) sim/stillpoint.js
+Object.assign(World.prototype, featMethods); // (2.64.0) sim/feats.js
 Object.assign(World.prototype, shopkeepMethods); // (2.62.0) sim/shopkeep.js
 Object.assign(World.prototype, craftMethods); // (2.53.0) sim/crafts.js
 Object.assign(World.prototype, emberMethods); // (2.38.0) sim/emberroad.js

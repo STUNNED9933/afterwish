@@ -13,6 +13,7 @@ const UNHELD = STICKERS.filter((s) => s.boss && s.late).map((s) => s.boss);
 const DREAD = STICKERS.filter((s) => s.boss && !s.late).map((s) => s.boss);
 const best = (p) => (p.breach && p.breach.best) || 0;
 
+import { FEATS } from './feats.js'; // (2.64.0)
 import { PRIZES, shopHas } from './shop.js';
 import { TROVES, TROVE_SPECS, troveDone } from './troves.js'; // (1.74)
 /** (2.5.0) Nightmare is off (CONFIG.NIGHTMARE_ON): what only it gave is listed only for those who have it. */
@@ -62,6 +63,11 @@ export const TITLES = [
   { id: 'steward', name: 'Steward', how: 'Grow the Wishkeep to the Wishkeep Entire', ok: (p) => !!p.keep && keepStage(p.keep) >= 5 }, // (1.9.36)
   { id: 'sovereign', name: 'Sovereign', how: 'Raise the Wishkeep to a kingdom', ok: (p) => isKingdom(p.keep) }, // (1.9.36)
 ];
+// (2.64.0) the Feat of the Month (sim/feats.js): one for each feat, and the same with a star for its Gold
+for (const [id, F] of Object.entries(FEATS)) {
+  TITLES.push({ id: 'feat_' + id, name: F.name, how: `Bronze or better in the Feat of the Month, when it is ${F.name}`, ok: (p) => ((p.feat && p.feat.won && p.feat.won[id]) || 0) >= 1 });
+  TITLES.push({ id: 'feat_' + id + '_gold', name: `${F.name} ★`, how: `Gold in the Feat of the Month, when it is ${F.name}`, ok: (p) => ((p.feat && p.feat.won && p.feat.won[id]) || 0) >= 3 });
+}
 // (1.74) one for finishing each subclass's collection (sim/troves.js): all eight found
 for (const spec of TROVE_SPECS) TITLES.push({ id: 'trove_' + spec, name: TROVES[spec].title, how: `Find all eight in ${TROVES[spec].name} (the ${spec[0].toUpperCase() + spec.slice(1)}'s collection)`, ok: (p) => troveDone(p, spec) });
 // (1.77) the Chain Codex (sim/codex.js): one for all four of a subclass's entries, and one for every entry

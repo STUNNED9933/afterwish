@@ -92,6 +92,7 @@ export const LOOK_STATS = {
 export function lookStat(kind, id) {
   const T = LOOK_STATS[kind] || {};
   if (T[id]) return T[id];
+  if (/^(month\d|feat_)/.test(String(id))) return {}; // (2.64.0) the Feat of the Month's: a look and nothing else, so a month missed leaves nobody behind
   let h = 0;
   for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) % 997;
   return FILL[h % FILL.length];
@@ -116,6 +117,7 @@ const OWN_FILL = ['hp', 'as', 'haste'];
 const TIER_OF = { common: 0, rare: 1, epic: 2, legend: 3 };
 /** What owning this look gives: kind 'glow' | 'title' | 'sticker' | 'cursor'. */
 export function ownStat(kind, id) {
+  if (/^(month\d|feat_)/.test(String(id))) return {}; // (2.64.0) as lookStat
   const T = LOOK_STATS[kind] || {}, worn = T[id];
   let h = 0;
   for (const ch of String(kind) + ':' + String(id)) h = (h * 31 + ch.charCodeAt(0)) % 997;

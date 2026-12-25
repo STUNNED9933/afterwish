@@ -15,6 +15,7 @@
 // - A second phase at half health (PHASE2): its own line, and it hits a little harder.
 // - A result when it falls (bossResult): the time, lives used, Breaks, parries, blows taken, your skills' shares and a
 //   grade for how cleanly it went (never for gear), and your best time against it on this hero.
+import { FEAT } from './feats.js'; // (2.64.0)
 import { ENEMIES } from './defs.js';
 import { MAPS } from './maps.js';
 import { BOSS_LINES } from './story.js';
@@ -334,7 +335,7 @@ export const bossingMethods = {
   bossParried(e, perfect) {
     if (!e.def.boss) return;
     const F = this.bossFightOf(this.player, e), p = this.player;
-    if (F) F.parries++;
+    if (F) { F.parries++; if (this.time - F.at <= FEAT.early) F.early = (F.early || 0) + 1; }
     const rip = e.gauntlet && p.gBoons && p.gBoons.includes('riposte'); // (Riposte)
     if (rip) p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * 0.04);
     this.bossBreakAdd(e, (perfect ? BREAK.perfect : BREAK.parry) * (rip ? 2 : 1) * (e.brkFast || 1));
@@ -450,6 +451,7 @@ export const bossingMethods = {
     }
     if (p.livesMap !== this.map.id) { p.livesMap = this.map.id; p.bossLives = LIVES.n; }
     if (p.bossFight) p.bossFight.downs++;
+    this.featDown(); // (2.64.0)
     p.gFell = true; // (the Gauntlet's Momentum)
     p.bossLives = Math.max(0, (p.bossLives || 0) - 1);
     this.emit('bossLife', { left: p.bossLives, of: LIVES.n, recap: this.bossRecap(p) });
@@ -498,7 +500,7 @@ export const bossingMethods = {
         p.gold = (p.gold || 0) + gold;
         bounty = { shards: BOUNTY.shards, gold };
       }
-      this.emit('bossResult', { id: e.id, boss: e.type, name: e.def.name, secs: Math.round(secs * 10) / 10, grade, downs: F.downs, lives: LIVES.n, heavy: F.heavy, hits: F.hits, parries: F.parries, breaks: F.breaks, parts, best: best[key].t, newBest: nb && !!was, first: !was, diff: F.diff, room: bossRoom(F.map), bounty });
+      this.emit('bossResult', { id: e.id, boss: e.type, name: e.def.name, secs: Math.round(secs * 10) / 10, grade, downs: F.downs, lives: LIVES.n, heavy: F.heavy, hits: F.hits, parries: F.parries, breaks: F.breaks, parts, best: best[key].t, newBest: nb && !!was, first: !was, diff: F.diff, room: bossRoom(F.map), bounty, feat: this.featBoss(e, F, grade, bossRoom(F.map)) /* (2.64.0) sim/feats.js */ });
     });
   },
   /** The day (UTC) the bounty is for (as the Boss Hall reads its day). */

@@ -471,6 +471,17 @@ export const TUTORIALS = {
   },
   /** (2.6.3) The Tutorials page, the first time it opens. */
   // (2.6.5) the Cash Shop's tour, the first time it opens
+  // (2.64.0) the Feat of the Month (sim/feats.js, ui/featcard.js)
+  feat: {
+    name: 'Feat of the Month',
+    about: 'One thing to do well each month, for a title and a weapon glow.',
+    where: 'Guide',
+    soft: true,
+    steps: () => [
+      { target: () => document.querySelector('#btn-guide'), title: 'Something new each month', text: '<b>Every month asks for one feat</b>, and you do it on the hero you already play. The first of the month brings another.', do: 'Open the Guide', click: true, until: () => !!document.querySelector('#guide:not(.hidden) .feat-card') },
+      { target: () => document.querySelector('#guide .feat-card'), title: 'Three ranks', text: '<b>Bronze and Gold give a title, Silver a weapon glow only that month has.</b> They are looks: a month missed costs you no strength.', next: true },
+    ],
+  },
   // (2.62.0) the shop window (ui/counter.js)
   counter: {
     name: 'Shops',

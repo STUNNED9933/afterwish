@@ -1,3 +1,4 @@
+import { featLine } from './featcard.js'; // (2.64.0)
 import { stillPoints, stepModeOf } from '../sim/stillpoint.js'; // (2.54.0)
 import { stepTip, surgeTip } from './steptip.js'; // (2.62.0)
 import { goodImg } from './goods.js'; // (2.52.0)
@@ -1667,6 +1668,7 @@ export class Hud {
     const mm = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
     $('br-time').innerHTML = `${mm(ev.secs)}${ev.first ? '<span class="nb">first clear</span>' : ev.newBest ? '<span class="nb">new best</span>' : ` <span style="opacity:.7">(best ${mm(ev.best)})</span>`}`;
     $('br-stats').textContent = `${ev.room ? `Lives used ${ev.downs} of ${ev.lives} · ` : ''}Breaks ${ev.breaks} · Parries ${ev.parries} · Heavy blows taken ${ev.heavy}${ev.bounty ? ` · Boss Bounty: ${ev.bounty.shards} shards, ${ev.bounty.gold.toLocaleString()} gold` : ''}`;
+    { const line = featLine(ev.feat); $('br-feat').textContent = line; $('br-feat').classList.toggle('hidden', !line); } // (2.64.0)
     $('br-parts').innerHTML = ev.parts.map(([k, v]) => `<span>${escT(nameOf(k))} ${v}%</span>`).join('');
     el.classList.remove('hidden');
     clearTimeout(this.brT);

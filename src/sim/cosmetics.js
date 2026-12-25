@@ -1,4 +1,5 @@
 import { PRIZES } from './shop.js';
+import { MONTH_GLOWS, MONTHS } from './monthnames.js';
 // Cosmetics (0.31): weapon glows. They change nothing but how you look, which matters
 // in co-op. Each is earned once and kept by that character; pick one on the gear screen.
 export const GLOWS = {
@@ -27,6 +28,8 @@ export const GLOWS = {
 };
 // (1.46) the Wishing Shop's glows (sim/shop.js): the account's, so every hero has them
 for (const z of PRIZES) if (z.kind === 'glow') GLOWS[z.ref] = { name: z.name.replace(/ glow$/, ''), color: z.color, how: 'The Wishing Shop (the pause menu)' };
+// (2.64.0) the Feat of the Month's, one for each month (sim/feats.js): a look and nothing else
+MONTH_GLOWS.forEach(([name, color], i) => { GLOWS['month' + (i + 1)] = { name, color, how: `Silver or better in ${MONTHS[i]}'s Feat of the Month` }; });
 export const GLOW_IDS = Object.keys(GLOWS);
 /** (2.60.0) The glows a level brings: at `level`, all a hero of it should have. */
 export const LEVEL_GLOWS = { 60: 'dawn', 100: 'thrice', 150: 'evermore', 200: 'eternal' };

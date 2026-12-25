@@ -1,9 +1,19 @@
 [
  {
+  "version": "2.64.0",
+  "title": "The Feat of the Month",
+  "items": [
+   "Every month has one feat to do well, on the hero you already play, from level 60. December's is Light Feet: beat a boss taking few blows.",
+   "Bronze and Gold give a title, Silver a weapon glow only that month has. They are looks and give no strength.",
+   "Read it in the Guide (H), with the best on the server. Each boss you beat says how you did.",
+   "Burning comes back by itself every season, in March, June, September and December."
+  ]
+ },
+ {
   "version": "2.63.1",
   "title": "Small fixes",
   "items": [
-   "An event gives your account up to 4 Burning characters: 1 as it opens, then 1 more every 5 days. It returns every season.",
+   "An event gives your account up to 4 Burning characters: 1 as it opens, then 1 more every 5 days.",
    "The cards for X and C show every number in full.",
    "The X and C tutorial lights up the key it is talking about.",
    "The combo count and the Doubloon Chest's directions no longer lie over windows or the Knocked out card."

@@ -108,7 +108,7 @@ export const BOONS = {
 export const BOON_IDS = Object.keys(BOONS);
 
 /** A small seeded stream (the week's plan is the same everywhere, sim or page). */
-function stream(seed) {
+export function stream(seed) {
   let s = (seed * 2654435761) >>> 0 || 1;
   return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; };
 }
@@ -295,6 +295,7 @@ export const gauntletMethods = {
       g.runs++;
       const allTime = gBetter(score, g.best);
       if (allTime) g.best = score;
+      this.featGauntlet(depth, R.floor); // (2.64.0) the Feat of the Month
       const shards = Math.round(GAUNTLET.shards.slice(0, R.floor).reduce((a, b) => a + b, 0) * (1 + DEPTH.shards * (depth - 1)));
       if (shards) { p.tickets = (p.tickets || 0) + shards; }
       const boons = (p.gBoons || []).map((b) => (BOONS[b] ? BOONS[b].name : b)), bosses = R.plan.floors.map((t) => (ENEMIES[t] ? ENEMIES[t].name : t)); // (2.16.0) for the end card

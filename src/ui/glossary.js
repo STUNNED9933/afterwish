@@ -72,8 +72,8 @@ function growWords() {
     item('Upgrade (+)', 'The Anvil raises a piece one step at a time. Up to +10 it can never break; past that an Anvil Ward saves it if it would.'),
     item('Flames', 'Bonus stats on a piece of gear. Recasting Sand rolls them again; Starfire rolls them better.'),
     item('Potential', 'Up to three hidden lines on a piece. Cubes roll them again.'),
-    item('Immortal', 'Gear from the daily bosses, or made from 250 Immortal Fragments.'),
-    item('Eternal', 'Gear forged from the weekly bosses\' Eternal Fragments. It grows as you feed it.'),
+    item('Immortal', 'The best flames a piece can have: six stars. The daily bosses give such pieces, and Crake, in Haven, trades them.'),
+    item('Eternal', 'Gear worn from level 200 that grows. Crake, in Haven, trades it for the weekly bosses\' Eternal Fragments.'),
     item('Resonance', 'What the Deep and Caelum ask for. It comes from your Sigils: find each by walking in, and raise it with its daily mission.', 'Short of what a place asks, your blows land at a part of their strength; below half of it, every blow is 1.'),
   ].join('');
 }

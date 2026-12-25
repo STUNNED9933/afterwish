@@ -352,7 +352,7 @@ window.awPickArt();
       <details class="scrap-rules"><summary>Scrap settings</summary>
       <div class="keep-row"><span>Never scrap:</span><span id="keep-rarities"></span></div>
       <label class="keep-row"><input type="checkbox" id="ask-imm"> <span>Ask before scrapping an Immortal</span></label>
-      <label class="keep-row auto-scrap-row" title="New gear of this rarity or lower is broken down for scrap and Wishdust as it comes to you (picked up, from caches, the Ring). Never a rarity ticked under Never scrap (Custom: every rarity not ticked there), a set piece, a locked piece, or an Immortal. A piece better than anything you have for its slot (worn or in the bag) is kept, one per slot, so a fresh life (after a rebirth) is not left bare. Choosing a rarity also clears the gear box of it once."><span>Auto-scrap new gear:</span><select id="auto-scrap"></select></label>
+      <label class="keep-row auto-scrap-row" title="New gear of this rarity or lower is broken down for scrap and Wishdust as it comes to you (picked up, from caches, the Ring). Never a rarity ticked under Never scrap (Custom: every rarity not ticked there), a set piece, a locked piece, or an Immortal. A piece better than anything you have for its slot (worn or in the bag) is kept, one per slot. Choosing a rarity also clears the gear box of it once."><span>Auto-scrap new gear:</span><select id="auto-scrap"></select></label>
       </details>
       </div>
     </div>
@@ -794,7 +794,7 @@ window.awPickArt();
   <div class="shop-page roost-page">
     <header class="shop-head">
       <h2>The Roost</h2>
-      <p class="shop-sub">The Sharpshooter's wyrms. Each changes what her dragon skills do. They belong to your account, and a rebirth does not take them.</p>
+      <p class="shop-sub">The Sharpshooter's wyrms. Each changes what her dragon skills do. They belong to your account: every hero of yours has them.</p>
       <button type="button" id="roost-close" class="ghost">Back <kbd>Esc</kbd></button>
     </header>
     <div class="roost-now" id="roost-now"></div>
@@ -813,7 +813,7 @@ window.awPickArt();
     </header>
     <div class="roost-now" id="trove-now"></div>
     <div class="roost-grid trove-grid" id="trove-grid"></div>
-    <p class="setting-desc roost-how">Each subclass has its own collection, and its own way of finding it. Anything can be met on any map: every enemy you defeat has its base chance to bring it, and five times that chance on its own maps. Every kill is also sign of the one you track; a full meter brings it for certain. Pin one to Focus and the guide leads you to it. A find always pays (a chest, gold and Wishdust); the first of each kind joins the collection for good. Your collections belong to your account, and a rebirth does not take them. Open this page with <kbd>U</kbd>.</p>
+    <p class="setting-desc roost-how">Each subclass has its own collection, and its own way of finding it. Anything can be met on any map: every enemy you defeat has its base chance to bring it, and five times that chance on its own maps. Every kill is also sign of the one you track; a full meter brings it for certain. Pin one to Focus and the guide leads you to it. A find always pays (a chest, gold and Wishdust); the first of each kind joins the collection for good. Your collections belong to your account. Open this page with <kbd>U</kbd>.</p>
   </div>
 </section>
 
@@ -858,7 +858,7 @@ window.awPickArt();
     <div class="pause-body">
       <div class="pause-head">
         <h2 id="pause-title">Paused</h2>
-        <p class="setting-desc hidden" id="pause-live">The world does not stop while this is open: you can still be hit.</p>
+        <p class="live-warn hidden" id="pause-live"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 21h20z"/><path d="M12 10v5M12 17.500v.5"/></svg><span><b>You can still be hit.</b> The game goes on behind this menu.</span></p>
       </div>
       <button type="button" id="btn-resume" class="primary">Resume <kbd>Esc</kbd></button>
       <div class="pause-links">
@@ -970,12 +970,12 @@ window.awPickArt();
     <h3 class="ps-head">Display</h3>
     <div class="setting row">
       <label class="setting-label" for="ui-size">Interface size</label>
-      <select id="ui-size"><option value="0.85">Small</option><option value="1" selected>Normal</option><option value="1.15">Large</option><option value="1.3">Larger</option><option value="1.5">Largest</option></select>
+      <select id="ui-size"><option value="0" selected>Automatic</option><option value="0.85">Small</option><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Larger</option><option value="1.5">Largest</option></select>
       <span class="setting-desc">The skill bar, your health, the buttons, the map and the quest list.</span>
     </div>
     <div class="setting row">
       <label class="setting-label" for="text-size">Text size</label>
-      <select id="text-size"><option value="0.9">Small</option><option value="1" selected>Normal</option><option value="1.15">Large</option><option value="1.3">Larger</option><option value="1.5">Largest</option></select>
+      <select id="text-size"><option value="0" selected>Automatic</option><option value="0.9">Small</option><option value="1">Normal</option><option value="1.15">Large</option><option value="1.3">Larger</option><option value="1.5">Largest</option></select>
       <span class="setting-desc">What people say, windows you read (talk, journal, talents...), tooltips and name tags.</span>
     </div>
     <div class="setting row">
@@ -1020,7 +1020,7 @@ window.awPickArt();
     </div>
     <div class="setting">
       <span class="setting-label">Big pop-ups</span>
-      <span class="setting-desc">Which finds get the gold banner in the middle of the screen. One you untick is still told, as a line in the feed. Once-only moments (a rank, Nightmare opening, a job advancement, a rebirth) always get it.</span>
+      <span class="setting-desc">Which finds get the gold banner in the middle of the screen. One you untick is still told, as a line in the feed. Once-only moments (a rank, a job advancement) always get it.</span>
       <div class="rare-kinds" id="rare-kinds"></div>
     </div>
     <h3 class="ps-head">Combat</h3>

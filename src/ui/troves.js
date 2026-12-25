@@ -1,6 +1,7 @@
 // (1.74) The subclass collections on screen (sim/troves.js): the page (every thing as a picture, found or a dark
 // silhouette with where and how often), the big button by the HUD (Ko Ko: "The roost and other similar collection
 // button should be much more visable to players"), the prompt while a meeting is on, and what each event says.
+import { SPECS } from '../sim/talents.js';
 import { TROVES, TROVE_RARITY, TROVE_COLOR, TROVE_ODDS, TROVE, WAYS, troveItem, trovePowerText, TROVE_MILESTONE } from '../sim/troves.js';
 import { MAPS } from '../sim/maps.js';
 import { WYRM, WYRM_BY_ID, WYRM_COLOR } from '../sim/wyrms.js'; // (1.102) the wild wyrm's steps
@@ -21,7 +22,7 @@ export function trovePage(world) {
   const { spec, T, st } = C, H = world.troveHunt(p), tier = world.heroReach ? world.heroReach(p) : 1;
   const n = T.items.filter((I) => st.got[I.id]).length;
   let now = `<div class="roost-eq trove-eq"><img class="trove-emblem" src="${troveEmblem(spec)}" alt="" draggable="false"><div><b style="color:${T.color}">${n} of ${T.items.length} ${esc(T.nouns)}</b>`;
-  now += `<p>For good, while you are a ${esc(spec[0].toUpperCase() + spec.slice(1))}: ${n ? `<b class="trove-power">${esc(trovePowerText(spec, st))}</b> <small>(each ${esc(T.noun)} found adds to it; rarer, more)</small>` : `<b class="trove-power">nothing yet</b> <small>(each ${esc(T.noun)} found adds a little ${esc(trovePowerText(spec, st).replace(/^\+[\d.]+%? /, ''))}; rarer, more)</small>`}</p><p class="trove-mile">${TROVE_MILESTONE.map(([k]) => `<span class="${n >= k ? 'on' : ''}">${k >= T.items.length ? 'All' : k} found: a bonus on top</span>`).join(' ')} <small>· every find also gives EXP (the first of each, a big share of a level)</small></p><p class="trove-title">${n >= T.items.length ? `All found: the title <b>${esc(T.title)}</b> is yours (wear it from the emote wheel)` : `Find all ${T.items.length} for the title <b>${esc(T.title)}</b>`}</p></div></div>`;
+  now += `<p>For good, while you are a ${esc(SPECS[spec] ? SPECS[spec].name : spec)}: ${n ? `<b class="trove-power">${esc(trovePowerText(spec, st))}</b> <small>(each ${esc(T.noun)} found adds to it; rarer, more)</small>` : `<b class="trove-power">nothing yet</b> <small>(each ${esc(T.noun)} found adds a little ${esc(trovePowerText(spec, st).replace(/^\+[\d.]+%? /, ''))}; rarer, more)</small>`}</p><p class="trove-mile">${TROVE_MILESTONE.map(([k]) => `<span class="${n >= k ? 'on' : ''}">${k >= T.items.length ? 'All' : k} found: a bonus on top</span>`).join(' ')} <small>· every find also gives EXP (the first of each, a big share of a level)</small></p><p class="trove-title">${n >= T.items.length ? `All found: the title <b>${esc(T.title)}</b> is yours (wear it from the emote wheel)` : `Find all ${T.items.length} for the title <b>${esc(T.title)}</b>`}</p></div></div>`;
   const extra = [];
   if (T.method === 'map') extra.push(st.x ? `<b>X</b> marks the spot in ${esc(mapName(st.x.map))}<small>Stand on the X to dig (${WAYS.map.dig} s), then the dice decide the coin.</small>` : `<b>${st.pieces || 0} of ${WAYS.map.pieces}</b> map pieces<small>Torn pieces drop from kills now and then: more often on the tracked coin's own maps.</small>`);
   if (T.method === 'grow') {

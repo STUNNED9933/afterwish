@@ -29,9 +29,9 @@ export function createTutor(env) {
   root.id = 'tutor';
   root.className = 'hidden';
   root.innerHTML = `<div class="tu-hole" aria-hidden="true"></div><div class="tu-card" role="dialog" aria-live="polite">
-      <div class="tu-top"><span class="tu-n"></span><button type="button" class="tu-skip">Skip tutorial</button></div>
+      <div class="tu-top"><span class="tu-n"></span><span class="tu-dots" aria-hidden="true"></span><button type="button" class="tu-skip">Skip tutorial</button></div>
       <p class="tu-guard">In a tutorial: enemies leave you be</p>
-      <h4 class="tu-title"></h4><div class="tu-text"></div>
+      <h4 class="tu-title"></h4><div class="tu-text"></div><div class="tu-do hidden"></div>
       <div class="tu-foot"><button type="button" class="tu-back ghost">Back</button><button type="button" class="tu-next primary">Next</button></div></div>`;
   document.body.appendChild(root);
   const hole = root.querySelector('.tu-hole'), card = root.querySelector('.tu-card');
@@ -66,7 +66,9 @@ export function createTutor(env) {
     run.el = null;
     run.seen = false;
     run.eachAt = 0;
-    root.querySelector('.tu-n').textContent = run.steps.length > 1 ? `${run.name || 'Tutorial'} · ${i + 1} of ${run.steps.length}` : run.name || 'Tutorial';
+    root.querySelector('.tu-n').textContent = run.name || 'Tutorial';
+    root.querySelector('.tu-dots').innerHTML = run.steps.length > 1 ? run.steps.map((_, k) => `<i class="${k < i ? 'past' : k === i ? 'now' : ''}"></i>`).join('') : '';
+    root.querySelector('.tu-top').setAttribute('aria-label', `Step ${i + 1} of ${run.steps.length}`);
     root.querySelector('.tu-title').textContent = S.title || '';
     run.text = null; setText(S);
     const nx = root.querySelector('.tu-next');
@@ -74,6 +76,10 @@ export function createTutor(env) {
     nx.textContent = i === run.steps.length - 1 && (reread || (!S.until && !S.click)) ? 'Got it' : 'Next';
     nx.classList.toggle('hidden', !reread && !S.next && !(!S.until && !S.click));
     root.querySelector('.tu-back').classList.toggle('hidden', i === 0);
+    // (2.56.0) what to press, on a line of its own. Ko Ko, 25 December 2026: the tutorials' text "could be less bland, and more easy to read ... players may not notice them"
+    const doing = root.querySelector('.tu-do');
+    doing.innerHTML = S.do ? `<span>${typeof S.do === 'function' ? S.do() : S.do}</span>` : '';
+    doing.classList.toggle('hidden', !S.do); doing.classList.toggle('said', reread);
     card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
     if (env.onStep) env.onStep(run.id, S, reread); // (2.15.4) read, or do: Divine Providence holds you still only to read
     if (S.before && !run.read) S.before(); // (2.53.0) after onStep: a walk sent while Divine Providence still held the hero went nowhere
@@ -86,6 +92,8 @@ export function createTutor(env) {
     if (run.text === t) return;
     run.text = t;
     root.querySelector('.tu-text').innerHTML = t;
+    const doing = root.querySelector('.tu-do'); // (what to press is for the step as it was meant: with its window gone, the words say how to get it back)
+    if (S.do && doing.innerHTML) doing.classList.toggle('hidden', lt != null);
   }
   function finish(skipped) {
     if (!run) return;
@@ -179,7 +187,7 @@ export function createTutor(env) {
       card.style.left = `${x}px`; card.style.top = `${y}px`;
     } else {
       hole.classList.add('none'); // nothing to light (a window still to open): the card waits in the middle, the screen dim
-      card.style.left = `${(vw - (card.offsetWidth || 340)) / 2}px`; card.style.top = `${vh * 0.62}px`;
+      card.style.left = `${(vw - (card.offsetWidth || 340)) / 2}px`; card.style.top = `${Math.max(12, Math.min(vh * 0.62, vh - (card.offsetHeight || 160) - 24))}px`;
     }
   }
   function frame() {
@@ -208,6 +216,14 @@ export function createTutor(env) {
     } else run.goneAt = 0;
     if (!reread && S.skipIf && S.skipIf()) return advance(); // (2.6.3) already done another way: on to the next step // (2.6.3) a window's tour, and the window closed: it ends (Tutorials, in Help, plays it again)
     if (!reread && S.until && S.until()) return advance();
+    // (2.56.0) never a page with no way on: with nothing lit for five seconds, or forty at the same thing, Next is there. (Played again from the Tutorials page, a lesson can ask for what
+    // is already done or cannot be: a quest to take with none on offer, a better piece with none in the bag.)
+    if (!reread) {
+      const now = performance.now(), here = `${run.id}|${run.i}`;
+      if (run.hereAt !== here) { run.hereAt = here; run.since = now; run.bareSince = now; }
+      if (run.el) run.bareSince = now;
+      if ((now - run.bareSince > 5000 && !S.each) || now - run.since > 40000) root.querySelector('.tu-next').classList.remove('hidden');
+    }
     if (S.each && !run.read && (run.eachAt = (run.eachAt || 0) + 1) % 20 === 1) S.each(); // (2.6.3) a third of a second: e.g. walk on once a new map is in
     place();
   }

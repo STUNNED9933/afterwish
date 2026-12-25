@@ -26,7 +26,7 @@ export const EXPEDITION = {
 /** What the camp sells. `per`: how many a week (Monday, UTC) on this account. `give` is applied to the hero who buys. */
 export const EXP_SHOP = [
   { id: 'voucher', name: 'Expedition EXP Voucher', text: 'A quarter of a level, at the level of the hero who reads it.', cost: 60, per: 14, give: { exp: 0.25 } },
-  { id: 'fragments', name: '10 Immortal Fragments', text: 'Immortal Fragments: 250 craft an Immortal piece (level 70 and up).', cost: 70, per: 25, give: { fragments: 10 } },
+  { id: 'fragments', name: '10 Immortal Fragments', text: 'Crake, in Haven, trades gear, Wishglass and Starfire for them.', cost: 70, per: 25, give: { fragments: 10 } },
   { id: 'scrap', name: '300 Anvil Scrap', text: 'For the anvil: every pass costs scrap.', cost: 40, per: 20, give: { scrap: 300 } },
   { id: 'ward', name: 'Anvil Ward', text: 'Stops one break on the anvil.', cost: 150, per: 3, give: { ward: 1 } },
   { id: 'prism', name: 'Prism Cube', text: 'Rerolls a piece\'s potential.', cost: 120, per: 5, give: { cube: 'prism', n: 1 } },

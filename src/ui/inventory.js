@@ -236,7 +236,7 @@ export function itemTooltip(item, compareTo, worked = null) {
   } else if (!compareTo && powerProbe && powerProbe.empty(item)) {
     html += `<div class="tt-diff">${cpLine(item)}</div>`;
   }
-  if (item.gift) html += '<div class="tt-gift">A gift from a friend: yours to use. It cannot be passed on, and gives the star nothing at a rebirth.</div>'; // (0.58)
+  if (item.gift) html += '<div class="tt-gift">A gift from a friend: yours to use. It cannot be passed on.</div>'; // (0.58)
   const dust = dustValue(item);
   if (item.locked) html += `<div class="tt-lock">${LOCK_SVG} Locked<span class="x-detail">: never scrapped, fed, traded, dropped or used to ascend. Alt+click (or Lock mode) to unlock</span>.</div>`; // (0.75.2)
   if (!item.eternal) html += `<div class="tt-desc">Scraps for ${scrapValue(item)} scrap${dust ? ` and ${dust} Wishdust` : ""}</div>`; // (0.71) an Eternal is never scrapped
@@ -250,7 +250,7 @@ function eternalHead(item) {
   const max = lv >= ETERNAL.maxLevel;
   const need = max ? 0 : ETERNAL.xpFor(lv);
   const pct = max ? 100 : Math.round(((item.xp || 0) / need) * 100);
-  return `<div class="tt-eternal">Level <b>${lv}</b> of ${ETERNAL.maxLevel}${max ? '' : ` &middot; ${Math.round(item.xp || 0)} / ${need} to the next`}<div class="et-xp"><i style="width:${pct}%"></i></div><small class="x-detail">Soulbound: never traded, scrapped or lost. Kept through rebirth. Grows by Feeding.</small></div>`;
+  return `<div class="tt-eternal">Level <b>${lv}</b> of ${ETERNAL.maxLevel}${max ? '' : ` &middot; ${Math.round(item.xp || 0)} / ${need} to the next`}<div class="et-xp"><i style="width:${pct}%"></i></div><small class="x-detail">Soulbound: never traded, scrapped or lost. Grows by Feeding.</small></div>`;
 }
 /** (0.71) An Eternal's passives, open and still to open. */
 function eternalPassives(item) {
@@ -321,7 +321,7 @@ const WALLET = [
     icon: '<path d="M12 4c4.4 0 8 3.6 8 8s-3.6 8-8 8"/><path d="M12 8c2.2 0 4 1.8 4 4s-1.8 4-4 4"/><circle cx="12" cy="12" r="1.2"/><path d="M12 4C7.6 4 4 7.6 4 12"/>', },
 ];
 function walletTooltip(w, n) {
-  const kept = w.shared ? 'Shared by every hero on the account' : w.kept ? 'Kept through a rebirth' : '';
+  const kept = w.shared ? 'Shared by every hero on the account' : '';
   return `<div class="tt-name" style="color:${w.color}">${w.name}</div><div class="tt-meta">${n.toLocaleString()}${kept ? ` · ${kept}` : ''}</div>` +
     `<div class="tt-from"><b>What it is for</b><ul>${usesOf(w.key).map((u) => `<li>${u}</li>`).join('')}</ul></div>` +
     `<div class="tt-from"><b>Where to find more</b><ul>${sourcesOf(w.key).map((u) => `<li>${u}</li>`).join('')}</ul></div>`;
@@ -795,7 +795,7 @@ export class Inventory {
     // (1.10) Cosmetics: every look, earned or not
     // (1.17) Potentials: once anything worn can carry one, or there is Wishglass to roll with
     const anyCube = CUBE_IDS.some((id) => cubeCount(p, id) > 0); // (14 Dec) any cube
-    const potShown = !world.trial && (SLOTS.some((sl) => canPotential(p.equipped[sl])) || anyCube);
+    const potShown = this.potShown(world);
     if (!potShown && this.tab === 'potential') this.tab = 'gear';
     $('tab-pot').classList.toggle('hidden', !potShown);
     $('tab-pot').classList.toggle('on', this.tab === 'potential');
@@ -1045,6 +1045,12 @@ export class Inventory {
       else if (r > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = r - strip.clientWidth + 24;
     }
     this.tabEdges();
+  }
+
+  /** The Potential tab: once anything worn can carry one, or there is any Cube to roll with. */
+  potShown(world) {
+    const p = world.player;
+    return !world.trial && (SLOTS.some((sl) => canPotential(p.equipped[sl])) || CUBE_IDS.some((id) => cubeCount(p, id) > 0));
   }
 
   /** (0.62.1) The wallet in the gear window's head: big numbers with icons, and what each is for on hover. */

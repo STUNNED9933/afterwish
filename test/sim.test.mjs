@@ -3569,7 +3569,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     let imm = 0;
     for (let i = 0; i < 5000; i++) if (roll(mk(i + 1), 100, { minRarity: 4 }).rarity === IMM) imm++;
     check('Immortals: never from an ordinary roll any more', imm === 0 && RR[IMM].weight === 0);
-    check('Immortals: only The Unmade among the bosses (5% for its best piece), the Warden\'s Cache 1%, no other cache', BL.boss.top[IMM] === 0 && BL.boss2.top[IMM] === 0 && BL.boss3.top[IMM] === 5 && BL.boss3.first === IMM && CC.warden.odds[IMM] === 1 && CC.iron.odds[IMM] === 0 && CC.gilded.odds[IMM] === 0);
+    check('Immortals: only The Unmade among the bosses (5% for its best piece), no cache at all', BL.boss.top[IMM] === 0 && BL.boss2.top[IMM] === 0 && BL.boss3.top[IMM] === 5 && BL.boss3.first === IMM && CC.warden.odds[IMM] === 0 && CC.iron.odds[IMM] === 0 && CC.gilded.odds[IMM] === 0);
   }
   // Unwishing Glass (level 200: it resets Hyper Stats for free)
   {
@@ -5756,7 +5756,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
 {
   const { ringTable } = await import('../src/sim/ring.js');
   const late = ringTable(100, 56);
-  check('Echo Ring (0.81.7): starting deep (wave 56), What the Stones Remember still has its rows, from that wave on', late.length === 10 && late[0].wave === 56 && late.every((r, i) => i === 0 || r.wave > late[i - 1].wave) && late[late.length - 1].total.dust > late[0].dust, late.map((r) => r.wave).join());
+  check('Echo Ring (0.81.7): starting deep (wave 56), What the Stones Remember still has its rows, from that wave on', late.length === 10 && late[0].wave === 56 && late.every((r, i) => i === 0 || r.wave > late[i - 1].wave) && late[late.length - 1].total.dust > late[0].total.dust, late.map((r) => r.wave).join());
 }
 
 // --- 0.82: heroes' rarity, Night levels, Hero gear and smarter heroes --------------------------------------

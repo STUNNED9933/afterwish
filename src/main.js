@@ -240,17 +240,24 @@ function picturesPending(root = document) {
 function start(hot = {}) {
   // (1.5) the loading screen (in the page from the first moment): gone once the title is up; back on the way into the
   // world, and on arriving somewhere whose people are still loading, until they are ready to be drawn
-  const loading = new Loading([
-    'Space parries: just as a blow lands, for a perfect parry. E carries you out of harm\'s way.',
-    'Go, beside a quest, walks you all the way there. E dashes on the way; Esc stops the walk.', // (2.55.0)
+  const loading = new Loading([ // (2.56.0) each one a thing worth knowing, true today
+    'Space parries. Press it just as a blow lands and it costs you nothing.',
+    'With a blade in hand, Q at an enemy just out of reach lunges you in.',
+    'Go, beside a quest, walks you all the way there. E dashes on the way; Esc stops the walk.',
     'Hold a skill key to see where it lands; let go to cast. Right-click puts it down.',
-    'Tab opens your gear: a green arrow marks an upgrade, and "Equip every upgrade" wears them all.',
-    `L opens your skills; at level ${CONFIG.SPEC_LEVEL} your instructor in Haven lets you choose a subclass.`, // (1.32) it said level 10 (it has been 20 since 1.31.2)
+    'In your bag, a green arrow is better than what you wear. An amber one will be, once the anvil has worked it.',
+    `At level ${CONFIG.SPEC_LEVEL} your instructor in Haven lets you choose a subclass.`,
     'Haven heals you. Stand in a blue portal to travel on.',
-    'Your skill bar fills row by row as you level: Q W E R, then A S D F, then Z X C V. A locked skill shows the level it opens at.', // (1.84)
-    'Wishstruck: any enemy near your level may leave something far above what should fall there. It is rare. Keep fighting.', // (1.32)
-    'Auto-scrap never takes an Immortal, a set piece or a locked piece. Tick a rarity under Never scrap to keep it safe too.',
-    'Beat the Stillness at the bottom of the Deep and the crack on the Verge opens: Chapter 2, Lacuna.', // (2.17.0) it was all four Granted
+    'Fill the bar under a boss\'s health and it goes down: that is the time for your best skills.',
+    'A parry fills a boss\'s Break bar faster than anything else you can do.',
+    'Thickets hide you from ordinary enemies. The first blow out of one is free.',
+    'Red on the ground cannot be parried. Walk out of it, or dash through.',
+    'Any enemy near your level can leave something far above what should fall there. It is rare.',
+    'Lock a piece of gear with Alt and a click, and nothing can scrap it.',
+    'Old gear is worth its Ore: scrap it, and the smith in your Wishkeep makes new gear of that.',
+    'A Lucky Star gives half again as many drops for thirty minutes. The time only runs outside towns.',
+    'Forgotten how something works? Every tutorial is in Help, the ? key.',
+    'Text too small, or too big? Settings, then Display.',
   ]);
   // (2.51.3) Ko Ko: "when the map is first loaded, it shows an empty screen for a split second. should be loaded from the initial loading". The world's picture and this
   // region's come in behind the loading screen; the rest follow quietly, a second apart, once the hero is in.
@@ -681,6 +688,8 @@ function start(hot = {}) {
       hud.hint(notReadyWhy(world, id) || (st ? 'You are in the right place: the quest\'s own words say what to do here.' : `${QUESTS[id].name} is not open to you yet.`), 7);
     });
   }
+  /** (2.56.0) The inventory, on one of its tabs. (Three buttons asked for a window called 'inventory', which has never existed: they shut everything and left the game nowhere.) */
+  function openBag(tab = 'gear') { gearReturn = 'play'; inventory.tab = tab; setMode('gear'); }
   /**
    * (2.55.0) Some quests are done in a window: Go opens it. Ko Ko, 25 December 2026: "the go button for the expedition quest is wrong and not helpful. can you check that all the
    * auto pathing is correct when clicking go?" (test/gobutton.test.mjs asks it of every quest: a place it leads to, or a window here.)
@@ -690,7 +699,7 @@ function start(hot = {}) {
     if (!st || st.s !== 'active') return null;
     if (g.expedition) return () => setMode('expedition');
     if (g.spirit) return () => $('btn-spirit').click();
-    if (g.weave || g.pattern || g.mend) return () => { setMode('inventory'); const t = $('tab-loom'); if (t) t.click(); };
+    if (g.weave || g.pattern || g.mend) return () => { openBag('loom'); };
     if (g.stories) { const next = ['scarf2', 'edric', 'tobin'].find((q) => QUESTS[q] && world.questState(q) !== 'done' && (world.player.quests[q] || world.questOpen(q))); return next ? () => goQuest(next) : () => hud.hint('No side story is open to you yet: they come as you climb. Talk to people with a mark over their heads.', 7); }
     return null;
   }
@@ -939,7 +948,7 @@ function start(hot = {}) {
       lastTutEnd = performance.now(); // (2.6.3) the next lesson waits a while
       const next = openingNext;
       openingNext = null;
-      if (next === 'offline' || !next) { storeSettings(settings); hintOnce('explore', 'Haven is safe and heals you. Stand in the blue portal to travel to the Greenwood Trail.', 10); sizesTip(); return; }
+      if (next === 'offline' || !next) { storeSettings(settings); hintOnce('explore', 'Haven is safe, and heals you. The blue portal leads to the Greenwood Trail.', 10); sizesTip(); return; }
       settings.openingGrant = { name }; // given again by the server, once there (joinWith)
       storeSettings(settings);
       persist();
@@ -1023,7 +1032,7 @@ function start(hot = {}) {
       if (pg.mode !== mode && !MENU_SCREENS.has(pg.mode) && pg.mode !== 'pause') setMode(pg.mode);
       if (pg.tab) setTimeout(() => { const t = document.querySelector(pg.tab); if (t && !t.disabled && t.getAttribute('aria-selected') !== 'true') t.click(); }, 0);
     },
-    paused: () => loading.open || MENU_SCREENS.has(mode) || mode === 'pause' || sceneOn || opening.active || !!(document.getElementById('job-card-pop') && !document.getElementById('job-card-pop').classList.contains('hidden')), // (2.6.3) a job's card first
+    paused: () => loading.open || !!(world && world.player && world.player.dead) /* (2.56.0) it lay over the Knocked out card and its button */ || MENU_SCREENS.has(mode) || mode === 'pause' || sceneOn || opening.active || !!(document.getElementById('job-card-pop') && !document.getElementById('job-card-pop').classList.contains('hidden')), // (2.6.3) a job's card first
   });
   /** (2.4) A system's own quest: taking it starts that system's guide. */
   const QUEST_TEACHES = { anvil: 'anvil', angler: 'fishing', expedition: 'expedition', sleepingblade: 'spirit' /* (2.21.0) */, fn_burst: 'lastbreath' /* (2.47.0) */ }; // (2.6.2) and the Expedition's
@@ -1068,12 +1077,21 @@ function start(hot = {}) {
     fishing: { want: () => ({ map: 'greenwood' }), name: 'the water on the Greenwood Trail' },
     jobadv: { want: () => ({ map: 'town', npc: Object.keys(NPCS).find((k) => NPCS[k].masterCls === world.cls) }), name: 'your instructor' },
     stats: { play: true }, skills: { play: true }, keep: { want: () => ({ map: KEEP.map }), name: 'the Wishkeep' },
-    cubes: { open: () => { setMode('inventory'); const t = $('tab-pot'); if (t) t.click(); } }, flames: { open: () => setMode('inventory') },
+    cubes: { open: () => { openBag('potential'); } }, flames: { open: () => { openBag('gear'); const b = document.querySelector('#equipped .eq-row .ench-btn:not(.lock-btn)'); if (b) b.click(); } },
     links: { open: () => openLinks() }, hyper: { open: () => openHyper() }, expedition: { open: () => setMode('expedition') }, cashshop: { open: () => setMode('cashshop') },
   };
+  /** (2.56.0) Not open to this hero yet: when it is, in a word or two. "Try it" for the Wishkeep did nothing at all below its level. */
+  const TUT_SHUT = {
+    keep: () => world.keepOpen() ? '' : `Level ${KEEP.from}`,
+    hyper: () => world.player.level > HYPER_FROM ? '' : `Level ${HYPER_FROM + 1}`,
+    expedition: () => $('btn-exped').classList.contains('hidden') ? `Level ${EXPEDITION.from}` : '',
+    cubes: () => !inventory.potShown(world) ? 'When you have a Cube' : '',
+    flames: () => Object.values(world.player.equipped || {}).some(Boolean) ? '' : 'When you wear gear',
+  };
+  const tutShut = (id) => (TUT_SHUT[id] ? TUT_SHUT[id]() : '');
   function tutorialDo(id) {
     const T = TUTORIALS[id], A = TUT_AT[id];
-    if (!T || !A) return;
+    if (!T || !A || tutShut(id)) return;
     if (tutor.active) tutor.skip(); // (one being read is put down)
     if (A.play) { if (mode !== 'play') setMode('play'); later(250, () => teach(id, true)); return; }
     if (A.open) { if (T.where) tutReplay.add(id); A.open(); later(400, () => { if (tutor.active !== id) teach(id, true); }); return; }
@@ -1098,7 +1116,7 @@ function start(hot = {}) {
       const ids = TUT_ORDER.filter((id) => TUTORIALS[id]);
       // (2.55.0) Ko Ko: "reading other classes' skill tutorials like bank shot on samurai can confuse players": theirs are folded away at the end
       const mineT = ids.filter((id) => !TUTORIALS[id].cls || TUTORIALS[id].cls === world.cls), otherT = ids.filter((id) => !mineT.includes(id));
-      const tutRow = (id) => { const T = TUTORIALS[id]; return `<div class="tp-row${seen.has(id) ? ' seen' : ''}" data-id="${id}"><i aria-hidden="true">${seen.has(id) ? '✓' : ''}</i><div><b>${esc(T.name)}</b><span>${esc(T.about || '')}${T.where ? ` <em>(${esc(T.where)})</em>` : ''}</span></div><span class="tp-btns"><button type="button" class="tiny" data-tut-read="${id}">Read</button>${TUT_AT[id] ? `<button type="button" class="tiny primary" data-tut-do="${id}">Try it</button>` : ''}</span></div>`; };
+      const tutRow = (id) => { const T = TUTORIALS[id]; return `<div class="tp-row${seen.has(id) ? ' seen' : ''}" data-id="${id}"><i aria-hidden="true">${seen.has(id) ? '✓' : ''}</i><div><b>${esc(T.name)}</b><span>${esc(T.about || '')}${T.where ? ` <em>(${esc(T.where)})</em>` : ''}</span></div><span class="tp-btns"><button type="button" class="tiny" data-tut-read="${id}">Read</button>${!TUT_AT[id] ? '' : tutShut(id) ? `<small class="tp-shut">${tutShut(id)}</small>` : `<button type="button" class="tiny primary" data-tut-do="${id}">Try it</button>`}</span></div>`; };
       body.innerHTML = `<label class="tp-find"><input type="search" id="tp-q" aria-label="Search tutorials" placeholder="Search: parry, potions, cubes..." autocomplete="off" spellcheck="false"></label><p class="setting-desc"><b>Read</b> works anywhere. <b>Try it</b> takes you to the place, or opens the window, and plays it there.</p><div class="tp-list">${mineT.map(tutRow).join('')}${otherT.length ? `<details class="tp-others"><summary>Skills of other classes <small>${otherT.length}</small></summary>${otherT.map(tutRow).join('')}</details>` : ''}</div><p class="tp-none hidden">No tutorial says that. Try one plain word, such as "gear" or "boss".</p>`;
       // what each says is searched too, not only its name
       const words = new Map(ids.map((id) => { const T = TUTORIALS[id]; let t = `${T.name} ${T.about || ''} ${T.where || ''}`; try { for (const S of T.steps({ settings: () => settings, world: () => world, $, mode: () => mode, talking: () => null, leave: () => {}, keys: () => skillKeys(settings.skillKeys), walkTalk: () => {}, send: () => {} })) t += ` ${S.title || ''} ${typeof S.text === 'string' ? S.text.replace(/<[^>]+>/g, ' ') : ''}`; } catch { /* its name will do */ } return [id, t.toLowerCase()]; }));
@@ -1539,7 +1557,7 @@ function start(hot = {}) {
       renderHall();
     }
     if (mode === 'augment') renderOffer();
-    if (mode === 'play' && net && net.server && !net.alone && !settings.knowsPlayers) hintOnce('players', 'Press O (or click the server badge on the right) to see everyone on this world: look at their gear, invite them to a party, or go to them. Enter chats.', 10); // (0.75.4)
+    if (mode === 'play' && net && net.server && !net.alone && !settings.knowsPlayers) hintOnce('players', 'You are not alone here. Press O to see who is on: look at their gear, invite them, go to them. Enter chats.', 10); // (0.75.4)
     if (mode === 'travel') renderTravel();
     if (mode === 'talk') renderTalk();
     if (mode === 'read') renderRead();
@@ -1993,7 +2011,7 @@ function start(hot = {}) {
     // (1.0) once the Wishkeep is open, the day starts there (Haven is a walk or the Waygate away)
     const home = world.homeMap ? world.homeMap() : 'town'; // (2.6.2) a new hero wakes in its class's town, not the Wishkeep
     if (home !== (world.map && world.map.id)) world.command({ type: 'travel', to: home });
-    else hintOnce('explore', 'Haven is safe and heals you. Stand in the blue portal to travel to the Greenwood Trail.', 10);
+    else hintOnce('explore', 'Haven is safe, and heals you. The blue portal leads to the Greenwood Trail.', 10);
     sizesTip();
   }
   /** (1.74.29) once, a little after you first set out: where to make things bigger (Ko Ko: "it should also be well known") */
@@ -2413,7 +2431,7 @@ function start(hot = {}) {
     // (1.9.20) say so once, the first time a hero sees it
     if (mode === 'play') festSeen++;
     // (1.9.23) the keys nobody guesses, told once, after the opening minute
-    if (festSeen > 50 && $('hint').classList.contains('hidden')) hintOnce('keys_intro', 'Tip: press Shift+X for emotes and stickers, and M for the map. The Help button (or ?) lists every key.', 9);
+    if (festSeen > 50 && $('hint').classList.contains('hidden')) hintOnce('keys_intro', 'Every key is in Help, the ? key. Shift+X opens emotes and M the map.', 9);
     if (festivalOn(Date.now(), festForce) && festSeen > 15 && $('hint').classList.contains('hidden')) hintOnce('fest_intro_' + festivalAt(Date.now()).id, "The festival is on! Beat enemies near your level, and bosses, to fill the festival's bar: each time it fills it pays lanterns. The blue Festival button (by Menu) has the bar, today's jobs and the stall.", 10);
   }
   function renderFestival() {
@@ -3060,7 +3078,7 @@ if (!open) covers.push(cover(at, true));
     if (!$('travel-deep').children.length) {
       const p = document.createElement('p');
       p.className = 'setting-desc';
-      p.textContent = kind === 'deep' ? 'The way down is shut to you: the Deep opens after the Starwell, through rebirth.' : 'The way up is shut to you: Caelum opens with the quest More Than One Life.';
+      p.textContent = kind === 'deep' ? 'The way down is shut to you: it opens once the Starwell is behind you.' : 'The way up is shut to you: Caelum opens with the quest More Than One Life.';
       $('travel-deep').appendChild(p);
     }
   }
@@ -3134,8 +3152,8 @@ if (!open) covers.push(cover(at, true));
     if (QUESTS[id] && QUESTS[id].reward && QUESTS[id].reward.job3) parts.unshift('<span style="color:#e0b040">Third Job: X and C, both at once</span>');
     const q = QUESTS[id];
     if (q.reward.unique && q.reward.unique[world.cls]) parts.push(`<span style="color:${RARITIES[6].color}">Edric's Sword (unique)</span>`);
-    if (r.ember) parts.push(`<span style="color:#ff8a4a">+${r.ember} Ember, kept through every rebirth</span>`);
-    if (q.reward.keepsake) parts.push(`<span style="color:${RARITIES[6].color}">Edric's Colours: a keepsake ring in its own slot, always your level, kept through rebirth</span>`);
+    if (r.ember) parts.push(`<span style="color:#ff8a4a">+${r.ember} Resonance</span>`);
+    if (q.reward.keepsake) parts.push(`<span style="color:${RARITIES[6].color}">Edric's Colours: a keepsake ring in its own slot, always your level</span>`);
     if (q.reward.glow) parts.push(`${GLOWS[q.reward.glow].name} weapon glow`);
     if (id === 'scarf2') parts.push('a keepsake, maybe');
     return parts.join(' · ');
@@ -5182,7 +5200,7 @@ if (!open) covers.push(cover(at, true));
       b.type = 'button'; b.className = 'primary'; b.dataset.openAnvil = '1';
       b.textContent = 'Use the anvil';
       b.addEventListener('click', () => setMode('anvil'));
-      list.appendChild(b);
+      list.prepend(b); // (2.56.0) first: it stood under his caches, a long way down, and the smith's lesson lights it
     }
     if (npc.bookseller && world.mode === 'explore') renderBooks(list); // (2.5.2) Mastery Books
     if (npc.trader && world.mode === 'explore') traderShop(list, world, (c) => { applyNow(c); renderTalk(); }, renderTalk); // (2.56.0)
@@ -5396,7 +5414,7 @@ if (!open) covers.push(cover(at, true));
         <li>A pass <b>may fail</b>: it lands ${Math.round(TEMPER.chance[0] * 100)}% of the time at +11, down to ${Math.round(TEMPER.chance[9] * 100)}% at +${MAX_PLUS}. The scrap and gold are spent either way. <b>Every failure adds ${Math.round(TEMPER.pity * 100)} points</b> to the next try at that level, until it lands.</li>
         <li>A failed pass usually leaves the piece as it was. Now and then it <b>breaks</b> it: ${(TEMPER.breaks[0] * 100).toFixed(0)}% of failures at +11, up to ${(TEMPER.breaks[9] * 100).toFixed(0)}% at +${MAX_PLUS}. Each row says its own chance.</li>
         <li>A broken piece is gone and leaves an <b>Imprint</b>: its lines exactly as good as they were, its Potential, its stars, and its + level at the last checkpoint (<b>+10</b>, or <b>+15</b> for a piece that had reached it). Press the Imprint onto another piece of the same slot and main stat, of the same rarity or better, and that piece takes all of it. The broken piece's own Immortal effect is lost.</li>
-        <li>An <b>Anvil Ward</b> stops one break, and is used up only when it does. Wards come from Nightmare bosses, sealed Breaches and the Breach's exchange.</li>
+        <li>An <b>Anvil Ward</b> stops one break, and is used up only when it does. Wards come from sealed Breaches and the Breach's exchange, the Sleeping Blade, and every fiftieth level.</li>
         <li>An <b>Eternal never breaks</b>: it falls back to its checkpoint instead.</li>
       </ul></details>
       <label class="temper-ward"><input type="checkbox" id="temper-ward" ${useWard ? 'checked' : ''}> Let an Anvil Ward stop a break <span class="setting-desc">(you have ${(p.misc && p.misc.ward) || 0})</span></label>`;
@@ -6217,20 +6235,20 @@ if (!open) covers.push(cover(at, true));
     const rows = AP_STATS.map((k) => {
       const gear = Math.round((st[k] || 0) - p.ap[k]);
       const role = k === main ? 'main' : k === sec ? 'secondary' : '';
-      const from = `${p.ap[k].toLocaleString()} from AP${gear > 0 ? ` + ${gear.toLocaleString()} from gear` : ''}`;
+      const from = `${p.ap[k].toLocaleString()} from your points${gear > 0 ? ` + ${gear.toLocaleString()} from gear` : ''}`;
       return `<div class="st-row${role ? ' ' + (k === main ? 'is-main' : 'is-sec') : ''}" title="${esc(from)}"><span class="st-name">${AP_NAMES[k]}</span><span class="st-role">${role}</span><span class="st-val">${Math.round(st[k] || p.ap[k]).toLocaleString()}</span><span class="st-btns">${[1, 5].map((n) => `<button type="button" class="st-add" data-ap="${k}" data-n="${n}" ${p.ap.free < n ? 'disabled' : ''} aria-label="Put ${n} AP into ${AP_NAMES[k]}">+${n}</button>`).join('')}</span></div>`;
     }).join('');
     const hyperOpen = p.level > HYPER_FROM;
     const hyFree = hyperOpen ? hyperFree(p.level, p.hyper) : 0;
-    const cost = apResetCost(p.level), scrolls = (p.misc && p.misc.apScroll) || 0; // (2.19.0) an AP Reset Scroll is used before gold
+    const cost = apResetCost(p.level), scrolls = (p.misc && p.misc.apScroll) || 0; // (2.19.0) an Stat Reset Scroll is used before gold
     panel.innerHTML = `<div class="st-win">
-      <div class="st-top"><h3>Ability Points</h3><span class="st-ap">AP <b>${p.ap.free}</b></span></div>
-      <p class="st-help">Your main stat (${AP_NAMES[main]}) counts four times toward damage, your secondary (${AP_NAMES[sec]}) once: put your AP in ${AP_NAMES[main]} (Auto Assign does). ${AP_NAMES[sec]} comes from gear. The other two do nothing for you.</p>
+      <div class="st-top"><h3>Stat points</h3><span class="st-ap">To place <b>${p.ap.free}</b></span></div>
+      <p class="st-help">Your main stat (${AP_NAMES[main]}) counts four times toward damage, your secondary (${AP_NAMES[sec]}) once: put your points in ${AP_NAMES[main]} (Auto Assign does). ${AP_NAMES[sec]} comes from gear. The other two do nothing for you.</p>
       <div class="st-rows">${rows}</div>
       <div class="st-foot">
-        <button type="button" class="st-auto${p.ap.free > 0 ? ' ready' : ''}" ${p.ap.free > 0 ? '' : 'disabled'} title="Place every free AP into your main stat">Auto Assign</button>
+        <button type="button" class="st-auto${p.ap.free > 0 ? ' ready' : ''}" ${p.ap.free > 0 ? '' : 'disabled'} title="Place every free point in your main stat">Auto Assign</button>
         ${hyperOpen ? `<button type="button" class="st-hyper" title="Hyper Stats: points from every level past ${HYPER_FROM}">Hyper Stats${hyFree > 0 ? ` <i>${hyFree.toLocaleString()}</i>` : ''}</button>` : ''}
-        <button type="button" class="st-reset ghost tiny" ${scrolls > 0 || (p.gold || 0) >= cost ? '' : 'disabled'}>${scrolls > 0 ? `Reset AP · scroll (${scrolls})` : `Reset AP · ${cost.toLocaleString()} gold`}</button>
+        <button type="button" class="st-reset ghost tiny" ${scrolls > 0 || (p.gold || 0) >= cost ? '' : 'disabled'}>${scrolls > 0 ? `Reset · scroll (${scrolls})` : `Reset · ${cost.toLocaleString()} gold`}</button>
       </div>
     </div>`;
     // (14 Dec) Sigils: one for each Depth and one for Caelum, found by walking in, grown by each area's daily mission
@@ -6252,7 +6270,7 @@ if (!open) covers.push(cover(at, true));
     panel.querySelector('.st-auto').addEventListener('click', () => { applyNow({ type: 'apAuto' }); renderTalents(); });
     const hy = panel.querySelector('.st-hyper');
     if (hy) hy.addEventListener('click', () => { sfx.ui(); openHyper(); });
-    panel.querySelector('.st-reset').addEventListener('click', () => confirmModal({ title: 'Reset your AP?', html: scrolls > 0 ? `<p>Every AP comes back to place again. This uses one <b>AP Reset Scroll</b> (you have ${scrolls}); no gold.</p>` : `<p>Every AP comes back to place again, for <b>${cost.toLocaleString()} gold</b>.</p>`, ok: 'Reset', onOk: () => { applyNow({ type: 'apReset' }); renderTalents(); } }));
+    panel.querySelector('.st-reset').addEventListener('click', () => confirmModal({ title: 'Reset your stat points?', html: scrolls > 0 ? `<p>Every point comes back to place again. This uses one <b>Stat Reset Scroll</b> (you have ${scrolls}); no gold.</p>` : `<p>Every point comes back to place again, for <b>${cost.toLocaleString()} gold</b>.</p>`, ok: 'Reset', onOk: () => { applyNow({ type: 'apReset' }); renderTalents(); } }));
   }
 
   /**
@@ -8699,16 +8717,15 @@ if (!open) covers.push(cover(at, true));
         ${row('Shift + Click', 'Attack-move: walk there, fighting anything on the way')}
         ${row('&#96;', 'Stop')}
         ${row('Q W E R', 'Your quick skills (some you hold to aim, and let go to cast)')}
-        ${row('A S D F · Z X C | T', 'Further skills as you unlock them; T is your ultimate')}
+        ${row('A S D F · Z X C | T', 'More skills, as you unlock them; T is your ultimate')}
         ${row('Space', 'Parry: just as a blow lands')}
-        ${row('G | H', 'Borrowed masteries, when you have them')}
-        ${row('V', 'Dimension Step, once its gauge is full · in a world event, hold it: the Surge (its own bar)')}
+        ${row('V', 'Dimension Step, once its gauge is full (in a world event, the Surge)')}
         ${row('1', 'Drink a potion')}
         ${row('2', 'Drink a mana potion')}
         ${row('Ctrl | Caps Lock', 'Walk or run')}
       </div><div>
         <div class="hp-head">Menus</div>
-        ${row('Tab | I', 'Inventory (Gear, Eternal, the Loom, Cosmetics)')}
+        ${row('Tab | I', 'Inventory: gear, potions, materials, looks')}
         ${row('L', 'Skills and stats')}
         ${row('H', 'Guide: what to do next for your level')}
         ${row('J', 'Journal')}
@@ -8730,21 +8747,22 @@ if (!open) covers.push(cover(at, true));
       <div class="hp-notes"><p>Every word (marks, the words over an enemy's health bar, every class's passives) is in the <button type="button" class="ghost tiny" id="help-glossary2">Glossary</button> (also in the menu, <kbd>Esc</kbd>).</p></div>
       <div class="hp-head">Out in the world</div>
       <div class="hp-notes">
-        <p><b>Brush.</b> Walk well inside a thicket to hide from ordinary enemies and lose pursuers. Bosses can still see you. You won't automatically attack from brush; striking reveals you for two seconds.</p>
-        <p><b>Levelling up.</b> In the field, a level-up releases a screen-wide burst: ordinary enemies fall, elites are hurt, and bosses are unaffected. Your health and mana refill.</p>
-        <p><b>Travel.</b> Use a Waygate or waystone to travel to a map you've walked into. Walk to an undiscovered map first.</p>
-        <p><b>Names and parties.</b> Online character names must be unique, ignoring capitals. A hero still named after its class can use its Name Change Token once at Ines, Keeper of the Rolls in Haven. Logging out leaves your party.</p>
+        <p><b>Brush.</b> A thicket hides you from ordinary enemies, and shakes off the ones behind you. Bosses still see you.</p>
+        <p><b>Levelling up</b> fills your health and mana, and clears the ordinary enemies on your screen.</p>
+        <p><b>Travel.</b> A Waygate reaches every map you have walked into. New ones you walk to first.</p>
+        <p><b>Your name.</b> No two heroes online share one. If yours is still called by its class, Ines in Haven writes it a name of its own, once.</p>
       </div>
-      <div class="hp-head">How drops work</div>
-      <div class="hp-notes x-simple"><p><b>Boss streak:</b> beat tier bosses without being knocked out, and more Ore drops (gear comes from bosses, quests, crafting and shops). <b>Eternal gear:</b> only the Granted in Caelum drop it, and each kill without one makes the next likelier.</p></div>
-      <div class="hp-notes x-detail">
-        <p><b>Boss streak.</b> Once The Unmade has fallen, every boss you beat without being knocked out adds <b>+${Math.round(CONFIG.STREAK_LOOT * 100)}%</b> Ore drops, up to <b>+${Math.round(CONFIG.STREAK_MAX * CONFIG.STREAK_LOOT * 100)}%</b>. It counts for ordinary gear, from Common up to <b>Immortal</b>. It does not change Eternal gear. A knock-out ends the streak, except in <b>Nightmare</b>: there you're meant to push your limits, so you keep every stack.</p>
-        <p><b>Eternal gear.</b> Only a Granted drops it, at its own chance. Every Granted kill without one adds <b>+${Math.round(ETERNAL.pity * 100)}%</b> to the next roll, until one drops. Being knocked out never takes that away.</p>
+      <div class="hp-head">Where gear comes from</div>
+      <div class="hp-notes">
+        <p><b>Bosses</b> give the best of each level: one or two pieces the first time you beat each one in a day. <b>Quests</b> and ordinary enemies give the rest.</p>
+        <p><b>Ore</b> from enemies and from old gear becomes new gear at <b>Bastian's</b> bench, in your Wishkeep (from level 35).</p>
+        <p><b>The Boss Hall</b> (<kbd>K</kbd>, from level 100) gives fragments and coins. <b>Crake</b>, in Haven, trades gear for them, Eternal gear too.</p>
+        <p><b>Boss streak.</b> Past The Unmade, each boss you beat without being knocked out adds ${Math.round(CONFIG.STREAK_LOOT * 100)}% more Ore, up to ${Math.round(CONFIG.STREAK_MAX * CONFIG.STREAK_LOOT * 100)}%. A knock-out ends it.</p>
       </div>
       ${world.player.loom && world.player.loom.open ? `<div class="hp-head">The Loom</div>
       <div class="hp-notes x-simple"><p>Weave <b>Threads</b> onto your skills (the Loom, in your Inventory) and unravel spares into <b>Skeins</b>. Skeins make Dimension Step last longer. The same thread on two or four skills is a <b>Pattern</b>: a bonus to everything. Three spare threads <b>mend</b> into a better one.</p></div>
       <div class="hp-notes x-detail">
-        <p><b>Threads</b> drop in the Pale Keep, the Drowned Archive and the Seam, from every boss there, and now and then from Nightmare bosses. Weave them onto Q, W, E and R in the Loom (your Inventory). Unravel the ones you don't need for <b>Skeins</b>.</p>
+        <p><b>Threads</b> drop in the Pale Keep, the Drowned Archive and the Seam, from every boss there. Weave them onto Q, W, E and R in the Loom (your Inventory). Unravel the ones you don't need for <b>Skeins</b>.</p>
         <p><b>Dimension Step</b> grows longer with Skeins: each level keeps its still point fighting longer. The story raises how far it can go (20, 50, then 75).</p>
         <p><b>Patterns.</b> The same kind of thread on two skills gives a small bonus to everything; on all four, a bigger one. An Eternal thread's second kind counts too. Green in the Loom means on.</p>
         <p><b>Mending</b> (after Act III's Patterns quest): three spare threads of one rarity, and Skeins, make one random thread of the next rarity, up to Immortal. From Act IV's <i>The Fourth Thread</i>, three Immortals and 2,000 Skeins make an <b>Eternal</b>.</p>
@@ -10963,7 +10981,10 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   // and in Help.
   const SIZES = [0.85, 0.9, 1, 1.15, 1.3, 1.5];
   const applySizes = () => {
-    const ui = SIZES.includes(+settings.uiSize) ? +settings.uiSize : 1, tx = SIZES.includes(+settings.textSize) ? +settings.textSize : 1;
+    // (2.56.0) Automatic, unless a size was chosen: bigger with the window. (Ko Ko plays at 2560 by 1300, where everything stood at the size it has on a small laptop.)
+    const auto = Math.max(1, Math.min(1.35, window.innerWidth / 1720, window.innerHeight / 900));
+    const uiSet = SIZES.includes(+settings.uiSize), txSet = SIZES.includes(+settings.textSize);
+    const ui = uiSet ? +settings.uiSize : +auto.toFixed(3), tx = txSet ? +settings.textSize : +auto.toFixed(3);
     // larger only as far as the window has room for it (on a narrow window the bar would squeeze the health bar away)
     const room = Math.max(1, Math.min(window.innerWidth / 1300, window.innerHeight / 720));
     // (2.20.0) and smaller by itself on a window narrower than the bar: at 1280 wide the buttons on the right ran off
@@ -10971,13 +10992,13 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     const fit = Math.max(0.7, Math.min(1, window.innerWidth / 1380));
     document.documentElement.style.setProperty('--ui-k', String(ui > 1 ? Math.min(ui, room) : +(ui * fit).toFixed(3)));
     document.documentElement.style.setProperty('--text-k', String(tx));
-    $('ui-size').value = String(ui); $('text-size').value = String(tx);
+    $('ui-size').value = uiSet ? String(ui) : '0'; $('text-size').value = txSet ? String(tx) : '0';
     if (hud && hud.sizeLimitBar) hud.sizeLimitBar();
   };
   applySizes();
   window.addEventListener('resize', applySizes); // (2.20.0) the bar follows the window
   window.addEventListener('resize', applySizes);
-  for (const [id, key] of [['ui-size', 'uiSize'], ['text-size', 'textSize']]) $(id).addEventListener('change', (e) => { settings[key] = +e.target.value; storeSettings(settings); applySizes(); });
+  for (const [id, key] of [['ui-size', 'uiSize'], ['text-size', 'textSize']]) $(id).addEventListener('change', (e) => { settings[key] = +e.target.value || undefined; storeSettings(settings); applySizes(); });
   const applyDetail = () => {
     document.body.classList.toggle('detail', settings.detail === 'full');
     $('detail-level').value = settings.detail === 'full' ? 'full' : 'simple';
@@ -11140,10 +11161,10 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         $('ring-bank').classList.add('hidden'); // (0.59) pushed on
         tune();
         hud.banner(`Wave ${ev.n}`, ev.boss ? `An echo of ${ev.bossName} rises` : ev.n === 1 ? 'The stones remember' : '');
-        if (ev.n === 1) hintOnce('ring', 'The Echo Ring calls up what the mountain remembers. Echoes fall like anything else; they just keep coming.', 9);
+        if (ev.n === 1) hintOnce('ring', 'The Echo Ring calls up old fights. What falls pays as it would outside, wave after wave.', 9);
         sfx.wave(ev.boss);
         if (ev.n === 1) hintOnce('move', 'Right-click the ground to move. Right-click an enemy to attack it.', 7);
-        if (ev.boss) hintOnce('boss', 'Parry the boss three times to break its guard. Get clear of the red slam.', 9);
+        if (ev.boss) hintOnce('boss', 'Parry it to fill its Break bar. Full, it goes down. Get clear of the red slam.', 9);
         break;
       case 'waveClear': {
         tune();
@@ -11191,7 +11212,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'windup':
         if (ev.parryable) hintOnce('parry', 'When an enemy flashes white, press SPACE to parry.', 8);
-        else hintOnce('red', 'Red attacks cannot be parried. Walk out of the red area, or dash through with E.', 8);
+        else hintOnce('red', 'Red cannot be parried. Walk out of the red area, or dash through with E.', 8);
         break;
       case 'parryStart':
         sfx.parryStart();
@@ -11218,7 +11239,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'air': // (2.13.0) launched, or slammed down (sim/juggle.js); the renderer draws the dust
         if (ev.thud) sfx.impact();
-        else if (ev.launch) { hud.float(renderer, ev.x, 3.4, ev.z, 'Launched', 'word stun'); hintOnce('air', 'Launched: it cannot act while it is in the air, and every blow that lands keeps it up longer and lands harder. A heavy blow slams it down.', 6); }
+        else if (ev.launch) { hud.float(renderer, ev.x, 3.4, ev.z, 'Launched', 'word stun'); hintOnce('air', 'Launched! It cannot act in the air, and every blow that lands keeps it up and lands harder. A heavy blow slams it down.', 6); }
         break;
       case 'stagger':
         sfx.stagger();
@@ -11700,7 +11721,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         // (1.87) someone you don't know, on the same road: a chance meeting
         const cn = CLASSES[ev.cls] ? CLASSES[ev.cls].name : '';
         hud.feedText(`${ev.name}${cn ? `, a level ${ev.level} ${cn},` : ''} is on this road too.`);
-        hintOnce('strangers', 'You are not alone out here: everyone on this map walks the same road. Right-click another hero to wave, invite them to a party or see their gear. A foe you both strike pays you both.', 12);
+        hintOnce('strangers', 'Someone else is on this map. Right-click a hero to wave, invite them or see their gear. A foe you both strike pays you both.', 12);
         break;
       }
       case 'partyLeave':
@@ -11884,24 +11905,24 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         hud.hint(ev.surge ? `The surge reaches ${ev.reach || 14} m: get closer to the Unbound, then hold V.` : 'Nothing in reach.', 3);
         break;
       case 'apPoints': // (level 200) AP to place (Auto-assign is off)
-        if (!ev.ally) { talentBadge(); hintOnce('ap', 'You have AP to place: open Skills (L) and put it into your stats, or turn on Auto-assign.', 8); }
+        if (!ev.ally) { talentBadge(); hintOnce('ap', 'You have stat points to place. Open Skills (L), then Stats: Auto Assign puts them where they help most.', 8); }
         break;
       case 'apRefit': // (2.19.0) a hero from before Auto Assign changed (sim/apstats.js convertAp)
         if (!ev.ally) {
           sfx.upgrade();
-          hud.banner('Ability Points', ev.how === 'corsair' ? 'A Corsair\'s stats are LUK and DEX now: your points moved to LUK' : ev.how === 'auto' ? 'Auto Assign puts every point in your main stat now: yours moved over' : 'Auto Assign puts every point in your main stat now');
-          hud.feedText(`Ability Points: ${ev.how === 'hand' ? 'your points are as you placed them. ' : ''}An AP Reset Scroll is in your pouch (Skills, Character: Reset AP) if you want to place them again.`);
+          hud.banner('Stat points', ev.how === 'corsair' ? 'A Corsair\'s stats are LUK and DEX now: your points moved to LUK' : ev.how === 'auto' ? 'Auto Assign puts every point in your main stat now: yours moved over' : 'Auto Assign puts every point in your main stat now');
+          hud.feedText(`Stat points: ${ev.how === 'hand' ? 'your points are as you placed them. ' : ''}A Stat Reset Scroll is in your bag, under Etc (Skills, Stats, Reset) if you want to place them again.`);
           if (mode === 'talents') renderTalents();
         }
         break;
       case 'apPlaced': case 'apReset': case 'apShort':
-        if (ev.type === 'apShort' && !ev.ally) hud.hint(`An AP reset costs ${ev.cost.toLocaleString()} gold.`, 4);
-        if (ev.type === 'apReset' && !ev.ally) { sfx.upgrade(); hud.banner('AP reset', `${ev.free.toLocaleString()} AP to place again${ev.scroll ? ' (a scroll used)' : ''}`); }
+        if (ev.type === 'apShort' && !ev.ally) hud.hint(`A stat reset costs ${ev.cost.toLocaleString()} gold.`, 4);
+        if (ev.type === 'apReset' && !ev.ally) { sfx.upgrade(); hud.banner('Stats reset', `${ev.free.toLocaleString()} points to place again${ev.scroll ? ' (a scroll used)' : ''}`); }
         talentBadge();
         if (mode === 'talents') renderTalents();
         break;
       case 'hyperPoints': // (level 200) a level past 100: Hyper Stat points
-        if (!ev.ally) { talentBadge(); hintOnce('hyper', 'Past level 100 every level gives Hyper Stat points: spend them in Skills (L). Each level of a stat costs more than the last.', 8); }
+        if (!ev.ally) { talentBadge(); hintOnce('hyper', 'You have Hyper Stat points. Every level past 100 gives them: Skills (L), then Stats. Each level of a stat costs more than the last.', 8); }
         break;
       case 'hyperSpent': case 'hyperReset': case 'hyperShort': case 'hyperFull':
         if (ev.type === 'hyperShort' && !ev.ally) hud.hint(ev.gold ? `A reset costs ${ev.gold.toLocaleString()} gold.` : `Not enough points: that level costs ${ev.need}, you have ${ev.have}.`, 4);
@@ -11965,7 +11986,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       }
       case 'enlightened': {
         // (1.75) an Enlightenment earned: its words, and the place it opened lit
-        hud.rare(`${ev.n === 1 ? 'Third Job · ' : ''}${ev.name}`, ev.skill ? `${ev.skill} is yours, on ${ev.key}. It stays yours through rebirth.` : `The place on ${ev.key} is open: choose a subclass to fill it.`);
+        hud.rare(`${ev.n === 1 ? 'Third Job · ' : ''}${ev.name}`, ev.skill ? `${ev.skill} is yours, on ${ev.key}. It is yours for good.` : `The place on ${ev.key} is open: choose a subclass to fill it.`);
         hud.screenFlash(0.4);
         sfx.levelUp();
         if (hud.flashSlot) hud.flashSlot(ev.n === 1 ? 'en1' : 'en2');
@@ -12110,7 +12131,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
           sfx.pickup(3);
           hud.feedText(`${ev.name} is here (the gold dot on the minimap). Catch it before it gets away.`);
           // (1.85) say plainly what a thief is, the first time one comes: it runs because it is a thief, not a fault
-          hintOnce('qthief', `${ev.name} is a thief: it runs when you come near and gets away if you are too slow (the ring under it is its time). Take half its health and it is cornered: it turns and fights for what it took.`, 10);
+          hintOnce('qthief', `${ev.name} is a thief! It runs when you come near, and the ring under it is the time you have. Take half its health and it turns and fights.`, 10);
         } else if (ev.what === 'escaped') {
           hud.feedText(`${ev.name} got away. It will be back.`);
         } else if (q && q.twist && (ev.what === 'progress' || ev.what === 'done')) {
@@ -12386,8 +12407,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         sfx.denied();
         if (!mine) break;
         hud.float(renderer, ev.x, 3, ev.z, ev.idle ? 'Doom · you stood idle' : 'Doom', 'word warn');
-        if (ev.idle) hintOnce('doomIdle', `${ev.name || 'The boss'} noticed you standing idle. Bosses Doom anyone who stands near them without doing anything for a few seconds: move!`, 8);
-        else hintOnce('doom', `Violet circle: Doom. It takes ${Math.round(ev.pct * 100)}% of your health whatever your armor, and cannot be parried or blocked. Walk out, or dash through it.`, 9);
+        if (ev.idle) hintOnce('doomIdle', `${ev.name || 'The boss'} saw you standing still. Bosses Doom anyone who stands near them doing nothing: move!`, 8);
+        else hintOnce('doom', `Violet circle: Doom. It takes ${Math.round(ev.pct * 100)}% of your health whatever you wear, and cannot be parried. Walk out, or dash through it.`, 9);
         break;
       }
       // --- Exploration surprises (0.29) ---------------------------------------------
@@ -12400,15 +12421,15 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         // send it back to the feed: "A Storied enemy appearing")
         sfx.storied();
         hud.rare(ev.name, `A Storied enemy roams ${ev.map}: a gold name, and a gold dot on your minimap.`, 'storied');
-        hintOnce('rare', 'A Storied enemy: a gold name, tougher than any elite, and worth it: good gear, Wishdust for enchanting, and sometimes a set piece. Look for the gold dot on the minimap.', 9);
+        hintOnce('rare', 'A Storied enemy! Tougher than any elite and worth it: good gear, Wishdust, sometimes a set piece. It is the gold dot on the minimap.', 9);
         break;
       case 'partyEchoes':
         // (0.61) the lore of sharing a map
-        hintOnce('partyEchoes', 'Wishes answered together. Where more than one of you walks a road, its echoes wake sooner, enough for each of you to hold a stretch of it. But the great ones feel every wish raised against them, and grow to meet it: a boss gains health and steadiness for each hero beside you. Together you still bring it down faster than alone.', 14);
+        hintOnce('partyEchoes', 'You are in a party. More enemies come, enough for each of you, and a boss has more health for each hero beside you. Together you still bring it down faster than alone.', 14);
         break;
       case 'partyBoss':
         hud.feedText(`${ev.name} feels ${ev.n} wishes against it: ${Math.round(ev.hp * 100)}% health, and harder to stagger.`);
-        hintOnce('partyEchoes', 'Wishes answered together. Where more than one of you walks a road, its echoes wake sooner, enough for each of you to hold a stretch of it. But the great ones feel every wish raised against them, and grow to meet it: a boss gains health and steadiness for each hero beside you. Together you still bring it down faster than alone.', 14);
+        hintOnce('partyEchoes', 'You are in a party. More enemies come, enough for each of you, and a boss has more health for each hero beside you. Together you still bring it down faster than alone.', 14);
         break;
       case 'farLevel': {
         // (0.61) the first time a longer word; after that, a reminder at most every 30 seconds, for 5
@@ -12424,7 +12445,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       }
       case 'keepsake':
-        hud.rare(ev.name, 'A keepsake: its own slot, always your level, and it stays with you through rebirth', 'earned');
+        hud.rare(ev.name, 'A keepsake: its own slot, always your level', 'earned');
         break;
       case 'depthSet':
         if (ev.depth) hud.banner(`Depth ${ev.numeral} · ${ev.name}`, ev.ember < ev.need ? `Resonance ${ev.ember} of ${ev.need}. You are not ready. Go anyway, if you must.` : `Resonance ${ev.ember} of ${ev.need}. Every map out in the world is the Deep now.`);
@@ -12457,7 +12478,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       // Dominion (0.64, the Granted)
       case 'dominion':
         hud.float(renderer, ev.x, 3.4, ev.z, 'Dominion', 'word');
-        hintOnce('dominion', 'Amber warnings are Dominions. An ordinary parry does not hold one: parry it perfectly, or dash clear.', 9);
+        hintOnce('dominion', 'Amber blows are Dominions. Only a perfect parry turns one: or dash clear.', 9);
         break;
       case 'dominionParried':
         hud.float(renderer, ev.x, 3.4, ev.z, 'Dominion turned', 'word perfect');
@@ -12471,7 +12492,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         hud.banner(`${ev.name} is sealed`, `${ev.by} took it for ${ev.time} seconds. Use something else.`);
         break;
       case 'eliteSpoils':
-        hintOnce('elite', 'Elites are worth hunting: Wishdust every time, a piece that leans Mythic, and once in a while the radiant chest they were guarding.', 9);
+        hintOnce('elite', 'Elites are worth hunting. Wishdust every time, often good gear, and once in a while the radiant chest they guard.', 9);
         // (0.49) an elite pays out where it falls
         hud.float(renderer, ev.x, 2.9, ev.z, ev.chest ? 'It was guarding a radiant chest!' : `+${ev.dust} Wishdust`, 'word perfect');
         if (ev.chest) {
@@ -12486,7 +12507,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'thiefSpawn':
         sfx.pickup(3);
         hud.feedText(`Something glitters on ${ev.map}: a Wishthief is hiding here.`);
-        hintOnce('thief', 'A Wishthief (the gold dot on the minimap): it runs when you come near and gets away after 25 seconds. Every hit spills gold; catch it for a burst of loot, a shard and Wishdust.', 10);
+        hintOnce('thief', 'A Wishthief! It runs when you come near and is gone in 25 seconds. Every hit spills gold; catch it for a burst of loot, a shard and Wishdust.', 10);
         break;
       case 'thiefFlee':
         hud.float(renderer, ev.x, 2.6, ev.z, 'Stop, thief!', 'word perfect');
@@ -12537,25 +12558,25 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         sfx.wave(false);
         if (ev.kind === 'rune') { // (gear rework, stage 5)
           hud.banner('A rune has appeared', `On ${ev.map}: touch it for twice the EXP for five minutes (everyone near shares it).`);
-          hintOnce('rune', 'A rune: follow the green pillar of light (and the dot on the minimap) and touch it. For five minutes you and everyone near you gain twice the EXP.', 9);
+          hintOnce('rune', 'A rune has woken. Touch it, under the green light, and you and everyone near gain twice the EXP for five minutes.', 9);
         } else if (ev.kind === 'hunt') {
           hud.banner('A Bounty Hunt portal', `On ${ev.map}: step into it for thirty seconds of foes, paid in EXP.`);
-          hintOnce('hunt', 'A Bounty Hunt portal: follow the blue pillar of light and step into it. For thirty seconds foes come in waves round it; the more of them you take, the more EXP it pays.', 9);
+          hintOnce('hunt', 'A Bounty Hunt has opened. Step into the portal under the blue light: thirty seconds of foes, and the more you take the more EXP it pays.', 9);
         } else if (ev.kind === 'breach') {
           hud.banner('An Unbound Breach', `It's torn open on ${ev.map}. Follow the orange pillar and stand at it to start.`);
-          hintOnce('breach', 'An Unbound Breach: follow the orange pillar (and the red dot on the minimap). Stand in its ring, then kill what comes through until it is sealed. Stay close: leave it alone too long and it collapses.', 10);
+          hintOnce('breach', 'An Unbound Breach! Stand in its ring, under the orange light, and kill what comes through until it is sealed. Leave it too long and it collapses.', 10);
         } else if (ev.kind === 'meteor') {
           hud.banner('A meteor is falling', `On ${ev.map}: something will crawl out of it. Clear the crater for a radiant chest.`);
-          hintOnce('meteor', 'World event: a meteor. Follow the orange pillar of light (and the orange dot on the minimap); clear the pack that comes out for a radiant chest.', 9);
+          hintOnce('meteor', 'A meteor has come down. Clear the pack under the orange light for a radiant chest.', 9);
         } else {
           hud.banner('A shrine has woken', `On ${ev.map}: stand in its ring to start. Then 15 seconds of waves.`);
-          hintOnce('shrine', 'World event: a shrine. Follow the gold pillar of light and stand in its ring: waves come at you for 15 seconds. Hold V to cut them down. You are paid for your share of the damage.', 10);
+          hintOnce('shrine', 'A shrine has woken. Stand in its ring, under the gold light: fifteen seconds of waves. Hold V to cut them down. Your share of the damage is your pay.', 10);
         }
         break;
       case 'meteorLands':
         sfx.slam();
         hud.banner('A meteor has landed', `${ev.n} things are crawling out. 15 seconds: hold V to cut them down!`);
-        hintOnce('surge', `During a world event, V is the Surge (its own bar over your skills): hold it, and every second it cuts down everything close to you (up to ${EVENTS.quick.surgeMax} within ${EVENTS.quick.surgeR} m). You are paid for your share of the damage, so get stuck in.`, 9);
+        hintOnce('surge', `V is the Surge for now. Hold it, and every second it cuts down everything within ${EVENTS.quick.surgeR} m of you. Your share of the damage is your pay.`, 9);
         break;
       case 'huntDone':
         sfx.levelUp();
@@ -12694,7 +12715,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'breachStart':
         hud.banner(`Breach, level ${ev.lv}`, `${ev.n} Unbound in ${ev.secs} seconds. Hold V to cut them down!${ev.twists && ev.twists.length ? ` Twists: ${ev.twists.map((t) => BREACH_TWISTS[t].name).join(', ')}.` : ''}`);
-        hintOnce('surge', `During a world event, V is the Surge (its own bar over your skills): hold it, and every second it cuts down everything close to you (up to ${EVENTS.quick.surgeMax} within ${EVENTS.quick.surgeR} m). You are paid for your share of the damage, so get stuck in.`, 9);
+        hintOnce('surge', `V is the Surge for now. Hold it, and every second it cuts down everything within ${EVENTS.quick.surgeR} m of you. Your share of the damage is your pay.`, 9);
         if (ev.twists) for (const t of ev.twists) hintOnce('twist_' + t, `Breach twist, ${BREACH_TWISTS[t].name}: ${BREACH_TWISTS[t].desc}`, 7);
         sfx.wave(true);
         break;
@@ -12730,7 +12751,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'shrineStart':
         hud.banner('The shrine wakes', `${Math.round(ev.secs)} seconds of waves. Hold V to cut them down!`);
-        hintOnce('surge', `During a world event, V is the Surge (its own bar over your skills): hold it, and every second it cuts down everything close to you (up to ${EVENTS.quick.surgeMax} within ${EVENTS.quick.surgeR} m). You are paid for your share of the damage, so get stuck in.`, 9);
+        hintOnce('surge', `V is the Surge for now. Hold it, and every second it cuts down everything within ${EVENTS.quick.surgeR} m of you. Your share of the damage is your pay.`, 9);
         break;
       case 'eventOver': // (1.9.47) over before they all fell: paid by your share
         if (ev.kind !== 'breach') hud.banner(ev.kind === 'meteor' ? 'The meteor pack scattered' : 'The shrine went quiet', `Time's up. ${ev.share}% of it fell.`);
@@ -12783,7 +12804,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'merchantArrive':
         sfx.pickup(3);
         hud.feedText(`A travelling merchant has set up on ${ev.map}, for 3 minutes.`);
-        hintOnce('merchant', 'A travelling merchant (the brown dot on the minimap): walk up and right-click him to see his wares. Mystery gear, Wishdust and set pieces, for gold or shards.', 9);
+        hintOnce('merchant', 'A travelling merchant is here. Right-click him to see his wares: mystery gear, Wishdust and set pieces. He is the brown dot on the minimap.', 9);
         break;
       case 'merchantLeave':
         hud.feedText('The travelling merchant has moved on.');
@@ -12793,7 +12814,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'keepFounded':
         sfx.levelUp();
         hud.banner('The Wishkeep', `${ev.quiet ? 'People have come looking for the one who ended the Quiet.' : 'People with nowhere to go have lit a fire here, and they say it burns better when you are by it.'} They brought what they had: ${ev.faith} Faith.`);
-        hintOnce('keep', 'The Wishkeep looks after itself while you are out: leave an order with its people, set its heroes to hold the Nights, and come by for what they have made.', 12);
+        hintOnce('keep', 'The Wishkeep runs without you. Leave an order with its people, set its heroes to hold the Nights, and come by for what they have made.', 12);
         break;
       case 'keepLocked':
         hud.feedText(ev.verge ? 'The Verge opens once any class on your account has beaten the Quiet.' : `The Wishkeep opens at level ${KEEP.from}.`);
@@ -13503,7 +13524,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       // (1.94) the Use tab: potions found, bought, brewed; the belt; tokens
       case 'useGot':
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
-        if (ev.n > 0) { sfx.pickup(2); hud.feedText(`Found: ${ev.n > 1 ? `${ev.n} ` : ''}${USE[ev.id].name}${ev.n > 1 ? 's' : ''} (you carry ${ev.total}).`); hintOnce('usetab', 'A potion for your Use tab (the bag\'s second tab, TAB). Key 1 drinks a health potion and key 2 a mana potion, straight from there.', 9); }
+        if (ev.n > 0) { sfx.pickup(2); hud.feedText(`Found: ${ev.n > 1 ? `${ev.n} ` : ''}${USE[ev.id].name}${ev.n > 1 ? 's' : ''} (you carry ${ev.total}).`); hintOnce('usetab', 'Potions go in the Use tab of your bag. Key 1 drinks a health potion and key 2 a mana potion.', 9); }
         if (ev.lost > 0) hud.feedText(`No room in your Use tab for ${ev.lost > 1 ? `${ev.lost} ${USE[ev.id].name}s` : `a ${USE[ev.id].name}`}: it was left behind.`);
         if (mode === 'gear') inventory.render(world);
         break;
@@ -13576,7 +13597,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'eventGoods':
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         hud.feedText(`From the event: ${ev.herb} Wishbloom (a provisioner brews it into elixirs) and ${ev.sand} Recasting Sand.${ev.lost > 0 ? ` No room in your Use tab for ${ev.lost} more Wishbloom.` : ''}`);
-        hintOnce('wishbloom', 'Wishbloom: a herb that world events give. Any town\'s provisioner brews it into elixirs, which restore a share of your health and mana. It sits in your Use tab.', 9);
+        hintOnce('wishbloom', 'Wishbloom! A herb that world events give. Any town\'s provisioner brews it into elixirs. It sits in your Use tab.', 9);
         if (mode === 'gear') inventory.render(world);
         break;
       case 'festBar': // the festival's bar filled (or a boss beaten for the first time today)
@@ -13637,7 +13658,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         hud.noMana(ev.slot);
         sfx.denied && sfx.denied();
-        hintOnce('nomana', 'Not enough mana. Every skill costs some; it comes back slowly in a fight and quickly out of one. Key 2 drinks a Mana Potion.', 8);
+        hintOnce('nomana', 'Not enough mana. It comes back slowly in a fight and quickly out of one. Key 2 drinks a Mana Potion.', 8);
         break;
       case 'noWeapon': // (1.105.2) a skill pressed with no weapon worn
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
@@ -13647,7 +13668,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'manaShield': // the mages' shield took part of a blow: the mana bar flashes; said once
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         hud.manaHit();
-        hintOnce('manashield', 'Your Mana Shield: half of every blow is paid from your mana while you have any, never more than a tenth of it in one blow. The Passives beside your skill bar show what it is worth.', 10);
+        hintOnce('manashield', 'Your Mana Shield took some of that. While you have mana, it pays half of every blow, up to a tenth of your mana at a time.', 10);
         break;
       case 'noPotion':
         if (settings.autoPot) autoPotRest = performance.now() + 15000; // (2.14.14) none to drink: Drink for me rests a while
@@ -13676,7 +13697,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         if (ev.item.rarity >= 7 && !ev.ally) music.hush(6); // (1.4.1) an Eternal: its fanfare over the music
         hud.feedItem(ev.item, ev);
         hud.setGearBadge(Inventory.upgradeCount(world));
-        if (ev.upgrade && !ev.equipped) hintOnce('gear', 'You picked up an upgrade. Press TAB to open your gear.', 7);
+        if (ev.upgrade && !ev.equipped) hintOnce('gear', 'You picked up an upgrade! Press TAB, then Wear upgrades.', 7);
         break;
       case 'wishstruck':
         // (1.32) the long shot came in: say so the way it deserves
@@ -13691,13 +13712,13 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         sfx.eternal(); // (0.72)
         hud.screenFlash(0.35);
         if (ev.forged) hud.rare(`Forged: ${ev.name}`, 'An Eternal piece, from Eternity Essence · wear and feed it in the Eternal tab of your Inventory (Tab)', 'essence');
-        else if (ev.first) hud.rare(`${ev.boss} falls for the first time`, `+${ev.essence} Eternity Essence · food for Eternal gear, kept in the Eternal tab of your Inventory (Tab) through every rebirth, waiting for your first piece`);
+        else if (ev.first) hud.rare(`${ev.boss} falls for the first time`, `+${ev.essence} Eternity Essence · food for Eternal gear, kept in the Eternal tab of your Inventory (Tab), waiting for your first piece`);
         else if (ev.essence) hud.rare('Eternity Essence', `+${ev.essence} · every Eternal piece is yours: feed it to them (Tab)`, 'essence');
         else {
           // (1.4.1) a piece itself, straight to you: its fanfare
           sfx.eternalFanfare();
           music.hush(6);
-          hud.banner(`An Eternal falls: ${ev.name}`, 'Soulbound, kept through every rebirth · wear and feed it in the Eternal tab of your Inventory (Tab)');
+          hud.banner(`An Eternal falls: ${ev.name}`, 'Soulbound · wear and feed it in the Eternal tab of your Inventory (Tab)');
         }
         refreshMenus();
         break;
@@ -14016,11 +14037,11 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
           if (D) {
             const ember = world.ember();
             const sc = emberScale(ember, D.ember);
-            hintOnce('deepEmber', `Depth ${D.numeral} asks for ${D.ember} Resonance, and you have ${ember}. ${sc.one ? 'Below half of what it asks, every blow you land is 1: nothing here can be hurt by you yet.' : sc.dealt < 1 ? `Short of it, your blows land at ${Math.round(sc.dealt * 100)}% and you take more.` : 'You have enough: you fight here at full strength.'} Ember is what you let go of: every rebirth adds up to ${DEEP.emberMax}, by everything you give up, and it stays with you.`, 16);
+            hintOnce('deepEmber', `Depth ${D.numeral} asks for ${D.ember} Resonance; you have ${ember}. ${sc.one ? 'Below half of what it asks, nothing here can be hurt by you yet.' : sc.dealt < 1 ? `Short of it, your blows land at ${Math.round(sc.dealt * 100)}% and you take more.` : 'You have enough: you fight here at full strength.'} Your Sigils give it: finish the daily missions of each area to grow them.`, 14);
           }
         }
-        if (ev.from === 'town') hintOnce('maps', 'Each map is ten levels tougher than the last, and enemies get stronger the deeper in you go. Stand in a portal to travel on.', 9);
-        else if (world.chests && world.chests.length) hintOnce('chests', 'Treasure chests lie around every map (gold dots on the minimap). Walk over one to open it: gold, potions, and the area\'s Ore, which the Wishkeep\'s smith makes gear of (gilded and radiant ones hold more). Gear itself comes from bosses, quests, crafting and shops.', 9);
+        if (ev.from === 'town' && !world.map.safe && world.map.id !== 'wishkeep') hintOnce('maps', 'Stand in a blue portal to travel on. Enemies grow stronger the farther you go from Haven.', 9);
+        else if (world.chests && world.chests.length) hintOnce('chests', 'A treasure chest is near. They are the gold dots on the minimap: walk over one for gold, potions and Ore, which the smith in your Wishkeep makes gear of.', 9);
         persist();
         break;
       case 'playerDown':
@@ -14266,15 +14287,15 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       const cp = measureCp();
       if (cp && cp < BOSS_CP[foeQ]) t.push(`${ENEMIES[downFoe] ? ENEMIES[downFoe].name : 'This boss'} asks for about <b>${fmtCp(BOSS_CP[foeQ])}</b> Combat Power; you have <b>${fmtCp(cp)}</b>.`);
     }
-    if (p.ap && p.ap.free > 0) t.push(`You have <b>${p.ap.free}</b> Ability Points to place (Stats).`);
+    if (p.ap && p.ap.free > 0) t.push(`You have <b>${p.ap.free}</b> stat points to place: <kbd>L</kbd>, then Stats.`);
     const hy = p.level > CONFIG.ENDGAME_LEVEL ? hyperFree(p.level, p.hyper) : 0;
-    if (hy > 0) t.push(`You have <b>${hy}</b> Hyper Stat points to spend.`);
-    if (p.spec && world.talentPoints() > 0) t.push('You have skill points to spend.');
+    if (hy > 0) t.push(`You have <b>${hy}</b> Hyper Stat points to spend: <kbd>L</kbd>, then Stats.`);
+    if (p.spec && world.talentPoints() > 0) t.push('You have skill points to spend: <kbd>L</kbd>.');
     const worn = Object.values(p.equipped || {}).filter(Boolean);
     const low = worn.length ? Math.min(...worn.map((it) => it.plus || 0)) : 0;
     if (worn.length < 5) t.push('Fill every gear slot: an empty one is a lot of power missing.');
-    else if (low < 10) t.push(`Upgrade your gear: your weakest piece is <b>+${low}</b>.`);
-    if (p.level >= CONFIG.ENDGAME_LEVEL) t.push('The Boss Hall (<b>K</b>) gives Immortal Fragments every day, Eternal Fragments every week.');
+    else if (low < 10) t.push(`Take your gear to an anvil: your weakest piece is <b>+${low}</b>.`);
+    if (p.level >= CONFIG.ENDGAME_LEVEL) t.push('The Boss Hall (<kbd>K</kbd>) pays fragments and coins, and <b>Crake</b> in Haven trades gear for them.');
     else t.push('A level or two more, or a friend at your side, makes a big difference.');
     return t.slice(0, 3);
   }
@@ -14492,7 +14513,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       applyNow({ type: 'keepClock', now: Date.now() });
     }
     // (15 Dec) a hero still called by its class, in Haven: where its Name Change Token is used (once a browser)
-    if (world && world.mode === 'explore' && world.player && world.player.renameTok > 0 && !world.player.charName && world.map && world.map.id === 'town' && mode === 'play') hintOnce('renameTok', 'You have a Name Change Token: this hero is still called by its class. Ines, Keeper of the Rolls (here in Haven), writes a name of its own, once.', 10);
+    if (world && world.mode === 'explore' && world.player && world.player.renameTok > 0 && !world.player.charName && world.map && world.map.id === 'town' && mode === 'play') hintOnce('renameTok', 'You can choose a new name. This hero is still called by its class: Ines, here in Haven, writes it a name of its own, once.', 10);
     if (now >= cpCheckAt && world && !world.trial && world.player && world.player.stats) {
       // (0.61.1) keep the Combat Power the next gear change is measured against up to date
       cpCheckAt = now + 2000;
@@ -14550,7 +14571,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     realmMake: (pick, at) => { if (!LIVE_SITE) realmMake(pick, at ? { id: 'film', name: 'Filming', look: '', has: ['q', null], map: at.map, cmd: at.cmd } : null); },
     charMake: (sp, name) => makeChar(sp, name), // (2.3) for tests: a character made, as the creation page makes one
     openMp: () => openMp(), // (2.3) for tests: the online window itself (the server's own checks join through it)
-    get tutor() { return { active: tutor.active, step: tutor.step }; }, // (2.4) for tests: the guide playing, and its step
+    get tutor() { return { active: tutor.active, step: tutor.step, held: tutor.held, ids: Object.keys(TUTORIALS), read: tutorialRead, tryIt: tutorialDo, tries: Object.keys(TUT_AT), skip: () => tutor.skip(), cancel: () => tutor.cancel() }; }, // (2.4) for tests: the guide playing, and its step
     teach: (id, force) => teach(id, force), // (2.4) for tests
     get stage() { return charStage.state(); }, // (2.3) for tests: the select screen's models
     stageBone: (key, name) => charStage.bone(key, name), // (15 Dec) for tests: a bone's turn, to catch a twitch

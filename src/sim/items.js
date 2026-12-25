@@ -603,7 +603,7 @@ export const MISC = {
   fragment: { name: 'Immortal Fragment', desc: 'From the daily bosses (the Boss Hall). Crake, in Haven, trades gear, Wishglass and Starfire for them.', color: '#ffd24a' },
   eternalFragment: { name: 'Eternal Fragment', desc: 'From the weekly bosses (the Boss Hall). Forge an Eternal piece (20) and raise its level (the Eternal tab). Bound to this hero: it cannot be traded, sold, stored or passed to another hero, even one of your own.', color: '#ff3d4f', bound: true }, // (level 200); (2.16.8) Ko Ko: "not tradable not even between characters of same account"
   scarf: { name: 'Red Scarf', desc: "Knitted by Pip's mother, twice round the neck. A keepsake (Red Scarf, Part Two).", color: '#d0402a' },
-  apScroll: { name: 'AP Reset Scroll', desc: 'Every Ability Point back, to place again, for no gold. Used from the Ability Points page (Reset AP). One came to every hero when Auto Assign changed; the festival\'s stall has one each time the lights go up.', color: '#b8f0c8' }, // (2.19.0)
+  apScroll: { name: 'Stat Reset Scroll', desc: 'Every stat point back, to place again, for no gold. Used from Skills, Stats (Reset). One came to every hero when Auto Assign changed; the festival\'s stall has one each time the lights go up.', color: '#b8f0c8' }, // (2.19.0)
   lantern: { name: 'Frostlight Lantern', desc: 'Handed out during the Frostlight Festival. Spend them at the festival stall (the Festival button).', color: '#9fd8ff' }, // (1.9.4)
   tearglass: { name: 'Tearglass', desc: 'What is left of a sealed Unbound Breach. Spend it at the exchange in Ex Voto (Breaches and Tearglass).', color: '#ff8a3a' }, // (1.9.1)
   jobToken: { name: 'Job Change Token', desc: 'Change your subclass to another of your class, at your instructor by the well in Haven. Bought from your instructor for gold.', color: '#e0b040' }, // (14 Dec)
@@ -1004,7 +1004,7 @@ export const CACHES = {
   // (1.28) pity: at most `pity` openings without a piece of `floor` rarity or better (the next one is sure to be)
   iron: { name: 'Iron Cache', cost: { gold: 150 }, odds: [0, 50, 32, 13, 4, 1, 0], pity: 5, floor: 3 },
   gilded: { name: 'Gilded Cache', cost: { gold: 600 }, odds: [0, 0, 45, 33, 15, 7, 0], pity: 5, floor: 4 },
-  warden: { name: "Warden's Cache", cost: { keys: 1 }, odds: [0, 0, 0, 50, 32, 17, 1], pity: 4, floor: 5 },
+  warden: { name: "Warden's Cache", cost: { keys: 1 }, odds: [0, 0, 0, 50, 32, 18, 0] /* (2.56.0) it said 1% Immortal and never gave one */, pity: 4, floor: 5 },
 };
 /**
  * (1.28) The caches for a hero on the way up: below `below`, gold prices are `discount` of the usual; every `every`

@@ -21,9 +21,9 @@ ok(hyperFree(130, { crit: 10 }) === hyperPointsAt(130) - hyperSpentOn(10), 'poin
 }
 ok(hyperResetCost(0) === 10000 && hyperResetCost(1) === 20000 && hyperResetCost(20) === hyperResetCost(10), 'a reset costs gold, doubling, then holding');
 {
-  const m = { crit: 0, critMult: 0, adPct: 0, hpPct: 0, haste: 0, dmgTaken: 0 };
+  const m = { crit: 0, critMult: 0, adPct: 0, hpPct: 0, haste: 0, dmgTaken: 0 }; // (2.56.0: haste's is cdResetPct, 0.5 a level)
   for (const k of HYPER_IDS) HYPER[k].apply(m, HYPER[k].per(15));
-  ok(m.crit === 25 && Math.abs(m.critMult - 0.15) < 1e-9 && Math.abs(m.bossDmg - 0.55) < 1e-9 && Math.abs(m.hyperDmg - 0.45) < 1e-9 && Math.abs(m.adPct - 0.15) < 1e-9 && Math.abs(m.hpPct - 0.3) < 1e-9 && Math.abs(m.mpPct - 0.3) < 1e-9 && m.haste === 30 && Math.abs(m.dmgTaken - 0.15) < 1e-9 && Math.abs(m.hyperExp - 0.15) < 1e-9, 'each lands on its mod');
+  ok(m.crit === 25 && Math.abs(m.critMult - 0.15) < 1e-9 && Math.abs(m.bossDmg - 0.55) < 1e-9 && Math.abs(m.hyperDmg - 0.45) < 1e-9 && Math.abs(m.adPct - 0.15) < 1e-9 && Math.abs(m.hpPct - 0.3) < 1e-9 && Math.abs(m.mpPct - 0.3) < 1e-9 && Math.abs(m.cdResetPct - 7.5) < 1e-9 && Math.abs(m.dmgTaken - 0.15) < 1e-9 && Math.abs(m.hyperExp - 0.15) < 1e-9, 'each lands on its mod');
 }
 console.log(`hyper: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

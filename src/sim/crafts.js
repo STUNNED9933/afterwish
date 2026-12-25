@@ -55,7 +55,7 @@ export const RECIPES = [
   { id: 'elixir', craft: 'brew', lvl: 2, h: 2, cost: { leaf: 8 }, give: { use: 'elixir', n: 4 }, pic: 'elixir', name: '4 Wishbloom Elixirs', desc: 'Half your health and mana back.' },
   { id: 'draught', craft: 'brew', lvl: 4, h: 6, cost: { leaf: 20, nightglass: 4 }, give: { use: 'draught', n: 1 }, pic: 'draught', name: 'Ember Draught', desc: '50% more EXP for 15 minutes.' },
   { id: 'wishing', craft: 'brew', lvl: 6, h: 6, cost: { leaf: 24 }, give: { use: 'wishing', n: 4 }, pic: 'wishing', name: '4 Wishing Elixirs', desc: 'All your health and mana back.' },
-  { id: 'apscroll', craft: 'brew', lvl: 8, h: 12, cost: { leaf: 60, nightglass: 10 }, give: { misc: 'apScroll', n: 1 }, pic: 'apScroll', name: 'AP Reset Scroll', desc: 'Every Ability Point back, to place again.' },
+  { id: 'apscroll', craft: 'brew', lvl: 8, h: 12, cost: { leaf: 60, nightglass: 10 }, give: { misc: 'apScroll', n: 1 }, pic: 'apScroll', name: 'Stat Reset Scroll', desc: 'Every stat point back, to place again.' },
 ];
 export const RECIPE_BY_ID = Object.fromEntries(RECIPES.map((r) => [r.id, r]));
 

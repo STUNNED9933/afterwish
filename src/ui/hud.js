@@ -349,7 +349,7 @@ function goalWords(q) {
   if (g.spirit) return 'Draw the Sleeping Blade (More, then Blade) and clear the Spirit Realm once'; // (2.21.0)
   if (g.fish) return g.fish > 1 ? `Catch ${g.fish} fish (any pool)` : 'Catch a fish (any pool)'; // (2.4.2) the angler's
   if (g.gather) return `Bring ${g.gather} ${g.item || 'of them'}${g.gather > 1 && g.item && !/s$/.test(g.item) ? 's' : ''}, from ${g.enemy ? plural(ENEMIES[g.enemy].name) : 'enemies'}${g.map ? ' in ' + MAPS[g.map].name : ''}`; // (2.4.2) a road quest's "bring me these"
-  if (g.nmTrial) return `Beat a Nightmare boss with ${g.nmTrial} or more ranks wagered (the Nightmare board), as ${q.job ? q.job.charAt(0).toUpperCase() + q.job.slice(1) : 'your subclass'}`; // (1.24)
+  if (g.nmTrial) return `Beat a Nightmare boss with ${g.nmTrial} or more ranks wagered (the Nightmare board), as ${q.job && SPECS[q.job] ? SPECS[q.job].name : 'your subclass'}`; // (1.24)
   if (g.ending) return 'Press the Unwishing Glass into the Starwell, and choose';
   if (g.weave) return 'Weave a thread onto a skill (the Loom tab, in your Inventory)'; // (1.10)
   if (g.pattern === 4) return 'Make a 4-pattern: the same kind of thread on all four skills (the Loom)'; // (Act IV)
@@ -735,7 +735,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
     } else if (!a.treeMax && !a.fifth) {
       const gain = buffOnly ? `+${Math.round(CONFIG.RANK_BUFF * 100)}% to its effect` : `+${Math.round(CONFIG.RANK_DAMAGE * 100)}% damage`;
       if (rank < CONFIG.MAX_RANK) html += `<div class="tt-desc">Next level: ${gain}${a.realCd ? '' : `, ${Math.round(CONFIG.RANK_COOLDOWN * 100)}% shorter cooldown`}.</div>`;
-      else if ('qwer'.includes(slot) && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks) html += `<div class="tt-desc">Next Beyond rank (a Beyond point, from levels past 100): ${gain}.</div>`;
+      else if (!(world.tree && world.tree()) && 'qwer'.includes(slot) && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks) html += `<div class="tt-desc">Next Beyond rank (a Beyond point, from levels past 100): ${gain}.</div>`;
     }
   }
   { // (1.76) its Awakening: named, with its feat, until earned; then what it does
@@ -1315,13 +1315,13 @@ export class Hud {
         slot.pips.innerHTML = rankPips(rank);
         slot.el.classList.toggle('beyond-rank', rank > CONFIG.MAX_RANK); // (1.8)
       }
-      const beyondUp = 'qwer'.includes(s) && rank >= CONFIG.MAX_RANK && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks && (p.beyondPts || 0) > 0; // (1.8)
+      const beyondUp = !(world.tree && world.tree()) /* (2.56.0) the skill page has no Beyond ranks: every hero past 100 was told of points with nowhere to go */ && 'qwer'.includes(s) && rank >= CONFIG.MAX_RANK && rank < CONFIG.MAX_RANK + CONFIG.BEYOND.ranks && (p.beyondPts || 0) > 0; // (1.8)
       const show = ((p.skillPoints > 0 && rank < CONFIG.MAX_RANK) || beyondUp) && !locked; // (0.92) the Seraph is not ranked
       slot.up.classList.toggle('hidden', !show);
       canRank = canRank || show;
     }
     const pts = p.skillPoints > 0 && Object.keys(p.ranks).some((k) => p.ranks[k] < CONFIG.MAX_RANK) ? `${p.skillPoints} skill point${p.skillPoints === 1 ? '' : 's'}` : `${p.beyondPts} Beyond point${p.beyondPts === 1 ? '' : 's'}`; // (1.8)
-    const note = canRank ? (world.tree && world.tree() ? `${pts} · the skill page (L)` /* (skills rework) */ : `${pts} · Shift or Alt + ${ABILITY_SLOTS.map((k) => slotKey(k)).join(' ')}`) : '';
+    const note = canRank ? (world.tree && world.tree() ? `${pts}: open Skills (L)` /* (skills rework) */ : `${pts} · Shift or Alt + ${ABILITY_SLOTS.map((k) => slotKey(k)).join(' ')}`) : '';
     if (note !== this.lastNote) {
       this.lastNote = note;
       $('sp-note').textContent = note;
@@ -3008,7 +3008,10 @@ export class Hud {
 
   hint(text, seconds = 6) {
     const el = $('hint');
-    el.textContent = text;
+    // (2.56.0) the first sentence stands out, the rest explains. Ko Ko: "players may not notice them or not care to put in the effort to read them"
+    const cut = String(text).match(/^(.{6,90}?[.!:])\s+(\S.*)$/s);
+    el.textContent = '';
+    if (cut) { const b = document.createElement('b'); b.textContent = cut[1]; const rest = document.createElement('span'); rest.textContent = cut[2]; el.append(b, rest); } else el.textContent = text;
     el.classList.remove('hidden');
     this.hintTimer = seconds;
   }

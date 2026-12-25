@@ -16903,7 +16903,7 @@ inTown() {
       const k = this.player.keep, top = Math.min(NIGHT.max, (k.nightMax || 0) + 1), nx = Math.max(1, Math.min(top, k.night || top));
       // (0.99.4) and the Night that holding N (or the Hearth) will call, which [ and ] change
       // (1.71.9) Ko Ko: "confusing tip ... '[ or ] to change'": which night, and what each key does, in words
-      const next = this.keepVisit ? '' : ` · next siege: Night ${nx}${nx > (k.nightMax || 0) ? ' (new)' : ''} · press [ for an easier night, ] for a harder one`; // (1.13.8) it read "([ ])"
+      const next = this.keepVisit ? '' : ` · Next siege: Night ${nx}${nx > (k.nightMax || 0) ? ' (new)' : ''} · [ easier, ] harder`; // (1.13.8) it read "([ ])"
       return { name: m.name, sub: `Tier ${KEEP.tiers[k.tier].numeral} · ${k.faith.toLocaleString('en-US')} Faith · ${(k.stone || 0).toLocaleString('en-US')} Wishstone${next}` };
     }
     const dn = this.depthNow();

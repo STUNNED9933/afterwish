@@ -10122,6 +10122,7 @@ export class World {
     if (!GLOWS[id] || p.glows.includes(id)) return;
     p.glows.push(id);
     if (!p.glow) p.glow = id;
+    this.recalcStats(); // (2.60.1) a look gives a sliver from the moment it is yours
     this.emit('glowUnlocked', { id, name: GLOWS[id].name });
   }
 

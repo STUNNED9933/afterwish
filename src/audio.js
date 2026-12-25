@@ -453,6 +453,25 @@ export class Sfx {
     this.noise(0.08, { vol: 0.25, freq: 2500, type: 'bandpass' });
   }
   /** A shot turned back by ice: a bright ping. */
+  /** (2.65.0) A ping's call: each kind its own two or three notes. `n`: how many of it stand on that target, so a row of "?" climbs. */
+  call(kind, n = 1) {
+    const up = Math.pow(2, Math.min(6, Math.max(0, n - 1)) * 2 / 12), T = (f, at, o = {}) => this.tone(f * up, o.dur || 0.16, { type: o.type || 'triangle', vol: o.vol || 0.2, slide: (o.slide || 0) * up, delay: at, wet: 0.25 });
+    if (kind === 'danger') { T(740, 0, { type: 'square', vol: 0.09 }); T(740, 0.14, { type: 'square', vol: 0.09 }); T(554, 0.28, { type: 'square', vol: 0.1, dur: 0.28 }); }
+    else if (kind === 'focus') { T(440, 0, { type: 'sawtooth', vol: 0.1, dur: 0.1 }); T(660, 0.09, { type: 'sawtooth', vol: 0.12, dur: 0.26 }); }
+    else if (kind === 'coming') { T(523, 0); T(659, 0.09); T(784, 0.18, { dur: 0.24 }); }
+    else if (kind === 'ready') { T(784, 0); T(1047, 0.1, { dur: 0.3 }); }
+    else if (kind === 'help') { T(880, 0, { dur: 0.2, slide: 180 }); T(880, 0.2, { dur: 0.3, slide: 240 }); }
+    else if (kind === 'wait') { T(587, 0); T(440, 0.13, { dur: 0.3 }); }
+    else if (kind === 'what') { T(392, 0, { vol: 0.24, dur: 0.12 }); T(494, 0.11, { vol: 0.28, dur: 0.34, slide: 330 }); } // a voice going up at the end
+    else if (kind === 'nice') { T(784, 0); T(988, 0.07); T(1319, 0.14, { dur: 0.4 }); }
+    else { T(988, 0, { dur: 0.12 }); T(1319, 0.08, { dur: 0.3 }); }
+  }
+  /** (2.65.0) The last one standing felled the boss. */
+  clutch() {
+    [392, 523, 659, 784].forEach((f, i) => this.tone(f, 0.5, { type: 'triangle', vol: 0.22, delay: i * 0.09, wet: 0.4 }));
+    [523, 784, 1047].forEach((f) => this.tone(f, 1.4, { type: 'sawtooth', vol: 0.07, delay: 0.38, attack: 0.03, wet: 0.5 }));
+    this.tone(98, 0.9, { type: 'sine', vol: 0.4, delay: 0.38, slide: -30 });
+  }
   ping() {
     this.tone(2200, 0.15, { type: 'sine', vol: 0.1, slide: 600 });
   }

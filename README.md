@@ -164,7 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
-### The server waits for the page (2.64.1)
+### Pings (2.65.0)
+Ko Ko: "i was wondering if we can add a pinging system in the game ... visible to other players during party boss raids on bosses ... or simply with party members the player has formed. it would be great for communication and also to have hype moments".
+- `src/sim/pings.js`: the command `ping` ({ kind, and `e` a foe, `h` a hero or `x`, `z`}). One event for each hero who should see it: `world.mates`, so everyone in a room of its own (a boss's, a rift, matchmade parties when they come) and only the party on shared roads and in towns. Five in a burst, one back every 1.5 s. The knocked out may ping. Not in the Weekly Echo.
+- **Clutch:** a boss falls while one hero has been the only one up for 2 s or more, of two or more in the room (`loneWatch`, `clutchCheck`): everyone is told, and for 10 s pings come back four times as fast.
+- `src/ui/pings.js`: `PingLayer` (marks follow their target, sit at the screen's edge with an arrow when it is out of view, show on the minimap; "?" and "Nice" on a hero stand in a row over their head) and `PingWheel` (Alt + left click or the wheel button; a tap is Look; Esc or a right-click puts it away). Party frames take it too. `sfx.call(kind, n)`: a row of "?" climbs in pitch.
+- Settings: Pings from others. Muting a player hides theirs. Tutorial `pings`, in the first quiet moment beside someone of your party.
+- Crake has a portrait (rendered from his model).
+
+### The server waits for the page (2.65.0)
 - `.github/workflows/game-server.yml`: before it updates the server, the job waits until version.json is on main's simulation; after an hour and a half it fails and leaves the server as it is. `pages.yml` drops a hung checkout after five minutes and tries again. The two were published nine to fifteen minutes apart, and nobody could join in between.
 - `TUT_AT` knows the shop's, X and C's and the feat's tutorials.
 

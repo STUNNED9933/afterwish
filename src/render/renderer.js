@@ -3379,6 +3379,13 @@ export class Renderer {
     this.flash(this.ringGeo(), { x, z, color: attack ? 0xff6b6b : 0x8dffb0, from: 1.1, to: 0.25, dur: 0.35, opacity: 0.9, additive: false });
   }
 
+  /** (2.65.0) Where someone pinged: two rings going out over the ground, in the ping's colour. */
+  pingRing(x, z, color) {
+    const c = parseInt(String(color).slice(1), 16);
+    this.flash(this.ringGeo(), { x, z, color: c, from: 0.4, to: 2.6, dur: 0.7, opacity: 0.95, additive: false });
+    this.flash(this.ringGeo(), { x, z, color: c, from: 0.2, to: 1.3, dur: 0.9, opacity: 0.8, additive: false });
+  }
+
   /** React to a simulation event with visuals. */
   /**
    * (1.8) Dimension Step's strings: thin bright lines, a pale core and a violet glow, held still while time is

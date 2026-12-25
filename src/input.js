@@ -99,6 +99,7 @@ export class Input {
     window.addEventListener('keydown', (e) => this.onKeyDown(e));
     window.addEventListener('keyup', (e) => {
       const kk = (e.key || '').toLowerCase();
+      if (kk === 'alt' && this.isPlaying()) e.preventDefault(); // (2.65.0) or the browser's own menu takes the keyboard after a ping
       if (kk === 'capslock' && /Mac/.test((typeof navigator !== 'undefined' && navigator.platform) || '') && this.isPlaying() && !(e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA'))) {
         // (0.95) a Mac sends Caps Lock's keydown only as it turns on, its keyup only as it turns off: each press is one
         const w = this.getWorld();
@@ -180,6 +181,8 @@ export class Input {
   onMouseDown(e) {
     if (!this.isPlaying()) return;
     const world = this.getWorld();
+    // (2.65.0) Alt + click, or the wheel button: a ping
+    if (this.actions.ping && (e.button === 1 || (e.button === 0 && e.altKey))) { e.preventDefault(); this.altUsed = true; this.actions.ping(e.clientX, e.clientY, e.button); return; }
     // (1.4.1) a held skill's indicator first, in every view: left click casts it, right click puts it down.
     if (this.held && (e.button === 0 || e.button === 2)) {
       e.preventDefault();

@@ -1,10 +1,13 @@
 [
  {
-  "version": "2.64.1",
-  "title": "Smoother updates",
+  "version": "2.65.0",
+  "title": "Pings",
   "items": [
-   "When the game updates, the server now waits for the new page, so you are no longer told to reload for ten minutes.",
-   "The tutorials for shops, for X and C, and for the Feat of the Month can be played again from the Tutorials page."
+   "Alt + click pings a foe, a friend or the ground for your party. In a boss's room everyone there sees it.",
+   "Hold it and a wheel opens: Danger, Hit this, On my way, Ready, Help, Wait, Nice and ?. The wheel button works too.",
+   "A ? on a friend stands over their head. Be the last one standing when the boss falls and expect a few.",
+   "Mute a player and their pings go too. Settings can hide everyone's.",
+   "When the game updates, the server now waits for the new page, so you are no longer told to reload for ten minutes."
   ]
  },
  {

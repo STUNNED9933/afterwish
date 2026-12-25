@@ -4,6 +4,7 @@
 // later, so nothing here names a person or a place.
 //
 // A step's target is found on screen when it is there (a window still to open: the card waits in the middle).
+import { pingsMade } from './pings.js'; // (2.65.0)
 import { STANCES, STANCE_IDS } from '../sim/kin.js';
 import { MAX_PLUS } from '../sim/items.js';
 import { NPCS } from '../sim/story.js';
@@ -110,6 +111,19 @@ export const TUTORIALS = {
       { target: () => [...document.querySelectorAll('.enl-skill[data-slot="en1"]')].find((e) => e.offsetParent), title: 'X keeps you safe', text: '<b>For a few seconds nothing can touch you</b>, and everything near you is struck. Keep it for the blow you can\'t get out of.', next: true },
       { target: () => [...document.querySelectorAll('.enl-skill[data-slot="en2"]')].find((e) => e.offsetParent), title: 'C holds a boss', text: '<b>A boss struck by C stops where it is.</b> It can\'t be held again for a while: the chain by its health counts down.', next: true },
     ],
+  },
+  /** (2.65.0) Pings (sim/pings.js): the first quiet moment with someone from your party beside you. */
+  pings: {
+    name: 'Pings',
+    about: 'Point something out to your party without typing. Alt + click, or the wheel button.',
+    soft: true,
+    steps: () => {
+      const n = pingsMade.n, w = pingsMade.wheel;
+      return [
+        { title: 'Point it out', text: '<b>Your party sees what you ping</b>: a foe, one of you, or a spot on the ground. In a boss\'s room everyone there does.', do: 'Alt + click the ground', until: () => pingsMade.n > n },
+        { title: 'Say more', text: '<b>Hold the click and the wheel opens.</b> Move to one and let go: Danger, Help, Ready and more. A <b>?</b> on a friend stands over their head.', do: 'Hold Alt + click, then pick one', until: () => pingsMade.wheel > w },
+      ];
+    },
   },
   lunge: {
     name: 'Q lunges in',

@@ -91,6 +91,7 @@ import { calm, EVENT_PAY, RARE, rareName, THIEF, REMNANT, remnantName, EVENTS, M
 import { appearanceOf, changedAppearance, gearLook, shownAppearance } from './appearance.js';
 import { cashItem } from './cashshop.js'; // (2.6.5)
 import { redKept, softAtk } from './redrule.js'; // (2.6.7) red attacks for bosses only
+import { pingMethods } from './pings.js'; // (2.65.0)
 import { cleanOdds, oddmentMethods } from './oddments.js'; // (2.60.0)
 import { GLOWS, LEVEL_GLOWS, levelGlows, REMNANT_GLOW, specLookOk, outfitShown, SPEC_LOOKS } from './cosmetics.js';
 import { CLASSES } from './classes.js';
@@ -1787,6 +1788,7 @@ export class World {
       else if (c.type === 'useBrew') this.useBrew(c.kind, c.n); // (1.100) an elixir, from Wishbloom
       else if (c.type === 'emberClaim') this.emberClaim(Number(c.at)); // (2.38.0) the Ember Road (sim/emberroad.js)
       else if (c.type === 'emberOpen') this.emberOpen(String(c.id || ''));
+      else if (c.type === 'ping') { if (!this.trial) this.sendPing(c); } // (2.65.0) sim/pings.js: the knocked out may, too
       else if (c.type === 'emberDrink') this.emberDrink();
       else if (c.type === 'bagExpand') this.bagExpand(c.tab); // (1.99) a Bag Expansion Token spent on a tab
       else if (c.type === 'potionSlot') this.potionSlot(c.id, c.slot); // (1.100) which kind a potion key drinks
@@ -6534,6 +6536,7 @@ export class World {
         this.respawnT = CONFIG.EXPLORE_RESPAWN_DELAY; // (level 200) a minute: a friend standing by can raise you (CONFIG.REVIVE), or Return
         if (this.bossDown(p)) this.respawnT = LIVES.revive; // (2.16.0) in a boss's room with a life left: up again in a moment
         p.reviveT = 0;
+        this.loneWatch(); // (2.65.0)
         this.emit('playerDown', { x: p.x, z: p.z, foe: this.fellTo(p, src) });
         if (p.streak > 0 && this.worldTier() !== NIGHTMARE_TIER) {
           // (1.9.50) not in Nightmare: it is there to push your limits, so a knock-out keeps every stack
@@ -18176,6 +18179,7 @@ inTown() {
         p.reviveT = by ? (p.reviveT || 0) + dt : 0;
         if (by && p.reviveT >= R.time) {
           p.dead = false; p.reviveT = 0; this.respawnT = 0;
+          this.loneWatch(); // (2.65.0)
           p.hp = Math.round(p.stats.maxHp * R.hp);
           p.arriveT = ARRIVE.max; p.arriveAt = this.time; // a moment to stand up in
           this.emit('revived', { by: this.heroes.indexOf(by), x: p.x, z: p.z });
@@ -18265,6 +18269,7 @@ inTown() {
     this.use(lead);
   }
 }
+Object.assign(World.prototype, pingMethods); // (2.65.0) sim/pings.js
 Object.assign(World.prototype, oddmentMethods); // (2.60.0) sim/oddments.js: what Crake gives for shards and Wishdust
 Object.assign(World.prototype, formMethods); // (1.14) forms and the new skill types (sim/forms.js)
 Object.assign(World.prototype, kitMethods); // (1.31) sim/newkits.js

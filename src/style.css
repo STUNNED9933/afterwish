@@ -6386,3 +6386,47 @@ body:not([data-mode='play']) #combo-count, body:not([data-mode='play']) #trove-p
 .ft-board li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; gap: 12px; align-items: baseline; padding: 4px 8px; font-size: 14.5px; border-radius: 6px; } .ft-board li.me { background: rgba(242, 200, 96, 0.14); } .ft-board i { font-style: normal; color: #97a2ba; } .ft-board span { color: #97a2ba; font-size: 13.5px; } .ft-board em { font-style: normal; color: #ffe29a; }
 #br-feat { margin: 4px 0; font-size: 14.5px; font-weight: 600; color: #ffe29a; }
 .feat-row { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; padding: 10px 14px; border: 1px solid rgba(242, 200, 96, 0.4); border-radius: 8px; background: rgba(242, 200, 96, 0.08); font-size: 14.5px; } .feat-row b { color: #ffe6b8; } .feat-row span { flex: 1; color: #d5dbe8; } .feat-row em { font-style: normal; color: #97a2ba; }
+
+/* (2.65.0) Pings (ui/pings.js): the marks, and the wheel. Their own layer, so they keep their colour while a knocked-out hero's world is grey */
+#pings { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 56; }
+.ping { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: opacity 0.3s; }
+.ping.out { opacity: 0; }
+.ping .pg-in { position: absolute; left: -24px; bottom: 10px; width: 48px; height: 48px; animation: ping-in 0.34s cubic-bezier(0.2, 1.6, 0.4, 1) both; transform-origin: 50% 120%; }
+.ping .pg-in::before { content: ''; position: absolute; inset: 4px; border-radius: 50% 50% 50% 6px; transform: rotate(-45deg); background: #12151f; border: 3px solid var(--pc); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6); }
+.ping .pg-in i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; }
+.ping svg, .pw-one svg { width: 24px; height: 24px; fill: none; stroke: var(--pc); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.ping svg .f, .pw-one svg .f { fill: var(--pc); stroke: none; }
+.ping .pg-in b, .pw-one i b { font: 700 32px/1 var(--display); color: var(--pc); }
+.ping .pg-who { position: absolute; left: 0; bottom: 64px; transform: translateX(-50%); white-space: nowrap; font: 600 14px/1.2 var(--body); color: #fff; text-shadow: 0 1px 2px #000, 0 0 5px #000; }
+.ping .pg-arrow { display: none; }
+.ping.edge .pg-in { bottom: -24px; }
+.ping.edge .pg-in::before { border-radius: 50%; }
+.ping.edge .pg-who { bottom: 32px; }
+.ping.edge .pg-arrow { display: block; position: absolute; left: -8px; top: -9px; border: 9px solid transparent; border-left: 14px solid var(--pc); border-right: 0; filter: drop-shadow(0 1px 2px #000); }
+/* on a hero, "?" and "Nice" stand alone */
+.ping.loud .pg-in { left: -34px; width: 68px; height: 72px; animation: ping-loud 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) both; transform-origin: 50% 60%; rotate: var(--tilt); }
+.ping.loud .pg-in::before { display: none; }
+.ping.loud .pg-in b { font-size: 78px; -webkit-text-stroke: 7px #17120a; paint-order: stroke fill; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.55)); }
+.ping.loud svg { width: 54px; height: 54px; fill: var(--pc); stroke: #1c0f18; stroke-width: 1.8; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.55)); }
+.ping.loud .pg-who { bottom: -8px; font-size: 13px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; }
+.ping.loud.edge .pg-in { bottom: -34px; }
+@keyframes ping-in { from { transform: scale(0.2); opacity: 0; } 60% { opacity: 1; } to { transform: none; } }
+@keyframes ping-loud { from { transform: translateY(26px) scale(0.1); } 55% { transform: translateY(-10px) scale(1.18); } to { transform: none; } }
+#ping-wheel { position: fixed; width: 0; height: 0; z-index: 97; pointer-events: none; --hub: #8fd3ff; }
+#ping-wheel::before { content: ''; position: absolute; left: -142px; top: -142px; width: 284px; height: 284px; border-radius: 50%; background: radial-gradient(circle, rgba(12, 15, 24, 0.92) 0 37%, rgba(12, 15, 24, 0.74) 38% 100%); border: 1px solid rgba(233, 211, 161, 0.35); }
+#ping-wheel .pw-hub { position: absolute; left: -50px; top: -50px; width: 100px; height: 100px; border-radius: 50%; display: grid; place-content: center; text-align: center; border: 2px solid var(--hub); }
+#ping-wheel .pw-hub b { font: 600 17px/1.1 var(--body); color: #fff; }
+#ping-wheel .pw-hub small { font: 400 13px/1.15 var(--body); color: #c9cede; max-width: 88px; overflow: hidden; text-overflow: ellipsis; }
+.pw-one { position: absolute; left: -34px; top: -26px; width: 68px; height: 52px; display: grid; justify-items: center; align-content: center; transform: rotate(var(--a)) translateY(-98px) rotate(calc(-1 * var(--a))); opacity: 0.82; }
+.pw-one i { font-style: normal; height: 26px; display: grid; place-items: center; }
+.pw-one em { font: 500 13px/1.15 var(--body); font-style: normal; color: #e8e4d8; white-space: nowrap; }
+.pw-one.k-what i { height: 40px; } .pw-one.k-what i b { font-size: 42px; }
+.pw-one.on { opacity: 1; scale: 1.18; }
+.pw-one.on::before { content: ''; position: absolute; inset: -6px -3px; border-radius: 16px; border: 2px solid var(--pc); background: color-mix(in srgb, var(--pc) 20%, transparent); z-index: -1; }
+#clutch { position: fixed; left: 50%; top: 52vh; transform: translateX(-50%); z-index: 57; pointer-events: none; text-align: center; opacity: 0; }
+#clutch.on { animation: clutch-in 5s ease both; }
+#clutch b { display: block; font: 700 64px/1 var(--display); color: #ffe9b0; text-shadow: 0 0 26px rgba(255, 170, 60, 0.75), 0 3px 8px #000; }
+#clutch span { display: block; margin-top: 6px; font: 500 20px/1.3 var(--body); color: #fff; text-shadow: 0 1px 4px #000; }
+#clutch small { display: block; margin-top: 4px; font: 400 15px/1.3 var(--body); color: #d8dbe6; text-shadow: 0 1px 4px #000; }
+@keyframes clutch-in { 0% { opacity: 0; transform: translateX(-50%) scale(1.5); } 7% { opacity: 1; transform: translateX(-50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .ping .pg-in, .ping.loud .pg-in { animation: none; } }

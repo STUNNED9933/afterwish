@@ -40,9 +40,14 @@ export class PartyFrames {
     el.className = 'hidden';
     el.setAttribute('aria-label', 'Your party');
     document.body.appendChild(el);
+    // (2.65.0) Alt + click a frame: a ping on them, wherever they stand on this map
+    el.addEventListener('mousedown', (e) => {
+      const r = e.target.closest('[data-pid]');
+      if (r && acts.onPing && (e.button === 1 || (e.button === 0 && e.altKey))) { e.preventDefault(); acts.onPing(Number(r.dataset.pid), e.clientX, e.clientY, e.button); }
+    });
     el.addEventListener('click', (e) => {
       const r = e.target.closest('[data-pid]');
-      if (!r) return;
+      if (!r || e.altKey) return;
       const pid = Number(r.dataset.pid);
       if (e.target.closest('[data-go]')) acts.onGo(pid);
       else { const q = r.getBoundingClientRect(); acts.onCard(pid, q.right + 8, q.top); }

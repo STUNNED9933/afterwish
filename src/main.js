@@ -131,6 +131,7 @@ import { BOUNTY, FRAGMENTS, REMNANT, EVENTS, EVENT_PAY, SIGIL } from './sim/surp
 import { clearAllOffline, listSaveKeys, loadSave, storeSave as storeSaveNow, clearSave, loadSettings, storeSettings, loadAccount, storeAccount as storeAccountNow , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
 import { gearBench, cubeBench } from './ui/trader.js'; // (2.56.0)
 import { makeShop } from './ui/counter.js'; // (2.62.0) the shop window
+import { PingLayer, PingWheel, pingsMade } from './ui/pings.js'; import { PINGS } from './sim/pings.js'; // (2.65.0)
 import { featCard, featRow } from './ui/featcard.js'; // (2.64.0) the Feat of the Month
 import { FEAT, RANKS as FEAT_RANKS, featOf, monthOf, monthName } from './sim/feats.js';
 import { practiceSave, practiceBosses } from './sim/practice.js'; // (1.74.23) the Practice Yard
@@ -848,7 +849,8 @@ function start(hot = {}) {
     }
     featHello(now); // (2.64.0)
     // (2.63.0) X and C, once X is learnt (tutorials.js guard): in a quiet moment
-    if (lessonsOn && CONFIG.SYSTEM_TUTORIALS && mode === 'play' && now >= guardAskAt) { guardAskAt = now + 2000; const gp = world && world.mode === 'explore' && !world.trial && !world.practice && world.player; if (gp && !gp.dead && !tutSeenSet().has('guard') && !bossOn() && !tutor.active && world.time - (gp.combatAt ?? -99) > 4 && world.kit.en1 && world.abilityUnlocked('en1')) teach('guard'); }
+    if (lessonsOn && CONFIG.SYSTEM_TUTORIALS && mode === 'play' && now >= guardAskAt) { guardAskAt = now + 2000; const gp = world && world.mode === 'explore' && !world.trial && !world.practice && world.player; if (gp && !gp.dead && !tutSeenSet().has('guard') && !bossOn() && !tutor.active && world.time - (gp.combatAt ?? -99) > 4 && world.kit.en1 && world.abilityUnlocked('en1')) teach('guard');
+      else if (gp && !gp.dead && net && !tutSeenSet().has('pings') && !bossOn() && !tutor.active && world.time - (gp.combatAt ?? -99) > 4 && world.allies().some((a) => a.mate && !a.dead)) teach('pings'); /* (2.65.0) someone of your party is here */ }
     if (!settings.autoPot || now < autoPotAt || now < autoPotRest || mode !== 'play' || sceneOn || !world || world.mode !== 'explore' || world.trial) return;
     autoPotAt = now + 250;
     const p = world.player;
@@ -1120,7 +1122,7 @@ function start(hot = {}) {
    * its own tutorial)". Every tutorial, ticked when seen, with Replay. From Help (?), and the pause menu's Help.
    */
   // (2.15.0) and every other tutorial after these (Ko Ko: "make an option to revisit all tutorials"): none left off
-  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'guard', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'keep', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'starlit', 'counter', 'feat', 'cashshop'];
+  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'guard', 'pings', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'keep', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'starlit', 'counter', 'feat', 'cashshop'];
   for (const id of Object.keys(TUTORIALS)) if (id !== 'tutpage' && !TUT_ORDER.includes(id)) TUT_ORDER.push(id); // (2.57.0) every one: nine were on no list, though the page says it has them all
   for (const id of Object.keys(TUTORIALS)) if (!TUT_ORDER.includes(id) && id !== 'tutpage') TUT_ORDER.push(id);
   /** (2.52.0) Where a lesson is played: its place in the world, or its window. */
@@ -1131,7 +1133,7 @@ function start(hot = {}) {
     stats: { play: true }, skills: { play: true }, keep: { want: () => ({ map: KEEP.map }), name: 'the Wishkeep' },
     cubes: { open: () => { openBag('potential'); } }, flames: { open: () => { openBag('gear'); const b = document.querySelector('#equipped .eq-row .ench-btn:not(.lock-btn)'); if (b) b.click(); } },
     links: { open: () => openLinks() }, hyper: { open: () => openHyper() }, expedition: { open: () => setMode('expedition') }, cashshop: { open: () => setMode('cashshop') },
-    guard: { play: true }, feat: { play: true }, counter: { want: () => ({ map: 'town', npc: 'merrow' }), name: "Merrow's shop" }, // (2.64.1)
+    pings: { play: true }, guard: { play: true }, feat: { play: true }, counter: { want: () => ({ map: 'town', npc: 'merrow' }), name: "Merrow's shop" }, // (2.64.1)
   };
   /** (2.56.0) Not open to this hero yet: when it is, in a word or two. "Try it" for the Wishkeep did nothing at all below its level. */
   const TUT_SHUT = {
@@ -4902,7 +4904,7 @@ if (!open) covers.push(cover(at, true));
   }
 
   /** (1.7) The faces that have portraits (assets/portraits, rendered from each person's own model). */
-  const PORTRAITS = new Set([...Object.values(TRAINERS), 'neve', 'maren', 'liesl', 'hesper', 'bastian', 'ysolde', 'hs_tove', 'la_wend', 'lr_mirren', 'sg_dalia', 'cw_bran', 'cw_odo', 'hs_arne', 'la_corin', 'sg_nilo', 'wb_corrin', 'wb_tam', 'cw_hesta', 'cw_marta', 'hs_ingrid', 'hs_sunna', 'la_ansel', 'la_ilse', 'sg_sefa', 'wb_brisa', 'lr_osk', 'lr_pell', 'sg_tavi', 'wb_marlo', 'lr_hush', 'rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'hesta', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant', 'vesper', 'm_warrior', 'm_archer', 'm_rogue', 'm_mage',
+  const PORTRAITS = new Set([...Object.values(TRAINERS), 'crake', 'neve', 'maren', 'liesl', 'hesper', 'bastian', 'ysolde', 'hs_tove', 'la_wend', 'lr_mirren', 'sg_dalia', 'cw_bran', 'cw_odo', 'hs_arne', 'la_corin', 'sg_nilo', 'wb_corrin', 'wb_tam', 'cw_hesta', 'cw_marta', 'hs_ingrid', 'hs_sunna', 'la_ansel', 'la_ilse', 'sg_sefa', 'wb_brisa', 'lr_osk', 'lr_pell', 'sg_tavi', 'wb_marlo', 'lr_hush', 'rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'hesta', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant', 'vesper', 'm_warrior', 'm_archer', 'm_rogue', 'm_mage',
     // (2.17.0) the fifty-one who had no model until now (render/creatures.js), in their own colours
     'merrow', 'aldo', 'registrar', 'gw_hobb', 'th_wenna', 'fn_mabry', 'rd_corwin', 'ch_hale', 'og_fennick', 'fr_tamsin', 'tn_ide', 'dn_rasha', 'gf_vell', 'ln_dorrit', 'sp_wynn', 'tt_brask', 'mw_ilka', 'gl_senna', 'ds_callum', 'bm_harl', 'bm_ysolde', 'bm_corra', 'bm_gannet', 'sw_alder', 'sw_tilde', 'sw_brock', 'sw_fern', 'bh_maud', 'bh_oswin', 'bh_nell', 'bh_cob', 'ls_greta', 'ls_peck', 'ls_wick', 'ls_hob', 'st_ilka', 'st_jory', 'st_vesna', 'st_tam', 'tn_marek', 'tn_sabine', 'tn_bastian', 'tn_pira', 'mc_ren', 'mc_suki', 'mc_daro', 'mc_yun', 'rc_kesh', 'rc_tor', 'rc_ama', 'rc_gall']); // (1.30) the masters; (1.31) one instructor a class
   // (1.7) Story moments (story.js MOMENTS): lines in portrait dialogue at the bottom of the screen, one after
@@ -8288,11 +8290,13 @@ if (!open) covers.push(cover(at, true));
    */
   /** (2.58.0) Your party at the left of the screen (ui/party.js). */
   let partyUi = null;
+  let pings = null, pingWheel = null; // (2.65.0)
   function partyDraw() {
     if (!net && !partyUi) return;
     if (!partyUi) partyUi = new PartyFrames({
       onCard: (pid, x, y) => { if (world.allies && world.allies().some((a) => a.pid === pid)) openHeroCard({ pid }, x, y); else if (net && net.server) net.room.send({ t: 'cmd', cmd: { type: 'inspect', pid } }); },
       onGo: (pid) => { if (net && net.server) net.room.send({ t: 'cmd', cmd: { type: 'joinMember', pid } }); },
+      onPing: (pid, x, y, button) => { const a = world.allies && world.allies().find((o) => o.pid === pid); if (a) pingWheel.start(x, y, button, { h: pid, x: a.x, z: a.z, name: a.name }); }, // (2.65.0)
     });
     const on = !!net && mode === 'play' && world && world.mode === 'explore';
     partyUi.draw(on ? partyRows({ allies: world.allies ? world.allies() : [], roster: net.server ? net.roster || {} : null, me: net.pid, room: !net.server, mapName: MAP_NAME }) : [], performance.now());
@@ -8801,6 +8805,7 @@ if (!open) covers.push(cover(at, true));
         ${row('F', 'Use whatever is nearby when F has no available skill; or right-click it')}
         ${row('Esc | P', 'Menu and settings')}
         <div class="hp-head">With other people</div>
+        ${row('Alt + click', 'Ping: a tap says Look, hold it for eight more (the wheel button does the same)')}
         ${row('Shift+X', 'Emotes and stickers (then 1 to 0 picks an emote)')}
         ${row('Enter', 'Chat (online)')}
         ${row('K', 'The Boss Hall (daily and weekly bosses)')}
@@ -8973,6 +8978,7 @@ if (!open) covers.push(cover(at, true));
   const actions = {
     heroCard: (ally, x, y) => openHeroCard(ally, x, y), // (1.87) right-click someone you meet
     emoteWheel: () => toggleEmoteWheel(), // (1.9)
+    ping: (x, y, button) => pingWheel.start(x, y, button), // (2.65.0)
     help: () => toggleHelp(), // (1.9.23)
     walkToInteract,
     practiceDummy: () => practiceDummy(), // (1.74.26) N in the Practice Yard
@@ -9273,6 +9279,27 @@ if (!open) covers.push(cover(at, true));
     });
   }
 
+  // (2.65.0) Pings (sim/pings.js, ui/pings.js). Alt + click or the wheel button, on a foe, a hero, a party frame or the ground
+  const pingRoot = document.createElement('div');
+  pingRoot.id = 'pings';
+  document.body.appendChild(pingRoot);
+  pings = new PingLayer(pingRoot);
+  hud.pings = pings;
+  const pingName = (pid) => (pid === (net ? net.pid : 0) ? 'You' : ((world.allies && world.allies().find((a) => a.pid === pid)) || {}).name || 'A friend');
+  pingWheel = new PingWheel(document.body, {
+    sound: () => sfx.ui(),
+    send: (kind, t) => { if (mode === 'play') world.command({ type: 'ping', kind, x: t.x, z: t.z, e: t.e, h: t.h }); },
+    aim: (x, y) => {
+      if (mode !== 'play' || sceneOn || !world || !world.player) return null;
+      const ally = renderer.pickAlly ? renderer.pickAlly(x, y) : null;
+      if (ally && !ally.echo) return { h: ally.pid, x: ally.x, z: ally.z, name: pingName(ally.pid) };
+      const e = renderer.pickEnemy(x, y, world);
+      if (e) return { e: e.id, x: e.x, z: e.z, name: e.def.name };
+      const g = renderer.screenToGround(x, y), p = world.player;
+      if (!g) return null;
+      return Math.hypot(g.x - p.x, g.z - p.z) < 1 ? { h: net ? net.pid : 0, x: p.x, z: p.z, name: 'You' } : { x: g.x, z: g.z };
+    },
+  });
   const input = new Input({
     canvas,
     renderer,
@@ -11021,6 +11048,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     settings.handAim[n] = !e.target.checked; // (2.15.0) kept either way: a skill aimed by hand by default can be ticked on
     storeSettings(settings);
   });
+  $('show-pings').checked = settings.pings !== false; // (2.65.0)
+  $('show-pings').addEventListener('change', (e) => { settings.pings = e.target.checked; storeSettings(settings); if (!settings.pings) pings.clear(); });
   $('held-aim').checked = settings.heldAim !== false; // (0.61.2)
   $('held-aim').addEventListener('change', (e) => {
     settings.heldAim = e.target.checked;
@@ -12316,6 +12345,24 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         hud.feedText(ev.left > 0 ? `Knocked out: ${ev.left} of ${ev.of} lives left. Up again in a moment.` : 'No lives left: the try is over.');
         if (ev.recap) hud.koRecap(ev.recap); // (2.16.0) what knocked you out, and how to read it next time
         break;
+      // (2.65.0) sim/pings.js
+      case 'ping': {
+        const mine = ev.from === (net ? net.pid : 0), who = pingName(ev.from);
+        if (!mine && (settings.pings === false || mutedNames.has(who))) break; // someone you muted is not seen either
+        const n = pings.add(ev, who);
+        sfx.call(ev.kind, n);
+        if (ev.h == null || !(ev.kind === 'what' || ev.kind === 'nice')) renderer.pingRing(ev.x, ev.z, PINGS[ev.kind].color);
+        if (mine) { pingsMade.n++; if (ev.kind !== 'look') pingsMade.wheel++; }
+        break;
+      }
+      case 'pingWait': hud.hint('Pings: wait a moment', 1.5); break;
+      case 'clutch': {
+        const mine = ev.pid === (net ? net.pid : 0), el = $('clutch');
+        el.innerHTML = `<b>Clutch!</b><span>${mine ? 'You were' : `${esc(pingName(ev.pid))} was`} the last one standing</span>${mine ? '' : '<small>Alt + click them to ping</small>'}`;
+        el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+        sfx.clutch();
+        break;
+      }
       case 'bossRise':
         sfx.heal();
         hud.float(renderer, ev.x, 3.2, ev.z, ev.left === 1 ? 'Last life!' : `${ev.left} lives left`, 'word warn');
@@ -14025,6 +14072,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (ev.id !== 'town') hud.feedText(`Discovered ${ev.name}. The Waygate in Haven can take you back here.`);
         break;
       case 'mapChange':
+        if (pings) pings.clear(); // (2.65.0)
         if (ev.from) sfx.portal(); // (2.14.20) the way through, heard
         if (ev.id === KEEP.map && !world.keepVisit) later(1800, () => { if (world && world.map && world.map.id === KEEP.map && mode === 'play') teach('keep'); }); // (2.53.0) the first time in, its people and their trades
         // (2.16.0) into a boss's own room: its name and title, large, as the fight is about to begin
@@ -14609,6 +14657,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
     if (!MENU_SCREENS.has(mode) && !rehearsing) renderer.render(world, alpha, dt); // (2.3.1) nothing behind the menus
     const tDraw1 = performance.now();
     hud.update(world, renderer, dt);
+    if (pings) pings.update(world, renderer, dt, net ? net.pid : 0); // (2.65.0)
     partyDraw();
     const tHud = performance.now();
     voiceFrame(now); // (0.99) chatter as you pass, a hurt hero's cry

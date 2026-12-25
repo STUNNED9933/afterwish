@@ -463,6 +463,7 @@ export const bossingMethods = {
   bossRise(p) {
     p.bossRevive = false;
     p.dead = false;
+    this.loneWatch(); // (2.65.0)
     p.hp = p.stats.maxHp;
     const g = this.map.portals && this.map.portals[0];
     const k = g ? 1 - 5.5 / Math.max(6, dHypot(g.x, g.z)) : 0;
@@ -476,6 +477,7 @@ export const bossingMethods = {
 
   /** A boss has fallen: each hero who fought it gets their result (and their best on this hero). */
   bossResult(e) {
+    this.clutchCheck(e); // (2.65.0) sim/pings.js
     if (e.gauntlet || e.realmBoss) { for (const h of this.heroes) if (h.player && h.player.bossFight && h.player.bossFight.id === e.id) h.player.bossFight = null; return; } // (the Gauntlet has its own end; (2.21.0) so has the Spirit Realm: its heart is a share of a boss, so its fall is no best time against that boss and no bounty)
     for (const h of this.heroes) this.as(h, () => {
       const p = this.player, F = p.bossFight;

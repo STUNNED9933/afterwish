@@ -2094,6 +2094,7 @@ export class Hud {
       g.restore();
     }
     dot(p.x, p.z, 3.5, '#ffffff');
+    if (this.pings) this.pings.drawMap(g, X, Y); // (2.65.0)
   }
 
   /**

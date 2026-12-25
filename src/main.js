@@ -825,7 +825,7 @@ function start(hot = {}) {
     if (settings.autoPot) hud.feedText('Drink for me is on (Inventory, Use tab).');
   });
   function autoPotFrame(now) {
-    if (!settings.autoPot && !settings.autoPotAsked && !tutSeenSet().has('autopot') && now >= autoPotAt && mode === 'play' && world && world.mode === 'explore' && !world.trial && world.player && !world.player.dead && world.player.stats && world.player.level >= 8 && world.player.hp < world.player.stats.maxHp * 0.4 && !tutor.active) {
+    if (!settings.autoPot && !settings.autoPotAsked && !bossOn() && $('boss-result').classList.contains('hidden') && !tutSeenSet().has('autopot') && now >= autoPotAt && mode === 'play' && world && world.mode === 'explore' && !world.trial && world.player && !world.player.dead && world.player.stats && world.player.level >= 8 && world.player.hp < world.player.stats.maxHp * 0.4 && !tutor.active) {
       autoPotAt = now + 1000;
       teach('autopot');
     }
@@ -1199,6 +1199,7 @@ function start(hot = {}) {
     const playing = mode === 'play' && !document.querySelector('section[data-esc]:not(.hidden)'); // (2.6.10) not over a full page (the Trophy Wall, the Roost)
     const may = (id) => nudgeCount(id) < NUDGE_MAX[id] || showing === id;
     const calm = () => showing || (now > nudgeQuiet && now - lastTutEnd > 15000 && !world.enemies.some((e) => !e.dead && !e.ally && Math.hypot(e.x - p.x, e.z - p.z) < 9));
+    if (showing && showing !== 'potion' && bossOn()) { clearNudge(); nudgeQuiet = now + 20000; return; } // (2.61.1) "15 stat points to place" stood by the skills through a whole boss
     const ups = Inventory.upgradeCount(world);
     const pts = world.tree && world.tree() ? world.treePoints() : world.talentPoints();
     let want = null;

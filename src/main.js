@@ -108,7 +108,7 @@ import { TITLE_BY_ID } from './sim/titles.js'; // (1.77)
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { createTester } from './ui/tester.js'; // (1.105)
 import { goalText, questSteps, questStepsHtml, questStepsLine, setGearClass, townOf, questMaps, clearTrackScope, shortDesc, descBlocks } from './ui/hud.js';
-import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy } from './ui/guide.js'; // (1.26) the quest trail
+import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy , trainMap } from './ui/guide.js'; // (1.26) the quest trail
 import { fishSvg } from './ui/fishart.js'; // (1.69)
 import { CREDITS as GAME_CREDITS } from './ui/credits.js'; // (1.71.1)
 import { FISH, FISHES, FISH_BY_ID, FISH_RARITY, FISH_COLOR, FISH_WATER, WATER_NAME, fishStat, journalPower, pullPos } from './sim/fishing.js'; // (1.66)
@@ -671,6 +671,19 @@ function start(hot = {}) {
    */
   function goQuest(id) {
     if (!world || !world.player || !QUESTS[id]) return;
+    { // (2.61.1) it waits for a level: Go leads to what brings the level, not to someone with nothing yet to say (a newcomer at 7 pressed Go on level 10's quest and stood before
+      // Elder Wren, again and again)
+      const p = world.player, at = questOpensAt(QUESTS[id]);
+      if (!p.quests[id] && !world.questOpen(id) && p.level < at) {
+        const A = hud.idleStep(world), pick = A.pick && A.pick.startsWith('q:') ? A.pick.slice(2) : hud.autoPick && hud.autoPick.startsWith('q:') ? hud.autoPick.slice(2) : null, m = hud.trainTo;
+        const said = `"${QUESTS[id].name}" opens at level ${at}.`;
+        if (pick && pick !== id && QUESTS[pick] && (p.quests[pick] || world.questOpen(pick))) { hud.hint(`${said} Until then: ${QUESTS[pick].name}.`, 5); goQuest(pick); return; }
+        const land = m || trainMap(world);
+        if (land && land !== world.map.id) { hud.hint(`${said} Until then: ${MAPS[land].name}, for its levels.`, 5); goPlace({ map: land }, MAPS[land].name, () => {}); return; }
+        hud.hint(`${said} The enemies here will take you there.`, 5);
+        return;
+      }
+    }
     if (autoWalk) stopAutoWalk();
     placeSeek = null;
     if (world.player.quests[id] && world.player.quests[id].s !== 'done') { questSeek = null; questPins.follow('q:' + id); } else questSeek = id;
@@ -1053,6 +1066,7 @@ function start(hot = {}) {
     // (2.50.0) Ko Ko: "divine providence triggers during tutorial which makes the player stuck and can't move": stepping into a bush in the Physic Garden
     // started the brush's lesson. Its card waits while the opening plays, but the stillness it asks for had already begun, with nothing to press. It comes later.
     if (opening.active) return false;
+    if (!force && id !== 'kindled' && roadOpen()) toggleRoad(false);
     if (tutReplay.has(id)) { tutReplay.delete(id); force = true; }
     if (!force && T.was && tutSeenSet().has(T.was) && settings.tutSkipSeen !== false) return false; // (2.15.4) seen as part of the old two-in-one
     const steps = T.steps({ settings: () => settings, world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' ? talkTo : null), leave: () => { if (mode !== 'play' && (mode === 'talk' || MENU_SCREENS.has(mode))) setMode('play'); }, keys: () => skillKeys(settings.skillKeys), walkTalk: (npc) => { const go = (n) => { if (!world || tutor.active !== id) return; const o = mode === 'play' && world.interactables().find((x) => x.id === npc); if (o) startGuideWalk(o); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } /* (2.12.2) walk there and talk on arrival; (2.14.0) a guided walk: the keys wait */, send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') { if (c.type === 'move' && c.x != null) startGuidePoint(c.x, c.z, c.to); else world.command(c); } else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); /* (2.14.3) a tutorial's walk to a place holds the keys too */ // (2.4.2) once the window it started from is closed
@@ -1061,7 +1075,7 @@ function start(hot = {}) {
     const guardOff = () => { clearInterval(guardTimer); guardTimer = null; document.body.classList.remove('tut-guard'); if (world) world.command({ type: 'tutorGuard', on: false }); };
     // (2.15.0) Ko Ko: "If in a boss fight, the tutorial can be on hold until the player chooses to start"
     if (!force && !now && world.bossFightNear && world.bossFightNear() && !tutor.active) return holdForBoss(id);
-    const played = tutor.play(id, steps, { name: T.name, where: T.where, force, preempt: Object.values(QUEST_TEACHES).includes(id) || id === 'jobadv', soft: !!T.soft, onEnd: () => { lastTutEnd = performance.now(); if (T.guard) guardOff(); } });
+    const played = tutor.play(id, steps, { name: T.name, where: T.where, force, preempt: Object.values(QUEST_TEACHES).includes(id) || id === 'jobadv', soft: !!T.soft, onEnd: () => { lastTutEnd = performance.now(); if (id === 'kindled' && !force && roadOpen()) toggleRoad(false); /* (2.61.1) its page stayed open over the game, and the fight went on under it */ if (T.guard) guardOff(); } });
     if (played && T.guard) {
       const ask = () => { if (tutor.active === id && world) world.command({ type: 'tutorGuard', on: true }); else guardOff(); };
       ask();
@@ -1193,7 +1207,7 @@ function start(hot = {}) {
   }
   function lessonTick() {
     const now = performance.now();
-    if (now < lessonAt || !CONFIG.SYSTEM_TUTORIALS || !lessonsOn) return;
+    if (now < lessonAt || !CONFIG.SYSTEM_TUTORIALS || !lessonsOn || document.querySelector('[data-esc]:not(.hidden)')) return; // (2.61.1) nor over an open page
     lessonAt = now + 500;
     if (!world || !world.player || world.mode !== 'explore' || world.trial || tutor.active || opening.active || sceneOn || (loading && loading.open) || openingPreview) return;
     const p = world.player;
@@ -12186,6 +12200,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
           hud.feedText(`${ev.name} is here (the gold dot on the minimap). Catch it before it gets away.`);
           // (1.85) say plainly what a thief is, the first time one comes: it runs because it is a thief, not a fault
           hintOnce('qthief', `${ev.name} is a thief! It runs when you come near, and the ring under it is the time you have. Take half its health and it turns and fights.`, 10);
+        } else if (ev.what === 'mercy') { // (2.61.1)
+          hud.feedText(`${ev.name}: near enough. You have fought plenty${ev.giver ? `, and ${ev.giver} will take it` : ''}.`);
         } else if (ev.what === 'escaped') {
           hud.feedText(`${ev.name} got away. It will be back.`);
         } else if (q && q.twist && (ev.what === 'progress' || ev.what === 'done')) {

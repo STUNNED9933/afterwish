@@ -28,6 +28,7 @@ export const TWIST = {
   thiefHp: 3, // so it takes more than one blow, and there is a chase
   back: 12, // seconds before a thief that got away (or a leader left behind) comes back
   gap: 6, // a streak's seconds between kills
+  mercy: 2, // (2.61.1) this many times the quest's kills again, past its count, and the twist is let go (parry, riposte, many, streak, breath)
   near: [9, 13], // how far away a leader turns up
   far: [14, 18], // ...and a thief hides
 };
@@ -61,12 +62,14 @@ export function twistStep(world, id, q, st) {
   const trick = t.affix && AFFIXES[t.affix] ? ` (${AFFIXES[t.affix].name})` : '';
   const mid = (name) => name.replace(/^(The|A) /, (a) => a.toLowerCase()); // "Catch the Belled Hog", not "Catch The"
   const times = (k) => (k === 1 ? 'once' : k === 2 ? 'twice' : `${k} times`);
+  const kills = q.goal && q.goal.kill ? q.goal.kill : 0, left = !done && kills && (st.n || 0) >= kills ? kills * TWIST.mercy + 1 - (st.x || 0) : 0;
+  const or = left > 0 ? `or bring down ${left} more` : ''; // (2.61.1) the kills are done and the trick is not: the other way out
   switch (t.kind) {
-    case 'parry': return { text: 'Parry their blows', n, need, done };
-    case 'riposte': return { text: "Finish them with the parry's riposte", n, need, done };
-    case 'breath': return { text: `Let their bursts bring down ${t.n} more`, n, need, done, note: done ? '' : 'a fallen one bursts and hurts those beside it' }; // (2.47.0)
-    case 'many': return { text: `Catch ${t.k} at once with one skill`, n, need, done, note: done ? '' : `${times(t.n)} in all` };
-    case 'streak': return { text: `Defeat ${t.k} in a row`, n: Math.min(n, need), need, done, note: done ? '' : `each within ${t.gap || TWIST.gap} s of the last; your best so far counts` };
+    case 'parry': return { text: 'Parry their blows', n, need, done, note: or };
+    case 'riposte': return { text: "Finish them with the parry's riposte", n, need, done, note: or };
+    case 'breath': return { text: `Let their bursts bring down ${t.n} more`, n, need, done, note: done ? '' : or || 'a fallen one bursts and hurts those beside it' }; // (2.47.0)
+    case 'many': return { text: `Catch ${t.k} at once with one skill`, n, need, done, note: done ? '' : or || `${times(t.n)} in all` };
+    case 'streak': return { text: `Defeat ${t.k} in a row`, n: Math.min(n, need), need, done, note: done ? '' : or || `each within ${t.gap || TWIST.gap} s of the last; your best so far counts` };
     case 'leader': {
       const here = !done && world.enemies && world.enemies.some((e) => !e.dead && e.qLead === id);
       return { text: `Beat ${mid(t.name)}${trick}`, n: done ? 1 : 0, need: 1, done, note: done ? '' : here ? 'here now' : `${t.trial ? 'comes' : 'their leader comes'} once ${twistAt(world, q)} are down` };
@@ -132,6 +135,16 @@ export const twistMixin = {
   twistKill(id, q, st, e) {
     const t = q.twist;
     if (!t || twistDone(q, st)) return;
+    // (2.61.1) someone who cannot do the trick is not shut out of the story by it: the very first quest asks for two parries, and a newcomer went from level 1 to 10 beside it
+    if (t.kind !== 'leader' && t.kind !== 'thief' && st.n >= this.questNeed(q)) {
+      st.x = (st.x || 0) + 1;
+      if (st.x > this.questNeed(q) * TWIST.mercy) {
+        st.t = twistNeed(q);
+        this.emit('questTwist', { id, what: 'mercy', name: q.name, giver: NPCS[this.questTaker(q.giver)] ? NPCS[this.questTaker(q.giver)].name : '' });
+        this.twistCheck(id, q, st, false);
+        return;
+      }
+    }
     if (t.kind === 'leader' && e.qLead === id) this.twistGain(id, q, st, 1);
     else if (t.kind === 'breath' && e.byBreath) this.twistGain(id, q, st, 1); // (2.47.0)
     else if (t.kind === 'thief' && e.qThief === id) this.twistGain(id, q, st, 1);

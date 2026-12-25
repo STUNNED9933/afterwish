@@ -174,6 +174,18 @@ const fake = (twist, kill = 5) => ({ giver: 'pip', level: 1, name: 'Test ' + twi
   t.run(1.2);
   ok(t.p.quests.imps.s === 'ready', 'and one already ready stays ready');
 }
+// ---- (2.61.1) the way out for someone who cannot do the trick: twice the kills again
+{
+  const t = setup(), st = t.take('road'), need = QUESTS.road.goal.kill;
+  for (let i = 0; i < need; i++) t.w.questEvent('kill', t.husk(3, 0));
+  ok(st.s === 'active' && /or bring down 12 more/.test(twistText(t.w, 'road', QUESTS.road, st)), 'the kills done, the parries not: it waits, and says the other way', twistText(t.w, 'road', QUESTS.road, st));
+  for (let i = 0; i < need * 2 - 1; i++) t.w.questEvent('kill', t.husk(3, 0));
+  ok(st.s === 'active', 'not before twice as many again');
+  t.w.questEvent('kill', t.husk(3, 0));
+  ok(st.s === 'ready', 'then it is let go, and the story goes on', `${st.s} x ${st.x}`);
+  const l = t.take('l_wake'); l.n = 4; for (let i = 0; i < 30; i++) t.w.questEvent('kill', t.husk(3, 0));
+  ok(l.s === 'active', 'a leader is still to be beaten');
+}
 // ---- the words
 {
   const t = setup();

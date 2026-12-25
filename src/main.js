@@ -5248,11 +5248,12 @@ if (!open) covers.push(cover(at, true));
     if (talkTo === 'registrar') renderRegistrar(list); // (15 Dec) the Name Change Token
     if (talkTo === 'bram' && world.mode === 'explore' && world.anvilOpen()) {
       // (2.5.2) the anvil is its own station by the forge, with its own window (the upgrades, Imprints and the caches)
-      const b = document.createElement('button');
-      b.type = 'button'; b.className = 'primary'; b.dataset.openAnvil = '1';
-      b.textContent = 'Use the anvil';
-      b.addEventListener('click', () => setMode('anvil'));
-      list.prepend(b); // (2.56.0) first: it stood under his caches, a long way down, and the smith's lesson lights it
+      // (2.62.0) a row of its own, with its picture. Ko Ko: "weird UI for use the anvil button" (a gold button stuck to the top of the first quest's card)
+      const row = document.createElement('div');
+      row.className = 'talk-station';
+      row.innerHTML = `${goodImg('hammer', 'big')}<div><b>The anvil</b><span>Make a piece you wear stronger</span></div><button type="button" class="primary" data-open-anvil="1">Use the anvil</button>`;
+      row.querySelector('button').addEventListener('click', () => setMode('anvil'));
+      list.prepend(row); // (2.56.0) first: it stood under his caches, a long way down, and the smith's lesson lights it
     }
     if (npc.bookseller && world.mode === 'explore') renderBooks(list); // (2.5.2) Mastery Books
     if (npc.trader && world.mode === 'explore') traderShop(list, world, (c) => { applyNow(c); renderTalk(); }, renderTalk); // (2.56.0)

@@ -6315,3 +6315,6 @@ button u-bit.cost { background: rgba(0, 0, 0, 0.24); padding: 2px 9px 2px 6px; m
 
 /* (2.62.0) Where the quest leads, and its button, stay in reach however far down the map is read. Ko Ko: "should stay at the top even when the player scrolls down as it is way too important" */
 #travel-guide-slot:not(:empty) { position: sticky; top: -20px; z-index: 6; margin: -8px -8px 0; padding: 14px 8px 6px; background: #161c30; }
+.talk-station { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; padding: 12px 16px; border: 1px solid rgba(255, 216, 138, 0.35); border-radius: 8px; background: linear-gradient(90deg, rgba(255, 190, 90, 0.12), rgba(255, 190, 90, 0.03)); }
+.talk-station > div { flex: 1; min-width: 0; } .talk-station b { display: block; font: 700 18px/1.25 var(--body); color: #ffe6b8; } .talk-station span { color: #c3cadb; font-size: 14.5px; }
+.talk-station button { flex: none; margin: 0; }

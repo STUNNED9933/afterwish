@@ -7462,11 +7462,13 @@ if (!open) covers.push(cover(at, true));
         }
       },
       watch: url,
+      auto: !(code >= 4000) && Date.now() - lastAutoJoin() > 90000, // (2.60.1) back by itself once it can be, unless it was the server that let you go (another tab, signed out), or it has only just done so
       update, // (1.54) an update: the button waits until the server AND the website are on the new version
     });
   }
   let noticeWatch = null;
-  function showNotice({ title, text, go, onGo, watch, update }) {
+  const lastAutoJoin = () => { try { return Number(sessionStorage.getItem('afterwish.autojoin')) || 0; } catch { return 0; } };
+  function showNotice({ title, text, go, onGo, watch, update, auto }) {
     $('notice-title').textContent = title;
     $('notice-text').textContent = text;
     const btn = $('btn-notice-go');
@@ -7504,6 +7506,15 @@ if (!open) covers.push(cover(at, true));
         st.className = 'setting-desc ok';
         btn.disabled = false; btn.textContent = go;
         clearInterval(noticeWatch);
+        if (auto) { // (2.60.1) every update put everyone out and waited for a click
+          let left = 5;
+          const said = st.textContent, tick = () => {
+            if ($('notice').classList.contains('hidden')) return clearInterval(noticeWatch);
+            if (left <= 0) { clearInterval(noticeWatch); st.textContent = said; try { sessionStorage.setItem('afterwish.autojoin', String(Date.now())); } catch { /* private mode */ } return void onGo(); }
+            st.textContent = `${said} Going back in ${left--}...`;
+          };
+          tick(); noticeWatch = setInterval(tick, 1000);
+        }
       };
       noticeWatch = setInterval(check, 4000);
       setTimeout(check, 1500);

@@ -661,9 +661,13 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   const sum = store.summary(store.accounts[acct.id]);
   check('...and the select screen hears of both: level, subclass or path, name', sum.chars.samurai && sum.chars.samurai.path === 'samurai' && sum.chars.samurai.name === 'Kenji' && sum.chars.rogue && sum.chars.rogue.spec === 'assassin', JSON.stringify(sum.chars));
   sv.leave(a.k, true);
-  const b = join({ cls: 'rogue', char: 'assassin', made: { name: 'Twice' } });
-  sv.leave(b.k, true);
-  check('...a subclass the account already is (the rogue is an Assassin) is not made again: that rogue comes instead, never overwritten', !b.p.path && b.p.level === 40 && b.p.spec === 'assassin' && !b.p.charName, JSON.stringify({ path: b.p.path, lv: b.p.level, spec: b.p.spec }));
+  // (2.65.1) the rule changed: that rogue used to come instead, with the new name over its head ("it logged me into my lv 120 mage (but with a different name)"). Now it is refused, and says why
+  const knock = (extra) => { const k = {}; box.set(k, []); sv.message(k, hello('Maker', 'warrior', Object.assign({ session: store.newSession(acct.id), save: null }, extra))); return box.get(k); };
+  const was = JSON.stringify(store.getChar(acct.id, 'rogue')), b = knock({ cls: 'rogue', char: 'assassin', made: { name: 'Twice' } }), no = b.find((m) => m.t === 'reject');
+  check('...a subclass the account already is (the rogue is an Assassin) is not made again: refused, by name and level, and no other hero is given', no && no.why === 'hero' && /already has an Assassin: level 40/.test(no.reason) && /Twice was not made/.test(no.reason) && !b.some((m) => m.t === 'welcome'), JSON.stringify(b.map((m) => m.reason || m.t)));
+  check('...and that rogue is as it was, the name still free', JSON.stringify(store.getChar(acct.id, 'rogue')) === was && !store.getChar(acct.id, 'assassin') && store.nameFree('Twice').ok);
+  const gone = knock({ cls: 'rogue', char: 'corsair' });
+  check('...a hero this account does not have (deleted elsewhere) is not answered with another of its class either', gone.some((m) => m.t === 'reject' && m.why === 'hero' && /not on this account/.test(m.reason)) && !gone.some((m) => m.t === 'welcome'), JSON.stringify(gone.map((m) => m.reason || m.t)));
   const c = join({ cls: 'warrior', char: 'samurai' });
   check('...and joining again brings it back as it was', c.p.path === 'samurai' && c.p.charName === 'Kenji');
   clearTimeout(store.timer);

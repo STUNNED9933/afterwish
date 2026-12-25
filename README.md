@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Nobody is given another hero than the one they chose (2.65.1)
+Ko Ko: "[Major bug] I made a new ley mage, but it logged me into my lv 120 mage (but with a different name)". Nothing was lost or written over: he played his own mage, with the new name shown over it.
+- The creation page took what was "already made" from this browser's saves, not the account's, so it offered a second Ley Mage. It asks the account now (`pathsMade`, main.js).
+- The server cannot make a second hero of a path, and answered with the class's own hero. `noSuchHero` (shards.js) refuses the join instead (`reject` with `why: 'hero'`) and says why; the page lets go of the hero that was never made and shows the select screen with the reason.
+
 ### Pings (2.65.0)
 Ko Ko: "i was wondering if we can add a pinging system in the game ... visible to other players during party boss raids on bosses ... or simply with party members the player has formed. it would be great for communication and also to have hype moments".
 - `src/sim/pings.js`: the command `ping` ({ kind, and `e` a foe, `h` a hero or `x`, `z`}). One event for each hero who should see it: `world.mates`, so everyone in a room of its own (a boss's, a rift, matchmade parties when they come) and only the party on shared roads and in towns. Five in a burst, one back every 1.5 s. The knocked out may ping. Not in the Weekly Echo.

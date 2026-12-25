@@ -6982,6 +6982,7 @@ if (!open) covers.push(cover(at, true));
     }
   }
 
+  let heroRefused = '';
   async function joinWith(room, target, code, button, extra = {}) {
     const name = (world && world.player && world.player.charName) || (settings.made && settings.made.key === charKey() && settings.made.name) || playerName(); // (15 Dec) a character's own fixed name
     button.disabled = true;
@@ -6993,6 +6994,14 @@ if (!open) covers.push(cover(at, true));
       welcome = await room.join(target, { name, who: browserWho(), /* (1.12.10) so a party knows you again */ save: save && Object.assign({}, save, { acctLives: browserLives(), acctFellows: browserFellows(), lacunaEcho: lacunaEchoNow() || save.lacunaEcho || null }), /* (1.5) the other world's strength, here too */ cls: settings.cls, char: charKey(), /* (15 Dec) the character */ ...(settings.made && settings.made.key === charKey() ? { made: { name: settings.made.name, appearance: settings.made.appearance, burn: settings.made.burn } } : {}), /* (15 Dec) one just made, the first time online */ parry: settings.parryPreset, autoAttack: settings.autoAttack !== false, gold: account.gold, tickets: account.tickets, keep: account.keep || null, shop: account.shop || null, stash: account.stash || null, acctRebirths: account.rebirths || 0, signs: account.signs, ...(session ? { session } : {}), ...extra });
     } catch (err) {
       button.disabled = false;
+      // (2.65.1) the hero asked for is not to be had (one of its path is on the account already, no slot, deleted elsewhere): let go of here, and the select screen says why
+      if (err.kind === 'hero') {
+        const k = charKey();
+        if (settings.made && settings.made.key === k) { delete settings.made; clearSave(k); }
+        settings.char = null; storeSettings(settings);
+        heroRefused = err.message;
+        return false;
+      }
       mpMsg(err.message, false);
       // (0.57.8) This page is older than the server: load the newest and join by yourself.
       if (room.server && !rejoining && /different versions/.test(err.message)) {
@@ -8058,6 +8067,7 @@ if (!open) covers.push(cover(at, true));
     if (!pass && !(await isPublic(url))) { openMp({ lead: why }); mpMsg('The passcode: ask whoever invited you.', false); $('mp-pass').focus(); return false; } // (2.18.0) a public server asks for none
     if (afterOpening) hud.banner('Into Haven', 'Joining everyone else in Haven...');
     const ok = await joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (w, c) => serverDropped(w, c) }), url, null, $('btn-server'), { pass, ...(alone ? { alone: true } : {}), ...(channel ? { channel } : {}) });
+    if (!ok && heroRefused) { const said = heroRefused; heroRefused = ''; await refreshAccount().catch(() => {}); if (mode === 'play') setMode('title'); openChars('online'); charNote = said; if (mode === 'chars') renderChars(); return false; } // (2.65.1)
     if (!ok && mode !== 'mp') { const said = $('mp-msg').textContent; openMp({ lead: why }); mpMsg(said, false); }
     return ok;
   }
@@ -9408,6 +9418,7 @@ if (!open) covers.push(cover(at, true));
   function charList() {
     if (charsNext === 'online' && Online.signedIn(Online.baseOf(DEFAULT_SERVER))) {
       const list = onlineChars();
+      if (settings.made && list.some((c) => (c.spec || c.path) === settings.made.key)) { delete settings.made; storeSettings(settings); } // (2.65.1) one this account could never have had: it has a hero of that path
       if (settings.made && !list.some((c) => c.key === settings.made.key)) list.push({ key: settings.made.key, cls: clsOfKey(settings.made.key), spec: null, path: settings.made.key, name: settings.made.name, appearance: settings.made.appearance, level: 1, ap: null }); // made, not yet on the server
       return list.sort((a, b) => (b.level - a.level) || a.key.localeCompare(b.key));
     }
@@ -9536,7 +9547,9 @@ if (!open) covers.push(cover(at, true));
     });
   }
   /** (15 Dec) Make a character (the creation page's Create): kept, chosen, and then the opening (a brand-new player) or the select screen. */
-  function makeChar(sp, name, burn, taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean))) {
+  /** (2.65.1) The paths there is a hero of already: the account's when playing online, not whatever this browser holds (so a second one was offered, and the server had to turn it away). */
+  const pathsMade = () => (charsNext === 'guest' ? new Set() : new Set(charList().map((c) => c.spec || c.path).filter(Boolean)));
+  function makeChar(sp, name, burn, taken = pathsMade()) {
     if (charList().length >= CHAR_SLOTS || taken.has(sp) || !SPECS[sp] || !NAME_RX.test(name)) return false;
     // (2.6.0) a Burning window: it burns, if its maker said so and (2.62.0) the account has one left (online, the server decides)
     const online = charsNext === 'online', mine = online ? Object.fromEntries(charList().map((c) => [c.key, c])) : Object.fromEntries(listSaveKeys().map((k) => [k, loadSave(k)]));
@@ -9554,7 +9567,7 @@ if (!open) covers.push(cover(at, true));
   }
   const specNth = (sp) => Math.max(0, Object.keys(SPECS).filter((k) => SPECS[k].cls === SPECS[sp].cls).indexOf(sp)); // (2.20.4) which of its class's three
   function renderCharMake() {
-    const taken = new Set(listSaveKeys().map((k) => pathOf(loadSave(k))).filter(Boolean));
+    const taken = pathsMade();
     const root = $('charmake');
     renderMake(root, {
       taken, pick: makePick, ratings: SPEC_RATINGS, accents: SPEC_ACCENT,

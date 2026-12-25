@@ -1,0 +1,36 @@
+# (2.60.1) The page itself in Firefox and Safari's engine: a hero made, a fight, every window (test/engines.mjs).
+name: The game in Firefox and Safari
+
+on:
+  push:
+    branches: [main, engines-try]
+    paths: ['src/**', 'test/engines.mjs', '.github/workflows/engines.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: engines-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps firefox webkit
+      - run: npm run build
+      - run: xvfb-run -a node test/engines.mjs firefox,webkit
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: engines
+          path: engines-out
+          retention-days: 7

@@ -2561,7 +2561,7 @@ export const QUEST_CATS = {
   side: { name: 'Side Quest', icon: '!', note: 'Experience and rewards. Safe to skip.' },
   repeat: { name: 'Repeatable', icon: '↻', note: 'Can be done again for rewards.' },
   special: { name: 'Special Quest', icon: '★', note: 'Brings you something special to keep (a companion). Worth doing early.' }, // (1.20)
-  job: { name: 'Job Advancement', icon: '⚜', note: 'Your subclass\'s master tests you, and you advance: a new name, stronger key skills, and the Wishborne cap lifted.' }, // (1.24)
+  job: { name: 'Job Advancement', icon: '⚜', note: 'Your instructor, by the well in Haven, sets you a trial, and you advance: a new name, and a page of skills with it.' }, // (1.24)
 };
 const FEATURE = new Set(['starlight' /* (2.57.0) */, 'expedition' /* (2.57.0) it opens a mode: it read as the main story's next step */, 'keepfire' /* (2.53.0) */, 'ringglass', 'ringlast', 'havengrows', 'anvil', 'sleepingblade']); // (1.28) The Anvil opens a feature; (2.21.0) so does the Sleeping Blade (the Spirit Realm): not a step of the main story
 /** (1.91) What each instructor says while the First Job's test is still to do. */

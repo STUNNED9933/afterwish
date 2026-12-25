@@ -11,3 +11,4 @@ tools/animcheck/out/
 tools/bodycheck/out/
 tools/playtest/out/
 __pycache__/
+engines-out/

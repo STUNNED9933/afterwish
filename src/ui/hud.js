@@ -1250,7 +1250,8 @@ export class Hud {
       if (!ENL_SLOTS.includes(s)) slot.el.classList.toggle('combo', comboNow === s); // (1.74.38) the combo's next key
       const locked = !world.abilityUnlocked(s);
       slot.el.classList.toggle('locked', locked);
-      if (locked) slot.lock.textContent = def.treeLocked ? 'Learn' /* (skills rework) on the skill page by job: a point learns it */ : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
+      { const can = locked && def.treeLocked && p.skillPoints > 0; slot.el.classList.toggle('unlearnt', locked && !!def.treeLocked); slot.el.classList.toggle('can-learn', can); } // (2.57.1) "LEARN LEARN LEARN" ran together along the bar: a gold plus while there is a point for it, else its picture, dimmed
+      if (locked) slot.lock.textContent = def.treeLocked ? (p.skillPoints > 0 ? '+' : '') : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
       this.setCooldown(slot, locked ? 0 : p.cd[s] || 0, world.abilityCooldown(s));
     }
     for (const sk of ['fifth', 'lib']) { // (skills rework) the 5th Job's skill; (stage 7) the Eternal weapon's
@@ -1273,7 +1274,8 @@ export class Hud {
       slot.el.classList.toggle('locked', locked);
       { const jb = !!(jobSlots && jobSlots.has(s)); slot.el.classList.toggle('job', jb); if (jb) slot.el.style.setProperty('--job', '#' + JOBS[jobNow].color.toString(16).padStart(6, '0')); }
       slot.el.classList.toggle('passive', !!def.passive && !locked); // (0.60.2) always on: nothing to press
-      if (locked) slot.lock.textContent = def.treeLocked ? 'Learn' /* (skills rework) on the skill page by job: a point learns it */ : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
+      { const can = locked && def.treeLocked && p.skillPoints > 0; slot.el.classList.toggle('unlearnt', locked && !!def.treeLocked); slot.el.classList.toggle('can-learn', can); } // (2.57.1) "LEARN LEARN LEARN" ran together along the bar: a gold plus while there is a point for it, else its picture, dimmed
+      if (locked) slot.lock.textContent = def.treeLocked ? (p.skillPoints > 0 ? '+' : '') : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
       this.setCooldown(slot, locked ? 0 : p.cd[s], world.abilityCooldown(s));
       if (s === 'q') { // (2.7.0) Q's string (sim/qstring.js): three pips, those done lit, the finisher's gold when it is next
         const on = !locked && !!(def.qStep && !p.form) && (!!p.qs || !(p.cd.q > 0.5)), step = on ? def.qStep : 0; // (hidden through the long wait: the countdown says it)

@@ -6259,7 +6259,7 @@ body.form-on #tutor-held { bottom: 404px; }
 #wave-box { flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 12px; max-width: calc(100vw - 640px); }
 #wave-sub:not(:empty) { padding: 3px 12px; border-radius: 6px; background: rgba(9, 11, 20, 0.72); color: #dfe5f2; text-shadow: none; }
 /* the number of potions left, on a badge clear of the bottle and the key */
-.slot.potion .count { right: -7px; top: -5px; bottom: auto; z-index: 3; min-width: 22px; padding: 1px 5px; border-radius: 9px; background: #0c0f1a; border: 1px solid var(--hue); text-align: center; font-size: 13px; line-height: 16px; }
+.slot.potion .count { right: -10px; top: 8px; bottom: auto; z-index: 3; min-width: 22px; padding: 1px 5px; border-radius: 9px; background: #0c0f1a; border: 1px solid var(--hue); text-align: center; font-size: 13px; line-height: 16px; }
 #purse { color: #d5dbea; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
 #tut-pop .tp-btns { align-items: center; }
 #tut-pop .tp-shut { min-width: 62px; max-width: 92px; text-align: center; color: #9aa6ba; font-size: 12.5px; line-height: 1.2; }
@@ -6279,3 +6279,11 @@ body.form-on #tutor-held { bottom: 404px; }
 /* (2.57.1) a boss's name stands where the damage list is: the list waits for it */
 #boss-meter { transition: opacity 0.3s; }
 #cine.card ~ #top #boss-meter, #cine.card ~ #boss-meter { opacity: 0; }
+/* (2.57.1) a skill not learnt yet: what it will be, dimmed; a gold plus while a point waits for it */
+.slot.unlearnt { filter: grayscale(0.55) brightness(0.75); }
+.slot.unlearnt .lock { background: rgba(6, 8, 14, 0.5); }
+.slot.unlearnt svg, .slot.unlearnt img { opacity: 0.55; }
+.slot.can-learn { filter: none; }
+.slot.can-learn .lock { color: #ffd87a; font-size: 24px; font-weight: 700; text-shadow: 0 0 8px rgba(255, 200, 90, 0.7); letter-spacing: 0; }
+.gd-h + .setting-desc + .gd-row { margin-top: 8px; }
+.rift-row .rift-tier small { display: block; font: 400 12.5px var(--body); color: #b8aed0; }

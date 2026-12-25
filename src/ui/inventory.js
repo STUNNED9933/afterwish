@@ -1062,7 +1062,7 @@ export class Inventory {
     box.innerHTML = '';
     box.className = 'drawer-note wallet';
     for (const w of WALLET) {
-      if (w.rebirth && !(p.rebirth && p.rebirth.n)) continue;
+      if (w.rebirth) continue; // (2.57.1) Echo Essence: rebirth is gone and nothing takes it any more (a veteran's is still in the save). Ko Ko: "we don't need the echo recall system as rebirth is gone"
       const el = document.createElement('span');
       el.className = 'wallet-chip';
       el.style.setProperty('--c', w.color);

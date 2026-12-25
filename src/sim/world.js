@@ -18,7 +18,7 @@ import { rogueKitMethods, MARK as DAGGER_MARK } from './roguekit.js'; // (2.10.0
 import { mageKitMethods } from './magekit.js'; // (2.11.0) Threefold Sigil
 import { patternsOn, threadValue, MEND, MEND_MAX, mendTop, STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
 import { starlightOf, starlitScale } from './starlit.js'; // (2.57.0)
-import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, reachOf, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
+import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, reachOf, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, riftLevel, riftTop, RIFT_LEVELS, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
 const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI)
 
@@ -8898,7 +8898,7 @@ export class World {
     // (1.9.25) Nightmare is World Tier VI: everything there is at its numbers (the tier does it, below)
     const nmOn = false;
     let at = camp.def;
-    if (rift) at = Object.assign({}, camp.def, { level: Math.max(1, this.heroes[0].player.level) });
+    if (rift) at = Object.assign({}, camp.def, { level: riftLevel(rift.tier) }); // (2.58.0) its tier's own
     const onClimb = !rift && this.map && placed200(this.map.id); // (level 200) at its own level (levels200.js)
     if (!rift && !onClimb && (tier >= 2 || nmOn)) at = Object.assign({}, camp.def, { level: CONFIG.ENDGAME_LEVEL });
     if (slot.pack && (slot.dx || slot.dz)) at = Object.assign({}, at, { x: camp.def.x + slot.dx, z: camp.def.z + slot.dz }); // (2.14.0) its place in the pack
@@ -8909,7 +8909,7 @@ export class World {
       const sc = riftScale(rift.tier);
       hp = sc.hp;
       dmg = sc.dmg;
-      exp = 1 + 0.08 * (rift.tier - 1);
+      exp = 2 + 0.08 * Math.max(0, rift.tier - RIFT_LEVELS.top);
       slot.respawn = 1e9; // nothing comes back in a rift
     } else if (onClimb) {
       exp = climbExp(e.level) * areaExp(this.map.id); // (level 200) its level makes it strong; this keeps a level a fair number of kills
@@ -8960,7 +8960,7 @@ export class World {
     }
     const T = TIERS[tier];
     const chance = (rift ? 0.1 : tier >= 2 || (this.map.level || 0) >= ELITE_FROM_LEVEL ? T.elite : 0) + (this.map.wilds ? WILDS.elite : 0);
-    if (!e.def.boss && (!slot.pack || slot.lead) && (camp.def.elite || this.rng() < chance)) this.makeElite(e, rift ? Math.min(3, 1 + Math.floor(rift.tier / 8)) : T.affixes); // (0.64) a camp's captain is always one
+    if (!e.def.boss && (!slot.pack || slot.lead) && (camp.def.elite || this.rng() < chance)) this.makeElite(e, rift ? Math.min(3, 1 + Math.floor(rift.tier / 14)) : T.affixes); // (0.64) a camp's captain is always one
     if (!rift && !this.trial) {
       // Exploration surprises (0.29): now and then a named Rare; a boss you know well may come back as its Remnant.
       if (!e.def.boss && (!slot.pack || slot.lead) && !this.enemies.some((o) => o.rare && !o.dead)) {
@@ -12436,7 +12436,7 @@ export class World {
       this.emit('riftLocked'); // rifts open once The Warden has fallen
       return;
     }
-    const t = Math.max(1, Math.min(p.riftMax, Math.floor(Number(tier) || 1)));
+    const t = Math.max(1, Math.min(riftTop(p), Math.floor(Number(tier) || 1)));
     if (p.tickets < 1) {
       this.emit('riftNoShard');
       return;
@@ -12702,7 +12702,7 @@ export class World {
     const d = dHypot(lead.x, lead.z) || 1;
     const at = this.clampToArena(lead.x - (lead.x / d) * 9, lead.z - (lead.z / d) * 9, 2);
     const type = RIFT.guardians[(r.tier - 1) % RIFT.guardians.length];
-    const g = this.spawnEnemy(type, { x: at.x, z: at.z, level: Math.max(1, lead.level) });
+    const g = this.spawnEnemy(type, { x: at.x, z: at.z, level: riftLevel(r.tier) });
     const sc = riftScale(r.tier);
     g.x = g.px = at.x;
     g.z = g.pz = at.z;

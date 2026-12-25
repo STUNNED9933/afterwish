@@ -2519,7 +2519,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
 // --- 0.26: world tiers, elites, Echo Rifts, Wishborne ------------------------------
 {
   console.log('--- 0.26');
-  const { TIERS, AFFIXES, riftScale, wishNeed } = await import('../src/sim/endgame.js');
+  const { TIERS, AFFIXES, riftScale, riftLevel, riftTop, wishNeed } = await import('../src/sim/endgame.js');
   const { buildRiftMap } = await import('../src/sim/maps.js');
   const run = (w, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) w.step(CONFIG.TICK); };
   const hero = (extra = {}) => new World({ seed: 11, cls: 'archer', mode: 'explore', save: Object.assign({ v: 2, cls: 'archer', level: 100 }, extra) });
@@ -2589,7 +2589,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('rifts: cost a shard', !w.rift);
     w.player.tickets = 2;
     w.command({ type: 'enterRift', tier: 9 }); w.runCommands();
-    check('rifts: open at the highest tier you have reached, for a shard', w.rift && w.rift.tier === 1 && w.player.tickets === 1 && w.map.id === 'rift');
+    check('rifts: open at the tiers up to your own level and the highest you have reached, for a shard', w.rift && w.rift.tier === Math.min(9, riftTop(w.player)) /* (2.58.0) */ && w.player.tickets === 1 && w.map.id === 'rift');
     check('rifts: about twice the enemies of a normal map, none of them come back', w.enemies.length >= 25 && w.camps.every((c) => c.slots[0].respawn === 1e9 || c.slots[0].id));
     const p = w.player;
     for (let i = 0; i < 20; i++) { p.hp = p.stats.maxHp; w.step(CONFIG.TICK); }
@@ -2597,9 +2597,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     for (const e of w.enemies.slice()) { if (w.rift.guardianId) break; w.killEnemy(e, 'basic'); }
     const g = w.enemies.find((e) => e.riftGuardian);
     check('rifts: a full bar calls the guardian', !!g && w.rift.state === 'guardian' && !g.home);
-    const kills = p.bossKills.boss;
+    const kills = p.bossKills.boss, tier1 = w.rift.tier;
+    check('rifts: its enemies are its tier\'s own level, whoever leads (2.58.0)', w.enemies.every((e) => e.ally || e.def.summon || e.level === riftLevel(tier1)) && riftLevel(1) === 35 && riftLevel(34) === 200 && riftLevel(60) === 200);
     w.killEnemy(g, 'basic');
-    check('rifts: beating the guardian in time opens the next tier and gives the shard back', p.riftMax === 2 && p.tickets === 2 + 0 || p.tickets >= 2);
+    check('rifts: beating the guardian in time opens the next tier and gives the shard back', p.riftMax === 1 + tier1 && p.tickets >= 2);
     check('rifts: a guardian is not a world boss kill', p.bossKills.boss === kills && w.loot.length >= 3);
     w.loadMap('town', 'rift');
     check('rifts: leaving ends it', !w.rift && w.map.id === 'town');
@@ -2610,7 +2611,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('rifts: out of time, the next tier will not open', r2.state === 'late');
     for (const e of w.enemies.slice()) { if (r2.guardianId) break; w.killEnemy(e, 'basic'); }
     w.killEnemy(w.enemies.find((e) => e.riftGuardian), 'basic');
-    check('...but you can still finish it', r2.state === 'done' && !r2.won && p.riftMax === 2);
+    check('...but you can still finish it', r2.state === 'done' && !r2.won && p.riftMax === 1 + tier1);
     // (0.58) Home at once, spoils and all
     p.bag = p.bag.slice(0, 3);
     const onGround = w.loot.filter((l) => l.owner === undefined || l.owner === w.cur.pid).length, bag0 = p.bag.length + Object.values(p.equipped).filter(Boolean).length;
@@ -2626,7 +2627,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.killEnemy(w.enemies.find((e) => e.riftGuardian), 'basic');
     w.command({ type: 'riftHome' }); w.runCommands();
     check('rifts: with a full bag, what does not fit is scrapped, not lost', w.map.id === 'town' && p.scrap > scrap0 && p.bag.length === w.bagSize(p), p.scrap - scrap0);
-    check('rifts: each tier is tougher than the last', riftScale(10).hp > riftScale(5).hp * 2 && riftScale(1).hp === 1);
+    check('rifts: each tier is tougher than the last: a level higher by five, and past the last of those a sixth sturdier each', riftLevel(10) === riftLevel(9) + 5 && Math.abs(riftScale(36).hp / riftScale(35).hp - 1.17) < 1e-9 && riftScale(36).dmg > riftScale(35).dmg);
     const m1 = buildRiftMap('frost', 5), m2 = buildRiftMap('frost', 5);
     check('rifts: the same seed builds the same rift (so a co-op friend sees the host\'s)', JSON.stringify(m1.spawns) === JSON.stringify(m2.spawns) && m1.portals.length === 1 && m1.portals[0].to === 'town');
   }

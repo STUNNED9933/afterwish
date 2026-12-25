@@ -1,5 +1,6 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
+import { riftTop, riftOwn, riftLevel, RIFT_LEVELS } from './sim/endgame.js'; // (2.58.0)
 import { starlightOf, starlitSteps } from './sim/starlit.js'; // (2.57.0)
 import { EVO_TIER_JOB } from './sim/evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
@@ -1455,7 +1456,7 @@ function start(hot = {}) {
     town: 'forest', fungal: 'cave', mine: 'cave', deepash: 'cave', drowned: 'cave', rootdeep: 'cave', choir: 'cave', quiet: 'cave', pale: 'cave', seam: 'cave', keep: 'cave',
     coast: 'sea', mirror: 'sea', gilded: 'sea',
     storm: 'rain', // (2.14.22) the storm maps' rain heard as well as seen
-    terrace: 'wind', bone: 'wind', star: 'wind', frost: 'wind', desert: 'wind', glass: 'wind', ash: 'wind', volcano: 'wind', caelum: 'wind', astral: 'wind' };
+    terrace: 'wind', bone: 'wind', frost: 'wind', desert: 'wind', glass: 'wind', ash: 'wind', volcano: 'wind', caelum: 'wind', astral: 'wind' };
   let wasBoss = null, bossHush = 0;
   /** Pick the music for where the player is right now. */
   function tune() {
@@ -2246,7 +2247,8 @@ function start(hot = {}) {
       note('Rifts open once you have beaten The Warden out in the world.');
       return;
     }
-    if (riftPick == null || riftPick > p.riftMax) riftPick = p.riftMax;
+    const top = riftTop(p); // (2.58.0) the tiers up to your own level are open; past it, one by one
+    if (riftPick == null || riftPick > top) riftPick = Math.min(top, Math.max(1, riftOwn(p.level)));
     const row = document.createElement('div');
     row.className = 'rift-row';
     const minus = document.createElement('button');
@@ -2255,7 +2257,7 @@ function start(hot = {}) {
     minus.textContent = '−';
     const label = document.createElement('span');
     label.className = 'rift-tier';
-    label.textContent = `Tier ${riftPick}`;
+    label.innerHTML = `Tier ${riftPick} <small>level ${riftLevel(riftPick)}${riftPick > RIFT_LEVELS.top ? `, ${riftPick - RIFT_LEVELS.top} past the last` : ''}</small>`;
     const plus = minus.cloneNode();
     plus.textContent = '+';
     const go = document.createElement('button');
@@ -2264,7 +2266,7 @@ function start(hot = {}) {
     go.textContent = 'Enter · 1 shard';
     go.disabled = !lead || p.tickets < 1;
     minus.disabled = riftPick <= 1;
-    plus.disabled = riftPick >= p.riftMax;
+    plus.disabled = riftPick >= top;
     minus.addEventListener('click', () => { riftPick--; renderTravel(); });
     plus.addEventListener('click', () => { riftPick++; renderTravel(); });
     go.addEventListener('click', () => {
@@ -2273,7 +2275,7 @@ function start(hot = {}) {
     });
     row.append(minus, label, plus, go);
     root.appendChild(row);
-    note(`${Math.round(RIFT.time / 60)} minutes to clear enough of a random map to call its guardian, then beat it. In time, the next tier opens, you get your shard back and a pile of loot. Highest tier so far: ${p.riftMax - 1 > 0 ? p.riftMax - 1 : 'none yet'}${p.riftBest ? ` (best ${p.riftBest.tier} in ${Math.floor(p.riftBest.secs / 60)}:${String(p.riftBest.secs % 60).padStart(2, '0')})` : ''}.${lead ? '' : ' The party leader opens rifts.'}${p.tickets < 1 ? ' You have no shards.' : ''}`);
+    note(`${Math.round(RIFT.time / 60)} minutes: thin out a map until its guardian comes, then beat it. In time, you get your shard back, a pile of loot, and the next tier. Tiers up to your own level are open to you.${p.riftBest ? ` Your best: tier ${p.riftBest.tier} in ${Math.floor(p.riftBest.secs / 60)}:${String(p.riftBest.secs % 60).padStart(2, '0')}.` : ''}${lead ? '' : ' The party leader opens rifts.'}${p.tickets < 1 ? ' You have no shards.' : ''}`);
   }
   /** (2.54.0) A place beyond's panel: its name and your Resonance on one line, the picture under it, the words after. */
   function farHead(box, stage) {

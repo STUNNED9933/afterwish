@@ -169,7 +169,7 @@ also keeps its own beat instead of the frame that noticed it.
 - **C (en2) binds** (BIND, `bindFoe`): ordinary enemies 3 s, a boss 4 s, then `e.bindFree` for 90 s, for everyone. World-clock times, so they cost nothing on the wire. Not in a phase change, behind a mechanic or at a door stone; added to the end of a Break.
 - **Z, X and C (b3, en1, en2) are worth more** (`tools/sharefit.mjs` TARGET), and the twelve are evened again.
 - **Between the ledger's rungs:** shares and ledger factors are drawn by ratio now, there is a rung at 80, and the old CYCLE_FIT table is off. At 80 a Corsair dealt three times the middle. `node tools/between.mjs` measures the levels nobody fits.
-- **Shops** (`ui/counter.js`, `sim/shopkeep.js`): the shop's goods on the left, yours on the right. Prices to sell at are a number of ordinary kills; `player.sold` (saved, 12) is what can be bought back. `test/shopkeep.test.mjs` holds that no cache or potion sells for more than it costs.
+- **Shops** (`ui/counter.js`, `sim/shopkeep.js`): the shop's goods on the left, yours on the right. Prices to sell at are a number of ordinary kills; `player.sold` (saved, 12) is what can be bought back. The travelling merchant is one too, and buys beside his stall. `test/shopkeep.test.mjs` holds that no cache or potion sells for more than it costs.
 
 ### Burning by the week, and lines you can read (2.62.0)
 - **Burning**: an account has one Burning character as an event opens and one more every five days of it (`burnAllowance` in `src/sim/chars.js`, `CONFIG.BURNING.every`), whenever it came. Deleting one gives its Burning back, and is the only way to choose again; a flame is no longer handed over. Accounts with more keep them. The creation page and the delete question say so.

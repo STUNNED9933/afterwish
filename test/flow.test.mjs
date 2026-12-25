@@ -68,7 +68,7 @@ function setup(spec, spots) {
   const A = setup('pyromancer', [[8, 0]]); const dq = () => A.took(A.foes[0]);
   const hit = (slot) => { A.p.cd[slot] = 0; A.p.castLock = 0; A.p.sigLink = null; const t0 = dq(); A.press(slot, 8, 0); A.run(0.5); return dq() - t0; };
   const first = hit('z'); for (const k of ['c', 'q', 'x', 'w']) hit(k); A.run(5); const after = hit('z');
-  ok(FLOW.steady > 1 && Math.abs(after / first - 1) < 0.2 && !A.all.some((e) => e.type === 'tempo') && A.p.tempo === undefined, 'a skill is as strong whatever came before it', `${first} ${after}`);
+  ok(FLOW.steady > 1 && Math.abs(after / first - 1) < 0.3 /* (2.63.0: 0.2) what still burns from the skills between is counted in it, and those burn hotter now */ && !A.all.some((e) => e.type === 'tempo') && A.p.tempo === undefined, 'a skill is as strong whatever came before it', `${first} ${after}`);
   const B = setup('assassin', [[4, 0]]), full = B.w.abilityCooldown('q');
   B.press('e', 3, 0); B.run(0.45); B.p.castLock = 0; B.press('q', B.foes[0].x - B.p.x, B.foes[0].z - B.p.z); B.run(0.03);
   ok(B.sig('flow').some((e) => e.chain) && B.p.cd.q > 0 && B.p.cd.q < full + 0.2, 'its E flows into its Q at once', `${B.p.cd.q.toFixed(2)} of ${full.toFixed(2)}`);

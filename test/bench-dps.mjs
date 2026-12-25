@@ -187,7 +187,7 @@ function single(cls, spec) {
   return Math.round(tot / FIGHT);
 }
 function mobs(cls, spec) {
-  const w = hero(cls, spec); const p = w.player; clear(w);
+  const w = hero(cls, spec); const p = w.player; clear(w); w.map = Object.assign({}, w.map, { portals: [] }); // (2.63.0) an Assassin dashed through the map's gate in the third pack, and the ninety seconds he then stood on the other side were taken for how slowly he fights
   const ranged = w.basic.range > 5; let total = 0;
   for (let pack = 0; pack < 3; pack++) {
     const cx = p.x + (ranged ? 9 : 3), cz = p.z, list = [];

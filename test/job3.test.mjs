@@ -6,6 +6,7 @@ const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const { World } = await import(repo + '/src/sim/world.js');
 const { CONFIG } = await import(repo + '/src/config.js');
 const { SPECS } = await import(repo + '/src/sim/talents.js');
+const { fieldFactor } = await import(repo + '/src/sim/ledger.js');
 const { JOB3 } = await import(repo + '/src/sim/jobs3.js');
 const { JOBS } = await import(repo + '/src/sim/jobs.js');
 const { geared } = await import(repo + '/test/balance.mjs');
@@ -267,7 +268,7 @@ for (const spec of Object.keys(JOB3)) {
   u.e.def = { ...u.e.def, boss: true };
   for (const k of JOB3.samurai.rot.seq) { t.cast(k); u.cast(k); }
   t.run(1); u.run(1);
-  const a = 5e9 - t.e.hp, b = 5e9 - u.e.hp;
+  const a = (5e9 - t.e.hp) / fieldFactor('samurai', t.p.level), b = 5e9 - u.e.hp; // (2.63.0) less what the field's ledger takes off an ordinary enemy
   ok(b <= a * 1.05, 'a boss takes no more from all of it than an enemy of its size', `${Math.round(b)} vs ${Math.round(a)}`);
 }
 console.log(`job3: ${pass} passed, ${fail} failed`);

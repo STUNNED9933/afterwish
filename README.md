@@ -164,6 +164,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The server waits for the page (2.64.1)
+- `.github/workflows/game-server.yml`: before it updates the server, the job waits (half an hour at most) until version.json is on main's simulation. The two were published nine to fifteen minutes apart, and nobody could join in between.
+- `TUT_AT` knows the shop's, X and C's and the feat's tutorials.
+
 ### The Feat of the Month (2.64.0)
 - `sim/feats.js`: six feats, one a month by the calendar (`featOf`; never the same two months running), nothing to release. Each is about how a fight goes and none about the class. `featBoss` is called from `bossResult`, `featGauntlet` from the Gauntlet's end; `player.feat` is saved: the month's score, and the best rank won in each, ever.
 - Bronze: the feat's title. Silver: the month's glow (`monthnames.js`, `month1` to `month12`). Gold: the starred title. `lookStat` and `ownStat` give nothing for them.

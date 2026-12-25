@@ -1,5 +1,13 @@
 [
  {
+  "version": "2.64.1",
+  "title": "Smoother updates",
+  "items": [
+   "When the game updates, the server now waits for the new page, so you are no longer told to reload for ten minutes.",
+   "The tutorials for shops, for X and C, and for the Feat of the Month can be played again from the Tutorials page."
+  ]
+ },
+ {
   "version": "2.64.0",
   "title": "The Feat of the Month",
   "items": [

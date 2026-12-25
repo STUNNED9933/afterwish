@@ -705,7 +705,7 @@ function start(hot = {}) {
       const rd = trailAim && trailAim.t.read && world.interactables().find((x) => x.id === trailAim.t.read);
       if (rd && st && st.s === 'active') { startGuideWalk(rd); guideWalk.auto = true; return; } // (2.61.0)
       const giver = !st && world.questOpen(id) && NPCS[world.questTaker(QUESTS[id].giver)];
-      hud.hint(bossOn() ? 'A boss is awake here: Go waits until the fight is over.' : notReadyWhy(world, id) || (st ? `This is the place. ${goalText(QUESTS[id])}.` : giver ? `${giver.name} has "${QUESTS[id].name}" for you, in ${MAPS[giver.map || 'town'].name}.` : `${QUESTS[id].name} is not open to you yet.`), 7);
+      hud.hint(bossOn() ? 'A boss is awake here: Go waits until the fight is over.' : notReadyWhy(world, id) || ((questWants(world, id) || []).length && !(questWants(world, id) || []).some((q) => q.map === world.map.id) ? `Go does not lead out of ${world.map.name || 'here'}. Leave first, then press it again.` /* (2.61.1) the Spirit Realm said "This is the place" of a quest in Haven */ : st ? `This is the place. ${goalText(QUESTS[id])}.` : giver ? `${giver.name} has "${QUESTS[id].name}" for you, in ${MAPS[giver.map || 'town'].name}.` : `${QUESTS[id].name} is not open to you yet.`), 7);
     });
   }
   /** (2.56.0) The inventory, on one of its tabs. (Three buttons asked for a window called 'inventory', which has never existed: they shut everything and left the game nowhere.) */

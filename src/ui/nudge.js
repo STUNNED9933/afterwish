@@ -13,6 +13,12 @@ function place(bubble, el) {
   if (top < 8) { top = r.bottom + 12; arrow = 'up'; }
   let left = r.left + r.width / 2 - bw / 2;
   left = Math.max(8, Math.min(window.innerWidth - bw - 8, left));
+  // (2.61.1) beside the potions, never on them: they are what a fight is looking for
+  for (const s of document.querySelectorAll('.slot[data-slot="potion"], .slot[data-slot="manaPotion"], .slot[data-slot="mana"]')) {
+    if (s === el || !s.offsetParent) continue;
+    const q = s.getBoundingClientRect();
+    if (left < q.right && left + bw > q.left && top < q.bottom && top + bh > q.top && q.right + 6 < r.left + r.width / 2 - 12) left = q.right + 6;
+  }
   // (2.61.1) over the gold and shards, not on them
   const g = arrow === 'down' && document.getElementById('purse'), q = g && g.offsetParent ? g.getBoundingClientRect() : null;
   if (q && q.width && left < q.right && left + bw > q.left && top < q.bottom && top + bh > q.top) top = Math.max(8, q.top - bh - 6);

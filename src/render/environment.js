@@ -316,10 +316,16 @@ vec3 awEmit;`)
   }
 #elif AW_POOL == 4
   {
-    // a hole into the stars
-    gcol = mix(gcol, vec3(0.01, 0.01, 0.03), awPool);
-    awEmit += vec3(0.75, 0.85, 1.0) * (awStars(wp * 1.1, 0.5, uTime * 1.8) + awStars(wp * 2.3 + 17.0, 0.7, uTime * 2.5) * 0.6) * awPool * 1.2;
-    awEmit += uPoolGlow * (smoothstep(0.2, 0.5, awPool) - smoothstep(0.6, 1.0, awPool)) * 1.4;
+    // (2.61.1) a still, shallow pool with the stars in it. It was a black hole as dark as the sky past the edge, and heroes and golems stood on nothing: the ground shows
+    // through, rings of light go slowly over it, and the stars are small and few, as in water
+    vec3 deep = gcol * 0.55 + vec3(0.008, 0.03, 0.085);
+    gcol = mix(gcol, deep, awPool);
+    vec2 wq = wp + 0.35 * vec2(awNoise(wp * 0.9 + uTime * 0.16), awNoise(wp * 0.9 + 7.0 - uTime * 0.14));
+    float ga = awNoise(wq * 1.05 + vec2(uTime * 0.12, 0.0)), gb = awNoise(wq * 1.05 + vec2(11.0, uTime * 0.1));
+    float net = pow(1.0 - smoothstep(0.0, 0.1, abs(ga - gb)), 1.6);
+    awEmit += vec3(0.35, 0.6, 1.0) * net * awPool * 0.13;
+    awEmit += vec3(0.75, 0.85, 1.0) * awStars(wp * 1.9, 0.6, uTime * 1.8) * awPool * 0.55;
+    awEmit += uPoolGlow * (smoothstep(0.2, 0.5, awPool) - smoothstep(0.6, 1.0, awPool)) * 0.9;
   }
 #endif
   diffuseColor.rgb *= gcol;`)

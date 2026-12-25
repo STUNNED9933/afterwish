@@ -27,18 +27,18 @@ export const LEDGER_NOISY = { sharpshooter: 0.35, corsair: 0.3, shadowdancer: 0.
 export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 'windrunner', 'grovekeeper', 'assassin', 'shadowdancer', 'corsair', 'pyromancer', 'frostbinder', 'leymage'];
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
-  berserker: [0.793, 1.055, 1.145, 1.234, 1.118],
-  bulwark: [0.787, 1.096, 1.046, 1.109, 1.119],
-  samurai: [0.794, 0.785, 0.854, 0.999, 1.083],
-  sharpshooter: [0.47, 0.553, 0.775, 0.56, 0.703],
-  windrunner: [0.528, 0.521, 1.597, 1.002, 0.846],
-  grovekeeper: [1.228, 1.594, 1.803, 1.472, 1.371],
-  assassin: [0.373, 0.507, 0.207, 0.193, 0.165],
-  shadowdancer: [0.096, 0.154, 0.281, 0.162, 0.129],
-  corsair: [0.655, 0.523, 1.193, 1.255, 0.98],
-  pyromancer: [0.595, 0.739, 0.817, 0.898, 0.791],
-  frostbinder: [0.912, 0.831, 0.855, 1.02, 1.321],
-  leymage: [0.624, 0.626, 0.57, 0.541, 0.465],
+  berserker: [0.741, 1.02, 1.106, 1.14, 1.002],
+  bulwark: [0.669, 1.112, 1.054, 1.141, 1.126],
+  samurai: [0.624, 0.787, 0.732, 0.92, 1.003],
+  sharpshooter: [0.497, 0.573, 0.846, 0.555, 0.669],
+  windrunner: [0.554, 0.51, 1.578, 1.01, 0.847],
+  grovekeeper: [1.103, 1.741, 1.861, 1.522, 1.347],
+  assassin: [0.266, 0.407, 0.24, 0.24, 0.216],
+  shadowdancer: [0.077, 0.155, 0.314, 0.197, 0.159],
+  corsair: [0.565, 0.502, 1.339, 1.371, 1.061],
+  pyromancer: [0.619, 0.75, 0.809, 0.917, 0.809],
+  frostbinder: [0.894, 0.825, 0.802, 0.975, 1.24],
+  leymage: [0.467, 0.51, 0.503, 0.499, 0.448],
 };
 // @ledger-end
 
@@ -50,4 +50,35 @@ export function ledgerFactor(spec, level) {
   if (!(level > R[0].level)) return T[0];
   for (let i = 1; i < R.length; i++) if (level <= R[i].level) return T[i - 1] + ((T[i] - T[i - 1]) * (level - R[i - 1].level)) / (R[i].level - R[i - 1].level);
   return T[R.length - 1];
+}
+
+// ---- (2.54.0) the field's ledger ------------------------------------------------------------------
+// Ko Ko, 25 December 2026: "all z x c skills need to be powerful for both mobbing and bossing while keeping classes to have similar total power budgets for bossing and
+// mobbing". The ledger above evens bosses. Three packs of eight took a Frostbinder of level 45 four seconds and a Shadowdancer twenty-three: a kit made of single blows is
+// held down by its boss factor in the field too. So one more factor, on ordinary enemies only, set so that the twelve clear the same packs in about the same time.
+// Written by `node tools/fieldfit.mjs`, never by hand; test/field.test.mjs measures again.
+export const FIELD_LEVELS = [30, 45, 60, 80, 100, 200];
+// @field-table
+export const FIELD = {
+  berserker: [1.37, 1.26, 1.16, 1.2, 1.24, 1.13],
+  bulwark: [0.56, 0.5, 0.5, 0.5, 0.7, 0.8],
+  samurai: [0.7, 0.54, 0.52, 0.67, 0.9, 1.06],
+  sharpshooter: [0.7, 0.78, 1.16, 1.29, 1.48, 1.35],
+  windrunner: [1.14, 1.33, 1.34, 1.16, 1.49, 1.35],
+  grovekeeper: [1.39, 1.21, 0.99, 0.86, 0.7, 0.8],
+  assassin: [1.71, 1.51, 1.25, 1.17, 0.8, 0.8],
+  shadowdancer: [2.59, 2.8, 2.8, 2.11, 1.53, 1.33],
+  corsair: [0.77, 0.7, 0.62, 0.54, 0.7, 0.8],
+  pyromancer: [0.79, 0.91, 0.99, 1.03, 0.89, 0.84],
+  frostbinder: [0.64, 0.63, 0.68, 0.61, 0.7, 0.8],
+  leymage: [1.56, 2.05, 2.39, 2.8, 1.8, 1.35],
+};
+// @field-end
+export function fieldFactor(spec, level) {
+  const T = spec && FIELD[spec];
+  if (!T) return 1;
+  const L = FIELD_LEVELS;
+  if (!(level > L[0])) return T[0];
+  for (let i = 1; i < L.length; i++) if (level <= L[i]) return T[i - 1] + ((T[i] - T[i - 1]) * (level - L[i - 1])) / (L[i] - L[i - 1]);
+  return T[L.length - 1];
 }

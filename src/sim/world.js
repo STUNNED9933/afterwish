@@ -35,7 +35,7 @@ import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL, jobOf, jobQuestId, MASTER_OF, AFTE
 import { CONFIG, shownLevel, critCurve, msCurve } from '../config.js';
 import { gateLack, ARRIVE } from './gates.js'; // (1.45)
 import { shopMethods, TOKENS, cleanShop, lookPower, collectionPower } from './shop.js';
-import { SPEC_CLASS_SKILLS, SLOT_LEVELS, JOB1 } from './classskills.js'; // (1.51) // (1.46) the Wishing Shop
+import { SPEC_CLASS_SKILLS, SLOT_LEVELS, JOB1, BREAK, breakMethods, withBreaks } from './classskills.js'; // (1.51) // (1.46) the Wishing Shop
 import { makeRng } from './rng.js';
 import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, levelPace, LEVEL_PACE_188, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
@@ -104,6 +104,7 @@ import { fillSlots } from './eternal.js'; // (level 200) levelEternal
 import { ETERNAL, rollEternal, eternalMods, cleanEternals, feed as feedEternalXp, feedValue, xpToMax, remakeEternal, OTHER_SHARE, eternalForm } from './eternal.js';
 const MOD_BASE = defaultMods(); // (0.65) each modifier's starting value, for applyPotent
 import { SPECS, ROW_NEED, talentPointsAt, subclassPointsAt } from './talents.js';
+import { stillMethods, cleanStill } from './stillpoint.js'; // (2.54.0) Dimension Step's still point
 import { FIFTH, fifthDef } from './fifth.js'; // (skills rework) the 5th Job, at level 200
 import { LIB, cleanLib, libDef } from './liberate.js'; // (gear rework, stage 7) the Eternal weapon's ability
 import { FORMS, FORM, FINALE, formMethods, runDelayed2, DRAGON_GUARD } from './forms.js'; // (1.14) bossing forms and the new skill types
@@ -248,6 +249,7 @@ const TRIAL_LOCKED = new Set(['linkSet', 'craftCube', 'buyJobToken', 'changeSpec
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
 import { craftMethods, LUCK } from './crafts.js'; // (2.53.0) the Wishkeep's trades, and Lucky Stars
 import { hallFree } from './wishkeep.js';
+import { fieldFactor } from './ledger.js'; // (2.54.0)
 import { TRAINING } from './wishkeep.js'; // (1.71.1)
 import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, statueCap, statueLight, STATUE_TIERS } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
 import { KEEP, HALLS, HALL_IDS, SETTLERS, SETTLER_IDS, settlersAt, settlerLevel, cleanKeep, CHAPTERS, RELIC_NAMES, TROOPS, TROOP_NAMES, SKILLS, BLESSINGS, MIRACLES, FOES, troopStats, troopSkills, troopSupport, troopGender, BLESSING_IDS, skillSlotSchool, skillSlotOpen, buildMax, BUILD_IDS, WORKS, WORK_IDS, BUILD_TIER, GROWTH, keepRates, keepStage, HERO_RARITY, HERO_RAR_MAX, NIGHT, tideSpecials, OMENS, nightOmen, RAID, raidLevel, HERO_GEAR, HERO_SLOTS, ARMORY_MAX, rollHeroGear, heroGearScore, heroGearUpgrade } from './wishkeep.js';
@@ -1277,6 +1279,7 @@ export class World {
     if (spec && spec.cls === this.cls && FIFTH[this.player.spec]) this.kit.fifth = fifthDef(this.player.spec); // (skills rework) the 5th Job's skill, on 3 (sim/fifth.js)
     { const wpn = this.player.equipped && this.player.equipped.weapon; if (!this.trial && this.player.lib && this.player.lib.step >= 3 && wpn && wpn.eternal) this.kit.lib = libDef(this.cls, spec && spec.cls === this.cls ? this.player.spec : null); } // (gear rework, stage 7) a woken Eternal weapon, on 4
     if (spec && spec.cls === this.cls) this.kit = applyRotation(this.kit, this.player.spec); // (skills rework) the 2-minute rotation's cooldowns and damage
+    this.kit = withBreaks(this.kit, this.cls); // (2.54.0) what breaks over a pack says so
     if (tree) this.applyTree(tree); // (skills rework) each key's skill as the tree has it learnt (sim/skilltree.js)
     // (1.24) advanced: each key skill's tooltip says what the advancement made of it
     const J0 = this.trial ? null : jobOf(this.player);
@@ -1857,7 +1860,7 @@ export class World {
       if (this.tide && this.tide.chan != null && ['move', 'attack', 'attackMove', 'potion', 'manaPotion', 'parry'].includes(c.type)) continue; // (0.85) channelling: still, gathering aura
       if (p.limitT > 0 && ['move', 'attack', 'attackMove', 'cast', 'parry', 'potion', 'manaPotion', 'swing', 'dodge', 'limit'].includes(c.type)) continue; // (1.8) mid-Step
       if (c.type === 'limit') {
-        this.limitBreak(); // (1.8) Dimension Step
+        this.limitBreak(c.x, c.z); // (1.8) Dimension Step
         continue;
       }
       if (c.type === 'emote') {
@@ -5147,7 +5150,7 @@ export class World {
       if (p.emote && (this.time >= p.emote.until || p.dead || p.dash || p.leap || p.moving)) p.emote = null;
       if (p.sticker && this.time >= p.sticker.until) p.sticker = null;
     }
-    if (this.player.limitT > 0) return this.stepLimit(dt); // (1.8) Dimension Step: nothing else, until it lands
+    if (this.player.still) this.stepStillPoint(dt); // (2.54.0) Dimension Step's still point (sim/stillpoint.js)
     if (this.player.provLock) { if (this.player.tutorT > 0) this.provHold(this.player); else { this.player.provLock = false; this.provRelease(this.player); } } // (2.15.4) Divine Providence: still, and not fighting
     this.stepForm(dt); // (1.14) forms, held skills, the shadow sequences
     if (this.player.echoQ && this.player.echoQ.length) {
@@ -5164,7 +5167,7 @@ export class World {
       // (1.8) the gauge rises while you are fighting
       const p = this.player;
       p.limitFight -= dt;
-      if ((p.limit || 0) < 100 && !p.dead) {
+      if ((p.limit || 0) < 100 && !p.dead && !p.still) {
         p.limit = Math.min(100, (p.limit || 0) + CONFIG.LIMIT.perSec * dt * this.gaugeRate()); // (1.10) faster with the Step's level
         if (p.limit >= 100) this.emit('limitReady', { x: p.x, z: p.z });
       }
@@ -6355,6 +6358,7 @@ export class World {
     if (on.frenzy && (this.spine || this.kit).r && (this.spine || this.kit).r.type === 'frenzy') p.frenzyOn = true;
     if (on.oath && p.borrowed && (p.borrowed.d === 'berserker' || p.borrowed.f === 'berserker')) p.oathOn = true;
     if (Number.isFinite(on.limit)) p.limit = Math.max(0, Math.min(100, on.limit));
+    p.still = cleanStill(on.still, p); // (2.54.0) its still point comes along
     if (Number.isFinite(on.gale) && on.gale > 0) p.gale = Math.max(p.gale || 0, Math.min(FORM.galeMax, on.gale)); // (1.16.19) the Gale comes along too
   }
 
@@ -6964,65 +6968,21 @@ export class World {
     return !!p.tether;
   }
 
-  /** (1.8) V with a full gauge: time stops, strings to every foe near you (the closest first), and you step. */
-  limitBreak() {
+  /** (1.8) V with a full gauge. (2.54.0) It leaves a still point that fights by itself (sim/stillpoint.js); it was a stopped moment that cut everything, a boss for 12 to 30 seconds of damage. */
+  limitBreak(x, z) {
     if (this.surgeOn()) return this.eventSurge(); // (1.9.47) in an event, V is its own power
-    const p = this.player, L = CONFIG.LIMIT;
+    const p = this.player;
+    if (p.still) return this.stillSwap(x, z); // (2.54.0) out already: set down where you aim, or taken along again
     const H = this.happening;
     if (H && (H.state === 'fight' || H.state === 'hold') && this.mode === 'explore' && !p.dead && (p.limit || 0) < 100) {
       // (1.11.5) an event is on, but too far away for its surge (and the gauge isn't full): say so, rather than nothing
       return this.emit('surgeFar', { d: Math.round(dist(p.x, p.z, H.x, H.z)), reach: Math.round((H.r || 8) + 30), kind: H.kind });
     }
     if (this.limitOpen() && !p.dead && !(p.limitT > 0) && (p.limit || 0) < 100) return this.emit('limitNotReady', { pct: Math.floor(p.limit || 0) }); // (1.11.5) say so
-    if (!this.limitOpen() || (p.limit || 0) < 100 || p.dead || p.limitT > 0) return;
-    // (1.10) a longer Step reaches further, and more foes
-    const all = stepHas(p.stepLv, 'all'), far = stepHas(p.stepLv, 'reach');
-    const R = all ? 30 : far ? 18 : L.radius;
-    // (1.13.8) a chain: the nearest foe in reach of you, then the nearest not yet marked in reach of *that* one, and on,
-    // until nothing is left in reach of the last (so a packed map can be cleared end to end); time is stopped, so
-    // where they stand now is where they will be
-    const can = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && !(e.offerT > 0));
-    // (1.13.8) everything joined to you: every foe in reach of you, then every foe in reach of any of those, and so on
-    // until no new one is found (so nothing near is missed). Only then the steps: from you to the nearest marked foe,
-    // then always to the nearest one not yet stepped to.
-    const found = [], seen = new Set();
-    const near = (x, z, e) => dist(e.x, e.z, x, z) <= R + e.radius;
-    for (const e of can) if (near(p.x, p.z, e)) { found.push(e); seen.add(e); }
-    for (let i = 0; i < found.length && found.length < L.chainMax; i++) {
-      const f = found[i];
-      for (const e of can) if (!seen.has(e) && near(f.x, f.z, e)) { found.push(e); seen.add(e); if (found.length >= L.chainMax) break; }
-    }
-    const marks = [];
-    let fx = p.x, fz = p.z;
-    const left = new Set(found);
-    while (left.size) {
-      let best = null, bd = Infinity;
-      for (const e of left) { const d = dist(e.x, e.z, fx, fz); if (d < bd || (d === bd && e.id < best.id)) { best = e; bd = d; } }
-      marks.push(best);
-      left.delete(best);
-      fx = best.x; fz = best.z;
-    }
-    if (!marks.length) {
-      this.emit('limitEmpty', { x: p.x, z: p.z });
-      return;
-    }
+    if (!this.limitOpen() || (p.limit || 0) < 100 || p.dead) return;
     p.limit = 0;
-    // (1.13.8) as long as the steps take, then a short flourish (it waited out a fixed 2.4 s, running on the spot)
-    const hops = Math.max(L.minHops, marks.length);
-    p.limitEvery = Math.min(L.hop, (L.dur - L.finale) / hops);
-    p.limitHops = hops;
-    p.limitPosed = false;
-    const dur = hops * p.limitEvery + L.finale;
-    p.limitT = dur;
     if (p.tether) { p.tether = null; this.emit('tetherEnd', { why: 'cut', x: p.x, z: p.z }); } // (1.10) the Step cuts any thread on you
-    p.limitFrom = { x: p.x, z: p.z };
-    p.limitMarks = marks.map((e) => e.id);
-    p.limitHop = 0;
-    p.limitClock = 0;
-    p.dash = null;
-    p.targetId = null;
-    this.stopT = Math.max(this.stopT || 0, dur + 0.05);
-    this.emit('limitStart', { x: p.x, z: p.z, marks: marks.map((e) => ({ id: e.id, x: e.x, z: e.z })), dur });
+    this.stillCall();
   }
 
   /** (1.9.47) Is an event on, with this hero in it? Then V is the event's surge (for everyone, gauge or none). */
@@ -7060,89 +7020,6 @@ export class World {
       else this.hitEnemy(e, Math.max(1, e.hp + (e.shield || 0)), { source: 'limit', limit: true, canCrit: false, raw: true, execute: true });
     }
     this.emit('limitEnd', { x: p.x, z: p.z, hits, quick: true });
-  }
-
-  /** (1.8) Mid-Step: from one marked foe to the next, a cut at each; when the time is up, every cut lands. */
-  stepLimit(dt) {
-    const p = this.player, L = CONFIG.LIMIT;
-    p.limitT -= dt;
-    p.limitClock += dt;
-    const ids = p.limitMarks || [];
-    const hops = p.limitHops || Math.max(L.minHops, ids.length); // (1.13.8) along the chain once; at least four steps (a lone boss: four times round it)
-    const hopEvery = p.limitEvery || Math.min(L.hop, (L.dur - L.finale) / hops);
-    while (p.limitClock >= hopEvery && p.limitHop < hops) {
-      p.limitClock -= hopEvery;
-      const e = this.enemyById(ids[p.limitHop % ids.length]);
-      p.limitHop++;
-      if (!e || e.dead) continue;
-      // beside it, on the far side from where you were
-      const a = dAtan2(e.z - p.z, e.x - p.x);
-      const fx = p.x, fz = p.z;
-      const r = e.radius + 1.1;
-      p.x = e.x + dCos(a) * r;
-      p.z = e.z + dSin(a) * r;
-      const lim = this.radius - p.radius;
-      const k = dHypot(p.x, p.z) > lim ? lim / dHypot(p.x, p.z) : 1;
-      p.x *= k;
-      p.z *= k;
-      p.facing = a + Math.PI;
-      this.emit('limitStep', { x: fx, z: fz, tx: p.x, tz: p.z, id: e.id, ex: e.x, ez: e.z, n: p.limitHop });
-    }
-    if (p.limitHop >= hops && !p.limitPosed) {
-      // (1.13.8) the last step taken: back where you began, a flourish, and then every cut lands
-      p.limitPosed = true;
-      const from = p.limitFrom || { x: p.x, z: p.z };
-      const fx = p.x, fz = p.z;
-      p.x = from.x;
-      p.z = from.z;
-      p.moving = false;
-      this.emit('limitPose', { x: p.x, z: p.z, fx, fz, dur: Math.max(0.05, p.limitT), marks: ids.map((id) => this.enemyById(id)).filter((e) => e && !e.dead).map((e) => ({ x: e.x, z: e.z })) });
-    }
-    if (p.limitT > 0) return;
-    // time starts again: every cut, on every string, at once
-    p.limitT = 0;
-    this.stopT = 0;
-    if (stepHas(p.stepLv, 'after')) p.afterT = 4; // (1.11) Afterstep
-    if (stepHas(p.stepLv, 'breath')) p.limit = Math.max(p.limit || 0, 25); // (Act IV) Held Breath
-    if (stepHas(p.stepLv, 'shared')) {
-      // (Act IV) Shared: a quarter of a gauge to every ally near
-      for (const h of this.mates()) if (h.player !== p && !h.player.dead && dist(h.player.x, h.player.z, p.x, p.z) <= 20) h.player.limit = Math.min(100, (h.player.limit || 0) + 25);
-    }
-    const hits = [];
-    // each cut: a share of your hardest-hitting skill (so skill ranks, Beyond's too, make it hit harder)
-    let best = p.stats.ad;
-    for (const s of ['q', 'w', 'e', 'r']) if (this.kit[s] && this.abilityUnlocked(s)) best = Math.max(best, this.abilityDamage(s) || 0);
-    // (1.9.41) and an ultimate's weight: a set number of seconds of your own measured damage, many on a boss
-    // (in a Nightmare fight, a large share of all you do), all of it raw (your measure already has every bonus in it)
-    const P = this.player;
-    const bossRate = Math.max(P.bossDps || 0, P.dps || 0, this.nmDpsGuess(P));
-    const mobRate = Math.max(P.dps || 0, (P.bossDps || 0) * NIGHTMARE_FIGHT.fromBoss, this.nmDpsGuess(P));
-    for (const id of ids) {
-      const e = this.enemyById(id);
-      if (!e || e.dead) continue;
-      hits.push({ id: e.id, x: e.x, z: e.z });
-      if (!e.def.boss) {
-        // (1.9.47) anything that is not a boss is cut down, on every tier, Nightmare too
-        this.hitEnemy(e, Math.max(1, e.hp + (e.shield || 0)), { source: 'limit', limit: true, canCrit: false, raw: true, execute: true });
-      } else {
-        const pat = this.mods.patterns || {};
-        // (1.10) longer with each level the Loom gives it; (1.11) Kindle's 4-pattern and Twice; (1.71.1) all of it together never
-        // more than STEP.cap (30) seconds of your boss damage
-        const twice = stepHas(P.stepLv, 'twice'), want = stepSecs(P.stepLv) * (pat.kindle === 4 ? 1.25 : 1) * (twice ? 1.4 : 1);
-        const cut = (bossRate * Math.min(STEP.cap, want)) / (L.cuts * (twice ? 1.4 : 1));
-        for (let i = 0; i < L.cuts && !e.dead; i++) this.hitEnemy(e, cut, { source: 'limit', limit: true, canCrit: false, raw: true });
-        if (twice) for (let i = 0; i < L.cuts && !e.dead; i++) this.hitEnemy(e, cut * 0.4, { source: 'limit', limit: true, canCrit: false, raw: true }); // (1.11) Twice
-        if (!e.dead && stepHas(P.stepLv, 'held')) this.stun(e, 1.5); // (1.10) The Held Moment
-      }
-      if (e.dmgFrom && e.dmgFrom[this.cur.pid] != null) e.dmgFrom[this.cur.pid] += L.dur; // (its damage a minute: the stopped moment doesn't count)
-      if (e.nmCalib) e.nmCalib.last = -1; // (nor in its measure of your pace)
-    }
-    const from = p.limitFrom || { x: p.x, z: p.z };
-    p.x = from.x;
-    p.z = from.z;
-    p.limitMarks = null;
-    p.limitHops = p.limitEvery = 0;
-    this.emit('limitEnd', { x: p.x, z: p.z, hits });
   }
 
   /** (1.8) Is the hero open to Beyond (levels past 100): level 100 and Chapter 2's Act I done. */
@@ -7187,7 +7064,7 @@ export class World {
     const J = this.mods.job, p = this.player, src = opts.source;
     const pid = this.cur.pid;
     this.job3OnHit(e, dmg, opts); // (1.74.38) version 3: the chains, and the perks that ride on blows (sim/jobs3.js)
-    this.afterOnHit(e, J); // (2.5.0) the Afterstrike: on any blow, once in a while (sim/jobs.js AFTERSTRIKE); Pillars of Dawn, Twin Fang and Starfall live there now
+    if (src !== 'limit') this.afterOnHit(e, J); // ((2.54.0) not Dimension Step's still point: it fights by itself) (2.5.0) the Afterstrike: on any blow, once in a while (sim/jobs.js AFTERSTRIKE); Pillars of Dawn, Twin Fang and Starfall live there now
     if (J === 'assassin' && src === 'r' && p.requiem && p.requiem.id === e.id) {
       p.requiem.dealt = (p.requiem.dealt || 0) + dmg; // (Last Verse: what Requiem deals, for the Death Mark)
     }
@@ -7783,15 +7660,8 @@ export class World {
     e.expValue = (e.expValue / (e.nmExp || 1)) * x;
     e.nmExp = x;
   }
-  /**
-   * (1.9.41) How much more health a Nightmare boss has for a hero with Dimension Step: one Step's worth (bossSecs of
-   * their damage) for each time the gauge should fill in the fight, so it still lasts its three minutes, and the
-   * Step is a large share of it (and pays for it).
-   */
-  nmStepRoom(P) {
-    const L = CONFIG.LIMIT;
-    return this.limitOpen(P) ? 1 + Math.min(L.bossSecs, stepSecs(P.stepLv)) / L.every : 1; // (1.71.1) the Step's own length now (12 to 30 s)
-  }
+  /** (1.9.41) How much more health a Nightmare boss had for a hero with Dimension Step. (2.54.0) None: the Step hardly touches a boss now. */
+  nmStepRoom() { return 1; }
   nmDpsGuess(P) {
     return Math.max(1000, (P.stats ? P.stats.ad * Math.max(0.5, P.stats.as || 1) : 1000) * 1.5);
   }
@@ -15836,6 +15706,7 @@ export class World {
     if (e.lightShield) return; // (1.11.8) Her light (ready for Act IV): shielded until a hero stands in the light
     const p = this.player;
     if (p && p.flail && p.flail.id === e.id && opts.source !== p.flail.slot && !opts.dot) return; // (2.9.1) the enemy a Warrior swings is his weapon: his other blows pass it by (it is struck when it is thrown)
+    { const T = BREAK[this.cls], B = T && T[opts.source]; if (B && base > 0 && !opts.broke && !opts.dot && !opts.echo && !(p.form && p.form.id)) this.skillBreak(e, base, opts, B); } // (2.54.0)
     if (this.shared && base > 0) (e.hitBy || (e.hitBy = new Set())).add(this.cur.pid); // (1.87) who fought it, for its rewards
     if (opts.basic && p.spec === 'windrunner' && !p.form && (p.gale || 0) < FORM.galeMax) {
       // (1.14) the Gale fills with every arrow that lands; full, R calls the storm. (1.16) Ability haste fills it faster
@@ -15844,6 +15715,7 @@ export class World {
       if (p.gale >= FORM.galeMax) this.emit('galeFull', { x: p.x, z: p.z });
     }
     let dmg = base;
+    if (!e.def.boss && !e.def.dummy && !e.tide && !opts.raw && !this.trial) dmg *= fieldFactor(p.spec, p.level); // (2.54.0) sim/ledger.js: the twelve clear a field as fast as each other
     // (1.74.36) a form's finale (sim/forms.js FINALE): its blows hit harder, and each enemy it strikes first loses a share
     // of the health it is missing
     if (opts.source === 'r' && p.finaleHit && this.time <= p.finaleHit.until && base > 0) {
@@ -15868,7 +15740,7 @@ export class World {
       p.surgeFill = Math.min(1, (p.surgeFill || 0) + Math.min(base, Math.max(0, e.hp + (e.shield || 0))) / whole);
       if (p.surgeFill >= 1) this.emit('surgeReady', { x: p.x, z: p.z });
     }
-    if (!opts.limit && !(p.limitT > 0) && (p.limit || 0) < 100 && this.limitOpen()) {
+    if (!opts.limit && !p.still && (p.limit || 0) < 100 && this.limitOpen()) { // ((2.54.0) not while its still point is out)
       // (1.8) Dimension Step's gauge: a share of your power with every hit, a little more on a boss
       const L = CONFIG.LIMIT;
       const tf = this.mods.threadFx && SLOT4.has(opts.source) ? this.mods.threadFx[opts.source] : null; // (1.10) Kindle
@@ -17282,7 +17154,7 @@ inTown() {
     const p = this.player;
     this.radius = map.radius;
     p.lacunaSurge = false; // (1.8) the tear torn open: only ever in that fight
-    if (p.limitT > 0) { p.limitT = 0; p.limitMarks = null; } // (1.8) a Step never crosses a map
+    for (const h of this.heroes) if (h.player.still) { const S = h.player.still; S.hold = false; S.x = S.z = null; } // (2.54.0) the still point comes along, at your side
     this.stopT = 0;
     if (p.stats) this.recalcStats(); // (1.8) Lacuna takes most of your strength, and the crack gives it back
     if ((id === 'town' || id === 'sunmere') && !this.travelHook) map.obstacles = map.obstacles.filter((o) => o.kind !== 'npc' || this.npcHere(o.id)); // (0.45) Tomas, after; (0.58.1) on the server, each player's game shows its own
@@ -18583,6 +18455,8 @@ Object.assign(World.prototype, gearWorthMethods); // (2.12.2) sim/gearworth.js
 Object.assign(World.prototype, juggleMethods); // (2.13.0) sim/juggle.js
 Object.assign(World.prototype, lungeMethods); // (2.15.5) sim/lunge.js
 Object.assign(World.prototype, bossingMethods); // (2.16.0) sim/bossing.js
+Object.assign(World.prototype, breakMethods); // (2.54.0) sim/classskills.js BREAK
+Object.assign(World.prototype, stillMethods); // (2.54.0) sim/stillpoint.js
 Object.assign(World.prototype, craftMethods); // (2.53.0) sim/crafts.js
 Object.assign(World.prototype, emberMethods); // (2.38.0) sim/emberroad.js
 Object.assign(World.prototype, danceMethods); // (2.39.0) sim/dance.js

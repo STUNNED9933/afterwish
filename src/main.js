@@ -2126,7 +2126,7 @@ function start(hot = {}) {
         const Z = world.zenithHp();
         const bossRow = (kind, label) => {
           const secs = NIGHTMARE_FIGHT[kind];
-          const e = p.bossDps > 0 ? Math.round(((p.bossDps * secs * world.nmStepRoom(p)) / Z) * zenithEssencePerKill() * 100) / 100 : null; // (1.9.41) with room for your Dimension Steps
+          const e = p.bossDps > 0 ? Math.round(((p.bossDps * secs ) / Z) * zenithEssencePerKill() * 100) / 100 : null;
           return `<tr><th>${label}</th><td>${Math.round(secs / 60)} min</td><td>${e == null ? 'once it has your measure' : e < 0.01 ? 'under 0.01' : e}</td></tr>`;
         };
         const partied = (world.heroes && world.heroes.length > 1 && !(net && net.server)) || !!(net && net.roster && net.roster.party && net.roster.party.members && net.roster.party.members.length > 1);
@@ -2136,7 +2136,7 @@ function start(hot = {}) {
           <p class="nm-lede x-detail"><b>Bosses are a long fight for every class, sized to you.</b> The game measures how much damage you do a second, on bosses and on everything else (the second never below part of the first). A boss lasts its fight at your pace, in ${NIGHTMARE_FIGHT.bars} bars (step away and it only heals the bar it's on); the first one you meet takes your measure for ${NIGHTMARE_FIGHT.calib} seconds. Everything else takes at least ${NIGHTMARE_FIGHT.mob} seconds of your damage (${NIGHTMARE_FIGHT.elite} for an elite): never a one-shot, and each pays more EXP the more health that gives it (a hundred times the health, ten times the EXP). A boss pays as much Eternity Essence as its damage would on the Zenith's Granted, so the harder you hit, the more you earn a minute. They feint and strike early, and answer only to you: if anyone joins you they withdraw, and in a party the world is tier V.</p>
           <table class="nm-bosses"><thead><tr><th></th><th>Lasts</th><th>Pays you (Essence)</th></tr></thead><tbody>${bossRow('boss', 'A boss')}${bossRow('final', 'The Unmade, The Asker')}${bossRow('primordial', 'A Primordial')}${bossRow('granted', 'One of the Granted')}</tbody></table>
           <div class="nm-pay"><span><b>${x(T.exp, V.exp)}</b> EXP and gold</span><span><b>${x(T.loot, V.loot)}</b> drops</span><span><b>Mythic</b> or better, always</span><span>Chapter 1's bosses: half as much again from their hoard (less in the Deep), and a better Immortal</span><span>Every boss: its <b>sticker</b> (${got} of ${all})</span></div>
-          <p class="nm-hunt x-detail"><b>Eternity Essence is the real prize.</b> A longer Dimension Step (the Loom) ends a Nightmare boss sooner for the same Essence: more an hour.</p>
+          <p class="nm-hunt x-detail"><b>Eternity Essence is the real prize.</b></p>
           ${partied ? '<p class="nm-hunt"><b>You are with others:</b> Nightmare is fought alone, so with others the world is as it is for everyone, until you are on your own.</p>' : ''}
           <p class="nm-hunt x-detail"><b>The Nightmare Board</b> in every town ranks each class by the most Essence from one Nightmare boss. Its top ${NM_CHAMPIONS} are <b>Nightmare Champions</b> and wear wings of light, a laurel of gold and a trail of golden dust while they hold the place.${p.nmBest ? ` Your best: <b>${p.nmBest.ess.toLocaleString(undefined, { maximumFractionDigits: 2 })}</b>.` : ''}</p>
           <p class="nm-hunt">This week's hunts: <em>${names.join(' · ')}</em>. The first Nightmare win over each: +${HUNT.pay} Tearglass. New hunts in ${days} day${days === 1 ? '' : 's'}.</p>`;
@@ -2208,6 +2208,35 @@ function start(hot = {}) {
     root.appendChild(row);
     note(`${Math.round(RIFT.time / 60)} minutes to clear enough of a random map to call its guardian, then beat it. In time, the next tier opens, you get your shard back and a pile of loot. Highest tier so far: ${p.riftMax - 1 > 0 ? p.riftMax - 1 : 'none yet'}${p.riftBest ? ` (best ${p.riftBest.tier} in ${Math.floor(p.riftBest.secs / 60)}:${String(p.riftBest.secs % 60).padStart(2, '0')})` : ''}.${lead ? '' : ' The party leader opens rifts.'}${p.tickets < 1 ? ' You have no shards.' : ''}`);
   }
+  /** (2.54.0) A place beyond's panel: its name and your Resonance on one line, the picture under it, the words after. */
+  function farHead(box, stage) {
+    const head = document.createElement('div'); head.className = 'deep-head';
+    const eb = box.querySelector('.deep-eyebrow'), n = box.querySelector('.deep-name'), g = box.querySelector('.deep-ember');
+    if (eb) eb.remove();
+    if (n) head.append(n); if (g) head.append(g);
+    if (n || g) box.prepend(head, stage); else box.append(stage);
+  }
+  /**
+   * (2.54.0) The painted map of a place beyond (the Deep, Caelum, Lacuna), with its maps standing where they lie (tools/art/atlas, ui/atlasat.js), read as a region's own page is:
+   * a gold name suits you, the Waygate's ring means you can go there now, a click goes. nodes: { id, pip, kind, name, small, state, can, fit, here, known, marks }.
+   */
+  function farMap(rid, nodes, label) {
+    const el = document.createElement('div');
+    el.className = 'atlas-stage far far-' + rid;
+    el.setAttribute('role', 'group'); el.setAttribute('aria-label', label);
+    const tips = new Map();
+    const crowd = atlasPlayers();
+    el.innerHTML = `<img class="atlas-art" alt="" decoding="sync" draggable="false" src="art/atlas/${rid}.webp">` + nodes.filter((n) => ATLAS_AT[rid][n.id]).map((n) => {
+      const [x, y] = ATLAS_AT[rid][n.id], m = MAPS[n.id], c = crowd[n.id] || 0;
+      tips.set(n.id, `<b class="at-tn">${esc(n.known === false ? 'Somewhere not found yet' : n.name)}</b>${n.small ? `<div class="at-tl">${esc(n.small)}</div>` : ''}${n.known !== false && m && m.blurb ? `<div class="at-tb">${esc(m.blurb)}</div>` : ''}${n.state ? `<div class="at-tnote ${n.fit}">${esc(n.state)}</div>` : ''}${(n.quests || []).map((e) => `<div class="tq-tip"><b>◆ ${esc(e.name)}</b><span>${esc(e.text)}</span></div>`).join('')}<div class="at-ta">${n.here ? 'You are here.' : n.can ? 'Click to travel there.' : ''}</div>`);
+      return `<button type="button" class="at-dot k-${n.kind || 'road'}${n.here ? ' here' : ''}${n.known === false ? ' unfound' : ''}${n.can ? ' can gate' : ''}${n.fit ? ' f-' + n.fit : ''}" data-at="${n.id}" aria-disabled="${n.can ? 'false' : 'true'}" style="left:${x}%;top:${(y / 62) * 100}%"><i class="at-pip">${n.known === false ? '?' : n.pip || ''}</i><span class="at-label"><b>${n.known === false ? '???' : esc(n.name)}</b>${n.small ? `<small>${esc(n.small)}</small>` : ''}</span>${n.quests ? '<i class="at-q">◆</i>' : ''}${c ? `<i class="at-n">${c}</i>` : ''}${n.here ? '<i class="at-you">You</i>' : ''}</button>`;
+    }).join('');
+    el.addEventListener('click', (e) => { const d = e.target.closest('.at-dot.can'); if (!d) return; tooltip.hide(); setMode('play'); applyNow({ type: 'travel', to: d.dataset.at }); });
+    const tip = (e) => { const d = e.target.closest('.at-dot'); if (d) tooltip.show(tips.get(d.dataset.at), d.querySelector('.at-pip')); };
+    el.addEventListener('mouseover', tip); el.addEventListener('focusin', tip);
+    el.addEventListener('mouseout', (e) => { if (e.target.closest('.at-dot')) tooltip.hide(); }); el.addEventListener('focusout', () => tooltip.hide());
+    return el;
+  }
   /**
    * The Deep (0.54; its own panel, 0.57.2): not a world tier and not part of the world above. Each Depth
    * asks for Ember, which is what you let go of in your rebirths and stays with you through them.
@@ -2241,42 +2270,14 @@ function start(hot = {}) {
         <div class="deep-gauge"><div class="deep-fill" style="width:${Math.min(100, (ember / top) * 100)}%"></div>${marks}</div>
       </div>
       <p class="deep-note x-detail">Each Sigil gives Resonance by its level (30 at level 1, 220 at 20) and a little main stat. See them in the Stats window (L).</p>`;
-    const stair = document.createElement('div');
-    stair.className = 'deep-stair';
-    // (1.9.25) a Depth is its domain now (Descend), not a world tier for every map: nothing to choose up here
+    // (2.54.0) the stair is a picture now: five Depths going down round the well, each where it lies
     const qmD = questMapsNow(); // (1.13.8)
-    DEPTH_IDS.forEach((d, i) => {
-      const D = DEEP.depths[d];
-      const open = world.depthOpen(p, d);
-      const seen = (rb.deepMax || 0) >= d || open; // (0.57.6) the first Depth's domain opens in the main story
-      const s = emberScale(ember, D.ember);
-      const row = document.createElement('div');
-      row.className = 'deep-step' + (world.map.id === DEEP.depths[d].map ? ' on' : '') + (open ? '' : ' sealed') + (open && s.one ? ' futile' : open && s.dealt < 1 ? ' short' : '');
-      row.style.setProperty('--step', i);
-      const state = !open ? (p.level < DEEP.level ? 'Sealed · level 100 first, in this life' : 'Sealed · the story opens it') : s.one ? 'You cannot hurt anything here' : s.dealt < 1 ? `Your blows land at ${Math.round(s.dealt * 100)}%` : 'You are ready';
-      const pick = document.createElement('div'); // (1.9.25) what this Depth is (no longer a choice for every map)
-      pick.className = 'deep-pick';
-      pick.dataset.map = D.map;
-      pick.title = open ? `${MAPS[D.map] ? MAPS[D.map].name : D.name}: enemies of level ${MAPS[D.map].level} to ${MAPS[D.map].level + MAPS[D.map].levelSpan}, Ember ${D.ember} asked.` : ''; // (level 200)
-      pick.innerHTML = `<span class="deep-num">${D.numeral}</span><span class="deep-what"><b>${D.name}${qmD[D.map] ? questMarks(qmD[D.map]) : ''}</b><small>${D.title} · Lv ${MAPS[D.map].level} · Ember ${D.ember}</small><em>${world.map.id === D.map ? 'You are here · ' : ''}${state}</em></span>`;
-      row.appendChild(pick);
-      const dom = DEEP.depths[d].map;
-      if (seen && MAPS[dom]) {
-        const go = document.createElement('button');
-        go.type = 'button';
-        go.className = 'deep-go';
-        go.textContent = 'Descend';
-        go.title = `Travel to ${MAPS[dom].name}, where the Primordial of ${D.title} waits`;
-        go.disabled = !open || world.map.id === dom;
-        go.addEventListener('click', () => {
-          setMode('play');
-          applyNow({ type: 'travel', to: dom });
-        });
-        row.appendChild(go);
-      }
-      stair.appendChild(row);
-    });
-    box.appendChild(stair);
+    const stair = farMap('deep', DEPTH_IDS.map((d) => {
+      const D = DEEP.depths[d], open = world.depthOpen(p, d), s = emberScale(ember, D.ember), here = world.map.id === D.map;
+      const state = !open ? (p.level < DEEP.level ? `Sealed until level ${DEEP.level}.` : 'Sealed. The story opens it.') : s.one ? 'You cannot hurt anything here yet: raise your Sigils.' : s.dealt < 1 ? `Your blows land at ${Math.round(s.dealt * 100)}%: raise your Sigils.` : 'You are ready.';
+      return { id: D.map, kind: 'depth', pip: D.numeral, name: D.name, small: `Lv ${MAPS[D.map].level} · Resonance ${D.ember}`, state: `${D.title}. ${state}`, here, can: open && !here, fit: !open ? 'old' : s.dealt < 1 ? 'hard' : 'fit', quests: qmD[D.map] };
+    }), 'The five Depths');
+    farHead(box, stair);
     if (!lead) {
       const n = document.createElement('p');
       n.className = 'deep-note';
@@ -2364,38 +2365,14 @@ function start(hot = {}) {
         <div class="deep-gauge"><div class="deep-fill" style="width:${Math.min(100, (res / topRes) * 100)}%"></div>${marks}</div>
       </div>
       ${needList(CAELUM.maps[world.map.id] ? null : gateLack(world, 'caelum', p), p.quests && p.quests.sky1 ? CAELUM_GATE_WAS : GATES.caelum, p)}<p class="deep-note">${world.caelumAll(p) ? 'All four of the Granted have fallen to your account: every map of Caelum is open, on every class.' : taken ? 'Walk the maps in order: each one\'s far portal leads to the next, and the Waygate remembers every one you reach.' : `Wren's quest ${QUESTS[CAELUM.quest].name} opens the way.`}</p>`;
-    const stair = document.createElement('div');
-    stair.className = 'deep-stair';
     const qmC = questMapsNow(); // (1.13.8)
-    CAELUM.ids.forEach((id, i) => {
-      const C = CAELUM.maps[id];
-      const lackC = CAELUM.maps[world.map.id] ? null : gateLack(world, 'caelum', p); // (1.47, 1.52) from below: this hero's own level and power
-      const open = world.caelumOpen(id, p) && !lackC;
-      const short = animusShort(animus, C.animus);
-      const row = document.createElement('div');
-      row.className = 'deep-step' + (world.map.id === id ? ' on' : '') + (open ? '' : ' sealed') + (open && short ? ' futile' : '');
-      row.style.setProperty('--step', i);
-      const state = lackC ? `Not yet · ${[lackC.level ? `level ${lackC.level} (you are ${p.level})` : '', lackC.cp ? `Combat Power ${lackC.cp.toLocaleString()} (you have ${Math.round(lackC.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}` : !taken ? 'Sealed · the story opens it' : !open ? 'Not reached yet · walk on from the last map' : short ? `Short of its Resonance: nearly impossible` : 'You are ready';
-      const info = document.createElement('div');
-      info.className = 'deep-pick';
-      info.dataset.map = id; // (1.71.1) its badge
-      info.innerHTML = `<span class="deep-num">${C.numeral}</span><span class="deep-what"><b>${C.name}${qmC[id] ? questMarks(qmC[id]) : ''}</b><small>Resonance ${caelumNeed(C.animus)}</small><em>${state}</em></span>`;
-      row.appendChild(info);
-      const go = document.createElement('button');
-      go.type = 'button';
-      go.className = 'deep-go';
-      const hereN = inCaelum ? CAELUM.maps[world.map.id].n : 0; // (1.9.23) down a floor is a descent
-      go.textContent = world.map.id === id ? 'You are here' : C.n < hereN ? 'Descend' : 'Ascend';
-      go.title = open ? `Travel to ${C.name}${short ? `. You have ${res} of the ${caelumNeed(C.animus)} Resonance it asks: you may go, but it will not be fair.` : ''}` : '';
-      go.disabled = !open || world.map.id === id;
-      go.addEventListener('click', () => {
-        setMode('play');
-        applyNow({ type: 'travel', to: id });
-      });
-      row.appendChild(go);
-      stair.appendChild(row);
-    });
-    box.appendChild(stair);
+    const lackC = CAELUM.maps[world.map.id] ? null : gateLack(world, 'caelum', p); // (1.47, 1.52) from below: this hero's own level and power
+    const stair = farMap('caelum', CAELUM.ids.map((id) => {
+      const C = CAELUM.maps[id], open = world.caelumOpen(id, p) && !lackC, short = animusShort(animus, C.animus), here = world.map.id === id;
+      const state = lackC ? `Not yet: ${[lackC.level ? `level ${lackC.level} (you are ${p.level})` : '', lackC.cp ? `Combat Power ${lackC.cp.toLocaleString()} (you have ${Math.round(lackC.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}.` : !taken ? 'Sealed. The story opens it.' : !open ? 'Not reached yet: walk on from the last map.' : short ? `You have ${res} of the ${caelumNeed(C.animus)} Resonance it asks. You may go, but it will not be fair.` : 'You are ready.';
+      return { id, kind: 'depth', pip: C.numeral, name: C.name, small: `Resonance ${caelumNeed(C.animus)}`, state, here, can: open && !here, fit: !open ? 'old' : short ? 'hard' : 'fit', quests: qmC[id] };
+    }), 'The four maps of Caelum');
+    farHead(box, stair);
     root.appendChild(box);
   }
 
@@ -2580,10 +2557,11 @@ function start(hot = {}) {
     const picked = travelTabAt === `${world.map.id}|${travelStone}` && has(travelTab);
     // the world this gate stands in, unless you picked another tab at this gate
     const tab = picked ? travelTab : has(homeR) ? homeR : regions[0][0];
-    const quests = (r) => els.filter((e) => e.dataset.region === r).reduce((n, e) => n + (e.dataset.quest ? 1 : e.querySelectorAll('.deep-what .travel-quests').length), 0); // (1.13.8) and the maps marked inside the Deep's and Caelum's panels
+    const quests = (r) => els.filter((e) => e.dataset.region === r).reduce((n, e) => n + (e.dataset.quest ? 1 : e.querySelectorAll('.at-q').length), 0); // (1.13.8) and the maps marked inside the Deep's and Caelum's panels
     bar.classList.remove('hidden');
     bar.innerHTML = regions.map(([r, name]) => `<button type="button" class="travel-tab${r === tab ? ' on' : ''}" data-region="${r}">${name}${quests(r) ? ` <i title="Maps your quests need you on">◆ ${quests(r)}</i>` : ''}</button>`).join('');
     for (const e of els) e.classList.toggle('region-off', e.dataset.region !== tab);
+    card.classList.toggle('far-tab', homeR === 'world' && ['deep', 'caelum', 'lacuna'].includes(tab)); // (2.54.0) the picture comes first there: the keep's rows wait on Votum's tab
     tierFixed(tab);
   }
 
@@ -2778,7 +2756,7 @@ function start(hot = {}) {
       // Caelum above Stormspire; each opens its own tab of the Waygate once it is open to this hero
       const card = $('travel-list').parentElement;
       const BEYOND = [
-        ['deep', 'The Deep', 'land_deep_ash', WORLD_BEYOND.deep, 'greenwood', 'Under Haven: five Depths, each asking more Ember', ['deep6', 'deep10']],
+        ['deep', 'The Deep', 'land_deep_ash', WORLD_BEYOND.deep, 'greenwood', 'Under Haven: five Depths, each asking more Resonance', ['deep6', 'deep10']],
         ['caelum', 'Caelum', 'land_skyroad', WORLD_BEYOND.caelum, 'stormspire', 'The sky above the mountain: four Granted', ['skyroad', 'zenith']],
         ['lacuna', 'Lacuna', 'land_glade', WORLD_BEYOND.lacuna, 'starfall', 'Through the crack past the Starfall: Chapter 2', ['glade', 'holding']],
       ];
@@ -3020,7 +2998,7 @@ if (!open) covers.push(cover(at, true));
       // (0.99.10) the Verge by the Waygate (arriving in its middle), once the keep is open
       const vb = document.createElement('button');
       vb.type = 'button';
-      vb.className = 'travel-row fit';
+      vb.className = 'travel-row fit keep-row';
       vb.dataset.map = 'verge';
       vb.innerHTML = `<b>The Verge</b><span>${MAPS.verge.blurb}</span>`;
       vb.addEventListener('click', () => {
@@ -3044,10 +3022,11 @@ if (!open) covers.push(cover(at, true));
     head.textContent = 'Lacuna · Chapter 2';
     head.dataset.region = 'lacuna';
     list.appendChild(head);
-    const rows = [];
+    const rows = [], nodes = []; // (2.54.0) nodes: the same places on the painted map; a row is kept only for what the picture does not hold
     for (const id of MAP_IDS) {
       const m = MAPS[id];
-      if (!m.lacuna || m.lairOf || id === world.map.id) continue;
+      if (!m.lacuna || m.lairOf) continue;
+      if (id === world.map.id) { nodes.push({ id, kind: m.safe ? 'town' : m.boss ? 'boss' : 'road', pip: m.safe ? '⌂' : m.boss ? '♛' : '', name: m.name, here: true, quests: qm[id] }); continue; }
       const bLocked = m.beyond && (!world.beyondOpen(p) || (p.beyond || 0) < m.beyond); // (1.8) Beyond's contracts
       if (m.beyond && !world.beyondOpen(p)) continue;
       const gateL = !MAPS[world.map.id].lacuna ? gateLack(world, 'lacuna', p) : null; // (1.47) from outside Lacuna: this hero's own level and power
@@ -3066,8 +3045,9 @@ if (!open) covers.push(cover(at, true));
       });
       btn.dataset.region = 'lacuna';
       if (known && !locked) markQuestRow(btn, id, qm);
-      rows.push(btn);
+      if (ATLAS_AT.lacuna[id]) { const lvT = btn.querySelector('.lv').textContent, last = btn.lastElementChild.textContent; nodes.push({ id, kind: m.safe ? 'town' : m.boss ? 'boss' : 'road', pip: m.safe ? '⌂' : m.boss ? '♛' : '', name: m.name, small: known && lvT !== 'Safe' ? lvT : '', state: known && !locked ? '' : last + '.', known, can: known && !locked, fit: known && !locked ? 'fit' : 'old', quests: known && !locked ? qm[id] : null }); } else rows.push(btn);
     }
+    const far = farMap('lacuna', nodes, 'The maps of Lacuna'); far.dataset.region = 'lacuna'; list.appendChild(far);
     // (1.12.6) safe towns first (Sunmere is home here), then the maps your quests need, then the rest in story order
     const towns = rows.filter((b) => b.querySelector('.lv').textContent === 'Safe' && !b.dataset.quest);
     for (const b of questRowsFirst(rows.filter((b) => !towns.includes(b)))) towns.push(b);
@@ -7756,6 +7736,7 @@ if (!open) covers.push(cover(at, true));
     $('btn-bring-heroes').textContent = Object.keys(acct.info?.chars || {}).length ? 'Merge with a Google or Discord account' : 'Bring heroes from a Google or Discord account';
     $('btn-claim-link').classList.toggle('hidden', !(inn && acct.linkCode));
     $('btn-link-steam').classList.toggle('hidden', !inn || !acct.cfg.steam);
+    $('btn-link-steam').classList.toggle('quiet', !!acct.info?.steam); // (2.54.0) linked already: a small link, not the second button of the page
     $('btn-link-steam').textContent = acct.info?.steam ? 'Unlink Steam' : 'Link Steam for shared characters';
     $('js-acct').classList.toggle('done', inn); // (1.9.23)
     if (!inn) {
@@ -8781,10 +8762,10 @@ if (!open) covers.push(cover(at, true));
         <p><b>Eternal gear.</b> Only a Granted drops it, at its own chance. Every Granted kill without one adds <b>+${Math.round(ETERNAL.pity * 100)}%</b> to the next roll, until one drops. Being knocked out never takes that away.</p>
       </div>
       ${world.player.loom && world.player.loom.open ? `<div class="hp-head">The Loom</div>
-      <div class="hp-notes x-simple"><p>Weave <b>Threads</b> onto your skills (the Loom, in your Inventory) and unravel spares into <b>Skeins</b>. Skeins make Dimension Step longer. The same thread on two or four skills is a <b>Pattern</b>: a bonus to everything. Three spare threads <b>mend</b> into a better one.</p></div>
+      <div class="hp-notes x-simple"><p>Weave <b>Threads</b> onto your skills (the Loom, in your Inventory) and unravel spares into <b>Skeins</b>. Skeins make Dimension Step last longer. The same thread on two or four skills is a <b>Pattern</b>: a bonus to everything. Three spare threads <b>mend</b> into a better one.</p></div>
       <div class="hp-notes x-detail">
         <p><b>Threads</b> drop in the Pale Keep, the Drowned Archive and the Seam, from every boss there, and now and then from Nightmare bosses. Weave them onto Q, W, E and R in the Loom (your Inventory). Unravel the ones you don't need for <b>Skeins</b>.</p>
-        <p><b>Dimension Step</b> grows longer with Skeins: each level is more seconds of your measured boss damage in one Step. The story raises how far it can go (20, 50, then 75).</p>
+        <p><b>Dimension Step</b> grows longer with Skeins: each level keeps its still point fighting longer. The story raises how far it can go (20, 50, then 75).</p>
         <p><b>Patterns.</b> The same kind of thread on two skills gives a small bonus to everything; on all four, a bigger one. An Eternal thread's second kind counts too. Green in the Loom means on.</p>
         <p><b>Mending</b> (after Act III's Patterns quest): three spare threads of one rarity, and Skeins, make one random thread of the next rarity, up to Immortal. From Act IV's <i>The Fourth Thread</i>, three Immortals and 2,000 Skeins make an <b>Eternal</b>.</p>
       </div>` : ''}`;
@@ -9526,9 +9507,6 @@ if (!open) covers.push(cover(at, true));
     document.body.classList.toggle('first-visit', first);
     document.body.classList.add('theatre');
     titleReel(true);
-    { const me = who && LIVE_SITE ? onlineChars().sort((a, b) => b.level - a.level)[0] : null, L = $('login-hero');
-      L.classList.toggle('hidden', !me);
-      if (me) L.innerHTML = `<b>${esc(me.name || CLASSES[me.cls].name)}</b><span>Level ${me.level} ${esc((SPECS[me.spec || me.path] || CLASSES[me.cls]).name)}</span>`; }
     $('login-privacy').classList.toggle('hidden', !!who || (first && !haveAccount));
     if (first && !haveAccount) {
       // (2.50.0) Ko Ko: "No account needed is misleading as players still need to login to save data"
@@ -11903,12 +11881,15 @@ if (!open) covers.push(cover(at, true));
       case 'limitReady':
         if (!ev.ally) {
           hud.flashSlot('limit');
-          hintOnce('limit', 'Dimension Step is ready: press V. Time stops, and you step from foe to foe, as far as the chain reaches.', 8);
+          hintOnce('limit', 'Dimension Step is ready: press V. A still point stays behind and fights beside you. Press V again to set it down where you aim.', 8);
         }
         break;
-      case 'limitStart':
-        if (!ev.quick) sfx.wave(true);
-        break;
+      case 'limitStart': break; // (an event's Surge)
+      // (2.54.0) Dimension Step's still point (sim/stillpoint.js)
+      case 'stillCall': if (!ev.ally) { sfx.wave(true); hintOnce('still', 'Your still point fights by itself. Press V again to set it down where you aim, and again to take it with you.', 9); } break;
+      case 'stillSwap': if (!ev.ally) { sfx.ui(); hud.feedText(ev.hold ? 'The still point holds here.' : 'The still point follows you.'); } break;
+      case 'stillStrike': break; // (its blows are heard as they land)
+      case 'stillGone': if (!ev.ally) hud.feedText('The still point has gone out.'); break;
       case 'limitEnd':
         sfx.impact();
         hud.screenFlash(ev.quick ? 0.15 : 0.6); // (1.9.47) the surge: lighter, it comes every second
@@ -11920,7 +11901,7 @@ if (!open) covers.push(cover(at, true));
         if ((ev.hero ?? 0) === (net ? net.pid : 0)) sfx.heal && sfx.heal(true);
         break;
       case 'limitEmpty':
-        hud.hint(ev.surge ? `The surge reaches ${ev.reach || 14} m: get closer to the Unbound, then hold V.` : 'Dimension Step: nothing close enough to step to.', 3);
+        hud.hint(ev.surge ? `The surge reaches ${ev.reach || 14} m: get closer to the Unbound, then hold V.` : 'Nothing in reach.', 3);
         break;
       case 'apPoints': // (level 200) AP to place (Auto-assign is off)
         if (!ev.ally) { talentBadge(); hintOnce('ap', 'You have AP to place: open Skills (L) and put it into your stats, or turn on Auto-assign.', 8); }
@@ -13192,7 +13173,7 @@ if (!open) covers.push(cover(at, true));
         break;
       case 'stepLonger':
         sfx.levelUp();
-        hud.banner(`Dimension Step: level ${ev.lv}`, `Each Step now deals ${ev.secs} seconds of your boss damage.${ev.milestones && ev.milestones.length ? ` New: ${ev.milestones.join(', ')}.` : ''}`);
+        hud.banner(`Dimension Step: level ${ev.lv}`, `Its still point stays for ${ev.secs} seconds.${ev.milestones && ev.milestones.length ? ` New: ${ev.milestones.join(', ')}.` : ''}`);
         if (mode === 'gear') inventory.render(world);
         break;
       case 'loomShort':

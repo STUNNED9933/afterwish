@@ -1,6 +1,7 @@
 // Draws the World with Three.js. It only reads simulation state and reacts to
 // events; it never changes the game. Everything visual (camera, models,
 // attack telegraphs, particles) lives here.
+import { syncStill } from './stillfx.js';
 import { FAR_THEMES, FAR_BIOMES } from './farlook.js'; // (level 200)
 import * as THREE from 'three';
 import { ProxyLight, LightPool } from './lightpool.js'; // (1.53)
@@ -68,6 +69,9 @@ const HIT_HOLD = 1;
 const BLOW_DRIVE = 1;
 /** How bright what you kill flashes as it is thrown (2.14.0), a share of what it was given then. 1: as released, solid white for about 0.3 s, which hides much of how it falls. For Ko Ko to judge. */
 const SLAIN_FLASH = 1;
+// (2.54.0) what a slain enemy burns away in: whoever felled it
+const slainCol = (hex, k = 1.05) => { const c = new THREE.Color(hex); return { hex, rgb: [c.r * k, c.g * k, c.b * k] }; };
+const SLAIN_COL = Object.fromEntries(Object.entries({ berserker: 0xff5a38, bulwark: 0xffcf6a, samurai: 0xffb0c8, sharpshooter: 0xffb84a, windrunner: 0x86ffd8, grovekeeper: 0x9cf070, assassin: 0xc07aff, shadowdancer: 0xb070ff, corsair: 0x5ae0c0, pyromancer: 0xff8a30, frostbinder: 0x9adcff, leymage: 0xa890ff }).map(([k, h]) => [k, slainCol(h)]));
 const WHITE_C = new THREE.Color(0xffffff);
 import { propInstances, PROPS, loadProp } from './props.js';
 import { loadProps, SNOW, LITE } from './buildings.js'; // (1.67) the barrel, for the Corsair's casks
@@ -3380,13 +3384,13 @@ export class Renderer {
    * (1.8) Dimension Step's strings: thin bright lines, a pale core and a violet glow, held still while time is
    * stopped, then snapping and fading when every cut lands. Each is { line, glow, t, hold, fade }.
    */
-  addString(ax, az, bx, bz, y = 1.1) {
+  addString(ax, az, bx, bz, y = 1.1, y2 = y) {
     this.strings = this.strings || [];
-    const pts = [new THREE.Vector3(ax, y, az), new THREE.Vector3(bx, y, bz)];
+    const pts = [new THREE.Vector3(ax, y, az), new THREE.Vector3(bx, y2, bz)];
     const geo = new THREE.BufferGeometry().setFromPoints(pts);
     const core = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: 0xf6eeff, transparent: true, opacity: 0.95, depthTest: false }));
     // the glow: the same line, a hair above and below, in violet, added on
-    const gpts = [new THREE.Vector3(ax, y + 0.04, az), new THREE.Vector3(bx, y + 0.04, bz), new THREE.Vector3(bx, y - 0.04, bz), new THREE.Vector3(ax, y - 0.04, az)];
+    const gpts = [new THREE.Vector3(ax, y + 0.04, az), new THREE.Vector3(bx, y2 + 0.04, bz), new THREE.Vector3(bx, y2 - 0.04, bz), new THREE.Vector3(ax, y - 0.04, az)];
     const glow = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gpts), new THREE.LineBasicMaterial({ color: 0xb07aff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthTest: false }));
     core.renderOrder = glow.renderOrder = 30;
     this.scene.add(core, glow);
@@ -5244,24 +5248,12 @@ export class Renderer {
         if (!ev.quick) for (const m of ev.marks) this.flash(this.ringGeo(), { x: m.x, z: m.z, y: 0.14, color: 0xb07aff, from: 0.3, to: 1.6, dur: 0.3, opacity: 0.6 });
         else for (const m of ev.marks) this.addString(ev.x, ev.z, m.x, m.z); // (the event's Surge: no steps, so its strings at once)
         break;
-      case 'limitStep':
-        this.addString(ev.x, ev.z, ev.tx, ev.tz, 0.9 + (ev.n % 3) * 0.25);
-        this.addString(ev.tx, ev.tz, ev.ex, ev.ez, 1.4);
-        if (!ev.ally) this.afterimage(ev.x, ev.z, true); // an afterimage where you were
-        else this.burst(ev.x, 1, ev.z, { count: 8, color: 0xc89aff, speed: 1, up: 1, gravity: 0, life: 0.5, size: 1.2 });
-        this.flash(this.rectGeo(), { x: (ev.tx + ev.ex) / 2, z: (ev.tz + ev.ez) / 2, y: 1.2, dir: Math.atan2(ev.ez - ev.tz, ev.ex - ev.tx) + 0.9 * ((ev.n % 2) * 2 - 1), color: 0xf6eeff, from: 2.4, to: 2.4, sz: 0.05, dur: 0.18, opacity: 0.9 });
+      case 'stillCall': // (2.54.0) one step out of time: the moment you left stays behind
+        if (!ev.ally) this.afterimage(ev.x, ev.z, true);
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.14, color: 0xe8d6ff, from: 9, to: 0.4, dur: 0.4, opacity: 0.9 });
+        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.16, color: 0xffe2a0, from: 0.4, to: 6, dur: 0.5, opacity: 0.6 });
+        this.burst(ev.x, 1.4, ev.z, { count: 22, color: 0xd8bfff, speed: 1.2, up: 5, gravity: 0, life: 0.7, size: 0.9 });
         break;
-      case 'limitPose': {
-        // (1.13.8) the last step taken: an afterimage where it ended, you back where you began with a final cut drawn,
-        // every string pulled taut to you, and the moment closing in on you before it all lands
-        const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
-        if (an) { an.swing = 0; an.swingDur = Math.max(0.2, ev.dur * 0.9); }
-        if (!ev.ally) this.afterimage(ev.fx, ev.fz, true);
-        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.14, color: 0xe8d6ff, from: 7, to: 0.4, dur: ev.dur, opacity: 0.95 });
-        this.flash(this.ringGeo(), { x: ev.x, z: ev.z, y: 0.16, color: 0xffe2a0, from: 4.5, to: 0.3, dur: ev.dur * 0.85, opacity: 0.8 });
-        this.burst(ev.x, 1.1, ev.z, { count: 26, color: 0xd8bfff, speed: 0.6, up: 5, gravity: 0, life: ev.dur, size: 0.8 });
-        break;
-      }
       case 'limitEnd':
         this.releaseStrings();
         for (const [n, h] of ev.hits.entries()) {
@@ -6661,6 +6653,11 @@ export class Renderer {
         { // (2.14.0) the killing blow throws it back from the hero, up and away, before it falls (not a boss)
           const hp = v.by || world.player, g = v.model.group, dx = g.position.x - hp.x, dz = g.position.z - hp.z, d = Math.hypot(dx, dz) || 1;
           v.throwX = dx / d; v.throwZ = dz / d; v.throwT = v.boss ? 0 : 0.32; v.throwY0 = g.position.y;
+          if (!v.boss) { // (2.54.0) Ko Ko: "the mob death animations need to be better, now they just jump into the floor": a hop on the spot, straight down. A body is knocked through the air now, further the harder the blow and the smaller it is, lands in its dust, skids, and lets go in the colour of what killed it
+            const hard = (v.blow || 1) > 1.5 && !v.blowDot, H = v.height || 1.9, big = Math.max(0.35, Math.min(1.15, 1.9 / H));
+            v.flyV = (v.blowDot ? 0.9 : hard ? 6.6 : 4.8) * big * (0.85 + Math.random() * 0.3); v.flyUp = (v.blowDot ? 0 : hard ? 6.4 : 4.7) * big * (0.85 + Math.random() * 0.3); v.flyY = 0; v.landed = 0;
+            const byWho = v.by ? v.by.spec : world.player.spec; v.goneCol = SLAIN_COL[byWho] || null;
+          }
           v.wait = v.boss || v.by ? 0 : this.meetIn || 0; // (2.27) it goes as the blow arrives
           v.airV = 0; v.air = v.boss ? 0 : v.air || 0; // killed in the air, it falls from there (it was on the ground in one picture)
           if (v.boss && v.rig && v.rig.slain) v.slow = v.rig.slain('boss') ? 2.7 : 0; // (2.27) to its knees, and over them where it knelt: a little longer before the ground takes it
@@ -6684,29 +6681,44 @@ export class Renderer {
     }
     for (const c of this.corpses) {
       if (c.wait > 0) { if ((c.wait -= dt) > 0) continue; this.setEmissive(c.model.mats, 1.4 * SLAIN_FLASH, 1.35 * SLAIN_FLASH, 1.2 * SLAIN_FLASH); }
+      if (c.flyV != null) {
+        // (2.54.0) through the air, down in its dust, a low bounce, and a skid to rest
+        const G = c.model.group;
+        c.flyUp -= 25 * dt; c.flyY += c.flyUp * dt;
+        if (c.flyY <= 0) {
+          const down = -c.flyUp; c.flyY = 0;
+          if (!c.landed) { c.landed = 1; if (this.vfx && down > 1.5) this.vfx.emit({ x: G.position.x, y: 0.15, z: G.position.z, n: 7, frame: VF.SMOKE, smoke: true, color: 0xb8a890, size: 0.5, size1: 1.3, life: 0.5, speed: 2.4, up: 0.6, drag: 3, alpha: 0.34 }); c.flyUp = down > 3 ? down * 0.3 : 0; c.flyV *= 0.5; } else c.flyUp = 0;
+          c.flyV *= Math.exp(-dt * 7);
+        }
+        G.position.x += c.throwX * c.flyV * dt; G.position.z += c.throwZ * c.flyV * dt;
+      }
       if (c.throwT > 0) {
         // (2.14.0) thrown: 3.5 m a second back from the hero, slowing, in a little hop
         const k0 = c.throwT / 0.32, step = dt * 3.5 * k0 * 1.6;
         c.throwT -= dt;
-        c.model.group.position.x += c.throwX * step * (c.throwSoft || 1); c.model.group.position.z += c.throwZ * step * (c.throwSoft || 1);
-        c.hop = Math.sin((1 - Math.max(0, c.throwT) / 0.32) * Math.PI) * 0.55 * (c.throwSoft || 1);
+        if (c.flyV == null) { c.model.group.position.x += c.throwX * step * (c.throwSoft || 1); c.model.group.position.z += c.throwZ * step * (c.throwSoft || 1); }
+        c.hop = c.flyV != null ? c.flyY : Math.sin((1 - Math.max(0, c.throwT) / 0.32) * Math.PI) * 0.55 * (c.throwSoft || 1);
         if (c.slainTurn) { const part = Math.min(1, (dt / 0.32) * 2.5); c.model.group.rotation.y += c.slainTurn * part; c.slainTurn *= 1 - part; }
         const fl = Math.max(0.25, (1.4 - (0.32 - Math.max(0, c.throwT)) * 3.6) * SLAIN_FLASH); // (the flash fades over the throw)
         this.setEmissive(c.model.mats, fl, fl * 0.96, fl * 0.86);
-      } else { c.hop = 0; if (!c.dimmed) { c.dimmed = true; this.setEmissive(c.model.mats, 0.05, 0.05, 0.05); } }
+      } else { c.hop = c.flyV != null ? c.flyY : 0; if (!c.dimmed) { c.dimmed = true; this.setEmissive(c.model.mats, 0.05, 0.05, 0.05); } }
       if (c.air > 0) { c.airV += 26 * dt; c.air = Math.max(0, c.air - c.airV * dt); c.hop += c.air; c.model.group.rotation.z *= Math.exp(-dt * 12); }
       if (c.rig) {
         // a rigged body falls the way it should, then sinks away
         c.rig.update(dt, { dead: true });
         c.deathT += dt / (c.slow || 1.8);
         const k = Math.min(1, c.deathT);
-        const burn = c.model.mats.some((m) => m.userData.gone), gone = Math.max(0, (k - 0.3) / 0.7);
+        const burn = c.model.mats.some((m) => m.userData.gone), gone = Math.max(0, (k - 0.36) / 0.64);
+        if (burn && c.goneCol && !c.coloured) { c.coloured = true; for (const m of c.model.mats) if (m.userData.goneC) m.userData.goneC.value.set(...c.goneCol.rgb); }
         if (burn) for (const m of c.model.mats) if (m.userData.gone) m.userData.gone.value = gone;
         if (burn && gone > 0.42 && !c.unshaded) { c.unshaded = true; c.model.group.traverse((o) => { if (o.isMesh) o.castShadow = false; }); }
-        c.model.group.position.y = -Math.max(0, k - (burn ? 0.85 : 0.65)) * (burn ? 0.8 : 2.2) + (c.hop || 0);
+        c.model.group.position.y = -(burn ? 0 : Math.max(0, k - 0.65) * 2.2) + (c.hop || 0); // ((2.54.0) one that burns away stays where it lies)
         if (burn && gone > 0 && this.vfx && (c.mote = (c.mote || 0) - dt) <= 0 && this.corpses.length < 40) { // what it was goes up
           c.mote = c.boss ? 0.03 : 0.09; const w = c.boss ? 1.6 : 0.55, P = c.model.group.position;
-          this.vfx.emit({ x: P.x + (Math.random() - 0.5) * w, y: 0.2 + Math.random() * w * 0.5, z: P.z + (Math.random() - 0.5) * w, n: 1, frame: 1, color: 0xfff0c8, color2: 0xffa850, size: 0.24, size1: 0.05, life: 0.9, speed: 0.3, up: 2.2, drag: 0.6 });
+          this.vfx.emit({ x: P.x + (Math.random() - 0.5) * w, y: 0.2 + Math.random() * w * 0.5, z: P.z + (Math.random() - 0.5) * w, n: 1, frame: 1, color: 0xfff0c8, color2: c.goneCol ? c.goneCol.hex : 0xffa850, size: 0.24, size1: 0.05, life: 0.9, speed: 0.3, up: 2.2, drag: 0.6 });
+        }
+        if (burn && gone > 0.45 && !c.let && !c.boss && this.vfx && this.corpses.length < 24) { // (2.54.0) and the wish that held it goes up, one small star
+          c.let = true; const P = c.model.group.position; this.vfx.emit({ x: P.x, y: 0.4, z: P.z, n: 1, frame: VF.STAR, color: 0xffffff, color2: c.goneCol ? c.goneCol.hex : 0xffc060, size: 0.75, size1: 0.15, life: 1.1, speed: 0, up: 3.4, spin: 3, drag: 0.8 });
         }
         // (1.11.9) no fall of its own (the Stalker and the Frost Wolf): it goes over onto its side, then sinks away,
         // instead of standing there until the ground takes it
@@ -7988,7 +8000,8 @@ export class Renderer {
     this.syncShadows(world, dt);
     syncShips(this, world, dt); // (2.44.0) the Ghost Captain's ship
     syncGroves(this, world, dt); // (2.45.0) the Spirit of the Grove's tree
-    this.syncSpirits(world, dt); // (1.31) the Grovekeeper's Sylvan Spirits
+    this.syncSpirits(world, dt);
+    syncStill(this, world, dt); // (2.54.0) Dimension Step's still points (render/stillfx.js) // (1.31) the Grovekeeper's Sylvan Spirits
     this.syncLey(world); // (1.31) the Ley Mage's circle
     if (this.hero && this.hero.group) { const p = world.player, tr = !!(p && p.form && p.form.id === 'grovekeeper' && !RIGGED.hero_form_grovekeeper); const k = tr ? 1.4 : 1; if (this.hero.group.scale.x !== k) this.hero.group.scale.setScalar(k); } // (1.31) the Elder Treant, till it has a model of its own
     this.syncShades(world, alpha, dt); // (0.81.3) Umbra Gemina, Ember Clones, Rime Halo

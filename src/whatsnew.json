@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.54.0",
+  "title": "Every key counts",
+  "items": [
+   "Z, X and C hit far harder on every subclass, and the ones that struck one or two enemies now break over the pack.",
+   "Balance: all twelve subclasses were set again, on bosses and in the field. Some numbers went up, some came down.",
+   "Dimension Step (V) no longer stops time. It leaves a still point that fights on by itself, best against packs.",
+   "Press V again to set it down where you aim. Two strikes fell anything ordinary. Slain monsters are thrown, and burn away.",
+   "The Deep, Caelum and Lacuna have painted maps at the Waygate. Click a place to go."
+  ]
+ },
+ {
   "version": "2.53.0",
   "title": "A fire on the hill",
   "items": [

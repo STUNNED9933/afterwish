@@ -1,3 +1,4 @@
+import { dHypot } from './dmath.js';
 // Class skills: skills every hero of a class has beyond the four of the kit, the same for each of its subclasses and
 // kept through a form. (1.32) two of them; (1.33) three, and on the keys Ko Ko chose: the quick ones on the resting
 // keys beside Q and E, the bigger one on the row below (src/ui/skillkeys.js says which key each slot is on).
@@ -204,3 +205,35 @@ export const SPEC_CLASS_SKILLS = {
     c: { ...M.c, name: 'Ley Sigil', icon: 'ley_sigil', element: 'ley', desc: 'Each press sets a sigil of ley light where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line that strikes what crosses it; the third closes the triangle: everything inside erupts, and its edges hum for 3 seconds. Draw it round them to close them in (three on one spot burst there).' },
   },
 };
+
+/**
+ * (2.54.0) Ko Ko: "all z x c skills need to be powerful for both mobbing and bossing". Measured on a pack of eight, several of them struck one, two or four of it. Those
+ * break where they land now: whatever the skill strikes, everything within `r` metres of it takes `share` of the blow, each enemy once a cast. (A lone boss: no more.)
+ */
+export const BREAK = {
+  warrior: { x: { r: 3.2, share: 0.6 } },
+  archer: { z: { r: 3, share: 0.6 }, c: { r: 3, share: 0.6 } },
+  rogue: { z: { r: 3.2, share: 0.6 }, x: { r: 3.4, share: 0.6 }, c: { r: 3.6, share: 0.6 } },
+};
+export const breakMethods = {
+  skillBreak(e, base, opts, B) {
+    const p = this.player, all = p.brk || (p.brk = {});
+    let S = all[opts.source];
+    if (!S || this.time - S.at > 1.2) S = all[opts.source] = { at: this.time, seen: {} };
+    S.seen[e.id] = 1;
+    let n = 0;
+    for (const o of this.enemies.slice()) {
+      if (o === e || o.dead || o.state === 'spawn' || o.ally || S.seen[o.id] || dHypot(o.x - e.x, o.z - e.z) > B.r + (o.radius || 0)) continue;
+      S.seen[o.id] = 1; n++;
+      this.hitEnemy(o, base * B.share, { source: opts.source, broke: true, canCrit: opts.canCrit });
+    }
+    if (n) this.emit('skillBreak', { x: e.x, z: e.z, r: B.r, slot: opts.source, spec: p.spec, hero: this.cur ? this.cur.pid : 0 });
+  },
+};
+/** The kit with it said on each skill that breaks. */
+export function withBreaks(kit, cls) {
+  const T = BREAK[cls]; if (!T) return kit;
+  const out = Object.assign({}, kit);
+  for (const k in T) if (out[k] && out[k].desc) out[k] = Object.assign({}, out[k], { desc: `${out[k].desc} It breaks where it lands: everything within ${T[k].r} m of what it strikes takes ${Math.round(T[k].share * 100)}% of the blow.` });
+  return out;
+}

@@ -101,7 +101,7 @@ export function renderLoom(root, world, ui, send, tooltip) {
     <p class="setting-desc"><span class="x-detail">Technique remembered, not power given. </span>Weave Threads onto your skills, and spend Skeins to lengthen Dimension Step.<span class="x-detail"> Skeins come from the Pale Keep's foes, Act II's bosses, Nightmare bosses, and Threads you unravel.</span></p>
     <div class="lm-step">
       <div class="lm-step-h"><b>Dimension Step</b> <span class="lm-lv">Level ${lv} <small>of ${L.cap}${L.cap < STEP.max ? ` (${STEP.max} later)` : ''}</small></span></div>
-      <div class="lm-step-n">Each Step deals <b>${stepSecsText(lv)} seconds</b> of your <span class="x-detail">measured </span>boss damage<span class="x-detail">${lv ? ` (${mult.toFixed(1)}× the first Step)` : ''}</span>.${capped ? '' : ` Next level: ${stepSecsText(lv + 1)} s, for <b>${next.toLocaleString()}</b> Skeins.`}</div>
+      <div class="lm-step-n">Its still point fights for <b>${stepSecsText(lv)} seconds</b><span class="x-detail">${lv ? ` (${mult.toFixed(1)}× the first Step)` : ''}</span>.${capped ? '' : ` Next level: ${stepSecsText(lv + 1)} s, for <b>${next.toLocaleString()}</b> Skeins.`}</div>
       <div class="lm-step-b">
         <button type="button" class="${can ? 'primary' : 'ghost'}" data-step="1"${can ? '' : ' disabled'}>${capped ? (L.cap < STEP.max ? 'Longest the story allows, for now' : 'As long as it goes') : 'Lengthen the Step'}</button>
         ${afford > 1 ? `<button type="button" class="ghost" data-step="${afford}">Lengthen ${afford} levels</button>` : ''}

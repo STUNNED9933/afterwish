@@ -71,7 +71,7 @@ function fightWords() {
     item('Auto-aim', 'A skill-shot goes at the enemy nearest your cursor; only with no enemy near your cursor does it go at the one nearest you.',
       'Moves, things you put down and gifts for allies go exactly where you point. Settings: "Aim skill-shots for me" off aims everything by hand.'),
     item('Cast bar', 'Some skills take a moment to cast. Being stunned or falling breaks it, and the skill is not spent (no cooldown).'),
-    item('Dimension Step', 'V. It fills as you fight, and faster when you parry.'),
+    item('Dimension Step', 'V. It fills as you fight, and faster when you parry. It leaves a still point that fights by itself: V again sets it down where you aim, or takes it along.'),
     item('Mind-Locked', 'Some enemies\' attacks lock your mind for a moment: parry when the ring cracks to break free.',
       'Animus (from Mastery) protects you: where a map asks for as much Animus as you have or less, nothing can Mind-Lock you.'),
   ].join('');

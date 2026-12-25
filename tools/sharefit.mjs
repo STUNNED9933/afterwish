@@ -7,9 +7,13 @@ import path from 'node:path';
 const repo = path.resolve(new URL('..', import.meta.url).pathname), file = repo + '/src/sim/rotation.js';
 const { SPECS } = await import(repo + '/src/sim/talents.js'); const R = await import(repo + '/src/sim/rotation.js');
 /** Of a hundred, what each key should deal over a fight (a kit with a second main loop shares the first's). */
-export const TARGET = { q: 24, w: 7, e: 4, z: 7, x: 7, c: 6, b1: 7, b2: 7, b3: 5, en1: 5, en2: 9, r: 9 };
+// (2.54.0) Ko Ko, 25 Dec 2026: "sharpshooter's z x c skills feel not worthy of their long cooldowns. all z x c skills need to be powerful for both mobbing and bossing ...
+// long cooldown skills should also be a good portion of boss damages". A skill pressed every twelve seconds dealt less a press than a main attack pressed every one:
+// 2 or 3 in the hundred each. Now each of Z, X and C is worth about a sixth of what a hero deals on foot, so a press of a twelve-second skill is worth two or three
+// seconds of them, and the long ones (B3, the two Enlightened, the ultimate) as much a press again.
+export const TARGET = { q: 13, w: 5, e: 3, z: 16, x: 18, c: 17, b1: 8, b2: 8, b3: 9, en1: 8, en2: 9, r: 8 };
 export const TARGET_OF = {
-  shadowdancer: { b3: 10 } /* (2.42.0) Eclipse is her payoff */, berserker: { q: 18, w: 18 }, samurai: { q: 20, w: 16 }, sharpshooter: { q: 12, r: 26 }, leymage: { q: 18, r: 20 }, pyromancer: { q: 14, e: 14 }, frostbinder: { q: 14, x: 14 }, windrunner: { q: 18 },
+  shadowdancer: { b3: 11 } /* (2.42.0) Eclipse is her payoff */, berserker: { q: 12, w: 11 }, samurai: { q: 13, w: 9 }, sharpshooter: { q: 9, r: 14 }, leymage: { q: 12, r: 11 }, pyromancer: { q: 11, e: 7 }, frostbinder: { q: 11 }, windrunner: { q: 13 },
 };
 const RUNG = { 60: [3, 0], 100: [4, 5], 200: [6, 10] };
 const bench = (spec, level) => new Promise((res) => {

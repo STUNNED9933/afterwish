@@ -1,3 +1,4 @@
+import { STILL, stillReach, stillPoints } from '../sim/stillpoint.js'; // (2.54.0)
 import { goodImg } from './goods.js'; // (2.52.0)
 import { STICKER_BY_ID } from '../sim/emotes.js';
 import { Q_FREE } from '../sim/rotation.js'; // (2.15.4) Q is free for everyone: its tooltip says so
@@ -959,10 +960,12 @@ export class Hud {
           <div>While a world event is on, V needs no gauge. Every ${Q.surgeCd} second${Q.surgeCd === 1 ? '' : 's'}, it cuts down up to ${Q.surgeMax} foes within ${Q.surgeR} m: anything that isn't a boss falls at once; a boss takes <b>${Q.surgeBoss} seconds of your boss damage</b>${rate ? ` (about <b>${short(rate * Q.surgeBoss)}</b>)` : ''}.</div>
           <div class="tt-desc">You are paid for your share of the event's damage, so cut down as much as you can.</div>`;
       }
-      return `<div class="tt-name">Dimension Step</div><div class="tt-meta">Limit break &middot; ${g >= 100 ? 'ready' : `${g}%`}</div>
-        <div>Time stops. Every foe within ${L.radius} m of you is marked, then every foe within ${L.radius} m of those, and so on until nothing new is in reach. Then you step between them all, nearest first, cutting each (at least four steps: a lone boss is stepped round four times). When time starts again, every cut lands at once.</div>
-        <div><b>Damage:</b> anything that isn't a boss is cut down outright, on every tier. A boss takes <b>${stepSecsText(p && p.stepLv)} seconds of your damage</b>${p && p.stepLv ? ` (level ${p.stepLv}, from the Loom)` : ''}: your measured damage a second on bosses${rate ? ` (now ${short(rate)}/s, so about <b>${short(rate * stepSecs(p && p.stepLv))}</b> a boss)` : ' (measured as you fight)'}, all at once, with no crits (your measure already has them in it).</div>
-        <div class="tt-desc">Fills as you hit things (more on a boss) and with every parry. You cannot be hurt while you step, and the moment it takes doesn't count against your damage measure. Its damage is never counted into how strong Nightmare makes your next boss.</div>`;
+      const lv = (p && p.stepLv) || 0, A = stillReach(lv, false), B = stillReach(lv, true);
+      return `<div class="tt-name">Dimension Step</div><div class="tt-meta">For clearing the land &middot; ${g >= 100 ? 'ready' : `${g}%`}</div>
+        <div>You take one step out of time, and the moment you left stays behind for <b>${stepSecsText(lv)} seconds</b>${lv ? ` (level ${lv}, from the Loom)` : ''}: a still point that fights by itself.</div>
+        <div><b>Follow</b>: it keeps at your shoulder and strikes the ${A.n} nearest enemies within ${A.r} m, every ${STILL.every} seconds.<br><b>Hold</b> (press V again): it stays where you aim and strikes up to ${B.n} within ${B.r} m of it. Again, and it comes along.</div>
+        <div><b>Damage:</b> two strikes fell anything ordinary, on any tier; an elite or a Storied enemy takes several more. A boss hardly feels it.</div>
+        <div class="tt-desc">Fills as you hit things (more on a boss) and with every parry, but not while the still point is out. It comes along from map to map, and its time stands still in a town.</div>`;
     };
     add('limit', 'limit hidden', 'V', 'limit', limitTip);
     { const sb = $('surge-bar'); if (sb) { sb.addEventListener('mouseenter', () => this.tooltip.show(limitTip(), sb)); sb.addEventListener('mouseleave', () => this.tooltip.hide()); } } // (1.13.8)
@@ -1346,8 +1349,11 @@ export class Hud {
     }
     if (lOpen !== ls.open) { ls.open = lOpen; ls.el.classList.toggle('hidden', !lOpen); lbar.classList.toggle('hidden', !lOpen); this.sizeLimitBar(); }
     if (lOpen) {
+      // (2.54.0) its still point is out: the bar counts it down, and says which way it fights
+      const S = stillPoints(world).find((q) => q.pid === (world.selfPid ?? (world.cur && world.cur.pid) ?? 0)), way = S ? `${S.hold ? 'Hold' : 'Follow'} · ${Math.ceil(S.left)} s` : '';
+      if (ls.way !== way) { ls.way = way; lbar.classList.toggle('out', !!S); ls.g = undefined; if (S) { lbar.querySelector('.lb-val').textContent = way; lbar.style.setProperty('--gauge', Math.min(1, S.left / Math.max(1, stepSecs(p.stepLv))).toFixed(3)); } }
       const g = Math.floor(p.limit || 0);
-      if (g !== ls.g || surge !== ls.surge) {
+      if (!S && (g !== ls.g || surge !== ls.surge)) {
         const was = ls.g;
         ls.g = g;
         ls.surge = surge;
@@ -1370,8 +1376,8 @@ export class Hud {
       }
       const lv = (p.stepLv || 0) > 0 ? `Lv ${p.stepLv}` : ''; // (1.9.52) its own level, once the Loom is open
       if (lv !== ls.lv) { ls.lv = lv; lbar.querySelector('.lb-lv').textContent = lv; }
-      ls.el.classList.toggle('active', p.limitT > 0);
-      lbar.classList.toggle('active', p.limitT > 0);
+      ls.el.classList.toggle('active', !!S);
+      lbar.classList.toggle('active', !!S);
     }
     const ps = this.slots.parry;
     // (1.16.13) as the Frostblade, Space is her guard (Moonlit Riposte)

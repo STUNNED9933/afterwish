@@ -1,12 +1,12 @@
 import sys; sys.path.insert(0,'/tmp/work/atlas'); from lib import *
 rid,Q=sys.argv[-2],sys.argv[-1]; DR=Q=='draft'; G=json.load(open('/tmp/work/atlas/regions.json'))[rid]; P=G['maps']; pos={k:tuple(m['at']) for k,m in P.items()}
-ROOF={'greenwood':'b8442c','marches':'6a4038','frostfall':'3d6ea6','sunscar':'2b8f92','gloomcap':'7a4aa8','stormspire':'3f5a78','starfall':'5a4a9a','saltmere':'c65a34','amberwood':'7a2f22','veilmoor':'4f6a4a','ironroot':'4a4650','mirrorlake':'2f7fb0','gildedruin':'d8a63a','highcloud':'b03a3a','bonefields':'b5652f'}[rid]
+ROOF={'greenwood':'b8442c','marches':'6a4038','frostfall':'3d6ea6','sunscar':'2b8f92','gloomcap':'7a4aa8','stormspire':'3f5a78','starfall':'5a4a9a','saltmere':'c65a34','amberwood':'7a2f22','veilmoor':'4f6a4a','ironroot':'4a4650','mirrorlake':'2f7fb0','gildedruin':'d8a63a','highcloud':'b03a3a','bonefields':'b5652f','deep':'4a3a3a','caelum':'c89a3a','lacuna':'c0603a'}[rid]
 # ground: two colours, how high its hills are, how sharp, the rock's colour, snow line, trees (proto name, cover, size)
 T={'greenwood':('4a7030','6f8a3c',2.6,1.3,'6d645c',99),'marches':('463c38','6a5244',3.6,1.3,'4c423e',99),'frostfall':('dce7f2','b0c6dc',7.5,1.5,'6f7682',1.5),'sunscar':('dcae66','c48a48',2.2,1.2,'a8683c',99),
 'gloomcap':('3a3350','57466c',4.5,1.3,'4a4458',99),'stormspire':('66735f','8b949c',9.5,1.7,'626c78',6.5),'starfall':('55506c','7a7494',7.5,1.5,'4e4a60',5.5),'saltmere':('74905c','a3a77e',4.2,1.3,'6f6a66',99),
 'amberwood':('9c5f26','c48a32',3.2,1.3,'6e4c34',99),'veilmoor':('46553f','5d6a4a',1.8,1.2,'5c625c',99),'ironroot':('8c4a34','ac6a46',6,1.3,'7a3e2c',99),'mirrorlake':('d5e2ee','a9c2da',5,1.5,'748494',1.2),
-'gildedruin':('b0a078','d0c096',2.2,1.2,'9a8c70',99),'highcloud':('557f48','86a058',8,1.3,'74766e',99),'bonefields':('a99c56','c6b97c',2.4,1.2,'94866a',99)}[rid]
-seed=sum(map(ord,rid)); nx=700 if DR else 1300; ny=int(nx*80/108*KY); u=np.linspace(-4,104,nx); v=np.linspace(-4,76,ny); U,V=np.meshgrid(u,v); rng=np.random.default_rng(seed)
+'gildedruin':('b0a078','d0c096',2.2,1.2,'9a8c70',99),'highcloud':('557f48','86a058',8,1.3,'74766e',99),'bonefields':('a99c56','c6b97c',2.4,1.2,'94866a',99),'deep':('4c4660','6c6078',3,1.3,'4a4458',99),'caelum':('dfe6f4','f6f4fa',0,1.3,'8e8a92',99),'lacuna':('566f38','84893f',3.4,1.3,'6a655a',99)}[rid]
+seed=sum(map(ord,rid)); nx=700 if DR else (900 if rid=='lacuna' else 1300); ny=int(nx*80/108*KY); u=np.linspace(-4,104,nx); v=np.linspace(-4,76,ny); U,V=np.meshgrid(u,v); rng=np.random.default_rng(seed)
 n1=fbm(U*.12,V*.12,seed,6); n2=fbm(U*.5,V*.5,seed+9,5); r1=ridge(U*.055,V*.055,seed+20,6); r2=ridge(U*.13,V*.13,seed+31,5); wob=(fbm(U*.16,V*.16,seed+44,4)-.5)
 def D(x,y,ky=1.25): return np.hypot(U-x,(V-y)*ky)
 def seg(ax,ay,bx,by,w=0): UU=U+wob*w; VV=V+np.roll(wob,37,1)*w; t=np.clip(((UU-ax)*(bx-ax)+(VV-ay)*(by-ay))/((bx-ax)**2+(by-ay)**2+1e-9),0,1); return np.hypot(UU-(ax+t*(bx-ax)),VV-(ay+t*(by-ay)))
@@ -19,9 +19,11 @@ def dist_to(PP,w=0):
 # --- the roads first: the hills keep off them
 roads=[(pos[a],pos[b]) for a,b in G['links']]+[(pos[a],(lambda e:(-5 if e[0]<=5 else 105 if e[0]>=95 else e[0],-5 if e[1]<=7 and 5<e[0]<95 else e[1]))(G['exits'][r])) for a,r in G['out'] if r in G['exits']]
 RP=[curve(a,b,.10 if i%2 else -.10) for i,(a,b) in enumerate(roads)]; rdist=np.full(U.shape,99.)
-if not G['exits']: # the Far Lands: one road through all six, without corners
+if not G['exits'] and rid!='lacuna': # the Far Lands: one road through all six, without corners
     Z=[pos[k] for k in P]; Z=[(2*Z[0][0]-Z[1][0],2*Z[0][1]-Z[1][1])]+Z+[(2*Z[-1][0]-Z[-2][0],2*Z[-1][1]-Z[-2][1])]
     cr=lambda a,b,c,d,t: tuple(.5*(2*b[i]+(c[i]-a[i])*t+(2*a[i]-5*b[i]+4*c[i]-d[i])*t*t+(3*b[i]-a[i]-3*c[i]+d[i])*t**3) for i in(0,1)); RP=[[cr(*Z[i:i+4],t) for t in np.linspace(0,1,16)] for i in range(len(Z)-3)]
+if rid=='deep': RP=RP[:-1]
+if rid=='caelum': RP=[]
 for q in RP: rdist=np.minimum(rdist,dist_to(q,1.6))
 flat=np.full(U.shape,1.)
 for k,(x,y) in pos.items(): flat*=ss(3.6,9,D(x,y))
@@ -32,6 +34,7 @@ if rid=='sunscar': H+=ss(.2,1,flat*ss(.8,3,rdist))*2.7*np.abs(np.sin((U*.22+V*.4
 if rid=='highcloud': q=1.15; H=np.floor(H*q)/q+.8*ss(.62,.95,(H*q)%1)/q
 if rid=='ironroot': q=.62; H=H*.35+.65*(np.floor(H*q)/q+ss(.76,.95,(H*q)%1)/q)
 if rid=='veilmoor': H=np.where(H<99,H-.35*ss(.5,.62,fbm(U*.09,V*.09,5,4))*0,H)
+if rid in('deep','caelum','lacuna'): exec(open('/tmp/work/atlas/beyond_h.py').read())
 c1,c2=lin(T[0]),lin(T[1]); g=ss(.40,.62,n1*.6+n2*.4)[...,None]; C=(c1*(1-g)+c2*g)*(.78+.44*fbm(U*1.2,V*1.2,11,4)[...,None]); E=np.zeros_like(C); cover=np.zeros_like(H)+1
 wet=np.zeros_like(H); SEA=0.
 def tintat(x,y,r,col,k=1,ky=1.25):
@@ -91,17 +94,20 @@ if rid=='amberwood':
     k=ss(1.0,.7,np.hypot((U-53)/5,(V-30)/2.4)); H=H*(1-k)+k*.12; C=C*(1-k[...,None])+lin('ffae2a')*k[...,None]; glow(k,'ff8a10',.35)
 if rid=='ironroot': d=D(84,28); H=H*ss(4,8,d)+(1-ss(4,8,d))*(-.0+.3); C*=(1-.8*ss(7,3,d))[...,None]
 if rid=='bonefields': tintat(84,28,10,'5a3a34'); [pool(84+a,28+b,2.4,1.5,-.05,i) for i,(a,b) in enumerate([(-5,-3),(4,-4),(6,3),(-4,4)])]
+if rid in('deep','caelum','lacuna'): exec(open('/tmp/work/atlas/beyond_c.py').read())
 # --- roads, slope, snow, shore
 gy,gx=np.gradient(H,v*KY,u); slope=np.hypot(gx,gy); k=ss(.75,1.6,slope)[...,None]; C=C*(1-k*.9)+lin(T[4])*(.6+.7*r2[...,None])*k*.9
 if T[5]<50: s=(ss(T[5],T[5]+2,H+n2*1.6)*ss(2.4,1.2,slope))[...,None]; C=C*(1-s)+lin('eef4fb')*s
 if 'longnight' in pos: x,y=pos['longnight']; m=ss(19,6,D(x,y)+wob*6)[...,None]; C=C*(1-m)+C*m*lin('27346a')*1.1
 sh=(ss(.28,.05,H)*(H>-9))[...,None]; shore={'mirrorlake':'c8dae8','veilmoor':'3a4434','frostfall':'c8dae8','stormspire':'6a7078','greenwood':'8a8458'}.get(rid,'cdb584'); 
-if rid not in('ironroot','amberwood','starfall','marches'): C=C*(1-sh*.8)+lin(shore)*sh*.8
+if rid not in('ironroot','amberwood','starfall','marches','deep','caelum','lacuna'): C=C*(1-sh*.8)+lin(shore)*sh*.8
 bed=ss(0,-.6,H)[...,None]; C=C*(1-bed)+lin('2f6f74')*bed
-rk=ss(.95,.5,rdist)*ss(.02,.12,H); ed=ss(1.4,.9,rdist)*(1-rk)*ss(.02,.12,H); C=C*(1-.35*ed[...,None]); rc={'gildedruin':'8f7a54','bonefields':'8a7648','marches':'a8937c','gloomcap':'b7a3c4','starfall':'c0b6d8','highcloud':'cfc6ae','frostfall':'c4a98a','mirrorlake':'c4a98a','sunscar':'f2dcae'}.get(rid,'dcc692'); C=C*(1-rk[...,None])+lin(rc)*(.8+.4*n2[...,None])*rk[...,None]; H=H-rk*.06
+rk=ss(.95,.5,rdist)*ss(.02,.12,H); ed=ss(1.4,.9,rdist)*(1-rk)*ss(.02,.12,H); C=C*(1-.35*ed[...,None]); rc={'gildedruin':'8f7a54','bonefields':'8a7648','deep':'8a7f86','lacuna':'d8c48e','marches':'a8937c','gloomcap':'b7a3c4','starfall':'c0b6d8','highcloud':'cfc6ae','frostfall':'c4a98a','mirrorlake':'c4a98a','sunscar':'f2dcae'}.get(rid,'dcc692'); C=C*(1-rk[...,None])+lin(rc)*(.8+.4*n2[...,None])*rk[...,None]; H=H-rk*.06
 reset(); terrain(U,V,H,C,E,bump=.45); 
 W={'veilmoor':('1c2f2c','4a6456'),'gildedruin':('1c5560','6ab0a4'),'mirrorlake':('4a86b4','a4cfe6'),'frostfall':('5a94c0','a8d2ea'),'greenwood':('1f5a62','4f9a90')}.get(rid,('123f63','3f9aa6'))
-if (H<0).any(): water(0.,*W,U,V,H,rough=.04 if rid=='mirrorlake' else .12)
+if (H<0).any() and rid=='lacuna':
+    k=ss(50,56,U+wob*10)*ss(34,30,V+wob*8); k=k[...,None]; d_=np.clip(-H,0,3)[...,None]; wc=(lin('2f7fae')*(1-ss(0,1.2,d_))+lin('174f78')*ss(0,1.2,d_)); nb=fbm(U*.07,V*.09,91,5)[...,None]; st=(vn(U*7,V*7,55)>.93)[...,None]*1.; vc=lin('0b0818')*(1-ss(.45,.7,nb))+lin('2c1a4e')*ss(.45,.7,nb); terrain(U,V,np.full_like(U,-.02),wc*(1-k)+vc*k,k*(vc*.8+st*lin('ffe2b0')*1.6+ss(.955,.995,ridge(U*.08,V*.10,17,2))[...,None]*lin('ffb040')*1.1),bump=.05,name='water',rough=.35)
+elif (H<0).any(): water(0.,*W,U,V,H,rough=.04 if rid=='mirrorlake' else .12)
 # --- what stands there
 def hat(x,y): i=np.clip(np.round((np.asarray(x)+4)/108*(nx-1)).astype(int),0,nx-1); j=np.clip(np.round((np.asarray(y)+4)/80*(ny-1)).astype(int),0,ny-1); return j,i
 def at(x,y): j,i=hat(x,y); return max(.02,float(H[j,i]))
@@ -109,8 +115,8 @@ def put(name,x,y,size,rot=0,dz=0): return glb(name,x,-y*KY,at(x,y)+dz-.08,size,r
 SPOTS=[]
 def grow(proto,N,mask,s,sd,sz=.35):
     r=np.random.default_rng(sd); x=r.uniform(-3,103,N); y=r.uniform(-3,75,N); j,i=hat(x,y); ok=(r.uniform(0,1,N)<mask[j,i])&(H[j,i]>.1); x,y,j,i=x[ok],y[ok],j[ok],i[ok]; scatter(proto,np.stack([x,-y*KY,H[j,i]-.05],-1),s*r.uniform(1-sz,1+sz,len(x)),r.uniform(0,6.3,len(x)),proto.name+str(sd))
-near=np.minimum.reduce([D(*p) for p in pos.values()]); town=[pos[k] for k,m in P.items() if m['kind']=='town']; open_=ss(1.3,2.2,rdist)*ss(3.4,5.2,near)*np.minimum.reduce([ss(8,10.5,D(*p)) for p in town]); cl=ss(.42,.58,fbm(U*.13,V*.13,seed+200,4)); gentle=ss(1.6,.8,slope); K=.3 if DR else 1; N=int(9000*K); F=(open_*gentle*cover*(cl*.85+.1)).clip(0,1)
-rk_=rock('rk',T[4]); grow(rk_,int(N*.35),.12*open_,1.1,8,.6)
+near=np.minimum.reduce([D(*p) for p in pos.values()]); town=[pos[k] for k,m in P.items() if m['kind']=='town'] or [(-99,-99)]; open_=ss(1.3,2.2,rdist)*ss(3.4,5.2,near)*np.minimum.reduce([ss(8,10.5,D(*p)) for p in town]); cl=ss(.42,.58,fbm(U*.13,V*.13,seed+200,4)); gentle=ss(1.6,.8,slope); K=.3 if DR else 1; N=int(9000*K*(.7 if rid=='lacuna' else 1)); F=(open_*gentle*cover*(cl*.85+.1)).clip(0,1)
+rk_=rock('rk',T[4]); rid=='caelum' or grow(rk_,int(N*.35),.12*open_,1.1,8,.6)
 if rid=='greenwood': grow(tree('oak','2c5522','45702a'),N,F,1.9,1); grow(pine('fir','234a30','2f5c3a'),N//3,F*.5,1.8,2); d=D(38,12); grow(tree('old','234a1e','365f26'),N//6,ss(11,6,d)*ss(2.6,4,d)*.6*ss(1.2,2,rdist),3.6,3)
 if rid=='marches': grow(dead('dead','2a211d'),N,F*.35,2.2,1); grow(pine('burnt','3a3230','4a3e3a'),N//2,F*.2,1.9,2)
 if rid in('frostfall','mirrorlake'): grow(pine('snowfir','dfeaf4','5f8894'),N,F*(.75 if rid=='frostfall' else .6),1.9,1); grow(pine('fir','2c5a50','3a6b5c'),N//3,F*.3,1.8,2)
@@ -174,7 +180,7 @@ H1=['aw_home_a','aw_home_b']
 for k,m in P.items():
     x,y=pos[k]
     if m['kind']=='town':
-        big={'town':('aw_castle',6),'charwick':('aw_blacksmith',4.4),'hearthstead':('aw_church',4.6),'saltgate':('aw_market',4.6),'lanternrest':('aw_tavern',4.6),'windbreak':('aw_windmill',4.4),'lastlight':('aw_tower_b',3),'brinemark':('aw_market',4.6),'sapwell':('aw_tavern',4.8),'bellhollow':('aw_church',5),'lampshaft':('aw_mine',5.4),'stiltwater':('aw_archeryrange',4.6),'tarnish':('aw_market',4.6),'mistcup':('aw_tavern',4.6),'ribcamp':('aw_market',4.2)}[k]
+        big={'town':('aw_castle',6),'charwick':('aw_blacksmith',4.4),'hearthstead':('aw_church',4.6),'saltgate':('aw_market',4.6),'lanternrest':('aw_tavern',4.6),'windbreak':('aw_windmill',4.4),'lastlight':('aw_tower_b',3),'brinemark':('aw_market',4.6),'sapwell':('aw_tavern',4.8),'bellhollow':('aw_church',5),'lampshaft':('aw_mine',5.4),'stiltwater':('aw_archeryrange',4.6),'tarnish':('aw_market',4.6),'mistcup':('aw_tavern',4.6),'ribcamp':('aw_market',4.2),'sunmere':('aw_market',5.6)}[k]
         village(x,y,H1+{'town':['aw_market','aw_windmill','aw_church'],'charwick':['aw_barracks'],'hearthstead':['aw_lumbermill'],'windbreak':['aw_tower_a'],'lastlight':['aw_tower_a'],'lampshaft':['aw_blacksmith']}.get(k,['aw_well']),big,9 if k=='town' else 7)
 if rid=='marches':
     put('aw_castle',62,32.4,9); [put('aw_tower_a',62+a,34+b,2.6) for a,b in [(-8,-2),(8,-2),(-7,5),(7,5)]]; put('env_ashspire',84,21,5); [put('aw_tower_b',62+a,12,3.2) for a in(-3.2,3.2)]; put('aw_barracks',29,46,3.4)
@@ -215,5 +221,6 @@ if rid=='bonefields':
     ribs(13,28,3,2.6,5.2,.42,1,.1); ribs(30,42,6,1.7,2.6,.22,1,.35); m=mat('bone','efe6cf'); 
     for i in range(12): X,Y=43+i*1.7,29-i*.95+math.sin(i*.5)*.8; s=1.25-.05*abs(i-5); prim('ico_sphere',m,(X,-Y*KY,at(X,Y)+.6),(s*.75,s,s*.8),subdivisions=3); prim('cone',m,(X,-Y*KY,at(X,Y)+1.7*s),radius1=.34*s,radius2=.05,depth=1.9*s,vertices=7)
     sk=rough_up(prim('uv_sphere',m,(68,-41*KY,at(68,41)+1.6),(5.2,4.6,4.4),segments=48,ring_count=24),.05); bl=mat('eye','0c0906'); [prim('uv_sphere',bl,(68+a,-(43.2)*KY,at(68,41)+2.9),(1.65,1.3,1.75)) for a in(-2.05,2.05)]; [prim('uv_sphere',m,(68+a,-(43.6)*KY,at(68,41)+1.3),(1.5,1.2,.9)) for a in(-2.6,2.6)]; prim('cone',bl,(68,-44*KY,at(68,41)+1.1),radius1=.6,radius2=.1,depth=1.3,vertices=3); [box(m,68+a*.8,45.2,at(68,45)+.35,.6,.6,1.3) for a in range(-3,4)]; glow; ribs(88,14,4,2,3.2,.3,1,-.25)
+if rid in('deep','caelum','lacuna'): exec(open('/tmp/work/atlas/beyond_p.py').read())
 json.dump({k:[x,round(y-at(x,y)*math.cos(EL),2)] for k,(x,y) in pos.items()},open(f'/tmp/work/atlas/at_{rid}.json','w'))
-render(f'/tmp/work/atlas/r_{rid}_{Q}.png',1200 if DR else 1800,744 if DR else 1116,16 if DR else 18)
+render(f'/tmp/work/atlas/r_{rid}_{Q}.png',1200 if DR else 1800,744 if DR else 1116,16 if DR else 18,**({'deep':dict(sun=(2.3,'b8c4ff'),sunrot=(38,0,-60),sky=('6a7cc0',.75),exposure=.22),'caelum':dict(sun=(3.4,'ffe2b0'),sunrot=(52,0,-40),sky=('9ec0f4',.8),exposure=-.15)}.get(rid,{})))

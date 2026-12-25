@@ -404,7 +404,7 @@ export class Input {
       const g = this.ground() || { x: world.player.x, z: world.player.z };
       world.command({ type: 'cast', slot: sk, x: g.x, z: g.z, free: this.freeAim(sk) || undefined }); // (1.73) else it aims itself (sim/aim.js)
     } else if (key === 'v') {
-      if (!e.repeat || (world.surgeOn && world.surgeOn())) world.command({ type: 'limit' }); // (1.8) Dimension Step, with a full gauge; (1.9.47) in an event, hold it: the surge
+      if (!e.repeat || (world.surgeOn && world.surgeOn())) { const g = this.ground() || world.player; world.command({ type: 'limit', x: g.x, z: g.z }); } // (1.8) Dimension Step, with a full gauge; (2.54.0) its still point is set down where you aim; (1.9.47) in an event, hold it: the surge
     } else if (key === '1') {
       if (!e.repeat) world.command({ type: 'potion' });
     } else if (key === '2') {

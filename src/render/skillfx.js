@@ -6,6 +6,7 @@ import { shipFires } from './ghostship.js'; // (2.44.0)
 import { groveThorn } from './greatgrove.js'; // (2.45.0)
 import { F } from './vfx.js';
 import { gust, burstOfAir } from './windfx.js';
+import { stillStrike } from './stillfx.js'; // (2.54.0) Dimension Step's still point
 import { fifthCall, fifthWave } from './fifthfx.js'; // (2.21.0) the 5th Job skills, seen
 import { job3Fx, enlFx, awFx, codexFx, riposteFx, momentumFx, kinFx } from './job3fx.js'; // (1.74.38); (1.75) enlFx
 import { kitSpecies, kitTexture } from './naturekit.js'; // (1.74.5) the Grovekeeper's roots
@@ -958,6 +959,15 @@ export function skillEvent(r, ev, world) {
       // a wave of it: every enemy on the map struck, each subclass its own way, rippling out from the hero (2.21.0)
       fifthWave(r, V, ev, rootParts);
       return true;
+    case 'skillBreak': { // (2.54.0) a Z, X or C breaking over those beside what it struck (sim/classskills.js BREAK)
+      const c = { berserker: 0xff7a5a, bulwark: 0xffd98a, samurai: 0xffc8d8, sharpshooter: 0xffd27a, windrunner: 0xa8ffe4, grovekeeper: 0xb8f08a, assassin: 0xc890ff, shadowdancer: 0xb488ff, corsair: 0x7ae8cc }[ev.spec] || 0xfff0d0;
+      V.ring({ x: ev.x, z: ev.z, r0: 0.4, r1: ev.r, color: c, dur: 0.28, thick: 0.12 });
+      V.emit({ x: ev.x, y: 0.7, z: ev.z, n: 9, frame: F.SPARK, color: 0xffffff, color2: c, size: 0.36, life: 0.3, speed: 11, up: 1.5, stretch: 3, drag: 4 });
+      return true;
+    }
+    case 'stillStrike': stillStrike(r, V, ev); return true; // (2.54.0) render/stillfx.js
+    case 'stillSwap': V.ring({ x: ev.x, z: ev.z, r0: ev.hold ? 0.6 : 4, r1: ev.hold ? ev.r : 0.5, color: 0xc8a4ff, dur: ev.hold ? 0.5 : 0.35, thick: 0.06 }); return true;
+    case 'stillGone': V.emit({ x: ev.x, y: 2.6, z: ev.z, n: 18, frame: F.SPARK, color: 0xffffff, color2: 0xb48aff, size: 0.35, life: 0.7, speed: 4, up: 3, drag: 2.5 }); return true;
     case 'awFx':
       awFx(r, ev); // (1.76) Skill Awakenings (render/job3fx.js)
       return true;

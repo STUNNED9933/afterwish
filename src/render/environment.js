@@ -864,6 +864,7 @@ export function addRim(material, color = 0x9fb8ff, strength = 0.35, light = null
   // (2.50.1) `light`: { glow: [r, g, b], veins, size }: a creature's own light. It was one even glow over the whole body, which flattened it: the Ash Mother was an orange
   // cut-out of a wolf. Now it runs in seams through the body (veins), or gathers at its edges, and the body between keeps its shade. Seams move slowly, as embers do.
   material.userData.rim = true;
+  if (light) material.userData.goneC = { value: new THREE.Vector3(...(light.glow ? light.glow.map((x) => x * 2.6) : [1.0, 0.5, 0.17])) }; // ...in what colour ((2.54.0) whoever felled it: renderer.js)
   if (light) material.userData.gone = { value: 0 }; // how far it has burnt away (a corpse: renderer.js)
   const c = new THREE.Color(color).multiplyScalar(strength);
   const prev = material.onBeforeCompile;
@@ -872,7 +873,7 @@ export function addRim(material, color = 0x9fb8ff, strength = 0.35, light = null
     sh.uniforms.uRim = { value: c }; sh.uniforms.uLift = LIFT_K;
     if (light) {
       const g = light.glow;
-      Object.assign(sh.uniforms, { uGlow: { value: new THREE.Vector3(...(g || [0, 0, 0])) }, uSeam: { value: light.size }, uGt: GLOW_T, uGone: material.userData.gone, uGoneC: { value: new THREE.Vector3(...(g ? g.map((x) => x * 2.6) : [1.0, 0.5, 0.17])) } });
+      Object.assign(sh.uniforms, { uGlow: { value: new THREE.Vector3(...(g || [0, 0, 0])) }, uSeam: { value: light.size }, uGt: GLOW_T, uGone: material.userData.gone, uGoneC: material.userData.goneC });
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vSeam; uniform float uSeam;').replace('#include <begin_vertex>', '#include <begin_vertex>\n  vSeam = position * uSeam;');
       sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>
         varying vec3 vSeam; uniform vec3 uGlow, uGoneC; uniform float uGt, uGone;

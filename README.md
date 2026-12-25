@@ -164,6 +164,26 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every key counts: Z X C, V as a farming tool, and a field as even as the bosses (2.54.0)
+
+Ko Ko, 25 December 2026: "sharpshooter's z x c skills feel not worthy of their long cooldowns. all z x c skills need to be powerful for both mobbing and bossing while keeping
+classes to have similar total power budgets for bossing and mobbing. long cooldown skills should also be a good portion of boss damages ... We can remove the rule of never
+bringing down numbers"; "V skill should not be a cheat button to cut short boss fights by 30 seconds or so, and ignore the boss mechanics. it should be a farming tool,
+perhaps it can have 2 modes"; "the mob death animations need to be better, now they just jump into the floor".
+
+- **Z, X and C** (`tools/sharefit.mjs` TARGET, written to `rotation.js` SHARE): each about a sixth of what a hero deals on foot (they were 6 or 7 in the hundred, less a press
+  than a main attack pressed every second), and the long ones after them as much. The main attack gives way.
+- **On a pack** (`classskills.js` BREAK): the ones that reached one to four of eight break where they land: everything within about 3 m takes 60% of the blow, once a cast.
+- **The ledger** fitted again: all twelve within 2% of each other on a boss at 30, 60, 100, 150 and 200. **The field has one of its own now** (`ledger.js` FIELD,
+  `tools/fieldfit.mjs`): a factor on ordinary enemies, so the twelve clear the same three packs in about the same time (at 45 it was 4 to 23 seconds).
+- **Dimension Step** (`src/sim/stillpoint.js`): it leaves a still point for 45 seconds (120 with the Loom's levels, which make it last). Follow: the 6 nearest within 9 m,
+  every 1.5 s; Hold (V again): up to 14 round where it was set down. 55% of an ordinary enemy's health a strike, 15% of an elite's, three hundredths of a second of your
+  damage on a boss. It stops nothing, holds no boss and guards nobody. Nightmare bosses lose the extra health they had for it. The Loom's milestones follow it (`loom.js`).
+- **The Deep, Caelum and Lacuna are painted maps too** (`tools/art/atlas/beyond_*.py`, main.js `farMap`): their maps stand on the picture, a click goes there. The stair
+  of rows is gone.
+- **The sign-in page**: signed in, it no longer names one of your heroes (no hero is chosen yet), and Unlink Steam is a small link.
+- **Deaths** (renderer.js): a body is knocked through the air, further the harder the blow, lands in its dust, skids, and burns away in the colour of whoever felled it.
+
 ### The Wishkeep for everyone: trades, Lucky Stars, and no more locks by class (2.53.0)
 
 Ko Ko, 25 December 2026: "reconsider the unlock conditions for the wishkeep and the buildings inside. this is intended to be an more idle form of gameplay for players to

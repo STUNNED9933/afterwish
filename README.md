@@ -164,6 +164,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### First steps: what a newcomer meets (2.61.0)
+
+- **A level never makes a hero weaker** (`apstats.js` `AP_AUTO_UNTIL`, `AP_FREE`; `test/levelup.test.mjs`). A hero's attack is measured against one whose stat points are all placed, so
+  someone who had not found the Stats page went 37, 22, 16 ... 9 attack from level 1 to 9. To level 10 the points place themselves (as MapleStory's beginners' do); after that, points
+  waiting count for 80% of what they would in the main stat.
+- **A map's levels are its levels** (`maps.js`): the nearest pack stands at the lowest and the farthest at the highest. Greenwood Trail, "levels 1 to 9", began at 3; the Fen at 13.
+- **Go reads a glimmer** when it gets there (`guide.js` `read`), as it talks to a person. The Ember Road's lesson comes from `lessonTick`, after the first quest is taken.
+- **Back by itself** (`showNotice` `auto`): once the server (and, on an update, the website) is ready, five seconds and in; not when the server let you go (another tab, signed out), nor
+  twice in a minute and a half.
+- **Every browser** (`test/engines.mjs`, `.github/workflows/engines.yml`): the page itself in Firefox and Safari's engine: a hero, a fight, each window, no errors.
+
 ### Something to spend it on: shards and Wishdust (2.60.0)
 
 - **Both had lost their use.** Wishdust paid for reforging, gone with the gear rework; shards paid for the Echo Ring, gone too, and left Echo Rifts at one each while Ashen Ridge

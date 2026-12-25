@@ -93,7 +93,7 @@ function pointHere(world, w) {
   if (w.sign) {
     const read = p.signs || [];
     const s = obs.filter((o) => o.kind === 'sign' && (w.sign === '*' ? !read.includes(o.id) : o.id === w.sign)).sort((a, b) => near2(p, a) - near2(p, b))[0];
-    return s ? { x: s.x, z: s.z, r: 1.6 } : null;
+    return s ? { x: s.x, z: s.z, r: 1.6, read: s.id } : null; // (2.61.0) read: which, so a guided walk can open it
   }
   if (w.enemy || w.any) {
     // (1.80) a quest's leader or thief, when it is here: the trail leads to it first

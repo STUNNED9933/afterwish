@@ -881,7 +881,12 @@ export function buildMap(id, custom = null) {
     }
     // Enemies get tougher the further you are from the entrance (the first portal).
     const depth = Math.min(1, dHypot(x - portals[0].x, z - portals[0].z) / (2 * R - 12));
-    spawns.push({ x, z, type, level: def.level + Math.round(def.levelSpan * depth), r: 6.5, pack: true }); // (2.14.0) a pack's spot (world.js loadMap: CONFIG.PACK)
+    spawns.push({ x, z, type, level: def.level + Math.round(def.levelSpan * depth), depth, r: 6.5, pack: true }); // (2.14.0) a pack's spot (world.js loadMap: CONFIG.PACK)
+  }
+  { // (2.61.0) the nearest pack stands at the map's lowest level and the farthest at its highest, as the map's own name says. No pack is let near a portal,
+    // so the first of "levels 1 to 9" was level 3, and a newcomer's first fight was two levels over them (the Fen's 10 was a 13)
+    const D = spawns.filter((sp) => sp.depth != null), lo = Math.min(...D.map((sp) => sp.depth)), hi = Math.max(...D.map((sp) => sp.depth));
+    for (const sp of D) { sp.level = def.level + Math.round(def.levelSpan * (hi > lo ? (sp.depth - lo) / (hi - lo) : 0)); delete sp.depth; }
   }
   { const di = spawns.findIndex((sp) => sp.door); if (di >= 0) spawns.splice(di, 1); } // (1.38) the door's place was only kept: nothing spawns there
   // (1.102) Each kind gets its share of the map. A kind was drawn for each place by chance, so a map could come out

@@ -683,7 +683,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const lvText = a.treeMax ? (a.treeLv > 0 ? `Level ${a.treeLv} of ${a.treeMax}` : `Not learnt yet (up to level ${a.treeMax})`) : a.fifth ? '5th Job' : rank > CONFIG.MAX_RANK ? `Beyond rank ${rank - CONFIG.MAX_RANK} of ${CONFIG.BEYOND.ranks}` : `Level ${Math.round(rank)} of ${CONFIG.MAX_RANK}`;
   const lock = unlocked ? '' : job1 ? `<b class="tt-lock">Locked: your First Job</b> (level ${JOB1.level})` : `<b class="tt-lock">Locked: level ${a.unlock}</b>`;
   const capKey = slotKey(slot) || (a.key ? keyName(a.key) : '');
-  let html = `<i class="tt-wide"></i><div class="tt-shead"><span class="tt-sicon">${svg(a.icon || slot)}</span><div class="tt-stitle"><div class="tt-name">${a.name}</div><div class="tt-meta">${lvText}${lock ? ` &middot; ${lock}` : ''}</div></div>${capKey ? `<kbd class="tt-skey">${escT(capKey)}</kbd>` : ''}</div>`;
+  let html = `<i class="tt-wide"></i><div class="tt-shead"><span class="tt-sicon">${svg(a.icon || slot)}</span><div class="tt-stitle"><div class="tt-name">${a.name}</div><div class="tt-meta">${lvText}${lock ? `<br>${lock}` : ''}</div></div>${capKey ? `<kbd class="tt-skey">${escT(capKey)}</kbd>` : ''}</div>`;
   html += `<div class="tt-stats">${skillStats(world, slot, b).map((x) => `<div class="${x.hot ? 'hot' : x.mana ? 'mana' : ''}"><span>${x.k}</span><b>${x.v}</b></div>`).join('')}</div>`;
   for (const line of buffLines(world, a, slot, b)) html += `<div class="tt-dmg"><span>${line[0].toUpperCase() + line.slice(1)}</span></div>`;
   html += detail ? fullDesc(a.desc) : `<div class="tt-sdesc">${shortDesc(a)}</div>`;

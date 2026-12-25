@@ -543,7 +543,7 @@ ${table(['Grade'], POT_GRADES.filter(Boolean).map((g) => `<tr><td><span class="d
 <h3>Prisms reroll the lines</h3>
 ${table(['Prism', 'Comes from'], Object.values(CUBES).map((c) => `<tr><td><span class="dot" style="background: ${esc(c.color)}"></span>${esc(c.name)}</td><td>${esc(c.from)}</td></tr>`))}
 <h2>Your stats</h2>
-<p>Each level gives five stat points; Auto Assign puts them in your class's main stat. Gear adds to the same stats, and a set gives every class the same strength.</p>`);
+<p>Each level gives five stat points. To level 10 they place themselves; after that, Auto Assign puts them in your class's main stat. Gear adds to the same stats, and a set gives every class the same strength.</p>`);
   wiki('systems.html', 'Systems', 'Every system in Afterwish in one line each.',
     banner({ art: ART.systems, pos: '30%', title: 'Systems', lede: 'Each of these has a short lesson in the game the first time you meet it. You can skip any of them and replay it from the guide (<kbd>H</kbd>).' }),
     table(['System', 'What it is'], D.systems.map((s) => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.about)}</td></tr>`)));

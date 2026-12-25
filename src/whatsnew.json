@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.61.0",
+  "title": "First steps",
+  "items": [
+   "New heroes no longer grow weaker by not placing stat points: to level 10 they place themselves, and waiting points count too.",
+   "The first enemies you meet on a map stand at its lowest level, so the road out of Haven starts gently.",
+   "Go walks you to a glimmer and opens it. The Ember Road's tutorial waits until your first quest is in hand.",
+   "After an update or a lost connection, the game takes you back into the world by itself.",
+   "The travelling merchant asks more shards for his gear, as Crake does. The Starlit Prism is the Gilded Prism now."
+  ]
+ },
+ {
   "version": "2.60.0",
   "title": "Something to spend it on",
   "items": [

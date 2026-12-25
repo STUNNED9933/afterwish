@@ -688,7 +688,9 @@ function start(hot = {}) {
       const st = world.player.quests[id], who = !st || st.s === 'ready' ? world.questTaker(QUESTS[id].giver) : null;
       const o = who && world.interactables().find((x) => x.id === who);
       if (o && Math.hypot(o.x - world.player.x, o.z - world.player.z) < 8) { talkTo = who; talkNote = ''; setMode('talk'); return; }
-      hud.hint(notReadyWhy(world, id) || (st ? 'You are in the right place: the quest\'s own words say what to do here.' : `${QUESTS[id].name} is not open to you yet.`), 7);
+      const rd = trailAim && trailAim.t.read && world.interactables().find((x) => x.id === trailAim.t.read);
+      if (rd && st && st.s === 'active') { startGuideWalk(rd); guideWalk.auto = true; return; } // (2.61.0)
+      hud.hint(notReadyWhy(world, id) || (st ? `This is the place. ${goalText(QUESTS[id])}.` : `${QUESTS[id].name} is not open to you yet.`), 7);
     });
   }
   /** (2.56.0) The inventory, on one of its tabs. (Three buttons asked for a window called 'inventory', which has never existed: they shut everything and left the game nowhere.) */
@@ -746,7 +748,7 @@ function start(hot = {}) {
     if (!guideWalkOn() && mode === 'play') guideBanner(autoWalk.label); // (2.15.0) between legs, the banner stays
     if (now - autoWalk.at > 120000) return stopAutoWalk('The walk stopped: it was taking too long.');
     if (mode === 'travel' && autoWalk.to) { const to = autoWalk.to; autoWalk.to = null; setMode('play'); applyNow({ type: 'travel', to }); autoWalk.next = now + 1500; return; } // (on a Waygate or a waystone: on to where it goes)
-    if (mode === 'talk') return stopAutoWalk(); // arrived, and talking
+    if (mode === 'talk' || mode === 'read') return stopAutoWalk(); // arrived, and talking (or reading)
     if (loading.open || mode !== 'play' || !world || !world.player || sceneOn) return; // (between maps: wait)
     if (world.player.dead) return stopAutoWalk();
     // (2.55.0) what the walk was for has been done on the way (a quest to reach somewhere: you are there): it ends, and says so. It turned round for the reward, met the map it
@@ -773,11 +775,12 @@ function start(hot = {}) {
     if (autoWalk.to) { const to = autoWalk.to; autoWalk.to = null; applyNow({ type: 'travel', to }); autoWalk.next = now + 1500; return; } // stood on it, no menu: go
     const T = trailNow && trailNow.t;
     // (2.52.0) a few steps short of someone, where the line on the ground has already ended: the rest of the way, and the talk
-    if (!T && trailAim && trailAim.t.npc && !autoWalk.beside) { const o = world.interactables().find((x) => x.id === trailAim.t.npc); if (o) { autoWalk.beside = true; autoWalk.next = now + 400; startGuideWalk(o); guideWalk.auto = true; return; } }
+    const end = (q) => q && (q.npc || q.read); // (2.61.0) a glimmer is read on arrival, as a person is talked to: Go stood a newcomer beside it and said nothing
+    if (!T && trailAim && end(trailAim.t) && !autoWalk.beside) { const o = world.interactables().find((x) => x.id === end(trailAim.t)); if (o) { autoWalk.beside = true; autoWalk.next = now + 400; startGuideWalk(o); guideWalk.auto = true; return; } }
     if (!T) return stopAutoWalk(autoWalk.legs ? null : 'Nowhere to walk to from here.');
     autoWalk.legs = (autoWalk.legs || 0) + 1;
     autoWalk.next = now + 400;
-    if (T.npc) { const o = world.interactables().find((x) => x.id === T.npc); if (o) { startGuideWalk(o); guideWalk.auto = true; return; } }
+    if (end(T)) { const o = world.interactables().find((x) => x.id === end(T)); if (o) { startGuideWalk(o); guideWalk.auto = true; return; } }
     const qn = trailNow.id && QUESTS[String(trailNow.id).replace('+', '')], name = T.portal && MAPS[T.portal] ? MAPS[T.portal].name : T.gate ? 'the Waygate' : T.stone ? 'the waystone' : T.foe || T.fight ? 'the fight' : qn ? `"${qn.name}"` : 'the place';
     if (T.gate || T.stone) autoWalk.to = T.gate || (T.stone === true ? 'town' : T.stone);
     if (T.portal) autoWalk.portal = { map: world.map.id };
@@ -1198,6 +1201,8 @@ function start(hot = {}) {
     if (mode !== 'play' || settings.wrenCall || ($('job-card-pop') && !$('job-card-pop').classList.contains('hidden')) || now - lastTutEnd < 60000 || p.dead || p.hp < p.stats.maxHp * 0.6) return;
     if (world.enemies.some((e) => !e.dead && !e.ally && Math.hypot(e.x - p.x, e.z - p.z) < 11)) return; // (a calm moment: nothing close)
     const tutSeen = tutSeenSet();
+    // (2.61.0) the Ember Road's, once the first quest is in hand: it lay over Elder Wren's first words, and a hero who had watched the opening never saw it
+    if (Object.keys(p.quests || {}).length && !tutSeen.has('kindled') && !$('ember-btn').classList.contains('hidden') && $('ember-btn').offsetParent && /[1-9]/.test($('ember-btn').textContent)) { teach('kindled'); return; }
     if (p.level >= 2 && p.ap && p.ap.free > 0 && !tutSeen.has('stats')) { teach('stats'); return; }
     const pts = world.tree && world.tree() ? world.treePoints() : world.talentPoints();
     if (p.job1 && pts > 0 && !tutSeen.has('skills')) { teach('skills'); return; }
@@ -12246,7 +12251,6 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       // (2.38.0) the Ember Road (sim/emberroad.js, ui/emberroad.js)
       case 'emberRoad':
         hud.banner('You are Burning', 'Your first stop on the Ember Road is waiting: the ember by your level');
-        if (CONFIG.SYSTEM_TUTORIALS && lessonsOn && !tutSeenSet().has('kindled')) later(1500, () => { if (mode === 'play') teach('kindled'); });
         break;
       case 'emberClaimed':
         sfx.wave(true);

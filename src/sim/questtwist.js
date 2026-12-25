@@ -93,6 +93,7 @@ export const twistMixin = {
     if (!e || !e.def || e.def.boss || e.def.summon) return false;
     if (g.enemy && g.enemy !== e.type) return false;
     if (g.map && !(this.map && this.map.id === g.map)) return false;
+    if (g.starlit && !this.starlit().met) return false; // (2.57.0)
     return true;
   },
   /** The quests in hand with a twist of this kind, that this enemy counts for. */

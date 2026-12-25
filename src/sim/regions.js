@@ -74,6 +74,7 @@ export function mapKind(id) {
   if (m.safe) return 'town';
   if (m.bossOnly) return 'boss';
   if (m.danger) return 'danger';
+  if (m.starlit) return 'starlit'; // (2.57.0)
   if (m.side) return 'side';
   return 'road';
 }
@@ -91,7 +92,7 @@ export function regionBand(rid) {
   let lo = 1e9, hi = 0;
   for (const id in REGIONS[rid].maps) {
     const m = MAPS[id];
-    if (!m || m.safe || m.bossOnly || m.danger || m.fromTier) continue;
+    if (!m || m.safe || m.bossOnly || m.danger || m.starlit || m.fromTier) continue;
     lo = Math.min(lo, m.level);
     hi = Math.max(hi, m.level + m.levelSpan);
   }

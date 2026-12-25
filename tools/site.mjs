@@ -28,7 +28,7 @@ import { WORLD } from '../src/sim/worldboss.js';
 import { TUTORIALS } from '../src/ui/tutorials.js';
 import { SPEC_RATINGS } from '../src/ui/findmain.js';
 import { FIFTH } from '../src/sim/fifth.js';
-import { SPIRIT, SPIRIT_ROOMS, spiritPay } from '../src/sim/spirit.js'; // (2.21.0)
+import { SPIRIT, SPIRIT_ROOMS, spiritPay, spiritLevel } from '../src/sim/spirit.js'; // (2.21.0)
 import { BOSS_HALL } from '../src/sim/bosshall.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -496,32 +496,33 @@ ${table(['Boss', 'Level', 'Room'], later.map((r) => `<tr><td>${esc(r.boss)}</td>
     `<h2>How a run works</h2>
 <ul class="cards">
   <li><b>The Sleeping Blade.</b> Every hero carries it from level ${SPIRIT.minLevel} (Elder Wren hands it over). It takes no gear slot. Open it with the <b>Blade</b> button and draw it in a town or out on the road, when you are not in a fight.</li>
-  <li><b>Five halls.</b> ${SPIRIT_ROOMS.map((r) => esc(r.name)).join(', ')}. Three halls of packs, a hall with three elite keepers, then one boss. The enemies are your own level.</li>
+  <li><b>Five halls.</b> ${SPIRIT_ROOMS.map((r) => esc(r.name)).join(', ')}. Three halls of packs, a hall with three elite keepers, then one boss. The enemies are the depth's own level, whoever draws the blade.</li>
   <li><b>The clock.</b> You have ${mmss(SPIRIT.time)} for all five. If it runs out, the run is lost.</li>
   <li><b>Lives.</b> ${SPIRIT.lives} for the run. A fall costs a few seconds; the last one ends it. Leaving through the tear also ends it.</li>
-  <li><b>Your party.</b> Whoever is in your party and beside you goes in with you. Each of you is paid.</li>
+  <li><b>Your party.</b> Whoever is in your party and beside you goes in with you. Each of you is paid, and ${Math.round(SPIRIT.party * 100)}% more for each ally there.</li>
 </ul>
 <h2>Depths</h2>
-<p>There are ${SPIRIT.maxTier} depths. Each is ${SPIRIT.hp} times as tough as the one before and hits ${Math.round((SPIRIT.dmg - 1) * 100)}% harder. Clearing your deepest open depth opens more: one for a clear, ${SPIRIT.opens.A} for an A, ${SPIRIT.opens.S} for an S. Your best time at every depth is kept, and the <a href="../rankings/">Rankings</a> list every hero by depth, then time.</p>
+<p>There are ${SPIRIT.maxTier} depths. The first is level ${spiritLevel(1)} and the last level ${spiritLevel(SPIRIT.maxTier)}. A depth never grows with you: come back stronger and it goes faster. Clearing your deepest open depth opens more: one for a clear, ${SPIRIT.opens.A} for an A, ${SPIRIT.opens.S} for an S. Your best time at every depth is kept, and the <a href="../rankings/">Rankings</a> list every hero by depth, then time.</p>
 <h2>Grades and pay</h2>
 ${table(['Grade', 'Finish within', 'Recasting Sand at depth 1', 'at depth 5', 'at depth 10'], SPIRIT.grades.map(([g, k]) => `<tr><td><b>${g}</b></td><td class="n">${mmss(SPIRIT.time * k)}</td><td class="n">${spiritPay(1, g).sand}</td><td class="n">${spiritPay(5, g).sand}${spiritPay(5, g).starfire ? ` and ${spiritPay(5, g).starfire} Starfire` : ''}</td><td class="n">${spiritPay(10, g).sand}${spiritPay(10, g).starfire ? ` and ${spiritPay(10, g).starfire} Starfire` : ''}</td></tr>`))}
 <p>A chest stands where the boss fell, and the first clear of each depth gives an Anvil Ward. The first ${SPIRIT.daily} clears a day pay in full; after that a clear pays a third and still counts for your best times. The realm's enemies give a third of the usual experience: the fields are still where you level.</p>`);
   wiki('world.html', 'World', `The ${D.regions.length} regions of Afterwish and the levels of each.`,
     banner({ art: ART.world, pos: '45%', title: 'World', lede: `${D.regions.length} regions. Each has a town, roads to level on, and a gear set of its own.` }),
     `<div class="pics tallish">${D.regions.map((r) => `<div class="pic"><img src="../art/${esc(r.art)}.webp" alt="" loading="lazy"><div>${r.band ? `<span class="lv">Levels ${r.band[0]} to ${r.band[1]}</span>` : ''}<h3>${esc(r.name)}</h3><p>${esc(r.land)}</p><p class="soft">${esc(r.maps.filter((m) => !m.boss).map((m) => m.name).join(', '))}</p></div></div>`).join('\n')}</div>`);
-  wiki('gear.html', 'Gear', 'Gear in Afterwish: slots, sets by level, rarities, potential and prisms.',
+  /* gear */ wiki('gear.html', 'Gear', 'Gear in Afterwish: slots, sets by level, rarities, potential and prisms.',
     banner({ art: ART.gear, pos: '35%', title: 'Gear', lede: `${GEAR_SLOTS.length} slots: ${esc(GEAR_SLOTS.join(', '))}. A set is the same strength for every class.` }),
     `<h2>Sets by level</h2>
 ${table(['From level', 'Set', 'Found in'], D.sets.map((s) => `<tr><td class="n">${s.tier}</td><td><b>${esc(s.name)}</b></td><td>${esc(s.area)}</td></tr>`))}
 <h2>Rarities</h2>
-${table(['Rarity', 'Strength', 'Extra lines'], RARITIES.map((r) => `<tr><td><span class="dot" style="background: ${esc(r.color)}"></span>${esc(r.name)}</td><td class="n">${Math.round(r.mult * 100)}%</td><td class="n">${r.affixes}</td></tr>`))}
+<p>A piece's level is what makes it strong. Its rarity is how good its flames are: bonus stats, six stars at the most. Recasting Sand and Starfire roll them again.</p>
+${table(['Rarity'], RARITIES.map((r) => `<tr><td><span class="dot" style="background: ${esc(r.color)}"></span>${esc(r.name)}</td></tr>`))}
 <h2>Potential</h2>
 <p>Gear can carry up to three potential lines. Their grade decides how strong the lines can be.</p>
 ${table(['Grade'], POT_GRADES.filter(Boolean).map((g) => `<tr><td><span class="dot" style="background: ${esc(g.color)}"></span>${esc(g.name)}</td></tr>`))}
 <h3>Prisms reroll the lines</h3>
 ${table(['Prism', 'Comes from'], Object.values(CUBES).map((c) => `<tr><td><span class="dot" style="background: ${esc(c.color)}"></span>${esc(c.name)}</td><td>${esc(c.from)}</td></tr>`))}
 <h2>Your stats</h2>
-<p>Level-up points place themselves into your class's main stat. Gear adds to the same stats, and a set gives every class the same strength.</p>`);
+<p>Each level gives five stat points; Auto Assign puts them in your class's main stat. Gear adds to the same stats, and a set gives every class the same strength.</p>`);
   wiki('systems.html', 'Systems', 'Every system in Afterwish in one line each.',
     banner({ art: ART.systems, pos: '30%', title: 'Systems', lede: 'Each of these has a short lesson in the game the first time you meet it. You can skip any of them and replay it from the guide (<kbd>H</kbd>).' }),
     table(['System', 'What it is'], D.systems.map((s) => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.about)}</td></tr>`)));

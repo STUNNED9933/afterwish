@@ -1,5 +1,6 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
+import { starlightOf, starlitSteps } from './sim/starlit.js'; // (2.57.0)
 import { EVO_TIER_JOB } from './sim/evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
 import { glossaryPage, filterGlossary } from './ui/glossary.js'; // (1.74.15) the game's words, again
@@ -1069,7 +1070,8 @@ function start(hot = {}) {
    * its own tutorial)". Every tutorial, ticked when seen, with Replay. From Help (?), and the pause menu's Help.
    */
   // (2.15.0) and every other tutorial after these (Ko Ko: "make an option to revisit all tutorials"): none left off
-  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'keep', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'cashshop'];
+  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'keep', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'starlit', 'cashshop'];
+  for (const id of Object.keys(TUTORIALS)) if (id !== 'tutpage' && !TUT_ORDER.includes(id)) TUT_ORDER.push(id); // (2.57.0) every one: nine were on no list, though the page says it has them all
   for (const id of Object.keys(TUTORIALS)) if (!TUT_ORDER.includes(id) && id !== 'tutpage') TUT_ORDER.push(id);
   /** (2.52.0) Where a lesson is played: its place in the world, or its window. */
   const TUT_AT = {
@@ -1453,7 +1455,7 @@ function start(hot = {}) {
     town: 'forest', fungal: 'cave', mine: 'cave', deepash: 'cave', drowned: 'cave', rootdeep: 'cave', choir: 'cave', quiet: 'cave', pale: 'cave', seam: 'cave', keep: 'cave',
     coast: 'sea', mirror: 'sea', gilded: 'sea',
     storm: 'rain', // (2.14.22) the storm maps' rain heard as well as seen
-    terrace: 'wind', bone: 'wind', frost: 'wind', desert: 'wind', glass: 'wind', ash: 'wind', volcano: 'wind', caelum: 'wind', astral: 'wind' };
+    terrace: 'wind', bone: 'wind', star: 'wind', frost: 'wind', desert: 'wind', glass: 'wind', ash: 'wind', volcano: 'wind', caelum: 'wind', astral: 'wind' };
   let wasBoss = null, bossHush = 0;
   /** Pick the music for where the player is right now. */
   function tune() {
@@ -2639,7 +2641,7 @@ function start(hot = {}) {
   let atlasPage = 'votum'; // (2.51.0) the world shown (ui/atlasat.js ATLAS_PAGES)
   const pageOfRegion = (rid) => (REGIONS[rid] && REGIONS[rid].page) || 'votum';
   let atlasAt = ''; // where the atlas was last opened from: opening it somewhere else starts on that place's region
-  const ATLAS_KIND = { town: ['⌂', 'Town'], boss: ['♛', "A boss's room"], danger: ['!', 'Danger map'], side: ['', 'Side map'], road: ['', 'Road'] };
+  const ATLAS_KIND = { starlit: ['★', 'Starlit map'] /* (2.57.0) */, town: ['⌂', 'Town'], boss: ['♛', "A boss's room"], danger: ['!', 'Danger map'], side: ['', 'Side map'], road: ['', 'Road'] };
   /** Other players on each map (a server world's roster): { mapId: n }. */
   function atlasPlayers() {
     const out = {};
@@ -2707,6 +2709,11 @@ function start(hot = {}) {
     }
     return { id, m, kind, lv, here, known, seen, can, gate, why, hidden, fit, note };
   }
+  /** (2.57.0) What a Starlit map asks, and what each step short of it costs, with yours marked (sim/starlit.js). */
+  function starlitCard(ask) {
+    const have = starlightOf(world.player), rows = starlitSteps(ask), mine = rows.findIndex((r) => have >= r.from);
+    return `<div class="sl-card"><div class="sl-head"><b class="st-light">★ ${ask}</b> Starlight asked · you have <b>${have}</b></div><table>${rows.map((r, i) => `<tr class="${i === mine ? 'me' : ''}"><td>★ ${r.from}${i ? '' : '+'}</td><td>${Math.round(r.dealt * 100)}% damage</td><td>${r.taken > 1 ? `you take +${Math.round((r.taken - 1) * 100)}%` : r.exp > 1 ? `EXP ×${r.exp}` : ''}</td></tr>`).join('')}</table></div>`;
+  }
   /** A dot's tooltip. */
   function atlasTip(S, qm, crowd) {
     const { m, kind, lv } = S;
@@ -2719,6 +2726,7 @@ function start(hot = {}) {
       + (foes.length ? `<div class="at-tf">${esc([...new Set(foes)].join(' · '))}</div>` : '')
       + (m.blurb ? `<div class="at-tb">${esc(m.blurb)}</div>` : '')
       + (fieldOn(S.id) ? `<div class="at-tf">${FIELD_BOSSES[fieldOn(S.id)].elder ? 'Elder' : 'Field boss'}: ${esc(FIELD_BOSSES[fieldOn(S.id)].name)}, level ${fieldLevel(fieldOn(S.id))}${fieldBeaten(world.player, fieldOn(S.id)) ? ' (beaten)' : ''}</div>` : '') // (1.95)
+      + (m.starlit ? starlitCard(m.starlit) : '') // (2.57.0)
       + (S.note ? `<div class="at-tnote ${S.fit}">${esc(S.note)}</div>` : '')
       + (qm[S.id] ? qm[S.id].map((e) => `<div class="tq-tip"><b>◆ ${esc(e.name)}</b><span>${esc(e.text)}</span></div>`).join('') : '')
       + (n ? `<div class="at-tp">${n} other player${n === 1 ? '' : 's'} here</div>` : '')
@@ -2808,7 +2816,7 @@ if (!open) covers.push(cover(at, true));
       const townNote = !townFound ? `<div class="atlas-town-note">⌂ Walk into <b>${esc(MAPS[town].name)}</b> once: from then on the Waygate takes you to any map of ${esc(R.name)}.</div>` : '';
       box.innerHTML = `<div class="atlas-bar"><button type="button" class="at-back ghost" data-rg="">‹ ${esc((ATLAS_PAGES[pageOfRegion(rid)] || ATLAS_PAGES.votum).name)}</button><b>${esc(R.name)}</b><span>${band ? `Levels ${band[0]} to ${band[1]} · ` : ''}${esc(R.land)}</span><span class="at-zoom">Right-click: zoom out</span></div>${townNote}`
         + `<div class="atlas-stage"><img class="atlas-art" alt="" decoding="sync" draggable="false" src="art/atlas/${rid}.webp">${dots}${exitBtns}</div>`
-        + `<div class="atlas-key"><span><i class="at-pip k-road"></i>Road</span><span><i class="at-pip k-side"></i>Side map</span><span><i class="at-pip k-danger">!</i>Danger map</span><span><i class="at-pip k-boss">♛</i>Boss's room</span><span><i class="at-pip k-town">⌂</i>Town</span><span><i class="aw-ring"></i>${travelLook ? 'A Waygate goes there' : 'Click to travel there'}</span><span><i class="at-n">2</i>Players there</span></div>`
+        + `<div class="atlas-key"><span><i class="at-pip k-road"></i>Road</span><span><i class="at-pip k-side"></i>Side map</span><span><i class="at-pip k-danger">!</i>Danger map</span><span><i class="at-pip k-starlit"></i>Starlit map</span><span><i class="at-pip k-boss">♛</i>Boss's room</span><span><i class="at-pip k-town">⌂</i>Town</span><span><i class="aw-ring"></i>${travelLook ? 'A Waygate goes there' : 'Click to travel there'}</span><span><i class="at-n">2</i>Players there</span></div>`
         + atlasLog(rid);
     }
     box.addEventListener('click', (e) => {
@@ -3954,7 +3962,7 @@ if (!open) covers.push(cover(at, true));
     $('talk-name').textContent = 'The Sleeping Blade';
     $('talk-keys').classList.add('hidden');
     const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-    $('talk-line').textContent = talkNote || `Draw it and it pulls you, and your party, into the Spirit Realm: five halls of everything the blade has ever cut. Three halls of packs, the keepers, then its heart. You have ${clock(SPIRIT.time)} and ${SPIRIT.lives} lives. The faster you finish, the better it pays (Recasting Sand, Starfire from depth 4, an Anvil Ward the first time a depth falls). Each depth has a level of its own and stays as strong as it is: it gets easier as you grow. Bring friends to the deep ones, and everyone is paid ${Math.round(SPIRIT.party * 100)}% more for each.\n\n${left > 0 ? `Full pay for ${left} more clear${left === 1 ? '' : 's'} today.` : 'Today\'s three full-pay clears are done: more clears pay a third (and still count for your best times).'}${why ? '\n\n' + why : ''}`;
+    $('talk-line').textContent = talkNote || `Draw it, and you and your party are pulled into the Spirit Realm: three halls of packs, the keepers, then the heart of the blade.\n\nYou have ${clock(SPIRIT.time)} and ${SPIRIT.lives} lives. The faster, the better it pays. Each friend you bring adds ${Math.round(SPIRIT.party * 100)}% for everyone.\n\nEach depth keeps its own level. What is too much today will not be in ten levels.\n\n${left > 0 ? `Full pay for ${left} more clear${left === 1 ? '' : 's'} today.` : 'Today\'s three full-pay clears are done: more clears pay a third (and still count for your best times).'}${why ? '\n\n' + why : ''}`;
     const list = $('talk-quests');
     list.innerHTML = '';
     const leader = !net || net.role === 'host' || !!net.server;
@@ -4207,7 +4215,7 @@ if (!open) covers.push(cover(at, true));
         <div class="wb-mine"><div><b>${n(rec.pts)}</b><small>your points this week</small></div><div><b>${left} of ${WORLD.strikes}</b><small>strikes left today</small></div><div><b>${rec.best ? n(rec.best) : '–'}</b><small>your best strike</small></div></div>
         <ol class="wb-tiers">${WORLD.tiers.map((t, i) => `<li class="${rec.pts >= t ? (rec.claimed > i ? 'taken' : 'open') : ''}"><b>${n(t)}</b><span>${WORLD.pay[i].shards} shards${WORLD.pay[i].prism ? ', a Dull Prism' : ''}${WORLD.pay[i].glass ? `, a ${p.level >= 100 ? 'Wishglass' : 'second Dull Prism'}` : ''}</span><em>${rec.claimed > i ? 'taken' : rec.pts >= t ? 'open' : ''}</em></li>`).join('')}
           <li class="${felled && rec.pts >= WORLD.minShare ? (rec.felled ? 'taken' : 'open') : ''}"><b>Felled</b><span>${WORLD.felled.shards} shards, ${WORLD.felled.prism} Dull Prisms, for everyone who gave ${WORLD.minShare} points</span><em>${rec.felled ? 'taken' : felled && rec.pts >= WORLD.minShare ? 'open' : ''}</em></li></ol>
-        <p class="setting-desc">A strike is ${Math.floor(WORLD.secs / 60)}:${String(WORLD.secs % 60).padStart(2, '0')} at your own level, with five lives. Every bar you break is 100 points, whatever your level.</p>
+        <p class="setting-desc">A strike is ${Math.floor(WORLD.secs / 60)}:${String(WORLD.secs % 60).padStart(2, '0')} with five lives, against a boss of the ten your level is in. Every bar you break is 100 points, for anyone.</p>
         <div class="wb-acts"></div>`;
       list.appendChild(wb);
       const acts = wb.querySelector('.wb-acts');
@@ -4231,7 +4239,7 @@ if (!open) covers.push(cover(at, true));
       ${open > 1 ? `<div class="g-depths" role="group" aria-label="Echo Depth">${Array.from({ length: open }, (_, i) => i + 1).map((d) => `<button type="button" class="g-depth${d === gDepthPick ? ' on' : ''}" data-depth="${d}" aria-pressed="${d === gDepthPick}">Depth ${d}</button>`).join('')}</div>
       <p class="setting-desc">Depth ${gDepthPick}: bosses ${Math.round(100 * DEPTH.hp * (gDepthPick - 1))}% tougher and ${Math.round(100 * DEPTH.dmg * (gDepthPick - 1))}% fiercer, shards ${Math.round(100 * DEPTH.shards * (gDepthPick - 1))}% more${gDepthPick >= DEPTH.modsAt[0] ? `, ${mods.length} modifiers` : ''}. Clear all six to open the next.</p>` : ''}
       <div class="g-mods">${mods.map((m) => `<div><b>${esc(G_MODS[m].name)}</b> ${esc(G_MODS[m].desc)}</div>`).join('')}</div>
-      <p class="setting-desc">At your own level, each a little tougher than the last. Five lives for the run, thirty minutes. After each floor, take one of three boons (this run only). Pays starglass shards by the floor; your best this week goes on the board, by subclass.</p>
+      <p class="setting-desc">Six bosses of the ten your level is in, each a little tougher than the last. Five lives, thirty minutes. After each floor, take one of three boons (this run only). Pays starglass shards by the floor; your best this week goes on the board, by subclass.</p>
       <p class="setting-desc"><b>Your best this week:</b> ${esc(mine)}${g.best && g.best.floors ? ` · best ever ${g.best.depth > 1 ? `depth ${g.best.depth}, ` : ''}${g.best.floors}/${GAUNTLET.floors}` : ''}${open < DEPTH.max ? ` · clear all six at depth ${open} to open depth ${open + 1}` : ''}</p>
       ${board && board.top && board.top.length ? `<h4 class="breach-board-h">This week's board</h4><ol class="breach-board">${board.top.map(rowOf).join('')}</ol>` : '<p class="setting-desc">The board for this week is empty so far.</p>'}`;
     list.appendChild(box);
@@ -5305,7 +5313,7 @@ if (!open) covers.push(cover(at, true));
     const line = talkNote || (done ? npc.after : st === 'ready' ? TR.done || npc.after : st === 'active' ? npc.active : open ? npc.greet + '\n\n' + (TR.offer || '') : npc.greet + '\n\n' + npc.early);
     $('talk-line').textContent = line;
     const col = '#' + J.color.toString(16).padStart(6, '0');
-    const perks = J.perks.map((k) => `<div class="job-perk"><b>${esc(k.name)}</b><span class="job-key">${esc(k.key === 'passive' ? 'Passive' : k.key)}</span><p>${esc(k.text)}</p></div>`).join('');
+    const perks = J.perks.map((k) => `<div class="job-perk"><b>${esc(k.name)}</b><span class="job-key">${esc(k.key === 'passive' || k.key === 'Chain' ? 'Passive' : k.key)}</span><p>${esc(k.text)}</p></div>`).join('');
     let state = '';
     if (done) state = `<p class="job-state done">You are ${esc(J.name)}.</p>`;
     else if (p.spec !== spec) state = `<p class="job-state">For ${esc(SPECS[spec].name)}s only.</p>`;
@@ -5845,7 +5853,7 @@ if (!open) covers.push(cover(at, true));
       const q = QUESTS[id];
       if (q.cat !== 'main' || p.quests[id] || q.act3) continue;
       if (q.after && world.questState(q.after) !== 'done') continue;
-      if (!world.questOpen(id)) { next = q; break; }
+      if (!world.questOpen(id) && p.level < questOpensAt(q)) { next = q; break; } // (2.56.0) only one that waits for a level: it could read "at level 0"
     }
     const order = ['main', 'job', 'special', 'feature', 'origin', 'story', 'side', 'repeat']; // (1.20) Special Quests next to the story
     const where = (q) => { const t = world.questTaker(q.giver); return `${NPCS[t].name}, ${townOf(t)}`; };
@@ -5957,6 +5965,13 @@ if (!open) covers.push(cover(at, true));
    * (2.5.1) The Guide (H), MapleStory's: the next step, the next job, where to level, bosses to beat, the quests for the
    * level (ui/guidepage.js). Go: the Waygate there (or to its town, whose trail walks you on); Follow: the quest's trail.
    */
+  /** (2.57.0) Where a piece of the Guide's advice is done: the anvil (walked to), the bag, the stats, the Boss Hall. */
+  function strongerGo(to) {
+    if (to === 'bag') openBag('gear');
+    else if (to === 'stats') { talentsView = 'char'; setMode('talents'); }
+    else if (to === 'bosses') { setMode('play'); showBossHall(); }
+    else goPlace({ map: 'town', npc: 'bram' }, 'Bram and the anvil', () => {});
+  }
   function renderGuide() {
     const g = guidePage(world), p = world.player, root = $('guide-body');
     const mapN = (id) => (MAPS[id] ? MAPS[id].name : id);
@@ -5972,7 +5987,7 @@ if (!open) covers.push(cover(at, true));
     }
     const J = g.job;
     const job = J.next ? `<div class="gd-job"><b>${esc(J.next.name)} at level ${J.next.at}</b><span>${J.held ? `${esc(J.held.name)} now · ` : ''}level ${g.level}${J.next.id === 'j5' ? ' · Job Advancement comes with it' : ''}</span><i style="width:${(J.pct * 100).toFixed(1)}%"></i></div>` : `<div class="gd-job"><b>Every job taken</b><span>level ${g.level}</span><i style="width:100%"></i></div>`;
-    const maps = g.maps.length ? g.maps.map((m) => `<div class="gd-row"><b>${esc(m.name)}</b><span>level ${m.level}${m.here ? ' · you are here' : ''}</span>${m.here ? '' : goBtn(m.go)}</div>`).join('') : '<p class="setting-desc">None open yet.</p>';
+    const maps = g.maps.length ? g.maps.map((m) => `<div class="gd-row"><b>${esc(m.name)}</b><span>level ${m.level}${m.starlit ? ` · <b class="st-light">★ ${m.starlit}</b> Starlit: half again the EXP` : ''}${m.here ? ' · you are here' : ''}</span>${m.here ? '' : goBtn(m.go)}</div>`).join('') : '<p class="setting-desc">None open yet.</p>';
     const bosses = g.bosses.length ? g.bosses.map((b) => `<div class="gd-row"><b>${esc(b.name)}</b><span>level ${b.level} · ${b.beaten ? 'beaten: again for its loot' : 'not beaten yet: its first win pays most'} · ${esc(b.doorName)}</span>${goBtn(b.go)}</div>`).join('') : '<p class="setting-desc">None near your level yet.</p>';
     const quests = g.quests.length ? g.quests.map((q) => `<div class="gd-row"><b>${q.main ? 'Story: ' : ''}${esc(q.name)}</b><span>level ${q.level} · ${q.ready ? 'ready to hand in' : q.have ? 'in hand' : `from ${esc(q.giver || 'its giver')}`}${q.blocked ? ' · not ready yet' : ''}</span><button type="button" class="gd-go" data-follow-q="${esc(q.id)}">Follow</button></div>`).join('') : '<p class="setting-desc">None for your level: level on the maps above.</p>';
     // (2.20.1) This week: what the whole server shares (the World Boss, the Gauntlet) and where you stand, one row each
@@ -5983,8 +5998,11 @@ if (!open) covers.push(cover(at, true));
          <div class="gd-row"><b>The Echo Gauntlet</b><span>six bosses, the same for everyone · ${gR.week === wkN && gR.floors ? `your best this week: ${gR.floors} of ${GAUNTLET.floors}` : 'no run yet this week'}</span>${ringBtn}</div>`
       : `<p class="setting-desc">The World Boss and the Echo Gauntlet open at level ${WORLD.minLevel}, at the Echo Ring in Haven.</p>`)
       + `<div class="gd-row"><b>Rankings</b><span>every hero on the server, by level and Combat Power</span><button type="button" class="gd-go" data-ranks>Open</button></div>`;
-    root.innerHTML = `<h3 class="gd-h">Next</h3>${next}<h3 class="gd-h">Your next job</h3>${job}<h3 class="gd-h">Where to level</h3>${maps}<h3 class="gd-h">Bosses to beat</h3>${bosses}<h3 class="gd-h">This week</h3>${week}<h3 class="gd-h">Quests for your level</h3>${quests}<p class="setting-desc gd-wiki">Every class, skill and boss is on <a href="https://afterwish.stunnedgames.net/wiki/" target="_blank" rel="noopener">the wiki</a>.</p>`;
+    // (2.57.0) what makes you ready for the next wall, only while something is missing
+    const strong = g.stronger.length ? `<h3 class="gd-h">Get stronger</h3>${g.stronger.map((x) => `<div class="gd-row"><b>${esc(x.name)}</b><span>${esc(x.why)}</span><button type="button" class="gd-go" data-strong="${x.go}">${{ anvil: 'Anvil', bag: 'Inventory', stats: 'Stats', bosses: 'Boss Hall' }[x.go] || 'Go'}</button></div>`).join('')}` : '';
+    root.innerHTML = `<h3 class="gd-h">Next</h3>${next}<h3 class="gd-h">Your next job</h3>${job}${strong}<h3 class="gd-h">Where to level</h3>${maps}<h3 class="gd-h">Bosses to beat</h3>${bosses}<h3 class="gd-h">This week</h3>${week}<h3 class="gd-h">Quests for your level</h3>${quests}<p class="setting-desc gd-wiki">Every class, skill and boss is on <a href="https://afterwish.stunnedgames.net/wiki/" target="_blank" rel="noopener">the wiki</a>.</p>`;
     for (const b of root.querySelectorAll('[data-ring]')) b.addEventListener('click', () => { if (world.map && world.map.id === 'town') { talkTo = 'ringstones'; talkNote = ''; setMode('talk'); } else { setMode('play'); applyNow({ type: 'travel', to: 'town' }); hud.hint('The Echo Ring is on the west side of Haven.', 6); } });
+    for (const b of root.querySelectorAll('[data-strong]')) b.addEventListener('click', () => strongerGo(b.dataset.strong));
     for (const b of root.querySelectorAll('[data-ranks]')) b.addEventListener('click', () => { setMode('play'); rankings.toggle(true); });
     for (const b of root.querySelectorAll('[data-go]')) b.addEventListener('click', () => { const to = b.dataset.go; setMode('play'); if (!world.map || world.map.id !== to) applyNow({ type: 'travel', to }); });
     // (2.6.3) Follow on a quest not taken yet led nowhere (the tracker forgets a follow it has no row for, and the trail
@@ -9991,7 +10009,7 @@ if (!open) covers.push(cover(at, true));
     const steps = [
       [`Reach level ${JOB_LEVEL}: it comes with the 5th Job, no trial`, p.level >= JOB_LEVEL, `you are level ${p.level}`], // (2.5.0)
     ];
-    const perks = J.perks.map((k) => `<div class="job-perk"><b>${esc(k.name)}</b><span class="job-key">${esc(k.key === 'passive' ? 'Passive' : k.key)}</span><p>${esc(k.text)}</p></div>`).join('');
+    const perks = J.perks.map((k) => `<div class="job-perk"><b>${esc(k.name)}</b><span class="job-key">${esc(k.key === 'passive' || k.key === 'Chain' ? 'Passive' : k.key)}</span><p>${esc(k.text)}</p></div>`).join('');
     $('job-peek-body').innerHTML = `<div class="job-card" style="--job:${col}"><div class="job-head"><small>Job Advancement</small><h4>${esc(SPECS[p.spec].name)} → ${esc(J.name)}</h4><em>${esc(J.blurb)}</em></div>
       <div class="job-bar"><i style="width:${Math.min(100, (p.level / JOB_LEVEL) * 100).toFixed(1)}%"></i></div>
       <ul class="need-list">${steps.map(([what, ok, has]) => `<li class="${ok ? 'met' : 'unmet'}"><i aria-hidden="true">${ok ? '\u2713' : '\u2715'}</i> ${what}${ok ? '' : ` <small>(${has})</small>`}</li>`).join('')}</ul>
@@ -11942,7 +11960,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'techNo': hud.feedText(ev.why || 'Not now.'); break;
       case 'codexFound': {
         // (1.77) a hidden pair found
-        hud.rare(`Chain Codex: ${ev.name}`, `${ev.text} (${ev.n} of ${ev.of} for this subclass)`);
+        hud.rare(`Hidden combo: ${ev.name}`, `${ev.text} (${ev.n} of ${ev.of} for this subclass)`);
         sfx.levelUp();
         break;
       }
@@ -13953,7 +13971,13 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         // (1.88) walked into somewhere well above you (a danger map, or a road too far along): said once on arriving
         if (world.map && !world.map.safe && world.mode === 'explore' && MAPS[world.map.id] && !MAPS[world.map.id].bossOnly && !(world.worldTier() > 1) && !MAPS[world.map.id].fromTier && !MAPS[world.map.id].lacuna && !MAPS[world.map.id].deep) {
           const over = MAPS[world.map.id].level - world.player.level;
-          if (over > LEVEL_BAND.full) later(1500, () => hud.hint(`${world.map.name}: its enemies are ${over} or more levels above you. They hit much harder, your blows count for less, and they pay less EXP than enemies within ${LEVEL_BAND.full} levels of you. The way back is behind you.`, 10));
+          if (over > LEVEL_BAND.full) later(1500, () => hud.hint(`${world.map.name} is above you. Its enemies are ${over} or more levels up: they hit much harder, your blows count for less, and they pay less EXP than enemies within ${LEVEL_BAND.full} levels of you. The way back is behind you.`, 10));
+        }
+        // (2.57.0) a Starlit map: its tutorial the first time; short of what it asks, what that does, every visit
+        if (world.map && world.map.starlit) {
+          const S = world.starlit(), ask = world.map.starlit, have = starlightOf(world.player);
+          if (!S.met) later(1500, () => hud.hint(`This place asks for ${ask} Starlight, and you have ${have}. Your blows land at ${Math.round(S.dealt * 100)}% and theirs hurt ${Math.round((S.taken - 1) * 100)}% more. At ${S.next}, it eases.`, 10));
+          if (!tutSeenSet().has('starlit')) later(4000, () => { if (world && world.map && world.map.starlit) teach('starlit'); });
         }
         // (1.89) a place past The Unmade that is more perilous than anything this hero has beaten yet: said once each visit to the game
         if (world.map && !world.map.safe && world.mode === 'explore' && MAPS[world.map.id] && MAPS[world.map.id].fromTier && world.worldTier() <= MAX_TIER) {

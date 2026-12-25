@@ -99,9 +99,10 @@ const hero = (level = 120, extra = {}) => {
   const f0 = p.misc.fragment || 0;
   w.giveMisc('fragment', 5);
   ok((p.misc.fragment || 0) === f0, 'no Immortal Fragments from anywhere else either');
-  p.misc.fragment = 250;
+  // (2.56.0) Ko Ko: "crafting immortal also makes no sense now that the rarity is only the stats": a boss's piece is traded with Crake, in Haven
+  p.misc.fragment = 250; const had = p.bag.length;
   w.command({ type: 'craftImmortal', slot: 'ring' }); w.runCommands();
-  ok(p.bag.some((it) => it.rarity === 6 && it.slot === 'ring') && p.misc.fragment === 0, 'but 250 fragments still forge one');
+  ok(p.misc.fragment === 250 && p.bag.length === had, 'and none is forged from fragments any more');
 }
 
 // ---- Eternal pieces from Eternal Fragments

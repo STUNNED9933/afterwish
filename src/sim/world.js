@@ -17,6 +17,7 @@ import { shadowKitMethods, DANCE } from './shadowkit.js'; // (2.42.0) the Shadow
 import { rogueKitMethods, MARK as DAGGER_MARK } from './roguekit.js'; // (2.10.0) Pickpocket and Shadow Swap
 import { mageKitMethods } from './magekit.js'; // (2.11.0) Threefold Sigil
 import { patternsOn, threadValue, MEND, MEND_MAX, mendTop, STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
+import { starlightOf, starlitScale } from './starlit.js'; // (2.57.0)
 import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, reachOf, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
 const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI)
@@ -5744,6 +5745,11 @@ export class World {
    * @returns {'parried'|'dodged'|'hit'|'none'}
    */
   /** Damage multipliers from the level gap between an enemy and the hero (see CONFIG). */
+  /** (2.57.0) What this hero's Starlight does on this map (starlit.js): everything as it is anywhere else. */
+  starlit() {
+    return starlitScale(starlightOf(this.player), this.map && this.map.starlit);
+  }
+
   gapScale(level) {
     const C = CONFIG;
     const gap = (level || this.player.level) - this.player.level;
@@ -5827,6 +5833,7 @@ export class World {
     rawDamage *= CONFIG.ENEMY_DMG * this.gapScale(src ? src.level : proj ? proj.level : 0).taken;
     const from = src || (proj && proj.srcId != null ? this.enemyById(proj.srcId) : null);
     if (from && from.ember > 0) rawDamage *= emberScale(this.ember(p), from.ember).taken; // Ember (0.54)
+    if (this.map && this.map.starlit) rawDamage *= this.starlit().taken; // (2.57.0)
     if (this.twist === 'glass') rawDamage *= 1.5; // (0.60) Glass Cannon
     else if (this.twist === 'haste') rawDamage *= 1.3; // (0.60) Haste
     // Hold the Line (Bulwark): you and friends near a Bulwark holding the line take less.
@@ -7856,7 +7863,7 @@ export class World {
       const g = q.goal;
       let hit = false;
       if (kind === 'kill' && g.kill) {
-        hit = (!g.enemy || g.enemy === data.type || g.enemy === data.named) && (!g.boss || g.boss === data.type) && (!g.map || (this.map && this.map.id === g.map));
+        hit = (!g.enemy || g.enemy === data.type || g.enemy === data.named) && (!g.boss || g.boss === data.type) && (!g.map || (this.map && this.map.id === g.map)) && (!g.starlit || (!!(this.map && this.map.starlit) && this.starlit().met)); // (2.57.0) starlit: on any Starlit map, with what it asks
         if (g.boss && this.mode !== 'explore') hit = false; // the story's bosses are the ones out in the world
         if (hit && q.act3 && g.boss) {
           // (0.62) Short of a Depth's Ember, beating its Primordial still counts: fighting under-Embered is
@@ -15728,6 +15735,7 @@ export class World {
         dmg = es.one ? 1 : Math.max(1, dmg * es.dealt);
         if (es.one) opts = Object.assign({}, opts, { emberOne: true });
       }
+      if (this.map && this.map.starlit) dmg *= this.starlit().dealt; // (2.57.0) a Starlit map: short of what it asks, blows land at a part
     }
     if (crit && this.mods.stormcaller && this.cls === 'rogue' && (opts.source === 'q' || opts.source === 'w' || opts.source === 'r')) {
       // Nightfang: ability crits cut deeper and bring Nightstep back sooner.
@@ -16196,7 +16204,7 @@ export class World {
     }
     const band = levelBandMult((e.level || p.level) - p.level); // near your level pays most (0.49)
     if (band <= 4 && !e.def.boss) this.emit('farLevel', { gap: (e.level || p.level) - p.level });
-    const killExp = e.expValue * fall * band * (partySize > 1 ? CONFIG.PARTY_EXP : 1);
+    const killExp = e.expValue * fall * band * (partySize > 1 ? CONFIG.PARTY_EXP : 1) * (this.map && this.map.starlit ? this.starlit().exp : 1); // (2.57.0) each hero's own Starlight
     this.gainExp(killExp);
     this.multiKill(e, killExp); // (2.14.6) MapleStory's Multi Kill
     this.comboKill(e, killExp); // (2.15.2) the kill streak, and its EXP orbs
@@ -16908,6 +16916,7 @@ inTown() {
     }
     const dn = this.depthNow();
     if (dn) return { name: m.name, sub: `Depth ${DEEP.depths[dn].numeral} · Resonance ${this.ember()} of ${DEEP.depths[dn].ember}` }; // (0.54); (14 Dec) Resonance
+    if (m.starlit) { const S = this.starlit(), have = starlightOf(this.player); return { name: m.name, sub: `Starlight ${have} of ${m.starlit}${S.met ? ` · EXP ×${S.exp}${S.dealt > 1 ? `, damage +${Math.round((S.dealt - 1) * 100)}%` : ''}` : ` · your blows land at ${Math.round(S.dealt * 100)}%`}` }; } // (2.57.0)
     const tier = this.worldTier();
     if (tier >= 2 && !m.safe) {
       // (1.16.20) on Nightmare, how hard its foes are now, as a boss's crest says it: the rank of their health over

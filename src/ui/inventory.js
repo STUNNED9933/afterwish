@@ -1,4 +1,5 @@
 // The gear drawer: equipped items, stats, and the bag.
+import { starlightOf } from '../sim/starlit.js'; // (2.57.0)
 import { goodImg } from './goods.js'; // (2.52.0)
 import { useArt } from './emberroad.js'; // (2.38.0)
 import { sourcesOf, usesOf } from '../sim/sources.js';
@@ -665,7 +666,7 @@ export class Inventory {
     const now = steadyRatings(world);
     outworkedProbe = (item) => world.player === p && !!world.outworked && world.outworked(item);
     powerProbe = { now, with: (item) => (world.player === p ? ratingsWith(world, item) : null), empty: (item) => !p.equipped[item.slot] };
-    $('power-card').innerHTML = `<div class="cp"><small>Combat Power</small>${now.cp.toLocaleString()}</div><div class="sub"><span>${statIcon('ad')}Might <b>${now.might.toLocaleString()}</b></span><span>${statIcon('armor')}Resolve <b>${now.resolve.toLocaleString()}</b></span></div>`;
+    $('power-card').innerHTML = `<div class="cp"><small>Combat Power</small>${now.cp.toLocaleString()}</div><div class="sub"><span>${statIcon('ad')}Might <b>${now.might.toLocaleString()}</b></span><span>${statIcon('armor')}Resolve <b>${now.resolve.toLocaleString()}</b></span>${p.level >= 90 ? `<span class="cp-star" title="Starlight: every upgrade on what you wear, added up. The Starlit maps of the Far Lands ask for it."><b class="st-light">★ ${starlightOf(p)}</b> Starlight</span>` : ''}</div>`;
     const chase = eq.querySelector('.gear-chase');
     if (chase) chase.addEventListener('toggle', () => { try { localStorage.setItem('afterwish-chase', chase.open ? '1' : '0'); } catch { /* private mode */ } });
 

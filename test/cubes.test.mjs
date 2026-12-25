@@ -38,7 +38,11 @@ ok(!CUBE_CRAFT.starlit && !CUBE_CRAFT.aeon && CUBE_CRAFT.prism.ore >= 40 && CUBE
   w.command({ type: 'potRoll', slot: 'helm', cube: 'prism' }); w.step(CONFIG.TICK);
   ok(p.cubes.prism === 1 && w.events.some((e) => e.type === 'potNo'), 'a Dull Prism will not touch a Mythic piece (and is not used)');
   // the forge
+  // (2.56.0) at Mira's bench, in the hero's own Wishkeep (Ko Ko: "crafting gear also should only be done through the crafting profession")
   p.misc.ore120 = 40; p.misc.coin = 20; p.gold = 3e6;
+  w.command({ type: 'craftCube', id: 'prism', tier: 120 }); w.step(CONFIG.TICK);
+  ok(cubeCount(p, 'prism') === 1 && p.misc.ore120 === 40, 'no cube is made out on the road');
+  w.loadMap('wishkeep', 'town'); w.step(CONFIG.TICK); p.keep.settlers.maren = p.keep.settlers.maren || { at: 1 }; p.keep.crafts.glass.lvl = 10;
   w.command({ type: 'craftCube', id: 'prism', tier: 120 }); w.step(CONFIG.TICK);
   ok(cubeCount(p, 'prism') === 2 && p.misc.ore120 === 0 && p.misc.coin === 17, 'a Dull Prism made: 40 Ore of 100 or more, 3 Boss Coins, gold', JSON.stringify(p.cubes));
   p.cubes.prism = 8;

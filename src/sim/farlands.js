@@ -17,6 +17,7 @@
 
 /** The bands: where each region sits on the climb. */
 import { dAtan2 } from './dmath.js';
+import { STARLIT } from './starlit.js'; // (2.57.0)
 export const FAR_BANDS = [
   { from: 100, regions: ['saltmere', 'amberwood', 'veilmoor'] },
   { from: 120, regions: ['ironroot', 'mirrorlake', 'gildedruin'] },
@@ -194,6 +195,7 @@ export const FAR = {
       { id: 'lampisle', name: 'The Lamp Isle', blurb: 'A causeway at low tide, out to the lighthouse that lit itself', roster: { brineborn: 3, tidewife: 3, gullwing: 2, wrackhound: 2 },
         lair: ['lamproom', 'The Lamp Room', 'The light turns. Something turns with it'], boss: 'lampcalls' },
     ],
+    star: { id: 'lowstars', name: 'The Low Stars', at: [84, 52], from: 2, off: 10, light: 30, blurb: 'Tide pools at the foot of the cliffs, each with a star in it. There is nothing overhead to match them', roster: { tidewife: 3, reefclaw: 4, gullwing: 2 } }, // (2.57.0) where the star's light still falls (starlit.js)
     npcs: {
       bm_harl: { name: 'Harl', role: 'Harbour-master', look: { robe: 0x2a3a4a, trim: 0xe8d8a0, hair: 0x8a8a8a, scale: 1.04 },
         greet: "Mind the nets. ...No, you're fine, that's the dry ones.\n\nBrinemark. We fish, we mend, we look at the lighthouse. Folk come from inland and ask why every window faces the sea. They don't ask twice once they've seen it lit.",
@@ -272,6 +274,7 @@ export const FAR = {
       { id: 'heartwood', name: 'The Heartwood', blurb: 'The oldest tree. Its sap has not run in living memory, until now', roster: { giltstag: 3, barkman: 3, sapwasp: 2, resinbloom: 2 },
         lair: ['firstring', 'The First Ring', 'At the middle of the oldest tree, the first wish anyone ever made'], boss: 'heartwood' },
     ],
+    star: { id: 'nightorchard', name: 'The Night Orchard', at: [70, 14], from: 1, off: 5, light: 25, blurb: 'It is always just past dusk between these trees, and the fruit is lit from inside', roster: { giltstag: 3, sapwasp: 4, barkman: 2 } }, // (2.57.0) where the star's light still falls (starlit.js)
     npcs: {
       sw_alder: { name: 'Alder', role: 'Master cutter', look: { robe: 0x6a4a2a, trim: 0xffc040, hair: 0xa86a3a, scale: 1.05 },
         greet: "Careful where you put your feet: that's a year's work you're stood on.\n\nSapwell cuts amber. We take the slices that have something pretty inside: a leaf, a moth, a little light. We don't take the ones that have words in. That's the rule. Was the rule.",
@@ -350,6 +353,7 @@ export const FAR = {
       { id: 'barrow', name: 'The Sunken Barrow', blurb: 'An old king\'s grave, sunk into the moor, its door open', roster: { barrowknight: 4, stonesleeper: 2, mistwalker: 2, wisp: 2 },
         lair: ['barrowheart', 'The Barrow\'s Heart', 'At the bottom of the grave, a voice that knows your name'], boss: 'namecaller' },
     ],
+    star: { id: 'lanternmire', name: 'The Lantern Mire', at: [84, 50], from: 2, off: 15, light: 35, blurb: 'A lamp hangs over every grave out here. No one has ever seen them lit, or seen them out', roster: { mistwalker: 3, wisp: 3, barrowknight: 3 } }, // (2.57.0) where the star's light still falls (starlit.js)
     npcs: {
       bh_maud: { name: 'Mother Maud', role: 'Bell-ringer', look: { robe: 0x3a3a4a, trim: 0xa8d8c0, hair: 0xe8e8e0, scale: 0.95 },
         greet: "Hush, now. It's nearly the hour.\n\n...There. Did you hear it? That's the Long Bell. Every hour, night and day, for three hundred years. Out on the moor, the fog says things in voices you love. The bell's the only voice it can't copy.",
@@ -428,6 +432,7 @@ export const FAR = {
       { id: 'oldstar', name: 'The Old Star', blurb: 'A cavern round a black stone that fell before there were people to see it', roster: { railgolem: 3, slagborn: 3, tunnelbat: 2, orecrawler: 2 },
         lair: ['starbed', 'The Star\'s Bed', 'Where the black stone lies, and dreams'], boss: 'stareater' },
     ],
+    star: { id: 'starseam', name: 'The Star Seam', at: [70, 14], from: 1, off: 5, light: 40, blurb: 'The miners dug towards the light and stopped when it began to dig towards them', roster: { orecrawler: 3, railgolem: 2, slagborn: 3 } }, // (2.57.0) where the star's light still falls (starlit.js)
     npcs: {
       ls_greta: { name: 'Greta Ironhand', role: 'Mine-captain', look: { robe: 0x4a3a2a, trim: 0xffb040, hair: 0x8a3a1a, scale: 1.06 },
         greet: "Helmet. No? Then mind your head; the tunnels don't.\n\nLampshaft's been mining Ironroot since before the road. Iron, copper, a bit of silver. Then last spring we broke into a cavern nobody knew was there, and there was a stone in it. Black as the bottom of a well. Warm.",
@@ -506,6 +511,7 @@ export const FAR = {
       { id: 'underlake', name: 'Beneath the Reflection', blurb: 'Down through the mirror, into the world the lake keeps: everything the wrong way round', roster: { reflection: 4, iceglass: 3, heron: 2 },
         lair: ['deepmirror', 'The Deep Mirror', 'At the bottom of the lake, the one you did not become'], boss: 'otherself' },
     ],
+    star: { id: 'secondsky', name: 'The Second Sky', at: [60, 55], from: 2, off: 10, light: 45, blurb: 'Ice so clear the stars look nearer below than above. Walk softly', roster: { reflection: 4, iceglass: 3, heron: 2 } }, // (2.57.0) where the star's light still falls (starlit.js)
     npcs: {
       st_ilka: { name: 'Ilka', role: 'Mirror-warden', look: { robe: 0x2a3a5a, trim: 0xd8e8ff, hair: 0xe8e8f0, scale: 0.98 },
         greet: "Don't look at the water. I'm sorry, it's the first thing we say to everyone.\n\nThe lake keeps reflections. All of them: every face that ever looked into it. And since the star fell, they don't stay in.",
@@ -584,6 +590,7 @@ export const FAR = {
       { id: 'drownedthrone', name: 'The Drowned Throne', blurb: 'The throne room, half under the sea. The king is still sitting', roster: { giltknight: 3, vaultgolem: 2, courtier: 3, goldleech: 2 },
         lair: ['goldenhour', 'The Golden Hour', 'Where the king keeps everything he ever loved'], boss: 'aurel' },
     ],
+    star: { id: 'sunkendome', name: 'The Sunken Dome', at: [52, 53], from: 2, off: 15, light: 50, blurb: "The king's star-watchers kept count here. The sea took the roof, and they went on counting", roster: { giltknight: 3, vaultgolem: 2, courtier: 3 } }, // (2.57.0) where the star's light still falls (starlit.js)
     npcs: {
       tn_marek: { name: 'Marek', role: 'Salvage-boss', look: { robe: 0x5a4a2a, trim: 0xffd24a, hair: 0x2a1a1a, scale: 1.05 },
         greet: "Welcome to Tarnish. Mind the gold, it's slippery.\n\nWe dive for it. The whole palace went gold the day the king made his wish, and then the sea came up to take it. Every coin you see down there was something once. We try not to think about what.",
@@ -662,6 +669,7 @@ export const FAR = {
       { id: 'cloudgate', name: 'The Cloudgate', blurb: 'The top of the stair, where it goes into the cloud and does not come out', roster: { stepsentinel: 3, stonelion: 3, cloudwisp: 2, kitehawk: 2 },
         lair: ['laststep', 'The Last Step', 'The stair ends here. Someone waits to ask why you climbed'], boss: 'stairwarden' },
     ],
+    star: { id: 'nightterrace', name: 'The Night Terrace', at: [86, 50], from: 2, off: 10, light: 55, blurb: 'The one terrace the sun was never invited to. The tea grows silver', roster: { stepsentinel: 3, stonelion: 3, cloudwisp: 3 } }, // (2.57.0) where the star's light still falls (starlit.js)
     npcs: {
       mc_ren: { name: 'Abbot Ren', role: 'Keeper of the Stair', look: { robe: 0x8a2a1a, trim: 0xf0d080, hair: 0xe8e8e8, scale: 0.97 },
         greet: "Sit. Drink. The tea is from the third terrace, it's the best one.\n\nWe keep the Stair. Every step a promise, carved by someone who climbed. At the top is the Cloudgate, and past the gate the Stair goes on into the sky. Nobody has come back down. We used to think that was good news.",
@@ -740,6 +748,7 @@ export const FAR = {
       { id: 'marrowpits', name: 'The Marrow Pits', blurb: 'Where the bones go down into the earth, still warm', roster: { marrowwight: 3, dustrider: 3, bonebeetle: 2, grassstalker: 2 },
         lair: ['hungerdeep', 'The Hunger', 'At the bottom of the bones, what is left of the want'], boss: 'oldwant' },
     ],
+    star: { id: 'longspine', name: 'The Long Spine', at: [70, 13], from: 1, off: 5, light: 50, blurb: 'Follow the great spine to its end, where the bones lie in the shapes of constellations nobody has named', roster: { marrowwight: 3, dustrider: 3, bonebeetle: 3 } }, // (2.57.0) where the star's light still falls (starlit.js)
     npcs: {
       rc_kesh: { name: 'Kesh', role: 'Clan-mother', look: { robe: 0x8a5a2a, trim: 0xe8d8a0, hair: 0x5a5a5a, scale: 1.0 },
         greet: "Sit at the fire. Ribcamp keeps a fire for every traveller. Under the rib, out of the wind.\n\nThe bones are older than the clan, older than the grass. My grandmother said the beast wished to be bigger than the world, and grew until it couldn't hold itself up, and fell. The grass came after.",
@@ -812,7 +821,7 @@ export const FAR_IDS = Object.keys(FAR);
 /** A far region's maps' levels: the band's start, then 5 apart; each spans 4 (its boss room one above the last). */
 export function farLevels(rid) {
   const R = FAR[rid];
-  return R.maps.map((m, i) => ({ id: m.id, level: R.from + i * 5, levelSpan: 4 }));
+  return [...R.maps.map((m, i) => ({ id: m.id, level: R.from + i * 5, levelSpan: 4 })), { id: R.star.id, level: R.from + R.star.off, levelSpan: 4 }]; // (2.57.0) its Starlit land last
 }
 
 /** Where each place stands on its region's page: the town, the four lands, and the boss's room by the last. */
@@ -836,6 +845,12 @@ export function farMaps() {
         roster: m.roster, spawns: 18, trees: 46, rocks: 30, portals };
       if (m.boss) { maps[m.id].boss = 'far_' + m.boss; lairs[m.id] = m.lair; }
     });
+    { // (2.57.0) the region's Starlit land, off one of the four: `starlit` is the Starlight it asks (starlit.js)
+      const Z = R.star, LZ = L[L.length - 1], base = R.maps[Z.from], out = toward(FAR_SPOTS[Z.from + 1], Z.at);
+      maps[base.id].portals.push({ to: Z.id, angle: out });
+      maps[Z.id] = { name: Z.name, theme: R.theme, look: 'star_' + R.theme, starlit: Z.light, radius: 48, level: LZ.level, levelSpan: LZ.levelSpan, far: rid, song: R.song, blurb: Z.blurb,
+        roster: Z.roster, spawns: STARLIT.spawns, trees: 40, rocks: 26, portals: [{ to: base.id, angle: toward(Z.at, FAR_SPOTS[Z.from + 1]) }] };
+    }
   }
   return { maps, lairs, towns };
 }
@@ -847,6 +862,7 @@ export function farRegions() {
   for (const rid of FAR_IDS) {
     const R = FAR[rid], maps = { [R.town.id]: spots[0] };
     R.maps.forEach((m, i) => { maps[m.id] = spots[i + 1]; if (m.lair) maps[m.lair[0]] = spots[5]; });
+    maps[R.star.id] = R.star.at;
     out[rid] = { name: R.name, land: R.land, art: R.art, at: R.at, far: true, from: R.from, maps, exits: {} };
   }
   return out;

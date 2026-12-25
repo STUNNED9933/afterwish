@@ -51,7 +51,7 @@ const roadQuest = (q) => q && !q.retired && !q.repeat && !q.cls && !q.job && !q.
 /** What a region's log is made of (the same for every hero). */
 function partsOf(rid) {
   const R = REGIONS[rid], ids = Object.keys(R.maps), town = REGION_TOWN[rid];
-  const walk = ids.filter((id) => { const m = MAPS[id]; return m && !m.safe && !m.bossOnly && !m.danger && !later(m); });
+  const walk = ids.filter((id) => { const m = MAPS[id]; return m && !m.safe && !m.bossOnly && !m.danger && !m.starlit && !later(m); });
   const danger = ids.filter((id) => MAPS[id] && MAPS[id].danger && !later(MAPS[id]));
   const bosses = ids.filter((id) => MAPS[id] && MAPS[id].bossOnly && MAPS[id].boss && !later(MAPS[id])).map((id) => MAPS[id].boss);
   const signs = Object.keys(SIGNS).filter((s) => ids.includes(SIGNS[s].map) && MAPS[SIGNS[s].map] && !later(MAPS[SIGNS[s].map]));

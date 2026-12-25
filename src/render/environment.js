@@ -2,6 +2,7 @@
 // pebbles, drifting motes, and the materials that make it all feel like one place.
 // Drawing only: nothing here changes the game, and all of it is made from code at load
 // (no texture files), so the download stays small. Seeded, so a map looks the same every time.
+import { FAR_GROUND, FAR_MOOD } from './farlook.js'; // (2.57.0)
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -94,6 +95,9 @@ export const MOODS = {
   radiant: { sky: 0.85, skyTint: 0xffe8b0, bounce: 0x2a2010, sun: 2.0, sunColor: 0xfff0c8, hero: 56, haze: 0x0e0c14, hazeMix: 0.3, near: 34, far: 96, vignette: 0.32, bloom: 0.75 },
 };
 export const THEME_MOOD = { shattered: 'rift', town: 'day', forest: 'day', meadow: 'day', swamp: 'fenmist', ash: 'dusk', keep: 'moon', frost: 'day', desert: 'day', fungal: 'night', storm: 'dusk', volcano: 'night', astral: 'night', glass: 'amber', deepash: 'night', drowned: 'night', rootdeep: 'night', choir: 'moon', quiet: 'night', caelum: 'amber', pale: 'dusk', seam: 'amber', dawnglade: 'dawn', farmland: 'summer', moor: 'overcast', autumn: 'autumn', bluehour: 'bluehour', regrowth: 'smoke', wintercamp: 'campnight', aurora: 'aurora', velvet: 'velvet', sunkenlib: 'underwater', sepia: 'sepia', loosen: 'ember', radiance: 'radiant' }; // (1.22) Lacuna's
+
+MOODS.starlit = { sky: 1.15, skyTint: 0xa8c4ff, bounce: 0x1a2240, sun: 2.1, sunColor: 0xc8dcff, hero: 44, haze: 0x141c3c, hazeMix: 0.5, near: 36, far: 108, vignette: 0.28, bloom: 0.6 }; // (2.57.0) the Starlit maps
+Object.assign(GROUND, FAR_GROUND); Object.assign(THEME_MOOD, FAR_MOOD); // (2.57.0)
 
 // --- Shared GLSL ----------------------------------------------------------------------
 const NOISE_GLSL = /* glsl */ `

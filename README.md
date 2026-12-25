@@ -164,6 +164,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Where it still falls: Starlit maps, Starlight, and the Far Lands' own ground (2.57.0)
+
+- **Starlight** (`src/sim/starlit.js`): every upgrade on what a hero wears, added up (0 to 100). **Starlit maps** (`farlands.js` `star`, `maps.js` `STARLIT_IDS`): one off the road
+  in each Far Land, levels 105 to 154, asking 25 to 55. At or over it: 26 packs' spots for 18, EXP x1.5, and ten over, a tenth more damage. Short of it, blows land at 80, 60, 35 or
+  15% and hurt 10, 25, 50 or 100% more. Each hero's own, in a party too. No story quest and no region log needs one. The map's card, the line by the map's name, a tutorial, and
+  Bram's quest `starlight` say so. `test/starlit.test.mjs`.
+- **Get stronger** (`guidepage.js` `strongerSteps`, `WALL_PLUS`): the Guide says what the gear worn lacks for its level: nothing below 20, upgrades from 60 (+1) to 200 (+10).
+- **The Far Lands' ground** (`farlook.js` `FAR_GROUND`, `FAR_MOOD`): the eight had none since 0.200, and stood on the Greenwood's grass in its daylight. Now each its own, and each
+  Starlit land the same by night (`star_*`).
+- Tutorials: nine were on no list; all are on the Tutorials page now. The wiki's Spirit Realm and Gear pages say what is true.
+
 ### Room in the bag: the inventory, Crake, blessings, and words worth reading (2.56.0)
 
 - **Inventory.** Wider, with a power card, stats with icons, icon buttons and three bag tabs: Gear, Use, Etc (materials, by kind). Echo recall, the weapon glow row and

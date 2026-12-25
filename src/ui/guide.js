@@ -3,7 +3,8 @@
 // guideTarget(world, questId) works out a point on the map you're on: the person, glimmer, board, boss or enemy the
 // quest wants, if it's here; if not, the portal (or Haven's Waygate) that is the first step of the shortest way to the
 // map it's on. guidePath(world, target) is the walk there, round anything solid. Both only read the world.
-import { MAPS, mapTier, isTown, TOWN_IDS } from '../sim/maps.js';
+import { MAPS, mapTier, isTown, TOWN_IDS, starlitFor } from '../sim/maps.js';
+import { starlightOf } from '../sim/starlit.js'; // (2.57.0)
 import { CONFIG } from '../config.js'; // (1.92) WAY_TOWNS
 import { NPCS, SIGNS, QUESTS, QUEST_IDS, questOpensAt, LACUNA_MIGHT, LACUNA_MIGHT_BASE } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
@@ -40,6 +41,7 @@ export function questWants(world, id) {
     return NPCS[who] ? [{ map: NPCS[who].map || 'town', npc: who }] : null;
   }
   const g = q.goal || {};
+  if (g.starlit) { const M = world.map; return [{ map: M && M.starlit && world.starlit().met ? M.id : starlitFor(p.level, starlightOf(p)), any: true, qid: id }]; } // (2.57.0) the Starlit map that suits you
   if (g.reach) return [{ map: g.reach }];
   if (g.sign) return SIGNS[g.sign] ? [{ map: SIGNS[g.sign].map, sign: g.sign }] : null;
   if (g.signs) return g.signs.filter((s) => SIGNS[s] && !(p.signs || []).includes(s)).map((s) => ({ map: SIGNS[s].map, sign: s }));
@@ -415,6 +417,7 @@ export function trainMaps(world, n = 3) {
     if (m.hall || m.bossOnly) continue; // (level 200) a boss's room is no place to train (the Boss Hall's rooms are level 100 to 190)
     if (climb ? !climbOpen(world, id) : m.safe || m.deep || m.lacuna || m.wishkeep || m.unlock || m.fromTier || m.beyond || CAELUM.maps[id]) continue;
     if (m.danger) continue; // (1.88) a danger map is the hero's own idea
+    if (m.starlit && starlightOf(p) < m.starlit) continue; // (2.57.0) a Starlit map once you wear what it asks
     // (1.92) never a map above the hero (it was: up to two levels above). The story bot's new heroes were led to train in
     // the Fen at level 8 and died there, three classes of four; and again on the Ridge at 19 and in the Keep at 28.
     // And a region's side map takes over three levels into its range (it was: never a side map): its enemies start

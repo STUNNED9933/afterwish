@@ -359,6 +359,7 @@ function goalWords(q) {
   if (g.meet === 'odile') return "Reach Odile at the heart of Gloomcap Hollow's garden";
   if (g.stories) return `Finish the side stories of Pip, Bram and Odile`;
   if (g.enemy === 'edric') return 'Find Edric of the Blue Trim in the Warden\'s Keep';
+  if (g.starlit) return `Defeat ${g.kill} enemies on a Starlit map, with the Starlight it asks`; // (2.57.0)
   if (g.boss) return `Defeat ${ENEMIES[g.boss].name}${whereIs(g.boss, 'in')}`;
   const who = g.enemy ? (g.kill > 1 ? plural(ENEMIES[g.enemy].name) : ENEMIES[g.enemy].name) : 'enemies';
   return `Defeat ${g.kill} ${who}${g.map ? ' in ' + MAPS[g.map].name : g.enemy ? whereIs(g.enemy, 'in') : ' (on any map)'}`;
@@ -3009,7 +3010,7 @@ export class Hud {
   hint(text, seconds = 6) {
     const el = $('hint');
     // (2.56.0) the first sentence stands out, the rest explains. Ko Ko: "players may not notice them or not care to put in the effort to read them"
-    const cut = String(text).match(/^(.{6,90}?[.!:])\s+(\S.*)$/s);
+    const cut = String(text).match(/^(.{6,90}?[.!:])\s+([A-Z0-9"“].*)$/s);
     el.textContent = '';
     if (cut) { const b = document.createElement('b'); b.textContent = cut[1]; const rest = document.createElement('span'); rest.textContent = cut[2]; el.append(b, rest); } else el.textContent = text;
     el.classList.remove('hidden');

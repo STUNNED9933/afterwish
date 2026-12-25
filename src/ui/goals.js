@@ -95,10 +95,10 @@ export function goalsFor(world) {
     add({ id: 'awaken', group: 'grow', name: 'Skill Awakenings', have: doneN, need: slots.length,
       next: doneN >= 4 ? 'Done: all four awakened.' : doneN >= 2 ? 'E and your form awaken with the 4th Job (level 100).' : 'Q and W awaken with the 3rd Job (level 60), E and your form with the 4th (level 100).' });
   }
-  if (!(p.spec && CODEX_ENTRIES[p.spec])) add({ id: 'codex', group: 'collect', name: 'Chain Codex', have: 0, need: 4, open: false, next: 'Choose a subclass first.' });
+  if (!(p.spec && CODEX_ENTRIES[p.spec])) add({ id: 'codex', group: 'collect', name: 'Hidden combos', have: 0, need: 4, open: false, next: 'Choose a subclass first.' });
   else { // (1.77) the Chain Codex
     const L = CODEX_ENTRIES[p.spec], n = codexFound(p, p.spec), miss = L.find((E) => !(p.codex && p.codex[p.spec] && p.codex[p.spec][E.id]));
-    add({ id: 'codex', group: 'collect', name: 'Chain Codex', have: n, need: L.length, next: miss ? `A hint: "${miss.hint}" (the Journal's Codex page has them all).` : 'Done: every entry for this subclass found.' });
+    add({ id: 'codex', group: 'collect', name: 'Hidden combos', have: n, need: L.length, next: miss ? `A hint: "${miss.hint}" (the Journal, Hidden combos).` : 'Done: every entry for this subclass found.' });
   }
   { // (1.78) Techniques: a point for every Nightmare rank cleared; one technique in each tier
     const pts = techPoints(p), taken = TECH_TIERS.filter((T, i) => p.tech && p.tech[i]).length;

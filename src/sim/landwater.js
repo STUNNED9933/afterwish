@@ -27,6 +27,7 @@ export const LAND_POOLS = {
   coast: { kind: 'water', count: 9, size: [5, 10] }, amber: { kind: 'glow', count: 4, size: [3, 6] }, veil: { kind: 'water', count: 8, size: [4, 9] },
   mine: { kind: 'glow', count: 4, size: [3, 5] }, mirror: { kind: 'ice', count: 7, size: [6, 12] }, gilded: { kind: 'water', count: 10, size: [5, 11] },
   meadow: { kind: 'water', count: 7, size: [4, 8] },
+  ...Object.fromEntries(['coast', 'amber', 'veil', 'mine', 'mirror', 'gilded', 'terrace', 'bone'].map((k) => ['star_' + k, { kind: 'glow', count: 6, size: [3, 7] }])), // (2.57.0) the Starlit maps
   swamp: { kind: 'water', count: 9, size: [4, 9] },
   frost: { kind: 'ice', count: 4, size: [5, 10] },
   fungal: { kind: 'glow', count: 6, size: [3, 6] },

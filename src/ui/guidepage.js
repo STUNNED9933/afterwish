@@ -3,7 +3,11 @@
 // players, which is to level and reach job advancements, and beat bosses to get rewarded for their efforts", and
 // "optimize the guide so players (especially returning players) are not overwhelmed". So: one next step at the top,
 // then the next job, three places to level, three bosses to beat, and the quests that fit the level. Nothing else.
-import { MAPS } from '../sim/maps.js';
+import { MAPS, STARLIT_IDS } from '../sim/maps.js';
+import { starlightOf } from '../sim/starlit.js'; // (2.57.0)
+import { GEAR_TIERS, tierFor } from '../sim/gear.js';
+import { SLOTS, itemName } from '../sim/items.js';
+import { hyperFree } from '../sim/hyper.js';
 import { QUESTS, QUEST_IDS, NPCS } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
 import { TABS } from '../sim/skilltree.js';
@@ -79,6 +83,33 @@ export function questSteps(world, n = 5) {
 }
 
 /**
+ * (2.57.0) What makes this hero ready for the next wall. Ko Ko, 25 December 2026: walls that ask for gear upgrades, none to about level 60, now and then to 100, and regular past
+ * it. WALL_PLUS: the upgrade the enemies and bosses of each level are sized for (sim/ledger.js LEDGER_RUNGS from 100, eased in from 60). The advice is only ever what is true of
+ * the gear worn now, the most useful first: a piece missing, one of an older level, too few upgrades, points left unspent, the next Starlit map.
+ */
+const WALL_PLUS = [[60, 1], [70, 2], [80, 3], [90, 4], [100, 5], [120, 6], [140, 7], [160, 8], [180, 9], [200, 10]];
+export const wallPlus = (level) => { let n = 0; for (const [lv, pl] of WALL_PLUS) if (level >= lv) n = pl; return n; };
+const SLOT_WORD = { weapon: 'weapon', helm: 'helm', chest: 'armor', boots: 'boots', ring: 'ring' };
+export function strongerSteps(world, n = 3) {
+  const p = world.player, out = [], want = wallPlus(p.level || 1);
+  if ((p.level || 1) < 20) return out;
+  const worn = SLOTS.map((s) => [s, p.equipped && p.equipped[s]]), empty = worn.filter(([, it]) => !it).map(([s]) => SLOT_WORD[s]);
+  if (empty.length) out.push({ id: 'empty', name: `Wear a ${empty[0]}`, why: 'an empty slot is a lot of strength missing', go: 'bag' });
+  const top = tierFor(p.level), under = GEAR_TIERS[GEAR_TIERS.indexOf(top) - 1] || 0;
+  const old = worn.filter(([, it]) => it && !it.keepsake && it.rarity < 7 && (it.tier || it.ilvl || 1) < under).sort((a, b) => (a[1].tier || a[1].ilvl || 1) - (b[1].tier || b[1].ilvl || 1));
+  if (old.length) out.push({ id: 'tier', name: `A newer ${SLOT_WORD[old[0][0]]}`, why: `yours is level ${old[0][1].tier || old[0][1].ilvl || 1}; you can wear level ${top}. Bosses give it, and Bastian makes it`, go: 'bosses' });
+  const low = worn.filter(([, it]) => it && (it.plus || 0) < want).sort((a, b) => (a[1].plus || 0) - (b[1].plus || 0));
+  if (want && low.length) out.push({ id: 'plus', name: `Upgrade your ${SLOT_WORD[low[0][0]]} to +${want}`, why: `${itemName(low[0][1])}. Heroes of your level are at about +${want}`, go: 'anvil' });
+  const pts = (p.ap && p.ap.free) || 0, hy = p.level > 100 ? hyperFree(p.level, p.hyper) : 0;
+  if (pts > 0 || hy > 0) out.push({ id: 'points', name: `Place your ${hy > 0 && !pts ? 'Hyper Stat' : 'stat'} points`, why: `${(pts || hy).toLocaleString('en-US')} waiting`, go: 'stats' });
+  if (p.level >= 100) {
+    const have = starlightOf(p), next = STARLIT_IDS.find((id) => MAPS[id].level <= p.level + 5 && MAPS[id].level >= p.level - 12 && MAPS[id].starlit > have);
+    if (next) out.push({ id: 'starlit', name: `${MAPS[next].name}: ${MAPS[next].starlit - have} more Starlight`, why: `you have ${have} of ${MAPS[next].starlit}. Every upgrade on what you wear is one`, go: 'anvil' });
+  }
+  return out.slice(0, n);
+}
+
+/**
  * Where the Waygate takes you for a map: the map itself if it can, else its region's town (opened by level: maps.js
  * farOpen), from where the trail walks you on. Null if neither.
  */
@@ -94,6 +125,6 @@ export function guidePage(world) {
   const p = world.player;
   const step = nextStep(world);
   if (step && step.kind === 'train') step.go = goFor(world, step.map);
-  const maps = trainMaps(world, 3).map((id) => ({ id, name: mapName(id), level: MAPS[id].level || 1, go: goFor(world, id), here: world.map && world.map.id === id }));
-  return { level: p.level, job: jobStep(world), step, maps, bosses: bossSteps(world).map((b) => ({ ...b, go: goFor(world, b.map), doorName: mapName(b.door) })), quests: questSteps(world) };
+  const maps = trainMaps(world, 3).map((id) => ({ id, name: mapName(id), level: MAPS[id].level || 1, starlit: MAPS[id].starlit || 0, go: goFor(world, id), here: world.map && world.map.id === id }));
+  return { level: p.level, job: jobStep(world), step, maps, bosses: bossSteps(world).map((b) => ({ ...b, go: goFor(world, b.map), doorName: mapName(b.door) })), quests: questSteps(world), stronger: strongerSteps(world) };
 }

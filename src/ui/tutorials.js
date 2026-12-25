@@ -312,6 +312,20 @@ export const TUTORIALS = {
    * (2.21.0) The Spirit Realm (sim/spirit.js). Started by Elder Wren's "The Sleeping Blade" (level 30): the button, the
    * depths, what a clear pays, and drawing the blade. Skippable, and remembered, as every guide is.
    */
+  starlit: { // (2.57.0) sim/starlit.js
+    about: 'Starlight, and the maps that ask for it.',
+    name: 'Starlit maps',
+    where: 'the Far Lands, from level 105',
+    steps: ({ world }) => {
+      const M = world().map, ask = (M && M.starlit) || 25, line = () => (M && M.starlit ? document.getElementById('wave-sub') : null);
+      return [
+        { target: line, title: 'What this place asks', text: `<b>A Starlit map asks for Starlight${M && M.starlit ? `: this one, ${ask}` : ''}.</b> With it, each enemy pays half again the EXP, and they stand closer together.`, next: true },
+        { target: null, title: 'Where it comes from', text: '<b>Every upgrade on what you wear is one Starlight.</b> Five pieces at +6 are 30. It is under your Combat Power in the Inventory.', next: true },
+        { target: line, title: 'Without enough', text: `<b>Short of it, your blows land at a part</b> and theirs hurt more, in steps. Ten more than it asks, and you hit a tenth harder.`, next: true },
+        { target: () => document.getElementById('btn-map'), title: 'Never in your way', text: '<b>Nothing in the story needs one.</b> They are the stars on the Far Lands\' maps: point at one to see its steps.', next: true },
+      ];
+    },
+  },
   spirit: {
     about: 'The Sleeping Blade: five timed halls, and what they pay.',
     name: 'The Spirit Realm',

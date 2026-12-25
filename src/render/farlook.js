@@ -131,3 +131,31 @@ export const FAR_CREATURES = {
   far_stairwarden: { model: 'b_warden', height: 4.2, tint: 0xb83a2a, weapon: { cls: 'warrior', size: 2.5 } },
   far_oldwant: { model: 'e_colossus', height: 5.8, tint: 0xe8dcc0, glow: [0.24, 0.06, 0.04] },
 };
+
+// (2.57.0) What is underfoot. The eight had no ground of their own since they were made: every one of them stood on the Greenwood's grass, in its daylight.
+export const FAR_GROUND = {
+  coast: { path: '#6a6a62', poolColor: '#1c4a58', poolGlow: '#0e2e3a', a: '#4a5454', b: '#2c3638', c: '#7a7a6c', top: '#9aaaa4', wet: 0.8, bright: 0.6, grass: ['#3e5a4a', '#8aa07a'], sparse: 0.4, debris: 'pebble', light: 0xd8e8f0 }, // black sand, wet from the tide
+  amber: { path: '#6e5238', poolColor: '#7a4410', poolGlow: '#4a2606', a: '#6a4c30', b: '#42301f', c: '#80603c', top: '#c0803a', grass: ['#7e5628', '#cfa050'], debris: 'pebble', light: 0xffc880 }, // copper leaves, years deep
+  veil: { path: '#5c5c4e', poolColor: '#2c4a44', poolGlow: '#16302c', a: '#4a5444', b: '#2e382e', c: '#666a58', top: '#7e947a', wet: 0.7, grass: ['#46584a', '#8ea084'], tall: 1.5, debris: 'rubble', light: 0xd0f0e0 }, // grey moor under pale mist
+  mine: { path: '#4a3a30', poolColor: '#c8580e', poolGlow: '#6a2606', crackKind: 2, a: '#453830', b: '#2a211c', c: '#64503f', top: '#7a6450', crack: ['#ff9a3a', 0.8], grass: ['#3a2e26', '#6a5440'], dry: true, sparse: 0.2, debris: 'rubble', light: 0xffc890 }, // slag and iron
+  mirror: { pebbles: 0.3, path: '#8a9cb2', a: '#98abc0', b: '#667c94', c: '#d8e4f0', top: '#f2f8ff', wet: 0.6, bright: 0.55, grass: ['#90a8bc', '#e0ecf8'], shards: true, sparse: 0.5, debris: 'pebble', light: 0xdcecff }, // white shore, still silver water
+  gilded: { path: '#a8946a', poolColor: '#1c6a62', poolGlow: '#0e3e3a', a: '#7c7a5c', b: '#4c5440', c: '#b8a478', top: '#d8c48a', crack: ['#ffc83a', 0.7], stones: true, wet: 0.4, bright: 0.6, grass: ['#5a7a5a', '#a8b070'], sparse: 0.35, debris: 'rubble', light: 0xffe8b8 }, // sunken marble, gold in the joints
+  terrace: { path: '#8a8070', poolColor: '#3a6a8a', poolGlow: '#1a3a50', a: '#5a7e3e', b: '#36542a', c: '#7e8450', top: '#8ab05a', wet: 0.3, grass: ['#4e7a34', '#a8cc62'], debris: 'pebble', light: 0xfff0dc }, // tea rows in cloud light
+  bone: { path: '#b09a68', a: '#a08c54', b: '#74623a', c: '#c8b480', top: '#e4d8b4', bright: 0.7, grass: ['#a08a42', '#dcc878'], tall: 1.5, dry: true, debris: 'pebble', light: 0xffe8c0 }, // pale gold grass to the edge of sight
+};
+export const FAR_MOOD = { coast: 'overcast', amber: 'amber', veil: 'fenmist', mine: 'dusk', mirror: 'dawn', gilded: 'amber', terrace: 'day', bone: 'summer' };
+
+// (2.57.0) The Starlit lands (sim/starlit.js), one a region: the same land by night, under a light that falls without a sky to fall from. Its ground goes dark and blue, every
+// stone and crown keeps an ember of starlight, and pale crystals stand where the grass was.
+const night = (hex, to, k) => { const m = (sh) => Math.round(((hex >> sh) & 255) * (1 - k) + ((to >> sh) & 255) * k); return (m(16) << 16) | (m(8) << 8) | m(0); };
+const STAR_GLOW = { coast: 0x7fd8ff, amber: 0xffc860, veil: 0x8affc8, mine: 0xff9ad8, mirror: 0xa8c8ff, gilded: 0xffe08a, terrace: 0xc8b0ff, bone: 0xffe8b8 };
+const STAR_GROUND = { coast: '#1a2a3c', amber: '#3a2430', veil: '#1c2e30', mine: '#241c2c', mirror: '#42527a', gilded: '#24383c', terrace: '#263a44', bone: '#3c3648' };
+for (const k of Object.keys(STAR_GLOW)) {
+  const T = FAR_THEMES[k], g = STAR_GLOW[k];
+  FAR_THEMES['star_' + k] = { ...T, deep: Math.max(T.deep || 0, 0.7), ground: STAR_GROUND[k], sky: 0x070a1c, tree: night(T.tree, 0x26305a, 0.45), trunk: night(T.trunk, 0x1a2040, 0.4), rock: night(T.rock, 0x2a3464, 0.45), edge: 0x080b18, crownGlow: g, rockGlow: g, glossGlow: night(g, 0x101830, 0.55) };
+  const css = '#' + g.toString(16).padStart(6, '0'), B = FAR_BIOMES[k], G = FAR_GROUND[k], dim = (h, k2) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(h.slice(i, i + 2), 16) * k2).toString(16).padStart(2, '0')).join(''), dark = (h, k2) => '#' + night(parseInt(h.slice(1), 16), 0x141c40, k2).toString(16).padStart(6, '0');
+  FAR_GROUND['star_' + k] = { ...G, path: dark(G.path, 0.5), poolColor: dim(css, 0.16), poolGlow: dim(css, 0.36), a: dark(G.a, 0.6), b: dark(G.b, 0.65), c: dark(G.c, 0.5), top: dark(G.top, 0.3), crack: [css, 1.1], crackKind: 2, wet: Math.max(G.wet || 0, 0.35), bright: undefined, grass: [dark(G.grass[0], 0.55), css], sparse: 0.35, shards: true, light: g };
+  FAR_MOOD['star_' + k] = 'starlit';
+  FAR_BIOMES['star_' + k] = { ...B, decor: [...B.decor, S('smallCrystals', { color: css, seed: 21 }, 3)], decorDensity: (B.decorDensity || 0.04) + 0.02,
+    trees: [...B.trees, S('crystal', { color: css, core: '#ffffff', seed: 22 }, 0.8)], pools: { kind: 'glow', count: 6, size: [3, 7], edge: [S('smallCrystals', { color: css }, 2)] } };
+}

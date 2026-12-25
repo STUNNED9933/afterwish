@@ -6263,3 +6263,16 @@ body.form-on #tutor-held { bottom: 404px; }
 #purse { color: #d5dbea; text-shadow: 0 1px 2px #000, 0 0 6px #000; }
 #tut-pop .tp-btns { align-items: center; }
 #tut-pop .tp-shut { min-width: 62px; max-width: 92px; text-align: center; color: #9aa6ba; font-size: 12.5px; line-height: 1.2; }
+
+/* (2.57.0) Starlight */
+.st-light { color: #bfe2ff; text-shadow: 0 0 8px rgba(140, 200, 255, 0.6); font-weight: 700; }
+.sl-card { margin: 8px 0 4px; padding: 8px 10px; border-radius: 8px; background: rgba(70, 110, 190, 0.16); border: 1px solid rgba(150, 200, 255, 0.35); }
+.sl-head { margin-bottom: 5px; }
+.sl-card table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 12.5px; }
+.sl-card td { padding: 2px 6px 2px 0; color: #aab6cc; white-space: nowrap; }
+.sl-card tr.me td { color: #fff; font-weight: 700; }
+.sl-card tr.me td:first-child::before { content: '▸ '; color: #bfe2ff; }
+#power-card .cp-star { flex-basis: 100%; }
+.k-starlit > .at-pip, .at-pip.k-starlit { width: 22px; height: 22px; background: radial-gradient(circle, #eaf6ff 0%, #7fb8ff 60%, #3a5aa8 100%); border-color: #eaf6ff; color: #0c1836; box-shadow: 0 0 10px rgba(150, 205, 255, 0.9); font-size: 0; }
+.k-starlit > .at-pip::after, .at-pip.k-starlit::after { content: '★'; font-size: 13px; line-height: 1; }
+.at-tk.k-starlit { background: rgba(127, 184, 255, 0.22); color: #bfe2ff; }

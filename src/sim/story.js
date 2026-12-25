@@ -1290,6 +1290,12 @@ export const QUESTS = {
   // (2.21.0) The Spirit Realm (sim/spirit.js). Ko Ko, 22 December 2026: "a cursed sword that pulls players to another
   // dimension ... dungeons [finished] within a time limit for rewards". Wren hands the Sleeping Blade over at level 30;
   // taking this starts the guide through its window (ui/tutorials.js 'spirit'). One clear at any depth.
+  starlight: { // (2.57.0) Starlight and the Starlit maps (sim/starlit.js): Bram's, since it is his anvil that makes it
+    giver: 'bram', level: 105, minLevel: 105, after: 'anvil', name: 'Where It Still Falls', goal: { kill: 15, starlit: 1 }, twist: { kind: 'many', n: 3, k: 4 },
+    offer: "Hold your gear up. No, to the dark. See it? That glow along the edge. It's in the steel, every pass I've put on. I'd have told you it was the lamp, only I turned the lamp off.\n\nThere's places out past the Far Lands' towns where the star's light never stopped coming down. Things out there drink it. Swing plain steel at them and you might as well throw your hat. But steel that's been worked and worked again, that they feel.\n\nEach place asks for so much of it. Bring enough and go thin them out, fifteen or so. They stand close together, so catch a few at once.",
+    done: "Fifteen! And your edge is brighter than when you left. Look at that.\n\nThey'll have come back by morning, so there's always work out there. When a place starts to feel easy, there's a brighter one further on. Bring me the steel first.",
+    reward: { exp: 0.5, gold: 20000, scrap: 6000, keys: 2 },
+  },
   sleepingblade: {
     giver: 'wren', level: 30, minLevel: 30, name: 'The Sleeping Blade', goal: { spirit: 1 },
     offer: "There's a thing I've kept under the floor since before you could walk. A sword. Nobody made it, far as I can tell. It was just there one morning, down the well, fast asleep.\n\nIt's yours now, and don't thank me. Draw it and it takes you somewhere else: halls full of everything it ever cut, all still on their feet. It only stays awake five minutes. Clear the halls before it nods off, and it pays you for the trouble.\n\nGo on. Once. Then come and tell me what you saw.",
@@ -2557,7 +2563,7 @@ export const QUEST_CATS = {
   special: { name: 'Special Quest', icon: '★', note: 'Brings you something special to keep (a companion). Worth doing early.' }, // (1.20)
   job: { name: 'Job Advancement', icon: '⚜', note: 'Your subclass\'s master tests you, and you advance: a new name, stronger key skills, and the Wishborne cap lifted.' }, // (1.24)
 };
-const FEATURE = new Set(['keepfire' /* (2.53.0) */, 'ringglass', 'ringlast', 'havengrows', 'anvil', 'sleepingblade']); // (1.28) The Anvil opens a feature; (2.21.0) so does the Sleeping Blade (the Spirit Realm): not a step of the main story
+const FEATURE = new Set(['starlight' /* (2.57.0) */, 'expedition' /* (2.57.0) it opens a mode: it read as the main story's next step */, 'keepfire' /* (2.53.0) */, 'ringglass', 'ringlast', 'havengrows', 'anvil', 'sleepingblade']); // (1.28) The Anvil opens a feature; (2.21.0) so does the Sleeping Blade (the Spirit Realm): not a step of the main story
 /** (1.91) What each instructor says while the First Job's test is still to do. */
 export const JOB1_WAITING = {
   warrior: "A dozen, on the Greenwood Trail, with what you have. I will know if you borrowed courage from somewhere. Go.",

@@ -567,6 +567,14 @@ export function sharedRoad(id) {
   return !!m && !m.safe && !m.bossOnly && !m.deep && !m.boss && !m.lairOf;
 }
 
+/** (2.57.0) The Starlit maps (starlit.js), by what they ask. */
+export const STARLIT_IDS = Object.keys(MAPS).filter((id) => MAPS[id].starlit).sort((a, b) => MAPS[a].starlit - MAPS[b].starlit || MAPS[a].level - MAPS[b].level);
+/** The one that suits a hero of this level with this Starlight: the highest they are ready for; ready for none, the one that asks least. */
+export function starlitFor(level, have) {
+  const open = STARLIT_IDS.filter((id) => MAPS[id].level <= level), ok = open.filter((id) => have >= MAPS[id].starlit);
+  return ok[ok.length - 1] || open[0] || STARLIT_IDS[0];
+}
+
 export const LAIRS = {
   keep: ['wardengate', 'The Barred Gate', 'The gate the Warden was set to hold. No one else is posted here'],
   hollow: ['sickroom', 'The Quiet Garden', 'Where the Mycelord tends what he could not cure'],
@@ -988,7 +996,7 @@ export function buildMap(id, custom = null) {
   // (1.85) each house as solid as its building's walls, no more (sim/housefoot.js)
   fitHouses({ id, wishkeep: !!def.wishkeep }, obstacles, id === 'town' && NPCS.bram ? NPCS.bram.at : OPENING_PLACES[id] ? OPENING_PLACES[id].bram : null);
   return {
-    id, name: def.name, theme: def.theme, ...(def.look ? { look: def.look } : {}), ...(def.danger ? { danger: true } : {}), ...(def.side ? { side: true } : {}), ...(def.hills ? { hills: def.hills } : {}), song: def.song || null, safe: !!def.safe, radius: R, wilds: !!def.wilds, // (1.88) look: drawn as another land
+    id, name: def.name, theme: def.theme, ...(def.look ? { look: def.look } : {}), ...(def.danger ? { danger: true } : {}), ...(def.starlit ? { starlit: def.starlit } : {}), ...(def.side ? { side: true } : {}), ...(def.hills ? { hills: def.hills } : {}), song: def.song || null, safe: !!def.safe, radius: R, wilds: !!def.wilds, // (1.88) look: drawn as another land
     level: def.level, levelMax: def.level + def.levelSpan, deep: def.deep || 0,
     portals, obstacles, spawns, waygate, waystones, ...(crossings ? { crossings } : {}), ...(centre ? { centre } : {}), ...(def.wishkeep ? { gates: [0, 1.571, 2.75, 4.712].map((a) => ({ x: dCos(a) * (R - 4), z: dSin(a) * (R - 4) })) } : {}),
     ...(road ? { road: road.line, sidePaths: road.sidePaths, chestSpots: road.shrines.map((sh) => ({ x: sh.x - sh.nx * 1.5, z: sh.z - sh.nz * 1.5 })), arena: road.arena } : {}),

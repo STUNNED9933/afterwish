@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     pg = b.new_context(viewport={'width': 1600, 'height': 900}).new_page()
     errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.route('http://g.local/**', handle)
-    pg.add_init_script("localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'lowest', volume:0, muted:true, cls:'archer', viewSouthTold:true, sizesTold:true, openingSeen:true, tutSeen:['anvil','kin','fishing']}))")
+    pg.add_init_script("localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'lowest', volume:0, muted:true, cls:'archer', viewSouthTold:true, sizesTold:true, openingSeen:true, tutSeen:['anvil','kin','fishing','counter']}))")
     pg.goto('http://g.local/index.html'); pg.wait_for_timeout(2500)
     pg.click('#btn-explore'); pg.wait_for_timeout(500)
     pg.evaluate("() => game.quickMake()"); pg.wait_for_timeout(3000)

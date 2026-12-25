@@ -1506,7 +1506,7 @@ export class Renderer {
       });
     }
 
-    // The altar under each boss (0.33): a Remnant Sigil calls its Remnant here while the boss is down.
+    // The altar under each boss (0.33): its Remnant is called here while the boss is down ((2.53.0) once a day, for nothing).
     this.altarRunes = [];
     for (const sp of map.spawns || []) {
       if (!ENEMIES[sp.type] || !ENEMIES[sp.type].boss || map.id === 'rift') continue;
@@ -5929,8 +5929,8 @@ export class Renderer {
   syncExtras(world, dt) {
     if (this.nmBoardFx) for (const fx of this.nmBoardFx) if (fx.group.parent) fx.update(dt); // (1.9.35); (1.13.8) its beacon
     if (this.altarRunes && this.altarRunes.length) {
-      // The rune wakes when the boss is down and you carry a Remnant Sigil.
-      const ready = world.bossAltar && world.bossAltar() && world.player.misc && world.player.misc.sigil > 0;
+      // The rune wakes when the boss is down and no altar has answered this hero today.
+      const ready = world.bossAltar && world.bossAltar() && world.player.remDay !== Math.floor(Date.now() / 86400000);
       this.altarT = (this.altarT || 0) + dt;
       for (const rune of this.altarRunes) rune.material.opacity = ready ? 0.6 + 0.35 * Math.sin(this.altarT * 3) : 0.18;
     }

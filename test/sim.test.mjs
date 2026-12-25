@@ -3671,7 +3671,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Right-click and G share one list: a free altar is in it', w.interactables().some((o) => o.kind === 'altar'));
     w.command({ type: 'summonRemnant' }); w.runCommands();
     const rem = w.enemies.find((e) => e.remnant && !e.dead);
-    check('Remnant Sigils: the sigil calls up the Remnant at once, and is used up', rem && p.misc.sigil === 0);
+    // (2.53.0) Ko Ko: "remnant sigils can be changed, perhaps it can be used to improve drop chances": they are Lucky Stars, and an altar answers for nothing, once a day
+    check('Remnants at an altar (2.53.0): called for nothing, once a day, and the old sigils are kept (as Lucky Stars)', rem && p.misc.sigil === 1 && p.remDay > 0 && w.toSave().remDay === p.remDay);
 
     const w2 = new World({ seed: 9, mode: 'explore', cls: 'warrior', save: Object.assign({}, save, { bossKills: { boss: 1, boss2: 1 }, misc: { sigil: 1 } }) });
     w2.loadMap('wardengate', 'keep');
@@ -5578,18 +5579,29 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const evs = (w) => { const out = w.events.map((e) => e.type); w.events = []; return out; };
   const w = new World({ seed: 31, mode: 'explore', cls: 'warrior', save: geared('warrior', 100, 6) });
   const p = w.player;
-  w.command({ type: 'travel', to: 'wishkeep' }); w.runCommands();
-  check('Wishkeep (0.80): shut until a class on the account has beaten the Quiet', w.map.id === 'town' && evs(w).includes('keepLocked') && !p.keep);
+  // (2.53.0) Ko Ko: "reconsider the unlock conditions for the wishkeep and the buildings inside ... an more idle form of gameplay for players to opt into". It opens at
+  // KEEP.from now, for any hero (it was once a class had beaten the Quiet); the Verge still waits for the Quiet
+  {
+    const y = new World({ seed: 30, mode: 'explore', cls: 'warrior', save: geared('warrior', K.KEEP.from - 1, 3) });
+    y.command({ type: 'travel', to: 'wishkeep' }); y.runCommands();
+    check('Wishkeep (0.80; 2.53.0): shut until a hero of the account is level ' + K.KEEP.from, y.map.id === 'town' && evs(y).includes('keepLocked') && !y.player.keep);
+    y.player.level = K.KEEP.from;
+    y.command({ type: 'travel', to: 'verge' }); y.runCommands();
+    check('...the Verge still waits for the Quiet', y.map.id === 'town' && evs(y).includes('keepLocked'));
+    y.command({ type: 'travel', to: 'wishkeep' }); y.runCommands();
+    check('...and open from then: a fighter already there, enough Faith for a second, no story told that has not happened', y.map.id === 'wishkeep' && y.player.keep.troops.length === 1 && y.player.keep.faith >= K.KEEP.recruit(1).faith && K.CHAPTERS.filter((c) => c.need(y.keepRecord())).map((c) => c.id).join() === 'road');
+  }
   p.lives = { archer: { prim: [6, 7, 8, 9, 10], et: ['ring', 'boots'], gr: ['ianitor'], wish: 900 }, mage: { prim: [10], et: ['ring'], gr: [], wish: 100 } };
   const rec = w.keepRecord();
   check('...its record is the account\'s: halls from classes mastered, relics from Eternal slots, echoes from the Granted, Wishborne levels', rec.halls.join() === 'archer,mage' && rec.relics.join() === 'boots,ring' && rec.echoes.join() === 'ianitor' && rec.wish === 1000 + (p.wish || 0), JSON.stringify(rec));
   w.command({ type: 'travel', to: 'wishkeep' }); w.runCommands();
   const got = evs(w);
-  check('...opened: founded on the first visit, with Faith from the Wishborne levels the faithful bring', w.map.id === 'wishkeep' && got.includes('keepFounded') && p.keep && p.keep.tier === 1 && p.keep.faith === Math.min(400, Math.round(6 * Math.sqrt(rec.wish))), JSON.stringify(p.keep && { f: p.keep.faith }));
+  check('...opened: founded on the first visit, with Faith from the Wishborne levels the faithful bring', w.map.id === 'wishkeep' && got.includes('keepFounded') && p.keep && p.keep.tier === 1 && p.keep.faith === K.KEEP.start.base + Math.min(400, Math.round(6 * Math.sqrt(rec.wish))), JSON.stringify(p.keep && { f: p.keep.faith }));
   check('...three settlers at tier I, three wishes on the board, only those settlers standing in the keep', Object.keys(p.keep.settlers).join() === 'ysolde,maren,bastian' && p.keep.wishes.length === 3 && w.obstacles.filter((o) => o.kind === 'npc').map((o) => o.id).join() === 'ysolde,maren,bastian');
   check('...nothing of it in the hero\'s own save (it is the account\'s)', !('keep' in w.toSave()));
   // answering: a story, an offering, a pilgrimage
   const k = p.keep;
+  k.troops = []; k.troopN = 0; w.keepTroopsUp(); // (2.53.0) the one who came with them, sent home: the counts below begin from none
   k.wishes = [
     { id: 'a', kind: 'tell', who: 'ysolde', line: 0, n: 0, need: 1, done: false, ch: 'road', reward: { faith: 20, stone: 1 } },
     { id: 'b', kind: 'offer', who: 'maren', line: 0, n: 0, need: 400, done: false, what: 'scrap', reward: { faith: 25, stone: 2 } },
@@ -5612,16 +5624,22 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   k.faith = 5000; k.stone = 500;
   w.command({ type: 'keepTier' }); w.runCommands();
   check('...raised a tier at the Hearth: two more settlers, a bigger board', k.tier === 2 && k.faith === 4700 && k.stone === 470 && Object.keys(k.settlers).length === 5 && k.wishes.length === 4);
-  w.command({ type: 'keepHall', cls: 'warrior' }); w.runCommands();
-  check('...a hall stays shut until its class is mastered', k.halls.warrior === 0 && evs(w).includes('keepHallShut'));
+  // (2.53.0) the halls open as the keep grows (HALL_OPEN), or at once for a class that has beaten the Quiet
+  {
+    const lv = p.lives; p.lives = {};
+    check('...the Bastion from the first day, the Market at tier II, the Lodge and the Observatory by the Nights held', w.hallOpen('warrior') && w.hallOpen('rogue') && !w.hallOpen('archer') && !w.hallOpen('mage') && K.hallFree({ tier: 1, nightMax: 2 }, 'archer') && !K.hallFree({ tier: 1, nightMax: 2 }, 'rogue') && K.hallFree({ tier: 1, nightMax: 4 }, 'mage'));
+    w.command({ type: 'keepHall', cls: 'archer' }); w.runCommands();
+    check('...one not open yet says so', k.halls.archer === 0 && evs(w).includes('keepHallShut'));
+    p.lives = lv;
+  }
   w.command({ type: 'keepHall', cls: 'archer' }); w.runCommands();
-  check('...and opens (and rises) once it is', k.halls.archer === 1 && k.faith === 4550);
+  check('...and opens at once for a class that has beaten the Quiet', k.halls.archer === 1 && k.faith === 4550);
   w.command({ type: 'keepTier' }); w.runCommands();
   check('...tier III: all six settlers, a weapon glow of its own', k.tier === 3 && Object.keys(k.settlers).length === 6 && p.glows.includes('wishkeep'));
   // (0.81) the keep's heroes, and the halls' work
   k.faith = 100000; k.stone = 1000;
-  w.command({ type: 'keepRecruit', cls: 'warrior' }); w.runCommands();
-  check('Wishkeep (0.81): a hero is raised only at a hall whose class is mastered', k.troops.length === 0 && evs(w).includes('keepHallShut'));
+  { const lv = p.lives; p.lives = {}; w.command({ type: 'keepRecruit', cls: 'mage' }); w.runCommands(); p.lives = lv; }
+  check('Wishkeep (0.81): a hero is raised only at a hall that is open', k.troops.length === 0 && evs(w).includes('keepHallShut'));
   for (let i = 0; i < 9; i++) { w.command({ type: 'keepRecruit', cls: i % 2 ? 'mage' : 'archer' }); w.runCommands(); }
   const rg = evs(w);
   check('...up to eight at tier III, each dearer than the last, and they stand in the keep', k.troops.length === 8 && rg.includes('keepFull') && k.faith === 100000 - 120 * 36 && w.troops.length === 8 && new Set(k.troops.map((t) => t.name)).size === 8);
@@ -5629,7 +5647,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   for (let i = 0; i < 6; i++) { w.command({ type: 'keepTrain', id: t1.id }); w.runCommands(); }
   check('...the Lodge trains them, as far as its level allows (level 1: to 5)', t1.lvl === 5 && evs(w).includes('keepMaxed'));
   w.command({ type: 'keepArm', id: t1.id }); w.runCommands();
-  check('...the Bastion arms them, and is shut until the warrior is mastered', t1.gear === 0 && evs(w).includes('keepHallShut'));
+  check('...the Bastion arms them, once it is raised', t1.gear === 0 && evs(w).includes('keepHallShut'));
   w.command({ type: 'keepLearn', id: t1.id, skill: 'volley' }); w.runCommands();
   const lv = evs(w);
   w.command({ type: 'keepLearn', id: t1.id, skill: 'cleave' }); w.runCommands();
@@ -5644,7 +5662,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('...and blesses the next night, up to its level', k.blessings.join() === 'fury' && evs(w).includes('keepMaxed'));
   const st0 = k.stone;
   w.command({ type: 'keepTrade', dir: 'sell' }); w.runCommands();
-  check('...the Market trades only once the rogue is mastered', k.stone === st0 && evs(w).includes('keepHallShut'));
+  check('...the Market trades only once it is raised', k.stone === st0 && evs(w).includes('keepHallShut'));
   const fc = k.faith;
   w.command({ type: 'keepClock', now: 1e12 }); w.runCommands();
   w.command({ type: 'keepClock', now: 1e12 + 2 * 3.6e6 }); w.runCommands();
@@ -5657,6 +5675,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   p3.lives = p.lives;
   w3.command({ type: 'travel', to: 'wishkeep' }); w3.runCommands();
   const k3 = p3.keep;
+  k3.troops = []; w3.keepTroopsUp(); // (2.53.0) the one who came with them, sent home
   k3.faith = 1000;
   w3.command({ type: 'keepTide' }); w3.runCommands();
   let foes = 0, hits = 0, hurt = false, end = null, mir = null;
@@ -5716,6 +5735,45 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.events = [];
   }
   check('...eight trained, armed heroes hold the night: they fight it, and it pays Faith, Wishstone and the Tide wish', end && end.won && end.faith > 0 && swings > 20 && k.tides === 1 && k.wishes.find((x) => x.id === 't').done && k.blessings.length === 0, JSON.stringify(end) + ' ' + swings);
+  // (2.53.0) the trades (sim/crafts.js): materials by the hour, orders by the clock, and all of it kept in a save
+  {
+    const C = await import('../src/sim/crafts.js');
+    const t0 = k.last || 1e12, cl = (now) => { w.command({ type: 'keepClock', now }); w.runCommands(); };
+    k.works = { mine: 2, fields: 1 }; k.mats = { leaf: 0, iron: 0, nightglass: 0 }; k.matAcc = {}; k.crafts.glass.orders = []; k.ordered = 5; evs(w);
+    cl(t0 + 10 * 3.6e6);
+    check('Trades (2.53.0): the works bring in Moonleaf and Hearth Iron by the hour', k.mats.leaf === 8 && k.mats.iron === 16 && k.mats.nightglass === 0, JSON.stringify(k.mats));
+    w.command({ type: 'keepCraft', id: 'sand' }); w.runCommands();
+    check('...an order needs its materials', !k.crafts.glass.orders.length && evs(w).includes('keepShort'));
+    k.mats.nightglass = 100;
+    w.command({ type: 'keepCraft', id: 'wishglass' }); w.command({ type: 'keepCraft', id: 'sand' }); w.command({ type: 'keepCraft', id: 'sand' }); w.runCommands();
+    const o = evs(w);
+    check('...its level, and a free pair of hands', k.crafts.glass.orders.length === 1 && o.includes('craftShut') && o.includes('craftFull') && k.mats.nightglass === 97);
+    const sand = p.misc.sand || 0;
+    w.command({ type: 'keepCollect' }); w.runCommands();
+    check('...is not done before its time', k.crafts.glass.orders.length === 1 && (p.misc.sand || 0) === sand);
+    cl(k.last + 3.6e6); w.command({ type: 'keepCollect' }); w.runCommands();
+    check('...and then is the hero\'s, and teaches the trade', !k.crafts.glass.orders.length && (p.misc.sand || 0) - sand >= 4 && k.crafts.glass.xp === 10);
+    // every recipe gives what it says, whoever collects it
+    k.crafts.glass.lvl = k.crafts.smith.lvl = k.crafts.brew.lvl = C.CRAFT_MAX;
+    k.armory = [];
+    p.bag = p.bag.slice(0, 5); p.use = [];
+    const snap = () => JSON.stringify([p.misc, p.cubes, p.wishglass, p.scrap, p.use, k.armory.length]);
+    const dead = C.RECIPES.filter((R) => { k.mats = { leaf: 500, iron: 500, nightglass: 500 }; const was = snap(); w.command({ type: 'keepCraft', id: R.id }); w.runCommands(); cl(k.last + R.h * 3.6e6); w.command({ type: 'keepCollect', craft: R.craft }); w.runCommands(); return snap() === was; }).map((R) => R.id);
+    check('...every recipe pays', !dead.length, dead.join());
+    const g0 = k.mats.nightglass; k.glassDay = { d: 0, n: 0 };
+    const pays = [1, 1, 1, 1].map(() => w.keepNightGlass(10));
+    check('...the first three Nights held each day pay Night-glass', pays.join() === '9,9,9,0' && k.mats.nightglass === g0 + 27);
+    const old = K.cleanKeep({ tier: 2, faith: 500, halls: { archer: 2 }, works: { mine: 3 } });
+    check('...a keep from before the trades loads whole, with the start\'s materials', old.tier === 2 && old.halls.archer === 2 && old.works.mine === 3 && old.mats.leaf === C.MAT_PAY.start.leaf && old.crafts.smith.lvl === 1);
+    // Lucky Stars: what the Remnant Sigils became
+    p.misc.sigil = 5; p.luckLeft = 0; evs(w);
+    for (let i = 0; i < 5; i++) w.command({ type: 'luckUse' });
+    w.runCommands();
+    check('Lucky Stars (2.53.0): half an hour each, two hours at most, and more drops while one shines', p.misc.sigil === 1 && p.luckLeft === C.LUCK.most && evs(w).includes('luckFull') && w.starLuck() === 1 + C.LUCK.more);
+    w.luckTick(100);
+    check('...they do not burn at home, and are kept in the save', p.luckLeft === C.LUCK.most && w.toSave().luckLeft === C.LUCK.most);
+    p.luckLeft = 0;
+  }
   // the keep's numbers stay sane through a save
   const back = K.cleanKeep(JSON.parse(JSON.stringify(k)));
   check('...a keep survives being saved and loaded, every field checked', JSON.stringify(back) === JSON.stringify(K.cleanKeep(back)) && back.tier === 3 && back.halls.archer === 1 && back.troops.length === 8 && back.told.includes('road') && K.cleanKeep({ tier: 99, faith: -5, halls: { warrior: 9 } }).tier === 3 && K.cleanKeep({ faith: -5 }).faith === 0 && K.cleanKeep(null) === null);
@@ -6056,7 +6114,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   p.lives = { archer: { prim: [10] }, mage: { prim: [10] }, rogue: { prim: [10] } };
   w.command({ type: 'travel', to: 'wishkeep' }); w.runCommands(); w.step(CONFIG.TICK);
   const k = p.keep;
-  k.faith = 1e5;
+  k.faith = 1e5; k.troops = []; // (2.53.0) the one who came with them, sent home
   w.command({ type: 'keepRecruit', cls: 'archer' }); w.runCommands();
   const h = k.troops[0];
   let n = 0;

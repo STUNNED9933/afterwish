@@ -1,3 +1,5 @@
+// (2.53.0) Ko Ko: it is "an more idle form of gameplay for players to opt into", so it opens at KEEP.from now, its halls open as it grows (HALL_OPEN), and its
+// people have trades (sim/crafts.js). What follows is how it began.
 // The Wishkeep (0.80): the account's sanctuary, opened once any class has beaten the Quiet. The people
 // the Unmade took wishes from come to the hero who ended it; the hero answers their wishes, raises the
 // keep, and keeps the night (a Tide) off them. Nothing here makes a hero stronger: the keep grows, its
@@ -7,10 +9,12 @@
 //
 // The keep is the account's, like gold (player.keep, carried with the wallet). These are its rules and
 // numbers; world.js runs them.
+import { cleanCrafts } from './crafts.js'; // (2.53.0)
 import { RARITIES } from './items.js'; // (1.9.33) a building's tier names and colours past Immortal
 
 export const KEEP = {
   map: 'wishkeep',
+  from: 35, // (2.53.0) the level any of the account's heroes needs for it (it was: any class to have beaten the Quiet)
   tiers: [
     null,
     { numeral: 'I', name: 'A Fire in the Dark', board: 3, settlers: 3 },
@@ -28,7 +32,7 @@ export const KEEP = {
   faithPerSettlerLvl: 0.01,
   bondPerLvl: 3, // answered wishes for each of a settler's levels
   settlerMax: 5,
-  start: { perWish: 6, wishMax: 400, perRebirth: 100, rebirthMax: 200 } /* (1.81) full at the second rebirth (was 20 a rebirth) */, // Faith the faithful bring on the first day
+  start: { base: 330 /* (2.53.0) a second hero for a keep that begins early: two hold the first Nights, one alone does not */, perWish: 6, wishMax: 400, perRebirth: 100, rebirthMax: 200 } /* (1.81) full at the second rebirth (was 20 a rebirth) */, // Faith the faithful bring on the first day
   // (0.81) A Tide: the keep's own heroes defend it; the player is its god (miracles, no sword). Its enemies
   // have their own small numbers (FOES), apart from the hero's world, so a keep's strength is its heroes'.
   tide: {
@@ -371,7 +375,9 @@ export function keepFavour(keep, cls) {
   return { stage, hall, dmg: FAVOUR.dmg[stage] + FAVOUR.hall * hall, hp: FAVOUR.hp[stage] };
 }
 export const TRIBUTE = {
-  fragments: [0, 20, 40, 70, 100, 140, 220],
+  prism: [0, 1, 1, 2, 2, 3, 4], // (2.53.0) cubes and Lucky Stars, in place of Immortal Fragments (only the daily bosses give those, so the Tribute's never came)
+  wishglass: [0, 0, 0, 0, 1, 1, 2],
+  stars: [0, 1, 1, 1, 2, 2, 3],
   dust: [0, 6, 12, 20, 30, 40, 60],
   tickets: [0, 1, 2, 3, 4, 5, 8],
   sigils: [0, 0, 1, 1, 2, 2, 4], // Ascension Sigils, for the keep
@@ -585,6 +591,16 @@ export const HALLS = {
   rogue: { name: 'The Market', what: 'trade and plenty', per: 'Faith comes in while you are away (15 an hour each level), and Wishstone and Faith trade here.' },
 };
 export const HALL_IDS = Object.keys(HALLS);
+/**
+ * (2.53.0) When each hall opens: as the keep grows, whatever classes the account plays (a hall used to need its class to have beaten the Quiet, and still opens
+ * at once for one that has: nothing an account had is shut).
+ */
+export const HALL_OPEN = { warrior: {}, rogue: { tier: 2 }, archer: { night: 2 }, mage: { night: 4 } };
+export function hallFree(keep, cls) {
+  const O = HALL_OPEN[cls];
+  return !!keep && !!O && (keep.tier || 1) >= (O.tier || 1) && (keep.nightMax || 0) >= (O.night || 0);
+}
+export const hallWhen = (cls) => (HALL_OPEN[cls].tier ? `once the keep is tier ${KEEP.tiers[HALL_OPEN[cls].tier].numeral}` : HALL_OPEN[cls].night ? `once Night ${HALL_OPEN[cls].night} is held` : 'from the first day');
 export const RELIC_NAMES = { weapon: 'the Blade', helm: 'the Crown', chest: 'the Heart', boots: 'the Road', ring: 'the Promise' };
 
 /** The people who come. `tier`: the keep's tier at which they arrive. */
@@ -600,19 +616,19 @@ export const SETTLERS = {
     greet: '"The Unmade took my wish for light. Daft thing to lose. So the lamps get made by hand now, the slow way. Work better, an\' all."',
   },
   bastian: {
-    tier: 1, name: 'Bastian', role: 'Once a gate guard',
+    tier: 1, name: 'Bastian', role: 'Smith, once a gate guard',
     look: { robe: 0x4a5a6a, trim: 0xb8b8c0, hair: 0x6a5a48, scale: 1.12 },
-    greet: '"Twenty years on a gate, and nobody ever came through it. Now somebody comes every night. Better this way, if you ask me."',
+    greet: '"Twenty years on a gate, and nobody ever came through it. Now somebody comes every night. So I keep the forge hot. What d\'you need?"',
   },
   liesl: {
-    tier: 2, name: 'Liesl', role: 'Gardener',
+    tier: 2, name: 'Liesl', role: 'Gardener and brewer',
     look: { robe: 0x4a7a4a, trim: 0xe8e0b0, hair: 0xc89048, scale: 0.96 },
     greet: '"Things grow here. Proper, mind. Slow, and then they die, and then summat else comes up. Forgot how much I\'d missed that."',
   },
   corwin: {
     tier: 2, name: 'Corwin', role: 'Wants to be you',
     look: { robe: 0xa83a3a, trim: 0xe8e8e8, hair: 0x2a1a10, scale: 0.72 },
-    greet: '"Is it true you went right down to the bottom of everything and told it to stop? Can I come next time? I can carry stuff."',
+    greet: '"Is it true you just walk out past the walls, every day, and then come back? Can I come next time? I can carry stuff."',
   },
   hesper: {
     tier: 3, name: 'Hesper', role: 'A reformed Wishthief',
@@ -661,7 +677,7 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 'star', name: 'What You Did Not Ask For', need: () => true,
+    id: 'star', name: 'What You Did Not Ask For', need: (r) => r.star,
     text: [
       'At the top of the mountain was the thing that asks. It asked you what you wanted, the way it had asked a queen once, and she had said "everyone, kept".',
       'You looked at it for a long time. Then you broke the glass and wanted nothing at all.',
@@ -669,7 +685,7 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 'quiet', name: 'Enough', need: () => true,
+    id: 'quiet', name: 'Enough', need: (r) => r.halls.length >= 1,
     text: [
       'But wanting nothing leaves a hole, and things live in holes. You went down under the mountain, past the fire and the water and the roots and the choir, to the bottom of everything.',
       'At the bottom was the Quiet, which wanted nothing too, and was very good at it.',
@@ -693,7 +709,7 @@ export const CHAPTERS = [
     ],
   },
   {
-    id: 'truce', name: 'Why You Stay by the Fire', need: () => true,
+    id: 'truce', name: 'Why You Stay by the Fire', need: (r) => r.star,
     text: [
       'Most people the star fell near, it burned. A few it fell into. The old word for them is a Fallen Star, and you are the only one this keep has got.',
       'The Unmade have one too. On a night you can see it from the east wall, past the last field, tall as a chapel. It has never come closer than the ditch.',
@@ -757,6 +773,7 @@ export function cleanKeep(raw) {
     tributeDay: int(raw.tributeDay, 0, 0, 1e7), // (1.9.36) the day the Royal Tribute was last taken
     acc: { faith: Math.max(0, Math.min(1, Number(raw.acc && raw.acc.faith) || 0)), stone: Math.max(0, Math.min(1, Number(raw.acc && raw.acc.stone) || 0)) },
   };
+  cleanCrafts(raw, k); // (2.53.0) materials and trades (sim/crafts.js)
   for (const w of WORK_IDS) if (raw.works && raw.works[w]) k.works[w] = int(raw.works[w], 0, 0, WORKS[w].max);
   for (const b of BUILD_IDS) if (raw.btier && raw.btier[b]) k.btier[b] = int(raw.btier[b], 0, 0, BUILD_TIER.max);
   if (Array.isArray(raw.armory)) {

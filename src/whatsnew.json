@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.53.0",
+  "title": "A fire on the hill",
+  "items": [
+   "The Wishkeep opens at level 35 for any hero, and its halls open as it grows. See Elder Wren for the way up.",
+   "Bastian, Mira and Liesl take orders now: Smithing, Glasswork and Brewing. They work by the clock, played or not.",
+   "They make potential cubes, Starfire, Anvil Wards, Ore, potions and more. Each order teaches the trade.",
+   "Remnant Sigils are Lucky Stars: half again as many drops for 30 minutes, bosses' rare ones too. Use them in the Pouch.",
+   "A boss's altar calls its Remnant for nothing, once a day."
+  ]
+ },
+ {
   "version": "2.52.0",
   "title": "Just take me there",
   "items": [

@@ -815,7 +815,7 @@ export function spoilsHtml(b, id, ctx = {}) {
       const ew = ELITE_SPOILS.weights.map((w, r) => (r < floor ? 0 : w));
       row('As an elite', `one more piece (${oddsRow(rarityOdds({ weights: ew, luck }))}), ${ELITE_SPOILS.dust[0]} to ${ELITE_SPOILS.dust[1]} Wishdust, ${pct(ELITE_SPOILS.fragment)} an Immortal Fragment, ${pct(ELITE_SPOILS.chest)} a radiant chest`);
     }
-    row('If Storied', `a piece ${orBetter(Math.max(floor, 3))} (${pct(RARE.better)} ${orBetter(Math.max(floor, 4))}), ${pct(RARE.set)} a set piece, ${FRAGMENTS.storied} Immortal Fragments, ${RARE.dust[0]} to ${RARE.dust[1]} Wishdust, ${pct(SIGIL.storied)} a Remnant Sigil, ${pct(GLASS.storied)} an Unwishing Glass`);
+    row('If Storied', `a piece ${orBetter(Math.max(floor, 3))} (${pct(RARE.better)} ${orBetter(Math.max(floor, 4))}), ${pct(RARE.set)} a set piece, ${FRAGMENTS.storied} Immortal Fragments, ${RARE.dust[0]} to ${RARE.dust[1]} Wishdust, ${pct(SIGIL.storied)} a Lucky Star, ${pct(GLASS.storied)} an Unwishing Glass`);
   }
   const where = Dz ? `At Depth ${Dz.numeral} (${nm ? 'on Nightmare' : tierLabel(5)}, ${zoneLoot}x the loot)` : sky ? `In Caelum, ${nm ? 'on Nightmare' : tierLabel(5)}` : nm ? 'On Nightmare' : `Where it lives: ${tierLabel(tier)}`;
   const moved = ctx.chosen && W !== want ? ` (${sky ? 'it is only met in Caelum' : 'it is only met in the Deep'})` : '';

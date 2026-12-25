@@ -5,7 +5,7 @@ import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
 import { FLOW } from './sim/signature.js'; // (1.74.15) Tempo's numbers, for its first-time tip
 import { glossaryPage, filterGlossary } from './ui/glossary.js'; // (1.74.15) the game's words, again
 import { gateLack, GATES, CAELUM_GATE_WAS } from './sim/gates.js'; // (1.47) a locked door says so before the press
-import { cleanStash } from './sim/gearsources.js';
+import { cleanStash, oreId, oreTierOf } from './sim/gearsources.js';
 import { GEAR_SETS } from './sim/gear.js'; // (gear rework, stage 4)
 import { LIB } from './sim/liberate.js'; // (gear rework, stage 7)
 import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as SHOP_RARITIES, prizePower, lookStat, powerText, ownStat } from './sim/shop.js'; // (1.46)
@@ -56,7 +56,7 @@ import { roadReady } from './sim/emberroad.js';
 import { CASH_SHOP } from './sim/cashshop.js'; // (2.6.5)
 import { DMG_SKINS } from './sim/dmgskins.js'; // (2.12.4) damage skins
 import { drawNumber, numbersReady } from './ui/dmgnum.js'; // (2.13.1) drawn damage numbers
-import { USE, BAG, BREW_IDS, HP_SIZES, MP_SIZES, potionPrice, useCount, useRoom, useSlots, useSays } from './sim/consumables.js';
+import { USE, sizeFor, BAG, BREW_IDS, HP_SIZES, MP_SIZES, potionPrice, useCount, useRoom, useSlots, useSays } from './sim/consumables.js';
 import { MANA } from './sim/mana.js'; // (1.100) // (1.94); (1.99) the bags as MapleStory has them
 import { FIELD, FIELD_BOSSES, fieldOn, fieldLevel, fieldBeaten, fieldWait } from './sim/fieldboss.js'; // (1.95)
 import { AFFIXES } from './sim/endgame.js'; // (1.98) a trial foe's trait, in words
@@ -111,6 +111,8 @@ import { FISH, FISHES, FISH_BY_ID, FISH_RARITY, FISH_COLOR, FISH_WATER, WATER_NA
 import { WYRMS, WYRM_BY_ID, WYRM_RARITY, WYRM_COLOR, WYRM_AD, WYRM_ODDS, WYRM, IMMORTAL_WYRMS, wyrmPlums } from './sim/wyrms.js'; // (1.61) the Roost
 import { RARITIES, itemName, STATS, formatStat, MISC, SLOTS, SLOT_NAMES, CACHES, CACHE_EARLY, upgradeCost, MAX_PLUS, plusCap, itemScore, TEMPER, temperChance, temperBreak, checkpointOf, plusMult, imprintWhyNot, imprintSand, lineTier } from './sim/items.js';
 import { wishWhere } from './sim/wishwhere.js'; // (0.81.2)
+import { CRAFTS, CRAFT_IDS, CRAFT_MAX, RECIPES, RECIPE_BY_ID, MATS, MAT_IDS, MAT_PAY, craftOf, craftNeed, craftSlots, craftFine, matRates, ordersReady, LUCK } from './sim/crafts.js'; // (2.53.0) the Wishkeep's trades
+import { hallWhen } from './sim/wishkeep.js';
 import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, STATUE, statueCap, statueLight, STATUE_TIERS, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
 import { steadyRatings } from './power.js';
 import { PERKS, PERK_IDS, REBIRTH, rebirthBlock, perkRank } from './sim/rebirth.js';
@@ -1014,14 +1016,14 @@ function start(hot = {}) {
    * its own tutorial)". Every tutorial, ticked when seen, with Replay. From Help (?), and the pause menu's Help.
    */
   // (2.15.0) and every other tutorial after these (Ko Ko: "make an option to revisit all tutorials"): none left off
-  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'cashshop'];
+  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'keep', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'cashshop'];
   for (const id of Object.keys(TUTORIALS)) if (!TUT_ORDER.includes(id) && id !== 'tutpage') TUT_ORDER.push(id);
   /** (2.52.0) Where a lesson is played: its place in the world, or its window. */
   const TUT_AT = {
     anvil: { want: () => ({ map: 'town', npc: 'bram' }), name: 'Bram and the anvil' },
     fishing: { want: () => ({ map: 'greenwood' }), name: 'the water on the Greenwood Trail' },
     jobadv: { want: () => ({ map: 'town', npc: Object.keys(NPCS).find((k) => NPCS[k].masterCls === world.cls) }), name: 'your instructor' },
-    stats: { play: true }, skills: { play: true },
+    stats: { play: true }, skills: { play: true }, keep: { want: () => ({ map: KEEP.map }), name: 'the Wishkeep' },
     cubes: { open: () => { setMode('inventory'); const t = $('tab-pot'); if (t) t.click(); } }, flames: { open: () => setMode('inventory') },
     links: { open: () => openLinks() }, hyper: { open: () => openHyper() }, expedition: { open: () => setMode('expedition') }, cashshop: { open: () => setMode('cashshop') },
   };
@@ -2995,7 +2997,8 @@ if (!open) covers.push(cover(at, true));
       kb.className = 'travel-row fit keep-row';
       kb.dataset.map = KEEP.map;
       const k = world.player.keep;
-      kb.innerHTML = `<b>The Wishkeep</b><span class="lv">${k ? `Tier ${KEEP.tiers[k.tier].numeral}` : 'New'}</span><span>${k ? `${k.wishes.filter((w) => w.done).length ? 'Wishes answered and waiting · ' : ''}${MAPS[KEEP.map].blurb}` : 'Someone has lit a fire for you. Go and see'}</span>`;
+      const kDone = k ? ordersReady(k, Date.now()) : 0; // (2.53.0)
+      kb.innerHTML = `<b>The Wishkeep</b><span class="lv">${k ? `Tier ${KEEP.tiers[k.tier].numeral}` : 'New'}</span><span>${k ? `${kDone ? `${kDone} order${kDone === 1 ? '' : 's'} done · ` : ''}${k.wishes.filter((w) => w.done).length ? 'Wishes answered and waiting · ' : ''}${MAPS[KEEP.map].blurb}` : 'Someone has lit a fire for you. Go and see'}</span>`;
       kb.addEventListener('click', () => {
         setMode('play');
         applyNow({ type: 'travel', to: KEEP.map });
@@ -3213,7 +3216,7 @@ if (!open) covers.push(cover(at, true));
     if (r.tickets) parts.push(`${r.tickets} starglass shard${r.tickets > 1 ? 's' : ''}`);
     if (r.dust) parts.push(`${r.dust} Wishdust`);
     if (r.gold) parts.push(`${r.gold.toLocaleString()} gold`);
-    if (r.sigil) parts.push('a Remnant Sigil');
+    if (r.sigil) parts.push('a Lucky Star');
     if (r.glass) parts.push('an Unwishing Glass');
     if (r.tearglass) parts.push(`${r.tearglass} Tearglass`); // (1.9.16)
     return parts.join(' · ');
@@ -3310,7 +3313,7 @@ if (!open) covers.push(cover(at, true));
   };
   const hallNote = (cls) => {
     const k = world.player.keep;
-    if (!world.keepRecord().halls.includes(cls)) return `Shut: it opens once a ${CLASSES[cls].name} on your account has beaten the Quiet.`;
+    if (!world.hallOpen(cls)) return `Shut: it opens ${hallWhen(cls)}.`;
     if (world.wrecked(cls)) return 'Wrecked in a Tide: mend it at the Hearth (Wishstone) to use it again.';
     if (!(k.halls[cls] >= 1)) return 'Derelict: raise it to level 1 below to put it to work.';
     return '';
@@ -3395,6 +3398,7 @@ if (!open) covers.push(cover(at, true));
   }
 
   /** The Hearth: the keep's tier, its heroes, mending, its Altar (what the account has done), and the night. */
+  let hearthTab = 'night';
   function renderKeepHearth() {
     const p = world.player, k = p.keep;
     $('talk-role').textContent = 'The middle of everything';
@@ -3407,6 +3411,20 @@ if (!open) covers.push(cover(at, true));
     const T = KEEP.tiers[k.tier], next = KEEP.tiers[k.tier + 1];
     const on = world.tide && world.tide.state === 'on';
     $('talk-line').innerHTML = talkNote ? esc(talkNote) : `Tier ${T.numeral}: ${esc(T.name)}. ${keepHave(k)}`;
+    // (2.53.0) what has been made while you were out, before anything else, and what is on
+    {
+      const nowMs = Date.now(), n = ordersReady(k, nowMs), all = CRAFT_IDS.flatMap((c) => k.crafts[c].orders);
+      const idle = CRAFT_IDS.filter((c) => k.settlers[CRAFTS[c].who] && k.crafts[c].orders.length < craftSlots(k.crafts[c].lvl));
+      const c = keepCard(n ? `${n} order${n === 1 ? '' : 's'} done` : 'Orders', all.length ? '' : 'nothing on', all.length ? '' : '<p>Leave an order with Bastian, Mira or Liesl. It takes its time whether you are here or not.</p>');
+      c.dataset.tab = 'all';
+      for (const o of all) c.appendChild(orderRow(o));
+      if (n) c.appendChild(keepBtn(n === 1 ? 'Collect it' : `Collect all ${n}`, () => nowGo({ type: 'keepCollect' }), { primary: true }));
+      const row = document.createElement('div');
+      row.className = 'order-people';
+      c.appendChild(row);
+      for (const i of idle) row.appendChild(keepBtn(`${SETTLERS[CRAFTS[i].who].name}: ${CRAFTS[i].name}`, () => { talkTo = CRAFTS[i].who; setMode('talk'); renderTalk(); }));
+      list.appendChild(c);
+    }
     // (0.81.1) mending first when anything is hurt: what is hurt, what it costs, where Wishstone comes from
     const hurt = [];
     for (const b of BUILD_IDS) if (k.builds[b] != null) hurt.push(`${b === 'hearth' ? 'the Hearth' : HALLS[b].name} ${k.builds[b] <= 0 ? '(wrecked)' : `${Math.round((k.builds[b] / buildMax(b, k)) * 100)}%`}`);
@@ -3416,6 +3434,7 @@ if (!open) covers.push(cover(at, true));
       const fix = keepCard(dark ? 'The Hearth is dark: mend it' : 'Mend the keep', `${need} Wishstone for all of it`, `<p>${dark ? 'The last night put the fire out. <b>No night can be called until the Hearth is mended.</b> ' : ''}Hurt: ${hurt.join(', ')}. A wrecked hall does no work until it is mended.</p>
         <p class="setting-desc">Each Wishstone mends ${KEEP.repairPer} health, the Hearth first. You have ${k.stone}. Wishstone comes from answering wishes on the board, from every night the keep holds, and from the Market (it trades Faith for Wishstone once it is raised).</p>`);
       if (dark) fix.classList.add('urgent');
+      fix.dataset.tab = 'all';
       const all = k.stone >= need;
       fix.appendChild(keepBtn(all ? `Mend everything · ${need} Wishstone` : k.stone > 0 ? `Mend what you can · ${k.stone} of ${need} Wishstone` : 'No Wishstone yet: answer wishes on the board', () => applyNow({ type: 'keepRepair' }), { primary: true, disabled: k.stone <= 0 || on }));
       list.appendChild(fix);
@@ -3481,6 +3500,7 @@ if (!open) covers.push(cover(at, true));
       applyNow({ type: 'keepTide', level: lvl });
       setMode('play');
     }, { primary: true, disabled: on || world.wrecked('hearth') }));
+    night.dataset.tab = 'night';
     list.appendChild(night);
     // the heroes
     const cap = heroCapOf(k); // (1.9.33) a kingdom holds more
@@ -3506,8 +3526,10 @@ if (!open) covers.push(cover(at, true));
       row.className = 'keep-troop';
       row.innerHTML = `<span>A new hero: ${keepCost(cost)}</span>`;
       for (const cls of HALL_IDS) {
-        const open = rec.halls.includes(cls);
-        row.appendChild(keepBtn(CLASSES[cls].name, () => applyNow({ type: 'keepRecruit', cls }), { disabled: !open || on || k.faith < cost.faith, title: open ? `A ${CLASSES[cls].name.toLowerCase()} from ${HALLS[cls].name}` : `${HALLS[cls].name} is shut: master the ${CLASSES[cls].name} first` }));
+        const open = world.hallOpen(cls);
+        const rb = keepBtn(CLASSES[cls].name, () => applyNow({ type: 'keepRecruit', cls }), { disabled: !open || on || k.faith < cost.faith, title: open ? `A ${CLASSES[cls].name.toLowerCase()} from ${HALLS[cls].name}` : `${HALLS[cls].name} opens ${hallWhen(cls)}` });
+        rb.dataset.recruit = cls;
+        row.appendChild(rb);
       }
       heroes.appendChild(row);
     }
@@ -3515,6 +3537,7 @@ if (!open) covers.push(cover(at, true));
       const arm = keepBtn(`Open the Armory (${(k.armory || []).length} piece${(k.armory || []).length === 1 ? '' : 's'} of Hero gear)`, () => openArmory(), { primary: true, title: 'Hero gear: put it on your heroes, three pieces each' });
       heroes.appendChild(arm);
     }
+    heroes.dataset.tab = 'heroes';
     list.appendChild(heroes);
     // the tier
     if (next) {
@@ -3531,7 +3554,7 @@ if (!open) covers.push(cover(at, true));
       const fav = keepFavour(k, world.cls), T = tributeOf(st), nt = st + 1 < GROWTH.names.length ? tributeOf(st + 1) : null;
       const pct = (v) => `+${Math.round(v * 100)}%`;
       const nextFav = st + 1 < FAVOUR.dmg.length ? `${GROWTH.names[st + 1]}: ${pct(FAVOUR.dmg[st + 1] + FAVOUR.hall * fav.hall)} damage, ${pct(FAVOUR.hp[st + 1])} health.` : 'As high as it goes.';
-      const pay = (t) => [`${t.fragments} Immortal Fragments`, `${t.dust} Wishdust`, `${t.tickets} shard${t.tickets === 1 ? '' : 's'}`, t.sigils ? `${t.sigils} Ascension Sigil${t.sigils === 1 ? '' : 's'}` : '', t.immortal >= 1 ? `${t.immortal} Immortal${t.immortal === 1 ? '' : 's'}` : t.immortal > 0 ? `a ${Math.round(t.immortal * 100)}% chance of an Immortal` : '', t.essence ? `${t.essence} Eternity Essence` : ''].filter(Boolean).join(', ');
+      const pay = (t) => [t.prism ? `${t.prism} Dull Prism${t.prism === 1 ? '' : 's'}` : '', t.wishglass ? `${t.wishglass} Wishglass` : '', t.stars ? `${t.stars} Lucky Star${t.stars === 1 ? '' : 's'}` : '', `${t.dust} Wishdust`, `${t.tickets} shard${t.tickets === 1 ? '' : 's'}`, t.sigils ? `${t.sigils} Ascension Sigil${t.sigils === 1 ? '' : 's'}` : '', t.immortal >= 1 ? `${t.immortal} Immortal${t.immortal === 1 ? '' : 's'}` : t.immortal > 0 ? `a ${Math.round(t.immortal * 100)}% chance of an Immortal` : '', t.essence ? `${t.essence} Eternity Essence` : ''].filter(Boolean).join(', ');
       const today = Math.floor(Date.now() / 86400000), taken = k.tributeDay === today;
       const king = isKingdom(k);
       const card = keepCard('The keep gives back', esc(GROWTH.names[st]), `<div class="favour"><div><b>${pct(fav.dmg)}</b><small>damage</small></div><div><b>${pct(fav.hp)}</b><small>health</small></div></div>
@@ -3539,15 +3562,35 @@ if (!open) covers.push(cover(at, true));
         <p class="setting-desc"><b>The Royal Tribute</b>, once a day for your account: ${st ? esc(pay(T)) : 'nothing yet; the keep must grow to A Few Roofs first'}.${nt ? ` As ${esc(GROWTH.names[st + 1])}: ${esc(pay(nt))}.` : ''}</p>
         <p class="setting-desc"><b>A kingdom's keeper</b> (the Hearth raised to Eternal) earns the <b>Crownlight</b> weapon glow, the <b>Sovereign</b> title and the <b>Royal Crown</b>, a circlet of gold that floats over your head. The Wishkeep Entire earns the <b>Steward</b> title.</p>`);
       card.appendChild(keepBtn(taken ? 'Tribute taken today · back tomorrow' : st ? `Take the Royal Tribute` : 'No tribute yet', () => applyNow({ type: 'keepTribute' }), { primary: !taken && st > 0, disabled: taken || !st || !world.inKeep() }));
+      card.dataset.tab = 'gives';
       if (king) card.appendChild(keepBtn(world.player.regalia ? 'Take off the Royal Crown' : 'Wear the Royal Crown', () => applyNow({ type: 'regalia', on: !world.player.regalia })));
       list.appendChild(card);
     }
     // the Altar: what the account has done
     const relic = (sl) => `<span class="relic${rec.relics.includes(sl) ? ' lit' : ''}" title="${rec.relics.includes(sl) ? `An Eternal ${SLOT_NAMES[sl].toLowerCase()}: ${RELIC_NAMES[sl]}` : `No Eternal ${SLOT_NAMES[sl].toLowerCase()} yet`}">${esc(RELIC_NAMES[sl].replace(/^the /, ''))}</span>`;
     const alt = keepCard('The Altar', 'what you have done, on every class', `<div class="relics">${SLOTS.map(relic).join('')}</div>
-      <p class="setting-desc">${rec.relics.length} of 5 Eternal relics (each +${Math.round(KEEP.faithPerRelic * 100)}% Faith) · ${rec.halls.length} of 4 classes mastered (each opens its hall, and its heroes) · ${rec.echoes.length} of 4 Granted beaten (each sends an echo to stand behind your heroes: +10% damage in a Tide) · ${rec.wish.toLocaleString()} Wishborne levels.</p>
+      <p class="setting-desc">${rec.relics.length} of 5 Eternal relics (each +${Math.round(KEEP.faithPerRelic * 100)}% Faith) · ${rec.halls.length} of 4 classes mastered (each opens its hall at once) · ${rec.echoes.length} of 4 Granted beaten (each sends an echo to stand behind your heroes: +10% damage in a Tide) · ${rec.wish.toLocaleString()} Wishborne levels.</p>
       <p class="setting-desc">Faith from each answered wish: ×${world.keepMult().toFixed(2)}. ${k.answered} wish${k.answered === 1 ? '' : 'es'} answered, ${k.tides} Tide${k.tides === 1 ? '' : 's'} held. The keep makes ${Math.round(keepRates(k, world.hallWorks('rogue')).faith)} Faith and ${Math.round(keepRates(k, world.hallWorks('rogue')).stone * 10) / 10} Wishstone an hour, here and away.</p>`);
+    alt.dataset.tab = 'gives';
     list.appendChild(alt);
+    // (2.53.0) four short pages in place of one long one: the Nights, the heroes, the building, what the keep gives back
+    const bar = document.createElement('div');
+    bar.className = 'jtabs hearth-tabs';
+    for (const el of list.children) if (!el.dataset.tab) el.dataset.tab = 'build';
+    const show = (t) => {
+      hearthTab = t;
+      for (const el of list.children) if (el !== bar) el.classList.toggle('hidden', el.dataset.tab !== 'all' && el.dataset.tab !== t);
+      for (const x of bar.children) x.setAttribute('aria-pressed', String(x.dataset.ht === t));
+    };
+    for (const [t, name] of [['night', 'The Nights'], ['heroes', `Heroes ${k.troops.length} / ${cap}`], ['build', 'Build'], ['gives', 'What it gives back']]) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.dataset.ht = t; b.textContent = name;
+      b.addEventListener('click', () => { sfx.ui(); show(t); });
+      bar.appendChild(b);
+    }
+    const firstPage = [...list.children].find((el) => el.dataset.tab !== 'all');
+    list.insertBefore(bar, firstPage);
+    show(hearthTab);
   }
 
   /** A class's hall: shut until that class is mastered; raised with Faith and Wishstone; then its work. */
@@ -3559,7 +3602,7 @@ if (!open) covers.push(cover(at, true));
     $('talk-keys').classList.add('hidden');
     const list = $('talk-quests');
     list.innerHTML = '';
-    const open = world.keepRecord().halls.includes(cls);
+    const open = world.hallOpen(cls);
     const lvl = (k && k.halls[cls]) || 0;
     const note = hallNote(cls);
     $('talk-line').innerHTML = talkNote ? esc(talkNote) : `${esc(H.per)} ${open ? `Level ${lvl} of ${KEEP.hallMax}.` : ''} ${note ? `<b>${esc(note)}</b>` : ''} ${k ? keepHave(k) : ''}`;
@@ -3694,6 +3737,54 @@ if (!open) covers.push(cover(at, true));
     }
   }
 
+  // ---- (2.53.0) the trades (sim/crafts.js): what each makes, what is on, what is done
+  const nowGo = (cmd) => { applyNow({ type: 'keepClock', now: Date.now() }); applyNow(cmd); }; // (by the clock as it is now; the server uses its own)
+  const howLong = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`; };
+  const matChips = (cost, k) => Object.entries(cost).map(([m, n]) => `<span class="rw${k && (k.mats[m] || 0) < n ? ' short' : ''}" title="${esc(MATS[m].name)}: from ${esc(MATS[m].from)}">${goodImg(m)}${n} ${esc(MATS[m].name)}</span>`).join('');
+  const recipePic = (R) => goodImg(R.pic === 'ore' ? oreId(oreTierOf(world.player.level)) : R.pic === 'hp4' ? sizeFor('hp', world.player.level) : R.pic, 'big');
+  function orderRow(o) {
+    const R = RECIPE_BY_ID[o.id], now = Date.now(), done = o.until <= now, p = done ? 1 : Math.max(0, Math.min(1, (now - o.at) / Math.max(1, o.until - o.at)));
+    const row = document.createElement('div');
+    row.className = 'order' + (done ? ' done' : '');
+    row.innerHTML = `${recipePic(R)}<div><b>${esc(R.name)}</b><div class="order-bar"><i style="width:${(p * 100).toFixed(1)}%"></i></div><small ${done ? '' : `data-until="${o.until}" data-at="${o.at}"`}>${done ? 'Done' : howLong(o.until - now)}</small></div>`;
+    return row;
+  }
+  function tradeCards(craft, list) {
+    const k = world.player.keep, C = k.crafts[craft], T = CRAFTS[craft], slots = craftSlots(C.lvl), now = Date.now();
+    const need = craftNeed(C.lvl), ready = C.orders.filter((o) => o.until <= now).length;
+    const top = keepCard(T.name, `level ${C.lvl}${C.lvl < CRAFT_MAX ? ` · ${C.xp} of ${need} to ${C.lvl + 1}` : ', a master'}`, `<div class="rw-chips">${MAT_IDS.map((m) => `<span class="rw" title="${esc(MATS[m].name)}: from ${esc(MATS[m].from)}">${goodImg(m)}<b>${(k.mats[m] || 0).toLocaleString()}</b> ${esc(MATS[m].name)}</span>`).join('')}</div>`);
+    top.classList.add('trade-top');
+    for (const o of C.orders) top.appendChild(orderRow(o));
+    for (let i = C.orders.length; i < slots; i++) top.insertAdjacentHTML('beforeend', '<div class="order empty">Free: choose something below</div>');
+    if (ready) { const b = keepBtn(ready > 1 ? `Collect ${ready}` : 'Collect', () => nowGo({ type: 'keepCollect', craft }), { primary: true }); b.id = 'trade-collect'; top.appendChild(b); }
+    list.appendChild(top);
+    const box = document.createElement('div');
+    box.className = 'recipes';
+    for (const R of RECIPES.filter((r) => r.craft === craft)) {
+      const open = C.lvl >= R.lvl, can = open && C.orders.length < slots && Object.entries(R.cost).every(([m, n]) => (k.mats[m] || 0) >= n);
+      const el = document.createElement('div');
+      el.className = 'recipe' + (open ? '' : ' shut');
+      el.innerHTML = `${recipePic(R)}<div><b>${esc(R.name)}</b><span>${esc(R.desc)}</span><div class="rw-chips">${matChips(R.cost, k)}<span class="rw">${k.ordered ? `${R.h} h` : 'a moment, this first time'}</span></div></div>`;
+      const b = keepBtn(open ? 'Order' : `Level ${R.lvl}`, () => nowGo({ type: 'keepCraft', id: R.id }), { primary: can, disabled: !can });
+      b.dataset.recipe = R.id;
+      el.appendChild(b);
+      box.appendChild(el);
+    }
+    list.appendChild(box);
+  }
+  // the clocks on the orders, a second at a time; one that finishes redraws the window
+  setInterval(() => {
+    if (mode !== 'talk') return;
+    const now = Date.now();
+    for (const el of document.querySelectorAll('#talk-quests [data-until]')) {
+      const until = Number(el.dataset.until), at = Number(el.dataset.at);
+      if (until <= now) { applyNow({ type: 'keepClock', now }); renderTalk(); return; }
+      el.textContent = howLong(until - now);
+      const bar = el.parentElement.querySelector('.order-bar i');
+      if (bar) bar.style.width = `${(Math.min(1, (now - at) / Math.max(1, until - at)) * 100).toFixed(1)}%`;
+    }
+  }, 1000);
+
   /** A settler: who they are, how close you are, and the story Ysolde tells. */
   function renderSettler(id) {
     const S = SETTLERS[id], k = world.player.keep;
@@ -3724,6 +3815,7 @@ if (!open) covers.push(cover(at, true));
       }
       list.appendChild(el);
     }
+    if (craftOf(id)) tradeCards(craftOf(id), list); // (2.53.0)
     if (id === 'ysolde' && k.told.length) {
       // the chapters heard so far, to hear again
       const el = document.createElement('div');
@@ -3819,7 +3911,7 @@ if (!open) covers.push(cover(at, true));
     });
   }
 
-  /** A boss's altar (0.33): press a Remnant Sigil in to call its Remnant now. */
+  /** A boss's altar (0.33): call its Remnant now ((2.53.0) for nothing, once a day). */
   /** Red Scarf, Part Two (0.47): Tomas on the Greenwood road, and the choice. */
   function renderTomasHusk() {
     const npc = NPCS.tomashusk;
@@ -3889,7 +3981,7 @@ if (!open) covers.push(cover(at, true));
     $('talk-role').textContent = 'Asterfell, under the palace';
     $('talk-name').textContent = 'The palace stair';
     $('talk-keys').classList.add('hidden');
-    $('talk-line').textContent = talkNote || `A stair of starglass goes down under the palace, room after room, to the Throne Room. Every room must be cleared before the next one opens; something waits beside the empty throne. Each one down is harder and goes deeper; clearing one opens the next. The first clear of each gives a Remnant Sigil and an Unwishing Glass.${p.delveBest ? ` (Cleared up to tier ${TIERS[p.delveBest].numeral}.)` : ''}`;
+    $('talk-line').textContent = talkNote || `A stair of starglass goes down under the palace, room after room, to the Throne Room. Every room must be cleared before the next one opens; something waits beside the empty throne. Each one down is harder and goes deeper; clearing one opens the next. The first clear of each gives a Lucky Star and an Unwishing Glass.${p.delveBest ? ` (Cleared up to tier ${TIERS[p.delveBest].numeral}.)` : ''}`;
     const list = $('talk-quests');
     list.innerHTML = '';
     const leader = !net || net.role === 'host' || !!net.server;
@@ -3897,7 +3989,7 @@ if (!open) covers.push(cover(at, true));
       const rooms = 3 + (t >= 3 ? 1 : 0) + (t >= 5 ? 1 : 0);
       const el = document.createElement('div');
       el.className = 'quest';
-      el.innerHTML = `<h4>${tierLabel(t)} · ${TIERS[t].name}<small>${rooms} rooms</small></h4><div class="goal">${(p.delveBest || 0) >= t ? 'Cleared' : 'Not cleared yet: a Remnant Sigil and an Unwishing Glass the first time'}</div>`;
+      el.innerHTML = `<h4>${tierLabel(t)} · ${TIERS[t].name}<small>${rooms} rooms</small></h4><div class="goal">${(p.delveBest || 0) >= t ? 'Cleared' : 'Not cleared yet: a Lucky Star and an Unwishing Glass the first time'}</div>`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'primary';
@@ -4733,19 +4825,19 @@ if (!open) covers.push(cover(at, true));
       $('talk-line').textContent = 'Something already stands here.';
       return;
     }
-    const sig = (p.misc && p.misc.sigil) || 0;
+    const spent = p.remDay === Math.floor(Date.now() / 86400000);
     const beaten = (world.heroes[0].player.bossKills[alt.type] || 0);
     const after = REMNANT.after;
     $('talk-line').textContent = talkNote || (beaten < after
       ? `The stones are cold. Its Remnant only answers once the boss has been beaten ${after} times (${beaten} so far${world.party ? ', by the party leader' : ''}).`
-      : `The rune hums under your feet. A Remnant Sigil pressed in here would call up its Remnant now. You have ${sig}. Storied enemies and world events sometimes drop them.`);
+      : spent ? 'The rune is dark. An altar has answered you today already; they will again tomorrow.' : 'The rune hums under your feet. Lay a hand on it and its Remnant comes: harder than the boss was, with a trick of its own, and better paid. One a day, at any altar.');
     const el = document.createElement('div');
     el.className = 'quest';
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = sig > 0 && beaten >= after ? 'primary' : 'ghost';
-    btn.textContent = sig > 0 ? 'Press in a Remnant Sigil' : 'You have no Remnant Sigil';
-    btn.disabled = !(sig > 0) || beaten < after;
+    btn.className = !spent && beaten >= after ? 'primary' : 'ghost';
+    btn.textContent = spent ? 'Called today already' : 'Call its Remnant';
+    btn.disabled = spent || beaten < after;
     btn.addEventListener('click', () => { setMode('play'); applyNow({ type: 'summonRemnant' }); });
     el.appendChild(btn);
     list.appendChild(el);
@@ -6023,7 +6115,7 @@ if (!open) covers.push(cover(at, true));
         <h4>An Unbound Breach <small>(once The Unmade has fallen)</small></h4><p class="case-rest">A tear opens. Stand at it and kill what pours through until it's sealed, before it closes by itself; its captain comes at half. It's as strong as the place it opens in, and it pays Tearglass as well (see Breaches and Tearglass).</p>
         <h4>What each pays, every hero there</h4>
         <table class="ev-pay"><thead><tr><th>Where</th><th>Immortal Fragments</th><th>Wishdust</th><th>Shards</th><th>An Immortal</th><th>Breach: level · Tearglass</th></tr></thead><tbody>${rows}</tbody></table>
-        <p class="setting-desc">Where you are now is ${tierLabel(tier)} (highlighted). Also ${pct(SIGIL.event)} a Remnant Sigil each time. An Immortal is what an Eternal is fed with. A Breach's Tearglass doubles for the first ${BREACH.daily} each day.</p>`;
+        <p class="setting-desc">Where you are now is ${tierLabel(tier)} (highlighted). Also ${pct(SIGIL.event)} a Lucky Star each time. An Immortal is what an Eternal is fed with. A Breach's Tearglass doubles for the first ${BREACH.daily} each day.</p>`;
     }
     // ev:breach
     const b = p.breach || {};
@@ -6294,7 +6386,7 @@ if (!open) covers.push(cover(at, true));
       for (const g of [].concat(pv.glow || [])) if (GLOWS[g]) gains.push(`<li><b>${GLOWS[g].name}</b> <span>weapon glow</span></li>`); // (1.81) two at each of the first two
       if (pv.acctExp) gains.push(`<li><b>+${pv.acctExp}% EXP</b> <span>for every hero on this account</span></li>`);
       const L = pv.left;
-      const lost = [L.fragments && `${L.fragments} Immortal Fragments`, L.dust && `${L.dust} Wishdust`, L.scrap && `${L.scrap.toLocaleString()} scrap`, L.keys && `${L.keys} Warden key${L.keys === 1 ? '' : 's'}`, L.sigils && `${L.sigils} Remnant Sigil${L.sigils === 1 ? '' : 's'}`].filter(Boolean);
+      const lost = [L.fragments && `${L.fragments} Immortal Fragments`, L.dust && `${L.dust} Wishdust`, L.scrap && `${L.scrap.toLocaleString()} scrap`, L.keys && `${L.keys} Warden key${L.keys === 1 ? '' : 's'}`, L.sigils && `${L.sigils} Lucky Star${L.sigils === 1 ? '' : 's'}`].filter(Boolean);
       const box = document.createElement('div');
       box.className = 'rb-gains';
       box.innerHTML = `<div class="rb-gains-h">Begin again now and the star gives you</div><ul>${gains.join('')}</ul>` +
@@ -12258,7 +12350,7 @@ if (!open) covers.push(cover(at, true));
         hud.hint('The room falls quiet. The way down opens...', 3);
         break;
       case 'delveDone':
-        hud.banner(`The Throne Room is still · tier ${TIERS[ev.tier].numeral}`, ev.first ? 'A radiant chest, a Remnant Sigil and an Unwishing Glass. The stair goes back up to the city.' : 'A radiant chest by the empty throne. The stair goes back up to the city.');
+        hud.banner(`The Throne Room is still · tier ${TIERS[ev.tier].numeral}`, ev.first ? 'A radiant chest, a Lucky Star and an Unwishing Glass. The stair goes back up to the city.' : 'A radiant chest by the empty throne. The stair goes back up to the city.');
         sfx.levelUp();
         break;
       case 'ending':
@@ -12737,7 +12829,7 @@ if (!open) covers.push(cover(at, true));
         else if (ev.taken) hud.feedText('The Royal Tribute has been taken today. It comes again tomorrow.');
         else {
           sfx.levelUp();
-          hud.banner('The Royal Tribute', `+${ev.fragments} Fragments, +${ev.dust} Wishdust, +${ev.tickets} shards${ev.sigils ? `, +${ev.sigils} Sigils` : ''}${ev.essence ? `, +${ev.essence} Eternity Essence` : ''}${ev.items.length ? `, and ${ev.items.join(', ')}` : ''}`);
+          hud.banner('The Royal Tribute', `${ev.prism ? `+${ev.prism} Dull Prism${ev.prism > 1 ? 's' : ''}, ` : ''}${ev.wishglass ? `+${ev.wishglass} Wishglass, ` : ''}${ev.stars ? `+${ev.stars} Lucky Star${ev.stars > 1 ? 's' : ''}, ` : ''}+${ev.dust} Wishdust, +${ev.tickets} shards${ev.sigils ? `, +${ev.sigils} Sigils` : ''}${ev.essence ? `, +${ev.essence} Eternity Essence` : ''}${ev.items.length ? `, and ${ev.items.join(', ')}` : ''}`);
         }
         if (mode === 'talk') renderTalk();
         break;
@@ -12747,7 +12839,7 @@ if (!open) covers.push(cover(at, true));
         break;
       case 'eventPaid': // (1.9.27) what seeing a world event through paid (by world tier)
         if (ev.kind === 'hunt') { if (!ev.ally) hud.feedText(`The Bounty Hunt pays you for ${ev.share}% of it${ev.mult > 1 ? ` (×${ev.mult}, Nightmare)` : ''}: +${Number(ev.exp).toLocaleString()} EXP.`); break; } // (gear rework, stage 5)
-        hud.feedText(`${ev.kind === 'breach' ? 'The Breach' : ev.kind === 'meteor' ? 'The meteor' : 'The shrine'} pays you for ${ev.share}% of its damage${ev.mult > 1 ? ` (×${ev.mult}, Nightmare)` : ''}: +${ev.fragments} Immortal Fragments, +${ev.dust} Wishdust, +${ev.tickets} shard${ev.tickets === 1 ? '' : 's'}${ev.sigil ? ', a Remnant Sigil' : ''}.`);
+        hud.feedText(`${ev.kind === 'breach' ? 'The Breach' : ev.kind === 'meteor' ? 'The meteor' : 'The shrine'} pays you for ${ev.share}% of its damage${ev.mult > 1 ? ` (×${ev.mult}, Nightmare)` : ''}: +${ev.fragments} Immortal Fragments, +${ev.dust} Wishdust, +${ev.tickets} shard${ev.tickets === 1 ? '' : 's'}${ev.sigil ? ', a Lucky Star' : ''}.`);
         if (ev.item) {
           sfx.levelUp();
           hud.banner(ev.items > 1 ? `${ev.items} Immortals` : 'An Immortal', `${ev.item.name || 'An Immortal'}${ev.items > 1 ? ' and more' : ''}, for your part in it`);
@@ -12774,11 +12866,11 @@ if (!open) covers.push(cover(at, true));
       // (0.80) the Wishkeep
       case 'keepFounded':
         sfx.levelUp();
-        hud.banner('The Wishkeep', `People have come looking for the one who ended the Quiet. They brought what they had: ${ev.faith} Faith. Read the Wishes board, and speak to them.`);
-        hintOnce('keep', 'The Wishkeep: answer wishes at the board for Faith and Wishstone, raise the keep and its halls at the Hearth, and call the night there when you are ready.', 12);
+        hud.banner('The Wishkeep', `${ev.quiet ? 'People have come looking for the one who ended the Quiet.' : 'People with nowhere to go have lit a fire here, and they say it burns better when you are by it.'} They brought what they had: ${ev.faith} Faith.`);
+        hintOnce('keep', 'The Wishkeep looks after itself while you are out: leave an order with its people, set its heroes to hold the Nights, and come by for what they have made.', 12);
         break;
       case 'keepLocked':
-        hud.feedText('The Wishkeep opens once any class on your account has beaten the Quiet.');
+        hud.feedText(ev.verge ? 'The Verge opens once any class on your account has beaten the Quiet.' : `The Wishkeep opens at level ${KEEP.from}.`);
         sfx.denied();
         break;
       case 'keepAlone':
@@ -12811,7 +12903,7 @@ if (!open) covers.push(cover(at, true));
         break;
       case 'keepHallShut':
         sfx.denied();
-        talkNote = ev.down ? `${ev.name} is wrecked: mend it at the Hearth first.` : `${ev.name} opens once a ${CLASSES[ev.cls].name} on your account has beaten the Quiet, and works once it is raised to level 1.`;
+        talkNote = ev.down ? `${ev.name} is wrecked: mend it at the Hearth first.` : `${ev.name} opens ${hallWhen(ev.cls)}, and works once it is raised to level 1.`;
         if (mode === 'talk') renderTalk();
         break;
       case 'keepHallUp':
@@ -12898,7 +12990,7 @@ if (!open) covers.push(cover(at, true));
         if (ev.won) {
           sfx.levelUp();
           const gear = (ev.gear || []).map((g) => `<span style="color:${RARITIES[g.r].color}">${RARITIES[g.r].name} ${esc(g.name)}</span>`).join(', ');
-          hud.banner('The raid is beaten', `+${ev.faith.toLocaleString()} Faith, +${ev.stone} Wishstone.${ev.wrecked.length ? ` Wrecked: ${ev.wrecked.join(', ')}.` : ''}`);
+          hud.banner('The raid is beaten', `+${ev.faith.toLocaleString()} Faith, +${ev.stone} Wishstone${ev.glass ? `, +${ev.glass} Night-glass` : ''}.${ev.wrecked.length ? ` Wrecked: ${ev.wrecked.join(', ')}.` : ''}`);
           if (gear) gearToast(`Hero gear for the Armory: ${gear}`);
         } else {
           sfx.denied();
@@ -12958,7 +13050,7 @@ if (!open) covers.push(cover(at, true));
           sfx.levelUp();
           const gear = (ev.gear || []).map((g) => `<span style="color:${RARITIES[g.r].color}">${RARITIES[g.r].name} ${esc(g.name)}</span>`).join(', ');
           const stars = ev.stars ? ' ' + '★'.repeat(((ev.stars & 1) ? 1 : 0) + ((ev.stars & 2) ? 1 : 0) + ((ev.stars & 4) ? 1 : 0)) : '';
-          hud.banner((ev.first ? `Night ${ev.level} held` : 'Morning') + stars, `The keep held.${ev.newStars ? ` ${ev.newStars} new star${ev.newStars > 1 ? 's' : ''}!` : ''}${ev.boss ? ' The Tidecaller fell.' : ''}${ev.stolen ? ` ${ev.stolen} thie${ev.stolen > 1 ? 'ves' : 'f'} got away.` : ''} +${ev.faith.toLocaleString()} Faith, +${ev.stone} Wishstone, +${ev.sigils} Sigil${ev.sigils > 1 ? 's' : ''}.${ev.wrecked.length ? ` Wrecked: ${ev.wrecked.join(', ')} (mend at the Hearth).` : ''}${ev.first && ev.level < NIGHT.max ? ` Night ${ev.level + 1} is open.` : ''}`);
+          hud.banner((ev.first ? `Night ${ev.level} held` : 'Morning') + stars, `The keep held.${ev.newStars ? ` ${ev.newStars} new star${ev.newStars > 1 ? 's' : ''}!` : ''}${ev.boss ? ' The Tidecaller fell.' : ''}${ev.stolen ? ` ${ev.stolen} thie${ev.stolen > 1 ? 'ves' : 'f'} got away.` : ''} +${ev.faith.toLocaleString()} Faith, +${ev.stone} Wishstone, +${ev.sigils} Sigil${ev.sigils > 1 ? 's' : ''}${ev.glass ? `, +${ev.glass} Night-glass` : ''}.${ev.wrecked.length ? ` Wrecked: ${ev.wrecked.join(', ')} (mend at the Hearth).` : ''}${ev.first && ev.level < NIGHT.max ? ` Night ${ev.level + 1} is open.` : ''}`);
           if (gear || ev.salvaged) gearToast(`${gear ? `Hero gear for the Armory: ${gear}` : 'No Hero gear kept'}${ev.salvaged ? ` (${ev.auto ? `${ev.auto} broken down as you chose` : 'the Armory was full'}: +${ev.salvaged} Wishstone)` : ''}`);
           if ((ev.gear || []).some((g) => g.r >= 6)) sfx.eternal();
           if (ev.autoNext) autoNightCount(ev.autoNext, ev.autoWait); // (1.9.53) Keep going
@@ -13047,7 +13139,8 @@ if (!open) covers.push(cover(at, true));
         if (mode === 'talk') renderTalk();
         break;
       case 'keepProduced':
-        hud.feedText(`While you were away (${ev.hours} hours): +${ev.faith.toLocaleString()} Faith${ev.stone ? `, +${ev.stone.toLocaleString()} Wishstone` : ''} from the keep's works.`);
+        hud.feedText(`While you were away (${ev.hours} hours): +${ev.faith.toLocaleString()} Faith${ev.stone ? `, +${ev.stone.toLocaleString()} Wishstone` : ''}${MAT_IDS.filter((m) => ev.mats && ev.mats[m]).map((m) => `, +${ev.mats[m]} ${MATS[m].name}`).join('')} from the keep's works.`);
+        if (mode === 'talk') renderTalk();
         break;
       case 'keepKingdom': // (1.9.33)
         sfx.eternal();
@@ -13289,7 +13382,47 @@ if (!open) covers.push(cover(at, true));
         break;
       case 'remnantSummoned':
         sfx.slam();
-        hud.banner(ev.name, 'called up by your Remnant Sigil');
+        hud.banner(ev.name, 'You called, and it came. The altar is quiet now until tomorrow.');
+        break;
+      case 'altarSpent':
+        hud.feedText('An altar has answered you today already.');
+        break;
+      // (2.53.0) the Wishkeep's trades, and Lucky Stars
+      case 'craftOrdered': {
+        sfx.ui();
+        const say = { smith: ['"Leave it with me."', '"Right. Stand back from the sparks."', '"I\'ll shout when it\'s cool enough to hold."'], glass: ['"Right you are. Don\'t touch it, it\'s hotter than it looks."', '"That\'ll want a slow fire. Come back for it."', '"I\'ll have it done by the time you\'ve been and got in trouble."'], brew: ['"You can\'t rush a pot, love. Off you go."', '"Smells awful now. It gets better."', '"I\'ll keep it covered for you."'] }[ev.craft];
+        talkNote = `${say[Math.floor(Math.random() * say.length)]}`;
+        if (mode === 'talk') renderTalk();
+        break;
+      }
+      case 'craftShut': case 'craftFull':
+        sfx.denied();
+        talkNote = ev.type === 'craftFull' ? `"I've only the two hands. ${ev.slots === 1 ? 'One thing' : `${ev.slots} things`} at a time."` : `"I don't know how to make that yet." (It takes ${CRAFTS[RECIPE_BY_ID[ev.id].craft].name} level ${ev.need}.)`;
+        if (mode === 'talk') renderTalk();
+        break;
+      case 'craftArms':
+        hud.feedText(`For the Armory: ${ev.rar} ${ev.slot.toLowerCase()}, ${ev.name}.`);
+        break;
+      case 'craftGot': {
+        sfx.questDone();
+        const up = ev.got.filter((g) => g.up).pop();
+        hud.feedText(`Collected: ${ev.got.map((g) => `${RECIPE_BY_ID[g.id].name}${g.fine ? ' (fine work: twice as many)' : ''}`).join(', ')}.`);
+        if (up) { sfx.levelUp(); hud.banner(`${CRAFTS[up.craft].name} · level ${up.up}`, `${RECIPES.filter((r) => r.craft === up.craft && r.lvl === up.up).map((r) => `New: ${r.name}. `).join('')}${craftSlots(up.up) > craftSlots(up.up - 1) ? 'Another order at once. ' : ''}Fine work comes ${Math.round(craftFine(up.up) * 100)}% of the time.`); }
+        if (mode === 'talk') renderTalk();
+        break;
+      }
+      case 'luckOn':
+        if (inventory.tooltip) inventory.tooltip.hide();
+        sfx.eternal();
+        hud.banner('Lucky Star', `Half again as many drops for ${Math.round(ev.left / 60)} minutes of the road.`);
+        if (mode === 'inventory') inventory.render(world);
+        break;
+      case 'luckFull':
+        sfx.denied();
+        hud.feedText('Two hours of luck is as much as anyone can carry.');
+        break;
+      case 'luckOut':
+        hud.feedText('The Lucky Star has burned down.');
         break;
       case 'altarLocked':
         hud.hint(`${ev.name}'s Remnant only answers once you have beaten it three times.`, 4);
@@ -13858,6 +13991,7 @@ if (!open) covers.push(cover(at, true));
         break;
       case 'mapChange':
         if (ev.from) sfx.portal(); // (2.14.20) the way through, heard
+        if (ev.id === KEEP.map && !world.keepVisit) later(1800, () => { if (world && world.map && world.map.id === KEEP.map && mode === 'play') teach('keep'); }); // (2.53.0) the first time in, its people and their trades
         // (2.16.0) into a boss's own room: its name and title, large, as the fight is about to begin
         if (ev.id && MAPS[ev.id] && MAPS[ev.id].bossOnly && !MAPS[ev.id].gauntlet) later(1400, () => {
           if (!world || !world.map || world.map.id !== ev.id) return;

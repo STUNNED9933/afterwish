@@ -2034,6 +2034,13 @@ export const QUESTS = {
   // ui/tutorials.js anvil). It was the level 100 door to the anvil.
   // (2.6.2) Ko Ko: "please make sure the expedition has a proper tutorial just like fishing": its own quest at level 100,
   // and the guide through its window (ui/tutorials.js 'expedition', started by taking this)
+  // (2.53.0) the Wishkeep, from level 35: go and see it (ui/tutorials.js 'keep' walks you round)
+  keepfire: {
+    giver: 'wren', level: 35, minLevel: 35, name: 'A Fire on the Hill', goal: { reach: 'wishkeep' },
+    offer: "There's a light on the hill road. It's been there three nights now, and it isn't one of ours.\n\nThe carter says it's people. A teller, a lampwright, that lad who used to stand the east gate. They've nowhere to be, and they've picked an old ruin to not be anywhere in. He says they were asking after you.\n\nThe Waygate reaches it. Go and see what they want, would you? It costs nothing to look.",
+    done: "So that's what the light was. Well. Good. A place wants people in it.\n\nYou needn't live there. Look in when you're passing. They'll get on with things whether you're watching or not, and I dare say they'll have something put by for you.",
+    reward: { exp: 0.5, gold: 400 },
+  },
   expedition: {
     giver: 'wren', level: 100, name: 'Out on Expedition', goal: { expedition: 1 },
     offer: "You've grown past what Haven can teach you. So have the others who came up the road with you, if you've kept them at it.\n\nThere's a camp past the last waystone where heroes like you go out together without anyone needing to lead them. What they bring back fills a chest. Open the Expedition, see what's waiting, and collect it. Then come and tell me.",
@@ -2541,7 +2548,7 @@ export const QUEST_CATS = {
   special: { name: 'Special Quest', icon: '★', note: 'Brings you something special to keep (a companion). Worth doing early.' }, // (1.20)
   job: { name: 'Job Advancement', icon: '⚜', note: 'Your subclass\'s master tests you, and you advance: a new name, stronger key skills, and the Wishborne cap lifted.' }, // (1.24)
 };
-const FEATURE = new Set(['ringglass', 'ringlast', 'havengrows', 'anvil', 'sleepingblade']); // (1.28) The Anvil opens a feature; (2.21.0) so does the Sleeping Blade (the Spirit Realm): not a step of the main story
+const FEATURE = new Set(['keepfire' /* (2.53.0) */, 'ringglass', 'ringlast', 'havengrows', 'anvil', 'sleepingblade']); // (1.28) The Anvil opens a feature; (2.21.0) so does the Sleeping Blade (the Spirit Realm): not a step of the main story
 /** (1.91) What each instructor says while the First Job's test is still to do. */
 export const JOB1_WAITING = {
   warrior: "A dozen, on the Greenwood Trail, with what you have. I will know if you borrowed courage from somewhere. Go.",

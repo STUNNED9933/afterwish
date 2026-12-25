@@ -240,12 +240,14 @@ const ETERNAL_FORGE = 'forgeEternal'; // (0.74)
 const AUTO_FEED = ['low', 'weapon', 'helm', 'chest', 'boots', 'ring']; // (0.75) where new Immortals go when auto-feeding
 const ETERNAL_LOCKED = new Set(['recall', 'echoUp', 'reforge', 'ascend']); // (0.71) never on a worn Eternal; (0.75) rerolls and the blacksmith are open to it
 const WALK_PACE = 1.8; // (0.94; 0.96.1: 1.8, a natural stride and cadence for a two-metre hero; the walk is timed to it, so the feet hold the ground) walking (Ctrl): the same for every hero, whatever they wear
-const KEEP_CMDS = ['keepTribute', 'regalia', 'keepStatue', 'keepOffer', 'keepStatueTier', 'keepRaids', 'keepAutoSalvage', 'keepWork', 'keepBuildTier', 'keepAscend', 'keepGearOn', 'keepGearOff', 'keepGearLock', 'keepSalvage', 'keepGearBest', 'keepAnswer', 'keepSkip', 'keepTier', 'keepHall', 'keepTide', 'keepNightPick', 'keepAutoBless', 'keepRecruit', 'keepTrain', 'keepArm', 'keepLearn', 'keepBless', 'keepTrade', 'keepRepair', 'keepDismiss', 'keepClock']; // (0.80; 0.81)
+const KEEP_CMDS = ['keepTribute', 'regalia', 'keepStatue', 'keepOffer', 'keepStatueTier', 'keepRaids', 'keepAutoSalvage', 'keepWork', 'keepBuildTier', 'keepAscend', 'keepGearOn', 'keepGearOff', 'keepGearLock', 'keepSalvage', 'keepGearBest', 'keepAnswer', 'keepSkip', 'keepTier', 'keepHall', 'keepTide', 'keepNightPick', 'keepAutoBless', 'keepRecruit', 'keepTrain', 'keepArm', 'keepLearn', 'keepBless', 'keepTrade', 'keepRepair', 'keepDismiss', 'keepClock', 'keepCraft', 'keepCollect' /* (2.53.0) */]; // (0.80; 0.81)
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
 const TRIAL_LOCKED = new Set(['linkSet', 'craftCube', 'buyJobToken', 'changeSpec', 'hyperSpend', 'hyperReset', 'apSpend', 'apReset', 'apAuto', 'bossHall', ETERNAL_FORGE, 'snowball', 'appearance', 'cashClaim', 'outfit', 'pet', 'title', 'breach', 'breachBuy', ...KEEP_CMDS, 'autoRoll', 'lockItem', 'autoScrap', 'autoScrapKeep', 'wearEternal', 'stowEternal', 'unequip', 'feedEternal', 'feedBag', 'eternalAuto', 'recall', 'echoUp', 'scarfChoice', 'meetOdile', 'findNpc', 'enterDelve', 'unwish', 'autoTalents', 'equip', 'autoEquip', 'discard', 'scrap', 'upgrade', 'enchant', 'reforge', 'rebirth', 'rebirthPerk', 'ascend', 'buyMerchant', 'wishReset', 'claimBounty', 'swapBounty', 'craftImmortal', 'summonRemnant', 'openCache', 'buyTome', 'rankUp', 'chooseSpec', 'talent', 'respec', 'travel', 'potRoll', 'nmWager', 'takeChest']);
 import { newRing, ringGain, ringWhole, ringCost, RING } from './ring.js';
+import { craftMethods, LUCK } from './crafts.js'; // (2.53.0) the Wishkeep's trades, and Lucky Stars
+import { hallFree } from './wishkeep.js';
 import { TRAINING } from './wishkeep.js'; // (1.71.1)
 import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, statueCap, statueLight, STATUE_TIERS } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
 import { KEEP, HALLS, HALL_IDS, SETTLERS, SETTLER_IDS, settlersAt, settlerLevel, cleanKeep, CHAPTERS, RELIC_NAMES, TROOPS, TROOP_NAMES, SKILLS, BLESSINGS, MIRACLES, FOES, troopStats, troopSkills, troopSupport, troopGender, BLESSING_IDS, skillSlotSchool, skillSlotOpen, buildMax, BUILD_IDS, WORKS, WORK_IDS, BUILD_TIER, GROWTH, keepRates, keepStage, HERO_RARITY, HERO_RAR_MAX, NIGHT, tideSpecials, OMENS, nightOmen, RAID, raidLevel, HERO_GEAR, HERO_SLOTS, ARMORY_MAX, rollHeroGear, heroGearScore, heroGearUpgrade } from './wishkeep.js';
@@ -1077,6 +1079,8 @@ export class World {
       burning: save && typeof save.burning === 'string' ? save.burning.slice(0, 40) : undefined, // (2.6.0) made in a Burning window: three levels a level, to CONFIG.BURNING.until
       burnMoved: save && typeof save.burnMoved === 'string' ? save.burnMoved.slice(0, 40) : undefined, // (2.38.0) its flame was carried to another hero
       ember: cleanEmber(save && save.ember), // (2.38.0) the Ember Road: the stops claimed, the best chest opened (sim/emberroad.js)
+      luckLeft: Math.max(0, Math.min(LUCK.most, Number(save && save.luckLeft) || 0)), // (2.53.0) seconds of a Lucky Star left
+      remDay: Math.max(0, Math.floor(Number(save && save.remDay) || 0)), // (2.53.0) the day a Remnant was last called at an altar
       emberLeft: Math.max(0, Math.min(DRAUGHT.most, Number(save && save.emberLeft) || 0)), // (2.38.0) seconds of a draught left
       burnTo: Math.max(0, Math.min(CONFIG.BURNING.until, Math.floor(Number(save && save.burnTo) || 0))), // (2.38.0) a carried flame: faster to here
       kindledGiven: !!(save && save.kindledGiven), // (2.16.8) the Kindled set has been given (sim/kindled.js)
@@ -1649,6 +1653,7 @@ export class World {
       misc: p.misc,
       burnMoved: p.burnMoved || undefined,
       ember: p.ember || undefined, // (2.38.0)
+      luckLeft: p.luckLeft > 0 ? Math.round(p.luckLeft) : undefined, remDay: p.remDay || undefined, // (2.53.0)
       emberLeft: p.emberLeft > 0 ? Math.round(p.emberLeft) : undefined,
       burnTo: p.burnTo || undefined,
       kindledGiven: p.kindledGiven || undefined, // (2.16.8)
@@ -1817,6 +1822,9 @@ export class World {
       else if (c.type === 'keepBless') this.keepBless(c.id);
       else if (c.type === 'keepTrade') this.keepTrade(c.dir, c.n); // (0.96) n lots at once
       else if (c.type === 'keepRepair') this.keepRepair();
+      else if (c.type === 'keepCraft') this.keepCraft(c.id); // (2.53.0) sim/crafts.js
+      else if (c.type === 'keepCollect') this.keepCollect(c.craft);
+      else if (c.type === 'luckUse') this.luckUse();
       else if (c.type === 'keepClock') this.keepClock(c.now);
       else if (c.type === 'swapBounty') this.swapBounty(c.i);
       else if (c.type === 'craftImmortal') this.craftImmortal(c.slot);
@@ -2189,8 +2197,8 @@ export class World {
             else if (this.heroes.length > 1 && !this.travelHook) this.emit('keepAlone', {});
             else this.goMap(KEEP.map, null); // (0.99.10) not from a portal: arrive in the middle
           } else if (this.mode === 'explore' && c.to === 'verge') {
-            // (0.99.10) the Verge by the Waygate, once the keep is open: arrive in its middle
-            if (!this.keepOpen()) this.emit('keepLocked', {});
+            // (0.99.10) the Verge by the Waygate, once the Quiet is beaten: arrive in its middle
+            if (!this.quietDone()) this.emit('keepLocked', { verge: true });
             else this.goMap('verge', null);
           } else if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].lacuna) {
             // (1.7) Chapter 2: Lacuna, through the crack once it is open (lacunaOpen: (2.17.0) after the Deep); after that
@@ -5416,6 +5424,7 @@ export class World {
     if (this.mode === 'explore' && this.ticks % 120 === 0) this.fieldStep(); // (1.95) a field boss, where one walks
     if (p.kin && p.kin.stance) this.kinStep(dt); // (1.82) the Wishkin, in its stance
     if (p.bloodSaveT > 0) p.bloodSaveT -= dt;
+    if (p.luckLeft > 0) this.luckTick(dt); // (2.53.0)
     if (p.emberLeft > 0) this.emberTick(dt); // (2.38.0) an Ember Draught runs down
     if (p.runeLeft > 0) p.runeLeft = Math.max(0, p.runeLeft - dt); // (stage 5) the rune's buff runs down
     if (p.chillT > 0) p.chillT -= dt;
@@ -6233,7 +6242,7 @@ export class World {
     if (!M) return true;
     if (M.unlock && QUESTS[M.unlock] && this.questState(M.unlock) !== 'done') return false;
     if (M.fromTier && !this.northOpen(p)) return false;
-    if ((id === KEEP.map || id === 'verge') && !this.keepOpen()) return false;
+    if (id === KEEP.map ? !this.keepOpen() : id === 'verge' && !this.quietDone()) return false; // (2.53.0) the Verge waits for the Quiet still
     for (const d in DEEP.depths) if (DEEP.depths[d].map === id) return this.depthOpen(p, Number(d));
     if (CAELUM.maps[id] && !this.caelumOpen(id, p)) return false;
     return true;
@@ -7466,7 +7475,7 @@ export class World {
         const [a, b] = hard ? LAIR_HARD.pieces : BOSS_DAY.pieces, n = a + (this.rng() < 0.5 ? b - a : 0);
         if (weekFirst) this.giveMisc('starfire', LAIR_HARD.starfire);
         if (hard) this.giveSealed(tier, LAIR_HARD.sealed);
-        if (!hard && lv >= CUBE_FIELD.from && this.streamRng('cube', this.ticks + lv)() < CUBE_FIELD.chance) this.giveCube('prism', 1); // (14 Dec) a Dull Prism, now and then
+        if (!hard && lv >= CUBE_FIELD.from && this.streamRng('cube', this.ticks + lv)() < CUBE_FIELD.chance * this.starLuck()) this.giveCube('prism', 1); // (14 Dec) a Dull Prism, now and then
         for (let i = 0; i < n; i++) {
           const item = makePiece(this.rng, { slot: GEAR_SLOTS[Math.floor(this.rng() * GEAR_SLOTS.length)], tier, cls: this.cls, boss: true, how: hard ? 'starfire' : 'drop' });
           const ang = this.rng() * TAU, c = this.clampToArena(e.x + dCos(ang) * (0.8 + i), e.z + dSin(ang) * (0.8 + i), 1);
@@ -7482,13 +7491,13 @@ export class World {
     }
     const T = TIERS[this.worldTier()];
     const run = T.n >= 2 ? 1 + (p.streak || 0) * CONFIG.STREAK_LOOT : 1;
-    const want = (def.drop || 0) * T.loot * run * (e.lootMult || 1) * this.treasureSense() * FIELD.oreMore;
+    const want = (def.drop || 0) * T.loot * run * (e.lootMult || 1) * this.treasureSense() * this.starLuck() * FIELD.oreMore;
     let n = Math.floor(want) + (this.rng() < want - Math.floor(want) ? 1 : 0);
     const extra = def.thief ? FIELD.thief : e.rare ? FIELD.rare : e.elite ? FIELD.elite : null;
     if (extra) n += extra.ore;
     if (n > 0) this.giveOre(ore, n);
     // (2.4) now and then a piece of its area's gear (field gear: gearsources.js FIELD_GEAR)
-    const chance = (def.thief ? FIELD_GEAR.thief : e.rare ? FIELD_GEAR.rare : e.elite ? FIELD_GEAR.elite : FIELD_GEAR.chance) * this.treasureSense() * (e.pack && !e.rare && !e.elite ? CONFIG.PACK.loot : 1); // (2.14.5) a pack's
+    const chance = (def.thief ? FIELD_GEAR.thief : e.rare ? FIELD_GEAR.rare : e.elite ? FIELD_GEAR.elite : FIELD_GEAR.chance) * this.treasureSense() * this.starLuck() * (e.pack && !e.rare && !e.elite ? CONFIG.PACK.loot : 1); // (2.14.5) a pack's
     if (!this.practice && this.rng() < chance) {
       const tier = tierFor(Math.max(GEAR_TIERS[0], lv));
       const item = makePiece(this.rng, { slot: GEAR_SLOTS[Math.floor(this.rng() * GEAR_SLOTS.length)], tier, cls: this.cls, field: true });
@@ -10546,21 +10555,35 @@ export class World {
       for (const t of Array.isArray(L.gr) ? L.gr : []) echoes.add(String(t));
       wish += Math.max(0, Math.floor(Number(L.wish) || 0)) + 20 * Math.max(0, (Number(L.level) || 0) - CONFIG.ENDGAME_LEVEL);
     }
-    return { halls, relics: SLOTS.filter((s) => relics.has(s)), echoes: [...echoes].sort(), wish, rebirths: p.acctRebirths || 0 };
+    const star = halls.length > 0 || (p.bossKills && p.bossKills.boss3 > 0) || Object.values(p.lives || {}).some((L) => L && (Number(L.level) || 0) > CONFIG.ENDGAME_LEVEL); // (2.53.0) the Unmade beaten (what Ysolde may tell)
+    return { halls, star, relics: SLOTS.filter((s) => relics.has(s)), echoes: [...echoes].sort(), wish, rebirths: p.acctRebirths || 0 };
   }
 
   /** The keep opens once any class on the account has beaten the Quiet. */
   /** (2.6.2) Where this hero wakes up: the Wishkeep for a hero of 100 and up once the account has it, else its class's town. */
   homeMap() {
     const p = this.player;
-    if (this.keepOpen() && (p.level || 1) >= CONFIG.ENDGAME_LEVEL) return KEEP.map;
+    if (this.quietDone() && (p.level || 1) >= CONFIG.ENDGAME_LEVEL) return KEEP.map;
     const t = (CONFIG.START_TOWN && CONFIG.START_TOWN[this.cls]) || 'town';
     return MAPS[t] ? t : 'town';
   }
 
   keepOpen() {
     const p = this.player;
+    // (2.53.0) from level KEEP.from on any hero (it was the Quiet's fall, quietDone); a keep already there is never shut
+    if (this.trial) return false;
+    if (p.keep || (p.level || 1) >= KEEP.from || this.quietDone()) return true;
+    for (const c in p.lives || {}) if (p.lives[c] && (Number(p.lives[c].level) || 0) >= KEEP.from) return true;
+    return false;
+  }
+  /** Has any class on the account beaten the Quiet? (The Verge, and where a hero of 100 wakes.) */
+  quietDone() {
+    const p = this.player;
     return !this.trial && masteryFor(p.lives, this.cls, p.rebirth).mastered.length >= 1;
+  }
+  /** (2.53.0) May this hall be raised: the keep has grown far enough, or its class has beaten the Quiet. */
+  hallOpen(cls) {
+    return hallFree(this.player.keep, cls) || this.keepRecord().halls.includes(cls);
   }
 
   /** On arriving: found the keep the first time, bring in whoever has come, fill the board. */
@@ -10569,11 +10592,13 @@ export class World {
     if (!this.keepOpen()) return;
     if (!p.keep) {
       const r = this.keepRecord(), S = KEEP.start;
-      p.keep = cleanKeep({ tier: 1, faith: Math.min(S.wishMax, Math.round(S.perWish * Math.sqrt(r.wish))) + Math.min(S.rebirthMax, S.perRebirth * r.rebirths) });
+      p.keep = cleanKeep({ tier: 1, faith: S.base + Math.min(S.wishMax, Math.round(S.perWish * Math.sqrt(r.wish))) + Math.min(S.rebirthMax, S.perRebirth * r.rebirths) });
+      // (2.53.0) one came with them who can fight: with a second beside him the first Nights hold
+      p.keep.troopN = 1; p.keep.troops.push({ id: 1, cls: 'warrior', name: TROOP_NAMES.warrior[0], lvl: 1, gear: 0, skills: [null, null, null, null], rar: 0 });
       // the first wish is always the start of the story
       p.keep.wishN = 1;
       p.keep.wishes.push({ id: 'k1', kind: 'tell', who: 'ysolde', line: 0, n: 0, need: 1, done: false, ch: CHAPTERS[0].id, reward: { faith: KEEP.reward.tell[0], stone: KEEP.reward.tell[1] } });
-      this.emit('keepFounded', { faith: p.keep.faith });
+      this.emit('keepFounded', { faith: p.keep.faith, quiet: this.quietDone() });
     }
     for (const id of settlersAt(p.keep.tier)) if (!p.keep.settlers[id]) p.keep.settlers[id] = { bond: 0 };
     this.keepFill();
@@ -10729,7 +10754,8 @@ export class World {
     } else if (kind === 'offer') {
       const whats = Object.keys(KEEP.offers).filter((x) => !on.some((o) => o.kind === 'offer' && o.what === x)); // (0.80.1) never the same offering twice
       w.what = (whats.length ? whats : Object.keys(KEEP.offers))[Math.floor(rng() * (whats.length || Object.keys(KEEP.offers).length))];
-      w.need = Math.max(1, Math.round(KEEP.offers[w.what]));
+      const grown = Math.max(0.05, Math.min(1, (p.level / 100) * (p.level / 100))); // (2.53.0) what a hero of this level can spare
+      w.need = Math.max(1, Math.round(KEEP.offers[w.what] * grown));
     } else if (kind === 'tell') w.ch = chapter.id;
     const base = KEEP.reward[kind];
     w.reward = { faith: Math.round(base[0] * (0.85 + rng() * 0.3)), stone: base[1] };
@@ -10827,7 +10853,7 @@ export class World {
   keepHall(cls) {
     const k = this.player.keep;
     if (!k || !HALLS[cls] || !this.map || this.map.id !== KEEP.map) return;
-    if (!this.keepRecord().halls.includes(cls)) return this.emit('keepHallShut', { name: HALLS[cls].name, cls });
+    if (!this.hallOpen(cls)) return this.emit('keepHallShut', { name: HALLS[cls].name, cls });
     const lvl = k.halls[cls] || 0;
     if (lvl >= KEEP.hallMax) return;
     const cost = KEEP.hallCost(lvl + 1);
@@ -10843,7 +10869,7 @@ export class World {
   /** Is this hall standing and raised (level 1+), so its work can be used? */
   hallWorks(cls) {
     const k = this.player.keep;
-    return !!k && (k.halls[cls] || 0) >= 1 && this.keepRecord().halls.includes(cls) && !this.wrecked(cls);
+    return !!k && (k.halls[cls] || 0) >= 1 && this.hallOpen(cls) && !this.wrecked(cls);
   }
   wrecked(id) {
     const k = this.player.keep;
@@ -10922,7 +10948,9 @@ export class World {
     const day = dayIndex(Date.now());
     if (k.tributeDay === day) return this.emit('keepTribute', { taken: true });
     k.tributeDay = day;
-    this.giveMisc('fragment', T.fragments);
+    if (T.prism) this.giveCube('prism', T.prism, true); // (2.53.0)
+    if (T.wishglass) this.giveCube('wishglass', T.wishglass, true);
+    if (T.stars) this.giveMisc('sigil', T.stars);
     p.dust += T.dust;
     p.tickets += T.tickets;
     k.sigils = (k.sigils || 0) + T.sigils;
@@ -10934,7 +10962,7 @@ export class World {
       this.giveItem(it);
       items.push(it.name);
     }
-    this.emit('keepTribute', { stage, fragments: T.fragments, dust: T.dust, tickets: T.tickets, sigils: T.sigils, essence: T.essence, items });
+    this.emit('keepTribute', { stage, prism: T.prism, wishglass: T.wishglass, stars: T.stars, dust: T.dust, tickets: T.tickets, sigils: T.sigils, essence: T.essence, items });
   }
   /** (1.9.36) The Royal Mantle, a kingdom's keeper's to wear (or not). */
   setRegalia(on) {
@@ -10953,7 +10981,7 @@ export class World {
   keepRecruit(cls) {
     const k = this.player.keep;
     if (!this.inKeep() || !TROOPS[cls] || (this.tide && this.tide.state === 'on')) return;
-    if (!this.keepRecord().halls.includes(cls)) return this.emit('keepHallShut', { name: HALLS[cls].name, cls });
+    if (!this.hallOpen(cls)) return this.emit('keepHallShut', { name: HALLS[cls].name, cls });
     if (k.troops.length >= heroCapOf(k)) return this.emit('keepFull', { cap: heroCapOf(k) }); // (1.9.33) a kingdom holds more
     if (!this.keepPay(KEEP.recruit(k.troops.length))) return;
     k.troopN++;
@@ -11213,7 +11241,8 @@ export class World {
       acc.stone = Math.round((st - stone) * 1000) / 1000;
       k.faith += faith;
       k.stone += stone;
-      if ((faith || stone) && hours >= 0.25) this.emit('keepProduced', { faith, stone, hours: Math.round(hours * 10) / 10, rate: r.faith, srate: Math.round(r.stone * 10) / 10 });
+      const mats = this.keepMats(hours); // (2.53.0) and what the trades work with
+      if ((faith || stone) && hours >= 0.25) this.emit('keepProduced', { faith, stone, mats, hours: Math.round(hours * 10) / 10, rate: r.faith, srate: Math.round(r.stone * 10) / 10 });
       // (0.86) while you were away, every few hours the Unmade came; the heroes met them alone
       if (hours >= RAID.awayFrom && this.raidsCan()) {
         k.raidAcc = Math.min(24, (k.raidAcc || 0) + hours);
@@ -11692,7 +11721,7 @@ export class World {
         gear.push({ r: g.r, slot: g.slot, name: g.name });
       }
     }
-    this.emit('raidEnd', { won: true, faith, stone, gear, wrecked, level: L, away: t.away, stolen: t.stolen - t.caught });
+    this.emit('raidEnd', { won: true, faith, stone, glass: this.keepNightGlass(L, true), gear, wrecked, level: L, away: t.away, stolen: t.stolen - t.caught });
   }
 
   /** (0.84) One of the Tide's enemies, at a gate, with the night's numbers. */
@@ -11864,7 +11893,7 @@ export class World {
     // (1.9.53) Keep going: call the next one by itself, or say why it stops here
     const go = this.autoNightAfter(L, starCount);
     if (go && go.next) t.autoNext = go.next;
-    this.emit('tideEnd', { won: true, faith, stone, wrecked, level: L, sigils, gear: got, salvaged, auto, first, stars, newStars, omen: t.omen, omen2: t.omen2, stolen: t.stolen - t.caught, caught: t.caught, boss: t.boss, autoNext: go && go.next ? go.next : 0, autoWait: KEEP_AUTO.wait, autoStop: go && go.stop ? go : null });
+    this.emit('tideEnd', { won: true, faith, stone, glass: this.keepNightGlass(L), wrecked, level: L, sigils, gear: got, salvaged, auto, first, stars, newStars, omen: t.omen, omen2: t.omen2, stolen: t.stolen - t.caught, caught: t.caught, boss: t.boss, autoNext: go && go.next ? go.next : 0, autoWait: KEEP_AUTO.wait, autoStop: go && go.stop ? go : null });
   }
 
   /** Damage to a building (a ward stops it). */
@@ -12687,11 +12716,13 @@ export class World {
     return { kind: 'altar', id: 'altar', name: sp.type === 'asker' ? 'the Starwell' : `${ENEMIES[sp.type].name}'s altar`, type: sp.type, x: sp.x, z: sp.z, r: 1.2 };
   }
 
-  /** A Remnant Sigil pressed into the altar: the Remnant rises at once. */
+  /** A hand on the altar: the boss's Remnant rises at once ((2.53.0) once a day). */
   summonRemnant() {
     const p = this.player;
     const alt = this.bossAltar();
-    if (!alt || dist(p.x, p.z, alt.x, alt.z) > SIGIL.altar || !((p.misc.sigil || 0) > 0)) return;
+    if (!alt || dist(p.x, p.z, alt.x, alt.z) > SIGIL.altar) return;
+    const day = Math.floor(Date.now() / 86400000); // (2.53.0) once a day, for nothing (it took a Remnant Sigil)
+    if (p.remDay === day) return this.emit('altarSpent', {});
     if ((this.heroes[0].player.bossKills[alt.type] || 0) < REMNANT.after) {
       this.emit('altarLocked', { name: ENEMIES[alt.type].name });
       return;
@@ -12699,7 +12730,7 @@ export class World {
     const camp = this.camps.find((c) => c.def.type === alt.type);
     if (!camp) return;
     const slot = camp.slots[0];
-    p.misc.sigil--;
+    p.remDay = day;
     const e = this.spawnCamp(slot, camp);
     if (!e.remnant) this.makeRemnant(e);
     slot.id = e.id;
@@ -13898,7 +13929,7 @@ export class World {
         const coins = Math.round((B.kind === 'daily' ? COINS.daily : COINS.weekly) * D.pay); // (gear rework, stage 4) Boss Coins, for the Deep's and Caelum's sets
         this.giveMisc('coin', coins);
         const cubes = {}; // (14 Dec) cubes, by kind and difficulty (CUBE_PAY): the weekly bosses' reach past Mythic
-        { const rc = this.streamRng('cube', this.ticks + B.level * 7); for (const [cid, n, ch] of (CUBE_PAY[B.kind] || {})[diff] || []) if (ch >= 1 || rc() < ch) { if (cid === 'sealed') this.giveSealed(tierFor(B.level), n, true); else this.giveCube(cid, n, true); cubes[cid] = (cubes[cid] || 0) + n; } }
+        { const rc = this.streamRng('cube', this.ticks + B.level * 7); for (const [cid, n, ch] of (CUBE_PAY[B.kind] || {})[diff] || []) if (ch >= 1 || rc() < ch * this.starLuck()) { if (cid === 'sealed') this.giveSealed(tierFor(B.level), n, true); else this.giveCube(cid, n, true); cubes[cid] = (cubes[cid] || 0) + n; } }
         this.gainExp(exp);
         p.hallRun = null;
         this.emit('hallCleared', { id, name: B.name, diff, kind: B.kind, exp, gold, fragments, eternal, coins, cubes, immortal: imm ? imm.name : null, x: e.x, z: e.z });
@@ -14732,8 +14763,8 @@ export class World {
     let n = 0;
     if (e.def.boss) n = SAND.boss * each;
     else if (e.rare) n = SAND.storied * each;
-    else if (e.elite) n = r() < SAND.elite ? each : 0;
-    else if (m && m.danger && r() < SAND.danger) n = each;
+    else if (e.elite) n = r() < SAND.elite * this.starLuck() ? each : 0;
+    else if (m && m.danger && r() < SAND.danger * this.starLuck()) n = each;
     if (n > 0) this.giveMisc('sand', n);
     // an Anvil Ward, now and then, from a Nightmare boss
     if (e.def.boss && e.nightmare && r() < WARD.nightmare) this.giveMisc('ward', 1);
@@ -18196,9 +18227,9 @@ inTown() {
     if (M && M.fromTier && !this.northOpen()) return shut('wildsLocked', { name: M.name });
     if (this.bossDoorAsk(to)) return shut('bossDoor', this.bossDoorAsk(to)); // (2.51.3) today's reward already had: asked before going in
     if (to !== KEEP.map && to !== 'verge') return false;
-    const why = !this.keepOpen() ? 'keepLocked' : to === KEEP.map && this.heroes.length > 1 && !this.travelHook ? 'keepAlone' : null;
+    const why = !(to === 'verge' ? this.quietDone() : this.keepOpen()) ? 'keepLocked' : to === KEEP.map && this.heroes.length > 1 && !this.travelHook ? 'keepAlone' : null;
     if (!why) return false;
-    this.emit(why, {});
+    this.emit(why, { verge: to === 'verge' });
     this.portalArmed = false;
     this.portalT = 0;
     return true;
@@ -18209,7 +18240,7 @@ inTown() {
     const hf = this.player && this.player.hallFrom;
     if (to === 'town' && this.map && MAPS[this.map.id] && MAPS[this.map.id].hall && hf && MAPS[hf] && MAPS[hf].safe) return hf;
     if (to !== 'town' || !this.map || !(this.map.deep || CAELUM.maps[this.map.id])) return to;
-    return this.keepOpen() ? 'verge' : to;
+    return this.quietDone() ? 'verge' : to;
   }
 
   /** (1.0) On the Verge, the crossing that leads to `from` (the Deep or Caelum), to arrive by. */
@@ -18552,6 +18583,7 @@ Object.assign(World.prototype, gearWorthMethods); // (2.12.2) sim/gearworth.js
 Object.assign(World.prototype, juggleMethods); // (2.13.0) sim/juggle.js
 Object.assign(World.prototype, lungeMethods); // (2.15.5) sim/lunge.js
 Object.assign(World.prototype, bossingMethods); // (2.16.0) sim/bossing.js
+Object.assign(World.prototype, craftMethods); // (2.53.0) sim/crafts.js
 Object.assign(World.prototype, emberMethods); // (2.38.0) sim/emberroad.js
 Object.assign(World.prototype, danceMethods); // (2.39.0) sim/dance.js
 Object.assign(World.prototype, kindledMethods); // (2.16.8) sim/kindled.js

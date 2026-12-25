@@ -63,7 +63,7 @@ export const BREACH_MILESTONES = [
 export const BREACH_SHOP = [
   { id: 'cache', name: 'Unbound Cache', desc: 'One piece of gear at your level: Mythic or better, sometimes Immortal.', cost: 24, kind: 'gear', weights: [0, 0, 0, 0, 62, 34, 4] },
   { id: 'fragments', name: '5 Immortal Fragments', desc: 'Toward an Immortal of the slot you choose.', cost: 18, kind: 'misc', misc: 'fragment', n: 5 },
-  { id: 'sigil', name: 'Remnant Sigil', desc: "Calls up a beaten boss's Remnant at its altar.", cost: 14, kind: 'misc', misc: 'sigil', n: 1 },
+  { id: 'sigil', name: 'Lucky Star', desc: 'Half again as many drops for 30 minutes, bosses\' rare ones too.', cost: 14, kind: 'misc', misc: 'sigil', n: 1 },
   { id: 'dust', name: '10 Wishdust', desc: 'For reforging.', cost: 10, kind: 'dust', n: 10 },
   { id: 'sand', name: '10 Recasting Sand', desc: 'For rerolling lines.', cost: 12, kind: 'misc', misc: 'sand', n: 10 }, // (1.90)
   { id: 'ward', name: 'Anvil Ward', desc: 'Stops one break on the Anvil. Needs a level 10 seal.', cost: 45, kind: 'misc', misc: 'ward', n: 1, needBest: 10 }, // (1.90)

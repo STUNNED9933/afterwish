@@ -795,6 +795,13 @@ export class Inventory {
         const id = el.dataset.misc;
         el.addEventListener('mouseenter', () => this.tooltip.show(miscTooltip(id, p.misc[id]), el, MISC[id].color));
         el.addEventListener('mouseleave', () => this.tooltip.hide());
+        if (id === 'sigil') { // (2.53.0) a Lucky Star: broken open from here
+          el.setAttribute('role', 'button'); el.tabIndex = 0; el.classList.add('usable');
+          el.insertAdjacentHTML('beforeend', ' <em>Use</em>');
+          const go = () => { this.tooltip.hide(); this.send({ type: 'luckUse' }); };
+          el.addEventListener('click', go);
+          el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+        }
       }
     }
     // Immortal Fragments (0.33): enough of them craft an Immortal for the slot you choose.

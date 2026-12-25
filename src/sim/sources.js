@@ -74,7 +74,7 @@ export function sourcesOf(key) {
     add(...merchantLines('glass'), `Remnants (${pct(GLASS.remnant)})`, `Wishthieves (${pct(GLASS.thief)})`, `Storied enemies (${pct(GLASS.storied)})`);
     add(`Bounties in Haven (${pct(BOUNTY.glass)} with the reward)`, 'A Delve finished at a new tier (the first time)', ...questLines('glass'));
   } else if (key === 'sigil') {
-    add(`World events (${pct(SIGIL.event)})`, `Storied enemies (${pct(SIGIL.storied)})`, `Bounties in Haven (once you have beaten a boss ${REMNANT.after} times)`, 'A Delve finished at a new tier (the first time)');
+    add(`World events (${pct(SIGIL.event)})`, `Storied enemies (${pct(SIGIL.storied)})`, `Bounties in Haven (once you have beaten a boss ${REMNANT.after} times)`, 'A Delve finished at a new tier (the first time)', 'Mira, in the Wishkeep (Glasswork)');
   } else if (key === 'keys') {
     add(...bossLines('keys', 'Bosses'), ...questLines('keys'), ...merchantLines('keys', 'keys'));
   } else if (key === 'tickets') {

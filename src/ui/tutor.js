@@ -75,8 +75,8 @@ export function createTutor(env) {
     nx.classList.toggle('hidden', !reread && !S.next && !(!S.until && !S.click));
     root.querySelector('.tu-back').classList.toggle('hidden', i === 0);
     card.classList.remove('pop'); void card.offsetWidth; card.classList.add('pop');
-    if (S.before && !run.read) S.before();
     if (env.onStep) env.onStep(run.id, S, reread); // (2.15.4) read, or do: Divine Providence holds you still only to read
+    if (S.before && !run.read) S.before(); // (2.53.0) after onStep: a walk sent while Divine Providence still held the hero went nowhere
   }
   // (2.6.3) a step's text can be worked out as it plays (`text: () => html`: where to go, from where you are now), and a
   // step whose lit thing is gone (its window closed: Ko Ko, "the tutorial highlights still have a lot of bugs ... if the

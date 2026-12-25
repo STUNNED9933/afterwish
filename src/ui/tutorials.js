@@ -265,6 +265,30 @@ export const TUTORIALS = {
       return steps;
     },
   },
+  /**
+   * (2.53.0) The Wishkeep. Started by Elder Wren's "A Fire on the Hill" (level 35) and played once the hero stands in the keep: its people, a first order (done
+   * while you watch), the Hearth, a hero, and that the rest goes on without you.
+   */
+  keep: {
+    about: 'The Wishkeep: orders, its heroes, and what it makes while you are away.',
+    name: 'The Wishkeep',
+    steps: ({ world, talking, walkTalk, leave }) => {
+      const k = () => world() && world().player && world().player.keep, at = (id) => talking() === id;
+      const q = (s) => document.querySelector(s);
+      const mira = { target: null, text: 'Talk to <b>Mira</b> again to go on: right-click her.' };
+      return [
+        { target: null, title: 'The Wishkeep', text: 'This place is yours, for every hero on your account. It works by the clock: its people make things and its heroes hold the wall, <b>whether you are playing or not</b>. Look in when you like.', next: true },
+        { target: null, title: 'Mira, the lampwright', text: 'Three of its people have a trade. Start with <b>Mira</b>, who works glass: you walk to her now.', until: () => at('maren'), before: () => { if (!at('maren')) walkTalk('maren'); } },
+        { target: () => q('#talk .trade-top'), title: 'What the keep holds', text: '<b>Hearth Iron</b> comes from its mines and <b>Moonleaf</b> from its fields, by the hour. <b>Night-glass</b> comes from holding the Nights.', next: true, lost: mira },
+        { target: () => q('#talk [data-recipe="sand"]'), title: 'Leave an order', text: 'Order <b>Recasting Sand</b>. Orders take hours, but the first is a small one: she will do it while you wait.', click: true, until: () => !!(k() && k().ordered > 0), lost: mira },
+        { target: () => q('#trade-collect') || q('#talk .order'), title: 'Collect it', text: 'When it is done, collect it here. Every order teaches the trade: new recipes, more orders at once. Glasswork leads to <b>Lucky Stars</b>, <b>Dull Prisms</b> and <b>Wishglass</b>.', click: true, until: () => !!(k() && k().ordered > 0 && !k().crafts.glass.orders.length), lost: mira },
+        { target: null, title: 'The Hearth', text: 'Now the <b>Hearth</b>, in the middle of the yard. Everything else is run from there.', until: () => at('keepaltar'), before: () => { if (!at('keepaltar')) { leave(); walkTalk('keepaltar'); } } },
+        { target: () => (q('#talk [data-ht="heroes"][aria-pressed="true"]') && q('#talk [data-recruit="warrior"]')) || q('#talk [data-ht="heroes"]'), title: 'Heroes of its own', text: 'The keep has heroes, and they do its fighting. One came with them; two hold a wall. Raise another under <b>Heroes</b>.', skipIf: () => !!(k() && k().troops.length > 1), until: () => !!(k() && k().troops.length > 1), lost: { target: null, text: 'Open the Hearth again to go on: right-click it.' } },
+        { target: () => q('#talk [data-ht="night"]'), title: 'The Nights', text: 'Call a Night when you want one: waves come, your heroes hold them, and you call out orders. The first three held each day pay Night-glass, and higher ones pay more. The other halls open as you hold them.', next: true, lost: { target: null, text: 'Open the Hearth again to go on: right-click it.' } },
+        { target: null, title: 'And then go', text: 'That is all of it. Build a <b>Mine</b> and the <b>Fields</b> when you can afford them, leave orders, and get back to the road. The Waygate says when something is ready.', next: true },
+      ];
+    },
+  },
   /** Fishing: taught by the angler's quest. */
   /**
    * (2.6.2) Expeditions. Ko Ko: "please make sure the expedition has a proper tutorial just like fishing". Started by

@@ -184,7 +184,7 @@ export const FRAGMENTS = { craft: 250, craftLevel: 70, storied: 2, remnant: 4, t
 // a radiant chest, which drops where it falls.
 export const ELITE_SPOILS = { weights: [0, 0, 0, 55, 37, 8, 0], fragment: 0.25, dust: [1, 2], chest: 0.03 };
 // Remnant Sigils (0.33): call a Remnant at its boss's altar, no waiting.
-export const SIGIL = { storied: 0.1, event: 0.5, altar: 4 };
+export const SIGIL = { storied: 0.05, event: 0.25, altar: 4 }; // (2.53.0) they are Lucky Stars now, half an hour each: half as many (0.1, 0.5)
 /**
  * (1.32) Wishstruck: the long shot. Any enemy near your level (no more than `near` below you) may leave ONE piece far
  * above what should fall there: an Ancient, or from level `immortalFrom` an Immortal, at your level. About one kill in

@@ -6090,3 +6090,34 @@ body.form-on #tutor-held { bottom: 404px; }
 #tut-pop .tp-btns button { min-width: 62px; }
 #tut-pop .tp-find { display: block; margin-bottom: 8px; }
 #tut-pop .tp-none { color: var(--muted); }
+/* ---- (2.53.0) the Wishkeep's trades: orders, recipes, and the Hearth's pages ---- */
+.order { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px 8px; margin-top: 6px; border-radius: 6px; background: rgba(0, 0, 0, 0.25); }
+.order .good.big, .recipe .good.big { width: 38px; height: 38px; margin: 0; }
+.order b { font: 600 15px/1.2 var(--body); color: #f4e6bd; }
+.order small { color: var(--muted); font-variant-numeric: tabular-nums; }
+.order-bar { height: 5px; margin: 4px 0 2px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.order-bar i { display: block; height: 100%; background: linear-gradient(90deg, #c98a2a, #ffd98a); }
+.order.done { background: rgba(127, 224, 160, 0.1); }
+.order.done small { color: #9fe8b8; font-weight: 700; }
+.order.done .order-bar i { background: #7fe0a0; }
+.order.empty { display: block; padding: 11px 12px; color: var(--muted); font-size: 14px; background: none; border: 1px dashed rgba(255, 255, 255, 0.16); }
+.trade-top > .tiny { margin-top: 8px; }
+.recipes { display: grid; gap: 6px; }
+.recipe { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: rgba(255, 255, 255, 0.03); }
+.recipe b { display: block; font: 600 16px/1.25 var(--body); color: #f4e6bd; }
+.recipe span:not(.rw) { font-size: 13.5px; color: var(--muted); }
+.recipe .rw-chips { margin-top: 5px; }
+.recipe .rw { font-size: 12.5px; padding: 1px 9px 1px 6px; }
+.recipe.shut { opacity: 0.55; }
+.rw.short { color: #ff9a8a; }
+.hearth-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px; }
+.hearth-tabs button { padding: 7px 13px; font: 600 14px var(--body); text-transform: none; letter-spacing: 0; }
+.hearth-tabs button[aria-pressed="true"] { border-color: var(--gold); color: #ffe9b0; background: rgba(232, 184, 74, 0.14); }
+.pouch-item.usable { cursor: pointer; }
+.pouch-item.usable:hover, .pouch-item.usable:focus-visible { background: rgba(232, 184, 74, 0.16); }
+.pouch-item.usable em { font-style: normal; font-weight: 700; color: #ffe9b0; margin-left: 4px; }
+.order-people { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.order-people:empty { display: none; }
+.order-people button { margin: 0; }
+.rw { gap: 5px; }
+.rw .good { margin-right: -1px; }

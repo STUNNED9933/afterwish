@@ -1470,6 +1470,7 @@ export class Hud {
         et = `Shrine: ${Math.floor((hv.seal || 0) * 100)}% cut down · ${Math.ceil(hv.t)} s · ${holdV}`;
       }
     }
+    if (world.mode === 'explore' && !et && !(world.player.runeLeft > 0) && !(world.player.emberLeft > 0) && world.player.luckLeft > 0) et = `Lucky Star: half again as many drops, ${Math.floor(world.player.luckLeft / 60)}:${String(Math.floor(world.player.luckLeft % 60)).padStart(2, '0')}`; // (2.53.0)
     if (world.mode === 'explore' && !et && !(world.player.runeLeft > 0) && world.player.emberLeft > 0) et = `Ember Draught: 50% more EXP, ${Math.floor(world.player.emberLeft / 60)}:${String(Math.floor(world.player.emberLeft % 60)).padStart(2, '0')}`; // (2.38.0)
     if (world.mode === 'explore' && !et && world.player.runeLeft > 0) et = `Rune of Plenty: twice the EXP · ${Math.floor(world.player.runeLeft / 60)}:${String(Math.floor(world.player.runeLeft % 60)).padStart(2, '0')}`; // (gear rework, stage 5)
     if (world.mode === 'explore' && world.merchant && !et) et = `A travelling merchant is here for ${Math.ceil(world.merchant.left / 60)} more minute${world.merchant.left > 60 ? 's' : ''}`;

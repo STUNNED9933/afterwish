@@ -610,7 +610,7 @@ export const MISC = {
   sand: { name: 'Recasting Sand', desc: "Rolls a piece's flames again (the Anvil, Flames): more for higher tiers. From elites, Storied enemies, bosses, danger maps and sealed Breaches.", color: '#e8c98a' }, // (1.90); (gear rework) it rolls flames now
   starfire: { name: 'Starfire', desc: "Rolls a piece's flames again, better than Sand: tiers 2 to 7 (boss gear two up), now and then the top tier. From Hard bosses and the top shop.", color: '#ff9a4a' }, // (gear rework)
   ward: { name: 'Anvil Ward', desc: 'Stops one break on the Anvil (tempering past +10). It is used up only when it saves the piece.', color: '#8fd0ff' }, // (1.90)
-  sigil: { name: 'Remnant Sigil', desc: "Press it into a boss's altar (where it fights) to call up its Remnant at once, if you have beaten that boss three times.", color: '#a64bff' },
+  sigil: { name: 'Lucky Star', desc: 'Break it open: for 30 minutes enemies drop half again as much, and a boss\'s rare finds come half again as often. It runs down only outside towns, and up to two hours can be stored up. (It was a Remnant Sigil: a boss\'s altar calls its Remnant for nothing now, once a day.)', color: '#a64bff' },
   coin: { name: 'Boss Coin', desc: 'From the Boss Hall and the bosses of the Deep and Caelum. Trade them for Emberdeep and Heavenwrought pieces at the Boss Coin shop (the Boss Hall window).', color: '#ffcf6a' }, // (gear rework, stage 4)
   ...ORE_MISC, // (gear rework, stage 4)
 };

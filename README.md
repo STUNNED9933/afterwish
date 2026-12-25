@@ -164,6 +164,25 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Wishkeep for everyone: trades, Lucky Stars, and no more locks by class (2.53.0)
+
+Ko Ko, 25 December 2026: "reconsider the unlock conditions for the wishkeep and the buildings inside. this is intended to be an more idle form of gameplay for players to
+opt into. Also the rewards are not that desirable, maybe give potential cubes and crafting materials for professions ... The profession NPCs can be located in the
+wishkeep", and "remnant sigils can be changed, perhaps it can be used to improve drop chances".
+
+- **It opens at level 35** (`KEEP.from`) for any hero of the account (it was: any class to have beaten the Quiet, which the Verge still asks). Elder Wren's "A Fire on the
+  Hill" leads there, and the `keep` tutorial walks a first visit: an order, the Hearth, a second hero. A new keep has a warrior and 330 Faith.
+- **Its halls open as it grows** (`HALL_OPEN`): the Bastion from the first day, the Market at tier II, the Lodge once Night 2 is held, the Observatory once Night 4 is. A
+  class that has beaten the Quiet still opens its own at once, so nothing any account had is shut. Ysolde tells only what has happened to you.
+- **Trades** (`src/sim/crafts.js`): Bastian (Smithing), Mira (Glasswork), Liesl (Brewing). Moonleaf and Hearth Iron come from the fields and mines by the hour,
+  Night-glass from the first three Nights held each day, raids and the deeper mines. Orders take one to twelve hours by the clock; ten levels a trade, up to four orders at
+  once, and fine work (twice as many) 3% more often a level. Cubes past Wishglass still come only from the weekly bosses.
+- **Lucky Stars** in place of Remnant Sigils (the same item, `misc.sigil`: every one kept): half again as many drops for 30 minutes outside towns, field cubes and the
+  bosses' chance cubes too, two hours at most. They drop half as often as the sigils did. An altar calls its Remnant for nothing, once a day (`remDay`).
+- **The Royal Tribute** pays Dull Prisms, Wishglass and Lucky Stars in place of Immortal Fragments (those come only from the daily bosses, so the Tribute's never arrived).
+- The Hearth's long page is four: the Nights, Heroes, Build, What it gives back, under the orders. The Waygate says when an order is done.
+- A tutorial's guided walk begins after Divine Providence lets go (tutor.js): it went nowhere from a page that only had Next.
+
 ### Take me there: Go, the Waygate, the Journal, and a picture for everything (2.52.0)
 
 Ko Ko, 25 December 2026: the Waygate "would be better if it always show a button to bring players to where they need to go ... many players will rely blindly on the

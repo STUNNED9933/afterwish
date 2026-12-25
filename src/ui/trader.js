@@ -106,7 +106,9 @@ export function gearBench(list, world, lvl, send, redraw) {
   const p = world.player, m = p.misc || {};
   const seen = ORE_TIERS.filter((t) => (p.tiersOpen && p.tiersOpen[t]) || (m[oreId(t)] || 0) > 0 || t <= p.level + 10);
   if (!seen.length) return;
-  if (!seen.includes(benchTier)) benchTier = [...seen].reverse().find((t) => t <= p.level && p.tiersOpen && p.tiersOpen[t]) || seen[0];
+  const canMake = (t) => t <= p.level && p.tiersOpen && p.tiersOpen[t] && lvl >= smithNeed(t);
+  // it opens on the best gear there is Ore for, then the best that can be made (2.59.0)
+  if (!seen.includes(benchTier)) { const r = [...seen].reverse(); benchTier = r.find((t) => canMake(t) && (m[oreId(t)] || 0) >= CRAFT.ore) || r.find(canMake) || r.find((t) => t <= p.level) || seen[0]; }
   const have = m[oreId(benchTier)] || 0, set = GEAR_SETS[benchTier];
   list.insertAdjacentHTML('beforeend', `<h4 class="tr-head"><span>Make gear</span><small>done while you wait, and it teaches Smithing</small></h4>`);
   const bar = document.createElement('div');
@@ -127,12 +129,13 @@ export function gearBench(list, world, lvl, send, redraw) {
   const box = document.createElement('div');
   box.className = 'recipes';
   list.appendChild(box);
-  const el = card(box, oreId(benchTier), `${set.name} gear, level ${benchTier}`, why && !/^Needs/.test(why) ? `${why}.` : 'Choose a slot. Its flames are rolled as it is made.', [[oreId(benchTier), have, CRAFT.ore, `${set.name} Ore`], ['gold', p.gold, gold, 'gold']], why);
+  const el = card(box, oreId(benchTier), `${set.name} gear, level ${benchTier}`, why && !/^Needs/.test(why) ? (/^Smithing/.test(why) ? `From ${why}.` : `${why}.`) : 'Choose a slot. Its flames are rolled as it is made.', [[oreId(benchTier), have, CRAFT.ore, `${set.name} Ore`], ['gold', p.gold, gold, 'gold']], why);
   tiles(el, GEAR_SLOTS, why, (slot) => send({ type: 'craftGear', tier: benchTier, slot }));
 }
 
 /** Cubes from Ore, Boss Coins and gold, at Mira's bench. */
-export function cubeBench(list, world, lvl, send) {
+let prismOre = 0;
+export function cubeBench(list, world, lvl, send, redraw) {
   const p = world.player, m = p.misc || {}, P = CUBE_CRAFT.prism, W = CUBE_CRAFT.wishglass, coins = m.coin || 0;
   const from = ORE_TIERS.filter((t) => t >= P.oreFrom && (m[oreId(t)] || 0) > 0);
   if (p.level < P.oreFrom - 10 && !from.length) return;
@@ -140,14 +143,29 @@ export function cubeBench(list, world, lvl, send) {
   const box = document.createElement('div');
   box.className = 'recipes';
   list.appendChild(box);
-  for (const t of from.length ? from : [P.oreFrom]) {
+  { // (2.59.0) one card: from whichever Ore there is most of, or the one you choose (it was a card for each Ore, all making the same cube)
+    const L = from.length ? from : [P.oreFrom], most = [...L].sort((a, b) => (m[oreId(b)] || 0) - (m[oreId(a)] || 0))[0], t = L.includes(prismOre) ? prismOre : most;
     const have = m[oreId(t)] || 0, set = GEAR_SETS[t];
     const why = lvl < GLASS_NEED.prism ? `Glasswork level ${GLASS_NEED.prism}` : have < P.ore ? `Needs ${P.ore} ${set.name} Ore` : coins < P.coins ? `Needs ${P.coins} Boss Coins` : p.gold < P.gold ? `Needs ${num(P.gold)} gold` : '';
-    const el = card(box, 'prism', CUBES.prism.name, `Rolls a piece's potential again, up to Epic.${lvl < GLASS_NEED.prism ? ` ${why}.` : ''}`, [[oreId(t), have, P.ore, `${set.name} Ore`], ['coin', coins, P.coins, 'Boss Coins'], ['gold', p.gold, P.gold, 'gold']], why);
+    const el = card(box, 'prism', CUBES.prism.name, `Rolls a piece's potential again, up to Epic.${lvl < GLASS_NEED.prism ? ` From ${why}.` : ''}`, [[oreId(t), have, P.ore, `${set.name} Ore`], ['coin', coins, P.coins, 'Boss Coins'], ['gold', p.gold, P.gold, 'gold']], why);
+    if (L.length > 1) {
+      const pick = document.createElement('div');
+      pick.className = 'tr-tiers tr-ores';
+      for (const o of L) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = o === t ? 'on' : '';
+        b.title = `Use ${GEAR_SETS[o].name} Ore`;
+        b.innerHTML = `${goodImg(oreId(o))}<b>${num(m[oreId(o)])}</b><span>Lv ${o}</span>`;
+        b.addEventListener('click', () => { prismOre = o; if (redraw) redraw(); });
+        pick.appendChild(b);
+      }
+      el.querySelector('div').appendChild(pick);
+    }
     button(el, 'Make', why, () => send({ type: 'craftCube', id: 'prism', tier: t }));
   }
   const have = cubeCount(p, 'prism');
   const why = lvl < GLASS_NEED.wishglass ? `Glasswork level ${GLASS_NEED.wishglass}` : have < W.prisms ? `Needs ${W.prisms} ${CUBES.prism.name}s` : coins < W.coins ? `Needs ${W.coins} Boss Coins` : p.gold < W.gold ? `Needs ${num(W.gold)} gold` : '';
-  const el = card(box, 'wishglass', CUBES.wishglass.name, `Rolls a piece's potential again, up to Mythic.${lvl < GLASS_NEED.wishglass ? ` ${why}.` : ''}`, [['prism', have, W.prisms, `${CUBES.prism.name}s`], ['coin', coins, W.coins, 'Boss Coins'], ['gold', p.gold, W.gold, 'gold']], why);
+  const el = card(box, 'wishglass', CUBES.wishglass.name, `Rolls a piece's potential again, up to Mythic.${lvl < GLASS_NEED.wishglass ? ` From ${why}.` : ''}`, [['prism', have, W.prisms, `${CUBES.prism.name}s`], ['coin', coins, W.coins, 'Boss Coins'], ['gold', p.gold, W.gold, 'gold']], why);
   button(el, 'Make', why, () => send({ type: 'craftCube', id: 'wishglass' }));
 }

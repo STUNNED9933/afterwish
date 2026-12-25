@@ -6314,3 +6314,9 @@ body:has(#inspect-panel:not(.hidden)) #players-panel { visibility: hidden; }
 .insp-star { margin-left: 8px; font-weight: 500; color: #a9b8d4; }
 .lp-wall { padding: 8px 12px; border-radius: 8px; background: rgba(255, 190, 90, 0.12); border: 1px solid rgba(255, 200, 110, 0.45); color: #ffe0a8; }
 .lp-wall.hidden { display: none; }
+/* (2.59.0) the Hearth's nights, in four lines; the glass bench's Ore */
+.kn-how { margin: 6px 0 10px; padding: 0; list-style: none; display: grid; gap: 7px; font-size: 15px; line-height: 1.45; color: #c9d1e0; }
+.kn-how b { color: #fff; font-weight: 600; }
+.recipe .tr-ores { margin: 8px 0 0; }
+.recipe .tr-ores b { font-size: 14px; color: #fff; }
+.recipe .tr-ores span { font-size: 12px; }

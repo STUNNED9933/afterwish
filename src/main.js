@@ -3373,7 +3373,7 @@ if (!open) covers.push(cover(at, true));
     const lvl = k.works[id] || 0, hands = workHands(k);
     const rate = lvl ? W.rate(lvl, hands) : 0;
     $('talk-line').innerHTML = talkNote ? esc(talkNote) : `${esc(W.desc)} ${keepHave(k)}`;
-    const card = keepCard(lvl ? `${W.name}, level ${lvl} of ${W.max}` : `${W.name}: not yet built`, lvl ? `${Math.round(rate * 10) / 10} ${W.what} an hour` : '', `<p class="setting-desc">Worked between nights by your heroes (each one a hand, a quarter more for each step of rarity) and your settlers (half a hand each): ${hands.toFixed(1)} hands now. It pays while you are here, a minute at a time, and while you are away (up to ${KEEP.produce.capHours} hours banked).</p>`);
+    const card = keepCard(lvl ? `${W.name}, level ${lvl} of ${W.max}` : `${W.name}: not yet built`, lvl ? `${Math.round(rate * 10) / 10} ${W.what} an hour` : '', `<p class="setting-desc"><b>${hands.toFixed(1)} hands work it now</b>: each hero is one (rarer heroes a little more), each settler a half. It pays by the hour, here or away, up to ${KEEP.produce.capHours} hours banked.</p>`);
     if (lvl < W.max) {
       const c = W.cost(lvl + 1);
       const next = W.rate(lvl + 1, hands);
@@ -3446,7 +3446,12 @@ if (!open) covers.push(cover(at, true));
     // (0.82) the Night level
     const top = Math.min(NIGHT.max, (k.nightMax || 0) + 1);
     const lvl = Math.max(1, Math.min(top, k.night || keepNight || top)); // (0.99.4) the keep's own choice first
-    const night = keepCard('Call the night', `Night ${lvl} · held up to ${k.nightMax || 0}`, `<p>Waves of the Unmade (three, four from Night 10, five from 20, six from 40) come from four ways in, for the keep's buildings. Your heroes do the fighting. You stay by the Hearth: a Fallen Star who drew a sword here would bring the Unmade's own to the gate. What you can do is call out to them, for Faith (${MIRACLE_IDS.map((m) => `<kbd>${MIRACLES[m].key.toUpperCase()}</kbd> ${MIRACLES[m].name}, ${MIRACLES[m].faith}`).join('; ')}). Each Night level is stronger than the last and pays more: Faith, Wishstone, <b>Ascension Sigils</b> to raise your heroes' rarity, and <b>Hero gear</b> for the Armory, rarer the deeper you go (Immortal from Night 10). Hold one to open the next. A wrecked hall stops working until it is mended; if the Hearth goes dark, the night is lost.${k.blessings.length ? ` Blessed for it: ${k.blessings.map((b) => BLESSINGS[b].name).join(', ')}.` : ''}</p>`);
+    const night = keepCard('Call the night', `Night ${lvl} · ${k.nightMax ? `held up to ${k.nightMax}` : 'none held yet'}`, `<ul class="kn-how">
+      <li><b>Your heroes fight.</b> ${lvl >= 40 ? 'Six' : lvl >= 20 ? 'Five' : lvl >= 10 ? 'Four' : 'Three'} waves of the Unmade come from four sides, for the keep's buildings.</li>
+      <li><b>You stay by the Hearth and call out to them</b>, for Faith: ${MIRACLE_IDS.map((m) => `<kbd>${MIRACLES[m].key.toUpperCase()}</kbd> ${MIRACLES[m].name} (${MIRACLES[m].faith})`).join(', ')}.</li>
+      <li><b>If the Hearth goes dark, the night is lost.</b> A wrecked hall stops working until it is mended.</li>
+      <li><b>A night held pays</b> Faith, Wishstone, Ascension Sigils (a hero's rarity) and Hero gear, better the deeper you go. It opens the next.</li>
+    </ul>${k.blessings.length ? `<p>Blessed for it: ${k.blessings.map((b) => BLESSINGS[b].name).join(', ')}.</p>` : ''}`);
     const pick = document.createElement('div');
     pick.className = 'night-pick';
     const lvSel = document.createElement('select');
@@ -3824,7 +3829,7 @@ if (!open) covers.push(cover(at, true));
       // (2.56.0) gear and cubes from Ore: they were in the inventory. Made on the spot, so they come before the orders
       const orders = list.querySelector('.recipes'), bench = document.createElement('div');
       if (id === 'bastian') gearBench(bench, world, C.lvl, send, renderTalk);
-      if (id === 'maren') cubeBench(bench, world, C.lvl, send);
+      if (id === 'maren') cubeBench(bench, world, C.lvl, send, () => renderTalk());
       if (bench.children.length) { bench.insertAdjacentHTML('beforeend', '<h4 class="tr-head"><span>Leave an order</span><small>it takes its hours, whether you play or not</small></h4>'); orders.before(...bench.childNodes); }
     }
     if (id === 'ysolde' && k.told.length) {

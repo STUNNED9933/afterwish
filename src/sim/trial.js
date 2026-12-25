@@ -37,7 +37,7 @@ export const TWIST_IDS = Object.keys(TWISTS);
  * finished week's place earns a title (the board server's awardTitle): first, the top three, the top
  * tenth of a subclass's board. A Champion also earns the Echo Champion weapon glow.
  */
-export const WEEKLY_REWARD = { dust: 22, tickets: 3 };
+export const WEEKLY_REWARD = { dust: 100, tickets: 25 };
 export const TITLES = { champion: 'Weekly Echo Champion', top3: 'Weekly Echo Top Three', top10: 'Weekly Echo Top Tenth' };
 const TITLE_RANK = { champion: 3, top3: 2, top10: 1 };
 /** The best title among placings ([{ title }]), as its words, or ''. */

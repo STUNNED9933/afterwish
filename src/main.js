@@ -12545,7 +12545,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'thiefSpawn':
         sfx.pickup(3);
         hud.feedText(`Something glitters on ${ev.map}: a Wishthief is hiding here.`);
-        hintOnce('thief', 'A Wishthief! It runs when you come near and is gone in 25 seconds. Every hit spills gold; catch it for a burst of loot, a shard and Wishdust.', 10);
+        hintOnce('thief', 'A Wishthief! It runs when you come near and is gone in 25 seconds. Every hit spills gold; catch it for a burst of loot, shards and Wishdust.', 10);
         break;
       case 'thiefFlee':
         hud.float(renderer, ev.x, 2.6, ev.z, 'Stop, thief!', 'word perfect');
@@ -12572,7 +12572,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
           renderer.keepFx(ev);
           break;
         }
-        hud.banner('Wishthief caught!', `+1 shard · +${ev.dust} Wishdust · and everything it stole`);
+        hud.banner('Wishthief caught!', `+${ev.tickets || 1} shards · +${ev.dust} Wishdust · and everything it stole`);
         sfx.levelUp();
         break;
       case 'remnantRise':
@@ -13635,8 +13635,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'eventGoods':
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
-        hud.feedText(`From the event: ${ev.herb} Wishbloom (a provisioner brews it into elixirs) and ${ev.sand} Recasting Sand.${ev.lost > 0 ? ` No room in your Use tab for ${ev.lost} more Wishbloom.` : ''}`);
-        hintOnce('wishbloom', 'Wishbloom! A herb that world events give. Any town\'s provisioner brews it into elixirs. It sits in your Use tab.', 9);
+        hud.feedText(`From the event: ${ev.herb} Wishbloom (any potion shop brews it into elixirs) and ${ev.sand} Recasting Sand.${ev.lost > 0 ? ` No room in your Use tab for ${ev.lost} more Wishbloom.` : ''}`);
+        hintOnce('wishbloom', 'Wishbloom! A herb that world events give. Any town\'s potion shop brews it into elixirs. It sits in your Use tab.', 9);
         if (mode === 'gear') inventory.render(world);
         break;
       case 'festBar': // the festival's bar filled (or a boss beaten for the first time today)
@@ -13713,7 +13713,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         if (settings.autoPot) autoPotRest = performance.now() + 15000; // (2.14.14) none to drink: Drink for me rests a while
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         sfx.denied && sfx.denied();
-        hud.hint(ev.kind === 'mp' ? 'You carry no mana potions. A provisioner in any town sells them.' : 'You carry no health potions. A provisioner in any town sells them.', 5);
+        hud.hint(ev.kind === 'mp' ? 'You carry no mana potions. The potion shop in any town sells them.' : 'You carry no health potions. The potion shop in any town sells them.', 5);
         break;
       case 'potionSlot':
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;

@@ -94,7 +94,7 @@ export const MECH_AT = [0.75, 0.35];
  * gold (as much as a day's dailies give a hero of that level). A reason to go back to a boss you can already beat, and
  * to beat it well.
  */
-export const BOUNTY = { shards: 3, gold: 400, grades: 'SA', ahead: 5 };
+export const BOUNTY = { shards: 15 /* (2.60.0: 3) */, gold: 400, grades: 'SA', ahead: 5 };
 /** Today's bounty boss for a hero of `level` on day `day`: one of the Bossing 2.0 bosses at or below their level. */
 export function bountyFor(day, level, levels) {
   const ok = Object.keys(BOSS_MECH).filter((t) => (levels[t] || 999) <= level + BOUNTY.ahead).sort();

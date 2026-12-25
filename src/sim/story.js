@@ -103,8 +103,8 @@ export const NPCS = {
     name: 'Crake', role: 'Trophy Trader', at: [4.3, -7.4], trader: true, shop: true,
     look: { robe: 0x4a4438, trim: 0xc8a860, hair: 0x5a5048, scale: 1.0 },
     greet: "Eleven years I carried packs into the Boss Hall. Never swung at a thing. Now I buy what the rest of you carry out.\n\nOn the scale. Mind your fingers.",
-    idle: "Fragments, coins. If it fell off something big, it goes on the scale.",
-    after: "Fragments, coins. If it fell off something big, it goes on the scale.",
+    idle: "Fragments, coins, shards. Dust, if you've swept it up. All of it goes on the scale.",
+    after: "Fragments, coins, shards. Dust, if you've swept it up. All of it goes on the scale.",
   },
   registrar: {
     name: 'Ines', role: 'Keeper of the Rolls', at: [-3.6, 4.4],
@@ -363,37 +363,37 @@ Object.assign(NPCS, {
   // (1.94) a provisioner in every town: Health Potions to buy, Greater ones brewed (sim/consumables.js). Haven's is
   // Sister Odile's stall. Each in their town's way of talking.
   cw_hesta: {
-    name: 'Hesta Ashby', role: 'Provisioner', map: 'charwick', at: [-6.2, 3.0], provisioner: true,
+    name: 'Hesta Ashby', role: 'Potion Shop', map: 'charwick', at: [-6.2, 3.0], provisioner: true,
     look: { robe: 0x7a4a34, trim: 0x2a2420, hair: 0x8a8078, scale: 1.0 },
     greet: "Bottled at the kiln mouth, these. Glass is still good here even if nowt else sells.\n\nNobody goes up the Ridge on an empty belt. Not twice, any road.",
     idle: "Corks are in. Mind the crate.",
   },
   hs_sunna: {
-    name: 'Sunna', role: 'Provisioner', map: 'hearthstead', at: [-6.2, 3.0], provisioner: true,
+    name: 'Sunna', role: 'Potion Shop', map: 'hearthstead', at: [-6.2, 3.0], provisioner: true,
     look: { robe: 0x8a5a3a, trim: 0xe8dcc8, hair: 0xd8c090, scale: 0.97 },
     greet: "Sit, guest, and warm your hands first. Nobody buys well with cold fingers.\n\nBrewed over the hearth that never goes out. It keeps in the cold, which is more than most things do.",
     idle: "Kettle's on. It is always on.",
   },
   sg_tavi: {
-    name: 'Tavi', role: 'Provisioner', map: 'saltgate', at: [-6.2, 3.0], provisioner: true,
+    name: 'Tavi', role: 'Potion Shop', map: 'saltgate', at: [-6.2, 3.0], provisioner: true,
     look: { robe: 0xd8b070, trim: 0x3a6a8a, hair: 0x2a2018, scale: 0.98 },
     greet: "By your leave, look before you ask the price; the price is fair and the looking is free.\n\nSalt keeps a draught sweet for a season. Counted, corked and marked, every one.",
     idle: "Forty-one, forty-two. Don't speak, I'll lose the tally.",
   },
   lr_osk: {
-    name: 'Osk', role: 'Provisioner', map: 'lanternrest', at: [-6.2, 3.0], provisioner: true,
+    name: 'Osk', role: 'Potion Shop', map: 'lanternrest', at: [-6.2, 3.0], provisioner: true,
     look: { robe: 0x4a5a6a, trim: 0xa8e0c0, hair: 0x6a6a7a, scale: 1.02 },
     greet: "Soft, now. They're steeping, and they don't like a loud voice.\n\nCap-water and patience, that's all that's in them. Bless your wick, take what you need for the dark.",
     idle: "Steeping. Give it its quiet.",
   },
   wb_marlo: {
-    name: 'Marlo', role: 'Provisioner', map: 'windbreak', at: [-6.2, 3.0], provisioner: true,
+    name: 'Marlo', role: 'Potion Shop', map: 'windbreak', at: [-6.2, 3.0], provisioner: true,
     look: { robe: 0x3a6a9a, trim: 0xe8e0d0, hair: 0x7a4a2a, scale: 1.0 },
     greet: "Hold the lid! Wind takes anything that isn't lashed. There. Sorry.\n\nStoppered tight and tied twice. Drink it on the lee side or you'll wear half of it.",
     idle: "Lashing the crates. Fair wind!",
   },
   la_ilse: {
-    name: 'Ilse', role: 'Provisioner', map: 'lastlight', at: [-6.2, 3.0], provisioner: true,
+    name: 'Ilse', role: 'Potion Shop', map: 'lastlight', at: [-6.2, 3.0], provisioner: true,
     look: { robe: 0x5a5a66, trim: 0xd0a040, hair: 0x8a8a92, scale: 0.99 },
     greet: "The watch is provisioned first, and then whoever is going up. That has always been the order.\n\nThese are measured for the climb. Take enough to come back down on.",
     idle: "The stores are counted. Stand easy.",

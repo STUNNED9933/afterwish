@@ -16,7 +16,7 @@ import { ENEMIES } from './defs.js';
 import { BOSS_MECH, BOSS_TUNE, BOSS_TARGET, BOSS_GROUP, LIVES, BREAK } from './bossing.js';
 import { huntWeek } from './breach.js';
 
-export const GAUNTLET = { floors: 6, floorSecs: 75, ramp: 0.12, rest: 6, pickTime: 25, minLevel: 30, time: 30 * 60, shards: [1, 1, 2, 2, 3, 4] };
+export const GAUNTLET = { floors: 6, floorSecs: 75, ramp: 0.12, rest: 6, pickTime: 25, minLevel: 30, time: 30 * 60, shards: [4, 5, 6, 8, 10, 12] /* (2.60.0: 13 for all six, when an hour's hunting gave hundreds) */ };
 /**
  * (2.16.0) Echo Depth: all six cleared opens the next depth (to 10). Each depth below the first: bosses with 15% more
  * health and 8% more bite, shards a quarter more; at depths 3, 6 and 9 another of the modifiers joins the week's two.

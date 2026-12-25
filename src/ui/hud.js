@@ -984,7 +984,7 @@ export class Hud {
       if (w.draughtMode()) return `<div class="tt-name">Draught</div><div class="tt-meta">${CONFIG.POTION_COOLDOWN}s cooldown</div><div>Restores ${Math.round(CONFIG.POTION_HEAL * 100)}% of your health and ${Math.round(MANA.draught * 100)}% of your mana. You have ${p.potions}, and get one back for every wave you clear.</div>`;
       const id = slotKind(p, kind), U = id && USE[id], what = kind === 'mp' ? 'mana' : 'health';
       const wait = `${CONFIG.POTION_COOLDOWN}s cooldown (${CONFIG.POTION_COOLDOWN_BOSS}s with a boss awake)`;
-      if (!U) return `<div class="tt-name">${kind === 'mp' ? 'Mana Potion' : 'Health Potion'}</div><div class="tt-meta">${wait}</div><div>You carry nothing that restores ${what}. A provisioner in any town sells potions, and enemies carry them.</div>`;
+      if (!U) return `<div class="tt-name">${kind === 'mp' ? 'Mana Potion' : 'Health Potion'}</div><div class="tt-meta">${wait}</div><div>You carry nothing that restores ${what}. The potion shop in any town sells them, and enemies carry them.</div>`;
       return `<div class="tt-name" style="color:${U.color}">${U.name}</div><div class="tt-meta">${wait}</div><div>${useSays(id)} You carry <b>${useCount(p, id)}</b>.</div><div class="tt-desc">To drink a different kind with this key, click it in your bag's Use tab${kind === 'mp' ? ' (right-click an elixir)' : ''}.</div>`;
     };
     const pair = document.createElement('div'); // (the two side by side; one over the other on a narrow window)

@@ -6328,3 +6328,7 @@ body:has(#inspect-panel:not(.hidden)) #players-panel { visibility: hidden; }
 .lm-sock.empty, .lm-sock.shut { min-height: 30px; text-align: center; }
 .case-further { margin: 2px 0 6px; padding: 3px 10px; color: var(--muted); font-size: 13.5px; }
 .case-item.unknown { color: #8c95ab; }
+/* (2.60.0) Crake's scale takes five things */
+.tr-tabs { grid-template-columns: repeat(6, 1fr); }
+.tr-tabs button { grid-column: span 2; }
+.tr-tabs button:nth-child(n + 4) { grid-column: span 3; }

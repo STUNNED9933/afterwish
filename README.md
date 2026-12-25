@@ -164,6 +164,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Something to spend it on: shards and Wishdust (2.60.0)
+
+- **Both had lost their use.** Wishdust paid for reforging, gone with the gear rework; shards paid for the Echo Ring, gone too, and left Echo Rifts at one each while Ashen Ridge
+  dropped 900 an hour and a whole Gauntlet paid 13. `src/sim/oddments.js` (`ODDS`, `oddTrade`, `oddLeft`; saved as `odds`, a week's counts): Crake trades for them, so many a week.
+  `CONFIG.TICKET_CHANCE` 6% to 1%, a big enemy 8% (it was every one): 40 to 80 an hour. The Gauntlet 45, World Boss chests 10/20/30, events 3 to 12, the day's Boss Bounty 15.
+- **Starseals** came only from Nightmare, which is off; Crake has two a week.
+- **Looks nobody new could earn**: rebirth's four glows come at levels 60, 100, 150 and 200 (`LEVEL_GLOWS`; half the worn bonus), the Mossback with a finished region log, the Assassin's
+  and Shadowdancer's faces with five wins over the Seneschal and Vesper.
+- **Where things come from** (`sources.js`) no longer names bounties, the Echo Ring, the trainer or rebirth. `test/oddments.test.mjs` holds that every currency has a use and a source, and
+  every look on the Cosmetics page a way to earn it.
+- **The Loom** (`loomWeave`, `loomUnweave`, `loomBest`): called `recalcMods` alone, which dropped gear's Damage % and Ignore Defence, looks and blessings until the next full recalculation.
+
 ### First things first: bosses that say what to do, and windows gone over (2.59.0)
 
 - **Walls** (`wallNote` in main.js, `strongerSteps` in `guidepage.js`): coming into a boss's room, or at its Normal/Hard card, short of its Combat Power, the game says what it asks,

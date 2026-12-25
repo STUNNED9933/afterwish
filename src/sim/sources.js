@@ -6,9 +6,9 @@
 import { CONFIG } from '../config.js';
 import { QUESTS, BOSS_LOOT } from './story.js';
 import { ENEMIES } from './defs.js';
-import { MERCHANT, BOUNTY, GLASS, SIGIL, THIEF, RARE, REMNANT, EVENTS, ELITE_SPOILS } from './surprises.js';
-import { CHEST_TIERS, CACHES, RARITIES } from './items.js';
-import { RING, ringCost } from './ring.js';
+import { MERCHANT, GLASS, SIGIL, THIEF, RARE, REMNANT, EVENT_PAY, ELITE_SPOILS } from './surprises.js';
+import { ODDS, ODD_BY_ID, ODD_CUR } from './oddments.js'; // (2.60.0)
+import { CACHES, RARITIES } from './items.js';
 import { WEEKLY_REWARD } from './trial.js';
 
 const pct = (x) => `${+(x * 100).toFixed(x < 0.01 ? 2 : x < 0.1 ? 1 : 0)}%`;
@@ -23,7 +23,7 @@ function questLines(key) {
     const give = q.give || {};
     const ns = rewards.map((r) => r[key] || 0).concat(give[key] ? [give[key]] : []).filter((n) => n > 0);
     if (!ns.length) continue;
-    const when = q.perTier ? ', once at each step past The Unmade, every life' : q.repeat ? ', again and again' : q.act3 ? ', once a hero' : '';
+    const when = q.perTier ? ', once at each step past The Unmade' : q.repeat ? ', again and again' : q.act3 ? ', once a hero' : '';
     out.push({ name: q.name, n: range(Math.min(...ns), Math.max(...ns)), when });
   }
   if (!out.length) return [];
@@ -58,6 +58,10 @@ function bossLines(key, label) {
   return [`${label} (${range(Math.min(...vals), Math.max(...vals))} from each: ${list(ns.map(([id]) => ENEMIES[id] ? ENEMIES[id].name : id), 3)})`];
 }
 
+/** What Crake gives for shards or Wishdust, in words, and one thing's line. */
+const oddNames = (cur) => ODDS.filter((o) => o.cur === cur).map((o) => o.name.replace(/^\d+ /, '').replace(/, a weapon glow$/, ' (a weapon glow)')).join(', ');
+const oddLine = (id) => { const o = ODD_BY_ID[id]; return `Crake, in Haven, for ${o.cost} ${ODD_CUR[o.cur] === 'Shards' ? 'shards' : ODD_CUR[o.cur]} (${o.week} a week)`; };
+
 /** Every place `key` comes from: 'fragment', 'glass', 'sigil', 'keys', 'tickets', 'dust', 'gold', 'scrap', 'essence'. */
 export function sourcesOf(key) {
   const L = [];
@@ -66,27 +70,21 @@ export function sourcesOf(key) {
     add('The daily bosses in the Boss Hall (from level 100)', 'The weekly bosses there', 'The Expedition Store, for Seals', 'The festival stall, while one is on', ...questLines('fragments'));
   } else if (key === 'glass') {
     add(...merchantLines('glass'), `Remnants (${pct(GLASS.remnant)})`, `Wishthieves (${pct(GLASS.thief)})`, `Storied enemies (${pct(GLASS.storied)})`);
-    add(`Bounties in Haven (${pct(BOUNTY.glass)} with the reward)`, 'A Delve finished at a new tier (the first time)', ...questLines('glass'));
+    add('The palace stair under Asterfell, the first clear of each Peril', ...questLines('glass'));
   } else if (key === 'sigil') {
-    add(`World events (${pct(SIGIL.event)})`, `Storied enemies (${pct(SIGIL.storied)})`, `Bounties in Haven (once you have beaten a boss ${REMNANT.after} times)`, 'A Delve finished at a new tier (the first time)', 'Mira, in the Wishkeep (Glasswork)');
+    add(`World events (${pct(SIGIL.event)})`, `Storied enemies (${pct(SIGIL.storied)})`, 'The palace stair under Asterfell, the first clear of each Peril', 'Mira, in the Wishkeep (Glasswork)', oddLine('sigil'));
   } else if (key === 'keys') {
     add(...bossLines('keys', 'Bosses'), ...questLines('keys'), ...merchantLines('keys', 'keys'));
   } else if (key === 'tickets') {
-    add(`A sliver in many enemies (${pct(CONFIG.TICKET_CHANCE)}), every big one`, ...bossLines('tickets', 'Bosses'));
-    if (CHEST_TIERS.radiant && CHEST_TIERS.radiant.tickets) add(`Radiant chests (${CHEST_TIERS.radiant.tickets})`);
-    add(`World event shrines (${EVENTS.shrine.tickets})`, ...questLines('tickets'), `Bounties in Haven (${range(BOUNTY.extra.tickets[0], BOUNTY.extra.tickets[1])}, some of them)`);
-    add('Waves and bosses in the Echo Ring', `The Weekly Echo (${WEEKLY_REWARD.tickets} for each week you place)`);
+    add('The Echo Gauntlet and the World Boss, on the west side of Haven', `World events (${EVENT_PAY[1].tickets} to ${EVENT_PAY[5].tickets}) and Wishthieves (${THIEF.tickets})`);
+    add(...bossLines('tickets', 'Bosses'), ...questLines('tickets'), `The Weekly Echo (${WEEKLY_REWARD.tickets} for each week you place)`, `Now and then, any enemy (${pct(CONFIG.TICKET_CHANCE)}; a big one ${pct(CONFIG.TICKET_HEAVY)})`);
   } else if (key === 'dust') {
-    add('Scrapping Mythic and better gear');
     add(`Elites (${range(ELITE_SPOILS.dust[0], ELITE_SPOILS.dust[1])}), Storied enemies (${range(RARE.dust[0], RARE.dust[1])}), Remnants (${REMNANT.dust}) and Wishthieves (${THIEF.dust})`);
-    add(`World event shrines (${EVENTS.shrine.dust})`, `Bounties in Haven (${range(BOUNTY.extra.dust[0], BOUNTY.extra.dust[1])}, some of them)`, ...questLines('dust'), ...merchantLines('dust', 'Wishdust'));
-    add(`An Echo Ring run for Wishdust (about ${RING.dust} a wave at the start)`, `The Weekly Echo (${WEEKLY_REWARD.dust} for each week you place)`);
+    add('Scrapping Mythic and better gear', 'World events and radiant chests', ...questLines('dust'), ...merchantLines('dust', 'Wishdust'), `The Weekly Echo (${WEEKLY_REWARD.dust} for each week you place)`);
   } else if (key === 'gold') {
-    add('Every enemy, chest and boss', 'Most quests', 'Bounties in Haven (some of them)', 'An Echo Ring run for gold');
+    add('Every enemy, chest and boss', 'Most quests', 'Fish');
   } else if (key === 'scrap') {
-    add('Scrapping gear (Shift+click, or the scrap button)', ...questLines('scrap'));
-  } else if (key === 'essence') {
-    add('Rebirth: the gear you wear and carry, given up');
+    add('Scrapping gear you do not need (Shift+click it, or the scrap button)', ...questLines('scrap'));
   }
   return L;
 }
@@ -97,12 +95,11 @@ export function usesOf(key) {
   const best = warden.odds.map((w, r) => [w, r]).filter(([w]) => w > 0);
   const lo = best[0][1], imm = warden.odds[6];
   switch (key) {
-    case 'gold': return ['Blacksmith upgrades (+levels)', 'Rerolling and reforging lines', `Opening ${list(Object.values(CACHES).filter((c) => c.cost.gold).map((c) => c.name))}`, 'Skill points from the trainer, and respecs', 'The travelling merchant and Bounty Board swaps'];
-    case 'tickets': return [`Waking the Echo Ring (${ringCost(1)} a run from wave 1, more further in)`, 'Echo Rifts at the Waygate (1)', 'The travelling merchant'];
-    case 'scrap': return ['Blacksmith upgrades (+levels)', 'Rerolling lines'];
-    case 'dust': return ['Reforging a line into a stat you choose'];
+    case 'gold': return ['The Anvil, and gear made from Ore', 'Potions, Mastery Books and Job Change Tokens', `Opening ${list(Object.values(CACHES).filter((c) => c.cost.gold).map((c) => c.name))} at Bram's forge`, 'Resetting stat points, skills and Hyper Stats', 'The travelling merchant'];
+    case 'tickets': return ['Echo Rifts at a Waygate (1 each)', `Crake, in Haven: ${oddNames('tickets')}`, 'The travelling merchant'];
+    case 'scrap': return ['The Anvil: every pass costs some'];
+    case 'dust': return [`Crake, in Haven: ${oddNames('dust')}`];
     case 'keys': return [`Opening ${warden.name}s at Bram's forge in Haven (${RARITIES[lo].name} or better${imm ? `, ${imm}% Immortal` : ''}); Shift+click opens 10`];
-    case 'essence': return ['Recalling the best piece of a past life, in its prime', 'Rerolling lines instead of gold and scrap'];
     default: return [];
   }
 }

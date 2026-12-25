@@ -24,7 +24,7 @@ export const COMPANIONS = [
   { id: 'pup', name: 'Hearth Pup', how: 'Reach level 25', look: { kind: 'pup', walk: true, body: 0x9a6a3e, belly: 0xe8d2b0, glow: 0xffc070 }, ok: (p) => (p.level || 1) >= 25 },
   { id: 'fox', name: 'Spirit Fox', how: 'Beat The Herald, in Asterfell', look: { kind: 'fox', body: 0xffffff, belly: 0xfff4e6, glow: 0xff5a4a, hover: 0.45, model: { url: 'models/pet_kitsune.glb', height: 0.8 } }, ok: (p) => (p.tierMax || 1) >= 3 }, // (1.20) the nine-tailed fox (Grab3D, CC0)
   { id: 'hare', name: 'Frost Hare', how: 'Beat The Asker, in the Starwell', look: { kind: 'hare', walk: true, body: 0xeef4ff, belly: 0xffffff, glow: 0x9fe0ff }, ok: (p) => reachOf(p) >= 4 },
-  { id: 'moss', name: 'Mossback', how: 'Be reborn once', look: { kind: 'moss', walk: true, body: 0x6f8a4a, belly: 0xc8b47a, glow: 0x9fe07a }, ok: (p) => !!(p.rebirth && p.rebirth.n >= 1) },
+  { id: 'moss', name: 'Mossback', how: "Finish a region's log (on its map)", look: { kind: 'moss', walk: true, body: 0x6f8a4a, belly: 0xc8b47a, glow: 0x9fe07a }, ok: (p) => (p.regionsDone || []).length > 0 || !!(p.rebirth && p.rebirth.n >= 1) },
 ];
 export const COMPANION_BY_ID = Object.fromEntries(COMPANIONS.map((c) => [c.id, c]));
 export const hasCompanion = (p, id) => !!(p && p.wishkin) && !!COMPANION_BY_ID[id] && COMPANION_BY_ID[id].ok(p); // (1.20) once met

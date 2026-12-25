@@ -68,7 +68,7 @@ export const FEST_SHOP = [
   { id: 'ward', name: 'Anvil Ward', desc: 'Saves a piece from breaking, once.', cost: 150, limit: 3, kind: 'misc', misc: 'ward', n: 1 },
   // (2.19.0) Ko Ko, 22 December 2026: "could add some ways to refund the points (maybe limited event item)": one a hero, each run
   { id: 'apscroll', name: 'Stat Reset Scroll', desc: 'Every stat point back, to place again, for no gold.', cost: 60, limit: 1, kind: 'misc', misc: 'apScroll', n: 1 },
-  { id: 'herb', name: '5 Wishbloom', desc: 'For brewing potions at a provisioner.', cost: 15, limit: 20, kind: 'use', use: 'herb', n: 5 },
+  { id: 'herb', name: '5 Wishbloom', desc: "A town's potion shop brews it into elixirs.", cost: 15, limit: 20, kind: 'use', use: 'herb', n: 5 },
   { id: 'glow', name: 'Frostlight weapon glow', desc: 'A cold blue shine on your weapon.', cost: 90, once: true, kind: 'glow', glow: 'frostlight' },
   { id: 'title', name: 'Lamplighter title', desc: 'Shown under your name.', cost: 120, once: true, kind: 'title' },
   { id: 'pet', name: 'Snowpal companion', desc: 'A small snowman who follows you about (and fetches).', cost: 100, once: true, kind: 'pet' },
@@ -77,7 +77,7 @@ export const FEST_SHOP = [
   { id: 'st_cocoa', name: 'Cocoa sticker', desc: 'Something warm to hold.', cost: 30, once: true, kind: 'sticker', sticker: 'f_cocoa' },
   { id: 'glass', name: '6 Tearglass', desc: 'For the Breach exchange.', cost: 15, kind: 'misc', misc: 'tearglass', n: 6 },
   { id: 'frag', name: '3 Immortal Fragments', desc: 'Toward an Immortal.', cost: 12, kind: 'misc', misc: 'fragment', n: 3 },
-  { id: 'dust', name: '6 Wishdust', desc: 'For reforging.', cost: 6, kind: 'dust', n: 6 },
+  { id: 'dust', name: '60 Wishdust', desc: 'Crake, in Haven, trades it for Sand and Lucky Stars.', cost: 6, kind: 'dust', n: 60 },
 ];
 export const FEST_SHOP_BY_ID = Object.fromEntries(FEST_SHOP.map((s) => [s.id, s]));
 

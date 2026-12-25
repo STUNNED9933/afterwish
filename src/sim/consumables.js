@@ -61,7 +61,7 @@ export const USE = {
   elixir: P('Wishbloom Elixir', { hpPct: 0.5, mpPct: 0.5, brew: { herb: 1, level: 40 }, color: '#ffb04a' }),
   wishing: P('Wishing Elixir', { hpPct: 1, mpPct: 1, brew: { herb: 3, level: 80 }, color: '#f2e27a' }),
   // (1.99) what a provisioner brews with, and what opens bag slots
-  herb: { name: 'Wishbloom', stack: 99, color: '#7fe0a0', glyph: 'leaf', desc: "A herb that comes up where a wish has landed. A town's provisioner brews it into elixirs. World events give it: a meteor, a shrine, a Breach seen through." },
+  herb: { name: 'Wishbloom', stack: 99, color: '#7fe0a0', glyph: 'leaf', desc: "A herb that comes up where a wish has landed. A town's potion shop brews it into elixirs. World events give it: a meteor, a shrine, a Breach seen through." },
   // (19 Dec) From the Cash Shop (cashshop.js; 2.6.5): free for now, one held at a time. No recipe or drop source.
   appearanceVoucher: { name: 'Appearance Voucher', stack: 99, color: '#dfa6ff', glyph: 'voucher', cash: true, desc: 'From the Cash Shop. Click to change this character’s appearance once. Only a confirmed change uses the voucher.' },
   // (2.38.0) the Ember Road's (sim/emberroad.js): Kindled gear by the chest, and a draught of EXP. Never dropped, sold or traded.
@@ -72,7 +72,7 @@ export const USE = {
   ember5: { name: 'Mythic Ember Chest', stack: 9, color: '#ff5a5a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Click to open: your whole Kindled set, forged again as Mythic.' },
   ember6: { name: 'Ancient Ember Chest', stack: 9, color: '#ffd24a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Click to open: your whole Kindled set, forged again as Ancient.' },
   draught: { name: 'Ember Draught', stack: 20, color: '#ff9a4a', glyph: 'flask', keep: true, open: 'emberDrink', desc: 'Click to drink: 50% more EXP for 15 minutes. It runs down only outside towns, and up to an hour can be stored up.' },
-  token: { name: 'Bag Expansion Token', stack: 99, color: '#f2c860', glyph: 'token', desc: 'Opens 8 more slots in a bag, for good: one token for the gear tab, two for the Use tab (the Add slots button under each). From a limited-time event\'s shop, and one at each of the Second, Third and Fourth Job.' },
+  token: { name: 'Bag Expansion Token', stack: 99, color: '#f2c860', glyph: 'token', desc: 'Opens 8 more slots in a bag, for good: one token for the gear tab, two for the Use tab (the Add slots button under each). From Crake, in Haven, for shards; from the festival\'s stall; and one at each of the Second, Third and Fourth Job.' },
 };
 export const USE_IDS = Object.keys(USE);
 /** What a kind restores, in words: "150 health", "half your health and mana". */
@@ -84,7 +84,7 @@ export function useSays(id) {
   if (U.hpPct) return U.hpPct >= 1 ? 'Restores all of your health and mana.' : `Restores ${Math.round(U.hpPct * 100)}% of your health and mana.`;
   return U.desc || '';
 }
-for (const id of USE_IDS) if (!USE[id].desc) USE[id].desc = useSays(id) + (USE[id].brew ? ` Brewed by a town's provisioner from ${USE[id].brew.herb === 1 ? 'a Wishbloom' : `${USE[id].brew.herb} Wishbloom`}, from level ${USE[id].brew.level}.` : ` Sold by a town's provisioner from level ${USE[id].level}; enemies carry them too.`);
+for (const id of USE_IDS) if (!USE[id].desc) USE[id].desc = useSays(id) + (USE[id].brew ? ` Brewed at a town's potion shop from ${USE[id].brew.herb === 1 ? 'a Wishbloom' : `${USE[id].brew.herb} Wishbloom`}, from level ${USE[id].brew.level}.` : ` Sold at a town's potion shop from level ${USE[id].level}; enemies carry them too.`);
 /** The kinds that restore health, weakest fixed size first and the elixirs last; and those that restore mana. */
 export const HP_IDS = USE_IDS.filter((id) => USE[id].hp > 0 || USE[id].hpPct > 0);
 export const MP_IDS = USE_IDS.filter((id) => USE[id].mp > 0 || USE[id].mpPct > 0);

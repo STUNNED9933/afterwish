@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.60.0",
+  "title": "Something to spend it on",
+  "items": [
+   "Crake, in Haven, takes shards and Wishdust now: Starseals, Starfire, Sand, Lucky Stars, bag slots and two new weapon glows.",
+   "The Echo Gauntlet, the World Boss and world events pay several times the shards they did. Ordinary enemies drop fewer.",
+   "Looks that could no longer be earned can be again: four glows by level, the Mossback, and the unmasked rogues.",
+   "Fixed: weaving a thread at the Loom took away what your gear, looks and blessings add until you changed a piece.",
+   "Hovering gold, shards, dust or keys in the Inventory says truly what each is for and where it comes from."
+  ]
+ },
+ {
   "version": "2.59.0",
   "title": "First things first",
   "items": [

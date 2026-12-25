@@ -1,10 +1,11 @@
 // (2.56.0) Where materials become things. Ko Ko, 25 December 2026: "Crafting gear also should only be done through the crafting profession (like maple with their professions
 // like alchemy etc). fragments for gear should be traded from NPCs not randomly exchanged in the inventory."
-//   traderShop   Crake, in Haven: Immortal Fragments, Eternal Fragments and Boss Coins, for what each buys
+//   traderShop   Crake, in Haven: Immortal Fragments, Eternal Fragments, Boss Coins, shards and Wishdust, for what each buys
 //   gearBench    Bastian's Smithing, in the Wishkeep: gear from Ore
 //   cubeBench    Mira's Glasswork, there: cubes from Ore and Boss Coins
 import { GEAR_SETS, GEAR_SLOTS } from '../sim/gear.js';
 import { ORE_TIERS, oreId, CRAFT, SHOP_GEAR, TROPHY, smithNeed, GLASS_NEED } from '../sim/gearsources.js';
+import { ODDS } from '../sim/oddments.js'; // (2.60.0)
 import { CUBES, CUBE_CRAFT, cubeCount } from '../sim/potentials.js';
 import { ETERNAL } from '../sim/eternal.js';
 import { goodImg } from './goods.js';
@@ -55,7 +56,7 @@ let shopTab = 'fragment';
 /** Crake's scale. `send(cmd)`; `redraw()` after a tab is chosen. */
 export function traderShop(list, world, send, redraw) {
   const p = world.player, m = p.misc || {}, full = p.bag.length >= world.bagSize(p) ? 'Your bag is full' : '';
-  const tabs = [['fragment', 'Immortal Fragments', m.fragment], ['eternalFragment', 'Eternal Fragments', m.eternalFragment], ['coin', 'Boss Coins', m.coin]];
+  const tabs = [['fragment', 'Immortal Fragments', m.fragment], ['eternalFragment', 'Eternal Fragments', m.eternalFragment], ['coin', 'Boss Coins', m.coin], ['tickets', 'Shards', p.tickets], ['dust', 'Wishdust', p.dust]];
   const bar = document.createElement('div');
   bar.className = 'tr-tabs';
   bar.setAttribute('role', 'tablist');
@@ -88,6 +89,15 @@ export function traderShop(list, world, send, redraw) {
     const el = card(box, 'eternalFragment', 'An Eternal piece', left.length ? 'Worn from level 200, and it grows. One for each slot; it can never be lost, scrapped or traded.' : 'All five are yours already. Raise them in the Eternal tab of your inventory.', [['eternalFragment', have, need, 'Eternal Fragments']], why);
     if (left.length) tiles(el, left, why, (slot) => send({ type: 'forgeEternal', slot }));
     box.insertAdjacentHTML('beforeend', '<p class="tr-from">Only the weekly bosses of the Boss Hall give them.</p>');
+  } else if (shopTab === 'tickets' || shopTab === 'dust') { // (2.60.0) sim/oddments.js
+    const have = p[shopTab] || 0, unit = shopTab === 'tickets' ? 'shards' : 'Wishdust';
+    for (const o of ODDS.filter((x) => x.cur === shopTab)) {
+      const left = world.oddLeft(o.id);
+      const why = left <= 0 ? (o.glow ? 'Yours already' : 'No more this week') : have < o.cost ? `Needs ${num(o.cost)} ${unit}` : '';
+      const el = card(box, o.pic || o.id, o.name, o.glow ? o.says : `${o.says} ${left} left this week.`, [[shopTab, have, o.cost, unit]], why);
+      button(el, left <= 0 && o.glow ? 'Yours' : 'Trade', why, () => send({ type: 'oddTrade', id: o.id }));
+    }
+    box.insertAdjacentHTML('beforeend', `<p class="tr-from">${shopTab === 'tickets' ? 'From the Echo Gauntlet, the World Boss, world events and Wishthieves; now and then from any enemy.' : 'From elites, Storied enemies and Wishthieves, and from scrapping Mythic and better gear.'}</p>`);
   } else {
     const have = m.coin || 0;
     for (const [t, cost] of Object.entries(SHOP_GEAR)) {

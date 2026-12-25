@@ -784,7 +784,7 @@ export function spoilsHtml(b, id, ctx = {}) {
   if (def.summon) {
     rows.push(`<tr><td colspan="2">Nothing. It is only a shade of something else.</td></tr>`);
   } else if (def.thief) {
-    row('When caught', `${THIEF.items} pieces of gear, a shard and ${THIEF.dust} Wishdust`);
+    row('When caught', `${THIEF.items} pieces of gear, ${THIEF.tickets} shards and ${THIEF.dust} Wishdust`);
     row('First piece', oddsRow(rarityOdds({ minRarity: Math.max(floor, 4), ilvl })));
     row('The others', oddsRow(rarityOdds({ minRarity: Math.max(floor, 2), ilvl })));
     row('Also', `${pct(GLASS.thief)} an Unwishing Glass`);
@@ -809,7 +809,7 @@ export function spoilsHtml(b, id, ctx = {}) {
     const chance = Math.min(1, (def.drop || 0) * T.loot * zoneLoot);
     row('Gear', chance > 0 ? `${pct(chance)} of kills` : 'none');
     if (chance > 0) row('Its rarity', oddsRow(rarityOdds({ minRarity: floor, ilvl, luck })));
-    row('Shards', def.heavy ? 'one every kill' : `${pct(CONFIG.TICKET_CHANCE)} of kills`);
+    row('Shards', def.boss ? 'one every kill' : `${pct(def.heavy ? CONFIG.TICKET_HEAVY : CONFIG.TICKET_CHANCE)} of kills`);
     if (deep) row('Kindling', `${pct(K.normal)} of kills, ${pct(K.elite)} from an elite or a Storied one (up to ${DEEP.kindlingMax} from each Depth)`);
     if (tier > 1 || ilvl >= ELITE_FROM_LEVEL) {
       const ew = ELITE_SPOILS.weights.map((w, r) => (r < floor ? 0 : w));

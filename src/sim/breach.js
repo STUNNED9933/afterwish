@@ -63,10 +63,10 @@ export const BREACH_MILESTONES = [
 export const BREACH_SHOP = [
   { id: 'cache', name: 'Unbound Cache', desc: 'One piece of gear at your level: Mythic or Ancient.', cost: 24, kind: 'gear', weights: [0, 0, 0, 0, 62, 38, 0] },
   { id: 'sigil', name: 'Lucky Star', desc: 'Half again as many drops for 30 minutes, bosses\' rare ones too.', cost: 14, kind: 'misc', misc: 'sigil', n: 1 },
-  { id: 'dust', name: '10 Wishdust', desc: 'For reforging.', cost: 10, kind: 'dust', n: 10 },
-  { id: 'sand', name: '10 Recasting Sand', desc: 'For rerolling lines.', cost: 12, kind: 'misc', misc: 'sand', n: 10 }, // (1.90)
+  { id: 'dust', name: '100 Wishdust', desc: 'Crake, in Haven, trades it for Sand and Lucky Stars.', cost: 10, kind: 'dust', n: 100 },
+  { id: 'sand', name: '10 Recasting Sand', desc: "Rolls a piece's flames again.", cost: 12, kind: 'misc', misc: 'sand', n: 10 }, // (1.90)
   { id: 'ward', name: 'Anvil Ward', desc: 'Stops one break on the Anvil. Needs a level 10 seal.', cost: 45, kind: 'misc', misc: 'ward', n: 1, needBest: 10 }, // (1.90)
-  { id: 'glass', name: 'Unwishing Glass', desc: 'Takes back every Wish point you have spent.', cost: 30, kind: 'misc', misc: 'glass', n: 1 },
+  { id: 'glass', name: 'Unwishing Glass', desc: 'Every Hyper Stat point back, to spend again.', cost: 30, kind: 'misc', misc: 'glass', n: 1 },
   { id: 'tearwoven', name: 'Tearwoven piece', desc: 'A piece of the Tearwoven set (any class), in a random slot. Needs a level 10 seal.', cost: 60, kind: 'tearwoven', needBest: 10 },
 ];
 export const BREACH_SHOP_BY_ID = Object.fromEntries(BREACH_SHOP.map((s) => [s.id, s]));

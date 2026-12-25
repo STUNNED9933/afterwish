@@ -24,7 +24,7 @@ export function renderPotentials(el, world, ui, send, redraw) {
       ? pot.l.map(([id, v], i) => {
         const L = POT_LINES[id];
         const kept = lock === i;
-        return `<label class="pt-line${kept ? ' kept' : ''}" title="${seals > 0 ? 'Keep this line through the next roll (uses a Starseal)' : 'Keeping a line takes a Starseal'}"><input type="checkbox" data-lock="${slot}:${i}"${kept ? ' checked' : ''}${seals > 0 || kept ? '' : ' disabled'}> ${esc(L ? L.text(v) : id)}</label>`;
+        return `<label class="pt-line${kept ? ' kept' : ''}" title="${seals > 0 ? 'Keep this line through the next roll (uses a Starseal)' : 'Keeping a line takes a Starseal (Crake, in Haven, for shards)'}"><input type="checkbox" data-lock="${slot}:${i}"${kept ? ' checked' : ''}${seals > 0 || kept ? '' : ' disabled'}> ${esc(L ? L.text(v) : id)}</label>`;
       }).join('')
       : '<div class="pt-none">No Potential yet: the first cube gives it a Rare one.</div>';
     const U = POT_UP[g];

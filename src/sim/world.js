@@ -91,7 +91,8 @@ import { calm, EVENT_PAY, RARE, rareName, THIEF, REMNANT, remnantName, EVENTS, M
 import { appearanceOf, changedAppearance, gearLook, shownAppearance } from './appearance.js';
 import { cashItem } from './cashshop.js'; // (2.6.5)
 import { redKept, softAtk } from './redrule.js'; // (2.6.7) red attacks for bosses only
-import { GLOWS, REMNANT_GLOW, specLookOk, outfitShown, SPEC_LOOKS } from './cosmetics.js';
+import { cleanOdds, oddmentMethods } from './oddments.js'; // (2.60.0)
+import { GLOWS, LEVEL_GLOWS, levelGlows, REMNANT_GLOW, specLookOk, outfitShown, SPEC_LOOKS } from './cosmetics.js';
 import { CLASSES } from './classes.js';
 import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, buildSpiritRoom, delveRoute, DELVE_ROOMS, MAPS, MAP_IDS, mapTier, isTown, BRUSH } from './maps.js';
 import { townOf } from './regions.js'; // (1.92) a region's town
@@ -987,6 +988,7 @@ export class World {
       wishkin: save?.wishkin === true || (!!save && !save.kin20 && (!!save.pet || !!(save.bonds && Object.keys(save.bonds).length))),
       opening: save?.opening === true, // (1.73) the opening has given this hero its gifts (sim/opening.js)
       bondGift: Number.isInteger(save?.bondGift) ? save.bondGift : 0, // (1.18) the day of its last find
+      odds: cleanOdds(save?.odds, huntWeek(Date.now())), // (2.60.0) what was traded for shards and Wishdust this week
       starseal: Math.max(0, Math.floor(Number(save?.starseal) || 0)), // (1.17) a line kept through a roll
       nmWager: Math.max(0, Math.min(30, Math.round(Number(save?.nmWager) || 0))), // (1.17) ranks above your measure on Nightmare
       nmBest: cleanNmBest(save?.nmBest), // (1.9.35) the most Essence this hero has earned from one Nightmare boss
@@ -1216,7 +1218,7 @@ export class World {
     {
       // (1.81) a hero reborn before the rebirth rules changed: what its first two lives are owed now, and its glows
       const got = rebirthTopUp(p.rebirth, DEEP.emberFloor);
-      for (const g of rebirthGlows(p.rebirth.n)) if (!p.glows.includes(g)) p.glows.push(g);
+      for (const g of [...rebirthGlows(p.rebirth.n), ...levelGlows(p.level)]) if (!p.glows.includes(g)) p.glows.push(g); // (2.60.0) and a level's
       if (got.marks || got.ember) p.rebirthOwed = got; // (said on its first step: the rebirthOwed event)
     }
     if (p.level < SLOT_LEVELS.w && (p.ranks.w || 1) > 1) {
@@ -1573,6 +1575,7 @@ export class World {
       eternalEssence: p.eternalEssence,
       dps: Math.round(p.dps || 0),
       bossDps: Math.round(p.bossDps || 0),
+      odds: p.odds && Object.keys(p.odds.n).length ? p.odds : undefined, // (2.60.0)
       wishglass: p.wishglass || undefined, cubes: p.cubes, sealed: p.sealed && Object.keys(p.sealed).length ? p.sealed : undefined, starseal: p.starseal || undefined, nmWager: p.nmWager || undefined, // (1.17)
       bonds: Object.keys(p.bonds || {}).length ? p.bonds : undefined, bondGift: p.bondGift || undefined, // (1.18)
       rankTrail: p.rankTrail || undefined, // (1.21)
@@ -1830,6 +1833,7 @@ export class World {
       else if (c.type === 'luckUse') this.luckUse();
       else if (c.type === 'keepClock') this.keepClock(c.now);
       else if (c.type === 'swapBounty') this.swapBounty(c.i);
+      else if (c.type === 'oddTrade') this.oddTrade(String(c.id || '')); // (2.60.0)
       else if (c.type === 'trophyTrade') this.trophyTrade(String(c.id || ''), String(c.slot || ''));
       else if (c.type === 'summonRemnant') this.summonRemnant();
       else if (c.type === 'openCache') this.openCache(c.tier, c.n);
@@ -7048,6 +7052,7 @@ export class World {
       const unlocked = Object.keys(this.kit).filter((k) => this.kit[k].unlock === p.level && this.abilityUnlocked(k)); // (1.91) not the First Job's four until it is taken
       this.emit('levelUp', { level: p.level, unlocked, x: p.x, z: p.z, burnt });
       if (p.level === JOB_LEVEL && p.spec && JOBS[p.spec] && !(p.job && p.job[p.spec])) this.advanceJob(p.spec); // (2.5.0) Job Advancement comes with the 5th Job
+      if (LEVEL_GLOWS[p.level]) this.unlockGlow(LEVEL_GLOWS[p.level]); // (2.60.0)
       if (MILESTONE_AT[p.level]) this.milestoneGive(p.level); // (1.93) every tenth level: its gift
       if (ENLIGHTEN.some((E) => E.level === p.level)) this.checkEnlighten(); // (1.75)
       if (p.level % 10 === 0) this.shopEarn(TOKENS.level10, 'level'); // (1.46)
@@ -10973,7 +10978,7 @@ export class World {
     for (const [q, cap] of STEP.capBy) if (q === id && cap > L.cap) { L.cap = cap; L.open = true; changed = true; }
     for (const [q, n] of LOOM_SOCKETS) if (q === id && n > L.sockets) { L.sockets = n; L.open = true; changed = true; }
     if (changed) {
-      this.recalcMods();
+      this.recalcStats(); // (2.60.0) the whole of it: recalcMods alone dropped what gear, looks and blessings add (Damage %, Ignore Defence, crit) until something else was recalculated
       this.emit('loomOpen', { cap: L.cap, sockets: L.sockets });
     }
   }
@@ -11001,7 +11006,7 @@ export class World {
     for (const sl of SLOT4) p.woven[sl] = (p.woven[sl] || []).filter((x) => x !== id);
     if (p.woven[slot].length >= L.sockets) return this.emit('loomFull', { slot, sockets: L.sockets });
     p.woven[slot].push(id);
-    this.recalcMods();
+    this.recalcStats();
     this.emit('threadWoven', { id, slot, k: t.k, r: t.r });
     this.questEvent('weave');
     const most = Math.max(0, ...Object.values(this.mods.patterns || {}));
@@ -11024,7 +11029,7 @@ export class World {
     const woven = { q: [], w: [], e: [], r: [] };
     pick.forEach((t, i) => woven[SL[i % SL.length]].push(t.id));
     p.woven = woven;
-    this.recalcMods();
+    this.recalcStats();
     this.emit('loomBest', { n: pick.length });
     if (pick.length) this.questEvent('weave');
     const most = Math.max(0, ...Object.values(this.mods.patterns || {}));
@@ -11040,7 +11045,7 @@ export class World {
   loomUnweave(id) {
     const p = this.player;
     for (const sl of SLOT4) if (p.woven && p.woven[sl]) p.woven[sl] = p.woven[sl].filter((x) => x !== id);
-    this.recalcMods();
+    this.recalcStats();
     this.emit('threadUnwoven', { id });
   }
   /** Unravel threads into Skeins (never one woven or locked). */
@@ -16165,12 +16170,12 @@ export class World {
     if (this.mode === 'explore' && !this.trial) {
       // Exploration surprises (0.29): Wishdust, and a shard from the Wishthief.
       if (e.def.thief) {
-        p.tickets++;
+        p.tickets += THIEF.tickets;
         const td = this.keptRate(THIEF.dust);
         p.dust += td;
         p.thieves = (p.thieves || 0) + 1;
         if (this.rng() < GLASS.thief) this.giveMisc('glass', 1);
-        this.emit('thiefCaught', { x: e.x, z: e.z, dust: td });
+        this.emit('thiefCaught', { x: e.x, z: e.z, dust: td, tickets: THIEF.tickets });
         if (p.thieves >= 10) this.unlockGlow('gold');
       } else if (e.rare) {
         const n = this.keptRate(RARE.dust[0] + Math.floor(this.rng() * (RARE.dust[1] - RARE.dust[0] + 1)));
@@ -16188,7 +16193,7 @@ export class World {
     }
     const fall = this.bossFalloff(e);
     p.gold += Math.round(e.goldValue * fall * (1 + 0.1 * perkRank(p.rebirth, 'fortune'))); // Fortune (Rebirth)
-    if (this.mode === 'explore' && (e.def.heavy || this.rng() < CONFIG.TICKET_CHANCE)) {
+    if (this.mode === 'explore' && this.rng() < (e.def.boss ? 1 : e.def.heavy ? CONFIG.TICKET_HEAVY : CONFIG.TICKET_CHANCE)) {
       p.tickets++;
       this.emit('ticket', { x: e.x, z: e.z });
     }
@@ -18238,6 +18243,7 @@ inTown() {
     this.use(lead);
   }
 }
+Object.assign(World.prototype, oddmentMethods); // (2.60.0) sim/oddments.js: what Crake gives for shards and Wishdust
 Object.assign(World.prototype, formMethods); // (1.14) forms and the new skill types (sim/forms.js)
 Object.assign(World.prototype, kitMethods); // (1.31) sim/newkits.js
 Object.assign(World.prototype, sigMethods); // (1.36) sim/signature.js

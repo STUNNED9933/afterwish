@@ -31,8 +31,8 @@ export const WORLD = {
   minShare: 100, // points given, to take the felled chest
   tiers: [300, 900, 1800], // a hero's own week
   // what each chest holds: starglass shards and prisms (a Wishglass in the last, from level 100; a Dull Prism before)
-  pay: [{ shards: 2 }, { shards: 4, prism: 1 }, { shards: 6, prism: 1, glass: 1 }],
-  felled: { shards: 5, prism: 2 },
+  pay: [{ shards: 10 }, { shards: 20, prism: 1 }, { shards: 30, prism: 1, glass: 1 }],
+  felled: { shards: 25, prism: 2 },
 };
 
 function stream(seed) {

@@ -49,6 +49,7 @@ export const THIEF = {
   speed: 0.9, // times the move speed of whoever is nearest: you can catch it, just
   run: 3, // it runs this long...
   stumble: 0.8, // ...then stops to catch its breath this long (a window for aimed shots)
+  tickets: 5, // shards when caught (2.60.0: it was one)
   corner: 0.5, // (1.85) a quest's thief with this share of its health left is cornered: it turns and fights
   coins: 0.06, // gold spilled for every tenth of its health, as a share of its gold value
   dust: 8,
@@ -97,7 +98,7 @@ export const EVENTS = {
   // A meteor: it lands, a pack crawls out of the crater; clear it for a radiant chest.
   meteor: { warn: 3, r: 9, pack: 6, time: 120, hit: 3, impact: 1.5 },
   // A shrine: step in and hold it 60 s against waves; leave it empty 6 s and it goes dark.
-  shrine: { r: 6, wait: 90, hold: 60, wave: 8, per: 3, grace: 6, dust: 10, tickets: 2 },
+  shrine: { r: 6, wait: 90, hold: 60, wave: 8, per: 3, grace: 6, dust: 10, tickets: 6 },
   // (1.9.47) every event, once started, is a short burst: a fixed number of foes in waves ([seconds in, how many]),
   // over in `time` seconds at most, and paid by the share of their health you took. While one is on, V is the
   // event's own power (the surge): cut down up to `surgeMax` foes within `surgeR` m; (1.21.3) it fills again with your
@@ -118,12 +119,12 @@ export const EVENTS = {
  */
 export const EVENT_PAY = [
   null,
-  { dust: 10, tickets: 1 },
-  { dust: 15, tickets: 2 },
-  { dust: 20, tickets: 3 },
-  { dust: 26, tickets: 3 },
-  { dust: 32, tickets: 4 },
-  { dust: 55, tickets: 5 },
+  { dust: 10, tickets: 3 },
+  { dust: 15, tickets: 5 },
+  { dust: 20, tickets: 8 },
+  { dust: 26, tickets: 10 },
+  { dust: 32, tickets: 12 },
+  { dust: 55, tickets: 15 },
 ];
 
 // The travelling merchant (0.31): shows up on a map now and then for 3 minutes.
@@ -136,9 +137,9 @@ export const MERCHANT = {
     { kind: 'gear', min: 3, label: 'Mystery gear (Epic or better)', gold: 450 },
     { kind: 'gear', min: 3, label: 'Mystery gear (Epic or better)', gold: 450 },
     { kind: 'gear', min: 4, label: 'Mystery gear (Mythic or better)', tickets: 2 },
-    { kind: 'dust', n: 5, label: '5 Wishdust', gold: 350 },
+    { kind: 'dust', n: 50, label: '50 Wishdust', gold: 350 },
     { kind: 'set', label: 'A set piece (usually your own subclass\'s)', tickets: 3 },
-    { kind: 'glass', label: 'An Unwishing Glass (resets your Wish points)', tickets: 4, chance: 0.4 }, // only on some visits
+    { kind: 'glass', label: 'An Unwishing Glass (every Hyper Stat point back)', tickets: 4, chance: 0.4 }, // only on some visits
   ],
   // (0.66) Five more slots, drawn fresh each visit from these (by weight). Gold prices scale with level like the rest.
   wareSlots: 5,
@@ -146,7 +147,7 @@ export const MERCHANT = {
     { kind: 'sand', weight: 3, n: [3, 6], label: (n) => `${n} Recasting Sand`, goldEach: 220 },
     { kind: 'keys', weight: 2, n: [2, 3], label: (n) => `${n} Warden keys`, goldEach: 650 },
     { kind: 'gear', weight: 2, min: 5, label: () => 'Mystery gear (Ancient or better)', tickets: 4 },
-    { kind: 'dust', weight: 2, n: [12, 18], label: (n) => `${n} Wishdust`, goldEach: 70 },
+    { kind: 'dust', weight: 2, n: [90, 140], label: (n) => `${n} Wishdust`, goldEach: 9 },
     { kind: 'sigil', weight: 1, label: () => 'A Lucky Star (half again as many drops for 30 minutes)', tickets: 3 },
   ],
   // (0.66) In a party everyone may buy every ware once. Buying from one merchant then keeps you from

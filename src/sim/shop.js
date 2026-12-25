@@ -79,8 +79,8 @@ export const LOOK_STATS = {
     redmoon: { ad: 0.1 }, deepwater: { crit: 8 }, starmetal: { critDmg: 0.2 },
     aurora: { ad: 0.25 },
     // earned by deeds: the harder the deed, the stronger
-    star: { ad: 0.05 }, thrice: { crit: 4 }, afterlight: { critDmg: 0.1 }, tearlight: { ad: 0.05 }, wishkeep: { crit: 4 }, rift: { ad: 0.05 },
-    evermore: { ad: 0.1 }, eternal: { critDmg: 0.2 }, primordial: { crit: 8 }, echoed: { ad: 0.1 }, crownlight: { ad: 0.1 },
+    star: { ad: 0.05 }, starglass: { crit: 4 }, wishlight: { ad: 0.05 }, thrice: { crit: 3 }, afterlight: { critDmg: 0.1 }, tearlight: { ad: 0.05 }, wishkeep: { crit: 4 }, rift: { ad: 0.05 },
+    evermore: { ad: 0.05 }, eternal: { critDmg: 0.12 } /* (2.60.0) a level's now, so everyone's: half what a rebirth's were */, primordial: { crit: 8 }, echoed: { ad: 0.1 }, crownlight: { ad: 0.1 },
   },
   title: {
     shop_fortunate: { crit: 4 }, shop_stargazer: { ad: 0.05 }, shop_wishbound: { ad: 0.1 }, shop_onceinalifetime: { crit: 10, critDmg: 0.3 },

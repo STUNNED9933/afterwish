@@ -128,7 +128,7 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   const SL = SPEC_LOOKS[p.spec];
   // (1.21.3) no Sworn outfits any more: your own look, and your subclass's earned one where it has one
   const looks = [[null, SL ? SL.base : 'Original', 'Your class\'s own look', true, 'Everyone has these']];
-  if (SL && (CONFIG.NIGHTMARE_ON || specLookOk(p))) looks.push(['u', SL.name, SL.note, specLookOk(p), SL.how]); // (2.5.0) Nightmare's: only if had
+  if (SL) looks.push(['u', SL.name, SL.note, specLookOk(p), SL.how]); // (2.5.0) Nightmare's: only if had
   const outfits = looks.map(([id, name, note, own, how]) => {
     const g = sex(id);
     return card({
@@ -169,7 +169,7 @@ export function renderCosmetics(root, world, ui, send, tooltip) {
   })).join('');
   const count = (list) => `${list.filter(Boolean).length}`;
   const owned = count([...GLOW_IDS.map((id) => glows.includes(id)), ...COMPANIONS.map((C) => !!p.wishkin && C.ok(p)), ...titlesShown(p).map((T) => T.ok(p)), champRank > 0, allEternal, king]);
-  const total = GLOW_IDS.length + COMPANIONS.length + titlesShown(p).length + NM_CHAMPIONS + 2;
+  const total = GLOW_IDS.length + COMPANIONS.filter((C) => stickerShown(C, !!p.wishkin && C.ok(p))).length + titlesShown(p).length + (CONFIG.NIGHTMARE_ON || champRank > 0 ? NM_CHAMPIONS : 0) + 2; // (2.60.0) only what is listed below
   root.innerHTML = `
     <div class="cs-top"><h3>Cosmetics</h3><span class="cs-count">${owned} of ${total} earned</span></div>
     <div class="cs-plain">

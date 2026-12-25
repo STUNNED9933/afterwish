@@ -4374,13 +4374,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const m2 = A.defaultMods(); I.applyPotent(m2, I.SPEC_IMMORTALS.bulwark.ring.apply, 2, B);
   check("...(Warden's Seal)", seal.includes(`${Math.round(m2.reckonHp * 1000) / 10}%`) && seal.includes(`holds ${m2.reckonMaxAdd} more`), seal);
   // where things come from
-  for (const k of ['fragment', 'glass', 'sigil', 'keys', 'tickets', 'dust', 'gold', 'scrap', 'essence']) {
+  for (const k of ['fragment', 'glass', 'sigil', 'keys', 'tickets', 'dust', 'gold', 'scrap']) {
     const L = sourcesOf(k);
     if (!L.length || L.some((l) => /NaN|undefined|\[object/.test(l))) check(`Sources: ${k}`, false, L.join(' | '));
   }
   check('Sources (0.67): every resource lists where it comes from, from the tables (no NaN)', true);
   check('...Fragments name the Boss Hall (2.56.0: and nothing that gives none)', sourcesOf('fragment').some((l) => l.includes('Boss Hall')) && !sourcesOf('fragment').some((l) => /merchant|Elites|Bount/.test(l)));
-  check('...and uses for the wallet', ['gold', 'tickets', 'scrap', 'dust', 'keys', 'essence'].every((k) => usesOf(k).length > 0));
+  check('...and uses for the wallet (2.60.0: Echo Essence is gone)', ['gold', 'tickets', 'scrap', 'dust', 'keys'].every((k) => usesOf(k).length > 0));
 }
 
 // --- 0.70: borrowed skills on D and F --------------------------------------------------------------
@@ -7750,7 +7750,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.command({ type: 'loomWeave', id: 502, slot: 'w' }); w.runCommands();
   check('...Keen on two skills: its 2-pattern, +5% damage', w.mods.patterns.keen === 2 && Math.abs(w.mods.adPct - ad0 - 0.05) < 1e-9, `${w.mods.adPct - ad0}`);
   for (const [id, sl] of [[503, 'q'], [504, 'w'], [505, 'e'], [506, 'r']]) { w.command({ type: 'loomWeave', id, slot: sl }); w.runCommands(); }
-  check('...Sure on all four skills: both its patterns (+5 crit, +25% crit damage)', w.mods.patterns.sure === 4 && w.mods.crit === cr0 + 5 && w.mods.critMult >= 0.25, JSON.stringify(w.mods.patterns));
+  check('...Sure on all four skills: both its patterns (+5 crit, +25% crit damage)', w.mods.patterns.sure === 4 && w.mods.crit === cr0 + 5 && w.mods.critMult >= 0.25, `${JSON.stringify(w.mods.patterns)} ${w.mods.crit} ${cr0} ${w.mods.critMult}`);
   check('...an Eternal\'s second kind counts too', LM.patternCounts({ threads: [{ id: 1, k: 'echo', k2: 'ruin', r: 7 }, { id: 2, k: 'ruin', r: 3 }], woven: { q: [1], w: [2] } }).ruin === 2);
   // Mending: closed until Patterns; three of a rarity and Skeins make one of the next
   p.threads.push({ id: 601, k: 'swift', r: 2, v: 1 }, { id: 602, k: 'wide', r: 2, v: 1 }, { id: 603, k: 'echo', r: 2, v: 1 });

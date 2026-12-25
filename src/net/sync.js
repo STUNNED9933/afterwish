@@ -25,7 +25,7 @@ const PUBLIC = new Set(['fishCast', 'fishEnd', 'cask', 'afterimage', 'dancer', '
 /** A hero's own attacks and skills: shown on everyone's screen, as that hero's (0.41.1). */
 export const ALLY_FX = new Set(['swing', 'cast', 'castStart']); // (castStart: their body winds up over the cast time; an older game simply passes it by)
 export function isPublic(ev) {
-  return PUBLIC.has(ev.type) || ALLY_FX.has(ev.type) || (ev.type === 'damage' && ev.who === 'enemy');
+  return PUBLIC.has(ev.type) || ALLY_FX.has(ev.type) || (ev.type === 'damage' && ev.who === 'enemy') || (ev.type === 'enlFx' && ev.kind.startsWith('guard')); // (2.64.0) and a friend's X: untouchable, and its waves
 }
 /** (1.11.2) Hero state the server keeps to itself: where they have been (Footfalls), never sent. */
 const LOCAL = new Set(['trail', 'kinPX', 'kinPZ']); // (1.83) and where a Guarding Wishkin stood a step ago

@@ -267,7 +267,7 @@ export function enlFx(r, ev) {
       V.decal({ x, z, kind: 'rune', size: 4.4, color: c2, dur: ev.secs, spin: 1.2, alpha: 0.85, follow: at });
       lasting(r, null, ev.secs, () => { if (Math.random() > 0.6 * (V.quality || 1)) return; const g = at(), a = Math.random() * 6.283; V.emit({ x: g.x + Math.cos(a) * 1.7, y: 0.3, z: g.z + Math.sin(a) * 1.7, n: 1, frame, color: c1, color2: c2, size: 0.4, life: 0.7, up: 2.2, always: true }); });
       burst(V, x, z, 3, { c1, c2, frame, n: 26, up: 3 });
-      r.shake = Math.max(r.shake, 0.25);
+      if (!(r.allyAt && ev.hero !== undefined && r.allyAt(ev.hero))) r.shake = Math.max(r.shake, 0.25); // (your own only)
       return true;
     }
     if (ev.kind === 'guardEnd') { V.ring({ x, z, r0: 2, r1: 0.4, color: c1, dur: 0.25, thick: 0.1 }); return true; }

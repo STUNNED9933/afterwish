@@ -14737,6 +14737,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
     realmMake: (pick, at) => { if (!LIVE_SITE) realmMake(pick, at ? { id: 'film', name: 'Filming', look: '', has: ['q', null], map: at.map, cmd: at.cmd } : null); },
     charMake: (sp, name) => makeChar(sp, name), // (2.3) for tests: a character made, as the creation page makes one
     openMp: () => openMp(), // (2.3) for tests: the online window itself (the server's own checks join through it)
+    get charStage() { return charStage; }, // (tests)
     get tutor() { return { active: tutor.active, step: tutor.step, held: tutor.held, ids: Object.keys(TUTORIALS), read: tutorialRead, tryIt: tutorialDo, tries: Object.keys(TUT_AT), skip: () => tutor.skip(), cancel: () => tutor.cancel() }; }, // (2.4) for tests: the guide playing, and its step
     teach: (id, force) => teach(id, force), // (2.4) for tests
     get stage() { return charStage.state(); }, // (2.3) for tests: the select screen's models

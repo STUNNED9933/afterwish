@@ -1395,20 +1395,32 @@ export function instantiate(tpl) {
     }
     return all[k];
   };
+  // (2.66.0) What hangs from something else gets there after it: each of these bones is taken from a moment ago, further back the further out it is (`loose`, by the emote)
+  const EMO_LAG = { Waist: 0.4, Spine01: 0.9, Spine02: 1.4, L_Clavicle: 1.5, R_Clavicle: 1.5, NeckTwist01: 2, NeckTwist02: 2, Head: 2.8, L_Upperarm: 1.0, R_Upperarm: 1.0, L_Forearm: 1.7, R_Forearm: 1.7, L_Hand: 2.8, R_Hand: 2.8 };
+  const emoRaw = (E, id, i) => {
+    const key = id + i; let F = E.at.get(key);
+    if (!F) {
+      const says = EMOTE_MOVES[id].pose(E.P, i / EMO_FPS, E.female), q = new Float32Array(E.P.bones.length * 4);
+      E.P.bones.forEach((b, k) => b.quaternion.toArray(q, k * 4));
+      E.at.set(key, F = { q, hip: E.P.bone('Hip').position.toArray(), says: says || null });
+    }
+    return F;
+  };
   const emoFrame = (id, i) => {
     let E;
     try { E = emoOf(); } catch { tpl.emo = false; return null; } // (a skeleton of another kind keeps the older emotes)
     tpl.emo = E;
-    const key = id + i;
-    let F = E.at.get(key);
-    if (!F) {
-      const says = EMOTE_MOVES[id].pose(E.P, i / EMO_FPS, E.female);
-      const q = new Float32Array(E.P.bones.length * 4);
-      E.P.bones.forEach((b, k) => b.quaternion.toArray(q, k * 4));
-      F = { q, hip: E.P.bone('Hip').position.toArray(), says: says || null };
-      E.at.set(key, F);
-    }
-    return F;
+    const M = EMOTE_MOVES[id], loose = M.loose || 0, F = emoRaw(E, id, i);
+    if (!loose || F.soft) return F;
+    if (F.easy) return F.easy;
+    const n = Math.round(M.duration * EMO_FPS), q = F.q.slice(), A = new THREE.Quaternion(), B = new THREE.Quaternion();
+    E.lag ||= E.names.map((x) => EMO_LAG[x] || 0);
+    E.lag.forEach((l, k) => {
+      if (!l) return;
+      const x = i - l * loose, j = Math.floor(x), back = (v) => (M.from ? Math.max(0, v) : ((v % n) + n) % n);
+      A.fromArray(emoRaw(E, id, back(j)).q, k * 4).slerp(B.fromArray(emoRaw(E, id, back(j + 1)).q, k * 4), x - j).toArray(q, k * 4);
+    });
+    return (F.easy = { q, hip: F.hip, says: F.says });
   };
   /** Where an emote's tears fall from or its steam puffs (as emotepose.js gave them), from where the head has got to. */
   const emoteSays = (says) => {

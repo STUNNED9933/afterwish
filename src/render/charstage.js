@@ -229,6 +229,16 @@ export function createCharStage() {
     set slow(v) { slow = Math.max(0.01, Math.min(1, Number(v) || 1)); },
     /** For tests: the chosen one does this emote (which puts the weapon away), or null. */
     set test(v) { test = v || null; },
+    probe(emote, step, n) { const f = [...figs.values()].find((x) => x.preview), rig = f.model.rig, out = []; f.model.group.rotation.y = 0; rig.update(0.3, { moving: false, armed: false, emote, emoteStart: true }); for (let i = 0; i < n; i++) { rig.update(step, { moving: false, armed: false, emote }); f.model.group.updateMatrixWorld(true); const u = f.model.group.scale.x * 1.85, H = f.model.group.position, q = (k) => { const v = new THREE.Vector3().setFromMatrixPosition(rig.group.getObjectByName(k).matrixWorld); return `${k} ${((v.x - H.x) / u).toFixed(3)} ${((v.y - H.y) / u).toFixed(3)} ${((v.z - H.z) / u).toFixed(3)}`; }; out.push((0.3 + step * (i + 1)).toFixed(2) + ' ' + ['Hip', 'L_Foot', 'R_Foot', 'L_Calf', 'R_Calf'].map(q).join(' | ')); } return out; },
+    /** (2.66.0) For tests: an emote as a strip of pictures. n frames from `from` seconds, `step` apart, on the one being dressed. Returns a PNG's address. */
+    strip(emote, { from = 0.4, step = 0.125, n = 16, cols = 8, turn = 0.35, w = 240, h = 330 } = {}) {
+      const f = [...figs.values()].find((x) => x.preview); if (!f || !f.model.rig) return null;
+      const rig = f.model.rig, out = document.createElement('canvas'), g = out.getContext('2d'), was = f.model.group.rotation.y; out.width = cols * w; out.height = Math.ceil(n / cols) * h; g.fillStyle = '#3a4a62'; g.fillRect(0, 0, out.width, out.height); f.model.group.rotation.y = turn;
+      const draw = (i) => { r.render(scene, cam); const k = canvas.height / h, cw = w * k; g.drawImage(canvas, (canvas.width - cw) / 2, 0, cw, canvas.height, (i % cols) * w, Math.floor(i / cols) * h, w, h); g.fillStyle = '#ffe9a0'; g.fillText((from + i * step).toFixed(2), (i % cols) * w + 5, Math.floor(i / cols) * h + 12); };
+      rig.update(0.3, { moving: false, armed: false, emote, emoteStart: true }); for (let t = 0.3; t < from - 1e-6; t += 0.05) rig.update(Math.min(0.05, from - t), { moving: false, armed: false, emote });
+      for (let i = 0; i < n; i++) { if (i) rig.update(step, { moving: false, armed: false, emote }); draw(i); }
+      f.model.group.rotation.y = was; return out.toDataURL('image/png');
+    },
     /** For tests: how many models stand, and how many have their rigged body. */
     state() {
       const list = order.map((k) => figs.get(k)).filter(Boolean);

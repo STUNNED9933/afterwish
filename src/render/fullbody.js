@@ -53,6 +53,7 @@ function aimBlade(P, side, dir) {
 /**
  * Pose the whole body at time t. s, every value a constant or keys [[t, value], ...]:
  *   hip [f, u, r] (from standing), yaw, pitch (- forward), roll; lean (waist, - forward), twist (chest against hips), bend (sideways, + right)
+ *   tall: 0 to 1, the hips set as high as the straighter leg allows at that (hip's own height is then not read)
  *   lf, rf: each foot [f, r, lift]; lfYaw, rfYaw (+ out); lfHeel, rfHeel: the heel raised, degrees (minus: the toes); kneeL, kneeR: which way a knee points, degrees out
  *   lh, rh: each hand [f, u, r]; lElbow, rElbow: the way each elbow points; palmL / palmR: { fingers, palm, w }
  *   bladeL / bladeR: which way the blade in that hand points; spin: the whole body turned on the spot, degrees
@@ -80,7 +81,7 @@ export function pose(P, t, s) {
   P.rot('Hip', UP, at(s.yaw, t, 0));
   P.rot('Hip', flat(P.axis('Hip', RIGHT)), at(s.pitch, t, 0));
   P.rot('Hip', P.axis('Hip', FWD), at(s.roll, t, 0));
-  for (const [n, key, sign] of [['L', 'lf', -1], ['R', 'rf', 1]]) {
+  const legs = [['L', 'lf', -1], ['R', 'rf', 1]].map(([n, key, sign]) => {
     const [f, r, up = 0] = at(s[key], t, [0, 0.05 * sign, 0]);
     const yaw = at(s[`${key}Yaw`], t, 12), heel = at(s[`${key}Heel`], t, 0);
     const a = (-sign * yaw * Math.PI) / 180; // + turns the toes out
@@ -89,6 +90,20 @@ export function pose(P, t, s) {
     const ankle = point(P, [f, 0, r]);
     ankle.y = P.toeUp + up * P.H - P.footLen * Math.sin(heel < 0 ? base : down); // the ball of the foot stays where it is as the heel comes up (or the heel, as the toes do: a minus)
     if (heel > 0) ankle.addScaledVector(dir, P.footLen * (Math.cos(base) - Math.cos(down)));
+    return { n, sign, a, dir, down, ankle };
+  });
+  // (2.66.0) tall: how nearly straight the straighter leg is (1: straight), and the hips are as high as that puts them, over wherever the feet are. Hips set by hand from a fighting
+  // idle never got up out of it, and a dance was a squat
+  const tall = at(s.tall, t, 0);
+  if (tall) {
+    let up = Infinity;
+    for (const L of legs) {
+      const h = P.pos(`${L.n}_Thigh`), k = P.pos(`${L.n}_Calf`), f = P.pos(`${L.n}_Foot`), len = (h.distanceTo(k) + k.distanceTo(f)) * tall, flat2 = (h.x - L.ankle.x) ** 2 + (h.z - L.ankle.z) ** 2;
+      up = Math.min(up, L.ankle.y + Math.sqrt(Math.max(0.01, len * len - flat2)) - h.y);
+    }
+    P.hips([0, up / P.H, 0]);
+  }
+  for (const { n, sign, a, dir, down, ankle } of legs) {
     const k = a - (sign * at(s[`knee${n}`], t, 0) * Math.PI) / 180;
     const knee = P.pos(`${n}_Thigh`).lerp(ankle, 0.5).addScaledVector(new THREE.Vector3(Math.cos(k), 0, -Math.sin(k)), 0.5 * P.H);
     P.step(n, ankle, knee);

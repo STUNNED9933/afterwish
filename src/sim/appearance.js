@@ -9,8 +9,8 @@ export const DYES = {
 export const SLIDERS = ['height', 'build', 'waist', 'jaw', 'eyeSize', 'eyeGap', 'brow', 'nose', 'mouth', 'ears'];
 // (24 Dec, 2.36.0) Each number is a head: a face with its own hair, nine for each body. The numbers are those the nine loose hairstyles had, so every saved look still loads.
 export const HEADS = {
-  f: ['Tousled', 'High tail', 'Silken bob', 'Wild waves', 'Swept tail', 'Long and pinned', 'Loose bun', 'Side sweep', 'Braided crown'],
-  m: ['Layered', 'Long tail', 'Silver crop', 'Mane', 'Short and neat', 'Curls', 'Windswept', 'Heavy fringe', 'Parted'],
+  f: ['Tousled', 'High tail', 'Silken bob', 'Soft waves', 'Swept tail', 'Long and pinned', 'Woven braids', 'Side sweep', 'Braided crown'],
+  m: ['Layered', 'Long tail', 'Silver crop', 'Shaggy', 'Short and neat', 'Curls', 'Windswept', 'Heavy fringe', 'Parted'],
 };
 export const STYLES = HEADS.f;
 const base = { body: 'f', hair: 5, skin: 2, cloth: 1, eyes: 1, style: 1,

@@ -134,7 +134,7 @@ export function ownStat(kind, id) {
  */
 export function collectionPower(p, titles = [], stickers = []) {
   const out = ZERO(); out.n = 0;
-  const add = (kind, id) => { const z = ownStat(kind, id); for (const k in z) out[k] += z[k]; out.n++; };
+  const add = (kind, id) => { const z = ownStat(kind, id); let some = 0; for (const k in z) { out[k] += z[k]; some = 1; } out.n += some; /* (2.64.0) a look with no strength is not counted among them */ };
   for (const id of (p && p.glows) || []) add('glow', id);
   for (const id of titles) add('title', id);
   for (const id of stickers) add('sticker', id);
@@ -152,7 +152,7 @@ export function powerText(z) {
   if (z.hp) parts.push(`+${pcs(z.hp)} health`);
   if (z.as) parts.push(`+${pcs(z.as)} attack speed`);
   if (z.haste) parts.push(`+${Math.round(z.haste) / 10}% chance a skill has no cooldown`);
-  return parts.join(', ');
+  return parts.join(', ') || 'a look, no strength'; // (2.64.0) the Feat of the Month's
 }
 /** In words, what wearing this prize gives ('' for a cursor colour: it is the player's, not the hero's). */
 export const prizePower = (z) => `Owned: ${powerText(ownStat(z.kind, z.kind === 'title' ? 'shop_' + z.ref : z.ref))}${z.kind === 'cursor' ? '' : ` · Worn: ${powerText(lookStat(z.kind, z.kind === 'title' ? 'shop_' + z.ref : z.ref))}`}`; // (1.66) owning it gives a sliver too

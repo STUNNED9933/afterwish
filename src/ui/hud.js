@@ -685,7 +685,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const lock = unlocked ? '' : job1 ? `<b class="tt-lock">Locked: your First Job</b> (level ${JOB1.level})` : `<b class="tt-lock">Locked: level ${a.unlock}</b>`;
   const capKey = slotKey(slot) || (a.key ? keyName(a.key) : '');
   let html = `<i class="tt-wide"></i><div class="tt-shead"><span class="tt-sicon">${svg(a.icon || slot)}</span><div class="tt-stitle"><div class="tt-name">${a.name}</div><div class="tt-meta">${lvText}${lock ? `<br>${lock}` : ''}</div></div>${capKey ? `<kbd class="tt-skey">${escT(capKey)}</kbd>` : ''}</div>`;
-  html += `<div class="tt-stats">${skillStats(world, slot, b).map((x) => `<div class="${x.hot ? 'hot' : x.mana ? 'mana' : ''}"><span>${x.k}</span><b>${x.v}</b></div>`).join('')}</div>`;
+  { const S = skillStats(world, slot, b); html += `<div class="tt-stats${S.length > 4 ? ' two' : ''}">${S.map((x) => `<div class="${x.hot ? 'hot' : x.mana ? 'mana' : ''}"><span>${x.k}</span><b>${x.v}</b></div>`).join('')}</div>`; } // (2.64.0) two rows of three once there are more than four: 'Untouchabl' and 'Cooldowr' were cut off
   for (const line of buffLines(world, a, slot, b)) html += `<div class="tt-dmg"><span>${line[0].toUpperCase() + line.slice(1)}</span></div>`;
   html += detail ? fullDesc(a.desc) : `<div class="tt-sdesc">${shortDesc(a)}</div>`;
   html += combosHtml(world, slot, detail);

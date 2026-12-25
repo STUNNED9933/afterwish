@@ -107,8 +107,8 @@ export const TUTORIALS = {
     about: 'X: nothing can touch you for a few seconds. C holds a boss still.',
     soft: true,
     steps: () => [
-      { target: '#ability-bar .slot[data-slot="en1"]', title: 'X keeps you safe', text: '<b>For a few seconds nothing can touch you</b>, and everything near you is struck. Keep it for the blow you can\'t get out of.', next: true },
-      { target: '#ability-bar .slot[data-slot="en2"]', title: 'C holds a boss', text: '<b>A boss struck by C stops where it is.</b> It can\'t be held again for a while: the chain by its health counts down.', next: true },
+      { target: () => [...document.querySelectorAll('.enl-skill[data-slot="en1"]')].find((e) => e.offsetParent), title: 'X keeps you safe', text: '<b>For a few seconds nothing can touch you</b>, and everything near you is struck. Keep it for the blow you can\'t get out of.', next: true },
+      { target: () => [...document.querySelectorAll('.enl-skill[data-slot="en2"]')].find((e) => e.offsetParent), title: 'C holds a boss', text: '<b>A boss struck by C stops where it is.</b> It can\'t be held again for a while: the chain by its health counts down.', next: true },
     ],
   },
   lunge: {

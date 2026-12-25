@@ -6366,3 +6366,8 @@ button u-bit.cost { background: rgba(0, 0, 0, 0.24); padding: 2px 9px 2px 6px; m
 .sh-gold .sh-shards { color: #bfe8ff; } .sh-gold b + span { margin-right: 10px; }
 /* (2.64.0) a lone button in a talk window keeps clear of the cards round it */
 #talk-quests > button { display: block; margin: 0 0 14px; }
+/* (2.64.0) a tutorial's own two buttons, one height, neither the browser's grey */
+#tutor .tu-act { display: flex; gap: 10px; margin-top: 14px; }
+#tutor .tu-act button { height: 42px; padding: 0 18px; font-size: 16px; }
+#tutor .tu-act button:not(.primary) { color: var(--bone); background: transparent; border: 1px solid var(--line); border-radius: 4px; cursor: pointer; } #tutor .tu-act button:not(.primary):hover { border-color: var(--bone); }
+#tooltip .tt-stats.two { display: grid; grid-template-columns: repeat(3, 1fr); } #tooltip .tt-stats.two > div { min-width: 0; } #tooltip .tt-stats.two > div:nth-child(n + 4) { border-top: 1px solid #2c3349; } #tooltip .tt-stats.two > div:nth-child(3n) { border-right: 0; }

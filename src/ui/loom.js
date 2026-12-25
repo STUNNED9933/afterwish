@@ -1,7 +1,7 @@
 // (1.10) The Loom: a tab in the gear window (docs/design/chapter-2-act-ii.md). Lengthen Dimension Step with Skeins,
 // weave Threads onto Q W E R, unravel the ones you won't use.
 import { RARITIES } from '../sim/items.js';
-import { STEP, stepCost, stepSecs, stepSecsText, THREADS, THREAD_BAG, UNRAVEL, threadValue, threadName, wovenSums, PATTERNS, patternCounts, MEND, mendTop } from '../sim/loom.js';
+import { STEP, stepCost, stepSecsText, echoSecs, THREADS, THREAD_BAG, UNRAVEL, threadValue, threadName, wovenSums, PATTERNS, patternCounts, MEND, mendTop } from '../sim/loom.js';
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const SL = ['q', 'w', 'e', 'r'];
@@ -23,7 +23,6 @@ export function renderLoom(root, world, ui, send, tooltip) {
   // how many levels the Skeins in hand would buy now
   let afford = 0, left = p.skein;
   for (let l = lv + 1; l <= L.cap && left >= stepCost(l); l++) { left -= stepCost(l); afford++; }
-  const secs = stepSecs(lv), mult = secs / STEP.base;
   // (1.12.8) Simple: what you have, and the next one to reach; Detailed: every milestone, to 100
   const nextMs = STEP.milestones.find((m) => lv < m.at);
   const ms = STEP.milestones.map((m) => `<li class="${lv >= m.at ? 'got' : m.at > L.cap ? 'far' : ''}${lv >= m.at || m === nextMs ? '' : ' x-detail'}"><b>${m.at}</b> ${m.name}: ${m.desc}${m.at > L.cap ? ' <i>(later in the story)</i>' : ''}</li>`).join('');
@@ -101,7 +100,7 @@ export function renderLoom(root, world, ui, send, tooltip) {
     <p class="setting-desc"><span class="x-detail">Technique remembered, not power given. </span>Weave Threads onto your skills, and spend Skeins to lengthen Dimension Step.<span class="x-detail"> Skeins come from the Pale Keep's foes, Act II's bosses, Nightmare bosses, and Threads you unravel.</span></p>
     <div class="lm-step">
       <div class="lm-step-h"><b>Dimension Step</b> <span class="lm-lv">Level ${lv} <small>of ${L.cap}${L.cap < STEP.max ? ` (${STEP.max} later)` : ''}</small></span></div>
-      <div class="lm-step-n">Its still point fights for <b>${stepSecsText(lv)} seconds</b><span class="x-detail">${lv ? ` (${mult.toFixed(1)}× the first Step)` : ''}</span>.${capped ? '' : ` Next level: ${stepSecsText(lv + 1)} s, for <b>${next.toLocaleString()}</b> Skeins.`}</div>
+      <div class="lm-step-n">Echo answers every <b>${echoSecs(lv).toFixed(2)} s</b>, Still stays <b>${stepSecsText(lv)} s</b>.${capped ? '' : ` Next level: ${echoSecs(lv + 1).toFixed(2)} s and ${stepSecsText(lv + 1)} s, for <b>${next.toLocaleString()}</b> Skeins.`}</div>
       <div class="lm-step-b">
         <button type="button" class="${can ? 'primary' : 'ghost'}" data-step="1"${can ? '' : ' disabled'}>${capped ? (L.cap < STEP.max ? 'Longest the story allows, for now' : 'As long as it goes') : 'Lengthen the Step'}</button>
         ${afford > 1 ? `<button type="button" class="ghost" data-step="${afford}">Lengthen ${afford} levels</button>` : ''}

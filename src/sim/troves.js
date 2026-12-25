@@ -15,7 +15,7 @@
 // What is each its own (theme, and the way it is won):
 //   berserker     The Trophy Wall    a Challenger beast: it gives its trophy only if it falls while you are below half health
 //   bulwark       The Crest Hall     a herald knight: no blow harms it; parry its blows and it yields its house's crest
-//   samurai       The Duel Scrolls   a wandering master waits; at "Now", draw first (any skill) inside the moment
+//   samurai       The Duel Scrolls   a wandering master stands before you; strike them with Iai Slash (Q), and with nothing else (2.62.0)
 //   windrunner    The Sky Feathers   a gust of rings across the map: through each before it fades, and the feather falls
 //   assassin      The Quiet Ledger   a mark hides among ordinary foes: once you strike it, finish it in seconds or it slips away
 //   shadowdancer  The Starglass Case starglass hidden where it fell: only your shadow shows it; trade places with the shadow on it
@@ -101,7 +101,7 @@ export const TROVES = {
   },
   samurai: {
     title: 'First to Draw', name: 'The Duel Scrolls', noun: 'scroll', nouns: 'scrolls', stat: 'crit', method: 'draw', color: '#e8e2d0',
-    how: 'A wandering master waits for you, blade sheathed. Stand before them; when the moment comes ("Now"), draw first with any skill. Too soon, or too late, and they wait for you to try again.',
+    how: 'A wandering master stands before you, blade sheathed. Strike them with Iai Slash until they bow and leave you the scroll: 2 to 4 times, more for a rarer one. No other blow touches them.',
     items: [
       it('stillwater', 'The Still Water Draw', 0, ['greenwood', 'ridge'], "The blade leaves the sheath the way a stone leaves the water's face: no ripple first."),
       it('fallingpetal', 'Falling Petal', 0, ['fen', 'keep'], 'Cut once, on the way down, and let the wind carry the rest.'),
@@ -235,7 +235,7 @@ export const troveItem = (spec, id) => (TROVES[spec] ? TROVES[spec].items.find((
 /**
  * Each way's numbers (by rarity where it is a list).
  * edge: the Challenger's health in ordinary enemies of the map, its size, the health you must be under.
- * parry: blows to parry, seconds before it marches off. draw: seconds before "Now" (from, to), the moment to draw in.
+ * parry: blows to parry, seconds before it marches off. draw: how many of your own Iai Slashes.
  * gale: rings, seconds per ring, metres between rings, seconds to reach the first. mark: seconds to finish it once struck,
  * the red thread's reach, how long it hides before it moves on. shade: seconds it lies, how near your shadow shows it,
  * how near the trade takes it, how far it lies from you. kindle: seconds, the ring's reach (it must go all the way round,
@@ -247,7 +247,7 @@ export const WAYS = {
   // (1.101) every clock about half again to twice as long, every window wider (the old numbers are in the notes)
   edge: { hp: [14, 18, 24, 30, 40], size: 1.6, below: 0.5, secs: 240 },
   parry: { need: [2, 3, 3, 4, 5], secs: 120 }, // (1.74.17) 60 s (was 40): time to learn the white flash; (1.101) 120
-  draw: { wait: [1.6, 3.6], window: [1.2, 1.1, 1.0, 0.9, 0.8], reach: 10, secs: 120 },
+  draw: { need: [2, 2, 3, 3, 4], again: 0.4, secs: 150 }, // (2.62.0) `need`: Iai Slashes (Q) that find the master; `again`: seconds before the next one counts
   gale: { rings: [5, 6, 6, 7, 8], per: [5, 4.6, 4.3, 4, 3.7], gap: 7, first: 40, ring: 2.6 },
   mark: { window: [10, 9, 8, 7, 6], glint: 7, secs: 180 },
   shade: { secs: 120, show: 6, grab: 2.6, from: 10, to: 20 },
@@ -435,7 +435,7 @@ export const troveMethods = {
     if (on && on.pid !== pid && this.heroes && !this.heroes.some((h) => h.pid === on.pid)) this.troveEnd('left');
     else if (on && on.pid === pid) {
       if (!this.map || on.map !== this.map.id || !p || p.spec !== on.spec || this.trial) return void this.troveEnd(p && p.spec !== on.spec ? 'switched' : 'left');
-      if (!this.troveBusy() || (on.kind === 'draw' && on.phase !== 'wait')) on.t -= Math.max(0, this.time - (on.last ?? this.time)); // (world time: the hero's own steps can be slowed); (1.101) its clock stops in a crowd; (2.15.4) not a duel begun (it clears its own ground)
+      if (!this.troveBusy()) on.t -= Math.max(0, this.time - (on.last ?? this.time)); // (world time: the hero's own steps can be slowed); (1.101) its clock stops in a crowd; (2.15.4) not a duel begun (it clears its own ground)
       on.last = this.time;
       this['trove_' + on.kind + 'Tick'](on, p, dt);
       if (this.troveOn === on && on.t <= 0) this.troveEnd('time');
@@ -528,7 +528,14 @@ export const troveMethods = {
     }
     if (on.kind === 'parry') return Math.min(dmg * 0.02, Math.max(0, e.hp - e.maxHp * 0.5)); // its shield takes the blow
     if (on.kind === 'glacier') return Math.min(dmg * 0.04, Math.max(0, e.hp - e.maxHp * WAYS.glacier.floor)); // ice: chips
-    if (on.kind === 'draw') return 0; // a duel is not won by blows
+    if (on.kind === 'draw') { // (2.62.0) only the blade drawn, your Iai Slash (Q), touches the master, and each one counts
+      if (opts.source === 'q' && this.cur && this.cur.pid === on.pid && !(this.time < (on.nextAt || 0))) {
+        on.nextAt = this.time + WAYS.draw.again; on.n++;
+        this.emit('trove', { what: 'step', kind: 'draw', n: on.n, need: on.need, x: e.x, z: e.z });
+        if (on.n >= on.need) on.won = true; // (at the next step: not inside the blow)
+      }
+      return 0;
+    }
     if (on.kind === 'mark' && dmg > 0 && on.hitAt == null && this.cur && this.cur.pid === on.pid && opts.source != null) {
       on.hitAt = this.time;
       on.t = WAYS.mark.window[on.rarity] * (on.ease || 1);
@@ -561,18 +568,6 @@ export const troveMethods = {
     on.n++;
     this.emit('trove', { what: 'step', kind: 'glacier', n: on.n, need: on.need, x: e.x, z: e.z });
     if (on.n >= on.need) this.troveWin(e.x, e.z);
-  },
-  /** (castAbility) a skill is used: a duel's draw. */
-  troveCast(slot) {
-    const on = this.troveOn, p = this.player;
-    if (!on || on.kind !== 'draw' || !this.cur || this.cur.pid !== on.pid || on.phase === 'wait') return;
-    if (on.phase === 'ready') {
-      // (1.101) drawn too soon: the master steps back and waits again (it was: they bowed and walked on)
-      on.cue = this.time + WAYS.draw.wait[0] + this.rng() * (WAYS.draw.wait[1] - WAYS.draw.wait[0]);
-      const e = this.enemyById(on.eid);
-      return void this.emit('trove', { what: 'step', kind: 'draw', phase: 'early', x: e ? e.x : p.x, z: e ? e.z : p.z });
-    }
-    if (on.phase === 'now') { const e = this.enemyById(on.eid); this.troveWin(e ? e.x : p.x, e ? e.z : p.z); }
   },
   /** (endHold) a Line of Fire is let go: does it ring the brazier? */
   troveFire(pts) {
@@ -638,47 +633,18 @@ export const troveMethods = {
     e.state = 'recover'; e.t = 1e9; e.atkCds = {}; e.calm = true; e.noAcquire = true;
     e.facing = dAtan2(p.z - e.z, p.x - e.x);
     e.maxHp = e.hp = Math.max(e.maxHp, 1000) * 50;
-    Object.assign(on, { eid: e.id, x: at.x, z: at.z, phase: 'wait', t: WAYS.draw.secs });
+    Object.assign(on, { eid: e.id, x: at.x, z: at.z, n: 0, need: WAYS.draw.need[I.rarity], t: WAYS.draw.secs * (on.ease || 1) });
   },
+  /**
+   * (2.62.0) Ko Ko, 26 December 2026: "the duel scroll rare spawn collection system is too complex and difficult to capture the rare spawn. perhaps just attacking with the
+   * right skill should be enough rather than have to wait for the right timing, which often leaves players in confusion". The master stands and is struck; it was: wait near
+   * them for a "NOW!", between one second and three and a half after coming close, and draw inside it.
+   */
   trove_drawTick(on, p) {
-    const e = this.enemyById(on.eid), W = WAYS.draw;
+    const e = this.enemyById(on.eid);
     if (!e || e.dead) return void (this.troveOn === on && this.troveEnd('gone'));
-    e.state = 'recover'; e.t = 1e9; e.facing = dAtan2(p.z - e.z, p.x - e.x);
-    const d = dHypot(p.x - e.x, p.z - e.z);
-    // (2.15.4) Ko Ko: "its so hard to wait for the samurai to be ready ... as there will always be enemies nearby. Maybe
-    // remove the distractions". (It also waited on any world event, for good: the clock stood at 3:00.) Standing before
-    // the master, the ground is cleared: what is near is thrown back and leaves you be, and nothing reaches you, until
-    // the duel is won or lost. The cue no longer waits on a crowd.
-    // (only for one who has stopped to face the master: someone still fighting, passing by, is left to their fight)
-    if ((on.phase === 'ready' || on.phase === 'now') && this.time - (p.lastHitT ?? -1e9) > 1.2) this.troveDuelCalm(p, e);
-    if (on.phase === 'wait' && d <= W.reach) {
-      on.phase = 'ready'; on.cue = this.time + W.wait[0] + this.rng() * (W.wait[1] - W.wait[0]);
-      if (on.left == null) on.left = W.secs * (on.ease || 1); // (1.101) the whole meeting's clock, kept across every try
-      on.t = on.left;
-      this.emit('trove', { what: 'step', kind: 'draw', phase: 'ready', x: e.x, z: e.z });
-    } else if (on.phase === 'ready' && d > W.reach + 4) { on.phase = 'wait'; this.emit('trove', { what: 'step', kind: 'draw', phase: 'wait', x: e.x, z: e.z }); }
-    else if (on.phase === 'ready' && this.time >= on.cue) {
-      on.left = on.t; // (what is left of the meeting, for after the moment)
-      on.phase = 'now'; on.t = W.window[on.rarity] * (on.ease || 1) * (1 + 0.25 * Math.min(4, on.tries || 0)); // (1.101) a little longer for each moment missed
-      this.emit('trove', { what: 'cue', kind: 'draw', secs: on.t, x: e.x, z: e.z });
-    } else if (on.phase === 'now' && on.t <= 0) {
-      // (1.101) too late: the master waits again, while the meeting's clock lasts (it was: they bowed and walked on)
-      on.tries = (on.tries || 0) + 1;
-      on.left = (on.left || 0) - W.window[on.rarity];
-      if (on.left <= 1) { on.phase = 'done'; return void this.troveEnd('late'); }
-      on.phase = 'ready'; on.t = on.left; on.cue = this.time + W.wait[0] + this.rng() * (W.wait[1] - W.wait[0]);
-      this.emit('trove', { what: 'step', kind: 'draw', phase: 'late', x: e.x, z: e.z });
-    }
-  },
-  /** (2.15.4) A duel's quiet: everything but the master and bosses thrown clear of you and calm, and you untouchable. */
-  troveDuelCalm(p, master) {
-    p.tutorT = Math.max(p.tutorT || 0, 0.5); // (the guided tutorials' own: nothing reaches you, nothing notices you)
-    for (const o of this.enemies) {
-      if (o === master || o.dead || o.ally || (o.def && o.def.boss)) continue;
-      const d = dHypot(o.x - p.x, o.z - p.z);
-      if (o.aggro) { o.aggro = false; o.returning = true; }
-      if (d < 9) { const k = (9 - d) * 3 / Math.max(0.5, d); o.kx = (o.x - p.x) * k; o.kz = (o.z - p.z) * k; }
-    }
+    e.state = 'recover'; e.t = 1e9; e.facing = dAtan2(p.z - e.z, p.x - e.x); on.x = e.x; on.z = e.z;
+    if (on.won) this.troveWin(e.x, e.z);
   },
   trove_galeStart(on, I) {
     const p = this.player, W = WAYS.gale, n = W.rings[I.rarity], R = (this.radius || 40) - 5;

@@ -162,7 +162,7 @@ export const CONFIG = {
   // hitting things (share of your power per hit) and by parries.
   // Fills mostly with time spent fighting (perSec while you have hit something in the last `combat` s), the
   // same for every class, plus a little with every hit and more with parries.
-  LIMIT: { radius: 14, max: 12, chainMax: 120, minHops: 4, finale: 0.45, dur: 2.4, hop: 0.2, cuts: 7, cut: 3, bossSecs: 30, mobSecs: 8, every: 40, cd: 40 /* (2.62.0) seconds it takes to come back once its still point has gone out: an ordinary cooldown now, no gauge to fill by fighting */ }, // (1.9.41) bossSecs/mobSecs: Dimension Step deals that many seconds of your measured damage; every: about how often its gauge fills in a boss fight
+  LIMIT: { radius: 14, max: 12, chainMax: 120, minHops: 4, finale: 0.45, dur: 2.4, hop: 0.2, cuts: 7, cut: 3, bossSecs: 30, mobSecs: 8, every: 40, cd: 60 /* (2.62.0) Still's cooldown, in seconds from the press: an ordinary one now, no gauge to fill by fighting */ }, // (1.9.41) bossSecs/mobSecs: Dimension Step deals that many seconds of your measured damage; every: about how often its gauge fills in a boss fight
   NIGHTMARE: { hp: 5, dmg: 1.7, cunning: 0.4, loot: 2 }, // (1.9.12 health 2.6 to 5, on top of endgame strength and the power match)
   BEYOND: { max: 100, ranks: 5, ad: 0.02, hp: 0.01, foeHp: 0.012, foeDmg: 0.01 }, // (1.28: 5 Beyond ranks, a Beyond point every 5 Beyond levels)
   RANK_DAMAGE: 0.285, // (1.28) +28.5% ability damage per rank above 1 (rank 5: x2.14, as rank 20 was at 6% a rank)

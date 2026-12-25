@@ -966,7 +966,7 @@ export function skillEvent(r, ev, world) {
       return true;
     }
     case 'stillStrike': stillStrike(r, V, ev); return true; // (2.54.0) render/stillfx.js
-    case 'stillSwap': V.ring({ x: ev.x, z: ev.z, r0: ev.hold ? 0.6 : 4, r1: ev.hold ? ev.r : 0.5, color: 0xc8a4ff, dur: ev.hold ? 0.5 : 0.35, thick: 0.06 }); return true;
+case 'stepMode': V.ring({ x: ev.x, z: ev.z, r0: 3, r1: 0.5, color: 0xc8a4ff, dur: 0.35, thick: 0.06 }); return true;
     case 'stillGone': V.emit({ x: ev.x, y: 2.6, z: ev.z, n: 18, frame: F.SPARK, color: 0xffffff, color2: 0xb48aff, size: 0.35, life: 0.7, speed: 4, up: 3, drag: 2.5 }); return true;
     case 'awFx':
       awFx(r, ev); // (1.76) Skill Awakenings (render/job3fx.js)

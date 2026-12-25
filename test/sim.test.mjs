@@ -6810,50 +6810,51 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const shut = new World({ seed: 9, mode: 'explore', cls: 'warrior', save: geared('warrior', 60, 6) });
   check('Dimension Step (1.8): shut until Ilse falls', !shut.limitOpen());
   const w = mk(), p = w.player;
-  check('Dimension Step (1.8): open after When It Counts, the gauge empty', w.limitOpen() && !(p.limit > 0));
-  const foes = w.enemies.slice(0, 3);
-  foes.forEach((e, i) => { e.x = p.x + 3 + i * 2; e.z = p.z + (i - 1) * 2; e.state = 'idle'; });
-  w.command({ type: 'limit' });
-  w.step(CONFIG.TICK);
-  check('Dimension Step (1.8): nothing happens with the gauge short of full', !p.still);
-  // (2.54.0) Ko Ko: "V skill should not be a cheat button to cut short boss fights by 30 seconds or so, and ignore the boss mechanics. it should be a farming tool, perhaps
-  // it can have 2 modes". It was a stopped moment in which a hero cut everything at once (a boss for 12 to 30 seconds of damage) and nothing could touch them; those
-  // checks are gone with it. It leaves a still point now (sim/stillpoint.js).
-  const { STILL, stillReach } = await import('../src/sim/stillpoint.js'), { stepSecs } = await import('../src/sim/loom.js');
-  const far = w.enemies[3], still = (e, x, z) => { e.x = e.px = x; e.z = e.pz = z; e.state = 'recover'; e.t = 1e9; };
+  // (2.62.0) Ko Ko: "dimension step follow should not be a tool for afk farming, instead it should hit in a wide area when any attack is done ... if it is in another mode, it
+  // should be a normal cooldown skill, dealing a continuous damage in 1 area for a period". Two modes: Echo answers the hero's own blows, Still is set down on a cooldown. The
+  // checks of the one that followed the hero and fought by itself (2.54.0) are gone with it.
+  const { STILL, stillReach, stepModeOf } = await import('../src/sim/stillpoint.js'), { stepSecs, echoSecs } = await import('../src/sim/loom.js');
+  check('Dimension Step (2.62.0): open after When It Counts, on Echo', w.limitOpen() && stepModeOf(p) === 'echo');
+  const foes = w.enemies.slice(0, 3), far = w.enemies[3], still = (e, x, z) => { e.x = e.px = x; e.z = e.pz = z; e.state = 'recover'; e.t = 1e9; };
   const hold = () => { foes.forEach((e, i) => still(e, p.x + 3 + i, p.z + (i - 1) * 2)); still(far, p.x + 30, p.z); p.hp = p.stats.maxHp; };
   for (const e of w.enemies.slice(4)) e.dead = true;
-  for (const e of [...foes, far]) { e.elite = null; e.rare = null; e.hp = e.maxHp = 1e6; }
-  p.limit = 100; w.events.length = 0; hold();
-  w.command({ type: 'limit', x: p.x + 10, z: p.z }); w.step(CONFIG.TICK);
-  check('Dimension Step (2.54.0): V with a full gauge leaves a still point; time goes on, for you too', p.still && !p.still.hold && p.limit === 0 && !(w.stopT > 0) && !(p.limitT > 0) && w.events.some((e) => e.type === 'stillCall'));
-  const hpA = p.hp; w.hitPlayer(p.hp * 0.1, { parryable: false }); check('...and you can be hurt while it is out', p.hp < hpA);
-  for (let i = 0; i < 60; i++) { hold(); w.step(CONFIG.TICK); }
-  check('...Follow: it strikes what is near you by itself, and leaves the far one alone', foes.every((e) => Math.abs(e.hp / e.maxHp - (1 - STILL.mob)) < 0.02) && far.hp === far.maxHp, foes.map((e) => (e.hp / e.maxHp).toFixed(2)).join());
-  for (let i = 0; i < 90; i++) { hold(); w.step(CONFIG.TICK); }
-  check('...two strikes fell anything ordinary', foes.every((e) => e.dead));
-  // Hold: set down where you aim, and it stays there
-  p.still.swap = 0; w.command({ type: 'limit', x: p.x + 30, z: p.z }); w.runCommands();
+  for (const e of [...foes, far]) { e.elite = null; e.rare = null; e.hp = e.maxHp = 1e9; }
+  const run1 = (n) => { for (let i = 0; i < n; i++) { hold(); w.step(CONFIG.TICK); } };
+  p.autoAttack = false; p.target = null; run1(600);
+  check('...Echo: a hero who does nothing strikes nothing', foes.every((e) => e.hp === e.maxHp));
+  w.hitEnemy(foes[0], 10, { source: 'burn', dot: true }); w.hitEnemy(foes[0], 10, { source: 'kin', kin: true }); run1(30);
+  check('...nor does a burn or a pet set it off', foes[1].hp === foes[1].maxHp);
+  w.events.length = 0; w.hitEnemy(foes[0], 10, { source: 'q' }); run1(20);
+  check('...a blow of your own is answered, wide, round the enemy it found, and the far one is left alone', foes.every((e) => Math.abs(e.hp / e.maxHp - (1 - STILL.echo.mob)) < 0.02) && far.hp === far.maxHp && w.events.filter((e) => e.type === 'stillStrike').length === 1, foes.map((e) => (e.hp / e.maxHp).toFixed(2)).join());
+  w.hitEnemy(foes[0], 10, { source: 'q' }); run1(60);
+  check('...and not again for a few seconds', foes[1].hp / foes[1].maxHp > 0.35);
+  run1(Math.ceil(echoSecs(0) * 60)); w.hitEnemy(foes[0], 10, { source: 'q' }); run1(20);
+  check('...then again: two answers fell anything ordinary', foes.every((e) => e.dead));
+  p.limit = 100; w.command({ type: 'limit', x: p.x + 5, z: p.z }); w.step(CONFIG.TICK); check('...V has nothing to do in Echo, and spends nothing', !p.still && p.limit === 100);
+  p.tether = { srcId: 0, t: 9, dmg: 0 }; w.command({ type: 'limit' }); w.runCommands(); check('...but cut a thread', !p.tether && p.limit < 1);
+  // Still: set down where you aim, a cooldown from the press
+  w.command({ type: 'stepMode' }); w.step(CONFIG.TICK); check('...Shift+V: Still, any time', stepModeOf(p) === 'still' && w.toSave().stepMode === 'still');
+  p.limit = 50; w.events.length = 0; w.command({ type: 'limit' }); w.step(CONFIG.TICK); check('...on its cooldown it does not come, and says how long', !p.still && w.events.some((e) => e.type === 'limitNotReady' && e.left === 30), JSON.stringify(w.events.filter((e) => e.type === 'limitNotReady')));
+  p.limit = 100; w.command({ type: 'limit', x: p.x + 30, z: p.z }); w.step(CONFIG.TICK);
   const at = [p.still.x, p.still.z]; far.hp = far.maxHp;
-  for (let i = 0; i < 90; i++) { still(far, at[0] + 4, at[1]); p.hp = p.stats.maxHp; w.step(CONFIG.TICK); }
-  check('...V again: Hold, set down as far as it reaches toward where you aim, striking what is round it there', p.still.hold && p.still.x === at[0] && Math.hypot(at[0] - p.x, at[1] - p.z) <= STILL.hold.reach + 0.1 && Math.hypot(at[0] - p.x, at[1] - p.z) > 4 && far.hp < far.maxHp, JSON.stringify([at, p.x, p.z]));
-  w.command({ type: 'limit', x: p.x, z: p.z }); w.runCommands(); for (let i = 0; i < 120; i++) w.step(CONFIG.TICK);
-  check('...and again: it comes along', !p.still.hold && Math.hypot(p.still.x - p.x, p.still.z - p.z) < 3);
-  // a boss hardly feels it, and is never held by it
-  {
-    const v = mk(), q = v.player, b = v.enemies[0]; q.stepLv = 100; q.bossDps = 1e6; q.dps = 1e5; v.enemies = [b]; b.def = Object.assign({}, b.def, { boss: true }); b.hp = b.maxHp = 1e12; q.limit = 100;
-    v.command({ type: 'limit' }); v.runCommands();
-    let took = 0; const hit = v.hitEnemy; v.hitEnemy = function (e, d, o) { const h = e.hp, r = hit.apply(this, arguments); if (o && o.source === 'limit') took += h - e.hp; return r; };
+  check('...set down as far as it reaches toward where you aim; time goes on, for you too', Math.hypot(at[0] - p.x, at[1] - p.z) <= STILL.set.reach + 0.1 && Math.hypot(at[0] - p.x, at[1] - p.z) > 8 && !(w.stopT > 0) && p.limit < 1);
+  for (let i = 0; i < 80; i++) { still(far, at[0] + 4, at[1]); p.hp = p.stats.maxHp; w.step(CONFIG.TICK); }
+  check('...it strikes what is round it there, by itself, and stays', p.still.x === at[0] && Math.abs(far.hp / far.maxHp - (1 - STILL.set.mob * 2)) < 0.03, (far.hp / far.maxHp).toFixed(2));
+  for (let i = 0; i < 60 * 20; i++) { p.hp = p.stats.maxHp; w.step(CONFIG.TICK); }
+  check('...it goes out, and the cooldown runs from the press', !p.still && Math.abs(w.stepLeft() - (CONFIG.LIMIT.cd - 21.35)) < 0.6, String(w.stepLeft()));
+  // a boss hardly feels either, and is never held by them
+  for (const mode of ['echo', 'still']) {
+    const v = mk(), q = v.player, b = v.enemies[0]; q.stepLv = 100; q.stepMode = mode; q.bossDps = 1e6; q.dps = 1e5; v.enemies = [b]; b.def = Object.assign({}, b.def, { boss: true }); b.hp = b.maxHp = 1e12; q.limit = 100; q.autoAttack = false;
+    v.command({ type: 'limit', x: q.x + 4, z: q.z }); v.runCommands();
+    let took = 0, slowed = false; const hit = v.hitEnemy; v.hitEnemy = function (e, d, o) { const h = e.hp, r = hit.apply(this, arguments); if (o && o.source === 'limit') took += h - e.hp; return r; };
     v.hitPlayer = () => 0; v.hitPlayerCore = () => 0;
-    let slowed = false; for (let i = 0; i < 60 * 150 && q.still; i++) { v.enemies = v.enemies.filter((e) => e === b); still(b, q.x + 4, q.z); b.stunT = 0; q.hp = q.stats.maxHp; v.step(CONFIG.TICK); if (b.stunT > 0 || b.slowT > 0) slowed = true; }
-    check('...a boss takes a few seconds of your damage at the very most in the whole life of the longest, and is never held or slowed', !q.still && took > 0 && took < 1e6 * 5 && !slowed, `${(took / 1e6).toFixed(2)} s`);
-    check('...when it goes out, Held Breath leaves a quarter of a gauge', q.limit >= 25 && q.limit < 40, String(q.limit));
+    for (let i = 0; i < 60 * 40; i++) { v.enemies = v.enemies.filter((e) => e === b); still(b, q.x + 4, q.z); b.stunT = 0; q.hp = q.stats.maxHp; if (mode === 'echo' && i % 10 === 0) v.hitEnemy(b, 1, { source: 'q' }); v.step(CONFIG.TICK); if (b.stunT > 0 || b.slowT > 0) slowed = true; }
+    check(`...${mode}: a boss takes a few seconds of your damage at the very most in forty, and is never held or slowed`, took > 0 && took < 1e6 * 4 && !slowed, `${(took / 1e6).toFixed(2)} s`);
   }
-  check('...the Loom makes it last: 45 seconds, 120 at level 100; it strikes further from 20 and 50', stepSecs(0) === 45 && stepSecs(100) === 120 && stillReach(0, false).r === 9 && stillReach(20, false).r === 11 && stillReach(50, true).r === 15);
-  // it comes along from map to map, and online between copies
-  { const left = p.still.left; w.loadMap(w.map.id, null); check('...it comes along to another map', p.still && Math.abs(p.still.left - left) < 0.1); w.restoreToggles({ still: { left: 30 } }); check('...and online, from copy to copy', p.still && p.still.left === 30); }
+  check('...the Loom: Still stays 20 seconds, 35 at level 100; Echo answers every 4, then 2.5; both reach further from 20 and 50', stepSecs(0) === 20 && stepSecs(100) === 35 && echoSecs(0) === 4 && echoSecs(100) === 2.5 && stillReach(0, false).r === 8 && stillReach(20, false).r === 10 && stillReach(50, true).r === 15 && stillReach(50, true).n === 22);
+  { p.limit = 100; w.command({ type: 'limit' }); w.runCommands(); const had = !!p.still; w.loadMap(w.map.id, null); check('...a still point stays on the map it was set on', had && !p.still); }
   // the same, twice, to the bit
-  const run = () => { const v = mk(); v.player.limit = 100; v.enemies.slice(0, 3).forEach((e, i) => { e.x = v.player.x + 3 + i; e.z = v.player.z; }); v.command({ type: 'limit' }); for (let i = 0; i < 200; i++) v.step(CONFIG.TICK); return JSON.stringify(v.enemies.slice(0, 3).map((e) => [e.x, e.z, e.hp])) + v.player.x; };
+  const run = () => { const v = mk(); v.player.limit = 100; v.enemies.slice(0, 3).forEach((e, i) => { e.x = v.player.x + 3 + i; e.z = v.player.z; }); v.command({ type: 'cast', slot: 'q', x: v.player.x + 3, z: v.player.z }); for (let i = 0; i < 100; i++) v.step(CONFIG.TICK); v.command({ type: 'stepMode' }); v.command({ type: 'limit' }); for (let i = 0; i < 200; i++) v.step(CONFIG.TICK); return JSON.stringify([v.player.hp, v.player.limit, v.enemies.map((e) => [e.hp, e.x])]); };
   check('Dimension Step (1.8): deterministic', run() === run());
 }
 {
@@ -7643,7 +7644,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // lengthening: Skeins in, seconds out
   p.skein = 1e6;
   w.command({ type: 'loomStep', n: 99 }); w.runCommands();
-  check('...lengthening the Step: level 50, its still point stays 82 seconds ((2.54.0) 45 at level 0, 120 at 100; it was seconds of boss damage)', p.stepLv === 50 && Math.abs(LM.stepSecs(p.stepLv) - 82.5) < 0.1 && LM.stepSecs(0) === 45 && LM.stepSecs(100) === 120);
+  check('...lengthening the Step: level 50, Still stays 27.5 seconds ((2.62.0) 20 at level 0, 35 at 100)', p.stepLv === 50 && Math.abs(LM.stepSecs(p.stepLv) - 27.5) < 0.1 && LM.stepSecs(0) === 20 && LM.stepSecs(100) === 35);
   const { rebirthSave } = await import('../src/sim/rebirth.js').catch(() => ({}));
   if (rebirthSave) {
     const back = rebirthSave(w.toSave(), (cls) => ({ name: 'stick', slot: 'weapon', cls }));
@@ -7741,7 +7742,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   done('l2_seneschal'); done('l2_ink'); done('l2_regent');
   check('Act III (1.11): the Step stops at 50 until Maelis, Thread-Bearer falls', p.loom.cap === 50);
   done('l3_maelis');
-  check('...and Thread-Bearer takes it to 75 (Afterstep at 60, Twice at 75)', p.loom.cap === 75 && LM.stepHas(60, 'after') && !LM.stepHas(59, 'after') && LM.stepHas(75, 'twice') && Math.abs(LM.stepSecs(75) - 101.26) < 0.1); // (1.71.1) 12 s at level 0 to 30 at 100
+  check('...and Thread-Bearer takes it to 75 (Afterstep at 60, Twice at 75)', p.loom.cap === 75 && LM.stepHas(60, 'after') && !LM.stepHas(59, 'after') && LM.stepHas(75, 'twice') && Math.abs(LM.stepSecs(75) - 31.25) < 0.1);
   // Patterns: Keen on two skills is on; three kinds on one skill is not a pattern
   p.threads.push({ id: 501, k: 'keen', r: 3, v: 1 }, { id: 502, k: 'keen', r: 3, v: 1 }, { id: 503, k: 'sure', r: 3, v: 1 }, { id: 504, k: 'sure', r: 3, v: 1 }, { id: 505, k: 'sure', r: 3, v: 1 }, { id: 506, k: 'sure', r: 3, v: 1 });
   const ad0 = w.mods.adPct, cr0 = w.mods.crit;
@@ -7858,7 +7859,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.command({ type: 'limit' }); w.runCommands();
     const left = w.falls.filter((f) => f.stolen).length;
     for (let i = 0; i < 60 * 3; i++) w.step(CONFIG.TICK);
-    check('...V with a full gauge inside it: you Step, and her cuts never land', left === 0 && p.heldT === 0 && !got.includes('hit') && !!p.still, `${left} ${got.join(' ')}`);
+    check('...V with a full gauge inside it: you Step, and her cuts never land', left === 0 && p.heldT === 0 && !got.includes('hit') && p.limit < 10 /* (2.62.0) in Echo it is spent on the breaking */, `${left} ${got.join(' ')}`);
   }
 }
 {
@@ -8002,7 +8003,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     for (const e of w.enemies) { e.x = p.x + 80; e.z = p.z + 80; }
     const foe = w.enemies.find((e) => !e.def.boss); foe.x = p.x + 4; foe.z = p.z; foe.hp = foe.maxHp = 1e15; foe.state = 'chase';
     p.quests.l_vesper = { s: 'done', n: 1 }; // (the Step opens with Act I)
-    p.stepLv = lv; p.limit = 100; near.limit = 90; far.limit = 0;
+    p.stepMode = 'still'; p.stepLv = lv; p.limit = 100; near.limit = 90; far.limit = 0; near.quests.l_vesper = { s: 'todo' };
     near.x = p.x + 6; near.z = p.z; far.x = p.x + 60; far.z = p.z;
     w.command({ type: 'limit' });
     w.runCommands(); if (p.still) p.still.left = 1; // (2.54.0) (the gauge starts again as the still point goes out)
@@ -8010,7 +8011,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     return { mine: p.limit, near: near.limit, far: far.limit };
   };
   const at89 = run(89), at90 = run(90), at100 = run(100);
-  check('The Step at 90 (Held Breath): after a Step your gauge starts at least a quarter full (not at 89)', at90.mine >= 25 && at89.mine < 25, JSON.stringify([at89, at90]));
+  check('The Step at 90 (Held Breath): after a Step your gauge starts at least a quarter full (not at 89)', at90.mine >= 25 && at89.mine < 25 && at90.mine - at89.mine > 20, JSON.stringify([at89, at90]));
   check('The Step at 100 (Shared): a near ally gets a quarter of a gauge (capped at full), a far one nothing; not below 100', at100.near === 100 && at100.far < 25 && at90.near < 100, JSON.stringify([at90, at100]));
 }
 {

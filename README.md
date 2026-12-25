@@ -164,6 +164,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Burning by the week, and lines you can read (2.62.0)
+- **Burning**: an account has one Burning character as an event opens and one more every five days of it (`burnAllowance` in `src/sim/chars.js`, `CONFIG.BURNING.every`), whenever it came. Deleting one gives its Burning back, and is the only way to choose again; a flame is no longer handed over. Accounts with more keep them. The creation page and the delete question say so.
+- **Deleting a character online**: from the select page, its name typed. `POST /account/delete-character` (`game-server/api.mjs`, `accounts.mjs deleteChar`): at most three a day; a whole copy stays in `chars/deleted/<account>.json` for 30 days (`undeleteChar`). `test/deletechar.test.mjs`.
+- **Dimension Step** (V) has two modes, changed at any time by Shift+V or a click on it (`stepMode`, `src/sim/stillpoint.js`). Echo: no key, no cooldown to mind; a blow of the hero's own that lands is answered by a wide strike round the enemy it found, every 4 s at most (2.5 s with the Loom). Still: set down where you aim, it strikes one area for 20 to 35 s, on a 60 s cooldown. No gauge, no bar: its own painted cell (`tools/art/stepicon.py`), and a card with every number under Shift (`src/ui/steptip.js`). An event's Surge uses the same cell.
+- **The Duel Scrolls** (Samurai): the wandering master is struck with Iai Slash (Q), 2 to 4 times. It was: wait for a "NOW!" and draw inside it.
+- **Waygate**: where the quest leads, with Take me there, stays at the top as the page is scrolled.
+- **Facts in pieces** (`src/ui/bits.js`): every "this · that" line is shown as separate pieces, and every price with its picture, wherever it is written. Gear tooltips give level, boss and gear score a line each. Gold and shards by the buttons are pictures.
+- **Haven film**: the bubbles are other players', over their heads; the people of Haven answer an emote with a gesture only.
+- **Fixed**: questions ("Delete?", "Sell?") stood in the top left corner; the walk's banner lay on hints; the Echo Ring's settings are gone.
+
 ### Go always goes somewhere (2.61.1)
 - **Go**: beside a portal, a waystone or the Waygate it said "not open to you yet" and did nothing; it now steps in. On a quest that waits for a level it leads to what brings the level. Haven Grows leads to the next step of the three side stories, from the first errand. In the Spirit Realm, or with a boss awake, it says why it waits.
 - **Kill quests' twists** (parries, streaks and the like): after twice the kills again, the twist is let go; the tracker says how many.

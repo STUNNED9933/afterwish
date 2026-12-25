@@ -71,27 +71,17 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   run(w, 0.1);
   ok(got(w, 'bulwark', I.id), `parried ${on.need} times: it yields the crest`);
 }
-{ // Samurai: draw at "Now"
+{ // Samurai: (2.62.0) struck with Iai Slash (Q), so many times, and with nothing else. It was: wait for a "Now", and draw inside it
   const w = make('samurai'), p = w.player, I = first('samurai');
   const { on } = begin(w, 'samurai', I.id), e = w.enemyById(on.eid);
-  p.x = p.px = e.x - 5; p.z = p.pz = e.z;
-  let cue = null; for (let i = 0; i < 60 * 6 && !cue; i++) { w.step(CONFIG.TICK); cue = w.events.find((x) => x.type === 'trove' && x.what === 'cue'); w.events.length = 0; }
-  ok(cue && on.phase === 'now', 'the master waits, then the moment comes');
-  p.cd.q = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); run(w, 0.05);
-  ok(got(w, 'samurai', I.id), 'drawn inside the moment: the scroll is yours');
-  const v = make('samurai', 9), q = v.player, o2 = begin(v, 'samurai', first('samurai', 1).id).on, e2 = v.enemyById(o2.eid);
-  q.x = q.px = e2.x - 5; q.z = q.pz = e2.z; run(v, 0.2);
-  q.cd.q = 0; q.castLock = 0; v.command({ type: 'cast', slot: 'q', x: e2.x, z: e2.z }); const ev = run(v, 0.05);
-  // (1.101) too soon is not the end: the master waits again (it was: they bowed and walked on)
-  ok(!got(v, 'samurai', first('samurai', 1).id) && !tro(ev, 'lost').length && v.troveOn === o2 && o2.phase === 'ready' && tro(ev, 'step').some((x) => x.kind === 'draw' && x.phase === 'early'), '(1.101) drawn too soon: the master steps back and waits again');
-  let cue2 = null; for (let i = 0; i < 60 * 6 && !cue2; i++) { v.step(CONFIG.TICK); cue2 = v.events.find((x) => x.type === 'trove' && x.what === 'cue'); v.events.length = 0; }
-  // too late is not the end either: the moment passes, and comes again, a little longer
-  const w1 = cue2 && cue2.secs; const lateEv = run(v, (w1 || 1) + 0.2);
-  ok(cue2 && v.troveOn === o2 && o2.phase === 'ready' && o2.tries === 1 && tro(lateEv, 'step').some((x) => x.kind === 'draw' && x.phase === 'late') && !tro(lateEv, 'lost').length, '(1.101) the moment missed: the master waits again');
-  let cue3 = null; for (let i = 0; i < 60 * 6 && !cue3; i++) { v.step(CONFIG.TICK); cue3 = v.events.find((x) => x.type === 'trove' && x.what === 'cue'); v.events.length = 0; }
-  ok(cue3 && cue3.secs > w1 * 1.2, '(1.101) and the next moment is a quarter longer', `${w1} -> ${cue3 && cue3.secs}`);
-  q.cd.q = 0; q.castLock = 0; q.mp = q.stats.maxMp; q.mpUntil = {}; v.command({ type: 'cast', slot: 'q', x: e2.x, z: e2.z }); run(v, 0.05);
-  ok(got(v, 'samurai', first('samurai', 1).id), '(1.101) drawn inside it: the scroll is yours after all');
+  p.x = p.px = e.x - 3; p.z = p.pz = e.z;
+  ok(on.need === WAYS.draw.need[I.rarity] && on.n === 0, 'so many strikes, by how rare it is');
+  for (const src of ['w', 'basic', 'limit', 'kin']) w.hitEnemy(e, 1e9, { source: src }); run(w, 0.5);
+  ok(w.troveOn === on && on.n === 0 && e.hp === e.maxHp, 'no other blow touches the master');
+  w.hitEnemy(e, 5, { source: 'q' }); w.hitEnemy(e, 5, { source: 'q' }); ok(on.n === 1, 'an Iai Slash counts, once for all its cuts');
+  let casts = 0; for (; casts < 8 && w.troveOn === on; casts++) { p.cd.q = 0; p.castLock = 0; p.mp = p.stats.maxMp; p.mpUntil = {}; w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); run(w, 0.7); }
+  ok(got(w, 'samurai', I.id) && casts <= on.need, 'struck enough, with the key itself: the scroll is yours', `${casts} casts`);
+  const v = make('samurai', 9), o2 = begin(v, 'samurai', first('samurai', 4).id).on; ok(o2.need === 4, 'the rarest asks four'); run(v, 60); ok(v.troveOn === o2, 'and there is time');
 }
 { // Windrunner: through every ring in time
   const w = make('windrunner'), p = w.player, I = first('windrunner');
@@ -242,7 +232,7 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   { const all = {}; for (const I of TROVES.berserker.items) all[I.id] = 1; const P = trovePower('berserker', { got: all }); ok(P.ad > 0.17 && P.ad < 0.2, '(2.6.10) a whole collection: about a fifth of its stat, with the four and eight milestones (it was 14%)', String(P.ad));
   const half = {}; for (const I of TROVES.berserker.items.slice(0, 4)) half[I.id] = 1; const H = trovePower('berserker', { got: half }), H3 = {}; for (const I of TROVES.berserker.items.slice(0, 3)) H3[I.id] = 1;
   ok(H.ad - trovePower('berserker', { got: H3 }).ad > TROVE_STAT.ad[TROVES.berserker.items[3].rarity] + 0.01, '(2.6.10) the fourth find also brings the halfway milestone'); }
-  ok(WAYS.draw.window.every((x) => x >= 0.8) && WAYS.draw.secs === 120 && WAYS.parry.secs === 120 && WAYS.edge.secs === 240 && WAYS.gale.per.every((x) => x >= 3.7) && WAYS.mark.window.every((x) => x >= 6) && WAYS.shade.secs === 120 && WAYS.kindle.secs === 150 && WAYS.glacier.secs === 150 && WAYS.dowse.secs === 150, 'every way has longer clocks and wider windows');
+  ok(WAYS.draw.need.every((x) => x <= 4) && WAYS.draw.secs === 150 && WAYS.parry.secs === 120 && WAYS.edge.secs === 240 && WAYS.gale.per.every((x) => x >= 3.7) && WAYS.mark.window.every((x) => x >= 6) && WAYS.shade.secs === 120 && WAYS.kindle.secs === 150 && WAYS.glacier.secs === 150 && WAYS.dowse.secs === 150, 'every way has longer clocks and wider windows');
   // it comes again after twelve kills, and easier
   const w = make('bulwark'), p = w.player, I = first('bulwark', 2), st = w.troveState().bulwark;
   const { on } = begin(w, 'bulwark', I.id);

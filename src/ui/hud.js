@@ -1,4 +1,4 @@
-import { stillPoints } from '../sim/stillpoint.js'; // (2.54.0)
+import { stillPoints, stepModeOf } from '../sim/stillpoint.js'; // (2.54.0)
 import { stepTip, surgeTip } from './steptip.js'; // (2.62.0)
 import { goodImg } from './goods.js'; // (2.52.0)
 import { STICKER_BY_ID } from '../sim/emotes.js';
@@ -22,7 +22,7 @@ import { masteryAutoKind } from '../sim/world.js'; // (1.35)
 import { rankOf, rankIndex, rankCss } from '../sim/ranks.js'; // (1.21)
 import { CLASSES } from '../sim/classes.js';
 import { titleOf } from '../sim/titles.js';
-import { stepSecs, stepSecsText } from '../sim/loom.js'; // (1.10)
+import { echoSecs } from '../sim/loom.js'; // (1.10)
 import { QUEST_CATS } from '../sim/story.js';
 import { notReadyWhy, nextMain, idlePick, trainMap, isJobQuest, jobQuest } from './guide.js';
 import { TABS as JOB_TABS } from '../sim/skilltree.js'; // (2.6.7) the job ladder, for the tracker's Next job row
@@ -902,6 +902,7 @@ export class Hud {
     // kept place like X and C: no picture, no name
     add('step', 'step-cell', 'V', 'dimension_step', () => (this.stepCell.classList.contains('secret') ? '<div class="tt-name">Locked</div><div class="tt-meta">V</div><div><b class="tt-lock">Opens in the story:</b> in Chapter 2, on the far side of the crack on the Verge (level 100). What it is, you will see there.</div>' : this.world ? (this.world.surgeOn && this.world.surgeOn() ? surgeTip : stepTip)(this.world, svg, Tooltip.shift) : ''), grid); // (2.62.0) a skill like the others
     this.stepCell = this.slots.step.el;
+    this.stepCell.addEventListener('click', () => { if (this.world && this.world.limitOpen && this.world.limitOpen()) { this.send({ type: 'stepMode' }); setTimeout(() => { if (this.stepCell.matches(':hover')) { this.tooltip.hide(); this.stepCell.dispatchEvent(new MouseEvent('mouseenter')); } }, 120); } }); // (2.62.0) its other mode, and its card with it
     // (1.49) Ko Ko: "Skills that are locked should say their unlock condition (job advancement, level, quest etc) ... x and c and v skill especially"
     // (1.75) X and C: the skills of Enlightenment. Until earned, a kept place that names what opens it and nothing of
     // what stands there (Ko Ko: locked skills say their unlock condition; no spoilers)
@@ -1306,14 +1307,15 @@ export class Hud {
       v.el.classList.toggle('empty', !open && !surge);
       v.el.classList.toggle('secret', !open && !surge);
       v.el.classList.toggle('surge', surge);
-      const S = open && !surge ? stillPoints(world).find((q) => q.pid === (world.selfPid ?? (world.cur && world.cur.pid) ?? 0)) : null;
+      const S = open && !surge ? stillPoints(world).find((q) => q.pid === (world.selfPid ?? (world.cur && world.cur.pid) ?? 0)) : null, echo = open && !surge && stepModeOf(p) === 'echo';
       const k = surge ? Math.max(0, Math.min(1, p.surgeFill ?? 1)) * ((p.surgeAt || 0) > (world.time || 0) ? 0 : 1) : 0;
       v.el.classList.toggle('active', !!S);
-      v.el.classList.toggle('ready', surge ? k >= 1 : open && !S && (p.limit || 0) >= 100);
+      v.el.classList.toggle('echo', echo);
+      v.el.classList.toggle('ready', surge ? k >= 1 : !echo && open && !S && (p.limit || 0) >= 100);
       if (surge) { this.setCooldown(v, 0, 1); v.cd.style.setProperty('--cd', (1 - k).toFixed(3)); const t = k >= 1 ? '' : `${Math.floor(k * 100)}%`; if (v.last !== t) { v.num.textContent = t; v.last = t; } v.el.classList.toggle('cooling', k < 1); }
-      else if (S) { this.setCooldown(v, 0, 1); const t = `${Math.ceil(S.left)}`; if (v.last !== t) { v.num.textContent = t; v.last = t; } } // (out: how long it stays)
+      else if (echo) { this.setCooldown(v, 0, 1); v.cd.style.setProperty('--cd', Math.min(1, (p.echoT || 0) / echoSecs(p.stepLv)).toFixed(3)); } // (its few seconds, without a number: there is nothing to wait for)
       else this.setCooldown(v, open && world.stepLeft ? world.stepLeft(p) : 0, world.stepCd ? world.stepCd() : 1);
-      v.el.classList.toggle('hold', !!(S && S.hold));
+      const word = !open || surge ? '' : echo ? 'Echo' : 'Still'; if (v.word !== word) { v.word = word; v.el.dataset.mode = word; }
     }
     const ps = this.slots.parry;
     // (1.16.13) as the Frostblade, Space is her guard (Moonlit Riposte)

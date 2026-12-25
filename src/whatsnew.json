@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.62.0",
+  "title": "Burning, and lines you can read",
+  "items": [
+   "Each event gives your account 1 Burning character, and 1 more every 5 days. Delete one, online too now, and its Burning comes back.",
+   "Dimension Step (V) has two modes. Echo: your attacks set it off by themselves. Still: set it down where you aim. Shift + V switches.",
+   "Its long bar is gone. V has its own icon and a normal cooldown, and Shift shows its damage and every number.",
+   "Squeezed lines are split up, prices show icons, and item tooltips give level, boss and gear score a line each.",
+   "Samurai: just hit the wandering master with Iai Slash (Q) to win a Duel Scroll. No more waiting for the moment."
+  ]
+ },
+ {
   "version": "2.61.1",
   "title": "Go always goes somewhere",
   "items": [

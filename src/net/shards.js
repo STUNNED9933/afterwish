@@ -789,7 +789,7 @@ export class ServerWorld {
     const w = copy.world;
     const h = w.heroByPid(pid);
     return w.as(h, (p) => ({ save: w.toSave(), name: h.name, cls: w.cls, parry: w.parryPreset, autoAttack: p.autoAttack !== false, gold: p.gold, tickets: p.tickets, keep: p.keep, shop: p.shop, run: runOf(p, w.time) /* (2.16.0) a Boss Hall or Gauntlet run */, hp: p.dead ? p.stats.maxHp : p.hp, potions: p.potions,
-      on: { frenzy: !p.dead && !!p.frenzyOn, oath: !p.dead && !!p.oathOn, limit: p.limit || 0, still: p.still ? { left: p.still.left } : undefined /* (2.54.0) */, gale: p.gale || 0 } })); // (1.8.5) toggles left on stay on, and Dimension Step's gauge stays full; (1.16.19) and the Windrunner's Gale
+      on: { frenzy: !p.dead && !!p.frenzyOn, oath: !p.dead && !!p.oathOn, limit: p.limit || 0, gale: p.gale || 0 } })); // (1.8.5) toggles left on stay on, and Dimension Step's gauge stays full; (1.16.19) and the Windrunner's Gale
   }
 
   /** Move a hero (and, into a rift or delve, the party members with them) to another copy. */

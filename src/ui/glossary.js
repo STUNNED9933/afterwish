@@ -61,7 +61,7 @@ function fightWords() {
     item('Amber attack', 'A Dominion, from the bosses of Caelum. Only a perfect parry turns it; a dash slips it.'),
     item('Stunned', `Cannot act, and takes ${pc(CONFIG.STUN_DAMAGE_BONUS - 1)} more damage from everything.`),
     item('Mark', 'What your subclass leaves on an enemy. Strike a marked enemy with your other skills and each sets off a burst of its own.', 'Which skill leaves your mark, and what each of the others does to it, is under Your hero.'),
-    item('Dimension Step', 'V. It leaves a still point that fights by itself and follows you. V again sets it down where you aim, or takes it along.'),
+    item('Dimension Step', 'V, in two modes; Shift + V changes them. Echo: your attacks set it off by themselves, striking wide every few seconds. Still: V sets a still point down where you aim, and it strikes all round it.'),
     item('Auto-aim', 'A skill goes at the enemy nearest your cursor. Dashes and things you put down go exactly where you point.', 'To aim everything by hand: Settings, "Aim skill-shots for me".'),
   ].join('');
 }

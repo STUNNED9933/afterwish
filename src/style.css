@@ -2301,7 +2301,7 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 body[data-gfx="low"] .hud-btn, body[data-gfx="lowest"] .hud-btn { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(12, 16, 26, 0.92); }
 
 /* (1.12.6) the Waygate in tabs, one per part of the world; ◆ marks a map one of your quests needs */
-.travel-tabs { display: flex; gap: 6px; margin: 4px 0 10px; position: sticky; top: -1px; z-index: 2; padding: 6px 0; background: inherit; }
+.travel-tabs { display: flex; gap: 6px; margin: 4px 0 10px; position: sticky; top: calc(var(--guide-h, 0px) - 20px); z-index: 5; padding: 6px 0; background: #161c30; } /* (2.62.0) under the quest's own button, which stays too */
 .travel-tab { flex: 1; padding: 7px 8px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(10, 13, 22, 0.6); color: var(--muted); font: 600 13px var(--body); letter-spacing: 0.04em; cursor: pointer; }
 .travel-tab:hover { color: var(--bone); }
 .travel-tab.on { color: var(--bone); border-color: rgba(242, 200, 96, 0.7); background: rgba(40, 32, 14, 0.85); }
@@ -6281,10 +6281,12 @@ body:has(#guide-walk:not(.hidden)) #sp-note, body:has(#guide-walk:not(.hidden)) 
 #passive-strip > .slot .lock { font-size: 11.5px; line-height: 1.05; letter-spacing: 0; text-align: center; } /* (2.61.1) "Lv 52" ran to the left of its circle */
 #passive-strip > .slot.can-learn .lock { font-size: 22px; }
 
-/* (2.62.0) V on its own cell, as every skill: its still point out, it glows and counts the seconds it stays: violet at your shoulder, gold set down */
-#skill-grid > .slot.step-cell.active.hold { box-shadow: 0 0 0 2px #ffd27a, 0 0 14px rgba(255, 200, 110, 0.7) !important; }
-#skill-grid > .slot.step-cell.active { box-shadow: 0 0 0 2px #b98cff, 0 0 14px rgba(170, 120, 255, 0.75); }
-#skill-grid > .slot.step-cell.active .num { color: #efe2ff; }
+/* (2.62.0) V on its own cell, as every skill, with its mode on it; a click changes the mode */
+#skill-grid > .slot.step-cell:not(.secret) { cursor: pointer; pointer-events: auto; }
+#skill-grid > .slot.step-cell[data-mode]:not([data-mode=""])::after { content: attr(data-mode); position: absolute; left: calc(100% - 5px); top: 50%; transform: translateY(-50%); z-index: 3; padding: 0 5px; border-radius: 7px; background: #1c1430; border: 1px solid #8f6ad6; color: #e6d6ff; font: 700 11.5px/14px var(--body); }
+#skill-grid > .slot.step-cell.echo { box-shadow: 0 0 0 2px #8f6ad6; }
+#skill-grid > .slot.step-cell.active { box-shadow: 0 0 0 2px #ffd27a, 0 0 14px rgba(255, 200, 110, 0.7); }
+.tt-modes { margin-top: 8px; font-size: 14px; color: #c9b4f2; } .tt-modes b, .tt-mode { color: #e6d6ff; }
 #skill-grid > .slot.step-cell.surge { box-shadow: 0 0 0 2px #ff9a4a; }
 #skill-grid > .slot.step-cell.surge.ready { box-shadow: 0 0 0 2px #ffc27a, 0 0 16px rgba(255, 150, 70, 0.9); }
 /* (2.62.0) deleting a character, and a Burning with none left */
@@ -6310,3 +6312,6 @@ button u-bit.cost { background: rgba(0, 0, 0, 0.24); padding: 2px 9px 2px 6px; m
 .tt-facts { display: grid; gap: 2px; margin-top: 3px; font-size: 14.5px; color: #c9d0de; }
 .tt-facts div { display: flex; align-items: center; gap: 6px; } .tt-facts svg { width: 16px; height: 16px; flex: none; } .tt-facts b { margin-left: auto; color: #fff; font-variant-numeric: tabular-nums; }
 #purse { display: flex; align-items: center; gap: 14px; } #purse > span:not(.hidden) { display: inline-flex; align-items: center; gap: 5px; } #purse .good { width: 20px; height: 20px; }
+
+/* (2.62.0) Where the quest leads, and its button, stay in reach however far down the map is read. Ko Ko: "should stay at the top even when the player scrolls down as it is way too important" */
+#travel-guide-slot:not(:empty) { position: sticky; top: -20px; z-index: 6; margin: -8px -8px 0; padding: 14px 8px 6px; background: #161c30; }

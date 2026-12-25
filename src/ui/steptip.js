@@ -1,7 +1,7 @@
 // (2.62.0) V: what Dimension Step says under the mouse, in the same card as every other skill: a line of what it does, and under Shift every number it has. Ko Ko, 25 December 2026:
 // "the simple description of dimension step is way too complex, and it does not have a full explanation when holding shift, even the damage it does".
-import { STILL, stillReach } from '../sim/stillpoint.js';
-import { STEP, stepSecs, stepHas } from '../sim/loom.js';
+import { STILL, stillReach, stepModeOf } from '../sim/stillpoint.js';
+import { STEP, stepSecs, stepHas, echoSecs } from '../sim/loom.js';
 import { EVENTS } from '../sim/surprises.js';
 
 const pct = (x) => `${Math.round(x * 100)}%`, one = (x) => String(Math.round(x * 10) / 10);
@@ -12,15 +12,16 @@ const stats = (list) => `<div class="tt-stats">${list.map(([k, v]) => `<div><spa
 const hint = '<div class="tt-hint"><kbd>Shift</kbd> every number</div>';
 
 export function stepTip(world, svg, detail) {
-  const p = world.player, lv = p.stepLv || 0, four = !!(world.mods && world.mods.patterns && world.mods.patterns.kindle === 4), secs = stepSecs(lv) * (four ? 1.25 : 1), cd = world.stepCd();
-  const A = stillReach(lv, false), B = stillReach(lv, true), rate = Math.max(p.bossDps || 0, p.dps || 0), twice = stepHas(lv, 'twice') ? 1 + STILL.twice : 1;
-  let h = head(svg, 'dimension_step', 'Dimension Step', lv ? `Level ${lv} of ${STEP.max}, from the Loom` : 'Clears the land', 'V')
-    + stats([['Strike', `${pct(STILL.mob * twice)} HP`], ['Lasts', `${one(secs)} s`], ['Cooldown', `${one(cd)} s`]])
-    + `<div class="tt-sdesc">Leave a still point that fights by itself. It follows you. Press again to set it down where you aim.</div>`;
+  const p = world.player, lv = p.stepLv || 0, still = stepModeOf(p) === 'still', four = world.mods && world.mods.patterns && world.mods.patterns.kindle === 4 ? 1.25 : 1, secs = stepSecs(lv) * four, cd = world.stepCd(), every = echoSecs(lv);
+  const E = stillReach(lv, false), S = stillReach(lv, true), rate = Math.max(p.bossDps || 0, p.dps || 0), twice = stepHas(lv, 'twice') ? 1 + STILL.twice : 1, K = still ? STILL.set : STILL.echo, k = twice * (still ? 1 : four), W = still ? S : E;
+  let h = head(svg, 'dimension_step', 'Dimension Step', `<b class="tt-mode">${still ? 'Still' : 'Echo'}</b>${lv ? ` Level ${lv}` : ''}`, 'V')
+    + stats(still ? [['Strike', `${pct(K.mob * k)} HP`], ['Lasts', `${one(secs)} s`], ['Cooldown', `${one(cd)} s`]] : [['Strike', `${pct(K.mob * k)} HP`], ['Every', `${one(every)} s`], ['Reach', `${W.r} m`]])
+    + `<div class="tt-sdesc">${still ? 'Set it down where you aim. It strikes everything round it until it goes out.' : 'Goes off by itself when an attack of yours lands, round the enemy you hit.'}</div>`
+    + `<div class="tt-modes"><kbd>Shift</kbd> + <kbd>V</kbd> or a click: change to ${still ? '<b>Echo</b>, set off by your attacks' : '<b>Still</b>, set down where you aim'}</div>`;
   if (!detail) return h + hint;
-  h += `<div class="tt-calc"><b>Damage, every ${STILL.every} s</b>${row('An ordinary enemy', `${pct(STILL.mob * twice)} of its health`)}${row('An elite or a Storied one', `${pct(STILL.elite * twice)} of its health`)}${row('A boss', rate > 0 ? `about ${short(rate * STILL.boss * twice)}` : `${one(STILL.boss * twice * 100)}% of your damage a second`)}<div class="note">No crits, and it does not grow with your gear, except on a boss.</div></div>`
-    + `<div class="tt-calc"><b>Reach</b>${row('Following you', `the ${A.n} nearest within ${A.r} m`)}${row('Set down', `up to ${B.n} within ${B.r} m of it`)}${row('How far off you can set it', `${STILL.hold.reach} m`)}</div>`
-    + `<div class="tt-calc"><b>Cooldown</b><div>${one(cd)} s, counted from when it goes out. It comes along from map to map, and its time stands still in a town.</div></div>`;
+  h += `<div class="tt-calc"><b>Damage, ${still ? `every ${one(STILL.set.every)} s` : `at most every ${one(every)} s`}</b>${row('An ordinary enemy', `${pct(K.mob * k)} of its health`)}${row('An elite or a Storied one', `${pct(K.elite * k)} of its health`)}${row('A boss', rate > 0 ? `about ${short(rate * K.boss * k)}` : `${one(K.boss * k * 100)}% of your damage a second`)}<div class="note">No crits, and it does not grow with your gear, except on a boss.</div></div>`
+    + `<div class="tt-calc"><b>Reach</b>${row(still ? 'Round the still point' : 'Round the enemy you hit', `up to ${W.n} within ${W.r} m`)}${still ? row('How far off you can set it', `${STILL.set.reach} m`) : ''}</div>`
+    + (still ? `<div class="tt-calc"><b>Cooldown</b><div>${one(cd)} s, counted from the press. It stays on the map you set it on.</div></div>` : '<div class="tt-calc"><b>What sets it off</b><div>Your basic attacks and skills. Not your Wishkin, burns, bleeds or turrets.</div></div>');
   const has = STEP.milestones.filter((m) => m.at <= lv), next = STEP.milestones.find((m) => m.at > lv);
   if (has.length) h += `<div class="tt-diff"><b>From the Loom</b>${has.map((m) => `<div class="plus">${m.name}: ${m.desc}</div>`).join('')}</div>`;
   if (next && p.loom && p.loom.cap) h += `<div class="tt-desc">Loom level ${next.at}: ${next.desc}.</div>`;

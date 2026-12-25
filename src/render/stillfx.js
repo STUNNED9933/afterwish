@@ -50,8 +50,9 @@ function drop(r, all, pid, O) {
 }
 /** It strikes: a string to each, drawn tight and let go, and a cut there. */
 export function stillStrike(r, V, ev) {
-  const O = r.stillLights && r.stillLights.get(ev.hero ?? 0), sx = O ? O.x : ev.x, sy = O ? O.y : 2.6, sz = O ? O.z : ev.z;
-  if (O) O.hit = 1;
+  const O = ev.hold && r.stillLights && r.stillLights.get(ev.hero ?? 0), sx = O ? O.x : ev.x, sy = O ? O.y : 2.6, sz = O ? O.z : ev.z;
+  if (O && ev.hold) O.hit = 1;
+  if (!ev.hold) { V.ring({ x: ev.x, z: ev.z, r0: 0.8, r1: ev.r || 8, color: ev.again ? GOLD : VIOLET, dur: 0.42, thick: 0.05 }); V.ring({ x: ev.x, z: ev.z, r0: 0.4, r1: (ev.r || 8) * 0.6, color: 0xffffff, dur: 0.3, thick: 0.03 }); } // (2.62.0) Echo: the moment goes out from the enemy it found
   (ev.pts || []).forEach(([x, z], i) => {
     if (!ev.ally || i < 4) { const s = r.addString(sx, sz, x, z, sy, 1.1); s.hold = false; s.fade = ev.again ? 0.2 : 0.32; }
     const a = (i * 2.4 + x) % 3.14, c = Math.cos(a) * 1.5, d = Math.sin(a) * 1.5;

@@ -2900,6 +2900,7 @@ if (!open) covers.push(cover(at, true));
     // From a waystone: the other waystones on this map come first (only you go there).
     const here = $('travel-here');
     here.innerHTML = '';
+    { const gs = $('travel-guide-slot'); if (gs && !gs._seen && typeof ResizeObserver !== 'undefined') { gs._seen = new ResizeObserver(() => gs.parentElement.style.setProperty('--guide-h', `${gs.childElementCount ? gs.offsetHeight : 0}px`)); gs._seen.observe(gs); } } // (2.62.0) the tabs stop under it as the page is scrolled
     { const gs = $('travel-guide-slot'); if (gs) gs.innerHTML = ''; } // (1.60) what your quest asks of this gate: first, under the title
     const stones = travelStone != null ? world.map.waystones || [] : [];
     // (1.33.1) The trail brought you to this stone or gate: say where it goes on from here, and offer it in one click.
@@ -8805,6 +8806,7 @@ if (!open) covers.push(cover(at, true));
         ${row('A S D F · Z X C | T', 'More skills, as you unlock them; T is your ultimate')}
         ${row('Space', 'Parry: just as a blow lands')}
         ${row('V', 'Dimension Step (in a world event, the Surge)')}
+        ${row('Shift+V', 'Dimension Step: change its mode')}
         ${row('1', 'Drink a potion')}
         ${row('2', 'Drink a mana potion')}
         ${row('Ctrl | Caps Lock', 'Walk or run')}
@@ -11545,8 +11547,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         }
         else if (ev.what === 'found') { hud.rare(W.rare[0], W.rare[1], 'trove'); renderer.wyrmCheer({ x: ev.x, z: ev.z, color: col }); hud.screenFlash(0.2); if (ev.first) sfx.eternalFanfare(); else sfx.questDone(); hud.float(renderer, ev.x, 3.2, ev.z, `+${ev.gold} gold`, 'chain'); }
         else if (ev.what === 'lost') { hud.hint(W.hint, 7); sfx.tone && sfx.tone(330, 0.2, { type: 'sine', vol: 0.06 }); }
-        else if (ev.what === 'cue') { hud.screenFlash(0.25); hud.float(renderer, ev.x, 4.2, ev.z, 'NOW!', 'chain big'); sfx.slam(); }
-        else if (ev.what === 'step') { if (ev.x != null && ev.kind !== 'grow' && ev.kind !== 'map') hud.float(renderer, ev.x, 3.6, ev.z, ev.need ? `${ev.n} / ${ev.need}` : ev.kind === 'shade' ? 'There!' : ev.kind === 'kindle' ? 'Not all the way round' : ev.kind === 'dowse' ? `${ev.far} m off` : ev.kind === 'draw' && ev.phase === 'early' ? 'Too soon: wait for NOW' : ev.kind === 'draw' && ev.phase === 'late' ? 'Too late: again' : ev.kind === 'edge' && ev.held ? 'It will not fall while you are above half health' : '', 'chain'); sfx.ping(); }
+        else if (ev.what === 'step') { if (ev.x != null && ev.kind !== 'grow' && ev.kind !== 'map') hud.float(renderer, ev.x, 3.6, ev.z, ev.need ? `${ev.n} / ${ev.need}` : ev.kind === 'shade' ? 'There!' : ev.kind === 'kindle' ? 'Not all the way round' : ev.kind === 'dowse' ? `${ev.far} m off` : ev.kind === 'edge' && ev.held ? 'It will not fall while you are above half health' : '', 'chain'); sfx.ping(); }
         else if (ev.what === 'held') { hud.rare(W.banner[0], W.banner[1], 'trove'); sfx.ping(); } // (1.101) due in a crowd: it waits
         else if (W.banner) { hud.banner(W.banner[0], W.banner[1]); sfx.ping(); }
         else if (W.hint) hud.hint(W.hint, 5);
@@ -11958,16 +11959,17 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'limitReady':
         if (!ev.ally) {
-          hud.flashSlot('step');
-          hintOnce('limit', 'Dimension Step is ready: press V. It leaves a still point that fights for you.', 7);
+          if (world.player.stepMode === 'still') hud.flashSlot('step');
+if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension Step is yours. Your attacks set it off by themselves; Shift + V changes it to one you set down with V.', 8);
         }
         break;
       case 'limitStart': break; // (an event's Surge)
       // (2.54.0) Dimension Step's still point (sim/stillpoint.js)
-      case 'stillCall': if (!ev.ally) { sfx.wave(true); hintOnce('still', 'Your still point fights by itself. Press V again to set it down where you aim, and again to take it with you.', 9); } break;
-      case 'stillSwap': if (!ev.ally) { sfx.ui(); hud.feedText(ev.hold ? 'The still point holds here.' : 'The still point follows you.'); } break;
+      case 'stillCall': if (!ev.ally) sfx.wave(true); break;
+      case 'stepMode': if (!ev.ally) { sfx.ui(); hud.flashSlot('step'); hud.feedText(ev.mode === 'still' ? 'Dimension Step: Still. Press V to set it down where you aim.' : 'Dimension Step: Echo. Your attacks set it off by themselves.'); } break; // (2.62.0)
+      case 'stepEchoOn': hud.hint('Dimension Step is on Echo: your attacks set it off by themselves. <b>Shift + V</b> changes it to Still, to set down where you aim.'.replace(/<\/?b>/g, ''), 4); break;
       case 'stillStrike': break; // (its blows are heard as they land)
-      case 'stillGone': if (!ev.ally) hud.feedText('The still point has gone out.'); break;
+      case 'stillGone': break;
       case 'limitEnd':
         sfx.impact();
         hud.screenFlash(ev.quick ? 0.15 : 0.6); // (1.9.47) the surge: lighter, it comes every second

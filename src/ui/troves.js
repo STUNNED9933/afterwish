@@ -113,9 +113,8 @@ export function trovePrompt(world, keyOf) {
         [`When it flashes white, press ${k('Space')} to parry: <b>${on.n || 0} of ${on.need}</b>.`, false],
       ],
       draw: () => [
-        [`Walk up to <b>the wandering master</b> (within ${WAYS.draw.reach} m).`, on.phase !== 'wait'],
-        ['Stand ready. <b>Press nothing</b> until it says NOW.', on.phase === 'now'],
-        [on.phase === 'now' ? '<b class="now">NOW!</b> Press any skill.' : 'When <b>NOW!</b> shows, press any skill at once. Miss it and they wait for you to try again.', false],
+        ['Go to <b>the wandering master</b>. No other blow touches them.', close],
+        [`Strike them with <b>Iai Slash</b> (${k('q')}): <b>${on.n || 0} of ${on.need}</b>.`, false],
       ],
       gale: () => [[`Run through the glowing ring: <b>ring ${on.i + 1} of ${on.rings.length}</b>. Rolling through one gives a little time back.`, false]],
       mark: () => [
@@ -143,9 +142,9 @@ export function trovePrompt(world, keyOf) {
     const f = L[on.kind];
     if (!f) return null;
     const steps = f(), at = Math.max(0, steps.findIndex((x) => !x[1]));
-    const clock = secs < 900 && !(on.kind === 'draw' && on.phase === 'now') ? secs : null; // (the moment itself has no clock to read: it says NOW)
+    const clock = secs < 900 ? secs : null;
     const leftHtml = clock == null ? '' : ` · <b class="${clock < 10 ? 'warn' : 'ok'}">${Math.ceil(clock)} s left</b>`;
-    return { html: steps[at][0] + leftHtml, color: c, urgent: on.kind === 'draw' && on.phase === 'now', title: `${esc(T.name)} · ${name}`, steps: steps.map((x) => x[0]), done: steps.map((x, i) => !!x[1] && i !== at), at, secs: clock };
+    return { html: steps[at][0] + leftHtml, color: c, urgent: false, title: `${esc(T.name)} · ${name}`, steps: steps.map((x) => x[0]), done: steps.map((x, i) => !!x[1] && i !== at), at, secs: clock };
   }
   if (!world.map) return null;
   if (T.method === 'grow' && st.seed && st.seed.map === world.map.id) {
@@ -166,7 +165,7 @@ export function troveTip(ev, keyOf) {
   const tip = {
     edge: `A real fight. It will not fall while you are above half your health: wear it down, then finish it when you are below half. You have ${W.edge.secs / 60 | 0} minutes.`,
     parry: `It cannot be harmed, so do not attack it. When it flashes white, press ${k('Space')} to parry: ${W.parry.need[r]} parries within ${W.parry.secs} seconds and it yields its crest.`,
-    draw: `Walk up to the master (within ${W.draw.reach} m) and wait. When NOW! shows, use any skill at once. Too soon or too late and they wait for you to try again: you have ${W.draw.secs / 60 | 0} minutes.`,
+    draw: `Strike the master with Iai Slash (${k('q')}) ${W.draw.need[r]} times. No other blow touches them. You have ${Math.round(W.draw.secs / 30) / 2} minutes.`,
     gale: `Run through each ring before it fades: ${W.gale.rings[r]} rings, and rolling through one gives a little time back.`,
     mark: `It hides among the foes here. Get close and look for the red thread, then strike it: from the first blow you have ${W.mark.window[r]} seconds to finish it.`,
     shade: `Only your shadow shows it. Throw your shadow (${k('w')}) around until it glints, then press ${k('w')} again to trade places and take it. ${W.shade.secs} seconds.`,

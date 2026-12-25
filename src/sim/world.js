@@ -106,7 +106,7 @@ import { fillSlots } from './eternal.js'; // (level 200) levelEternal
 import { ETERNAL, rollEternal, eternalMods, cleanEternals, feed as feedEternalXp, feedValue, xpToMax, remakeEternal, OTHER_SHARE, eternalForm } from './eternal.js';
 const MOD_BASE = defaultMods(); // (0.65) each modifier's starting value, for applyPotent
 import { SPECS, ROW_NEED, talentPointsAt, subclassPointsAt } from './talents.js';
-import { stillMethods, cleanStill } from './stillpoint.js'; // (2.54.0) Dimension Step's still point
+import { stillMethods, stepModeOf } from './stillpoint.js'; // (2.54.0) Dimension Step's still point
 import { FIFTH, fifthDef } from './fifth.js'; // (skills rework) the 5th Job, at level 200
 import { LIB, cleanLib, libDef } from './liberate.js'; // (gear rework, stage 7) the Eternal weapon's ability
 import { FORMS, FORM, FINALE, formMethods, runDelayed2, DRAGON_GUARD } from './forms.js'; // (1.14) bossing forms and the new skill types
@@ -1047,6 +1047,7 @@ export class World {
       emote: null, // (1.9) { id, at, until } what the hero is doing to say something
       sticker: null, // (1.9) { id, until } over their head
       beyondPts: rv.beyondPts, // (1.8) for skill ranks past the top (1.28: 5)
+      stepMode: save && save.stepMode === 'still' ? 'still' : 'echo', // (2.62.0) Dimension Step's mode
       ...cleanLoom(save), // (1.10) the Loom: Dimension Step's level, Skeins, Threads and what is woven where
       // After The Unmade (0.26): world tiers, Echo Rifts, Wishborne levels
       tierMax: nmLive(save) ? NIGHTMARE_TIER : Math.max(1, Math.min(CONFIG.NIGHTMARE_ON ? TOP_TIER : MAX_TIER, save?.tierMax ?? 1)),
@@ -1620,6 +1621,7 @@ export class World {
       festival: JSON.parse(JSON.stringify(p.festival || {})), // (1.9.4)
       beyondPts: p.beyondPts || 0,
       stepLv: p.stepLv || 0, // (1.10) the Loom
+      stepMode: p.stepMode === 'still' ? 'still' : undefined, // (2.62.0) Dimension Step's mode
       skein: p.skein || 0,
       threads: (p.threads || []).map((t) => Object.assign({}, t)),
       woven: JSON.parse(JSON.stringify(p.woven || {})),
@@ -1860,6 +1862,7 @@ export class World {
       }
       if (this.tide && this.tide.chan != null && ['move', 'attack', 'attackMove', 'potion', 'manaPotion', 'parry'].includes(c.type)) continue; // (0.85) channelling: still, gathering aura
       if (p.limitT > 0 && ['move', 'attack', 'attackMove', 'cast', 'parry', 'potion', 'manaPotion', 'swing', 'dodge', 'limit'].includes(c.type)) continue; // (1.8) mid-Step
+      if (c.type === 'stepMode') { this.setStepMode(c.mode); continue; } // (2.62.0) Dimension Step: Echo or Still
       if (c.type === 'limit') {
         this.limitBreak(c.x, c.z); // (1.8) Dimension Step
         continue;
@@ -3958,7 +3961,6 @@ export class World {
     if (SLOT4.has(slot) && this.mods.patterns && this.mods.patterns.swift === 4) for (const k of SLOT4) if (k !== slot && p.cd[k] > 0) this.cdShave(k, 0.3); // (1.11) Swift's 4-pattern
     p.lastSlot = slot; // (0.54) what a seal takes
     this.followCast(slot); // (1.72) straight after the skill its twist names: the twist (sim/follows.js)
-    if (this.troveOn) this.troveCast(slot); // (1.74) a duel's draw
     if (slot === 'q' && m.bloodQcd && p.bloodied) p.cd.q *= 0.5; // Bloodreaver
     if (m.bloodCost > 0 && !this.recasting && (slot === 'q' || slot === 'w')) {
       // Blood Rage: Cleave and Whirlwind are paid for in health, but never below 10%.
@@ -5145,7 +5147,8 @@ export class World {
       if (p.emote && (this.time >= p.emote.until || p.dead || p.dash || p.leap || p.moving)) p.emote = null;
       if (p.sticker && this.time >= p.sticker.until) p.sticker = null;
     }
-    if (this.player.still) this.stepStillPoint(dt); // (2.54.0) Dimension Step's still point (sim/stillpoint.js)
+    if (this.player.still) this.stepStillPoint(dt); // Dimension Step (sim/stillpoint.js): Still
+    if (this.player.echoT > 0 || this.player.echoAt) this.stepEcho(dt); // and Echo
     if (this.player.provLock) { if (this.player.tutorT > 0) this.provHold(this.player); else { this.player.provLock = false; this.provRelease(this.player); } } // (2.15.4) Divine Providence: still, and not fighting
     this.stepForm(dt); // (1.14) forms, held skills, the shadow sequences
     if (this.player.echoQ && this.player.echoQ.length) {
@@ -5160,7 +5163,7 @@ export class World {
     if (this.player.tether) this.stepTether(dt); // (1.10)
     { // (2.62.0) Dimension Step comes back by itself, as any skill does. Ko Ko, 25 December 2026: "we can make v a cooldown based skill just like normal". `limit` is how far along, 0 to 100
       const p = this.player;
-      if ((p.limit || 0) < 100 && !p.still && this.limitOpen()) this.stepSooner(dt);
+      if ((p.limit || 0) < 100 && this.limitOpen()) this.stepSooner(dt);
     }
     {
       const me = this.player;
@@ -6266,7 +6269,7 @@ export class World {
     if (on.frenzy && (this.spine || this.kit).r && (this.spine || this.kit).r.type === 'frenzy') p.frenzyOn = true;
     if (on.oath && p.borrowed && (p.borrowed.d === 'berserker' || p.borrowed.f === 'berserker')) p.oathOn = true;
     if (Number.isFinite(on.limit)) p.limit = Math.max(0, Math.min(100, on.limit));
-    p.still = cleanStill(on.still, p); // (2.54.0) its still point comes along
+    p.still = null; // (2.62.0) a still point stays where it was set
     if (Number.isFinite(on.gale) && on.gale > 0) p.gale = Math.max(p.gale || 0, Math.min(FORM.galeMax, on.gale)); // (1.16.19) the Gale comes along too
   }
 
@@ -6708,7 +6711,7 @@ export class World {
     this.falls = this.falls.filter((f) => !gone.includes(f));
     p.heldT = 0;
     this.emit('stolenBroken', { x: p.x, z: p.z });
-    this.limitBreak();
+    this.limitBreak(p.x, p.z, true);
   }
 
   /** (1.10.3) A ring of walls round (x, z): solid while they stand; the floor inside erupts `fuse` seconds after. */
@@ -6798,20 +6801,20 @@ export class World {
   }
 
   /** (1.8) V. (2.54.0) It leaves a still point that fights by itself (sim/stillpoint.js); it was a stopped moment that cut everything, a boss for 12 to 30 seconds of damage. */
-  limitBreak(x, z) {
+  limitBreak(x, z, cuts = false) {
     if (this.surgeOn()) return this.eventSurge(); // (1.9.47) in an event, V is its own power
     const p = this.player;
-    if (p.still) return this.stillSwap(x, z); // (2.54.0) out already: set down where you aim, or taken along again
     const H = this.happening;
     if (H && (H.state === 'fight' || H.state === 'hold') && this.mode === 'explore' && !p.dead && (p.limit || 0) < 100) {
       // (1.11.5) an event is on, but too far away for its surge (and the Step isn't back): say so, rather than nothing
       return this.emit('surgeFar', { d: Math.round(dist(p.x, p.z, H.x, H.z)), reach: Math.round((H.r || 8) + 30), kind: H.kind });
     }
+    if (this.limitOpen() && !p.dead && stepModeOf(p) === 'echo' && !p.tether && !cuts) return this.emit('stepEchoOn', {}); // (2.62.0) nothing to press in Echo, but a thread to cut
     if (this.limitOpen() && !p.dead && !(p.limitT > 0) && (p.limit || 0) < 100) return this.emit('limitNotReady', { left: Math.ceil(this.stepLeft()) }); // (1.11.5) say so
     if (!this.limitOpen() || (p.limit || 0) < 100 || p.dead) return;
     p.limit = 0;
     if (p.tether) { p.tether = null; this.emit('tetherEnd', { why: 'cut', x: p.x, z: p.z }); } // (1.10) the Step cuts any thread on you
-    this.stillCall();
+    if (stepModeOf(p) === 'still') this.stillCall(x, z); else this.emit('stillGone', { x: p.x, z: p.z, hero: this.cur.pid }); // (Echo: V is kept for what it cuts)
   }
 
   /** (1.9.47) Is an event on, with this hero in it? Then V is the event's surge (for everyone, gauge or none). */
@@ -15554,7 +15557,8 @@ export class World {
       p.surgeFill = Math.min(1, (p.surgeFill || 0) + Math.min(base, Math.max(0, e.hp + (e.shield || 0))) / whole);
       if (p.surgeFill >= 1) this.emit('surgeReady', { x: p.x, z: p.z });
     }
-    if (this.mods.threadFx && !opts.limit && !p.still && base > 0 && (p.limit || 0) < 100 && SLOT4.has(opts.source) && this.limitOpen()) {
+    if (!opts.limit && base > 0 && !(p.echoT > 0) && !opts.dot && !opts.kin && !opts.echo && !opts.chainEcho && !opts.sigEcho && !opts.turret && (opts.basic || opts.source === 'basic' || (opts.source && this.kit && this.kit[opts.source])) && stepModeOf(p) === 'echo' && this.limitOpen() && !this.surgeOn()) this.echoHeard(e); // (2.62.0) Dimension Step, Echo: a blow of your own is answered
+    if (this.mods.threadFx && !opts.limit && base > 0 && (p.limit || 0) < 100 && SLOT4.has(opts.source) && this.limitOpen()) {
       const tf = this.mods.threadFx[opts.source]; // (1.10) Kindle: (2.62.0) its hits bring Dimension Step back sooner
       if (tf && tf.kindle && !(p.kindleAt > this.time)) { p.kindleAt = this.time + 0.5; this.stepSooner(tf.kindle / 100); }
     }
@@ -16960,7 +16964,7 @@ inTown() {
     const p = this.player;
     this.radius = map.radius;
     p.lacunaSurge = false; // (1.8) the tear torn open: only ever in that fight
-    for (const h of this.heroes) if (h.player.still) { const S = h.player.still; S.hold = false; S.x = S.z = null; } // (2.54.0) the still point comes along, at your side
+    for (const h of this.heroes) { h.player.still = null; h.player.echoAt = null; } // (2.62.0) a still point stays on its map
     this.stopT = 0;
     if (p.stats) this.recalcStats(); // (1.8) Lacuna takes most of your strength, and the crack gives it back
     if ((id === 'town' || id === 'sunmere') && !this.travelHook) map.obstacles = map.obstacles.filter((o) => o.kind !== 'npc' || this.npcHere(o.id)); // (0.45) Tomas, after; (0.58.1) on the server, each player's game shows its own

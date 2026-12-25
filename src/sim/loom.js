@@ -14,23 +14,25 @@ export const STEP = {
   // (1.71.1) Ko Ko: "dimension step is also way too strong, can you make it max 30 seconds worth of dps?". It was 30 s at
   // level 0 and 480 s at 50 (930 at 100). Now 12 s at level 0, rising to 30 at 100, and no Step ever does more than 30 s
   // of your boss damage (cap), whatever Kindle or Twice add: they bring you to the cap sooner.
-  base: 45, // seconds the still point stays, at level 0
-  per: 0.01667, // and this much more of it for each level (level 50: 82.5 s; level 100: 120 s)
-  cap: 120, // the longest
+  // (2.62.0) and shorter again, set down and on a cooldown: 20 to 35. `echo`: how often Echo answers a blow, at level 0 and at 100
+  base: 20, // seconds the still point stays, at level 0
+  per: 0.0075, // and this much more of it for each level (level 100: 35 s)
+  cap: 35, // the longest
+  echo: [4, 2.5],
   max: 100, // the most there is (the story's cap is lower until Chapter 2 ends)
   capBy: [['l2_seneschal', 20], ['l2_regent', 50], ['l3_maelis', 75], ['l4_letgo', 100]], // the cap, by Chapter 2's story (Act III: 75; Act IV: 100)
   costBase: 15, // Skeins for level 1 is 15 * 1.1; each level after costs 10% more (rounded)
   costGrow: 1.1, costGrowLate: 1.04,
   milestones: [
-    { at: 10, id: 'quick', name: 'Quickened', desc: 'its cooldown is 20% shorter' },
-    { at: 20, id: 'reach', name: 'Long Strings', desc: 'the still point strikes 2 m further' },
-    { at: 30, id: 'held', name: 'The Held Moment', desc: 'what it strikes is slowed by 30% (never a boss)' },
-    { at: 40, id: 'quick2', name: 'Quickened Again', desc: 'its cooldown is shorter again: a third off in all' },
-    { at: 50, id: 'all', name: 'A Thousand Strings', desc: 'it strikes 3 m further still, and eight more at once' },
-    { at: 60, id: 'after', name: 'Afterstep', desc: 'for 4 s after you call it, your skills come back 50% faster' }, // (1.11) Act III
-    { at: 75, id: 'twice', name: 'Twice', desc: 'it strikes twice (the second time at 40%)' },
-    { at: 90, id: 'breath', name: 'Held Breath', desc: 'when it goes out, a quarter of its cooldown is already gone' }, // (Act IV)
-    { at: 100, id: 'shared', name: 'Shared', desc: 'calling it takes a quarter off the cooldown of every ally within 20 m' },
+    { at: 10, id: 'quick', name: 'Quickened', desc: "Still's cooldown is 20% shorter" },
+    { at: 20, id: 'reach', name: 'Long Strings', desc: 'both modes reach 2 m further' },
+    { at: 30, id: 'held', name: 'The Held Moment', desc: 'what either mode strikes is slowed by 30% (never a boss)' },
+    { at: 40, id: 'quick2', name: 'Quickened Again', desc: "Still's cooldown is shorter again: a third off in all" },
+    { at: 50, id: 'all', name: 'A Thousand Strings', desc: 'both reach 3 m further still, and strike eight more at once' },
+    { at: 60, id: 'after', name: 'Afterstep', desc: 'for 4 s after you set Still down, your skills come back 50% faster' }, // (1.11) Act III
+    { at: 75, id: 'twice', name: 'Twice', desc: 'both strike twice (the second time at 40%)' },
+    { at: 90, id: 'breath', name: 'Held Breath', desc: 'as Still goes out, a quarter of its cooldown goes with it' }, // (Act IV)
+    { at: 100, id: 'shared', name: 'Shared', desc: "setting Still down takes a quarter off every ally's cooldown within 20 m" },
   ],
 };
 
@@ -47,6 +49,8 @@ const COSTS = [0];
 export const stepCost = (lv) => COSTS[Math.max(1, Math.min(STEP.max, lv))];
 /** How long the still point stays at this level, in seconds. */
 export const stepSecs = (lv) => Math.min(STEP.cap, Math.round(STEP.base * (1 + STEP.per * Math.max(0, Math.min(STEP.max, lv || 0))) * 100) / 100);
+/** (2.62.0) Seconds between Echo's answers at this level. */
+export const echoSecs = (lv) => Math.round((STEP.echo[0] + (STEP.echo[1] - STEP.echo[0]) * (Math.max(0, Math.min(STEP.max, lv || 0)) / STEP.max)) * 1000) / 1000;
 /** (1.12.8) For reading: 192, 30.5 (the sum itself can come out as 191.99999999999997). */
 export const stepSecsText = (lv) => String(Math.round(stepSecs(lv) * 10) / 10);
 /** Has this level reached the milestone `id`? */
@@ -63,7 +67,7 @@ export const THREADS = {
   swift: { name: 'Swift', from: 0, unit: '%', v: [3, 4, 5, 6, 8, 10, 12, 15], desc: (x) => `−${x}% cooldown` },
   wide: { name: 'Wide', from: 0, unit: '%', v: [5, 7, 9, 12, 15, 19, 24, 30], desc: (x) => `+${x}% reach and size` },
   sure: { name: 'Sure', from: 0, unit: '', v: [3, 4, 6, 8, 10, 13, 16, 20], desc: (x) => `+${x} crit chance` },
-  kindle: { name: 'Kindle', from: 2, unit: '%', v: [null, null, 10, 14, 18, 24, 30, 38], desc: (x) => `its hits bring Dimension Step back sooner: ${x / 100} s each, twice a second at most` },
+  kindle: { name: 'Kindle', from: 2, unit: '%', v: [null, null, 10, 14, 18, 24, 30, 38], desc: (x) => `its hits bring Still back sooner: ${x / 100} s each, twice a second at most` },
   echo: { name: 'Echo', from: 3, unit: '%', v: [null, null, null, 10, 13, 17, 22, 28], desc: (x) => `${x}% of its hits repeat at 40%, half a second later` },
   ruin: { name: 'Ruin', from: 4, unit: '%', v: [null, null, null, null, 15, 20, 27, 36], desc: (x) => `+${x}% against bosses and elites` },
   sever: { name: 'Sever', from: 6, unit: '', v: [null, null, null, null, null, null, 10, 15], desc: (x) => `each hit frays a boss: +2% damage from you a stack, up to ${x} stacks` },
@@ -201,7 +205,7 @@ export const PATTERNS = {
   swift: { two: '−5% cooldowns (all four skills)', four: 'each skill you use takes 0.3 s off the others\' cooldowns' },
   wide: { two: '+8% reach and size (all four skills)', four: 'your skill hits slow for 1 s (20%)' },
   sure: { two: '+5 crit chance', four: '+25% crit damage' },
-  kindle: { two: "Dimension Step's cooldown is 13% shorter", four: 'its still point stays 25% longer' },
+  kindle: { two: "Still's cooldown is 13% shorter", four: 'Still stays 25% longer, and Echo strikes 25% harder' },
   echo: { two: 'echoes repeat at 55% (not 40%)', four: 'an echo can echo once more' },
   ruin: { two: '+8% against elites and bosses', four: 'bosses below 30% health take +20%' },
   sever: { two: '+5 most stacks', four: 'a fray never fades while the fight lasts' },

@@ -37,6 +37,12 @@ export const QSTR_STEPS = {
     { mult: 0.56 },
     { mult: 1.58, gap: true, behind: true, rangeMult: 1.9, heavy: true },
   ],
+  // the Mender's bell (sim/mender.js): two rings before her and one all round, its size its own
+  peal: [
+    { mult: 0.5 },
+    { mult: 0.56 },
+    { mult: 1.58, rangeMult: 7.5 / 6.5, heavy: true },
+  ],
   bolt: [
     { mult: 0.5 },
     { mult: 0.56 },

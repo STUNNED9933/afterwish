@@ -46,16 +46,16 @@ export const GEAR_SETS = {
 export const SET_OF_TIER = Object.fromEntries(Object.entries(GEAR_SETS).map(([t, s]) => [s.id, +t]));
 
 /** What each class's own piece is called, by slot; an all-class piece's names; a weapon is its class's type. */
-const PIECE = {
+export const PIECE = {
   all: { helm: 'Cap', chest: 'Vest', boots: 'Boots', ring: 'Ring' },
   warrior: { helm: 'Helm', chest: 'Plate', boots: 'Greaves' },
   archer: { helm: 'Hood', chest: 'Coat', boots: 'Boots' },
   rogue: { helm: 'Mask', chest: 'Garb', boots: 'Shoes' },
   mage: { helm: 'Hat', chest: 'Robe', boots: 'Slippers' },
 };
-const WEAPON_TYPE = { warrior: 'Sword', archer: 'Bow', rogue: 'Daggers', mage: 'Staff' };
+export const WEAPON_TYPE = { warrior: 'Sword', archer: 'Bow', rogue: 'Daggers', mage: 'Staff' };
 /** A class's two stats (the class's, as apstats.js CLASS_STATS). */
-const CLASS_TWO = { warrior: ['str', 'dex'], archer: ['dex', 'str'], rogue: ['luk', 'dex'], mage: ['int', 'luk'] };
+export const CLASS_TWO = { warrior: ['str', 'dex'], archer: ['dex', 'str'], rogue: ['luk', 'dex'], mage: ['int', 'luk'] };
 const ALL4 = ['str', 'dex', 'int', 'luk'];
 
 /** Does this piece fit only one class? A weapon always; armor from CLASS_ARMOR_FROM; a ring never. */
@@ -90,7 +90,8 @@ export const TIER_TOUGH = { hp: { 100: 1.1, 120: 1.2, 140: 1.7, 160: 1.8, 180: 2
 export const weaponAtk = (tier) => Math.round(GEAR.weaponAtk * grow(tier) * (TIER_POWER[tier] || 1));
 
 /** The stat a class's weapon carries its Attack in. */
-export const atkKey = (cls) => (cls === 'mage' ? 'sp' : 'ad');
+export const ATK_SP = new Set(['mage']); // whose weapon gives spell power
+export const atkKey = (cls) => (ATK_SP.has(cls) ? 'sp' : 'ad');
 
 /** A piece's base stats (before the Anvil and flames). */
 export function baseStats(slot, tier, cls) {

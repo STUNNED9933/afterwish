@@ -21,6 +21,7 @@ export const CONFIG = {
   // (2.6.2) Where a hero below level 100 wakes up, by class (Ko Ko: new characters woke in the Wishkeep, "which could
   // be an issue if we want to spawn different characters in different towns for different early game story"). Every
   // class in Haven for now; a hero of 100 and up whose account has the Wishkeep open starts there, as before.
+  MENDER: typeof __MENDER__ !== 'undefined' && __MENDER__, // the fifth class (docs/design/mender.md): not open yet (a look at it: AW_MENDER=1 npm run build)
   START_TOWN: { warrior: 'town', archer: 'town', rogue: 'town', mage: 'town' },
   BOUNTIES_ON: false, // (2.6.1) the bounty board is gone (Ko Ko: "bounty board is weird, and not a fun gameplay loop"): Expeditions are the loop now
   AUCTION: { hours: [12, 24, 48], cut: 0.05, perAccount: 10, minPrice: 1, maxPrice: 2000000000, page: 60,

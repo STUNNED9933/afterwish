@@ -11,7 +11,7 @@
 // - Its passives are its own pool, all damage: strongest on a boss, half that on anything else (ETERNAL_PASSIVES).
 import { CLASS_STATS, AP_STATS } from './apstats.js'; // (level 200)
 import { ETERNAL_RARITY, WEAPONS, SLOTS, STAT_KEYS, statRange, LEGACY_ROLL } from './items.js';
-import { makePiece, refresh, convertOld } from './gear.js'; // (gear rework) an Eternal is the 200 set: its base grows with its level, no passives
+import { makePiece, refresh, convertOld, atkKey } from './gear.js'; // (gear rework) an Eternal is the 200 set: its base grows with its level, no passives
 
 export const ETERNAL = {
   // (0.73.1) a long road, not an afternoon: 30 levels on a rising curve (about 56,000 experience, some
@@ -44,7 +44,7 @@ export const ETERNAL = {
   chance: { skyroad: 0.05, answers: 0.06, wants: 0.07, zenith: 0.08 },
 };
 
-const NAMES = {
+export const NAMES = {
   weapon: { warrior: 'Everblade', archer: 'Everstring', rogue: 'Everfangs', mage: 'Everflame Staff' },
   helm: 'Crown Without End',
   chest: 'Mantle of Always',
@@ -155,7 +155,7 @@ export function feed(item, xp, rng) {
  * class's own (Spell Power for the Mage, Attack Damage for the rest), so none of it is wasted.
  */
 export function eternalLines(slot, cls) {
-  const power = cls === 'mage' ? 'sp' : 'ad';
+  const power = atkKey(cls);
   const main = { weapon: power, helm: 'hp', chest: 'armor', boots: 'ms', ring: 'haste' }[slot] || power;
   const own = CLASS_STATS[cls] || CLASS_STATS.warrior; // (level 200) of the four stats, only the class's main and secondary
   return [main, ...STAT_KEYS.filter((k) => k !== main && k !== (power === 'ad' ? 'sp' : 'ad') && (!AP_STATS.includes(k) || own.includes(k)))];

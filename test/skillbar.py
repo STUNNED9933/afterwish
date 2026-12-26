@@ -20,7 +20,7 @@ LOOK = """() => {
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
     pg = b.new_context(viewport={'width': 1600, 'height': 900}).new_page()
-    errs = []; pg.on('pageerror', lambda e: errs.append(str(e)))
+    errs = []; pg.on('pageerror', lambda e: errs.append(str(e) + ' ' + str(e.stack)[:400]))
     pg.route('http://g.local/**', handle)
     pg.add_init_script("window.__noWarm = true; localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'lowest', volume:0, muted:true, cls:'archer', viewSouthTold:true, sizesTold:true, openingSeen:true, tutorialsOff:true}))")
     last = 0

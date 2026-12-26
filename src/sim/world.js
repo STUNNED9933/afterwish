@@ -13,6 +13,8 @@ import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
 import { archerKitMethods } from './archerkit.js'; // (2.7.1) Tripline and Bank Shot
 import { evolveMethods } from './evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
 import { warriorKitMethods } from './warriorkit.js'; // (2.9.0) Flail Swing
+import { menderMethods } from './mender.js'; // the Mender (docs/design/mender.md)
+import './menderopen.js'; // (in the tables only when CONFIG.MENDER is on)
 import { rkeyMethods } from './rkeys.js'; // (2.68.0) the R key, path by path
 import { pathKitMethods, PATHN } from './pathkit.js'; // (2.42.0) what each path makes of its class's own skills
 import { shadowKitMethods, DANCE } from './shadowkit.js'; // (2.42.0) the Shadowdancer's shadows
@@ -79,7 +81,7 @@ export const cdBase = (def) => (isUltimate(def) || (def && def.realCd) ? 1 : def
 export const DEFENCE = { mob: 0.05, elite: 0.1, boss: 0.1, bossRise: 0.6, endgame: 0.2, cap: 0.9 };
 import { AP_STATS, AP_PER_LEVEL, AP_START, AP_AUTO_UNTIL, AP_FREE, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp, gearFactor, convertAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
-import { refresh as refreshPiece, rollFlames, flameCost, flameBlock, makePiece, tierFor, GEAR_SLOTS, GEAR_TIERS } from './gear.js'; // (gear rework)
+import { refresh as refreshPiece, rollFlames, flameCost, flameBlock, makePiece, tierFor, atkKey, GEAR_SLOTS, GEAR_TIERS } from './gear.js'; // (gear rework)
 import { BREATH, breathMethods } from './lastbreath.js'; // (2.47.0)
 import { ORE_TIERS, oreId, oreTierOf, FIELD, BOSS_DAY, QUEST_ORE, CRAFT, SHOP_GEAR, COINS, STASH_SIZE, SCRAP_ORE, cleanStash, LAIR_HARD, FIELD_GEAR, TROPHY_BY_ID, smithNeed, SMITH_XP, GLASS_NEED } from './gearsources.js'; // (gear rework, stage 4)
 import { HALL_PRE, hallPreLast } from './hallquests.js'; // (2.14.0)
@@ -1478,7 +1480,7 @@ export class World {
     p.stats = {
       maxHp: Math.round(((220 + 30 * L) * c.hp + g.hp) * (1 + m.hpPct + (g.hpPct || 0) / 100)), // (gear rework) a set's Health %
       // `ad` is the hero's power for every damage formula. Spell Power (staves) feeds it for the Mage.
-      ad: Math.round(((18 + 3.2 * L) * c.ad + g.ad + (this.cls === 'mage' ? g.sp : 0)) * (1 + m.adPct)),
+      ad: Math.round(((18 + 3.2 * L) * c.ad + g.ad + (atkKey(this.cls) === 'sp' ? g.sp : 0)) * (1 + m.adPct)),
       armor: Math.round(((8 + 2 * L) * c.armor + g.armor) * (1 + m.armorPct)),
       as: 1.05 * c.as * (1 + 0.015 * L + g.as / 100 + m.asPct + (slip && !CASTER_CLASSES.has(this.cls) ? 0.3 * this.pot('slipstream') : 0) + (p.rushT > 0 ? p.rushAs : 0) + (p.redGround ? PATHN.quick : 0) + (p.hurricaneT > 0 ? p.hurricaneAs : 0) + (p.bloodied ? m.bloodAs : 0)) * m.asMult * (p.lustT > 0 && m.pBloodlust ? 1 + LUST.as * m.pBloodlust * (p.lustN || 0) : 1), // attacks per second; (1.57) Bloodlust: each kill, that much faster
       ms: 6.4 * c.ms * (1 + g.ms / 100 + m.msPct + (slip ? 0.4 * this.pot('slipstream') : 0) + (p.bloodied ? m.bloodMs : 0)),
@@ -3820,6 +3822,7 @@ export class World {
       p.combatAt = this.time;
       (p.mpUntil || (p.mpUntil = {}))[slot] = this.time + Math.max(p.cd[slot] || 0, this.abilityCooldown(slot)); // the wait this skill has, by rights
     }
+    if (slot === 'e' && this.cls === 'mender' && (this.castSeq || 0) > seq) this.liftPast(ax0, az0); // sim/mender.js
     if (slot === 'q' && (this.castSeq || 0) > seq) { p.qAt = this.time; if (!this.recasting) p.cd.q = Math.min(p.cd.q, this.qPace()); }
     if (qn && (this.castSeq || 0) > seq) this.qStringAfter(qn, x, z); // (2.7.0) on to the next step, or the wait
     if (mine && (this.castSeq || 0) > seq) this.weaveAfter(slot); // (2.68.0)
@@ -4035,6 +4038,7 @@ export class World {
       case 'enl':
         this.castEnl(slot, def, x, z, a, dmg, range || def.range || 10); // (1.75) an X or C (sim/enlight.js)
         break;
+      case 'peal': this.castPeal(slot, def, a, dmg); break; // sim/mender.js
       case 'sig':
         this.sigFlowing = flow;
         this.castSig(slot, def, x, z, a, dmg, range || def.range || 10); // (1.36) a mechanic of its own (sim/signature.js)
@@ -4918,6 +4922,7 @@ export class World {
       if (d.kind === 'chain') { this.chainDelayed(d); continue; } // (1.55)
       if (d.kind === 'pair') { this.pairDelayed(d); continue; } // (2.15.2)
       if (d.kind === 'pathShot') { this.pathShot(d); continue; } // (2.42.0) sim/pathkit.js
+      if (d.kind === 'mender') { this.menderDelayed(d); continue; } // sim/mender.js
       if (d.kind === 'rkStar') { this.rkStarFall(d); continue; } // (2.68.0) sim/rkeys.js
       if (d.kind === 'rkAfter') { this.rkAfterGo(d); continue; }
       if (d.kind === 'pathGust') { this.pathGust(d); continue; }
@@ -6498,6 +6503,7 @@ export class World {
       if (!(dmg > 0)) return 'none';
     }
     const m = this.mods;
+    if (p.halo > 0) { dmg = this.haloSoak(dmg); if (!(dmg > 0)) return 'none'; } // a Mender's Second Wind (sim/mender.js)
     const cps = CLASSES[this.cls].passive;
     let warded = 0;
     if (cps && cps.ward) {
@@ -15851,7 +15857,7 @@ export class World {
       }
       if (!opts.basic && opts.source && dmg > 0 && !opts.echo) this.mendHit(opts.source);
     }
-    this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit, stunned, school: opts.raw ? 'true' : this.cls === 'mage' ? 'magic' : undefined /* (2.13.1) its colour: physical, magic or true */, far, basic: !!opts.basic, dot: !!opts.dot, heavy: opts.heavy || (opts.source === 'q' && this.qHeavyUntil > this.time) ? true : undefined /* (2.7.0) a finisher: a deeper hitstop */, burn: opts.burn ? Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)) : undefined }); // (1.23) burn: how full the burn is (0..1)
+    this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit, stunned, school: opts.raw ? 'true' : atkKey(this.cls) === 'sp' ? 'magic' : undefined /* (2.13.1) its colour: physical, magic or true */, far, basic: !!opts.basic, dot: !!opts.dot, heavy: opts.heavy || (opts.source === 'q' && this.qHeavyUntil > this.time) ? true : undefined /* (2.7.0) a finisher: a deeper hitstop */, burn: opts.burn ? Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)) : undefined }); // (1.23) burn: how full the burn is (0..1)
     if ((enlightOf(p) > 0 || this.practice || e.enlTether || e.enlBrand || e.enlSeed) && !opts.dot && dmg > 0) this.enlOnHit(e, dmg, opts); // (1.75) X's and C's marks
     if (p.twMany && !opts.dot) this.twistHit(e, opts); // (1.80) a quest's "catch K with one skill"
     if (p.spec && !opts.dot && dmg > 0) this.awakenHit(e, dmg, opts); // (1.76) Skill Awakenings: the feats, and the awakened
@@ -18212,6 +18218,7 @@ Object.assign(World.prototype, weaveMethods); // (2.68.0) sim/weave.js
 Object.assign(World.prototype, qStringMethods); // (2.7.0) sim/qstring.js
 Object.assign(World.prototype, archerKitMethods); // (2.7.1) sim/archerkit.js
 Object.assign(World.prototype, evolveMethods); // (2.8.0) sim/evolve.js
+Object.assign(World.prototype, menderMethods);
 Object.assign(World.prototype, rkeyMethods); // (2.68.0) sim/rkeys.js
 Object.assign(World.prototype, warriorKitMethods); // (2.9.0) sim/warriorkit.js
 Object.assign(World.prototype, pathKitMethods); // (2.42.0) sim/pathkit.js

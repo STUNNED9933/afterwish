@@ -1,7 +1,8 @@
 # The Mender: a fifth class, with three paths
 
 Ko Ko, 26 December 2026: "please add the heal class with their 3 sub classes. they should be unique and fun to play, even solo."
-Status: a design. Nothing of it is in the game. The names and looks wait for his word; the art too (at the end).
+Status: the class to level 29 is built and closed (`sim/mender.js`, `render/menderfx.js`, `render/bellstaff.js`, `test/mender.test.mjs`): no save or server knows it until `openMender()` runs.
+A look at it: `AW_MENDER=1 npm run build`. The three paths are a design. The names and looks wait for his word; the art too (at the end).
 
 ## What makes it fun alone
 
@@ -9,7 +10,7 @@ The trouble with a healer alone is that half its keys do nothing at full health,
 instead of the fight. So a Mender has no key that only heals.
 
 - **Grace.** Whatever a Mender heals beyond full health is kept as Grace (up to 30% of its most health; it fades ten
-  seconds after the last). The next Q spends it as damage, and a gold ring round the health globe shows how much there is.
+  seconds after the last mend). The next Q spends it as damage, and a gold ring round the health globe shows how much there is.
   Alone and unhurt, every mend is a harder blow. Hurt, the same key keeps you up.
 - **Mends come from hitting.** Every skill that heals does it because it struck something, or crossed something. No skill
   is aimed at a health bar.
@@ -28,15 +29,15 @@ the infirmary. Colour: warm white and gold; each path has its own.
 
 | Key | Skill | What it does |
 |---|---|---|
-| Q | Peal | Three swings of the bell: two short rings of sound in front, then a wide one that reaches further, three times as hard. Spends Grace. |
+| Q | Peal | Three swings of the bell: two waves of sound in front, 6.5 m, then a great ring all round, 7.5 m, three times as hard. Spends Grace. |
 | W (2) | Lantern Seed | A light set down for 6 s. It strikes what comes near once a second, and mends whoever stands in it. |
 | E (3) | Lift | A gliding step of 7 m. Crossing an enemy mends you; crossing a friend mends them. Cuts any skill short, as every E does. |
 | A (10) | Kindly Light | A beam through everything in a line. It comes back the way it went: out it strikes, back it mends for part of what it dealt. |
 | S (10) | Second Wind | A burst round you. Enemies are thrown back; each one struck gives everyone near a small shield. |
-| R (10) | the path's own from 30; before it, Lift's double: leap 9 m and land with a ring |
+| R (10) | Farbell | The bell is thrown up to 11 m and rings where it lands. Press again and she is where it is: it rings again, harder, stuns and mends. (Each path has its own R from 30.) |
 | T (10) | Evensong | The bell is hung in the air for 6 s and tolls once a second, 7 m round: it strikes, slows and mends. |
 
-## Bringing down the health bar: the three paths
+## The three paths
 
 ### 1. Bellringer: the beat (area, timing)
 

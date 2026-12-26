@@ -3,6 +3,7 @@ import { aimCircleMat, aimBandMat, aimColour } from './aimfx.js'; // (1.71.5)
 // each `sig` event draws, and the aim indicator made of parts (ui/aim.js, `sigParts`): lanes with their edges, rings,
 // discs and arrows, so the indicator says what the skill will do and not only how far it reaches.
 import { rkeyFx } from './rkeyfx.js'; // (2.68.0)
+import { menderShot, menderShotStep, menderSig } from './menderfx.js';
 import * as THREE from 'three';
 import { SIG2 as S2 } from '../sim/signature2.js'; // (1.43)
 import { loadProp } from './props.js'; // (1.74.5)
@@ -167,6 +168,7 @@ export function sigShotView(R, pr) {
     m = new THREE.Mesh(geo(R, 'chainbar', () => new THREE.BoxGeometry(1.5, 0.07, 0.07)), lit(0x9aa0ac, 0.8));
     for (const k of [-0.8, 0.8]) { const b = new THREE.Mesh(geo(R, 'chainball2', () => new THREE.IcosahedronGeometry(0.3, 3)), lit(0x3c4048, 0.75)); b.position.x = k; b.castShadow = true; m.add(b); }
     for (const k of [-0.4, 0, 0.4]) { const l = new THREE.Mesh(geo(R, 'chainlink2', () => new THREE.TorusGeometry(0.13, 0.035, 8, 14)), lit(0xc8ccd6, 0.85)); l.position.x = k; l.rotation.y = k ? 0 : Math.PI / 2; m.add(l); }
+  } else if (fx === 'lantern' || fx === 'evensong') { m = menderShot(R, pr);
   } else if (fx === 'patch') { // (1.51) what an Icicle Fan or a Ley Fan leaves on the ground
     const col = pr.el === 'ice' ? 0xbfe8ff : 0xb48cff;
     m = new THREE.Mesh(geo(R, 'patchshard', () => new THREE.OctahedronGeometry(0.24, 0)), mat(R, pr.el === 'ice' ? 0xffffff : 0xe6d6ff, 1));
@@ -189,6 +191,7 @@ export function sigShotStep(R, pr, m, alpha, S) {
   const x = lerp(pr.px, pr.x, alpha), z = lerp(pr.pz, pr.z, alpha), fx = pr.fx;
   const moved = pr.x !== pr.px || pr.z !== pr.pz, a = Math.atan2(pr.z - pr.pz, pr.x - pr.px);
   m.visible = true;
+  if (fx === 'lantern' || fx === 'evensong') { menderShotStep(R, pr, m); return; }
   if (fx === 'moon') {
     const w = Math.max(0.9, (pr.radius || 1.3) * 1.5);
     m.scale.set(w, 1, w);
@@ -399,6 +402,7 @@ export function sigEvent(R, ev, S) {
   if (k === 'flow') { const col = ev.chain ? 0xffe27a : 0xffffff; circ(ev.x, ev.z, 0.4, 2.4, { dur: 0.22, color: col }); circ(ev.x, ev.z, 0.3, 1.5, { dur: 0.3, color: col, y: 1.2 }); puff(ev.x, ev.z, 8, { y: 1.3, color: col, speed: 4, up: 2, life: 0.3 }); return; }
   if (k === 'feint') { puff(ev.x, ev.z, 8, { y: 1.2, color: 0xb0b0b0, speed: 2.5, up: 1.5 }); return; }
   switch (ev.sig) {
+    case 'peal': case 'lantern': case 'farbell': case 'kindly': case 'secondwind': case 'evensong': menderSig(R, ev); break; // sim/mender.js
     // ---- (1.43) the twelve of sim/signature2.js
     case 'trance': // (1.69) Blood Frenzy: nothing drawn. A red sigil as it wakes, blood off what he strikes, and the fall: cracked, scorched ground
       try {

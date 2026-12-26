@@ -90,6 +90,7 @@ import { bossBlow, bossGather, STUFF } from './bossfx.js'; // (2.39.0) the bosse
 import { SOFT } from './vfx.js'; // (2.38.0)
 import { RunView } from './runfx.js'; // (2.68.0)
 import { RKeyView } from './rkeyfx.js';
+import { menderBells, menderFx } from './menderfx.js';
 import { RKEY } from '../sim/rkeys.js';
 import { PingLights } from './pingfx.js'; // (2.66.0)
 import { Vfx, F as VF, skillIce, UP as VUP, windMat, wellMat, softBeam } from './vfx.js'; // (1.14) real skill effects
@@ -4708,6 +4709,7 @@ export class Renderer {
       case 'wardBreak':
         this.burst(ev.x, 1.3, ev.z, { count: 16, color: 0xaadcff, speed: 7, up: 3, life: 0.4 });
         break;
+      case 'mender': menderFx(this, ev); break; // sim/mender.js
       case 'sig': {
         // (1.56) Ley Walk: the body goes under (leyPool, each frame) and comes up where the ground breaks
         if (ev.sig === 'leywalk' && !ev.ally) { if (ev.k === 'sink') this.leySunk = { t: 0, dur: ev.dur || 3, up: 0 }; else if (ev.k === 'erupt' && this.leySunk) this.leySunk.up = 0.001; }
@@ -8013,6 +8015,7 @@ export class Renderer {
     this.syncTether(world); // (1.10)
     this.syncSnare(world); // (2.7.1) the Archer's Tripline
     this.syncTraps(world); // (2.8.0) Two Stakes' trap lines
+    menderBells(this); // sim/mender.js
     (this.rkView || (this.rkView = new RKeyView(this))).update(world, dt); // (2.68.0) the R key's (rkeyfx.js)
     this.syncDaggers(world); // (2.10.0) Shadow Swap's dagger, while it waits
     this.syncSigils(world); // (2.11.0) Threefold Sigil: its stones, its line, its burning edges

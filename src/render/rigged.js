@@ -7,6 +7,7 @@ import { makeLife } from './life.js';
 // character that uses it. (0.56.2) While one is on its way, the hand-built model from models.js is
 // hidden, so the old block shapes never flash up; it is only shown if the model cannot load here
 // (opening the game from a file, no network) or takes longer than SLOW seconds.
+import { bellStaff } from './bellstaff.js'; // the Mender's
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -109,7 +110,7 @@ const backCross = (y = 0, dy = -0.16, flat = [-1, 0, 0]) => ({ main: { bone: 'Wa
 /** (1.33.1) The rogue models made before 1.33 have only their old run. */
 const OLD_ROGUE_GAIT = { run: 'rog_run', runRef: 6.0 };
 /** (1.36) The move the body plays for each signature skill as it is cast (the nearest to it). */
-export const SIG_MOVE = { fault: 'heavyCut', shield: 'dash', ice: 'dash', curtain: 'dash', orrery: 'nova', /* (2.68.0) sim/rkeys.js */ flail: 'heavyCut', moons: 'moonSpin', kick: 'cone', bounce: 'discus', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', sigil: 'line', tripline: 'nova', bank: 'line', swap: 'kunai', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' };
+export const SIG_MOVE = { lantern: 'meteor', farbell: 'heavyCut', kindly: 'line', secondwind: 'nova', evensong: 'sky', peal: 'cone', /* sim/mender.js */ fault: 'heavyCut', shield: 'dash', ice: 'dash', curtain: 'dash', orrery: 'nova', /* (2.68.0) sim/rkeys.js */ flail: 'heavyCut', moons: 'moonSpin', kick: 'cone', bounce: 'discus', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', sigil: 'line', tripline: 'nova', bank: 'line', swap: 'kunai', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' };
 /** And what a later beat of one asks (sig:k): the blade torn up out of the fissure, a foe heaved over, a purse cut. */
 export const SIG_BEAT = { 'fault:ride': 'dash', 'fault:burst': 'nova', 'shield:kick': 'shieldBash', 'ice:shatter': 'nova', 'breath:cut': 'iaiB', 'breath:perfect': 'iaiB', 'orrery:fall': 'meteor', 'flail:grab': 'heavyCut', 'flail:heave': 'heavyCut', 'flail:throw': 'cone', 'flail:miss': 'heavyCut', 'pick:steal': 'strike', 'tripline:volley': 'sky', 'tripline:trap': 'nova' };
 /** What a skill's effect (fx) asks of the body, where it is not the name of a move itself: until now these stood still. */
@@ -523,6 +524,7 @@ export const WEAPON_MODELS = {
   rogue_fine: { url: 'models/w_dagger_fine.glb', tip: [0.252, -0.507, 0.445], butt: [-0.234, 0.487, -0.436], grip: 0.2, length: 0.55, side: [-0.321, 0.535, 0.781] },
   rogue_ancient: { url: 'models/w_dagger_ancient.glb', tip: [-0.065, 0.477, -0.504], butt: [0.035, -0.493, 0.468], grip: 0.2, length: 0.55, side: [-0.288, 0.663, 0.691] },
   rogue_immortal: { url: 'models/w_dagger_immortal.glb', tip: [0.415, -0.542, 0.32], butt: [-0.387, 0.48, -0.382], grip: 0.2, length: 0.58, side: [-0.209, 0.437, 0.875] },
+  mender: { url: 'models/w_staff.glb', tip: [-0.004, 0.5, -0.014], butt: [0.001, -0.5, 0.007], grip: 0.4, length: 1.72, bell: true }, // the crook until it has a model of its own
   mage_fine: { url: 'models/w_staff_fine.glb', tip: [-0.001, 0.5, 0.003], butt: [0.001, -0.5, -0.001], grip: 0.4, length: 1.72 },
   mage_ancient: { url: 'models/w_staff_ancient.glb', tip: [0.001, 0.498, -0.005], butt: [0.001, -0.5, 0.012], grip: 0.4, length: 1.72 },
   mage_immortal: { url: 'models/w_staff_immortal.glb', tip: [-0.028, 0.486, -0.407], butt: [0.077, -0.509, 0.401], grip: 0.4, length: 1.72 },
@@ -608,6 +610,7 @@ export function loadWeapon(cls, weaponScale = 1, look = null) {
   const key = look && WEAPON_MODELS[`${cls}_${look}`] ? `${cls}_${look}` : cls;
   const w = WEAPON_MODELS[key];
   if (!w) return Promise.resolve(null);
+  if (w.bell) return Promise.resolve(bellStaff(weaponScale));
   if (typeof location !== 'undefined' && location.protocol === 'file:') return Promise.resolve(null);
   if (!weaponCache.has(key)) {
     weaponCache.set(
@@ -2843,6 +2846,7 @@ const YOUNG_HEIGHT = { warrior: 1.9, archer: 1.79, rogue: 1.86, mage: 1.77 };
 for (const c of Object.keys(YOUNG_RECRUIT)) {
   Object.defineProperty(RIGGED, `hero_young_${c}`, { get: () => ({ ...RIGGED[`hero_${c}`], ...(c === 'rogue' ? OLD_ROGUE_GAIT : null), url: `models/young_${c}.glb`, height: YOUNG_HEIGHT[c], gender: YOUNG_RECRUIT[c] }), enumerable: true, configurable: true });
 }
+Object.defineProperty(RIGGED, 'hero_mender', { get: () => RIGGED.hero_mage, enumerable: false, configurable: true }); // (sim/mender.js: until she has a body of her own)
 export const troopLook = (cls, gender, rar = 0) => (YOUNG_RECRUIT[cls] === gender && !(rar > 0) ? `young_${cls}` : `keep_${cls}_${gender}`);
 
 export function heroLook(cls, spec, eternal = false, outfit = null, form = null) {

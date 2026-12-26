@@ -88,14 +88,14 @@ export const levelRank = (lv, max) => (lv <= 0 ? 1 : max <= 1 ? CONFIG.MAX_RANK 
 
 const pc = (x) => `${Math.round(x * 1000) / 10}%`;
 /** A stat passive: `per` of each named number a level (small numbers, as MapleStory's masteries). */
-const stat = (id, tab, name, max, per, text) => ({
+export const stat = (id, tab, name, max, per, text) => ({
   id, tab, kind: 'passive', name, max,
   apply: (m, f) => { const L = f * max; for (const [k, v] of Object.entries(per)) m[k] = (m[k] || 0) + v * L; },
   desc: (lv) => text(lv),
 });
 
 // ---- each class's 1st Job tab: its Q W E R and Z X C (the first three free at level 1), and two passives of its own
-const CLASS_PASSIVES = {
+export const CLASS_PASSIVES = {
   warrior: [
     stat('wr_body', 'j1', 'Iron Body', 10, { hpPct: 0.01, dmgTaken: 0.005 }, (lv) => `${pc(0.01 * lv)} more health, and ${pc(0.005 * lv)} less from every blow.`),
     stat('wr_mastery', 'j1', 'Sword Mastery', 10, { adPct: 0.015 }, (lv) => `${pc(0.015 * lv)} more attack.`),
@@ -179,6 +179,8 @@ export function treeData(classes, specs) {
   SPEC_DEFS = specs;
   cache.clear();
 }
+/** A class opened later (sim/menderopen.js). */
+export function treeClass(cls, abilities) { CLASS_ABILITIES[cls] = abilities; cache.clear(); }
 /** This hero's tree: the class's 1st Job tab, and its subclass's from the 2nd. */
 export const treeFor = (cls, spec) => {
   const id = `${cls}|${spec || ''}`;

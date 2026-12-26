@@ -11804,6 +11804,10 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         weavesMade[ev.out ? 'out' : 'n']++;
         sfx.weave(); hud.weave(ev.slot); if (!ev.out) renderer.afterimage(ev.x, ev.z, true);
         break;
+      case 'mender': // sim/mender.js: who is mended, and her Grace
+        if (ev.k === 'mend') hud.float(renderer, ev.x, 3.0, ev.z, '+' + shortNum(ev.amount), 'heal mend');
+        else if (ev.k === 'full' && (ev.pid ?? 0) === (net ? net.pid : 0)) sfx.note('bells', 88, { vol: 0.16, dur: 0.6 });
+        break;
       case 'sig': // (1.36) a signature skill's moments, heard
         if (!ev.ally && ev.sig === 'moons') { if (ev.k === 'cast') sfx.note('bells', 84, { vol: 0.2, dur: 0.5 }); else if (ev.k === 'cut') sfx.hit(false); else if (ev.k === 'burst') { sfx.hit(true); renderer.shake = Math.max(renderer.shake || 0, 0.5); } } // (2.15.4) Hundred Moons
         // (2.15.4) Ko Ko: "berserker's s skill is hard to understand from just using it": seized, the hero is told what

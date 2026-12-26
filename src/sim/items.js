@@ -1,6 +1,6 @@
 import { dExp, dLog2 } from './dmath.js'; // (level 200)
 import { CLASS_STATS, mainStats } from './apstats.js'; // (level 200)
-import { makePiece, pieceStats, setEffects, tierFor, tierOfOld, convertOld, STARTER_TIER, refresh, fitFlames } from './gear.js'; // (gear rework)
+import { makePiece, pieceStats, setEffects, tierFor, tierOfOld, convertOld, STARTER_TIER, refresh, fitFlames, atkKey } from './gear.js'; // (gear rework)
 import { ORE_MISC } from './gearsources.js'; // (gear rework, stage 4) each tier's Ore
 // Gear: slots, rarities, stat rolls, upgrades, scrap, loot caches.
 
@@ -985,7 +985,7 @@ export function sumGearStats(equipped, cls = null) {
   // (gear rework) set effects: pieces of one tier, worn together
   const S = setEffects(equipped).stats;
   for (const k in S) {
-    if (k === 'atk') total[cls === 'mage' ? 'sp' : 'ad'] += S[k];
+    if (k === 'atk') total[atkKey(cls)] += S[k];
     else if (k in total) total[k] += S[k];
   }
   return total;

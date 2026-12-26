@@ -225,7 +225,7 @@ const options = {
   outfile: 'dist/game.js',
   legalComments: 'eof',
   // Where the Weekly Echo server lives (set by the Pages workflow from the TRIAL_API_URL variable).
-  define: { __TRIAL_API__: JSON.stringify(process.env.TRIAL_API_URL || ''), __VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version), __GAME_SERVER__: JSON.stringify(process.env.GAME_SERVER_URL || '') },
+  define: { __MENDER__: process.env.AW_MENDER === '1' ? 'true' : 'false', __TRIAL_API__: JSON.stringify(process.env.TRIAL_API_URL || ''), __VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version), __GAME_SERVER__: JSON.stringify(process.env.GAME_SERVER_URL || '') },
   logLevel: 'info',
 };
 

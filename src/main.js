@@ -10151,7 +10151,7 @@ if (!open) covers.push(cover(at, true));
   });
   // (2.68.0) the Echo Rift: its window, the line of the way, the cards (ui/echorun.js)
   runUi = new RunUi({
-    now: () => world, send: (c) => applyNow(c), cell: (it) => itemCell(tooltip, it, {}), teach: () => teach('echorift'),
+    now: () => world, send: (c) => applyNow(c), cell: (it) => itemCell(tooltip, it, {}), teach: () => teach('echorift'), taught: () => tutor.done('echorift'),
     sound: { turn: (best) => { sfx.clip('bookFlip3', { vol: 0.3, rate: 1.1 }); if (best) { sfx.levelUp(); hud.screenFlash(0.3); } else sfx.note('bells', 76, { vol: 0.16 }); } },
   });
   $('btn-ranks').addEventListener('click', () => { rankings.toggle(); if (rankings.open) teach('rankings'); });

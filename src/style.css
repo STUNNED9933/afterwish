@@ -5923,7 +5923,7 @@ body.form-on #hint, body.form-on #prompt, body.form-on #combo { bottom: 338px; }
 @media (max-height: 820px) { body.form-on #hint, body.form-on #prompt, body.form-on #combo { bottom: 296px; } }
 .feed-item .feed-n { color: var(--gold); font-weight: 700; }
 /* (2.51.3) a held tutorial's card stands clear of the tips and the skill points line, and can be carried on with */
-#tutor-held { bottom: 334px; }
+#tutor-held { bottom: 334px; z-index: 8; } /* (2.68.0) under every window: it lay over the Echo Rift's cards and took their clicks */
 body.form-on #tutor-held { bottom: 404px; }
 #tutor-held .th-on { padding: 4px 14px; border-radius: 6px; border: 1px solid rgba(232, 201, 122, 0.7); background: rgba(232, 201, 122, 0.16); color: #ffe9b8; font-weight: 700; }
 #tutor-held .th-on:hover, #tutor-held .th-on:focus-visible { background: rgba(232, 201, 122, 0.32); }

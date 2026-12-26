@@ -21,8 +21,8 @@ export const cardSaid = (c) => c.name || `${Number(c.n).toLocaleString('en-US')}
 
 export class RunUi {
   /** `send(cmd)`; `cell(item)`: an item's square with its card; `sound`: { flip, turn(best), step }; `now()`: the world. */
-  constructor({ send, cell, sound, now, teach }) {
-    Object.assign(this, { send, cell, sound, now, teach });
+  constructor({ send, cell, sound, now, teach, taught }) {
+    Object.assign(this, { send, cell, sound, now, teach, taught });
     const make = (id, cls = 'hidden') => { const e = document.createElement('div'); e.id = id; e.className = cls; document.body.appendChild(e); return e; };
     this.panel = make('run-panel'); this.panel.dataset.esc = '1'; this.panel.setAttribute('role', 'dialog'); this.panel.setAttribute('aria-label', 'The Echo Rift');
     this.hud = make('run-hud');
@@ -43,7 +43,7 @@ export class RunUi {
       <div class="rn-go"><span class="rn-cost">${goodImg('tickets')}<b>1</b> Starglass Shard<small>you have ${p.tickets || 0}</small></span><button type="button" class="primary" data-go ${why ? 'disabled' : ''}>Go in</button></div>${why ? `<p class="rn-why">${esc(why)}</p>` : ''}`;
     this.panel.querySelector('[data-x]').onclick = () => this.toggle(false);
     for (const e of this.panel.querySelectorAll('[data-t]')) e.onclick = () => { this.tier = Math.max(1, Math.min(top, t + Number(e.dataset.t))); this.draw(); };
-    this.panel.querySelector('[data-go]').onclick = () => { this.toggle(false); this.send({ type: 'echoRun', do: 'enter', tier: this.tier }); };
+    this.panel.querySelector('[data-go]').onclick = () => { this.taught(); this.toggle(false); this.send({ type: 'echoRun', do: 'enter', tier: this.tier }); };
   }
   /** Every frame: the way as a line (you, the dark behind you), the glints, and the gifts written over the doors. */
   frame(renderer) {

@@ -256,5 +256,7 @@ export function createTutor(env) {
     cancel() { queue.length = 0; held.length = 0; drawHeld(); if (run) finish(true); },
     get held() { return held.map((h) => h.id); },
     skip() { if (run) finish(true); },
+    /** (2.68.0) The player went and did what lesson `id` is about: it is over, playing or waiting. */
+    done(id) { const i = held.findIndex((h) => h.id === id); if (i >= 0) { held.splice(i, 1); env.markSeen(id); drawHeld(); } else if (run && run.id === id) finish(false); },
   };
 }

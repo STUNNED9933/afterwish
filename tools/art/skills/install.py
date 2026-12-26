@@ -8,7 +8,7 @@ src, only = pathlib.Path(sys.argv[1]), set(sys.argv[2:]); M = json.loads((here /
 for name, icon in M.items():
     f = src / f'{name}.png'
     if (only and name not in only) or not f.exists(): continue
-    im = Image.open(f).convert('RGB'); w = im.width; cut = round(w * 0.03); im = im.crop((cut, cut, w - cut, w - cut)).resize((256, 256), Image.LANCZOS)
+    im = Image.open(f).convert('RGB'); w = im.width; cut = round(w * 0.03) if w > 300 else 0 # (the ones brought over as small tiles are cut already); im = im.crop((cut, cut, w - cut, w - cut)).resize((256, 256), Image.LANCZOS)
     im = im.point([round(255 * (v / 255) ** 0.88) for v in range(256)] * 3); im = ImageEnhance.Color(im).enhance(1.08).filter(ImageFilter.UnsharpMask(1.2, 60, 2))
     im.save(out / f'{icon}.webp', 'WEBP', quality=84, method=6); n += 1; size += (out / f'{icon}.webp').stat().st_size
 print(n, 'pictures', size // 1024, 'KB')

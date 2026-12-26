@@ -113,6 +113,7 @@ export const CREDITS = [
     { name: 'meshoptimizer', by: 'Arseny Kapoulkine', what: 'Model compression', licence: 'MIT', link: 'https://github.com/zeux/meshoptimizer' },
     { name: 'PeerJS', what: 'Private rooms between friends', licence: 'MIT', link: 'https://peerjs.com' },
     { name: 'Tripo', what: 'The game\'s own characters, creatures, gear, landmarks and paintings were generated with Tripo from our own designs', link: 'https://www.tripo3d.ai' },
+    { name: 'Z-Image-Turbo', by: 'Tongyi-MAI', what: 'The skill pictures were painted with it from our own descriptions', licence: 'Apache 2.0', link: 'https://huggingface.co/Tongyi-MAI/Z-Image-Turbo' },
     { name: 'Cormorant Garamond and Barlow Semi Condensed', what: 'The game\'s typefaces, from Google Fonts', licence: 'SIL Open Font Licence', link: 'https://fonts.google.com' },
     { name: 'Lilita One (by Juan Montoreano) and Bangers (by Vernon Adams)', what: 'The faces of the damage numbers: hits, and crits', licence: 'SIL Open Font Licence', link: 'https://fonts.google.com' },
   ] },

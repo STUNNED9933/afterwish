@@ -88,6 +88,7 @@ import { isChibi, chibiLook, chibiPicture, CHIBI_SIZE } from '../ui/chibi/index.
 import { landBlow } from './hitfx.js';
 import { bossBlow, bossGather, STUFF } from './bossfx.js'; // (2.39.0) the bosses' dances
 import { SOFT } from './vfx.js'; // (2.38.0)
+import { RunView } from './runfx.js'; // (2.68.0)
 import { PingLights } from './pingfx.js'; // (2.66.0)
 import { Vfx, F as VF, skillIce, UP as VUP, windMat, wellMat, softBeam } from './vfx.js'; // (1.14) real skill effects
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; // (2.45.0)
@@ -1344,6 +1345,7 @@ export class Renderer {
       } else if (o.kind === 'crack') {
         // (1.0) the Verge's crack in the air: a jagged tear of light, taller than a door, shards turning round it
         g.add((this.crackView = buildCrack(o)).group);
+        if (o.id === 'echorift') for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2 + 0.2; this.placeProp('standingstone', g, { x: o.x + Math.cos(a) * 2.3, z: o.z + Math.sin(a) * 2.3, rot: Math.PI / 2 - a + (i % 2 ? 0.12 : -0.12), h: 1.7 + (i % 3) * 0.35, tint: 0x8a93a8, tintBy: 0.35 }); } // (2.68.0) Haven's old ring of stones
       } else if (o.kind === 'board') {
         const board = o.id === 'anvil' ? buildAnvil() : buildBoard({ dark: o.id === 'nightmares' }); // (1.71.8) its model darkens itself; (2.5.2) the anvil
         board.position.set(o.x, 0, o.z);
@@ -8016,6 +8018,7 @@ export class Renderer {
     this.syncLoot(world);
     this.syncChests(world);
     this.syncTelegraphs(world);
+    if (this.runView || (world.delve && world.delve.run)) (this.runView ||= new RunView(this.scene, this.vfx)).step(world, dt); // (2.68.0) the Echo Rift
     this.syncMarkers(world);
     this.syncAim(world, heroPos);
     this.syncSkillAim(); // (0.99.4)

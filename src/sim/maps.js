@@ -769,6 +769,8 @@ export function buildMap(id, custom = null) {
     // (2.3.1) the Echo Ring's stones are gone from Haven (Ko Ko: "echo ring also has become obsolete so we can remove that
     // for now, until we find use for it"); its runs are left in the code, unreachable
     // (1.9.38) its seven standing stones are solid (you walk between them, into the circle)
+    // (2.68.0) and now the Echo Rift stands in them (sim/echorun.js)
+    if (id === 'town') obstacles.push({ kind: 'crack', shape: 'circle', id: 'echorift', name: 'The Echo Rift', x: -15.2, z: -0.4, r: 0.5, soft: true, pickR: 1.9, reach: 2.7 });
     if (id === 'town') for (let i = 0; i < 7; i++) {
       const a = (i / 7) * Math.PI * 2 + 0.2;
       obstacles.push({ kind: 'prop', shape: 'circle', x: -15.2 + dCos(a) * 2.3, z: -0.4 + dSin(a) * 2.3, r: 0.32 });

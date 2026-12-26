@@ -40,16 +40,22 @@ export const altMethods = {
     const rng = this.streamRng('alt', this.ticks * 31 + this.nextId), chance = typeof kind === 'number' ? kind : ALT[kind];
     if (!(rng() < chance)) return null;
     const who = altFor(rng, this.cls, p.fellows), it = altPiece(rng, who, lv, opts);
-    p.stash = cleanStash(p.stash);
-    const items = p.stash.items, at = items.findIndex((o) => o.alt === it.alt && o.slot === it.slot);
-    if (at >= 0) { // the best of its kind is kept; the other is Ore
-      const worse = itemScore(it, it.alt) <= itemScore(items[at], it.alt) ? it : items[at];
-      this.scrapOre(worse);
-      if (worse === it) return null;
-      items.splice(at, 1);
-    } else if (items.length >= STASH_SIZE - ALT.room) { this.scrapOre(it); return null; }
-    items.push(it);
+    if (!this.altKeep(it)) return null;
     this.emit('altGear', { hero: this.cur.pid, name: it.name, slot: it.slot, cls: it.alt, tier: it.tier, rarity: it.rarity, level: who.level });
     return it;
+  },
+  /** Into the storage: the best of each class and slot is kept, and the other is Ore. True if this one stayed. */
+  altKeep(it) {
+    const p = this.player;
+    p.stash = cleanStash(p.stash);
+    const items = p.stash.items, at = items.findIndex((o) => o.alt === it.alt && o.slot === it.slot);
+    if (at >= 0) {
+      const worse = itemScore(it, it.alt) <= itemScore(items[at], it.alt) ? it : items[at];
+      this.scrapOre(worse);
+      if (worse === it) return false;
+      items.splice(at, 1);
+    } else if (items.length >= STASH_SIZE - ALT.room) { this.scrapOre(it); return false; }
+    items.push(it);
+    return true;
   },
 };

@@ -3,7 +3,7 @@
 import { watchBits } from './ui/bits.js'; // (2.62.0) facts in pieces, prices with pictures
 import './ui/toggle.js'; // (2.61.1) first: a class asked for with nothing is off
 import { PartyFrames, partyRows } from './ui/party.js'; // (2.58.0)
-import { riftTop, riftOwn, riftLevel, RIFT_LEVELS } from './sim/endgame.js'; // (2.58.0)
+import { RunUi, cardSaid } from './ui/echorun.js'; // (2.68.0) the Echo Rift
 import { starlightOf, starlitSteps } from './sim/starlit.js'; // (2.57.0)
 import { EVO_TIER_JOB } from './sim/evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
@@ -16,7 +16,7 @@ import { cleanShop, SHOP, TOKENS, PRIZES, PRIZE_BY_ID, RARITY_NAME, RARITIES as 
 import { statIcon } from './ui/staticons.js'; // (2.56.0)
 import { applyCursor, cursorSvg, CURSOR_STYLES, CURSOR_SIZES, CURSOR_COLORS, CURSOR_DEFAULT } from './ui/cursor.js'; // (1.45)
 import { SKILL_SLOTS, skillKeys, keyToSlot, rebind, keyName, slotKey, setCurrentKeys, currentKeys, keyed, KEYS_VERSION } from './ui/skillkeys.js'; // (1.33)
-import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, tierShort, REACH_HOW, TIER_PLACES, NIGHTMARE_FIGHT, NM_CHAMPIONS, RIFT, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM } from './sim/endgame.js';
+import { TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, tierShort, REACH_HOW, TIER_PLACES, NIGHTMARE_FIGHT, NM_CHAMPIONS, DEEP, DEPTH_IDS, emberScale, primordialsOf, emberOf, MASTERY, CAELUM } from './sim/endgame.js';
 import { CONFIG, shownLevel } from './config.js';
 import { ETERNAL } from './sim/eternal.js'; // (1.9.50) the help's drop notes
 import { threadName } from './sim/loom.js'; // (1.10)
@@ -59,6 +59,7 @@ import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js';
 import { renderRoad, renderBurnInfo } from './ui/emberroad.js'; // (2.38.0)
 import { roadReady } from './sim/emberroad.js';
 import { stashBetter } from './sim/altgear.js'; // (2.67.0)
+import { GIFTS } from './sim/echorun.js'; // (2.68.0)
 import { CASH_SHOP } from './sim/cashshop.js'; // (2.6.5)
 import { DMG_SKINS } from './sim/dmgskins.js'; // (2.12.4) damage skins
 import { drawNumber, numbersReady } from './ui/dmgnum.js'; // (2.13.1) drawn damage numbers
@@ -850,6 +851,9 @@ function start(hot = {}) {
     stashTold = charKey();
     hud.hint(`Storage has ${slots.size} better piece${slots.size === 1 ? '' : 's'} for you. Open your Inventory, then Storage: Take puts them in your bag.`, 9);
   }
+  // (2.68.0) what a stretch opens with, after the first
+  const RUN_LINES = ['It remembers less of itself', 'The dark is quicker here', 'Hardly any of it is left'];
+  let runUi = null, runBarAt = 0;
   /** (2.66.0) Whether a Burning is on (the dock's button), and once an event a tip that it is. Ko Ko: "could use a tip to let players know to use it and that it exists". */
   let burnAskAt = 0;
   function burnHello(now) {
@@ -2199,7 +2203,6 @@ function start(hot = {}) {
   // (1.102) Ko Ko: "can you also make a map button with m to see the map?" The atlas, opened anywhere to look at:
   // the same regions and dots, nothing travels (that is a Waygate's or a waystone's to do)
   let travelLook = false;
-  let riftPick = null; // the rift tier chosen at the Waygate
   /**
    * (0.61.3) How strong the world is where you stand, for the Waygate ((1.89) the place's own strength, or Nightmare:
    * the one thing chosen). In Haven your own choice counts at once (on the server
@@ -2352,40 +2355,6 @@ function start(hot = {}) {
       note(lead ? 'Every place is as hard as it is, the same for everyone there: nobody picks a tier. Nightmare is the one choice, and it is yours alone.' : 'The party leader picks the difficulty.');
       root = outer;
     }
-    sub('Echo Rift');
-    if (!(p.bossKills.boss > 0)) {
-      note('Rifts open once you have beaten The Warden out in the world.');
-      return;
-    }
-    const top = riftTop(p); // (2.58.0) the tiers up to your own level are open; past it, one by one
-    if (riftPick == null || riftPick > top) riftPick = Math.min(top, Math.max(1, riftOwn(p.level)));
-    const row = document.createElement('div');
-    row.className = 'rift-row';
-    const minus = document.createElement('button');
-    minus.type = 'button';
-    minus.className = 'ghost tiny';
-    minus.textContent = '−';
-    const label = document.createElement('span');
-    label.className = 'rift-tier';
-    label.innerHTML = `Tier ${riftPick} <small>level ${riftLevel(riftPick)}${riftPick > RIFT_LEVELS.top ? `, ${riftPick - RIFT_LEVELS.top} past the last` : ''}</small>`;
-    const plus = minus.cloneNode();
-    plus.textContent = '+';
-    const go = document.createElement('button');
-    go.type = 'button';
-    go.className = 'primary';
-    go.textContent = 'Enter · 1 shard';
-    go.disabled = !lead || p.tickets < 1;
-    minus.disabled = riftPick <= 1;
-    plus.disabled = riftPick >= top;
-    minus.addEventListener('click', () => { riftPick--; renderTravel(); });
-    plus.addEventListener('click', () => { riftPick++; renderTravel(); });
-    go.addEventListener('click', () => {
-      setMode('play');
-      applyNow({ type: 'enterRift', tier: riftPick });
-    });
-    row.append(minus, label, plus, go);
-    root.appendChild(row);
-    note(`${Math.round(RIFT.time / 60)} minutes: thin out a map until its guardian comes, then beat it. In time, you get your shard back, a pile of loot, and the next tier. Tiers up to your own level are open to you.${p.riftBest ? ` Your best: tier ${p.riftBest.tier} in ${Math.floor(p.riftBest.secs / 60)}:${String(p.riftBest.secs % 60).padStart(2, '0')}.` : ''}${lead ? '' : ' The party leader opens rifts.'}${p.tickets < 1 ? ' You have no shards.' : ''}`);
   }
   /** (2.54.0) A place beyond's panel: its name and your Resonance on one line, the picture under it, the words after. */
   function farHead(box, stage) {
@@ -9126,6 +9095,7 @@ if (!open) covers.push(cover(at, true));
         applyNow({ type: 'takeChest' }); // (1.17) the cursed chest: picked up, not talked to
         return;
       }
+      if (near.id === 'echorift') { runUi.toggle(true); return; } // (2.68.0) the crack in Haven's ring of stones
       if (near.kind === 'board' && near.id === 'anvil') { setMode('anvil'); return; } // (2.5.2) the anvil: its own window
       if (near.kind === 'sign') {
         reading = near.id;
@@ -10191,6 +10161,11 @@ if (!open) covers.push(cover(at, true));
     online: () => !!(net && net.server && net.room), send: (m) => net.room.send(m),
     pidOf: (name) => { const pl = net && net.roster ? (net.roster.players || []).find((x) => x.name === name && x.pid !== net.pid) : null; return pl ? pl.pid : null; },
     inspect: (pid) => { if (net && net.room) net.room.send({ t: 'cmd', cmd: { type: 'inspect', pid } }); },
+  });
+  // (2.68.0) the Echo Rift: its window, the line of the way, the cards (ui/echorun.js)
+  runUi = new RunUi({
+    now: () => world, send: (c) => applyNow(c), cell: (it) => itemCell(tooltip, it, {}), teach: () => teach('echorift'),
+    sound: { turn: (best) => { sfx.clip('bookFlip3', { vol: 0.3, rate: 1.1 }); if (best) { sfx.levelUp(); hud.screenFlash(0.3); } else sfx.note('bells', 76, { vol: 0.16 }); } },
   });
   $('btn-ranks').addEventListener('click', () => { rankings.toggle(); if (rankings.open) teach('rankings'); });
   $('btn-map').addEventListener('click', () => actions.toggleMap()); // (1.102)
@@ -11999,33 +11974,6 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'tierSet':
         hud.feedText(ev.tier === NIGHTMARE_TIER || ev.numeral === 'VI' ? 'Nightmare' : 'The standard world'); // (1.13.8) no sound of its own: the click already made one (online the server's echo made a second, later)
         break;
-      case 'riftStart':
-        hud.banner(`Echo Rift · Tier ${ev.tier}`, `An echo of ${ev.name}. Clear enough of it to call the guardian`);
-        sfx.wave(false);
-        tune();
-        break;
-      case 'riftGuardian':
-        hud.banner(`${ev.name} answers`, 'The rift guardian has come');
-        sfx.wave(true);
-        tune();
-        break;
-      case 'riftLate':
-        hud.banner('Out of time', 'You can still finish the rift, but the next tier will not open');
-        sfx.denied();
-        break;
-      case 'riftDone': {
-        const clock = `${Math.floor(ev.secs / 60)}:${String(ev.secs % 60).padStart(2, '0')}`;
-        const record = ev.won && !net && recordRift(ev.cls, ev.spec, ev.tier, ev.secs);
-        hud.banner(ev.won ? `Rift tier ${ev.tier} cleared` : 'Rift finished', ev.won ? `${clock}${ev.opened ? ` · tier ${ev.opened} opened` : ''} · your shard back${record ? ' · a new record in the Hall of Echoes' : ''}` : 'Too late for the next tier this time');
-        if (ev.won) sfx.levelUp();
-        tune();
-        persist();
-        showRiftHome(ev.won);
-        break;
-      }
-      case 'riftEnd':
-        hud.feedText('You left the rift.');
-        break;
       case 'autoScrapNew': {
         // (0.75.3) gear auto-scrapped as it came: added up, one quiet line a moment; (1.4.1) a dry little clink
         if (!ev.ally) sfx.scrapSoft();
@@ -12089,12 +12037,28 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'lootSwept':
         hud.feedText(`The rift's spoils came with you: ${ev.got} piece${ev.got === 1 ? '' : 's'}${ev.scrapped ? `, and ${ev.scrapped} scrapped for want of room` : ''}.`);
         break;
+      // (2.68.0) the Echo Rift (sim/echorun.js, ui/echorun.js)
+      case 'runNo': if (!net || ev.hero === net.pid) hud.hint(ev.why); break;
+      case 'runRoom':
+        if (ev.boss) hud.banner(ev.boss, 'The end of the way. The dark has stopped to watch'); else hud.banner(ev.n === 1 ? `An echo of ${ev.place}` : `Stretch ${ev.n}`, ev.n === 1 ? 'Clear each lane, and keep ahead of what follows' : RUN_LINES[ev.n - 2]);
+        sfx.wave(!!ev.boss);
+        break;
+      case 'runDark': sfx.killing(1.4); hud.float(renderer, ev.x, 3, ev.z, 'The dark sets out', 'word warn'); break;
+      case 'runBite': if ((ev.hero ?? 0) === (net ? net.pid : 0)) { sfx.impact(); renderer.shake = Math.max(renderer.shake || 0, 0.18); hintOnce('runbite', 'The dark has you: run. It takes your health for as long as you stand in it.', 6); } break;
+      case 'runGlint': sfx.note('bells', 72 + (ev.n % 12), { vol: 0.07 }); if (ev.up) { hud.float(renderer, ev.x, 2.4, ev.z, 'Faster', 'word'); sfx.dodge(); } break;
+      case 'runGate': sfx.shatter(); break;
+      case 'runBar': renderer.runView && renderer.runView.bar(ev); if (!(runBarAt > performance.now())) { runBarAt = performance.now() + 120; sfx.clip('s_ground1', { vol: 0.16, rate: 1.2 }); } break;
+      case 'runDoors': sfx.levelUp(); hud.hint('Go through a door: the gift over it is yours.', 5); break;
+      case 'runGift': hud.feedText(`${GIFTS[ev.g].name}: ${GIFTS[ev.g].line}`); break;
+      case 'runPaid': if (!net || ev.hero === net.pid) hud.feedText(`The vein gave ${ev.n} Ore`); break;
+      case 'runCard': if (!net || ev.hero === net.pid) runUi.cards(); break;
+      case 'runSettled': if ((!net || ev.hero === net.pid) && ev.got.length) hud.feedText(`Your last cards were turned for you: ${ev.got.map(cardSaid).join(', ')}`); break;
+      case 'runEnd':
+        if (ev.won && net && ev.hero !== undefined && ev.hero !== net.pid) break;
+        if (ev.won) { sfx.levelUp(); hud.screenFlash(0.5); setTimeout(() => runUi.finish(ev), 1400); if (!net) recordRift(ev.cls, ev.spec, ev.tier, ev.secs); } else { runUi.close(); hud.banner('The rift closed', `The run ended in stretch ${ev.room}`); }
+        break;
       case 'riftNoShard':
         hud.feedText('A rift costs a starglass shard. The things on the road carry them.');
-        sfx.denied();
-        break;
-      case 'riftLocked':
-        hud.feedText('Rifts open once you have beaten The Warden out in the world.');
         sfx.denied();
         break;
       case 'reborn': {
@@ -14839,6 +14803,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
     if (!MENU_SCREENS.has(mode) && !rehearsing) renderer.render(world, alpha, dt); // (2.3.1) nothing behind the menus
     const tDraw1 = performance.now();
     hud.update(world, renderer, dt);
+    runUi.frame(renderer);
     if (pings) pings.update(world, renderer, dt, net ? net.pid : 0); // (2.65.0)
     partyDraw();
     const tHud = performance.now();

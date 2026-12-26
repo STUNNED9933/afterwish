@@ -9,6 +9,7 @@
 import { ENEMIES, OLD_SELVES } from '../sim/defs.js';
 import { buildRiftMap, buildDelveRoom, buildSpiritRoom } from '../sim/maps.js';
 import { SPIRIT_ROOMS } from '../sim/spirit.js'; // (2.21.0)
+import { buildRunRoom, runSnap, runGates, runShown } from '../sim/echorun.js'; // (2.68.0)
 
 import { SIM_VERSION } from '../sim/version.js';
 import { CONFIG } from '../config.js';
@@ -18,7 +19,7 @@ import { CONFIG } from '../config.js';
 export const NET_VERSION = `10:${SIM_VERSION}`; // 10 (0.54.8): ping and pong
 
 /** Hero fields that rarely change and are big: sent only when they change. */
-const HEAVY = ['equipped', 'bag', 'quests', 'signs', 'visited', 'bossKills', 'talents', 'ranks', 'borrowed', 'masteryAuto', 'eternals', 'autoScrapAt', 'autoScrapKeep', 'autoScrapCustom', 'threads', 'woven', 'loom', 'fish', 'bossFight', 'bossBest']; // (2.16.0) a boss fight's running record and the bests // (1.4.5) and auto-scrap's settings (the gear window shows them); (1.10) the Loom's threads
+const HEAVY = ['equipped', 'bag', 'quests', 'signs', 'visited', 'bossKills', 'talents', 'ranks', 'borrowed', 'masteryAuto', 'eternals', 'autoScrapAt', 'autoScrapKeep', 'autoScrapCustom', 'threads', 'woven', 'loom', 'fish', 'bossFight', 'bossBest', 'run' /* (2.68.0) */]; // (2.16.0) a boss fight's running record and the bests // (1.4.5) and auto-scrap's settings (the gear window shows them); (1.10) the Loom's threads
 
 /** Events everyone in the party should see, whoever caused them. Everything else is personal. */
 const PUBLIC = new Set(['clutch', 'fishCast', 'fishEnd', 'cask', 'afterimage', 'dancer', 'path', 'breath', 'mirrorCrack', 'mirrorBreak', 'askerOffer', 'askerResume', 'askerLast', 'proclaim', 'wished', 'death', 'spawn', 'windup', 'strike', 'impact', 'burst', 'zoneTick', 'zoneLoose', 'orbTick', 'shatter', 'starfall', 'starImpact', 'bossLeap', 'bossPhase', 'itemDropped', 'shieldBreak', 'riftGuardian', 'riftLate', 'riftStart', 'tierSet', 'doomCast', 'doomImpact', 'spinTick', 'reckoning', 'rareSpawn', 'thiefSpawn', 'thiefFlee', 'thiefEscape', 'thiefCoins', 'thiefStumble', 'thiefCornered', 'remnantRise', 'remnantCast', 'starFeeds', 'oathBlade', 'eventStart', 'meteorLands', 'shrineStart', 'eventDone', 'eventFail', 'breachStart', 'breachWave', 'breachCaptain', 'snowball', 'merchantArrive', 'merchantLeave', 'nightcut', 'galeburst', 'frostShatter', 'chestOpen', 'mark', 'markPop', 'shadowSwap', 'shadowSlash', 'starBolt', 'smoulder', 'emberTick', 'burnSpread', 'wallRise', 'wallShatter', 'motes', 'slowStart', 'slowEnd', 'enrage', 'stagger', 'postureHit', 'lightning', 'partyJoin', 'partyLeave', 'cageRise', 'cageFall', 'unravel', 'tick', 'marked', 'blink', 'bossWakes', 'lightOpen', 'lightStep', 'lightBreak']);
@@ -78,7 +79,7 @@ function lightPlayer(p) {
 }
 function heavyPlayer(p) {
   const out = {};
-  for (const k of HEAVY) out[k] = p[k];
+  for (const k of HEAVY) out[k] = k === 'run' ? runShown(p.run) : p[k];
   return out;
 }
 
@@ -287,16 +288,16 @@ export function makeSnapshot(world, pid, memo) {
         builds: (world.keepBuilds || []).map((b) => ({ id: b.id, x: b.x, z: b.z, r: b.r, hp: Math.round(b.hp), max: b.max, wardT: b.wardT > 0 ? r2(b.wardT) : undefined })),
         statue: keepStatueOf(world), // (0.92) the keeper's Seraph, for the plinth
       } : undefined,
-      delve: world.delve ? Object.assign({ tier: world.delve.tier, rooms: world.delve.rooms, room: world.delve.room, route: world.delve.route, seed: world.delve.seed, state: world.delve.state }, world.delve.realm ? { realm: true, from: world.delve.from, lvl: world.delve.lvl, clock: r2(world.delve.clock), limit: world.delve.limit } : null) : null, // (2.21.0) a Spirit Realm run: its clock, and what its halls are built from
+      delve: world.delve ? Object.assign({ tier: world.delve.tier, rooms: world.delve.rooms, room: world.delve.room, route: world.delve.route, seed: world.delve.seed, state: world.delve.state }, world.delve.run ? runSnap(world.delve) : world.delve.realm ? { realm: true, from: world.delve.from, lvl: world.delve.lvl, clock: r2(world.delve.clock), limit: world.delve.limit } : null) : null, // (2.21.0) a Spirit Realm run: its clock, and what its halls are built from
       rift: world.rift ? { tier: world.rift.tier, theme: world.rift.theme, seed: world.rift.seed, progress: world.rift.progress, need: world.rift.need, timeLeft: r2(world.rift.timeLeft), state: world.rift.state, won: world.rift.won } : null,
     };
     // The heavy parts one by one, so picking up an item resends the bag and nothing else.
     memo.heavy = memo.heavy && typeof memo.heavy === 'object' ? memo.heavy : {};
     for (const k of HEAVY) {
-      const str = JSON.stringify(p[k] ?? null);
+      const val = k === 'run' ? runShown(p.run) : p[k], str = JSON.stringify(val ?? null); // (2.68.0) a card face down stays face down
       if (memo.heavy[k] === str) continue;
       memo.heavy[k] = str;
-      (snap.heavy = snap.heavy || {})[k] = p[k];
+      (snap.heavy = snap.heavy || {})[k] = val;
     }
     return snap;
   });
@@ -316,6 +317,7 @@ export function applySnapshot(world, snap, alpha = 1) {
   let mapChanged = false;
   const riftKey = snap.rift ? `${snap.rift.theme}:${snap.rift.seed}` : snap.delve ? `delve:${snap.delve.seed}:${snap.delve.room}` : '';
   world.delve = snap.delve || null;
+  if (world.delve && world.delve.run && world.map && world.map.run && world.map.run.seed === world.delve.seed + world.delve.room) runGates(world); // (2.68.0) the gates opened since
   world.troveOn = snap.trove || null; world.troveDigT = snap.troveDig || 0; // (1.74)
   world.rift = snap.rift || null;
   world.tide = snap.keep ? snap.keep.tide : null; // (0.81)
@@ -362,7 +364,7 @@ export function applySnapshot(world, snap, alpha = 1) {
     }
     if (snap.map === 'delve' && snap.delve) {
       // A delve room (0.46): built from its place in the route and the delve's seed, as on the host.
-      const m = snap.delve.realm ? buildSpiritRoom(snap.delve.route[snap.delve.room], snap.delve.seed + snap.delve.room, snap.delve.from, snap.delve.lvl, 'The Spirit Realm · ' + SPIRIT_ROOMS[snap.delve.route[snap.delve.room]].name) : buildDelveRoom(snap.delve.route[snap.delve.room], snap.delve.seed + snap.delve.room); // (2.21.0) a hall of the Spirit Realm
+      const m = snap.delve.run ? buildRunRoom(snap.delve) : snap.delve.realm ? buildSpiritRoom(snap.delve.route[snap.delve.room], snap.delve.seed + snap.delve.room, snap.delve.from, snap.delve.lvl, 'The Spirit Realm · ' + SPIRIT_ROOMS[snap.delve.route[snap.delve.room]].name) : buildDelveRoom(snap.delve.route[snap.delve.room], snap.delve.seed + snap.delve.room); // (2.21.0) a hall of the Spirit Realm
       world.map = m;
       world.radius = m.radius;
       world.obstacles = m.obstacles;

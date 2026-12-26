@@ -1,5 +1,12 @@
 [
  {
+  "version": "2.69.1",
+  "title": "Steady in a big fight",
+  "items": [
+   "Automatic graphics now watches the whole time you play: in a heavy fight it draws a little less sharply, and sharpens again after."
+  ]
+ },
+ {
   "version": "2.69.0",
   "title": "Smoother from the first click",
   "items": [

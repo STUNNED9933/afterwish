@@ -174,6 +174,7 @@ import { goalsFor, nextGoal, GOAL_GROUPS, GOAL_FROM } from './ui/goals.js'; // (
 import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld, TRAINERS } from './sim/opening.js';
 import { replay } from './ui/replay.js';
+import { makeSteady } from './ui/steady.js';
 import { makeBossCine } from './ui/bosscine.js'; // (1.83) boss fights, more like a film
 import { makeRankings } from './ui/rankings.js'; // (2.20.0) the Rankings
 import { STANCES as KIN_STANCES } from './sim/kin.js'; // (1.84) the Wishkin's stance colours
@@ -484,7 +485,8 @@ function start(hot = {}) {
   const softGPU = renderer.softwareGPU();
   const GFX_STEPS = ['high', 'medium', 'low', 'lowest'];
   const GFX_NAMES = { high: 'High', medium: 'Medium', low: 'Low', lowest: 'Very low' };
-  const gfx = { level: settings.graphics === 'auto' ? (softGPU ? 'lowest' : 'high') : settings.graphics, t: 0, frames: 0, warm: 3, drops: 0 };
+  const gfx = { level: settings.graphics === 'auto' ? (softGPU ? 'lowest' : 'high') : settings.graphics };
+  const steady = makeSteady(); // (2.69.1)
   let fbFps = 60; // (1.86) the frame rate, smoothed, for the Feedback button
   renderer.setQuality(gfx.level); document.body.dataset.gfx = gfx.level; // (1.11.8) the page follows the graphics level (CSS)
   if (softGPU) {
@@ -11294,8 +11296,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   $('graphics').addEventListener('change', (e) => {
     settings.graphics = e.target.value;
     gfx.level = settings.graphics === 'auto' ? (softGPU ? 'lowest' : 'high') : settings.graphics;
-    gfx.t = gfx.frames = gfx.drops = 0;
-    gfx.warm = 3;
+    steady.reset(); renderer.sharp = 1;
     renderer.setQuality(gfx.level); document.body.dataset.gfx = gfx.level; // (1.11.8) the page follows the graphics level (CSS)
     storeSettings(settings);
   });
@@ -14672,24 +14673,15 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
     }
     const dt = Math.min(0.1, rawDt);
     last = now;
-    if (settings.graphics === 'auto' && gfx.drops < 3 && mode === 'play' && !document.hidden && rawDt < 3) {
-      // (frames up to 3 s long still count: a very slow machine must step down too; longer is a tab switch)
-      // Auto graphics: after a few seconds of play, average the frame rate over six seconds.
-      if (gfx.warm > 0) gfx.warm -= rawDt;
-      else {
-        gfx.t += rawDt;
-        gfx.frames++;
-        if (gfx.t >= 6) {
-          const fps = gfx.frames / gfx.t;
-          gfx.t = gfx.frames = 0;
-          if (fps < 45 && gfx.level !== 'lowest') {
-            gfx.level = GFX_STEPS[Math.min(GFX_STEPS.length - 1, GFX_STEPS.indexOf(gfx.level) + 1)];
-            gfx.drops++;
-            gfx.warm = 3;
-            renderer.setQuality(gfx.level); document.body.dataset.gfx = gfx.level; // (1.11.8) the page follows the graphics level (CSS)
-            hud.hint(`Graphics set to ${GFX_NAMES[gfx.level]}, to run smoother. You were at ${Math.round(fps)} frames a second. Change it any time in the Menu.`, 6);
-          } else gfx.drops = 3; // fast enough: stop checking
-        }
+    if (settings.graphics === 'auto' && !softGPU && mode === 'play' && !document.hidden && !loading.open && !rehearsing && rawDt < 1) { // (2.69.1) ui/steady.js
+      const say = steady.frame(rawDt, gfx.level === 'lowest');
+      if (say) {
+        if (say === 'level') {
+          gfx.level = GFX_STEPS[Math.min(GFX_STEPS.length - 1, GFX_STEPS.indexOf(gfx.level) + 1)];
+          renderer.sharp = steady.sharp;
+          renderer.setQuality(gfx.level); document.body.dataset.gfx = gfx.level; // (1.11.8) the page follows the graphics level (CSS)
+          hud.hint(`Graphics set to ${GFX_NAMES[gfx.level]}, to run smoother. You were at ${Math.round(steady.state.fps)} frames a second. Change it any time in the Menu.`, 6);
+        } else { renderer.sharp = steady.sharp; renderer.resize(); }
       }
     }
     if (opening.active) opening.tick(dt); // (1.73)

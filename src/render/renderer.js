@@ -2202,7 +2202,7 @@ export class Renderer {
       if (!this.maxDim) { let a = 8192; try { const vp = gl.getParameter(gl.MAX_VIEWPORT_DIMS); a = Math.min(a, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || a, vp ? vp[0] : a, vp ? vp[1] : a); } catch { /* the default */ } this.maxDim = a; }
       let pr = Math.min(window.devicePixelRatio || 1, Q.pixelRatio);
       pr = Math.min(pr, this.maxDim / Math.max(1, w), this.maxDim / Math.max(1, h), Math.sqrt(8.3e6 / Math.max(1, w * h)));
-      pr = Math.max(0.1, pr);
+      pr = Math.max(0.1, pr * (this.sharp || 1)); // (2.69.1) `sharp`: Automatic graphics, a step less in a heavy fight (ui/steady.js)
       if (Math.abs(pr - this.renderer.getPixelRatio()) > 0.005) this.renderer.setPixelRatio(pr);
     }
     this.renderer.setSize(w, h, false);

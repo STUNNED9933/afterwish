@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Automatic graphics watches the whole time (2.69.1)
+
+- `src/ui/steady.js` (pure; `test/steady.test.mjs`): three slow seconds (under 54 a second) take a step off `renderer.sharp` (1, 0.87, 0.75, 0.66 of the pixels across; `resize()`), and 20 good ones give it back. A cut that did not help is undone and left for two minutes: a 30 Hz screen and a slow processor are not the pixels' doing. A graphics level goes only when the least sharp is still under 45. It was judged once, in the first seconds, in town.
+- Measured on Ko Ko's PC (RTX 3070, 2560x1293, Haven): High about 15 ms a frame, Medium 13, Low 11, reading a pixel back included. The Claude app's hidden browser pane shows 30 a second whatever is drawn.
+
 ### Nothing waits for the graphics card, and nothing plays behind the game (2.69.0)
 
 Ko Ko, 26 December 2026: "i noticed there is a lot of lag in the game ... we should have no hanging frames that i keep seeing in the opening frame after starting". Measured on his PC (an RTX 3070), then found here:

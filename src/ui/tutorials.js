@@ -415,17 +415,18 @@ export const TUTORIALS = {
         const w = world(), P = pools(), me = p(), now = performance.now();
         if (mode() !== 'play') { if (now - began > 900) leave(); return; } // (long enough to see it was taken)
         if (!P.length || me.fishing || me.dead || caught() > caught0) return;
-        if (near()) { if (now - asked > 1100) { asked = now; send({ type: 'fishGo' }); send({ type: 'fish' }); } return; }
+        const bush = P.filter((q) => q.bush).map((q) => q.bush).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0], out = bush && Math.hypot(bush.x - me.x, bush.z - me.z) > 1.3 && now - began < 40000; // (2.68.0) from the brush on the bank
+        if (near() && !out) { if (now - asked > 1100) { asked = now; send({ type: 'fishGo' }); send({ type: 'fish' }); } return; }
         if (me.moveTarget && now - sent < 6000) return;
         if (now - sent < 1200) return;
         sent = now;
         const q = P.slice().sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0], d = Math.hypot(me.x - q.x, me.z - q.z) || 1;
         send({ type: 'fishGo' });
-        send({ type: 'move', x: q.x + ((me.x - q.x) / d) * (q.r + 1.2), z: q.z + ((me.z - q.z) / d) * (q.r + 1.2), to: 'the water' });
+        if (bush) send({ type: 'move', x: bush.x, z: bush.z, to: 'the water' }); else send({ type: 'move', x: q.x + ((me.x - q.x) / d) * (q.r + 1.2), z: q.z + ((me.z - q.z) / d) * (q.r + 1.2), to: 'the water' });
         void w;
       };
       return [
-        { target: null, title: 'To the water', text: () => (pools().length ? 'You walk to the pool and cast. Nothing to press yet.' : 'There is no water on this map. Follow the <b>glowing arrows</b> to the nearest pool (the Greenwood Trail has several). At the bank, you cast by yourself.'), until: () => !!p().fishing, each: go },
+        { target: null, title: 'To the water', text: () => (pools().length ? 'You walk into the brush on the bank and cast from there: <b>nothing sees you in it</b>. Nothing to press yet.' : 'There is no water on this map. Follow the <b>glowing arrows</b> to the nearest pool (the Greenwood Trail has several). At the bank, you cast by yourself.'), until: () => !!p().fishing, each: go },
         { target: () => document.querySelector('#fish-hud:not(:empty)'), title: 'Now you', text: '<b>When a fish bites, a bar appears.</b> A bigger fish fights back once or twice more.', do: `${kbd('Space')} or ${kbd('Right-click')} as the marker crosses the bright part`, until: () => caught() > caught0, each: go, lost: { target: null, text: () => (p().fishing ? 'Watch the float. It dips when something bites.' : 'It got away. The line goes back in by itself: wait for the next bite.') } },
         { target: null, title: 'Your first catch', text: '<b>Every fish pays gold, and rarer ones more.</b> The first of each kind goes in your Fishing journal, with a small reward. To fish again, right-click any pool.', next: true },
       ];

@@ -11,7 +11,7 @@
 //   - now and then a waterlogged chest instead of a fish; the two rarest fish bring a chest of their own;
 //   - the journal: each kind caught for the first time gives Wish Tokens and a sliver of a stat for good (the same
 //     table as an owned cosmetic, sim/shop.js OWN_STATS), and every kind keeps its record length.
-import { dCos, dSin, dHypot } from './dmath.js';
+import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { OWN_STATS } from './shop.js';
 
 export const FISH_RARITY = ['Common', 'Rare', 'Epic', 'Mythic', 'Immortal'];
@@ -110,6 +110,7 @@ export function cleanFish(s) {
 export function poolsOf(map, radius) {
   const water = map && FISH_WATER[map.id];
   if (!water) return [];
+  if (map.fishPools) return map.fishPools; // (2.68.0) worked out as the map was built (bankBrush clears trees for its brush, which would move them)
   let h = 2166136261;
   for (const ch of 'pool:' + map.id) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
   const rnd = () => { h = (Math.imul(h, 1664525) + 1013904223) >>> 0; return h / 4294967296; };
@@ -136,6 +137,29 @@ export function poolsOf(map, radius) {
   return out;
 }
 
+/**
+ * (2.68.0) A thicket on the bank of every pool out in the world, to fish from unseen. Ko Ko, 26 December 2026: "it was really annoying to get rid of the nearby bugs so i can start fishing and they keep
+ * respawning and drawing aggro. Maybe it would be good to add a bush near the fishing spots so players can fish in peace". The same brush as beside the road (sim/maps.js), in casting reach of
+ * the water, and as far from where the enemies stand as the bank allows. Added to the map as it is built; `bank`: which pool's.
+ */
+export function bankBrush(map, brushR) {
+  if (map.safe || map.wishkeep || map.theme === 'town') return;
+  const R = map.radius, pools = (map.fishPools = poolsOf(map, R)), solid = (map.obstacles || []).filter((o) => o.kind !== 'tree' && o.kind !== 'rock');
+  pools.forEach((q, n) => {
+    let best = null, bs = -1e9;
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2, x = q.x + dCos(a) * (q.r + 2.9), z = q.z + dSin(a) * (q.r + 2.9);
+      if (dHypot(x, z) > R - 3 || solid.some((o) => dHypot(o.x - x, o.z - z) < (o.r || Math.max(o.hw || 0, o.hd || 0) || 1) + brushR + 0.4) || (map.portals || []).some((g) => dHypot(g.x - x, g.z - z) < (g.r || 2) + brushR + 1.5)) continue;
+      let near = 14; for (const s of map.spawns || []) near = Math.min(near, dHypot(s.x - x, s.z - z)); // (away from their ground)
+      if (near > bs + 1e-9) { bs = near; best = { x, z, a }; }
+    }
+    if (!best) return;
+    const x = Math.round(best.x * 10) / 10, z = Math.round(best.z * 10) / 10, O = map.obstacles;
+    for (let k = O.length - 1; k >= 0; k--) if ((O[k].kind === 'tree' || O[k].kind === 'rock') && dHypot(O[k].x - x, O[k].z - z) < O[k].r + brushR + 0.6) O.splice(k, 1);
+    O.push({ kind: 'brush', shape: 'circle', soft: true, id: `bank${n}`, bank: n, name: 'Brush', x, z, r: brushR, turn: dAtan2(q.z - z, q.x - x) });
+  });
+}
+
 /** Where the marker is on the bar (0..1) when `f` of the pull has passed, by how it moves: 0 across, 1 there and back, 2 slow then fast. */
 export const pullPos = (kind, f) => { const x = Math.max(0, Math.min(1, f)); return kind === 1 ? (x < 0.5 ? x * 2 : 2 - x * 2) : kind === 2 ? x * x : x; };
 
@@ -143,7 +167,10 @@ export const fishMethods = {
   /** This map's pools. */
   pools() {
     const id = this.map && this.mode === 'explore' ? this.map.id : null;
-    if (this._poolMap !== id) { this._poolMap = id; this._pools = id ? poolsOf(this.map, this.radius) : []; }
+    if (this._poolMap !== id) {
+      this._poolMap = id; this._pools = id ? poolsOf(this.map, this.radius) : [];
+      for (const o of (id && this.map.obstacles) || []) if (o.bank != null && this._pools[o.bank]) this._pools[o.bank].bush = { x: o.x, z: o.z }; // (2.68.0) where to stand and not be seen
+    }
     return this._pools;
   },
   fishState(p = this.player) {

@@ -2796,6 +2796,17 @@ body.tags-bossing .ally-tag .arank { font-size: 11px; opacity: 0.6; }
 .job-state.done { color: var(--job); }
 .job-bar { height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.5); overflow: hidden; margin: 2px 0 8px; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12); }
 .job-bar i { display: block; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--job) 50%, #222), var(--job)); }
+.jp { border-top: 1px solid rgba(255, 255, 255, 0.09); } .jp > summary { list-style: none; cursor: pointer; } .jp > summary::-webkit-details-marker { display: none; }
+.jp > summary, div.jp { display: grid; grid-template-columns: 38px minmax(0, 1fr) 14px; column-gap: 11px; align-items: center; padding: 8px 4px; border-radius: 6px; }
+.jp > summary:hover, .jp > summary:focus-visible { background: rgba(255, 255, 255, 0.06); } .jp[open] > summary { background: rgba(255, 255, 255, 0.05); }
+.jp img { grid-row: 1 / span 2; width: 38px; height: 38px; border-radius: 7px; display: block; } .jp .jp-dot { grid-row: 1 / span 2; justify-self: center; width: 10px; height: 10px; transform: rotate(45deg); border: 2px solid var(--job); }
+.jp .jp-name { grid-column: 2; display: flex; align-items: center; gap: 8px; } .jp .jp-name b { color: #fff; font-size: 14.5px; } .jp .jp-name kbd { font-size: 11.5px; }
+.jp .jp-line { grid-column: 2; font-size: 13px; line-height: 1.35; color: #d8d4cc; }
+.jp > summary u { grid-column: 3; grid-row: 1 / span 2; width: 8px; height: 8px; border: solid rgba(255, 255, 255, 0.55); border-width: 0 2px 2px 0; transform: rotate(45deg); transition: transform 0.15s; } .jp[open] > summary u { transform: rotate(225deg); }
+.jp > p { margin: 0 6px 10px 53px; padding-left: 10px; border-left: 2px solid color-mix(in srgb, var(--job) 60%, transparent); font-size: 13px; line-height: 1.5; color: #cfcac2; }
+.anvil-card.shut { width: min(460px, 100%); } .av-shut { display: grid; justify-items: center; gap: 10px; padding: 6px 8px 10px; text-align: center; } .av-shut img { width: 92px; height: 92px; filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.6)); } .av-shut h3 { margin: 0; font-size: 21px; } .av-shut p { margin: 0; }
+.av-shut ul { margin: 6px 0; padding: 12px 16px; list-style: none; display: grid; gap: 7px; text-align: left; border-radius: 10px; background: rgba(255, 255, 255, 0.05); font-size: 14px; line-height: 1.4; }
+.av-lv { position: relative; width: 260px; height: 22px; border-radius: 11px; overflow: hidden; background: rgba(0, 0, 0, 0.5); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18); } .av-lv i { display: block; height: 100%; background: #b8802a; } .av-lv span { position: absolute; inset: 0; display: grid; place-items: center; font: 700 12.5px var(--body); color: #fff; text-shadow: 0 1px 2px #000; }
 .job-perk { padding: 6px 0 4px; border-top: 1px solid rgba(255, 255, 255, 0.07); }
 .job-perk b { color: #fff; font-size: 13px; }
 .job-perk .job-key { margin-left: 8px; font-size: 12.5px; padding: 1px 6px; border-radius: 8px; background: color-mix(in srgb, var(--job) 30%, transparent); color: #fff; letter-spacing: 0.06em; }

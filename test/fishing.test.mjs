@@ -140,5 +140,17 @@ const toPool = (w) => { if (!w.pools().length) w.goMap('greenwood', w.map.id); c
   ok(e.hp < e.maxHp, '...and after it auto-attack is itself again');
 }
 
+{ // (2.68.0) a thicket on the bank of every pool out in the world: in casting reach, away from the enemies' ground, and nothing sees you in it
+  const { buildMap } = await import('../src/sim/maps.js'); const bad = []; let n = 0;
+  for (const id of Object.keys(FISH_WATER)) {
+    if (!MAPS[id] || MAPS[id].safe || MAPS[id].theme === 'town' || MAPS[id].wishkeep) continue;
+    const m = buildMap(id), P = poolsOf(m, m.radius);
+    P.forEach((q, i) => { n++; const b = m.obstacles.find((o) => o.bank === i); if (!b) return bad.push(`${id} ${i}: none`); const d = Math.hypot(b.x - q.x, b.z - q.z) - q.r; if (d > FISH.reach - 0.3 || d < 2) bad.push(`${id}: ${d.toFixed(1)} m off`); if (m.spawns.some((s) => Math.hypot(s.x - b.x, s.z - b.z) < 6)) bad.push(`${id}: on their ground`); });
+  }
+  ok(n > 10 && !bad.length, 'a brush by every pool, in reach of the water and off the enemies\' ground', bad.join(' | '));
+  const w = make(), p = w.player; w.loadMap('greenwood'); const b = w.pools()[0].bush; p.x = p.px = b.x; p.z = p.pz = b.z; p.moveTarget = null;
+  const e = w.enemies.find((o) => !o.dead && !o.def.boss); w.enemies.length = 0; w.enemies.push(e); w.spawnTimer = 1e9; e.x = e.px = b.x + 6; e.z = e.pz = b.z; e.aggro = true; e.state = 'chase'; p.autoAttack = false; run(w, 4);
+  w.command({ type: 'fish' }); const hp = p.hp; run(w, 2); ok(p.hidden && p.fishing && p.hp >= hp && !e.aggro, 'from it the line is cast in peace, though one was after you', JSON.stringify([p.hidden, !!p.fishing, e.aggro]));
+}
 console.log(`fishing: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

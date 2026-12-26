@@ -8155,7 +8155,7 @@ export class World {
     if (alt) list.push(Object.assign(alt, { reach: SIGIL.altar - alt.r, pickR: 1.4 }));
     if (this.merchant) list.push({ kind: 'merchant', id: 'merchant', name: 'Travelling Merchant', x: this.merchant.x, z: this.merchant.z, r: 0.6 }); // (0.31)
     if (this.glassChest && this.glassChest.carried == null) list.push({ kind: 'glasschest', id: 'glasschest', name: 'Cursed Wishglass Chest', x: this.glassChest.x, z: this.glassChest.z, r: 0.8 }); // (1.17)
-    if (this.player && this.player.angler) { const P = this.pools(); for (let i = 0; i < P.length; i++) list.push({ kind: 'pool', id: 'pool' + i, name: 'Fishing pool', x: P[i].x, z: P[i].z, r: P[i].r, reach: 3.2, pickR: P[i].r, water: P[i].water }); } // (1.66)
+    if (this.player && this.player.angler) { const P = this.pools(); for (let i = 0; i < P.length; i++) list.push({ kind: 'pool', id: 'pool' + i, name: 'Fishing pool', x: P[i].x, z: P[i].z, r: P[i].r, reach: 3.2, pickR: P[i].r, water: P[i].water, bush: P[i].bush }); } // (1.66)
     return list;
   }
 

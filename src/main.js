@@ -138,6 +138,7 @@ import { PingLayer, PingWheel, pingsMade, pingSays, PING_ICONS } from './ui/ping
 import { featCard, featRow } from './ui/featcard.js'; // (2.64.0) the Feat of the Month
 import { FEAT, RANKS as FEAT_RANKS, featOf, monthOf, monthName } from './sim/feats.js';
 import { practiceSave, practiceBosses } from './sim/practice.js'; // (1.74.23) the Practice Yard
+import { SKILL_SHORT } from './ui/skillshort.js'; // (2.68.0)
 import { goodImg, goodOf } from './ui/goods.js'; // (2.52.0) a picture for every thing
 import { rehearse, rehearsalKey } from './ui/rehearse.js'; // (2.51.3) every skill shown once behind the loading screen
 import { realmHero, realmGear } from './sim/realmhero.js'; // (2.12.0) the Test Realm
@@ -5271,6 +5272,15 @@ if (!open) covers.push(cover(at, true));
    * (1.24) A master of Job Advancement. What they say moves with where you are: short of the Wishborne cap, at it (the
    * trial offered), the trial taken, beaten (advance), and after. What the advancement brings is always shown.
    */
+  // (2.68.0) Ko Ko, 26 Dec 2026, of the First Job's card: "way too much text before job advancement, could have a simplified or detailed function (i don't really like check box to toggle, to be honest the
+  // detailed text now is way too much and almost no readability)". A line each now, with its picture and key; a click on one opens the rest of it, one at a time.
+  const perkRow = (o, group = 'perk') => {
+    const full = String(o.text || ''), cut = o.short || (full.match(/^.{12,110}?[.:;](?= |$)/) || [full])[0].replace(/[:;]$/, '.'), more = full.length > cut.length + 4;
+    const head = `${o.icon ? `<img src="icons/${esc(o.icon)}.webp" alt="" draggable="false">` : '<i class="jp-dot" aria-hidden="true"></i>'}<span class="jp-name"><b>${esc(o.name)}</b>${o.key ? `<kbd>${esc(o.key)}</kbd>` : ''}</span><span class="jp-line">${esc(cut)}</span>`;
+    return more ? `<details class="jp" name="${group}"><summary>${head}<u aria-hidden="true"></u></summary><p>${esc(full)}</p></details>` : `<div class="jp">${head}</div>`;
+  };
+  const jobPerkRow = (k) => perkRow({ name: k.name, key: k.key === 'passive' || k.key === 'Chain' ? 'Passive' : k.key, text: k.text });
+  const pathRow = (id) => perkRow({ name: SPECS[id].name, icon: SPECS[id].kit && (SPECS[id].kit.q || SPECS[id].kit.r || {}).icon, text: SPECS[id].blurb || '' });
   function renderMaster(id, npc) {
     // (1.31) the instructor sets the trial for the subclass you are (or, before you choose, speaks of the first)
     const p = world.player, spec = p.spec && SPECS[p.spec] && SPECS[p.spec].cls === npc.masterCls ? p.spec : specsFor(npc.masterCls)[0], J = JOBS[spec];
@@ -5283,13 +5293,13 @@ if (!open) covers.push(cover(at, true));
       // (1.91) the First Job: the instructor's test, then the class's R, A, S and T all at once
       const q1 = `job1_${npc.masterCls}`, Q1 = QUESTS[q1], s1 = world.questState(q1), st1 = p.quests[q1], need = world.questNeed(Q1);
       $('talk-line').textContent = talkNote || (s1 === 'ready' ? Q1.done : s1 === 'active' ? JOB1_WAITING[npc.masterCls] : Q1.offer);
-      const skills = JOB1.slots.map((k) => world.kit[k] ? `<div class="job-perk"><b>${esc(world.kit[k].name)}</b><span class="job-key">${esc((slotKey(k) || k).toUpperCase())}</span><p>${esc(world.kit[k].desc || '')}</p></div>` : '').join('');
+      const skills = JOB1.slots.map((k) => world.kit[k] ? perkRow({ name: world.kit[k].name, icon: world.kit[k].icon, key: (slotKey(k) || k).toUpperCase(), short: SKILL_SHORT[world.kit[k].name], text: world.kit[k].desc }) : '').join('');
       const list = $('talk-quests');
-      const state = s1 === 'ready' ? '<p class="job-state ready">The test is passed. Take your First Job, and all four are yours at once.</p>'
-        : s1 === 'active' ? `<div class="job-state"><p>The test, on the Greenwood Trail (through Haven's gate), with what you have now:</p>${questStepsHtml(questSteps(world, q1, Q1, st1), esc)}</div>` // (1.104) each condition its own line
-        : p.level >= JOB1.level ? '<p class="job-state">The test: a dozen enemies on the Greenwood Trail, with what you have now. Then come back.</p>'
+      const state = s1 === 'ready' ? '<p class="job-state ready">You passed. All four are yours at once.</p>'
+        : s1 === 'active' ? `<div class="job-state"><p>The test, on the Greenwood Trail:</p>${questStepsHtml(questSteps(world, q1, Q1, st1), esc)}</div>` // (1.104) each condition its own line
+        : p.level >= JOB1.level ? '<p class="job-state">The test: a dozen enemies on the Greenwood Trail.</p>'
         : `<p class="job-state">Come back at level ${JOB1.level} (you are ${p.level}).</p>`;
-      list.innerHTML = `<div class="job-card" style="--job:#e0b040"><div class="job-head"><small>First Job</small><h4>${esc(CLASSES[npc.masterCls].name)}</h4><em>Four skills, all at once.</em></div>${state}<div class="job-perks">${skills}</div></div>`;
+      list.innerHTML = `<div class="job-card" style="--job:#e0b040"><div class="job-head"><small>First Job</small><h4>${esc(CLASSES[npc.masterCls].name)}</h4><em>Four new skills. Click one to read more.</em></div>${state}<div class="job-perks">${skills}</div></div>`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'primary';
@@ -5303,7 +5313,7 @@ if (!open) covers.push(cover(at, true));
       // (1.98) the Second Job's trial: the instructor names something of their own on the Warden's Keep; then the paths
       const q2 = `job2_${npc.masterCls}`, Q2 = QUESTS[q2], s2 = world.questState(q2), st2 = p.quests[q2], need = world.questNeed(Q2), T = Q2.twist;
       $('talk-line').textContent = talkNote || (s2 === 'ready' ? Q2.done : s2 === 'active' ? Q2.waiting : Q2.offer);
-      const paths = specsFor(npc.masterCls).map((id) => `<div class="job-perk"><b>${esc(SPECS[id].name)}</b><p>${esc(SPECS[id].blurb || '')}</p></div>`).join('');
+      const paths = specsFor(npc.masterCls).map(pathRow).join('');
       const list = $('talk-quests');
       const trick = T.affix && AFFIXES[T.affix] ? `<b>${esc(AFFIXES[T.affix].name)}</b>: ${esc(AFFIXES[T.affix].desc)}` : '';
       const state = s2 === 'ready' ? '<p class="job-state ready">The trial is passed. The three paths are open to you.</p>'
@@ -5340,7 +5350,7 @@ if (!open) covers.push(cover(at, true));
       // (1.31.2) before you have a subclass (A Path of Your Own): the instructor speaks of the paths, and you choose
       $('talk-line').textContent = talkNote || npc.choose || npc.greet;
       const ready = p.level >= CONFIG.SPEC_LEVEL;
-      const paths = specsFor(npc.masterCls).map((id) => `<div class="job-perk"><b>${esc(SPECS[id].name)}</b><p>${esc(SPECS[id].blurb || '')}</p></div>`).join('');
+      const paths = specsFor(npc.masterCls).map(pathRow).join('');
       const list = $('talk-quests');
       list.innerHTML = `<div class="job-card" style="--job:#e0b040"><div class="job-head"><small>Your subclass</small><h4>Three paths</h4><em>${ready ? 'Choose one to shape your skills, your talents and the form your ultimate takes. You can change it later, for gold.' : `Open at level ${CONFIG.SPEC_LEVEL}. You are level ${p.level}.`}</em></div>${paths}</div>`;
       const btn = document.createElement('button');
@@ -5356,7 +5366,7 @@ if (!open) covers.push(cover(at, true));
     const line = talkNote || (done ? npc.after : st === 'ready' ? TR.done || npc.after : st === 'active' ? npc.active : open ? npc.greet + '\n\n' + (TR.offer || '') : npc.greet + '\n\n' + npc.early);
     $('talk-line').textContent = line;
     const col = '#' + J.color.toString(16).padStart(6, '0');
-    const perks = J.perks.map((k) => `<div class="job-perk"><b>${esc(k.name)}</b><span class="job-key">${esc(k.key === 'passive' || k.key === 'Chain' ? 'Passive' : k.key)}</span><p>${esc(k.text)}</p></div>`).join('');
+    const perks = J.perks.map(jobPerkRow).join('');
     let state = '';
     if (done) state = `<p class="job-state done">You are ${esc(J.name)}.</p>`;
     else if (p.spec !== spec) state = `<p class="job-state">For ${esc(SPECS[spec].name)}s only.</p>`;
@@ -5579,7 +5589,17 @@ if (!open) covers.push(cover(at, true));
   function anvilSaid(kind, text) { anvilNote = { kind, text }; if (mode === 'anvil') renderAnvil(); }
   function renderAnvil() {
     const p = world.player, root = $('anvil-body');
-    if (!world.anvilOpen()) { root.innerHTML = `<p class="setting-desc">"Not yet, lad. Bring me a few more levels and we'll talk about the anvil." (Bram, level 10)</p>`; return; }
+    if (!world.anvilOpen()) { // (2.68.0) Ko Ko: "the anvil UI is very weird when you open it before unlocking. looks like a bug almost": what it is, when it opens, and the way there
+      const at = questOpensAt(QUESTS.anvil), ready = world.questOpen('anvil');
+      root.closest('.anvil-card').classList.add('shut');
+      root.innerHTML = `<div class="av-shut"><img src="icons/items/hammer.webp" alt="" draggable="false"><h3>${ready ? 'Bram is ready for you' : `Opens at level ${at}`}</h3><p>Make the gear you wear stronger, a pass at a time.</p>
+        ${ready ? '' : `<div class="av-lv" role="img" aria-label="Level ${p.level} of ${at}"><i style="width:${Math.min(100, (p.level / at) * 100).toFixed(1)}%"></i><span>Level ${p.level} of ${at}</span></div>`}
+        <ul><li><b>Each pass is +1</b> to one piece, and lifts every stat on it.</li><li><b>It costs scrap and gold.</b> Scrap comes from the gear you break down.</li></ul>
+        <button type="button" class="${ready ? 'primary' : 'ghost'} av-bram">${ready ? 'Take me to Bram' : 'Close'}</button></div>`;
+      root.querySelector('.av-bram').addEventListener('click', () => { sfx.ui(); setMode('play'); if (ready) goQuest('anvil'); });
+      return;
+    }
+    root.closest('.anvil-card').classList.remove('shut');
     if (!p.equipped[anvilSel]) anvilSel = SLOTS.find((s) => p.equipped[s]) || 'weapon';
     const list = SLOTS.map((slot) => {
       const it = p.equipped[slot];
@@ -9043,7 +9063,8 @@ if (!open) covers.push(cover(at, true));
     const d = Math.hypot(p.x - o.x, p.z - o.z) || 1;
     const stand = o.r + 1.1;
     if (o.kind === 'pool') world.command({ type: 'fishGo' }); // (2.50.1)
-    pendingTalk = { id: o.id, until: performance.now() + Math.max(9000, d * 450) }; // (2.12.2) a long walk is waited out too
+    pendingTalk = { id: o.id, until: performance.now() + Math.max(9000, d * 450) };
+    if (o.bush && Math.hypot(p.x - o.bush.x, p.z - o.bush.z) > 1.2) { pendingTalk.at = o.bush; world.command({ type: 'move', x: o.bush.x, z: o.bush.z }); return; } // (2.68.0) to fish: from the brush on the bank, where nothing sees you // (2.12.2) a long walk is waited out too
     if (d <= o.r + (o.reach ?? CONFIG.INTERACT_RANGE) - 0.2) return; // already close enough
     world.command({ type: 'move', x: o.x + ((p.x - o.x) / d) * stand, z: o.z + ((p.z - o.z) / d) * stand });
   }
@@ -10195,7 +10216,7 @@ if (!open) covers.push(cover(at, true));
     const steps = [
       [`Reach level ${JOB_LEVEL}: it comes with the 5th Job, no trial`, p.level >= JOB_LEVEL, `you are level ${p.level}`], // (2.5.0)
     ];
-    const perks = J.perks.map((k) => `<div class="job-perk"><b>${esc(k.name)}</b><span class="job-key">${esc(k.key === 'passive' || k.key === 'Chain' ? 'Passive' : k.key)}</span><p>${esc(k.text)}</p></div>`).join('');
+    const perks = J.perks.map(jobPerkRow).join('');
     $('job-peek-body').innerHTML = `<div class="job-card" style="--job:${col}"><div class="job-head"><small>Job Advancement</small><h4>${esc(SPECS[p.spec].name)} → ${esc(J.name)}</h4><em>${esc(J.blurb)}</em></div>
       <div class="job-bar"><i style="width:${Math.min(100, (p.level / JOB_LEVEL) * 100).toFixed(1)}%"></i></div>
       <ul class="need-list">${steps.map(([what, ok, has]) => `<li class="${ok ? 'met' : 'unmet'}"><i aria-hidden="true">${ok ? '\u2713' : '\u2715'}</i> ${what}${ok ? '' : ` <small>(${has})</small>`}</li>`).join('')}</ul>
@@ -14701,7 +14722,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       // (the Wishes board beside Maren took a second click)
       const p = world.player;
       const want = mode === 'play' ? world.interactables().find((o) => o.id === pendingTalk.id) : null;
-      const inReach = want && Math.hypot(p.x - want.x, p.z - want.z) - want.r <= (want.reach ?? CONFIG.INTERACT_RANGE);
+      const at = pendingTalk.at && now < pendingTalk.until - 3000 ? pendingTalk.at : null, inReach = want && at ? Math.hypot(p.x - at.x, p.z - at.z) < 1.2 : want && Math.hypot(p.x - want.x, p.z - want.z) - want.r <= (want.reach ?? CONFIG.INTERACT_RANGE);
       if (mode !== 'play' || now > pendingTalk.until || p.dead) pendingTalk = null;
       else if (inReach) actions.interact(want);
     }

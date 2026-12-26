@@ -21,6 +21,7 @@ import { makeRng } from './rng.js';
 import { townPropSpots } from './townprops.js'; // (1.9.24)
 import { fitHouses } from './housefoot.js'; // (1.85)
 import { dAtan2, dCos, dHypot, dSin } from './dmath.js';
+import { bankBrush } from './fishing.js'; // (2.68.0)
 import { farMaps } from './farlands.js'; // (level 200) the Far Lands
 
 // roster:  enemy types and how common each is on this map
@@ -1002,12 +1003,14 @@ export function buildMap(id, custom = null) {
   }
   // (1.85) each house as solid as its building's walls, no more (sim/housefoot.js)
   fitHouses({ id, wishkeep: !!def.wishkeep }, obstacles, id === 'town' && NPCS.bram ? NPCS.bram.at : OPENING_PLACES[id] ? OPENING_PLACES[id].bram : null);
-  return {
+  const built = {
     id, name: def.name, theme: def.theme, ...(def.look ? { look: def.look } : {}), ...(def.danger ? { danger: true } : {}), ...(def.starlit ? { starlit: def.starlit } : {}), ...(def.side ? { side: true } : {}), ...(def.hills ? { hills: def.hills } : {}), song: def.song || null, safe: !!def.safe, radius: R, wilds: !!def.wilds, // (1.88) look: drawn as another land
     level: def.level, levelMax: def.level + def.levelSpan, deep: def.deep || 0,
     portals, obstacles, spawns, waygate, waystones, ...(crossings ? { crossings } : {}), ...(centre ? { centre } : {}), ...(def.wishkeep ? { gates: [0, 1.571, 2.75, 4.712].map((a) => ({ x: dCos(a) * (R - 4), z: dSin(a) * (R - 4) })) } : {}),
     ...(road ? { road: road.line, sidePaths: road.sidePaths, chestSpots: road.shrines.map((sh) => ({ x: sh.x - sh.nx * 1.5, z: sh.z - sh.nz * 1.5 })), arena: road.arena } : {}),
   };
+  if (!custom && !def.safe && !def.wishkeep) bankBrush(built, BRUSH.r); // (2.68.0) a thicket by every fishing pool
+  return built;
 }
 
 /** (0.82.1) The Wishkeep's map at a stage of its growth: wider, with more trees and cottages. */

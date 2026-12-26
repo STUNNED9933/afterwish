@@ -1,5 +1,14 @@
 [
  {
+  "version": "2.70.0",
+  "title": "New pictures for every skill",
+  "items": [
+   "Every skill of every class and path has a new painted picture. Each one shows the weapon or the magic at the moment it strikes.",
+   "The three blows of a main attack each have a picture of their own.",
+   "Each path keeps to its own colour, so your skill bar reads as one set."
+  ]
+ },
+ {
   "version": "2.69.2",
   "title": "A skill bar that grows with you",
   "items": [

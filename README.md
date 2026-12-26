@@ -164,6 +164,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A picture for every skill (2.70.0)
+
+Ko Ko (26 December): "the icons should have a weapon to show how the skill does dmg", and that he likes the three samples. Every skill, passive and form of the twelve paths has a new picture, 330 in all with the closed Mender's. They were painted on his own PC with Z-Image-Turbo in ComfyUI from one description each (`tools/art/skills/prompts.txt`), and `map.json`, `picks.json` and `install.py` in the same folder say which painting is which icon and put them in. Skills that borrowed another's icon have their own now, and so have the second and third blows of each main attack. The Mender and her three paths are built and closed (docs/design/mender.md).
+
 ### The skill bar has no empty places (2.69.2)
 - Ko Ko: "please don't leave empty slots in the skill UI box ... prefer shrinking and expanding as more skills unlocked". `barRows` in `ui/hud.js` shows a skill once it can be used (or learnt with a point in hand); each row lies in a tray (`.bar-tray`) as long as its skills, and closes up. The passives beside it too. A new skill arrives with a gold ring.
 - In a form the bar stays as it was, so nothing moves under the fingers in a fight.

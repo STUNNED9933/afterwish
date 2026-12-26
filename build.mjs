@@ -187,7 +187,36 @@ function writeHtml() {
   writeFileSync('dist/lacuna.html', readFileSync('src/lacuna/index.html', 'utf8').replace('__VERSION__', version).replace('<script src="lacuna.js"></script>', `<script src="lacuna.js?v=${tag}"></script>`));
 }
 
+/**
+ * (2.69.0) three.js never waits for a shader in the middle of play. As it comes, the first draw with a program not yet compiled stops the whole page until it is
+ * (a tenth of a second to more than a second each, worst on the first visit after an update). With `renderer.awAsync` a mesh whose program is not ready is left out
+ * of the picture until it is, a few frames later. Two lines of its own file, changed as it is bundled; the build stops if a new three.js has moved them.
+ */
+const threeAsync = {
+  name: 'three-async',
+  setup(b) {
+    b.onLoad({ filter: /three[\\/]build[\\/]three\.module\.js$/ }, (a) => {
+      let s = readFileSync(a.path, 'utf8');
+      const swap = (from, to) => { if (s.split(from).length !== 2) throw new Error('three.js has changed: ' + from); s = s.replace(from, () => to); };
+      swap('const program = setProgram( camera, scene, geometry, material, object );', 'const program = setProgram( camera, scene, geometry, material, object ); if ( program === null ) return;');
+      swap('const p_uniforms = program.getUniforms(),', 'if ( _this.awAsync === true && scene.isScene === true && program.isReady() === false ) { _this.awLate = ( _this.awLate || 0 ) + 1; return null; }\n const p_uniforms = program.getUniforms(),');
+      // and a copy of a thing never turns the pictures it carries into files: a copied material's notes (userData) went through JSON, and a picture among them was written out
+      // as a PNG on the spot, tens of milliseconds, each time a skill left an afterimage. What is plain is copied, what is a thing of its own is shared.
+      const json = 'JSON.parse( JSON.stringify( source.userData ) )';
+      if (s.split(json).length !== 4) throw new Error('three.js has changed: userData');
+      s = s.split(json).join('awNotes( source.userData )') + `
+function awNotes( u ) {
+  const out = Array.isArray( u ) ? [] : {};
+  for ( const k in u ) { const v = u[ k ]; if ( typeof v === 'function' || v === undefined ) continue; out[ k ] = v !== null && typeof v === 'object' && ( Array.isArray( v ) || Object.getPrototypeOf( v ) === Object.prototype ) ? awNotes( v ) : v; }
+  return out;
+}`;
+      return { contents: s, loader: 'js' };
+    });
+  },
+};
+
 const options = {
+  plugins: [threeAsync],
   entryPoints: ['src/main.js'],
   bundle: true,
   minify: true,

@@ -19,8 +19,10 @@ export const rehearsalKey = (world) => {
  * Play it. save: this hero's; draw(world, dt): draw a frame of it; event(ev, world): show one thing that happened; wait(): the next frame;
  * going(): false to stop where it is. Resolves to the number of skills shown.
  */
-export async function rehearse({ save, cls, map, at, wear, draw, event, wait, going, budget = 9000 }) {
+export async function rehearse({ save, cls, map, at, wear, draw, event, wait, going, late = () => 0, budget = 9000 }) {
   const t0 = performance.now();
+  // (2.69.0) a shader is got ready off to the side now, so what is on screen is held, and drawn again, until nothing in it is waiting for one
+  const settle = async (ms) => { const t = performance.now(); while (late() > 0 && going() && performance.now() - t < ms) { await wait(); draw(w, 0); } };
   const w = new World({ seed: 11, mode: 'explore', cls, save: copy(save) });
   if (map && (!w.map || w.map.id !== map)) w.loadMap(map, null);
   w.enemies.length = 0; w.camps = [];
@@ -44,12 +46,12 @@ export async function rehearse({ save, cls, map, at, wear, draw, event, wait, go
     w.castPaid = false;
     try { w.command({ type: 'cast', slot, x: e.x, z: e.z, free: true }); } catch { return; }
     shown++;
-    for (const n of [2, 6, 12, 24]) { step(n); draw(w, n / 60); await wait(); }
+    for (const n of [2, 6, 12, 24]) { step(n); draw(w, n / 60); await settle(1200); await wait(); }
   };
   try {
-    foe(); step(4); draw(w, 1 / 60); await wait();
+    foe(); step(4); draw(w, 1 / 60); await settle(2500); await wait();
     w.command({ type: 'attack', id: foe().id });
-    for (const n of [6, 12, 20]) { step(n); draw(w, n / 60); await wait(); }
+    for (const n of [6, 12, 20]) { step(n); draw(w, n / 60); await settle(1200); await wait(); }
     w.command({ type: 'parry' }); step(3); draw(w, 0.05); await wait();
     for (const s of SLOTS) if (s !== 'r') await show(s);
     await show('r');

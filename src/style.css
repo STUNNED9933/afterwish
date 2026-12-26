@@ -3626,7 +3626,8 @@ body.op-on #prompt { display: none; } /* (1.73) the opening says what to do; the
 #trove-prompt.urgent { font-size: 22px; padding: 12px 26px; border-width: 2px; }
 #trove-prompt.urgent b.now { font: italic 800 30px/1 var(--display); color: #fff; text-shadow: 0 0 14px var(--c, #ffd98a); }
 #trove-prompt kbd { margin: 0 2px; }
-body.op-on #feed, body.op-on #abilities .locked { visibility: hidden; } /* (2.50.0) the slots not learnt yet: one thing at a time */
+body.op-on #feed { visibility: hidden; }
+body.op-on #skill-grid > .slot.locked, body.op-on #skill-grid > .slot.vacant, body.op-on #abilities > .slot.locked { display: none !important; } /* (2.50.0) the slots not learnt yet: one thing at a time */
 body.op-on #trove-prompt, body.op-on .trove-btn { display: none; }
 /* (1.74) the collection button spans the HUD's button grid, above its rows, at the width of the rows (not stretching them) */
 #hud-buttons .trove-btn { grid-column: 1 / -1; justify-self: stretch; min-height: 54px; padding: 4px 10px 4px 5px; }
@@ -6648,3 +6649,8 @@ button.re-card { all: unset; box-sizing: border-box; aspect-ratio: 0.68; cursor:
 /* (2.68.0) the ring and the floor behind the one being made come nearer as they do (charstage.js: --zs how much nearer, --zf where the feet stand, --zy how far they have moved) */
 .wd-view { overflow: hidden; } .wd-view::before { transform-origin: 50% calc(var(--zf, 500px) - 8cqh); transform: translateY(var(--zy, 0)) scale(var(--zs, 1)); } .wd-view { container-type: size; }
 .wd-stage::before { transform-origin: 50% 50%; transform: translateY(var(--zy, 0)) scale(var(--zs, 1)); }
+
+/* (2.69.0) the skill bar's rows: see barRows in ui/hud.js */
+#skill-grid > .slot.row-off, #skill-grid > .slot.vacant.hidden.row-off, #abilities > .slot.row-off { display: none !important; }
+#skill-grid > .slot.vacant.enl-skill { display: grid; place-items: center; background: rgba(16, 20, 32, 0.7); border: 1px dashed rgba(255, 255, 255, 0.22) !important; border-radius: 50%; color: #8f98ab; box-shadow: none !important; filter: none; }
+body[data-mode="pause"] #opening .op-tip, body[data-mode="pause"] #opening .op-note { display: none; } /* (2.69.0) it lay across the menu */

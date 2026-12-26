@@ -474,6 +474,8 @@ export class Renderer {
     loadKit().then((ok) => { if (ok) this.refreshBiome(); }); // (1.64) the nature kit, fetched as the page opens
     this.canvas = canvas;
     const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
+    r.awAsync = true; // (2.69.0) a shader not ready yet is waited for off to the side (build.mjs threeAsync), never in a frame
+    r.debug.checkShaderErrors = !/(^|\.)(stunnedgames\.net|github\.io)$/i.test(location.hostname); // (2.69.0) asking whether a shader is right also waits for it; the checks here still ask
     r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
     r.toneMapping = THREE.ACESFilmicToneMapping;
     r.toneMappingExposure = 1.25;
@@ -2214,8 +2216,16 @@ export class Renderer {
   // -------------------------------------------------------------------------
   // Mouse picking
   // -------------------------------------------------------------------------
+  /** (2.69.0) Where the canvas is on the page: asked for once a second or when the window changes, not several times a frame (each asking lays the page out). */
+  canvasBox() {
+    const now = performance.now(), B = this.boxKept;
+    if (B && now - B.at < 1000 && B.w === innerWidth && B.h === innerHeight) return B.rect;
+    this.boxKept = { at: now, w: innerWidth, h: innerHeight, rect: this.canvas.getBoundingClientRect() };
+    return this.boxKept.rect;
+  }
+
   setRay(clientX, clientY) {
-    const rect = this.canvas.getBoundingClientRect();
+    const rect = this.canvasBox();
     this.ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(this.ndc, this.camera);
     return this.raycaster.ray;
@@ -2301,7 +2311,7 @@ export class Renderer {
     // a fingertip; a click made while steering takes the drawn thing itself, margin-free (input.js: or one the pointer has
     // rested on). Before, it was a thin post from 0.45 to 1.7 m: a glimmer's crystal floats above that and its halo is
     // 0.9 m out, so clicks on either walked.
-    const rect = this.canvas.getBoundingClientRect(), cam = this.camera;
+    const rect = this.canvasBox(), cam = this.camera;
     const P = this.pickP || (this.pickP = new THREE.Vector3()), right = this.pickRight || (this.pickRight = new THREE.Vector3());
     right.setFromMatrixColumn(cam.matrixWorld, 0); right.y = 0; right.normalize();
     const toPx = (x, y, z) => { P.set(x, y, z).project(cam); return [((P.x + 1) / 2) * rect.width + rect.left, ((1 - P.y) / 2) * rect.height + rect.top]; };
@@ -8169,6 +8179,7 @@ export class Renderer {
     }
 
     this.stepSky(Math.min(dt, 0.1));
+    this.renderer.awLate = 0;
     if (this.post) this.post.render();
     else this.renderer.render(this.scene, this.camera);
     // (1.103) a picture of this frame, asked for by the Feedback window: read here, while the frame is still in the canvas

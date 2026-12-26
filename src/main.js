@@ -173,6 +173,7 @@ import { FB_FILES, shrinkImage, recordClip, uploadFile, sizeText } from './ui/fe
 import { goalsFor, nextGoal, GOAL_GROUPS, GOAL_FROM } from './ui/goals.js'; // (1.74.25) every chase in one place
 import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld, TRAINERS } from './sim/opening.js';
+import { replay } from './ui/replay.js';
 import { makeBossCine } from './ui/bosscine.js'; // (1.83) boss fights, more like a film
 import { makeRankings } from './ui/rankings.js'; // (2.20.0) the Rankings
 import { STANCES as KIN_STANCES } from './sim/kin.js'; // (1.84) the Wishkin's stance colours
@@ -300,7 +301,7 @@ function start(hot = {}) {
     const p = W.player, shake = renderer.shake;
     rehearse({
       save, cls: W.cls, map: W.map.id, at: { x: p.x, z: p.z }, wear: { appearance: p.appearance, equipped: p.equipped },
-      draw: (w, dt) => renderer.render(w, 1, dt), event: (ev, w) => renderer.onEvent(ev, w), wait: nextFrame, going: () => world === W && (loading.open || !!globalThis.__rehearse), budget: globalThis.__rehearse || 9000,
+      draw: (w, dt) => renderer.render(w, 1, dt), event: (ev, w) => renderer.onEvent(ev, w), wait: nextFrame, late: () => renderer.renderer.awLate || 0, going: () => world === W && (loading.open || !!globalThis.__rehearse), budget: globalThis.__rehearse || 9000,
     }).catch((err) => console.warn('rehearsal', err)).then((n) => {
       job.shown = n; window.game.rehearsed = n; // (for the checks)
       rehearsing = false; renderer.shake = shake || 0;
@@ -331,7 +332,7 @@ function start(hot = {}) {
         warmedAll = true;
         sceneJob = renderer.warmScene(); // everything is in the scene now: whatever is new compiles too
       }
-      const shaders = !sceneJob || !sceneJob.pending;
+      const shaders = (!sceneJob || !sceneJob.pending) && !(renderer.renderer.awLate > 0); // (2.69.0) and nothing in the last picture was left out for want of one
       // (1.58) and quiet: Ko Ko's lag report (1.57, the Wishkeep on the server) showed the screen lifting at 0.8 s and new
       // meshes and pictures still arriving at 1.5 s (a 517 ms frame). It now waits until nothing new has gone to the
       // graphics card, and no model has started loading, for 0.7 s.
@@ -1300,7 +1301,19 @@ function start(hot = {}) {
     if (p.level >= 2 && !tutSeen.has('gear') && Inventory.upgradeCount(world) > 0) { teach('gear'); return; }
   }
   /** A brand-new player: the opening first, then `next` ('offline' goes on in the same world). */
-  function startOpening(next) {
+  /**
+   * (2.69.0) Ko Ko: "we should have no hanging frames that i keep seeing in the opening frame after starting". Making a world and its land takes a moment, and it was done on
+   * the click itself: the page stood still, and one frame of the place showed, before the loading screen came up. The screen comes first now, and is painted; then the work.
+   */
+  let entering = false;
+  function enterBehind(title, prefer, work) {
+    if (entering) return;
+    entering = true;
+    loading.show(title, prefer);
+    requestAnimationFrame(() => requestAnimationFrame(() => { entering = false; try { work(); } catch (err) { console.error(err); loading.hide(); } }));
+  }
+  const startOpening = (next) => enterBehind('Into the world', null, () => openingNew(next));
+  function openingNew(next) {
     openingNext = next;
     // (15 Dec) a character just made (its path and name) plays the opening; otherwise a fresh hero, as before
     const made = loadSave(charKey());
@@ -1310,6 +1323,7 @@ function start(hot = {}) {
     renderer.setMap(world.map);
     resetViews();
     sfx.unlock();
+    { const here = world.map; arrive(here.name).then(() => { if (world.map === here) warmMaps.add(here.id); }); } // (2.69.0) its own loading screen, as everywhere else
     setMode('play');
     document.body.classList.add('op-on'); // (the usual tips wait: the opening's own are on screen)
     opening.start();
@@ -1644,6 +1658,9 @@ function start(hot = {}) {
     if (mode === 'chars') renderChars(); // (15 Dec)
     else charStage.stop(); // (2.3)
     if (mode === 'title') { loginView(); refreshAccount(); } // (2.3) the login page
+    // (2.69.0) the menus' films stop with their page: the title's reel, and the path's on the creation page, went on playing (and being unpacked, many times a second) behind the whole game
+    else titleReel(false);
+    for (const v of document.querySelectorAll('#charmake video')) { if (mode === 'charmake') v.play().catch(() => {}); else v.pause(); }
     // (2.3.1) Ko Ko: "a weird page that shows up mid transition from choose a world page to select a character, where
     // shows a character in the echo ring map". The world behind the menus (a hero in the old Echo Ring arena, made for
     // the title) showed through for a moment while the next screen came up. Nothing is drawn behind them now.
@@ -8076,7 +8093,9 @@ if (!open) covers.push(cover(at, true));
     const pass = (settings.serverPass || '').trim();
     if (!pass && !(await isPublic(url))) { openMp({ lead: why }); mpMsg('The passcode: ask whoever invited you.', false); $('mp-pass').focus(); return false; } // (2.18.0) a public server asks for none
     if (afterOpening) hud.banner('Into Haven', 'Joining everyone else in Haven...');
+    loading.show('Joining the others', 'town'); // (2.69.0) from the click: the world the server sends is built behind it
     const ok = await joinWith(new ServerRoom({ onMessage: onNetMessage, onClose: (w, c) => serverDropped(w, c) }), url, null, $('btn-server'), { pass, ...(alone ? { alone: true } : {}), ...(channel ? { channel } : {}) });
+    if (!ok) loading.hide(); else setTimeout(() => { if (!loading.waiting) loading.hide(); }, 12000); // (never left up with nobody waiting on it)
     if (!ok && heroRefused) { const said = heroRefused; heroRefused = ''; await refreshAccount().catch(() => {}); if (mode === 'play') setMode('title'); openChars('online'); charNote = said; if (mode === 'chars') renderChars(); return false; } // (2.65.1)
     if (!ok && mode !== 'mp') { const said = $('mp-msg').textContent; openMp({ lead: why }); mpMsg(said, false); }
     return ok;
@@ -8574,8 +8593,8 @@ if (!open) covers.push(cover(at, true));
     const tier = comboN >= 1000 ? 4 : comboN >= 300 ? 3 : comboN >= 100 ? 2 : comboN >= 25 ? 1 : 0;
     el.dataset.tier = tier;
     el.classList.toggle('hidden', comboN < 3);
-    if (!kill) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
-    if (tier > comboTier) { comboTier = tier; el.classList.remove('rank'); void el.offsetWidth; el.classList.add('rank'); }
+    if (!kill) { replay(el, 'pop'); }
+    if (tier > comboTier) { comboTier = tier; replay(el, 'rank'); }
     clearTimeout(comboTimer);
     comboTimer = setTimeout(() => el.classList.add('hidden'), 3000);
   }
@@ -9506,8 +9525,9 @@ if (!open) covers.push(cover(at, true));
   $('btn-play-now').addEventListener('click', () => { sfx.unlock && sfx.unlock(); sfx.ui(); charsNext = 'guest'; makePick = null; makeAppearance = null; setMode('charmake'); });
   $('btn-have-account').addEventListener('click', () => { sfx.ui(); haveAccount = !haveAccount; loginView(); });
   /** The opening page's frame (ui/titlereel.js): there while the page is, for everyone. Put away, a small button brings it back; how it was left is kept. */
-  let reel = null;
+  var reel = null; // (var: setMode reaches it before this line has run)
   function titleReel(on) {
+    if (!on && !reel) return;
     const el = $('title-reel'), calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !!(navigator.connection && navigator.connection.saveData);
     el.classList.toggle('hidden', !on);
     if (!on) { if (reel) { reel.stop(); reel = null; } return; }
@@ -9584,7 +9604,7 @@ if (!open) covers.push(cover(at, true));
         selectChar(k);
         if (charsNext === 'online') return openChannels(() => { const go = () => goOnline(false, worldUrl, chPick); return openingNow() ? startOpening(go) : go(); }); // (2.3) a channel first
         if (openingNow()) return startOpening('offline'); // (a first character: the opening, with it)
-        startExplore();
+        enterBehind('Into the world', null, () => startExplore());
       },
       onCreate: () => { makePick = null; makeAppearance = null; setMode('charmake'); },
       onDelete: askDelete,
@@ -11542,7 +11562,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         el.querySelector('b').textContent = ev.n; el.querySelector('b').dataset.t = ev.n;
         el.querySelector('s').style.width = `${((ev.n % ev.every) / ev.every) * 100}%`;
         el.classList.toggle('big', ev.n >= 300);
-        el.classList.add('on'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
+        el.classList.add('on'); replay(el, 'pop');
         clearTimeout(comboT); comboT = setTimeout(() => el.classList.remove('on'), ev.window * 1000);
         break;
       }
@@ -14509,7 +14529,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
    */
   let laidAt = 0;
   function layoutOverlays(now) {
-    if (now - laidAt < 100) return;
+    if (now - laidAt < 300) return; // (2.69.0: it was ten times a second, and each look lays the page out)
     laidAt = now;
     const H = window.innerHeight;
     const shown = (el) => el && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && el.getBoundingClientRect().height > 0;
@@ -14637,7 +14657,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         document.body.appendChild(walkChip);
       }
       if (walkChip) {
-        if (on && walkChip.style.display === 'none') { walkChip.classList.remove('pop'); void walkChip.offsetWidth; walkChip.classList.add('pop'); }
+        if (on && walkChip.style.display === 'none') { replay(walkChip, 'pop'); }
         walkChip.style.display = on ? '' : 'none';
       }
     }

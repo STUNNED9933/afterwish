@@ -120,6 +120,7 @@ export function shortDesc(a) {
   return out;
 } // (1.34) and the subclass's book: drawn and kept the same way; (1.35) and its passives
 const CLASS_SLOTS = [...CLASS_ONLY, ...BOOK_SLOTS, ...PASSIVE_SLOTS, ...ENL_SLOTS]; // (1.75) and the X and C of Enlightenment
+import { replay } from './replay.js';
 import { SKILL_SHORT } from './skillshort.js'; // (1.71.2)
 import { skillStats, combosOf } from './skillcard.js'; // (2.31.0)
 import { DEFAULT_SKILL_KEYS, keyName, keyed, KEYED, slotKey, currentKeys } from './skillkeys.js'; // (1.33) which key each skill is on
@@ -902,7 +903,7 @@ export class Hud {
     // (skills rework) the 5th Job's skill (level 200): beside the T, big, and not shown at all until it is yours (no spoilers)
     add('fifth', 'fifth-skill hidden', '', 'open', () => (this.world && this.world.kit.fifth && this.world.abilityUnlocked('fifth') ? abilityTooltip(this.world, 'fifth') : ''), root);
     add('lib', 'fifth-skill lib-skill hidden', '', 'open', () => (this.world && this.world.kit.lib ? abilityTooltip(this.world, 'lib') : ''), root); // (gear rework, stage 7) a woken Eternal weapon's
-    for (const s of CLASS_SLOTS) add(s, 'class-skill', '', s === 'c' ? 'skyfall' : 'breakthrough', () => (this.world && this.world.kit[s] ? abilityTooltip(this.world, s) : ''), grid); // (1.32) the class skills
+    for (const s of CLASS_SLOTS) if (!ENL_SLOTS.includes(s)) add(s, 'class-skill', '', s === 'c' ? 'skyfall' : 'breakthrough', () => (this.world && this.world.kit[s] ? abilityTooltip(this.world, s) : ''), grid); // (1.32) the class skills
     // (1.36.1) The bar reads as the keyboard does: Q W E R, A S D F, Z X C V, each row set a little to the right of the
     // one above it, as the keys are. Ko Ko, 9 December 2026: "qwer asdf zxcv gh t should be grouped together and make it
     // easy for players to remember". So every one of those twelve keys has its place: F is "use" (it lights when
@@ -1005,28 +1006,35 @@ export class Hud {
   /** (1.100) Not enough mana for this skill: its slot and the mana bar flash blue. */
   noMana(key) {
     for (const el of [this.slots[key] && this.slots[key].el, $('mp-bar')]) {
-      if (!el) continue;
-      el.classList.remove('nomana');
-      void el.offsetWidth;
-      el.classList.add('nomana');
+      replay(el, 'nomana');
     }
   }
 
   /** (1.100) The mages' shield took part of a blow: the mana bar flashes. */
   manaHit() {
     const el = $('mp-bar');
-    if (!el) return;
-    el.classList.remove('hit');
-    void el.offsetWidth;
-    el.classList.add('hit');
+    replay(el, 'hit');
   }
 
   flashSlot(key) {
     const el = this.slots[key]?.el;
-    if (!el) return;
-    el.classList.remove('flash');
-    void el.offsetWidth;
-    el.classList.add('flash');
+    replay(el, 'flash');
+  }
+
+  /**
+   * (2.69.0) Ko Ko: "the skill UI is bugged when i was testing": a new hero's bar was a third skills and the rest holes, dashes and a lock. A row of keys is on the bar
+   * once there is something in it: the first from the start, A S D F with the First Job, Z X C V with the subclass. In a row that is shown, every place has its picture or its level.
+   */
+  barRows(world, p) {
+    const has = (s) => { const d = world.kit[s]; return !!d && (world.abilityUnlocked(s) || (d.treeLocked && p.skillPoints > 0)); };
+    const two = !!p.job1 || !!p.spec || !!world.practice || ['w', 'c', 'b1', 'b2'].some(has), three = !!p.spec || !!world.practice || has('b3') || has('en1') || !!(world.surgeOn && world.surgeOn());
+    const key = `${two ? 1 : 0}${three ? 1 : 0}${two || has('r') ? 1 : 0}`;
+    if (key === this.barKey) return;
+    this.barKey = key;
+    const off = (s, no) => { const el = this.slots[s] && this.slots[s].el; if (el) el.classList.toggle('row-off', no); };
+    for (const s of ['w', 'c', 'b1', 'b2']) off(s, !two);
+    for (const s of ['b3', ...ENL_SLOTS, 'step']) off(s, !three);
+    off('r', !(two || has('r')));
   }
 
   /** Called every frame. */
@@ -1142,7 +1150,7 @@ export class Hud {
         this.slots[s].up.setAttribute('aria-label', `Rank up ${world.kit[s].name}`);
       }
       for (const s of BORROW_SLOTS) setIcon(this.slots[s].el, (world.kit[s] && world.kit[s].icon) || 'borrow');
-      for (const s of CLASS_SLOTS) if (world.kit[s]) setIcon(this.slots[s].el, world.kit[s].icon || 'hero'); // (1.32)
+      for (const s of CLASS_SLOTS) if (world.kit[s] && !ENL_SLOTS.includes(s)) setIcon(this.slots[s].el, world.kit[s].icon || 'hero'); // (1.32); (2.69.0) X and C see to their own, below
     }
     this.updateDrawMeter(world); // (1.16.24) Wyrmshot's timing
     {
@@ -1175,6 +1183,7 @@ export class Hud {
         bar.style.setProperty('--k', fin ? 1 : Math.max(0, Math.min(1, F.t / F.dur)).toFixed(3));
         bar.classList.toggle('ending', !fin && F.t < 3);
       }
+      this.barRows(world, p);
       const r = this.slots.r && this.slots.r.el;
       if (r) {
         // (1.16.13) the Frostblade's Whiteout fills the same way, in frost
@@ -1207,14 +1216,14 @@ export class Hud {
       const def = world.kit[s];
       if (ENL_SLOTS.includes(s)) {
         // (1.75) X and C: a kept place until its Enlightenment is earned
-        const n = s === 'en1' ? 1 : 2, open = !!def && (enlightOf(p) >= n || !!world.practice), ic = open ? def.icon || 'hero' : 'open';
+        const n = s === 'en1' ? 1 : 2, open = !!def && (enlightOf(p) >= n || !!world.practice), ic = open ? def.icon || 'hero' : 'subclass';
         if (slot.enlIcon !== ic) { slot.enlIcon = ic; setIcon(slot.el, ic); }
         slot.el.classList.toggle('hidden', false);
         slot.el.classList.toggle('vacant', !open);
         slot.el.classList.toggle('empty', !open);
         slot.el.classList.toggle('combo', open && s === 'en2' && enlLink && !(p.cd[s] > 0));
         if (s === 'en1') { const g = p.xGuardT > 0 ? Math.ceil(p.xGuardT) : 0; if (g !== slot.guardN) { slot.guardN = g; slot.el.classList.toggle('guarding', g > 0); slot.el.dataset.guard = g || ''; } } // (2.63.0) untouchable, and for how long
-        if (!open) { slot.el.classList.add('locked'); slot.lock.textContent = ENLIGHTEN[n - 1].numeral; this.setCooldown(slot, 0, 1); continue; }
+        if (!open) { slot.el.classList.add('locked'); slot.lock.textContent = p.level < ENLIGHTEN[n - 1].level ? 'Lv ' + ENLIGHTEN[n - 1].level : ENLIGHTEN[n - 1].numeral; this.setCooldown(slot, 0, 1); continue; }
       }
       slot.el.classList.toggle('hidden', !def);
       // (1.74.28) a subclass skill's cell before there is a subclass: a kept place with its own mark, not a borrowed picture
@@ -1232,7 +1241,7 @@ export class Hud {
       const locked = !world.abilityUnlocked(s);
       slot.el.classList.toggle('locked', locked);
       { const can = !!(locked && def.treeLocked && p.skillPoints > 0); slot.el.classList.toggle('unlearnt', locked && !!def.treeLocked); slot.el.classList.toggle('can-learn', can); } // (2.57.1) "LEARN LEARN LEARN" ran together along the bar: a gold plus while there is a point for it, else its picture, dimmed
-      if (locked) slot.lock.textContent = def.treeLocked ? (p.skillPoints > 0 ? '+' : '') : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
+      if (locked) slot.lock.textContent = def.treeLocked ? (p.level < (def.unlock || 0) ? 'Lv ' + def.unlock : p.skillPoints > 0 ? '+' : '') : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
       this.setCooldown(slot, locked ? 0 : p.cd[s] || 0, world.abilityCooldown(s));
     }
     for (const sk of ['fifth', 'lib']) { // (skills rework) the 5th Job's skill; (stage 7) the Eternal weapon's
@@ -1256,7 +1265,7 @@ export class Hud {
       { const jb = !!(jobSlots && jobSlots.has(s)); slot.el.classList.toggle('job', jb); if (jb) slot.el.style.setProperty('--job', '#' + JOBS[jobNow].color.toString(16).padStart(6, '0')); }
       slot.el.classList.toggle('passive', !!def.passive && !locked); // (0.60.2) always on: nothing to press
       { const can = !!(locked && def.treeLocked && p.skillPoints > 0); slot.el.classList.toggle('unlearnt', locked && !!def.treeLocked); slot.el.classList.toggle('can-learn', can); } // (2.57.1) "LEARN LEARN LEARN" ran together along the bar: a gold plus while there is a point for it, else its picture, dimmed
-      if (locked) slot.lock.textContent = def.treeLocked ? (p.skillPoints > 0 ? '+' : '') : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
+      if (locked) slot.lock.textContent = def.treeLocked ? (p.level < (def.unlock || 0) ? 'Lv ' + def.unlock : p.skillPoints > 0 ? '+' : '') : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
       this.setCooldown(slot, locked ? 0 : p.cd[s], world.abilityCooldown(s));
       if (s === 'q') { // (2.7.0) Q's string (sim/qstring.js). (2.68.0) Ko Ko: "the q icons do not correctly indicate what version of the skill is going to be thrown next": the key wears the picture of the blow that comes next, and three bars across its top say which it is, the next one running down as its window does
         const on = !locked && !!(def.qStep && !p.form), step = on ? def.qStep : 0;
@@ -1266,7 +1275,7 @@ export class Hud {
           const left = p.qs ? Math.max(0, Math.min(1, (p.qs.until - world.time) / QSTR.window)) : 1, k = `${step}:${Math.round(left * 24)}`;
           if (pips.dataset.k !== k) {
             pips.dataset.k = k;
-            if (pips.dataset.step !== String(step)) { pips.dataset.step = String(step); pips.hidden = !on; [...pips.children].forEach((c, i) => { c.className = i < step - 1 ? 'done' : i === step - 1 ? (step === 3 ? 'next fin' : 'next') : ''; }); slot.el.classList.toggle('qs-fin', step === 3); if (step > 1) { slot.el.classList.remove('qs-turn'); void slot.el.offsetWidth; slot.el.classList.add('qs-turn'); } }
+            if (pips.dataset.step !== String(step)) { pips.dataset.step = String(step); pips.hidden = !on; [...pips.children].forEach((c, i) => { c.className = i < step - 1 ? 'done' : i === step - 1 ? (step === 3 ? 'next fin' : 'next') : ''; }); slot.el.classList.toggle('qs-fin', step === 3); if (step > 1) { replay(slot.el, 'qs-turn'); } }
             pips.style.setProperty('--left', left.toFixed(3));
           }
         }
@@ -1544,7 +1553,7 @@ export class Hud {
       const G = this.ghost && this.ghost.k === gk ? this.ghost : (this.ghost = { k: gk, v: frac, at: now, last: frac });
       if (frac < G.last - 0.012) {
         const bar = $('boss-bar');
-        bar.classList.remove('hit'); void bar.offsetWidth; bar.classList.add('hit');
+        replay(bar, 'hit');
         clearTimeout(this.hitT); this.hitT = setTimeout(() => bar.classList.remove('hit'), 160);
       }
       if (frac < G.last) G.at = now; // (it waits while the blows keep coming)
@@ -1647,7 +1656,7 @@ export class Hud {
     if (!el) { el = document.createElement('div'); el.id = 'boss-card'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
     const mm = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
     el.innerHTML = `<div class="bc-title">${escT(title)}</div><div class="bc-name">${escT(name)}</div>${best ? `<div class="bc-best">Your best ${mm(best.t)} · grade ${escT(best.g)}</div>` : ''}${bounty ? '<div class="bc-bounty">Today\'s Boss Bounty: grade A or better pays</div>' : ''}`;
-    el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+    replay(el, 'show');
     clearTimeout(this.bossCardT);
     this.bossCardT = setTimeout(() => el.classList.remove('show'), 3600);
   }
@@ -2346,8 +2355,8 @@ export class Hud {
   /** (2.68.0) Woven (sim/weave.js): the cast bar snaps to its end, and the two keys flash. */
   weave(slot) {
     const el = this.castEl;
-    if (el && this.castOn) { el.classList.remove('woven'); void el.offsetWidth; el.classList.add('woven'); }
-    for (const k of [slot, 'e']) { const s = this.slots[k]; if (!s || !s.el) continue; s.el.classList.remove('wove'); void s.el.offsetWidth; s.el.classList.add('wove'); }
+    if (el && this.castOn) { replay(el, 'woven'); }
+    for (const k of [slot, 'e']) { const s = this.slots[k]; if (!s || !s.el) continue; replay(s.el, 'wove'); }
   }
 
   /** "G  Talk to Elder Wren" while someone or something is in reach. */

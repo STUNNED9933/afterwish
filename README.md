@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Pictures of where you are going (2.68.1)
+
+- **The loading screen** (`awPickArt`, `src/index.html`): the picture of the place the hero is going to, always, where `AW_ART` has one with that map in `where`; `awNearArt` fetches those of the next maps on arriving. It was one time in two, and only if it was already loaded.
+- **Vesper** (`BOSS_FIT`): 70 (56.4 before 2.68.0, 84 in it). At his own level, in that level's gear, 84 took a Sharpshooter over four minutes.
+
 ### A skill for every path on R, Q's beat, weaving, and the Echo Rift as a run (2.68.0)
 
 Ko Ko, 26 December 2026, playing a new hero through. What was asked is quoted where each thing lives; what a later change must know:

@@ -1,5 +1,13 @@
 [
  {
+  "version": "2.68.1",
+  "title": "Pictures of where you are going",
+  "items": [
+   "The loading screen shows the place you are travelling to, or someone who lives there.",
+   "Vesper has a little less health than in 2.68.0."
+  ]
+ },
+ {
   "version": "2.68.0",
   "title": "A skill of your own on R, and a new Echo Rift",
   "items": [

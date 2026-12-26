@@ -39,23 +39,29 @@ the infirmary. Colour: warm white and gold; each path has its own.
 
 ## The three paths
 
-### 1. Bellringer: the beat (area, timing)
+Ko Ko, 26 December 2026: "bellringer is not great, healers should be considered easier classes", "or less apm heavy", "not too simple though, should still have interesting
+mechanics, just lower skill floor". So, for all three:
 
-*A bell you could stand inside, and a fight that keeps time with it.*
+- **The floor.** Pressing keys near enemies does well (at least 85% of what the test bot of another path does). No window to hit, nothing to count, no key that is wrong to press.
+- **Few presses.** Skills that go on working: 4 to 8 seconds from one press. About half the presses a minute of an Assassin.
+- **The ceiling is where things are, not when keys are pressed.** Each path has one thing standing in the world that a player learns to place: the whale, the seams, the trails.
 
-**The Toll.** Every 2.4 s a ring of sound runs out from her, 9 m in 0.8 s. A skill pressed while the ring is on its way
-is **on the beat**: half as hard again, and it mends. Four on the beat without a miss and the next Toll is a **Great
-Toll** (everything it crosses is stunned a moment and struck hard). A press off the beat is an ordinary press: nothing is
-lost but the count. The ring is large, bright and heard, and the window is a third of the time, so it asks for a feel,
-not for reflexes. Lag does not matter: the beat is judged where the key is pressed (as a parry is).
+### 1. Whalesinger: the whale (area, a companion)
 
-- Q **Carillon**: three rings, the third a cross of four bells.
-- W **Undertone**: a low note under the cursor; enemies in it are slowed, and it hums louder with each Toll that crosses it.
-- E **Upbeat**: a step that brings the next Toll at once. (So a good player sets the beat, and does not only wait for it.)
-- R **Swing the Bell**: hold and turn with the great bell on its chain; let go on the beat to throw it 10 m.
-- D **Echo Chamber**: a dome for 6 s in which every Toll comes back from the wall, inwards.
-- F **Hush**: one second of silence: enemies near cannot act, and the next skill counts as four on the beat.
-- T **Angelus**: becomes the Belfry for 12 s: the Toll comes every 1.2 s.
+*It has followed her since she was small. It has not been small for a long time.*
+
+**The Whale.** A great whale of light swims through the air near her. Left alone it goes for what she fights, strikes with its tail every two seconds, and mends whoever is hurt most
+beneath it. It cannot be killed or lost.
+**The Echo** (the depth). She and the whale hear each other: whatever stands *between* them when either strikes is struck twice. Her keys can send it, and it stays where it was sent for six
+seconds, so a good player always has the pack between the two. A thread of light on the ground shows the line, and it brightens when somebody is on it.
+
+- Q **Fluke**: the whale's tail sweeps through what she points at. Three sizes in a row, the third the largest, and its splash spends Grace.
+- W **Whalesong**: a low call from both of them at once: enemies near either are slowed, friends near either are mended. Where the two calls meet, enemies sleep a moment.
+- E **Slipstream**: she glides; if the whale is that way, twice as far.
+- R **Ride**: up on its back, through everything for two seconds, steering; press again to leap off and it goes on without her.
+- D **Deep Call**: it dives where she points and stays under: a turning pool that draws enemies in for five seconds, then it comes up through them.
+- F **Bubble**: a friend (or she) is wrapped in one: it takes the next blow whole and bursts on whoever gave it.
+- T **Breach**: becomes the Tide for 12 s: the whale is twice the size and breaches on every third strike by itself.
 
 ### 2. Soulstitcher: the thread (control, setups)
 
@@ -64,6 +70,7 @@ not for reflexes. Lag does not matter: the beat is judged where the key is press
 **Stitches.** Her skills leave threads. Up to six enemies can be sewn to one another: a quarter of what one takes, each
 other sewn one takes too. A thread to a friend carries a quarter of her mends to them wherever they are.
 
+- Every strike of hers sews what it touches (the floor: no choosing). The depth is *whom*: a heavy blow on the smallest thing sewn to a boss is a blow on the boss.
 - Q **Needlework**: the needle flies through up to three enemies and sews them; the third throw goes through six.
 - W **Pull Tight**: every sewn enemy is yanked to the middle of them all. (Bosses are not moved: the others are, to them.)
 - E **Slip Stitch**: she slides along her own thread to whoever is at its end, friend or enemy.
@@ -77,7 +84,7 @@ other sewn one takes too. A thread to a friend carries a quarter of her mends to
 *Wings of light, and a spear of it. Wherever it is worst, she has just landed.*
 
 **The Trail.** Every dive leaves a road of light for 4 s: enemies on it burn, friends on it mend and run faster. Crossing
-her own trail readies her next dive. So she draws the fight: a good player's floor is a star of light with the enemies in
+her own trail readies her next dive. (The floor: dives aim themselves at the nearest enemy, and a dive with no trail to cross is still a good dive.) So she draws the fight: a good player's floor is a star of light with the enemies in
 the middle.
 
 - Q **Dawn Lance**: two thrusts and a dive through the target. The dive leaves a trail.

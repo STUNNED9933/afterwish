@@ -71,8 +71,8 @@ for (const spec of Object.keys(SPECS)) {
   // (1.35.1) a class skill's slow is a light one: the Eternal passive Guardbreaker does not pay out on it
   const w = hero('warrior', 'berserker', 60), p = w.player; w.map.safe = false;
   const e = dummy(w, 2.5);
-  p.cd.x = 0; p.castLock = 0; w.castAbility('x', e.x, e.z); for (let i = 0; i < 20; i++) w.step(CONFIG.TICK);
-  ok(e.slowT > 0 && !w.slowedHard(e), 'Rising Cut slows, lightly', `slowT ${e.slowT}`);
+  e.slowT = 2; e.slow = 0.3; w.lightSlow(e); for (let i = 0; i < 20; i++) w.step(CONFIG.TICK); // (2.68.0) as a class skill's slow is laid (no R key slows any more)
+  ok(e.slowT > 0 && !w.slowedHard(e), 'a class skill slows, lightly', `slowT ${e.slowT}`);
   e.slowT = 3; e.slow = 0.5; // a slow from anything else, laid over it
   ok(w.slowedHard(e), 'any other slow over it counts in full');
 }

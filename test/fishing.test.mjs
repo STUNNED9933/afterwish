@@ -149,6 +149,7 @@ const toPool = (w) => { if (!w.pools().length) w.goMap('greenwood', w.map.id); c
   }
   ok(n > 10 && !bad.length, 'a brush by every pool, in reach of the water and off the enemies\' ground', bad.join(' | '));
   const w = make(), p = w.player; w.loadMap('greenwood'); const b = w.pools()[0].bush; p.x = p.px = b.x; p.z = p.pz = b.z; p.moveTarget = null;
+  { let miss = 0; for (let i = 0; i < 12; i++) { p.x = p.px = b.x + Math.cos(i * 0.524) * 2; p.z = p.pz = b.z + Math.sin(i * 0.524) * 2; const n = w.interactable(); if (!n || n.kind !== 'pool') miss++; } ok(!miss, 'the line can be cast from anywhere in it', `${miss} of 12 places`); p.x = p.px = b.x; p.z = p.pz = b.z; }
   const e = w.enemies.find((o) => !o.dead && !o.def.boss); w.enemies.length = 0; w.enemies.push(e); w.spawnTimer = 1e9; e.x = e.px = b.x + 6; e.z = e.pz = b.z; e.aggro = true; e.state = 'chase'; p.autoAttack = false; run(w, 4);
   w.command({ type: 'fish' }); const hp = p.hp; run(w, 2); ok(p.hidden && p.fishing && p.hp >= hp && !e.aggro, 'from it the line is cast in peace, though one was after you', JSON.stringify([p.hidden, !!p.fishing, e.aggro]));
 }

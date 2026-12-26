@@ -18,7 +18,7 @@ export const FISH_RARITY = ['Common', 'Rare', 'Epic', 'Mythic', 'Immortal'];
 export const FISH_COLOR = ['#c9c2ae', '#5aa8ff', '#b07aff', '#ff8a3a', '#ff4a5c'];
 export const FISH = {
   combatGap: 2, // (1.74.29) seconds after the last blow, either way, before a line can be cast
-  reach: 3.5, // how far from a lake's edge a cast can be made
+  reach: 5.2, // how far from a lake's edge a cast can be made (2.68.0: from anywhere in the brush on its bank; it was 3.5, and the prompt's 3.2, so a step off its middle there was nothing to press)
   wait: [2.4, 5.6], // seconds until the bite
   // (1.70) Ko Ko: "there needs to be variety when it is time to catch the fish, instead of always having a sweet spot
   // at the end ... (could have multiple quick time events)". A catch is one to three pulls: the bite, and for a fish

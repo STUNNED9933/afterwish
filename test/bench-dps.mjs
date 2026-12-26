@@ -177,7 +177,7 @@ function single(cls, spec) {
     if (p.burstT > w.time) burstDealt += hb - e.hp;
     if (process.env.TRACE) for (const ev of w.events) if ((ev.type === 'cast' && ev.slot && !ev.echo) || ev.type === 'empowered' || ev.type === 'wyrmmark' || ev.type === 'form' || ev.type === 'formEnd') console.log(`  ${(t / 60).toFixed(2)} ${ev.type} ${ev.slot || ev.id || ''} ${ev.fx || ''}${p.form ? ' [in form]' : ''} marks ${e.wyrm ? e.wyrm.n : '-'}`); // TRACE=1: what was pressed, when
     w.events.length = 0;
-    if (!p.dash && !p.leap && !p.channel) { p.x = p.px = hx; p.z = p.pz = hz; }
+    if (!p.dash && !p.leap && !p.channel && !p.ride) { p.x = p.px = hx; p.z = p.pz = hz; }
   }
   const tot = BOSS_HP - e.hp;
   single.burst = burstDealt > 0 ? Math.round((100 * burstDealt) / tot) : null; // (skills rework) the share dealt in the bursts

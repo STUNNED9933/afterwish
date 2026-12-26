@@ -33,7 +33,7 @@ const HIP_HAND_R = { rh: [-0.012, 0.056, 0.088], rOn: 'Hip', rElbow: [-0.62, -0.
 export const STANCES = {
   // the blade's point on the stone, one hand resting on its pommel, the other fist on the hip: nothing to prove
   warrior: { ...ON_L, yaw: -6, twist: 4, head: -4, nod: -4, ...HIP_HAND_L,
-    main: { plant: [0.105, 0.158], dir: [0.03, -1, 0.02], at: -0.06, flip: true, edge: [0, 0, 1] }, rElbow: [-0.45, -0.35, 0.8],
+    main: { plant: [0.092, 0.154], dir: [0.03, -1, 0.02], at: -0.06, flip: true, edge: [0, 0, 1] }, rElbow: [-0.45, -0.35, 0.8],
     enter: { hip: [0.0, -0.03, -0.015], twist: 12, nod: -10 }, acts: ['shoulders', 'neck', 'look'] },
   // the great sword over his shoulder like a day's work, chin down, amused
   berserker: { ...ON_R, yaw: 9, twist: -7, lean: 3, head: 7, tilt: 4, nod: -8, shrug: [-4, 3],
@@ -42,7 +42,7 @@ export const STANCES = {
     enter: { rh: [0.20, 0.52, 0.16], twist: 18, nod: -14, lean: -8 }, acts: ['heft', 'neck', 'fist', 'look'] },
   // square, still, both hands on the sword she has set down before her
   bulwark: { hip: [-0.006, -0.008, 0.006], roll: -1, bend: 1, yaw: 0, lean: 0, nod: -1, lf: [0.0, -0.082], rf: [0.0, 0.082], lfYaw: 18, rfYaw: 18, shrug: [-3, -3],
-    main: { plant: [0.118, 0.004], dir: [0.02, -1, 0], at: -0.06, flip: true, edge: [0, 0, 1] }, rElbow: [-0.5, -0.3, 0.75], lElbow: [-0.5, -0.3, -0.75], over: 'L',
+    main: { plant: [0.106, 0.004], dir: [0.02, -1, 0], at: -0.06, flip: true, edge: [0, 0, 1] }, rElbow: [-0.5, -0.3, 0.75], lElbow: [-0.5, -0.3, -0.75], over: 'L',
     enter: { hip: [0.02, -0.04, 0.006], lean: -9, nod: -12 }, acts: ['shoulders', 'look', 'resettle'] },
   // half turned, the sword at rest in the crook of his hip, a thumb by its guard
   samurai: { ...ON_R, yaw: 20, twist: -9, lean: 0, head: -13, nod: -5, main: { sheathed: true },
@@ -66,7 +66,7 @@ export const STANCES = {
     rh: [0.03, 0.447, 0.130], rShape: 'soft', enter: { lh: [0.17, 0.66, -0.10], nod: -14 }, acts: ['string', 'look', 'shoulders'] },
   // a dagger loose in each hand, arms down: nobody has noticed him yet
   rogue: { ...ON_R, yaw: 16, twist: -8, lean: -1, head: -8, nod: -7,
-    main: { dir: [0.78, -0.50, 0.36] }, off: { dir: [0.62, -0.74, -0.10] }, rh: [0.045, 0.458, 0.188], lh: [0.045, 0.452, -0.140],
+    main: { dir: [0.78, -0.50, 0.36] }, off: { dir: [0.66, -0.70, -0.10] }, rh: [0.045, 0.458, 0.188], lh: [0.045, 0.452, -0.140],
     enter: { rh: [0.17, 0.60, 0.05], twist: 14 }, acts: ['heft', 'neck', 'look'] },
   // one blade turned back along the arm, head down, watching from under the brow
   assassin: { ...ON_L, yaw: -18, twist: 8, lean: -4, head: 11, nod: -12, shrug: [-2, -4],
@@ -105,7 +105,7 @@ export const STANCES = {
 };
 /** The small things they do now and then: how long each takes, and what is added to the stance at its height (k: 0 to 1 to 0; u: how far through). */
 export const ACTS = {
-  shoulders: { secs: 2.6, add: (u, k) => ({ shrug: [7 * Math.sin(u * 6.283) * k + 3 * k, 7 * Math.sin(u * 6.283 - 1.2) * k + 3 * k], lean: 3.5 * k, nod: 2 * k, twist: 3 * Math.sin(u * 6.283) * k }) },
+  shoulders: { secs: 2.6, add: (u, k) => ({ shrug: [6 * Math.sin(u * 6.283) * k + 2.5 * k, 6 * Math.sin(u * 6.283 - 1.2) * k + 2.5 * k], lean: 3.5 * k, nod: 2 * k, twist: 3 * Math.sin(u * 6.283) * k }) },
   neck: { secs: 2.8, add: (u, k) => ({ tilt: 17 * Math.sin(u * 6.283) * k, nod: -5 * k, head: 5 * Math.sin(u * 6.283 + 0.8) * k, shrug: [1.5 * k, 1.5 * k] }) },
   look: { secs: 3.4, add: (u, k, s) => ({ head: 32 * s * k, twist: 9 * s * k, nod: 3 * k, hip: [0, 0, 0.004 * s * k] }) },
   heft: { secs: 1.9, add: (u, k) => ({ rh: [0.012 * k, 0.046 * Math.sin(u * 9.42) * k, 0], shrug: [0, 5 * k], hip: [0, -0.007 * Math.sin(u * 9.42) * k, 0], lean: 1.5 * k }), grip: 'open' },

@@ -127,7 +127,7 @@ import { followMethods } from './follows.js'; // (1.72) follow-ups: every skill'
 import { pairMethods } from './pairs.js'; // (2.15.2) skill pairs: one skill marks, another does something new to it
 import { openingGrant } from './opening.js'; // (1.73) the opening
 import { wyrmMethods } from './wyrms.js'; // (1.61) the Sharpshooter's wyrms
-import { fishMethods, cleanFish, journalPower } from './fishing.js'; // (1.66) fishing
+import { FISH, fishMethods, cleanFish, journalPower } from './fishing.js'; // (1.66) fishing
 import { reworkMethods } from './reworks.js'; // (1.67) Blood Debt, Afterimage, Powder Casks
 import { job3Methods } from './jobs3.js'; // (1.74.38) Job Advancement v3: awakened ultimates, chains, combos
 import { enlightMethods, ENL_SKILLS, ENLIGHTEN, enlightOf } from './enlight.js'; // (1.75) Enlightenment: the X and C skills
@@ -2691,7 +2691,7 @@ export class World {
     return {
       flat, perLevel, adRatio, ad, iron, level: p.level, asScales, as: s.as, formula: real,
       exact: Math.abs(formula - real) <= Math.max(1e-6, Math.abs(real) * 1e-9),
-      rank, rankLv, mods, over, power, cast, final: real * rank * mods * over * power * cast,
+      rank, rankLv, mods, over, power, cast, pace: slot === 'q' ? this.qWeight() : 1, final: real * rank * mods * over * power * cast * (slot === 'q' ? this.qWeight() : 1), // (2.68.0) pace: Q's rhythm (sim/weave.js)
       crit: Math.min(100, s.crit), critMult: this.critMultiplier(),
       cd: { base: def.cd, mods: cdMods, rank: cdRank, haste: s.haste, raw: this.rawCooldown(slot), final: this.abilityCooldown(slot), floor: this.cooldownFloor(slot) },
     };
@@ -8138,7 +8138,7 @@ export class World {
     if (alt) list.push(Object.assign(alt, { reach: SIGIL.altar - alt.r, pickR: 1.4 }));
     if (this.merchant) list.push({ kind: 'merchant', id: 'merchant', name: 'Travelling Merchant', x: this.merchant.x, z: this.merchant.z, r: 0.6 }); // (0.31)
     if (this.glassChest && this.glassChest.carried == null) list.push({ kind: 'glasschest', id: 'glasschest', name: 'Cursed Wishglass Chest', x: this.glassChest.x, z: this.glassChest.z, r: 0.8 }); // (1.17)
-    if (this.player && this.player.angler) { const P = this.pools(); for (let i = 0; i < P.length; i++) list.push({ kind: 'pool', id: 'pool' + i, name: 'Fishing pool', x: P[i].x, z: P[i].z, r: P[i].r, reach: 3.2, pickR: P[i].r, water: P[i].water, bush: P[i].bush }); } // (1.66)
+    if (this.player && this.player.angler) { const P = this.pools(); for (let i = 0; i < P.length; i++) list.push({ kind: 'pool', id: 'pool' + i, name: 'Fishing pool', x: P[i].x, z: P[i].z, r: P[i].r, reach: FISH.reach, pickR: P[i].r, water: P[i].water, bush: P[i].bush }); } // (1.66)
     return list;
   }
 

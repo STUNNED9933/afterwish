@@ -126,12 +126,12 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   ok(!(A.foes[0].leyMarkT > A.w.time), 'no mark before the Lance');
   A.cast('z', 6, 0); A.run(0.4);
   ok(A.foes[0].leyMarkT > A.w.time && A.foes[0].leyMarkPid != null && chains(A.all).length === 0, 'Ley Lance lays the Ley Mark (and sets off nothing itself)');
-  const B = setup('leymage', [[6, 0]]), C = setup('leymage', [[6, 0]]);
+  const B = setup('leymage', [[3.1, 0]]), C = setup('leymage', [[3.1, 0]]); // (2.68.0) 3.1 m away: where the Orrery's stars go round
   B.w.evoOn = C.w.evoOn = () => false; // (2.13.3) without the job upgrades: Wildfire's creeping fires are burns, which the mark does not amplify
   C.cast('z', 6, 0); C.run(0.4); const c0 = C.took(C.foes[0]);
   B.cast('x', 6, 0); B.run(1.2); C.cast('x', 6, 0); C.run(1.2); // (2.11.0) the Ley Fan (her S is Threefold Sigil now, round her feet: not 6 m away)
   const plain = B.took(B.foes[0]), marked = C.took(C.foes[0]) - c0;
-  ok(plain > 0 && marked / plain > 1 + LEY_MARK.amp * 0.7 && marked / plain < 1 + LEY_MARK.amp + 0.06, 'a marked enemy takes 15% more from her other skills (a tongue of the fan that finds it before the mark is on lands plain)', `${plain} -> ${marked}`);
+  ok(plain > 0 && marked / plain > 1 + LEY_MARK.amp * 0.7 && marked / plain < 1 + LEY_MARK.amp + 0.06, 'a marked enemy takes 15% more from her other skills ', `${plain} -> ${marked}`);
   const before = A.took(A.foes[1]);
   A.cast('r', 6, 0); const evs = A.run(1.6); const conv = chains(evs, 'Convergence');
   ok(conv.length === 1 && conv[0].big && A.took(A.foes[1]) > before && A.foes[1].leyMarkT > A.w.time, 'Convergence: Cataclysm on a marked enemy strikes all near it and marks them', JSON.stringify(conv.map((q) => q.n)));
@@ -155,7 +155,7 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   ok(A.p.runN === RULES.windrunner.max, 'she runs: three charges, no more', String(A.p.runN));
   A.foes[0].x = A.foes[0].px = A.p.x + 6; A.foes[0].z = A.foes[0].pz = A.p.z; A.p.cd.e = 5; A.p.tempoUntil = 0; A.p.tempo = 0; A.p.sigLink = null;
   const b0 = A.took(A.foes[0]); A.cast('q', 6, 0); const evs = A.run(0.4); const charged = A.took(A.foes[0]) - b0;
-  ok(chains(evs, 'Running Draw').length === 1 && A.p.runN === 0 && charged / plain > 1.35 && charged / plain < 1.6 && A.p.cd.e < 4.2, 'the next skill spends them: 45% harder, and the roll comes back sooner', `${plain} -> ${charged}, e ${A.p.cd.e}`);
+  ok(chains(evs, 'Running Draw').length === 1 && A.p.runN === 0 && charged / plain > 1.35 && charged / plain < 1.7 /* (2.68.0) the string's second step is a tenth harder than its first */ && A.p.cd.e < 4.2, 'the next skill spends them: 45% harder, and the roll comes back sooner', `${plain} -> ${charged}, e ${A.p.cd.e}`);
   const S = setup('samurai', [[3, 0]]);
   ok(S.w.kit.p2.name === 'Flowing Water' && S.w.mods.pRule === 'samurai', 'Samurai: Flowing Water is a rule');
   S.w.hitEnemy(S.foes[0], 100, { source: 'q' }); S.run(0.2); S.w.hitEnemy(S.foes[0], 100, { source: 'w' }); S.run(0.2);

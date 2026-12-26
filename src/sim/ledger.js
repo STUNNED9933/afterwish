@@ -29,18 +29,18 @@ export const LEDGER_NOISY = { sharpshooter: 0.35, corsair: 0.3, shadowdancer: 0.
 export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 'windrunner', 'grovekeeper', 'assassin', 'shadowdancer', 'corsair', 'pyromancer', 'frostbinder', 'leymage'];
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
-  berserker: [0.463, 0.63, 0.761, 0.745, 0.69, 0.658],
-  bulwark: [0.455, 0.808, 0.967, 0.948, 0.991, 1.028],
-  samurai: [0.643, 0.8, 0.84, 0.695, 0.61, 0.562],
-  sharpshooter: [0.666, 0.634, 0.842, 0.886, 0.663, 0.627],
-  windrunner: [0.614, 0.52, 0.952, 1.471, 1.049, 0.754],
-  grovekeeper: [1.339, 1.941, 2.127, 2.224, 1.533, 1.201],
-  assassin: [0.258, 0.327, 0.329, 0.27, 0.257, 0.214],
-  shadowdancer: [0.098, 0.201, 0.372, 0.314, 0.204, 0.153],
-  corsair: [1.823, 1.993, 2.19, 1.666, 1.536, 1.178],
-  pyromancer: [0.504, 0.658, 0.809, 0.822, 1.02, 0.894],
-  frostbinder: [1.079, 0.796, 0.873, 0.679, 0.802, 0.736],
-  leymage: [0.321, 0.359, 0.399, 0.413, 0.452, 0.412],
+  berserker: [0.449, 0.608, 0.747, 0.726, 0.675, 0.641],
+  bulwark: [0.426, 0.781, 0.954, 0.959, 0.927, 1.056],
+  samurai: [0.622, 0.794, 0.792, 0.664, 0.58, 0.51],
+  sharpshooter: [0.672, 0.656, 0.775, 0.866, 0.55, 0.63],
+  windrunner: [0.611, 0.519, 0.928, 1.445, 1.055, 0.755],
+  grovekeeper: [1.368, 1.983, 2.157, 2.228, 1.532, 1.24],
+  assassin: [0.242, 0.334, 0.298, 0.254, 0.26, 0.209],
+  shadowdancer: [0.098, 0.194, 0.348, 0.293, 0.192, 0.145],
+  corsair: [1.656, 1.973, 2.169, 1.741, 1.652, 1.341],
+  pyromancer: [0.479, 0.632, 0.766, 0.821, 0.944, 0.964],
+  frostbinder: [1.099, 0.867, 0.863, 0.736, 0.821, 0.782],
+  leymage: [0.294, 0.356, 0.4, 0.392, 0.494, 0.399],
 };
 // @ledger-end
 

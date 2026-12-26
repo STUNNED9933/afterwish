@@ -9,6 +9,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 
 // turn: radians about y to put the long side along x and the front toward -z.
 export const PROPS = {
+  glint: { url: 'models/q_glint.glb', turn: 0 }, riftspire: { url: 'models/q_riftspire.glb', turn: 0 }, // (2.68.0) the Echo Rift's (tools/models/kit/build_rift.py)
   // (1.68) what a dropped piece of gear looks like, by its slot (made with Tripo: ASSETS.md)
   // (1.71) the last things the game still drew in code (Ko Ko, 10 December 2026: "remove all the drawn objects remaining")
   tpcircle: { url: 'models/t_tpcircle.glb', turn: 0 }, mine: { url: 'models/t_mine.glb', turn: 0 }, wheat: { url: 'models/t_wheat.glb', turn: 0 },

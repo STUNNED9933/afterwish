@@ -2209,7 +2209,7 @@ export class Hud {
         }
         for (const ob of world.map.obstacles) {
           if (ob.id === 'echorift') { // (2.68.0)
-            const el = document.createElement('div'); el.className = 'plabel way ring'; el.textContent = 'The Echo Rift';
+            const el = document.createElement('div'); el.className = 'plabel way ring rift'; el.textContent = 'The Echo Rift';
             this.worldUi.appendChild(el); this.portalLabels.push({ el, gate: ob, h: 4.6 });
           }
           if (ob.kind !== 'ring') continue;

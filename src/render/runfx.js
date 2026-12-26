@@ -45,19 +45,19 @@ export class RunView {
     // the glints: small cut crystals, turning
     const at = glintsOf(R.seed), key = this.key;
     this.at = at;
-    loadProp('crystal').then((M) => {
+    loadProp('glint').then((M) => {
       if (!M || this.key !== key) return;
-      const mat = M.material.clone(); if (mat.color) mat.color.set(0xdff4ff); if (mat.emissive) { mat.emissive.set(0x8fdcff); mat.emissiveIntensity = 1.5; }
-      const I = new THREE.InstancedMesh(M.geometry, mat, at.length); I.frustumCulled = false; this.sc = 0.62 / Math.max(0.01, M.size.y); this.glints = I; g.add(I);
-      for (const ob of map.obstacles) if (ob.kind === 'riftgate') this.gate(ob, M);
+      const mat = M.material.clone(); if (mat.emissive) { mat.emissive.set(0x39a8ff); mat.emissiveIntensity = 0.75; }
+      const I = new THREE.InstancedMesh(M.geometry, mat, at.length); I.frustumCulled = false; this.sc = 0.95 / Math.max(0.01, M.size.y); this.glints = I; g.add(I);
     });
+    loadProp('riftspire').then((M) => { if (M && this.key === key) for (const ob of map.obstacles) if (ob.kind === 'riftgate') this.gate(ob, M); });
   }
   /** A gate: the same crystal, tall and close together, until it opens and they sink. */
   gate(ob, M) {
-    const n = Math.floor((ob.hw * 2) / 1.05), mat = M.material.clone(); if (mat.color) mat.color.set(0xb79cff); if (mat.emissive) { mat.emissive.set(0x7a4cff); mat.emissiveIntensity = 0.9; }
+    const n = Math.floor((ob.hw * 2) / 1.15), mat = M.material.clone(); if (mat.emissive) { mat.emissive.set(0x5a2ae0); mat.emissiveIntensity = 0.45; }
     const I = new THREE.InstancedMesh(M.geometry, mat, n), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), s = new THREE.Vector3(); let seed = 5;
     const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-    for (let i = 0; i < n; i++) { const x = ob.x - ob.hw + (i + 0.5) * 1.05, h = (1.9 + rnd() * 1.1) / Math.max(0.01, M.size.y); e.set((rnd() - 0.5) * 0.24, rnd() * 6, (rnd() - 0.5) * 0.24); m.compose(v.set(x, heightAt(x, ob.z) - 0.1, ob.z + (rnd() - 0.5) * 0.5), q.setFromEuler(e), s.set(h * 0.95, h, h * 0.95)); I.setMatrixAt(i, m); }
+    for (let i = 0; i < n; i++) { const x = ob.x - ob.hw + (i + 0.5) * 1.15, h = (2.1 + rnd() * 1.1) / Math.max(0.01, M.size.y); e.set((rnd() - 0.5) * 0.24, rnd() * 6, (rnd() - 0.5) * 0.24); m.compose(v.set(x, heightAt(x, ob.z) - 0.1, ob.z + (rnd() - 0.5) * 0.5), q.setFromEuler(e), s.set(h * 0.95, h, h * 0.95)); I.setMatrixAt(i, m); }
     I.castShadow = true; I.frustumCulled = false; this.g.add(I); this.gates.push({ id: ob.id, I, ob, open: 0 });
   }
   door(d, id) {

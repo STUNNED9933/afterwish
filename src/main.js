@@ -4800,6 +4800,7 @@ if (!open) covers.push(cover(at, true));
         // (1.52.2) Ko Ko: "the echo ring should only mention a quest that requires going into the echo ring, not repeat
         // every quest like the waygate". The Ring's label, and the Verge's crossings, shared the Waygate's class and
         // so its note. The Ring now speaks only for a quest that asks for a wave in it.
+        if (el.classList.contains('rift')) continue; // (2.68.0) the Echo Rift's own
         if (el.classList.contains('ring')) {
           const q = QUESTS[String(id).replace('+', '')], st = q && world.questState(q.id || String(id).replace('+', ''));
           const wave = q && q.goal && q.goal.wave && st === 'active' ? q.goal.wave : 0;

@@ -28,22 +28,11 @@ const sit = (A) => { for (const e of A.foes) if (!e.dead) { e.state = 'recover';
   // (2.43.0: the Mages have theirs too; 2.42.0 said they had none)
   const N = setup('assassin', [[5, 0]]); ok(!N.w.pathOf('x'), 'the Assassin keeps her Whirl of Blades: nothing on R');
 }
-{ // Berserker: Red Ground
-  const A = setup('berserker', [[2, 0]]); A.cast('x', 2, 0); A.run(0.1); A.again('x', 2, 0); A.run(0.1); const as0 = A.p.stats.as, t0 = A.took(A.foes[0]);
-  ok(evs(A, 'ground').length === 1 && A.p.redGround, 'Red Ground: the ground stays open and he is on it');
-  A.p.x = A.p.px = A.foes[0].x + 1; A.run(2.1); ok(A.took(A.foes[0]) > t0, 'it bleeds what stands on it');
-  A.p.x = A.p.px += 14; A.run(0.1); ok(!A.p.redGround && A.p.stats.as < as0, 'off it, he slows again', `${as0} ${A.p.stats.as}`);
-  A.run(4); ok(!A.w.pathGrounds.length, 'and in five seconds it closes');
-}
-{ // Bulwark: Held Ground
-  const A = setup('bulwark', [[2, 0], [-2, 0]]); A.p.reck = 0; A.cast('x', 2, 0); A.run(0.1); A.again('x', 2, 0); A.run(0.05);
-  ok(A.p.reck === 2, 'Held Ground: each enemy thrown down is a Reckoning', String(A.p.reck));
-  ok(A.w.as(A.w.cur, () => A.w.pathGuard(null)) === 1 - PATHN.dr, 'on it she takes less'); A.p.x = A.p.px += 12; ok(A.w.as(A.w.cur, () => A.w.pathGuard(null)) === 1, 'off it she does not');
-}
-{ // Samurai: Crossing Line
-  const line = (pts) => { const A = setup('samurai', [[3, 0]]), e = A.foes[0]; e.woundT = 0; e.woundN = 0; A.w.as(A.w.cur, () => { A.p.fissure = { slot: 'x', dmg: 10, pts: pts.map(([x, z]) => [e.x + x, e.z + z]), until: A.w.time + 1 }; A.p.x = e.x + pts.at(-1)[0]; A.p.z = e.z + pts.at(-1)[1]; A.w.fissureErupt(); }); return e.woundN; };
-  const once = line([[-3, 0], [-1.5, 0], [0, 0], [1.5, 0], [3, 0]]), twice = line([[-3, 0], [0, 0], [3, 0], [3, 1], [0, 0], [-3, 0]]);
-  ok(twice === once + 1, 'Crossing Line: a wound for each pass through it', `${once} ${twice}`);
+{ // (2.68.0) Red Ground and Held Ground are what the Berserker's third leap and the Bulwark's kicked shield leave now (test/rkeys.test.mjs); Earthsplitter's wounds for a Samurai went with it
+  const ground = (spec) => { const A = setup(spec, [[2, 0]]); A.w.as(A.w.cur, () => A.w.pathGround([[A.p.x, A.p.z]], 3, 100, 'x')); A.run(0.05); return A; };
+  const A = ground('berserker'), as0 = A.p.stats.as; ok(evs(A, 'ground').length === 1 && A.p.redGround, 'Red Ground: the ground stays open and he is on it'); const t0 = A.took(A.foes[0]); A.run(1.1); ok(A.took(A.foes[0]) > t0, 'it bleeds what stands on it');
+  A.p.x = A.p.px += 14; A.run(0.1); ok(!A.p.redGround && A.p.stats.as < as0, 'off it, he slows again', `${as0} ${A.p.stats.as}`); A.run(4); ok(!A.w.pathGrounds.length, 'and in five seconds it closes');
+  const B = ground('bulwark'); ok(B.w.as(B.w.cur, () => B.w.pathGuard(null)) === 1 - PATHN.dr, 'Held Ground: on it she takes less'); B.p.x = B.p.px += 12; ok(B.w.as(B.w.cur, () => B.w.pathGuard(null)) === 1, 'off it she does not');
 }
 { // the Warriors and something too heavy to lift
   const B = boss('berserker', [[3, 0]]), b0 = Math.atan2(B.p.z - B.foes[0].z, B.p.x - B.foes[0].x); B.cast('c', 3, 0); B.run(0.05); ok(B.p.round && B.p.hideT > 0, 'Round the Giant: he is on his way round, out of reach'); B.run(0.5);
@@ -53,11 +42,8 @@ const sit = (A) => { for (const e of A.foes) if (!e.dead) { e.state = 'recover';
   ok(W.w.as(W.w.cur, () => W.w.pathGuard(e)) === 1 - PATHN.lockDr && W.p.reck === 1, 'Lock Shields: its blow does half and is a Reckoning', String(W.p.reck)); { const t0 = W.took(e); W.cast('z', 3, 0); W.run(0.5); ok(W.took(e) > t0 && W.p.cd.z > 0, 'and she can still strike while they are locked (p.lockT is a grab\'s: the same name silenced her for good)'); } W.run(PATHN.lock + 0.1); ok(W.w.as(W.w.cur, () => W.w.pathGuard(e)) === 1, 'until the lock is over');
   const S = boss('samurai', [[3, 0]]); S.p.cd.q = 5; S.foes[0].woundN = 0; S.cast('c', 3, 0); S.run(0.3); ok(S.foes[0].woundN >= 2 && S.p.x > S.foes[0].x && !(S.p.cd.q > 0), 'Drawn Past: behind it, two wounds, Iai Slash ready', `${S.foes[0].woundN} ${S.p.cd.q}`);
 }
-{ // Archer: Tripline
-  const A = boss('sharpshooter', [[6, 0]]); A.w.as(A.w.cur, () => A.w.tripOne({ slot: 'x', dmg: 10, trip: [] }, A.foes[0])); ok(A.foes[0].wyrm && A.foes[0].wyrm.n === 1, 'Marked Line: a Wyrmmark on what the rope trips');
-  const W = setup('windrunner', []); W.w.obstacles = []; W.cast('x', 9, 0); W.run(0.3); W.p.cd.e = 5; const f = W.w.spawnEnemy('grunt', { x: W.p.x + 9, z: W.p.z + 1, level: W.p.level }); f.x = W.p.snare.x; f.z = W.p.snare.z + 2.5; f.hp = f.maxHp = HP; f.state = 'recover'; f.t = 1e9; W.again('x', 9, 0); W.run(0.8);
-  ok(evs(W, 'gust').length === 1 && !(W.p.cd.e > 0) && f.hp < HP, 'On the Wind: a gust where she lands, and her roll', `${evs(W, 'gust').length} ${W.p.cd.e} ${HP - f.hp} ${f.state} ${f.x} ${f.z} ${JSON.stringify(evs(W, 'gust'))}`);
-  const G = setup('grovekeeper', []); G.w.obstacles = []; G.w.turrets = []; G.cast('x', 9, 0); G.run(0.3); G.again('x', 9, 0); G.run(0.5); ok(G.w.turrets.length === 1, 'Taking Root: a spirit where the arrow stuck', String(G.w.turrets.length));
+{ // Archer: Tripline (what each does on the end of it: test/rkeys.test.mjs)
+  const A = boss('sharpshooter', [[6, 0]]); A.w.as(A.w.cur, () => A.w.tripOne({ slot: 'x', dmg: 10, trip: [] }, A.foes[0])); ok(A.foes[0].wyrm && A.foes[0].wyrm.n === 1, 'a Wyrmmark on what a Sharpshooter\'s rope trips');
 }
 { // Archer: Bank Shot
   const wall = (A, x, z) => A.w.obstacles.push({ x: A.p.x + x, z: A.p.z + z, r: 1.2, kind: 'rock' });
@@ -73,11 +59,7 @@ const sit = (A) => { for (const e of A.foes) if (!e.dead) { e.state = 'recover';
 }
 { // Mage: the Fan (2.43.0)
   const fan = (A) => A.w.projectiles.filter((q) => !q.dead && q.sig === 'fan');
-  const L = setup('leymage', [[-5, 0], [5, 0]]); L.w.as(L.w.cur, () => { L.p.ley = { x: L.p.x, z: L.p.z, r: 4.5, t: 9 }; }); L.run(0.1); const r0 = L.p.reso || 0; L.cast('x', 5, 0); L.run(0.8);
-  ok(evs(L, 'turn').length === 1 && L.took(L.foes[0]) > 0 && L.took(L.foes[1]) > 0 && L.p.reso > r0, 'Full Turn: from inside her Circle it strikes in front and behind, and is a Resonance', `${L.took(L.foes[0])} ${L.took(L.foes[1])} ${L.p.reso}`);
-  const L2 = setup('leymage', [[-5, 0], [5, 0]]); L2.p.ley = null; L2.cast('x', 5, 0); L2.run(0.8); ok(!evs(L2, 'turn').length && L2.took(L2.foes[0]) === 0, 'outside it, only the way she aims');
   const P = setup('pyromancer', [[9, 0]]); P.cast('x', 6, 0); P.run(0.8); const f0 = fan(P).map((q) => q.x), n = f0.length; P.cast('x', 6, 0); P.run(0.05); ok(n > 0 && evs(P, 'bellows').length === 1 && Math.max(...fan(P).map((q) => q.x)) > Math.max(...f0) + 3, 'Bellows: the next fan blows her fires forward');
-  const F = setup('frostbinder', [[7, 0]]); F.cast('x', 7, 0); F.run(0.8); ok(evs(F, 'slip').length >= 1, 'Black Ice: what stands on it slips'); const q = fan(F)[0], ms = F.p.stats.ms; F.p.x = F.p.px = q.x; F.p.z = F.p.pz = q.z; F.run(0.05); ok(F.p.onRime && F.p.stats.ms > ms * 1.1, 'and she runs on it', `${ms} ${F.p.stats.ms}`); F.run(4); ok(!F.p.onRime && Math.abs(F.p.stats.ms - ms) < 0.5, 'until it is gone');
 }
 { // Mage: the Sigil
   const close = (A, pts) => { A.cast('c', ...pts[0], true); A.run(0.15); A.again('c', ...pts[1]); A.run(0.15); A.again('c', ...pts[2]); A.run(0.1); };

@@ -30,7 +30,7 @@ export const weaveMethods = {
     if (C && C.slot !== 'e') {
       slot = C.slot; saved = C.t; C.t = 0;
       try { this.castTick(p, 0); } finally { this.castPaid = was.paid; this.aimedId = was.aim; }
-    } else if (p.leap && p.leap.qFin) { slot = 'q'; saved = Math.max(0, p.leap.dur - p.leap.t); this.leapLand(p.leap); }
+    } else if (p.leap && (p.leap.qFin || p.leap.weave)) { slot = p.leap.slot; saved = Math.max(0, p.leap.dur - p.leap.t); this.leapLand(p.leap); }
     if (p.castLock > 0.05 && this.weaveFree() && p.recSlot && p.recSlot !== 'e' && this.time - p.recAt < 1) { slot = slot || p.recSlot; saved += p.castLock; p.castLock = 0; }
     if (slot) p.woven = { slot, saved, at: this.time };
   },
@@ -59,7 +59,7 @@ export const weaveMethods = {
     if (p.sigHeavy || (p.sigLink && this.time <= p.sigLink.until && ((def.linkFrom && def.linkFrom.includes(p.sigLink.slot)) || baseLinked(p.sigLink.slot, s)))) return false; // (a heavy blow, or a chain's next link: sim/signature.js has rules of its own)
     const cd = p.cd[s] || 0;
     if (cd > WEAVE.keep) return false;
-    if (s === 'e' && (p.casting || (p.leap && p.leap.qFin) || (p.castLock > 0.05 && this.weaveFree() && p.recSlot && p.recSlot !== 'e')) && !(cd > 0)) return false; // (it weaves)
+    if (s === 'e' && (p.casting || (p.leap && (p.leap.qFin || p.leap.weave)) || (p.castLock > 0.05 && this.weaveFree() && p.recSlot && p.recSlot !== 'e')) && !(cd > 0)) return false; // (it weaves)
     if (!(cd > 0) && !p.casting && !p.dash && !p.leap && !(p.castLock > 0.05)) return false;
     p.press = { c: { type: 'cast', slot: s, x: c.x, z: c.z, free: c.free, kept: true }, until: this.time + WEAVE.keep };
     return true;

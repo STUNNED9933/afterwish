@@ -31,7 +31,17 @@ export const SKILL_SHORT = {
   'Ley Sigil': 'Set three ley sigils as you move; the third closes a triangle and it erupts.',
   Pickpocket: 'Slip past an enemy; mid wind-up, steal its blow and throw it back.', // (2.10.0)
   'Shadow Swap': 'Throw a dagger, then trade places with it (an enemy is left facing away).', // (2.10.0)
-  Earthsplitter: 'Carve a fissure as you walk; press again and it all erupts.', // (2.9.0)
+// (2.68.0) the R key (sim/rkeys.js)
+  Faultline: 'A crack runs off along the ground; press again to burst out of it.',
+  Rampage: 'Three leaps in a row, each bigger than the last.',
+  'Shield Ride': 'Ride your shield, ramming what you meet; press again to kick it on.',
+  'One Breath': 'A ring closes on you: press as it closes for a cut twice as hard.',
+  Zipline: 'A rope that trips; press again to ride it, loosing arrows as you go.',
+  Kite: 'A rope that trips; press again to swing round its arrow into a gust.',
+  Slingvine: 'A vine that trips; press again to be slung past it, and a spirit wakes.',
+  'Curtain Call': 'Cut through an enemy, and every shadow of yours with you.',
+  Skate: 'Skate off on your own ice; press again and the whole track shatters.',
+  Orrery: 'Stars circle you and strike; press again to drop them where you aim.',
   'Flail Swing': 'Swing an enemy round you as a club, then throw it.', // (2.9.0)
   Tripline: 'An arrow on a rope: the rope trips what it crosses; press again to yank them in, or zip to the arrow.', // (2.7.1)
   'Scatter Shot': 'A cone of arrows that hits and slows everything in front of you.',
@@ -50,7 +60,7 @@ export const SKILL_SHORT = {
   'Nightstep': 'Blink far, and your next skill hits harder.',
   'Last Rites': 'Leap onto an enemy and finish it. A kill gives most of the cooldown back.',
   'Flying Dagger': 'Throw a dagger at the first enemy in front of you.',
-  'Whirl of Blades': 'Spin once and cut everything close around you.',
+  'Whirl of Blades': 'Spin and cut everything close; press again to do it behind another enemy.',
   'Twin Fangs': 'Both blades cut across everything in front of you.',
   'Shadowstrike': 'Leap to an enemy and stab it. Much stronger from behind or on a weak enemy.',
   'Death Lotus': 'Knives all around you: enemies bleed and take more damage from you.',
@@ -78,9 +88,7 @@ export const SKILL_SHORT = {
   'Ember Lance': 'A lance of fire through a line that sets each enemy burning.',
   'Cinder Ring': 'Cinders burst out from you: burns, pushes back and slows everything nearby.',
   'Rime Lance': 'A lance of ice through a line that adds Hoarfrost to each enemy.',
-  'Icicle Fan': 'Five sprays of icicles sweep out in front of you and leave freezing patches.',
   'Ley Lance': 'A beam through a line that marks enemies: your other skills hit them harder.',
-  'Ley Fan': 'Five ribbons of ley sweep out in front of you and leave hurting pools.',
   'Ley Ring': 'Ley light bursts out from you: hits, pushes back and slows everything nearby.',
   // ---- Samurai, Grovekeeper, Ley Mage, Corsair
   'Iai Slash': 'Dash through an enemy and cut everything on the way. A hit refunds some cooldown.',

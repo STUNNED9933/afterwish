@@ -46,14 +46,14 @@ const seen = (w, pred) => { const out = []; const em = w.emit.bind(w); w.emit = 
 }
 // the Rogue's job upgrades
 {
-  const { w, p } = hero('rogue', 40, 'shadowdancer');
+  const { w, p } = hero('rogue', 40, 'corsair' /* (2.68.0) the Shadowdancer's R is her own (sim/rkeys.js) */);
   ok(w.evoOn('x', 'sleight') && w.evoOn('c', 'back') && !w.evoOn('x', 'shatter'), "the 2nd Job: Sleight of Hand, Swap Back");
-  const h = hero('rogue', 70, 'shadowdancer');
+  const h = hero('rogue', 70, 'corsair');
   ok(h.w.evoOn('x', 'shatter') && h.w.evoOn('c', 'mark'), 'the 3rd Job: Shatter, Shadow Mark');
 }
 {
   // Sleight of Hand and Shatter: a stolen blow thrown
-  const { w, p, live } = hero('rogue', 70, 'shadowdancer'); const [t, mid, near] = live;
+  const { w, p, live } = hero('rogue', 70, 'corsair'); const [t, mid, near] = live;
   t.x = p.x + 9; t.z = p.z; mid.x = p.x + 4.5; mid.z = p.z + 0.4; near.x = t.x + 1.5; near.z = t.z + 1;
   p.stolen = { slot: 'x', until: w.time + 5, dmg: 1000, name: 'a blow' }; p.sigRe = { slot: 'x', until: w.time + 5, stolen: true };
   const hm = mid.hp, hn = near.hp;
@@ -63,7 +63,7 @@ const seen = (w, pred) => { const out = []; const em = w.emit.bind(w); w.emit = 
 }
 {
   // Swap Back and Shadow Mark
-  const { w, p, live } = hero('rogue', 70, 'shadowdancer'); const a = live[0]; a.x = p.x + 5; a.z = p.z; p.stats.crit = 0;
+  const { w, p, live } = hero('rogue', 70, 'corsair'); const a = live[0]; a.x = p.x + 5; a.z = p.z; p.stats.crit = 0;
   const x0 = p.x, z0 = p.z;
   p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: a.x, z: a.z, free: true }); steps(w, 2);
   w.command({ type: 'cast', slot: 'c', x: a.x, z: a.z }); steps(w, 2);
@@ -91,7 +91,7 @@ const seen = (w, pred) => { const out = []; const em = w.emit.bind(w); w.emit = 
 }
 {
   const on = (L, spec) => hero('mage', L, spec).w.jobUpgradesOn().map((u) => u.id).sort().join();
-  ok(on(40, 'pyromancer') === 'binding,wildfire' && on(70, 'frostbinder') === 'binding,firestorm,glyph,wildfire', "the Mage's job upgrades, in every subclass's element", `${on(40, 'pyromancer')} | ${on(70, 'frostbinder')}`);
+  ok(on(40, 'pyromancer') === 'binding,wildfire' && on(70, 'frostbinder') === 'binding,glyph', "the Mage's job upgrades, in every subclass's element (2.68.0: the Fan's only for her who keeps it)", `${on(40, 'pyromancer')} | ${on(70, 'frostbinder')}`);
 }
 {
   const { w, p, live } = hero('mage', 70, 'pyromancer'); const [a, b, c] = live; a.x = p.x + 5; a.z = p.z;

@@ -241,6 +241,20 @@ export function notReadyWhy(world, questId) {
   return 'Not open to you yet';
 }
 
+/**
+ * (2.68.0) Why Go cannot take you to this quest now, or null when it can. Ko Ko, 26 December 2026: "players should not be able to press go (maybe grey the button out) to start auto pathing to the
+ * place, as they may mistake that as being ready for the content and be disappointed when they get there only to have wasted their time". A quest to hand in can always be walked back.
+ */
+export function goBlock(world, id) {
+  const p = world && world.player, q = QUESTS[id], st = p && p.quests && p.quests[id];
+  if (!p || !q || (st && st.s === 'ready')) return null;
+  if (st && st.s === 'active') { const g = q.goal || {}; return g.expedition || g.spirit || g.weave || g.pattern || g.mend || g.stories ? null : notReadyWhy(world, id); }
+  if (world.questOpen(id)) return null;
+  if (q.after && world.questState(q.after) !== 'done') return `Opens after "${QUESTS[q.after] ? QUESTS[q.after].name : q.after}"`;
+  if (p.level < questOpensAt(q)) return `Opens at level ${questOpensAt(q)} (you are ${p.level})`;
+  return 'Not open to you yet';
+}
+
 /** Can the Waygate take you to this map now (one you've been to; not the special ones it opens by its own rules). */
 export function gateTo(world, id) {
   const m = MAPS[id], p = world.player;

@@ -12,7 +12,8 @@ import { weaveMethods } from './weave.js'; // (2.68.0) Q's pace, and E cutting a
 import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
 import { archerKitMethods } from './archerkit.js'; // (2.7.1) Tripline and Bank Shot
 import { evolveMethods } from './evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
-import { warriorKitMethods, FISSURE } from './warriorkit.js'; // (2.9.0) Earthsplitter and Flail Swing
+import { warriorKitMethods } from './warriorkit.js'; // (2.9.0) Flail Swing
+import { rkeyMethods } from './rkeys.js'; // (2.68.0) the R key, path by path
 import { pathKitMethods, PATHN } from './pathkit.js'; // (2.42.0) what each path makes of its class's own skills
 import { shadowKitMethods, DANCE } from './shadowkit.js'; // (2.42.0) the Shadowdancer's shadows
 import { rogueKitMethods, MARK as DAGGER_MARK } from './roguekit.js'; // (2.10.0) Pickpocket and Shadow Swap
@@ -1480,7 +1481,7 @@ export class World {
       ad: Math.round(((18 + 3.2 * L) * c.ad + g.ad + (this.cls === 'mage' ? g.sp : 0)) * (1 + m.adPct)),
       armor: Math.round(((8 + 2 * L) * c.armor + g.armor) * (1 + m.armorPct)),
       as: 1.05 * c.as * (1 + 0.015 * L + g.as / 100 + m.asPct + (slip && !CASTER_CLASSES.has(this.cls) ? 0.3 * this.pot('slipstream') : 0) + (p.rushT > 0 ? p.rushAs : 0) + (p.redGround ? PATHN.quick : 0) + (p.hurricaneT > 0 ? p.hurricaneAs : 0) + (p.bloodied ? m.bloodAs : 0)) * m.asMult * (p.lustT > 0 && m.pBloodlust ? 1 + LUST.as * m.pBloodlust * (p.lustN || 0) : 1), // attacks per second; (1.57) Bloodlust: each kill, that much faster
-      ms: 6.4 * c.ms * (1 + g.ms / 100 + m.msPct + (slip ? 0.4 * this.pot('slipstream') : 0) + (p.bloodied ? m.bloodMs : 0) + (p.onRime ? PATHN.rimeMs : 0)),
+      ms: 6.4 * c.ms * (1 + g.ms / 100 + m.msPct + (slip ? 0.4 * this.pot('slipstream') : 0) + (p.bloodied ? m.bloodMs : 0)),
       // (gear rework) Ko Ko, 14 December 2026: "I think we should remove ability haste (make it like a chance to reset
       // cooldowns on skills), but make the base cooldown like maplestory". Every point that was haste is now a tenth of
       // a percent of chance that a skill's cooldown does not start (CD_RESET), whatever gave it; cooldowns are as written.
@@ -2109,6 +2110,7 @@ export class World {
         case 'aim':
           // (1.14) where a held skill points now (Dragonfire, Line of Fire)
           if (p.hold && Number.isFinite(c.x) && Number.isFinite(c.z)) { p.hold.aim = { x: c.x, z: c.z }; p.hold.lastAim = p.hold.t; }
+          if (p.ride && Number.isFinite(c.x) && Number.isFinite(c.z)) { p.ride.aim = { x: c.x, z: c.z }; p.moveTarget = null; } // (2.68.0)
           // (2.15.0) and Long Draw follows the cursor while it is drawn
           if (p.sigDraw && Number.isFinite(c.x) && Number.isFinite(c.z) && dist(c.x, c.z, p.x, p.z) > 0.3) p.sigDraw.a = dAtan2(c.z - p.z, c.x - p.x);
           break;
@@ -3926,7 +3928,7 @@ export class World {
       }
     }
     if (def && def.type === 'enl' && !this.recasting && this.abilityUnlocked(slot) && this.enlRecast(slot, def, x, z)) return; // (1.75) Ley Anchor's return
-    if (def && (def.type === 'sig' || def.rip) && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot, x, z)) return; // (1.36) a second press: the wheel bursts, the walker surfaces; (2.13.2) Fan of Knives' rip
+    if (def && (def.type === 'sig' || def.rip || def.again) && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot, x, z)) return; // (1.36) a second press: the wheel bursts, the walker surfaces; (2.13.2) Fan of Knives' rip
     // (2.34.0) Under the world (Undertow) she casts nothing: three untouchable seconds are paid for with three seconds'
     // casting. (She could cast from under, unseen and untouchable, and the Breach was extra on top.)
     if (p.sigWalk) return;
@@ -4091,6 +4093,7 @@ export class World {
           this.emit('jobFx', { kind: 'dawnRing', x: p.x, z: p.z, r: radius, hero: this.cur.pid });
         }
         this.battleRhythm(slot, hits);
+        if (def.again === 'flick' && !this.recasting) this.rkOpen(slot, dmg); // (2.68.0) Whirl of Blades: press again (sim/rkeys.js)
         break;
       }
       case 'spin': {
@@ -4921,6 +4924,8 @@ export class World {
       if (d.kind === 'chain') { this.chainDelayed(d); continue; } // (1.55)
       if (d.kind === 'pair') { this.pairDelayed(d); continue; } // (2.15.2)
       if (d.kind === 'pathShot') { this.pathShot(d); continue; } // (2.42.0) sim/pathkit.js
+      if (d.kind === 'rkStar') { this.rkStarFall(d); continue; } // (2.68.0) sim/rkeys.js
+      if (d.kind === 'rkAfter') { this.rkAfterGo(d); continue; }
       if (d.kind === 'pathGust') { this.pathGust(d); continue; }
       if (d.kind === 'eclipseRun') { this.eclipseRun(d); continue; } // (2.42.0)
       if (d.kind === 'eclipseBurst') { this.eclipseBurst(d); continue; }
@@ -5162,6 +5167,7 @@ export class World {
       else if (lp.launch > 0) this.launch(e, lp.launch); // (2.13.0) Skyfall, Falling Slam: up they go
       else if (lp.stun > 0) this.stun(e, lp.stun);
     }
+    if (lp.last) this.rkLanded(lp); // (2.68.0) sim/rkeys.js
     this.emit('impact', { x: p.x, z: p.z, radius: lp.radius, kind: lp.fx2 || 'skyfall' });
     if (this.mods.rAftershock > 0) {
       const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: p.x, z: p.z, dir: 0, radius: lp.radius, t: 0, dur: 1, parryable: false };
@@ -5176,10 +5182,9 @@ export class World {
     this.qStringTick(); // (2.7.0) a Q string left waiting lapses (sim/qstring.js)
     if (this.player && this.player.snare) this.triplineTick(); // (2.7.1) the Archer's rope (sim/archerkit.js)
     if (this.player && this.player.traps) this.trapTick(); // (2.8.0) Two Stakes' trap lines
-    if (this.player && this.player.fissure) this.fissureTick(); // (2.9.0) the Warrior's carving
+    if (this.player && this.player.rk) this.rkTick(dt); // (2.68.0) the R key's second press (sim/rkeys.js)
     if (this.pathGrounds && this.pathGrounds.length) this.pathGroundTick(); else if (this.player && this.player.redGround) { this.player.redGround = undefined; this.recalcStats(); } // (2.42.0) sim/pathkit.js
     if (this.player && this.player.round) this.pathRoundTick(dt);
-    if (this.player && this.player.spec === 'frostbinder') this.pathRimeTick(); // (2.43.0)
     if (this.player && this.player.flail) this.flailTick(dt); // (2.9.0) and his swing
     if (this.player && this.player.dagger) this.daggerTick(); // (2.10.0) the Rogue's thrown dagger
     if (this.player && (this.player.sigil || this.player.sigilWalls || this.player.sigilGlyph)) this.sigilTick(); // (2.11.0) the Mage's sigils; (2.13.3) and her Living Glyph
@@ -5590,6 +5595,8 @@ export class World {
       }
       return;
     }
+    if (p.ride && this.rideStep(dt)) return; // (2.68.0) Shield Ride, Skate (sim/rkeys.js)
+    if (p.kite && this.kiteStep(dt)) return; // Kite
     // Skyfall (R)
     if (p.leap) {
       const lp = p.leap;
@@ -5643,7 +5650,7 @@ export class World {
 
     if (!target && p.atkWind > 0) p.atkWind = 0; // (2.16.6) its target gone mid-swing: no swing (it ran down only with a target, and a hero left "swinging" was never still enough for a door)
     const parrying = p.parryT > 0;
-    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.gustT > 0 ? 1 + BREATH.gust.speed : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.fissure ? 1 + FISSURE.haste : 1) /* (2.9.0) carving */ * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
+    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.gustT > 0 ? 1 + BREATH.gust.speed : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
 
     if (target) {
       const d = dist(target.x, target.z, p.x, p.z) - target.radius;
@@ -6997,7 +7004,6 @@ export class World {
     if (d.kind === 'job3') return this.job3Delayed(d); // (1.74.38)
     if (d.kind === 'jobEnl') return this.enlDelayed(d); // (1.75)
     if (d.kind === 'jobAw') return this.awakenDelayed(d); // (1.76)
-    if (d.kind === 'jobAftershock') { const h = d.pid != null ? this.heroByPid(d.pid) : null; if (h && h !== this.cur) this.as(h, () => this.fissureErupt(d.F)); else this.fissureErupt(d.F); return; } // (2.13.0) Earthsplitter's Aftershock
     if (d.kind === 'jobBankEcho') { const h = d.pid != null ? this.heroByPid(d.pid) : null; if (h && h !== this.cur) this.as(h, () => this.bankEcho(d)); else this.bankEcho(d); return; } // (2.8.0) Echo Path
     if (d.kind === 'jobAfter') { const h = d.pid != null ? this.heroByPid(d.pid) : null; if (h && h !== this.cur) this.as(h, () => this.afterLand(d)); else this.afterLand(d); return true; } // (2.5.0)
     if (d.kind === 'jobFifth') { const h = d.pid != null ? this.heroByPid(d.pid) : null; if (h && h !== this.cur) this.as(h, () => this.fifthWave(d)); else this.fifthWave(d); return true; } // (skills rework)
@@ -18347,6 +18353,7 @@ Object.assign(World.prototype, weaveMethods); // (2.68.0) sim/weave.js
 Object.assign(World.prototype, qStringMethods); // (2.7.0) sim/qstring.js
 Object.assign(World.prototype, archerKitMethods); // (2.7.1) sim/archerkit.js
 Object.assign(World.prototype, evolveMethods); // (2.8.0) sim/evolve.js
+Object.assign(World.prototype, rkeyMethods); // (2.68.0) sim/rkeys.js
 Object.assign(World.prototype, warriorKitMethods); // (2.9.0) sim/warriorkit.js
 Object.assign(World.prototype, pathKitMethods); // (2.42.0) sim/pathkit.js
 Object.assign(World.prototype, shadowKitMethods); // (2.42.0) sim/shadowkit.js

@@ -113,7 +113,7 @@ import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { createTester } from './ui/tester.js'; // (1.105)
 import { goalText, questSteps, questStepsHtml, questStepsLine, setGearClass, townOf, questMaps, clearTrackScope, shortDesc, descBlocks } from './ui/hud.js';
 import { hitName } from './ui/hitnames.js';
-import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy, trainMap, storiesStep } from './ui/guide.js'; // (1.26) the quest trail
+import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy, goBlock, trainMap, storiesStep } from './ui/guide.js'; // (1.26) the quest trail
 import { fishSvg } from './ui/fishart.js'; // (1.69)
 import { CREDITS as GAME_CREDITS } from './ui/credits.js'; // (1.71.1)
 import { FISH, FISHES, FISH_BY_ID, FISH_RARITY, FISH_COLOR, FISH_WATER, WATER_NAME, fishStat, journalPower, pullPos } from './sim/fishing.js'; // (1.66)
@@ -684,19 +684,9 @@ function start(hot = {}) {
    */
   function goQuest(id) {
     if (!world || !world.player || !QUESTS[id]) return;
-    { // (2.61.1) it waits for a level: Go leads to what brings the level, not to someone with nothing yet to say (a newcomer at 7 pressed Go on level 10's quest and stood before
-      // Elder Wren, again and again)
-      const p = world.player, at = questOpensAt(QUESTS[id]);
-      if (!p.quests[id] && !world.questOpen(id) && p.level < at) {
-        const A = hud.idleStep(world), pick = A.pick && A.pick.startsWith('q:') ? A.pick.slice(2) : hud.autoPick && hud.autoPick.startsWith('q:') ? hud.autoPick.slice(2) : null, m = hud.trainTo;
-        const said = `"${QUESTS[id].name}" opens at level ${at}.`;
-        if (pick && pick !== id && QUESTS[pick] && !(QUESTS[pick].goal || {}).stories && (p.quests[pick] || world.questOpen(pick))) { hud.hint(`${said} Until then: ${QUESTS[pick].name}.`, 5); goQuest(pick); return; }
-        const land = m || trainMap(world);
-        if (land && land !== world.map.id) { hud.hint(`${said} Until then: ${MAPS[land].name}, for its levels.`, 5); goPlace({ map: land }, MAPS[land].name, () => {}); return; }
-        hud.hint(`${said} The enemies here will take you there.`, 5);
-        return;
-      }
-    }
+    // (2.68.0) not open, or not for this hero yet: Go says so and stays put. It led to another quest that would bring the level (2.61.1), and Ko Ko took that for "a random quest which is also very
+    // wrong and confusing". What brings the level has a row of its own under it, with a Go of its own
+    { const why = goBlock(world, id); if (why) { hud.hint(`"${QUESTS[id].name}": not yet. ${why}.`, 5); return; } }
     if (autoWalk) stopAutoWalk();
     placeSeek = null;
     if (world.player.quests[id] && world.player.quests[id].s !== 'done') { questSeek = null; questPins.follow('q:' + id); } else questSeek = id;
@@ -5865,7 +5855,7 @@ if (!open) covers.push(cover(at, true));
    */
   /** (1.27.2) A quest not yet taken can be pinned to the tracker's Focus too: to find who has it, or what it waits for. */
   const jqOpen = new Map(); // (2.52.0) which quests stand open in the Journal, as you left them
-  const jgo = (id) => `<button type="button" class="jgo" data-jgo="${id}" title="Take me there: walks the whole way, Waygates and all. Esc stops it.">Go</button>`;
+  const jgo = (id) => { const no = goBlock(world, id); return `<button type="button" class="jgo${no ? ' no' : ''}" data-jgo="${id}"${no ? ' aria-disabled="true"' : ''} title="${no ? esc(`Not yet. ${no}`) : 'Take me there: walks the whole way, Waygates and all. Esc stops it.'}">Go</button>`; };
   const jstar = (key, on) => `<button type="button" class="jstar${on ? ' on' : ''}" data-jpin="${key}" aria-pressed="${on}" title="${on ? 'Unpin from the tracker\'s Focus' : 'Pin to the tracker\'s Focus'}">${on ? '★' : '☆'}</button>`;
   let availAll = false, availWords = '';
   function renderAvailable() {
@@ -6027,7 +6017,7 @@ if (!open) covers.push(cover(at, true));
     if (S && S.kind === 'quest') {
       const q = QUESTS[S.id];
       const what = S.ready ? 'Hand it in' : S.take ? `Take it from ${NPCS[q.giver] ? esc(NPCS[q.giver].name) : 'its giver'}` : 'In hand';
-      next = `<div class="gd-next"><b>${S.job ? 'Job advancement: ' : S.main ? 'Story: ' : ''}${esc(q.name)}</b><span>${what} · level ${q.level || 1}${S.wait ? ` · the story goes on at level ${S.wait}` : ''}</span><button type="button" class="gd-go" data-follow-q="${esc(S.id)}">Follow</button></div>`;
+      next = `<div class="gd-next"><b>${S.job ? 'Job advancement: ' : S.main ? 'Story: ' : ''}${esc(q.name)}</b><span>${what} · level ${q.level || 1}${S.wait ? ` · the story goes on at level ${S.wait}` : ''}</span><button type="button" class="gd-go${goBlock(world, S.id) ? ' no' : ''}" title="${esc(goBlock(world, S.id) || 'Take me there')}" data-follow-q="${esc(S.id)}">Follow</button></div>`;
     } else if (S && S.kind === 'train') {
       next = `<div class="gd-next"><b>Level up in ${esc(mapN(S.map))}</b><span>The best map for your level${S.wait ? ` · the story goes on at level ${S.wait}` : ''}</span>${goBtn(S.go)}</div>`;
     }
@@ -6035,7 +6025,7 @@ if (!open) covers.push(cover(at, true));
     const job = J.next ? `<div class="gd-job"><b>${esc(J.next.name)} at level ${J.next.at}</b><span>${J.held ? `${esc(J.held.name)} now · ` : ''}level ${g.level}${J.next.id === 'j5' ? ' · Job Advancement comes with it' : ''}</span><i style="width:${(J.pct * 100).toFixed(1)}%"></i></div>` : `<div class="gd-job"><b>Every job taken</b><span>level ${g.level}</span><i style="width:100%"></i></div>`;
     const maps = g.maps.length ? g.maps.map((m) => `<div class="gd-row"><b>${esc(m.name)}</b><span>level ${m.level}${m.starlit ? ` · <b class="st-light">★ ${m.starlit}</b> Starlit: half again the EXP` : ''}${m.here ? ' · you are here' : ''}</span>${m.here ? '' : goBtn(m.go)}</div>`).join('') : '<p class="setting-desc">None open yet.</p>';
     const bosses = g.bosses.length ? g.bosses.map((b) => `<div class="gd-row"><b>${esc(b.name)}</b><span>level ${b.level} · ${b.beaten ? 'beaten: again for its loot' : 'not beaten yet: its first win pays most'} · ${esc(b.doorName)}</span>${goBtn(b.go)}</div>`).join('') : '<p class="setting-desc">None near your level yet.</p>';
-    const quests = g.quests.length ? g.quests.map((q) => `<div class="gd-row"><b>${q.main ? 'Story: ' : ''}${esc(q.name)}</b><span>level ${q.level} · ${q.ready ? 'ready to hand in' : q.have ? 'in hand' : `from ${esc(q.giver || 'its giver')}`}${q.blocked ? ' · not ready yet' : ''}</span><button type="button" class="gd-go" data-follow-q="${esc(q.id)}">Follow</button></div>`).join('') : '<p class="setting-desc">None for your level: level on the maps above.</p>';
+    const quests = g.quests.length ? g.quests.map((q) => `<div class="gd-row"><b>${q.main ? 'Story: ' : ''}${esc(q.name)}</b><span>level ${q.level} · ${q.ready ? 'ready to hand in' : q.have ? 'in hand' : `from ${esc(q.giver || 'its giver')}`}${q.blocked ? ' · not ready yet' : ''}</span><button type="button" class="gd-go${goBlock(world, q.id) ? ' no' : ''}" title="${esc(goBlock(world, q.id) || 'Take me there')}" data-follow-q="${esc(q.id)}">Follow</button></div>`).join('') : '<p class="setting-desc">None for your level: level on the maps above.</p>';
     // (2.20.1) This week: what the whole server shares (the World Boss, the Gauntlet) and where you stand, one row each
     const wkN = hallWeek(Date.now()), wbR = wbNow(p.worldBoss, dayOf(Date.now()), wkN), gR = cleanGauntlet(p.gauntlet);
     const ringBtn = `<button type="button" class="gd-go" data-ring>${world.map && world.map.id === 'town' ? 'Open' : 'Go'}</button>`;
@@ -10835,6 +10825,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     setTimeout(() => { renderTrove(); hud.trackHtml = null; }, 60);
   });
   document.addEventListener('trove-open', () => openCollection()); // the tracker's row
+  document.addEventListener('go-map', (e) => { const id = e.detail.id; if (!MAPS[id]) return; sfx.ui(); if (world.map.id === id) { hud.hint('You are there already.', 4); return; } goPlace({ map: id }, MAPS[id].name, () => {}); }); // (2.68.0) the tracker's row of a map to grow on
   document.addEventListener('go-quest', (e) => { sfx.ui(); goQuest(e.detail.id); }); // (2.52.0) the tracker's button
   document.addEventListener('trove-pin', (e) => { // the tracker's star: pin (track) or unpin
     const p = world && world.player; if (!p) return;
@@ -11799,8 +11790,9 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         // (2.15.4) Ko Ko: "berserker's s skill is hard to understand from just using it": seized, the hero is told what
         // next in big words over his head (no tooltip needed)
         if (!ev.ally && ev.sig === 'flail' && ev.k === 'grab' && world && world.player && !(net && ev.hero !== undefined && ev.hero !== net.pid)) hud.float(renderer, world.player.x, 4, world.player.z, `Swinging it! ${slotKey(ev.slot) || 'S'} again: throw it where you aim`, 'chain pairmark');
-        if (!ev.ally && ev.k === 'cast' && (ev.sig === 'tripline' || ev.sig === 'bank') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(700, () => { if (mode === 'play') teach(ev.sig === 'bank' ? 'bankshot' : 'tripline'); }); // (2.7.1)
-        if (!ev.ally && ((ev.k === 'cast' && ev.sig === 'fissure') || (ev.k === 'grab' && ev.sig === 'flail')) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(2600, () => { if (mode === 'play') teach(ev.sig === 'flail' ? 'flailswing' : 'earthsplitter'); }); // (2.9.0) (after the carve, not over it)
+        if (!ev.ally && ev.k === 'cast' && ((ev.sig === 'tripline' && !(world.kit.x && world.kit.x.rope)) || ev.sig === 'bank') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(700, () => { if (mode === 'play') teach(ev.sig === 'bank' ? 'bankshot' : 'tripline'); }); // (2.7.1)
+        if (!ev.ally && ev.k === 'grab' && ev.sig === 'flail' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(2600, () => { if (mode === 'play') teach('flailswing'); }); // (2.9.0)
+        if (!ev.ally && ((ev.k === 'cast' && /^(fault|rampage|shield|ice|breath|curtain|orrery)$/.test(ev.sig)) || ev.sig === 'flick' || (ev.sig === 'tripline' && ev.k === 'cast' && world.kit.x && world.kit.x.rope)) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(2200, () => { if (mode === 'play') teach('rkey'); }); // (2.68.0) (once it is over)
         if (!ev.ally && ev.sig === 'sigil' && ev.k === 'mark' && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(400, () => { if (mode === 'play') teach('magekit'); }); // (2.11.0)
         if (!ev.ally && ev.sig === 'sigil' && ev.k === 'close') sfx.hit(true); // (2.11.0)
         if (!ev.ally && ev.sig === 'pick' && ev.k === 'steal') hud.feedText(`You lifted its ${ev.name || 'blow'}: press ${slotKey(ev.slot) || 'it'} again to throw it back.`); // (2.10.0)

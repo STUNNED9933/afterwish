@@ -25,7 +25,7 @@ import { CLASSES } from '../sim/classes.js';
 import { titleOf } from '../sim/titles.js';
 import { echoSecs } from '../sim/loom.js'; // (1.10)
 import { QUEST_CATS } from '../sim/story.js';
-import { notReadyWhy, nextMain, idlePick, trainMap, isJobQuest, jobQuest } from './guide.js';
+import { notReadyWhy, goBlock, nextMain, idlePick, trainMap, isJobQuest, jobQuest } from './guide.js';
 import { TABS as JOB_TABS } from '../sim/skilltree.js'; // (2.6.7) the job ladder, for the tracker's Next job row
 import { LEY } from '../sim/newkits.js'; // (1.31) // (1.26.1); (1.29) the wait for the next main quest
 const qIcon = (q) => `<i class="qcat-${q.cat || 'side'}" title="${(QUEST_CATS[q.cat] || QUEST_CATS.side).name}">${(QUEST_CATS[q.cat] || QUEST_CATS.side).icon}</i> `;
@@ -2591,10 +2591,11 @@ export class Hud {
     this.trailTrain = this.trainTo; // (1.29) with no quest to follow: the map to grow on
     const mark = (r) => {
       // every quest row says it can be clicked to follow; the one the trail is on now is marked
+      if (r === this.trainRow && this.trainTo) return r.html.replace('<b>', `<button type="button" class="qt-go" data-go-map="${escT(this.trainTo)}" title="Take me there: walks the whole way, Waygates and all. Esc stops it.">Go</button><b>`); // (2.68.0)
       if (!r.key.startsWith('q:')) return r.html;
       const on = this.trailOn === qid(r) || this.trailOn2 === qid(r); // (1.29) either of the two trails
       // (2.52.0) and a button that takes you there
-      const go = `<button type="button" class="qt-go" data-go-quest="${escT(qid(r))}" title="Take me there: walks the whole way, Waygates and all. Esc stops it.">Go</button>`;
+      const no = goBlock(world, qid(r)), go = `<button type="button" class="qt-go${no ? ' no' : ''}" data-go-quest="${escT(qid(r))}"${no ? ' aria-disabled="true"' : ''} title="${no ? escT(`Not yet. ${no}`) : 'Take me there: walks the whole way, Waygates and all. Esc stops it.'}">Go</button>`; // (2.68.0) grey while its place is not for you yet
       return r.html.replace('<b>', `${go}<b>`).replace('<div class="qt', `<div data-follow="${escT(r.key)}" title="${trailFollow === r.key ? 'Click: stop following this' : 'Click: follow this quest\'s trail'}" class="qt follow${on ? ' trail' : ''}`);
     };
     const tabs = `<div class="qt-tabs"><button type="button" data-tab="focus" class="${trackTab === 'focus' ? 'on' : ''}" title="What you've pinned (☆), or before you pin anything, what is suggested">Focus <i>${focus.length}</i></button><button type="button" data-tab="all" class="${trackTab === 'all' ? 'on' : ''}" title="Everything, by kind">All <i>${all.length}</i></button></div>`;
@@ -2692,6 +2693,7 @@ export class Hud {
           return;
         }
         const goq = e.target.closest('[data-go-quest]');
+        const gom = e.target.closest('[data-go-map]'); if (gom) { gom.blur(); document.dispatchEvent(new CustomEvent('go-map', { detail: { id: gom.dataset.goMap } })); return; }
         if (goq) { goq.blur(); document.dispatchEvent(new CustomEvent('go-quest', { detail: { id: goq.dataset.goQuest } })); return; } // (2.52.0)
         const pinBtn = e.target.closest('.qt-pin');
         const tab = e.target.closest('.qt-tabs button');

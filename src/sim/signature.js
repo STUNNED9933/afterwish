@@ -421,7 +421,7 @@ export const sigMethods = {
         say('cast', { len: range });
         break;
       case 'tripline': this.castTripline(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's R (sim/archerkit.js)
-      case 'fissure': this.castFissure(slot, def, x, z, a, dmg, range, say); break; // (2.9.0) the Warrior's R (sim/warriorkit.js)
+      case 'fault': case 'rampage': case 'shield': case 'ice': case 'breath': case 'curtain': case 'orrery': this.castRKey(def.sig, slot, def, x, z, a, dmg, range, say); break; // (2.68.0) the R key, path by path (sim/rkeys.js)
       case 'pick': this.castPick(slot, def, x, z, a, dmg, range, say); break; // (2.10.0) the Rogue's R (sim/roguekit.js)
       case 'sigil': this.castSigil(slot, def, x, z, a, dmg, range, say); break; // (2.11.0) the Mage's S (sim/magekit.js)
       case 'swap': this.castSwap(slot, def, x, z, a, dmg, range, say); break; // (2.10.0) the Rogue's S
@@ -498,7 +498,7 @@ export const sigMethods = {
     const p = this.player, re = p.sigRe;
     if (!re || re.slot !== slot || this.time > re.until) return false;
     if (re.snare) return this.triplineRecast(slot, x, z); // (2.7.1) Tripline: snapped back (sim/archerkit.js)
-    if (re.fissure) return this.fissureErupt(); // (2.9.0) Earthsplitter: the fissure erupts (sim/warriorkit.js)
+    if (re.rk) return this.rkAgain(slot, x, z); // (2.68.0) the R key's second press (sim/rkeys.js)
     if (re.stolen) return this.pickThrow(slot, x, z); // (2.10.0) Pickpocket: the stolen blow thrown (sim/roguekit.js)
     if (re.sigil) return this.sigilNext(slot, x, z); // (2.11.0) Threefold Sigil: the next corner (sim/magekit.js)
     if (re.dagger) return this.swapNow(slot); // (2.10.0) Shadow Swap: places traded

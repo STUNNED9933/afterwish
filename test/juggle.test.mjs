@@ -1,10 +1,9 @@
 // (2.13.0) Launch and juggle (sim/juggle.js), and the Warrior's kit that uses it: Skyfall, Falling Slam, Lunge, and the
-// job upgrades of Earthsplitter and Flail Swing (sim/evolve.js, sim/warriorkit.js).
+// job upgrades of the R key and Flail Swing (sim/evolve.js, sim/rkeys.js, sim/warriorkit.js).
 import './helpers/legacy-skills.mjs';
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { AIR } from '../src/sim/juggle.js';
-import { WARRIOR_UP } from '../src/sim/warriorkit.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const steps = (w, n) => { for (let i = 0; i < n; i++) { w.step(CONFIG.TICK); w.events.length = 0; } };
@@ -54,19 +53,17 @@ const hero = (level = 20, spec = null) => {
   ok(a.x > x0 + 2.5 && a.airT > 0 && p.x > x0, 'Lunge: you go with it; the first it meets is carried to the end and thrown up', `${(a.x - x0).toFixed(1)} ${a.airT}`);
 }
 // the job upgrades
+// (2.68.0) it was Earthsplitter's eruption; now whatever a Warrior's R ends on (here the Berserker's third leap)
+const three = (w, p, a) => { p.cd.x = 0; for (let i = 0; i < 3; i++) { w.command({ type: 'cast', slot: 'x', x: a.x, z: a.z }); steps(w, 19); } };
 {
-  const { w, p, live } = hero(40, 'berserker'); const a = live[0]; a.x = p.x + 1; a.z = p.z;
+  const { w, p, live } = hero(40, 'berserker'); const a = live[0]; a.x = p.x + 2; a.z = p.z;
   ok(w.evoOn('x', 'aftershock') && !w.evoOn('x', 'upheaval'), 'the 2nd Job: Aftershock');
-  p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: p.x + 3, z: p.z }); steps(w, 2);
-  const h0 = a.hp; w.command({ type: 'cast', slot: 'x', x: p.x + 3, z: p.z }); steps(w, 2);
-  const h1 = a.hp; steps(w, Math.ceil((WARRIOR_UP.after + 0.1) / CONFIG.TICK));
-  ok(h1 < h0 && a.hp < h1, 'Aftershock: it erupts, and again a moment later', `${h0 - h1} ${h1 - a.hp}`);
+  const h0 = a.hp; three(w, p, a); const h1 = a.hp; p.autoAttack = false; p.targetId = null; steps(w, Math.ceil(0.7 / CONFIG.TICK));
+  ok(h1 < h0 && a.hp < h1, 'Aftershock: the ground erupts again a moment later', `${h0 - h1} ${h1 - a.hp}`);
 }
 {
-  const { w, p, live } = hero(70, 'berserker'); const a = live[0]; a.x = p.x + 1; a.z = p.z;
-  p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: p.x + 3, z: p.z }); steps(w, 2);
-  w.command({ type: 'cast', slot: 'x', x: p.x + 3, z: p.z }); steps(w, 2);
-  ok(a.airT > 0, 'Upheaval (3rd Job): the eruption throws them up');
+  const { w, p, live } = hero(70, 'berserker'); const a = live[0]; a.x = p.x + 2; a.z = p.z;
+  three(w, p, a); ok(w.evoOn('x', 'upheaval') && a.airT > 0, 'Upheaval (3rd Job): up they go');
 }
 {
   const { w, p, live } = hero(40, 'berserker'); const [a, b] = live; a.x = p.x + 2; a.z = p.z; b.x = p.x + 6; b.z = p.z + 1;

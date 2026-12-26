@@ -2,17 +2,12 @@
 // class: a Berserker and a Bulwark tore the same ground, an Assassin and a Corsair picked the same pocket. Each path now does something with
 // them that only it could, and that asks something of the player: where the line is drawn, what is stood on, what is behind the arrow.
 //
-//   Warrior   Earthsplitter   Berserker: the ground stays red, bleeds what stands on it, and quickens him while he does
-//                             Bulwark: the ground is held: she and her friends on it take less, and each enemy thrown down is a Reckoning
-//                             Samurai: each time the line passes through an enemy it opens a wound: carve back and forth
+//   Warrior   (the R key is each path's own since 2.68.0: sim/rkeys.js; so are the Shadowdancer's, the Frostbinder's, the Ley Mage's and the Archers' once learnt)
 //             Flail Swing, on something too heavy to lift
 //                             Berserker: swings himself round it instead, cutting, and comes out at its back
 //                             Bulwark: locks shields with it: for a moment its blows are taken on the shield, and counted
 //                             Samurai: draws past it: two wounds, and Iai Slash is ready
-//   Archer    Tripline        Sharpshooter: what the rope trips carries a Wyrmmark
-//                             Windrunner: pulled to her arrow she arrives with the wind: a gust round her, and Evasive Roll ready
-//                             Grovekeeper: an arrow that sticks in the ground takes root: snapped, a Sylvan Spirit stands there
-//             Bank Shot       Sharpshooter: from its first rebound on it always crits
+//   Archer    Bank Shot       Sharpshooter: from its first rebound on it always crits
 //                             Windrunner: at each rebound the wind splits off an arrow of its own at the nearest enemy
 //                             Grovekeeper: it rebounds off her Sylvan Spirits too, and each it touches looses a volley
 //   Rogue     Pickpocket      Assassin keeps her Whirl; the Shadowdancer's step leaves a shadow (sim/shadowkit.js)
@@ -20,12 +15,11 @@
 //             Shadow Swap     Assassin: what she trades places with is Exposed, and Shadowstrike is ready
 //                             Corsair: he leaves a lit cask where he stood, with whatever he swapped there standing on it
 //   Mage      the Fan         Pyromancer: it blows her fires on the ground forward, and each flares as it goes
-//   (2.43.0)                  Frostbinder: she runs on her own rime, and what steps on it slips
-//                             Ley Mage: from inside her Ley Circle it goes all the way round her
 //             the Sigil       Pyromancer: every fire of hers inside the triangle goes up with it
 //                             Frostbinder: its edges stand as walls of ice
 //                             Ley Mage: closed round her Ley Circle it gives Resonance; with none drawn, it draws one
 import { dHypot, dAtan2, dCos, dSin } from './dmath.js';
+import { RKEY } from './rkeys.js'; // (2.68.0)
 
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
 const segDist = (x, z, ax, az, bx, bz) => {
@@ -37,37 +31,31 @@ const r1 = (v) => Math.round(v * 10) / 10;
 const triHas = (x, z, [A, B, C]) => { const s = (P, Q) => (Q[0] - P[0]) * (z - P[1]) - (Q[1] - P[1]) * (x - P[0]), a = s(A, B), b = s(B, C), c = s(C, A); return (a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0); };
 
 export const PATHN = {
-  ground: 5, tick: 0.5, bleed: 0.12, quick: 0.25, dr: 0.25, wide: 1.8, still: 3, // seconds, the bleed's beat and share, attack speed, less taken
+  ground: 5, tick: 0.5, bleed: 0.12, quick: 0.25, dr: 0.25,  // seconds, the bleed's beat and share, attack speed, less taken
   round: 3, roundCut: 0.55, roundTime: 0.36, lock: 2.5, lockDr: 0.5, lockAt: 0.6, // Flail Swing on a giant
   gustR: 4, gust: 0.6, split: 0.35, splitR: 9, spiritVolley: 0.3, spiritR: 14, // the Archers
   expose: 4, fuse: 0.55, lit: 1.2, // the Rogues
-  blow: 5, flare: 0.2, flareR: 2, rimeMs: 0.3, slip: 0.6, slipAgain: 3, ribbons: 10, kiln: 0.15, kilnMost: 6, reso: 2, circleR: 3.4, circleFor: 7, // the Mages
+  blow: 5, flare: 0.2, flareR: 2, kiln: 0.15, kilnMost: 6, reso: 2, circleR: 3.4, circleFor: 7, // the Mages
 };
 
 /** What the tooltip says, by subclass and slot. */
 export const PATH = {
   berserker: {
-    x: { name: 'Red Ground', text: 'The torn ground stays open for 5 seconds. Enemies on it bleed, and while you stand on it you attack 25% faster.' },
     c: { name: 'Round the Giant', text: 'On something too heavy to lift, you swing yourself: round it with three cuts, coming out at its back. Nothing touches you on the way.' },
   },
   bulwark: {
-    x: { name: 'Held Ground', text: 'The torn ground is yours for 5 seconds: you and friends standing on it take 25% less damage. Every enemy it throws down is a stack of Reckoning, a boss two.' },
     c: { name: 'Lock Shields', text: 'On something too heavy to lift, you lock shields with it: for 2.5 seconds its blows do half, and each one is a stack of Reckoning.' },
   },
   samurai: {
-    x: { name: 'Crossing Line', text: 'The line opens a wound each time it passes through an enemy, up to 3. Carve back and forth.' },
     c: { name: 'Drawn Past', text: 'On something too heavy to lift, you draw past it instead: two Open Wounds, and Iai Slash is ready.' },
   },
   sharpshooter: {
-    x: { name: 'Marked Line', text: 'Every enemy the rope trips takes a Wyrmmark.' },
     c: { name: 'Called Angle', text: 'From its first rebound on, the arrow always crits.' },
   },
   windrunner: {
-    x: { name: 'On the Wind', text: 'Pulled to your arrow, you arrive with a gust that strikes everything within 4 m, and Evasive Roll is ready.' },
     c: { name: 'Split Wind', text: 'At each rebound the wind splits off an arrow of its own at the nearest enemy within 9 m (35%).' },
   },
   grovekeeper: {
-    x: { name: 'Taking Root', text: 'Snap the rope while the arrow is in the ground and a Sylvan Spirit grows where it stuck.' },
     c: { name: 'Through the Grove', text: 'It rebounds off your Sylvan Spirits too, and each one it touches looses three thorns at the nearest enemy.' },
   },
   pyromancer: {
@@ -75,11 +63,9 @@ export const PATH = {
     c: { name: 'Kiln', text: 'Every fire of yours inside the triangle goes up with it: 15% harder for each, up to six.' },
   },
   frostbinder: {
-    x: { name: 'Black Ice', text: 'You run 30% faster on your own rime. An enemy that steps on it slips (a boss is only slowed).' },
     c: { name: 'Walled In', text: 'The edges stand as walls of ice while they last. Nothing smaller than a boss gets through them, either way.' },
   },
   leymage: {
-    x: { name: 'Full Turn', text: 'Cast from inside your Ley Circle, it goes all the way round you and builds a Resonance.' },
     c: { name: 'Drawn Circle', text: 'Close it round the middle of your Ley Circle for 2 Resonance. With no circle standing, it draws one there for 7 seconds.' },
   },
   assassin: {
@@ -95,31 +81,18 @@ export const pathKitMethods = {
   /** This hero's path's word on the skill at `slot` (the class's own skill, not one a path replaced or another's borrowed), or null. */
   pathOf(slot) {
     const p = this.player, P = p && PATH[p.spec] && PATH[p.spec][slot], def = this.kit && this.kit[slot];
-    return P && def && def.sig && ({ x: ['fissure', 'tripline', 'pick', 'fan'], c: ['flail', 'bank', 'swap', 'sigil'] }[slot] || []).includes(def.sig) ? P : null;
+    return P && def && def.sig && ({ x: ['pick', 'fan'], c: ['flail', 'bank', 'swap', 'sigil'] }[slot] || []).includes(def.sig) ? P : null;
   },
 
-  // ---- Warrior: Earthsplitter
-  /** The fissure has erupted along `pts` (one point: round it), having struck `hit`. */
-  pathErupt(F, pts, hit) {
+  // ---- Warrior: the ground his R leaves (sim/rkeys.js; it was Earthsplitter's fissure)
+  /** Ground a Berserker (red: it bleeds, and quickens him) or a Bulwark (held: less taken on it) leaves along `pts` (one point: round it). */
+  pathGround(pts, r, dmg, slot) {
     const p = this.player, spec = p.spec, pid = this.cur.pid;
-    if (!this.pathOf('x')) return;
-    if (spec === 'samurai') {
-      if (F.after) return;
-      for (const e of hit) {
-        if (e.dead) continue;
-        let n = 0, inside = false; // each pass of the line through it (standing still: one)
-        if (pts.length > 1) for (const [x, z] of pts) { const on = dist(x, z, e.x, e.z) <= e.radius + 0.9; if (on && !inside) n++; inside = on; }
-        this.openWounds(e, Math.max(1, Math.min(3, n)));
-      }
-      return;
-    }
-    if (spec === 'bulwark') { let n = 0; for (const e of hit) n += e.def.boss ? 2 : 1; if (n && !F.after) this.addReckoning(n); }
-    if ((spec === 'berserker' || spec === 'bulwark') && !F.after) {
-      const list = (this.pathGrounds || (this.pathGrounds = [])).filter((G) => G.pid !== pid || G.kind !== spec); // one each
-      list.push({ pid, kind: spec, pts, r: pts.length > 1 ? PATHN.wide : PATHN.still, until: this.time + PATHN.ground, next: this.time + PATHN.tick, dmg: F.dmg, slot: F.slot });
-      this.pathGrounds = list;
-      this.emit('path', { k: 'ground', spec, x: pts[0][0], z: pts[0][1], pts, r: pts.length > 1 ? PATHN.wide : PATHN.still, secs: PATHN.ground });
-    }
+    if (spec !== 'berserker' && spec !== 'bulwark') return;
+    const list = (this.pathGrounds || (this.pathGrounds = [])).filter((G) => G.pid !== pid || G.kind !== spec); // one each
+    list.push({ pid, kind: spec, pts, r, until: this.time + PATHN.ground, next: this.time + PATHN.tick, dmg, slot });
+    this.pathGrounds = list;
+    this.emit('path', { k: 'ground', spec, x: pts[0][0], z: pts[0][1], pts, r, secs: PATHN.ground });
   },
   onGround(G, x, z, pad = 0) {
     if (G.pts.length < 2) return dist(x, z, G.pts[0][0], G.pts[0][1]) <= G.r + pad;
@@ -146,6 +119,7 @@ export const pathKitMethods = {
     const p = this.player;
     let k = 1;
     if (this.pathGrounds && this.pathGrounds.length && this.pathGrounds.some((G) => { const h = G.kind === 'bulwark' && G.until > this.time && this.heroByPid(G.pid); return h && this.sameSide(h, this.cur) && this.onGround(G, p.x, p.z, p.radius); })) k *= 1 - PATHN.dr;
+    if (p.ride && p.ride.k === 'shield') k *= RKEY.shield.guard; // (2.68.0) Shield Ride
     if (p.shieldLockT > this.time && src && src.id === p.shieldLockId) { k *= 1 - PATHN.lockDr; this.addReckoning(1); this.emit('path', { k: 'held', spec: 'bulwark', x: p.x, z: p.z, id: src.id }); }
     return k;
   },
@@ -231,7 +205,7 @@ export const pathKitMethods = {
       if (shots.length) this.emit('path', { k: 'volley', spec: 'grovekeeper', x: p.x, z: p.z, shots });
     }
   },
-  pathShot(d) { const e = this.enemyById(d.id); if (e && !e.dead) this.hitEnemy(e, d.dmg, { source: d.slot }); },
+  pathShot(d) { const e = this.enemyById(d.id); if (!e || e.dead) return; this.hitEnemy(e, d.dmg, { source: d.slot }); if (d.mark && !e.dead) this.addWyrmmark(e, 1); /* (2.68.0) Zipline */ },
   nearestTo(x, z, reach, bossFirst = false) {
     let t = null, best = 1e9;
     for (const e of this.enemies) {
@@ -243,13 +217,7 @@ export const pathKitMethods = {
     }
     return t;
   },
-  /** Tripline snapped back. `ground`: the arrow was in the ground, wood or stone; the hero is being pulled to (x, z). */
-  pathSnap(slot, dmg, x, z, ground) {
-    const p = this.player, pid = this.cur.pid;
-    if (!this.pathOf(slot)) return;
-    if (p.spec === 'windrunner') this.delayed.push({ t: (p.dash && p.dash.dur) || 0.1, kind: 'pathGust', pid, slot, dmg });
-    else if (p.spec === 'grovekeeper' && ground && !p.form) { this.placeTurret(x, z); this.emit('cast', { slot, fx: 'turret', x, z, noMove: true }); }
-  },
+  /** The gust a Windrunner lands in off the end of her rope (sim/rkeys.js Kite). */
   pathGust(d) {
     const p = this.player;
     if (p.dead) return;
@@ -263,11 +231,6 @@ export const pathKitMethods = {
   pathFan(slot, dmg, a, range, n, arc) {
     const p = this.player, pid = this.cur.pid;
     if (!this.pathOf(slot)) return { n, arc };
-    if (p.spec === 'leymage' && p.inLey) {
-      p.reso = Math.min(this.mods.leyMax || 5, (p.reso || 0) + 1);
-      this.emit('path', { k: 'turn', spec: 'leymage', x: p.x, z: p.z, r: range });
-      return { n: PATHN.ribbons, arc: (Math.PI * 2 * (PATHN.ribbons - 1)) / PATHN.ribbons };
-    }
     if (p.spec === 'pyromancer') {
       const cos = dCos(a), sin = dSin(a), pts = [], half = arc / 2 + 0.35;
       const ahead = (o) => { const dx = o.x - p.x, dz = o.z - p.z, d = dHypot(dx, dz); if (!(d <= range + 2)) return false; const t = dAtan2(dz, dx) - a; return d < 1.5 || Math.abs(dAtan2(dSin(t), dCos(t))) <= half; };
@@ -282,22 +245,6 @@ export const pathKitMethods = {
       if (pts.length) this.emit('path', { k: 'bellows', spec: 'pyromancer', x: p.x, z: p.z, pts });
     }
     return { n, arc };
-  },
-  /** (each step, a Frostbinder's) her rime under her feet, and under theirs. */
-  pathRimeTick() {
-    const p = this.player, pid = this.cur.pid;
-    let on = false;
-    if (this.pathOf('x')) for (const pr of this.projectiles) {
-      if (pr.dead || pr.kind !== 'sig' || pr.sig !== 'fan' || pr.el !== 'ice' || pr.pid !== pid) continue;
-      if (!on && !p.dead && dist(pr.x, pr.z, p.x, p.z) <= pr.radius + p.radius) on = true;
-      for (const e of this.enemies) {
-        if (e.dead || e.state === 'spawn' || e.slipAt > this.time || dist(e.x, e.z, pr.x, pr.z) > pr.radius) continue;
-        e.slipAt = this.time + PATHN.slipAgain;
-        if (e.def.boss || e.def.dummy) { e.slowT = Math.max(e.slowT || 0, 1); e.slow = Math.max(e.slow || 0, 0.4); } else this.stun(e, PATHN.slip);
-        this.emit('path', { k: 'slip', spec: 'frostbinder', x: e.x, z: e.z, id: e.id });
-      }
-    }
-    if (on !== !!p.onRime) { p.onRime = on || undefined; this.recalcStats(); }
   },
   /** The third sigil is set (pts: the triangle; mid: its middle; small: all on one spot). Returns how much harder it erupts. */
   pathClose(slot, pts, x, z, small) {

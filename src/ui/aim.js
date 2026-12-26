@@ -9,7 +9,8 @@
 // sim decide what it hits exactly as before. The hit test below copies fireDeadeye (src/sim/world.js).
 
 import { bankPath, rayHit, bankObstacles, bankAuto, TRIP, BANK, EVO_ARCHER } from '../sim/archerkit.js'; // (2.7.1); (2.8.0) the Evolutions
-import { FISSURE, FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
+import { FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
+import { RKEY } from '../sim/rkeys.js'; // (2.68.0)
 import { PICK, SWAP } from '../sim/roguekit.js'; // (2.10.0)
 import { SIGIL, inTriangle, triArea } from '../sim/magekit.js'; // (2.11.0)
 import { MIRACLES } from '../sim/wishkeep.js';
@@ -478,15 +479,29 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       else ring(hx + cos * far, hz + sin * far, 0.5, 0.9, wall ? 0xffffff : 0xf0d890); // where it will stick
       break;
     }
-    // ---- (2.9.0) the Warrior's Earthsplitter and Flail Swing (sim/warriorkit.js)
-    case 'fissure': {
-      const F = p && p.fissure;
-      if (F) { // carving: the fissure so far, as wide as it will erupt, to your feet
-        const pts = F.pts.concat([[hx, hz]]);
-        for (let i = 1; i < pts.length; i++) band(pts[i - 1][0], pts[i - 1][1], Math.atan2(pts[i][1] - pts[i - 1][1], pts[i][0] - pts[i - 1][0]), Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]), FISSURE.width, 0.5, 0xffb070);
-        for (const e of foes) if (pts.some((q, i) => i > 0 && segD(e.x, e.z, pts[i - 1][0], pts[i - 1][1], q[0], q[1]) <= FISSURE.width / 2 + (e.radius || 0.6))) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff);
-      } else { ring(hx, hz, FISSURE.still, 0.6, 0xffb070); arrow(hx + cos * 2, hz + sin * 2, dir, 0.8, 0.6, 0xffb070); } // where it bursts if you stand still; walk to carve
+    // ---- (2.68.0) the R key (sim/rkeys.js): where each will go, or what the second press will reach
+    case 'fault': { const S = RKEY.fault, F = p && p.rk; if (F && F.k === 'fault') { ring(F.x, F.z, S.r, 1, 0xffb070); break; } lane(hx, hz, dir, S.len, S.width, 0xffb070); ring(hx + cos * S.len, hz + sin * S.len, S.r, 0.8, 0xffb070); break; }
+    case 'rampage': {
+      const S = RKEY.rampage, n = p && p.rk && p.rk.k === 'rampage' ? p.rk.n : 0, r = S.r[n] || S.r[0], d = Math.min(S.reach, Math.hypot(gx - hx, gz - hz)), x = hx + cos * d, z = hz + sin * d;
+      ring(hx, hz, S.reach, 0.3, 0xff7a5a); ring(x, z, r, 1, 0xff7a5a);
+      for (const e of foes) if (Math.hypot(e.x - x, e.z - z) <= r + (e.radius || 0.6)) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff);
       break;
+    }
+    case 'shield': { const S = RKEY.shield; if (p && p.ride) { lane(hx, hz, dir, S.kick, S.kickWidth, 0xffd36a); break; } lane(hx, hz, dir, S.secs * S.speed * 0.7, S.width * 2, 0xffd36a); for (let i = 1; i <= 3; i++) arrow(hx + cos * i * 3.4, hz + sin * i * 3.4, dir, 0.9, 0.8, 0xffd36a); break; }
+    case 'ice': { const S = RKEY.ice; if (p && p.ride) { ring(hx, hz, S.width, 0.8, 0xa9dcff); break; } lane(hx, hz, dir, S.secs * S.speed * 0.7, S.width * 2, 0xa9dcff); for (let i = 1; i <= 3; i++) arrow(hx + cos * i * 3.6, hz + sin * i * 3.6, dir, 0.9, 0.8, 0xa9dcff); break; }
+    case 'breath': { const S = RKEY.breath; lane(hx, hz, dir, S.perfectLen, S.width, 0xff8aa4); band(hx, hz, dir, S.len, 0.2, 0.9, 0xffffff); break; }
+    case 'curtain': {
+      const S = RKEY.curtain; let t = null, best = 1e9;
+      for (const e of foes) { if (Math.hypot(e.x - hx, e.z - hz) - (e.radius || 0.6) > S.reach) continue; const d = Math.hypot(e.x - gx, e.z - gz); if (d < best) { best = d; t = e; } }
+      const d = Math.min(S.reach, Math.hypot(gx - hx, gz - hz)), tx = t ? t.x : hx + cos * d, tz = t ? t.z : hz + sin * d, pad = (t ? t.radius || 0.6 : 0) + S.beyond;
+      ring(hx, hz, S.reach, 0.3, 0xe0a0ff);
+      for (const [x, z, w] of [[hx, hz, S.width], ...(world.shadows || []).filter((s) => s.pid === (world.selfPid != null ? world.selfPid : p && p.id || 0)).map((s) => [s.x, s.z, S.width * 0.6])]) { const b = Math.atan2(tz - z, tx - x), L = Math.hypot(tx - x, tz - z) + pad; band(x, z, b, L, w, 0.4, 0xe0a0ff); arrow(x + Math.cos(b) * L, z + Math.sin(b) * L, b, 0.8, 0.9, 0xe0a0ff); }
+      if (t) ring(t.x, t.z, (t.radius || 0.6) + 0.4, 1, 0xffffff);
+      break;
+    }
+    case 'orrery': {
+      const S = RKEY.orrery; if (!(p && p.rk && p.rk.k === 'orrery')) { ring(hx, hz, S.r, 0.9, 0xb090ff); break; }
+      const d = Math.min(S.reach, Math.hypot(gx - hx, gz - hz)); ring(hx + cos * d, hz + sin * d, S.fallR, 1, 0xb090ff); break;
     }
     case 'flail': {
       const F = p && p.flail;

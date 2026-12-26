@@ -19,6 +19,21 @@ const onScreen = (sel) => { const el = document.querySelector(sel); if (!el || e
 /** (2.38.0) How many pieces of Kindled gear a hero wears. */
 const SLOTS_LENT = (p) => Object.values(p.equipped || {}).filter((it) => it && it.kindled).length;
 
+/** (2.68.0) What each path's own skill on the R key asks (sim/rkeys.js). */
+const RKEY_TEACH = {
+  Faultline: '<b>The crack runs on ahead of you.</b> Press again when it is where you want to be, and you burst out of the ground there.',
+  Rampage: '<b>Three leaps, one after another.</b> Keep pressing, and aim each one. The third is the big one.',
+  'Shield Ride': '<b>You steer with the mouse.</b> Ram what you like, then press again to kick the shield on through the rest.',
+  'One Breath': '<b>A ring closes on you.</b> Press again just as it meets the mark at your feet, and the cut is twice as hard.',
+  Zipline: '<b>The rope trips what it sweeps.</b> Shoot the ground, then press again to fly along it with three arrows on the way.',
+  Kite: '<b>The rope trips what it sweeps.</b> Press again and you swing round the arrow, on the side you are pointing.',
+  Slingvine: '<b>The vine trips what it sweeps.</b> Press again and it slings you past the arrow, and a spirit wakes there.',
+  'Whirl of Blades': '<b>Round once, then again somewhere else.</b> Press again and you are behind the enemy you point at.',
+  'Curtain Call': '<b>Your shadows go with you.</b> Each cuts in from where it stands, so set them out first.',
+  Skate: '<b>You steer with the mouse.</b> Draw your track through them, then press again to shatter all of it.',
+  Orrery: '<b>Stay close and the stars do the work.</b> Press again to drop them where you point.',
+};
+
 export const TUTORIALS = {
   /** (2.15.2) The brush: played the first time you step into it. Ko Ko: "a brush tutorial". */
   brush: {
@@ -585,16 +600,15 @@ export const TUTORIALS = {
       { target: '.slot[data-slot="c"]', title: 'Bank Shot', text: '<b>It rebounds off trees, rocks and walls</b>, a third harder each time. Hold the key to see its path.', next: true },
     ],
   },
-  earthsplitter: { // (2.15.4) Ko Ko: "different skills should have seperate tutorials rather than 2 clumped into 1" (was warriorkit)
-    cls: 'warrior', // (2.55.0) whose it is: the others find it folded away
-    name: 'Earthsplitter',
-    about: "The Warrior's fissure.",
+  rkey: { // (2.68.0) sim/rkeys.js: played the first time the skill of your path on this key is used; the words are that skill's
+    name: 'Your path\'s own skill',
+    about: 'Every path has a skill of its own that is pressed twice.',
     where: 'the skill bar',
     soft: true,
-    was: 'warriorkit', // seen already as part of the old one: not again
-    steps: () => [
-      { target: '.slot[data-slot="x"]', title: 'Earthsplitter', text: '<b>Walk, and the blade carves a fissure behind you</b> that snares what it passes. Press again and all of it erupts.', next: true },
-    ],
+    steps: ({ world }) => {
+      const d = world().kit && world().kit.x, T = d && RKEY_TEACH[d.name], key = kbd(slotKey('x').toUpperCase());
+      return [{ target: '.slot[data-slot="x"]', title: d ? d.name : 'Press it twice', text: T || '<b>Press it, then press it again.</b> The second press decides when or where it ends.', do: `Try it: ${key}, then ${key}`, next: true }];
+    },
   },
   flailswing: { // (2.15.4) Ko Ko: "different skills should have seperate tutorials rather than 2 clumped into 1" (was warriorkit)
     cls: 'warrior', // (2.55.0) whose it is: the others find it folded away

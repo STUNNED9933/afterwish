@@ -221,7 +221,6 @@ export const archerKitMethods = {
       return true;
     }
     this.snapTripped(S, slot, e ? e.id : null);
-    const ground = S.eid == null, gx = S.x, gz = S.z; // (2.42.0) for the path's word
     if (e && !(e.def.boss || e.def.heavy || e.def.dummy)) {
       // the enemy on it, yanked to your feet (the hook's haul): struck, and held for the way
       this.hitEnemy(e, S.dmg * TRIP.yank, { source: slot });
@@ -230,6 +229,7 @@ export const archerKitMethods = {
       this.emit('sig', { k: 'catch', slot, sig: 'tripline', x: S.x, z: S.z, hx: p.x, hz: p.z, id: e.id, yank: true });
       return true;
     }
+    if (this.rkRope(S, slot, e, x, z)) return true; // (2.68.0) each Archer her own way along it (sim/rkeys.js)
     // an arrow in the ground (or in something too heavy to move): you are pulled to it
     const stop = e ? e.radius + p.radius + 0.6 : 0.4, L = d - stop;
     if (L > 0.4) {
@@ -239,7 +239,7 @@ export const archerKitMethods = {
       S.until = this.time + p.dash.dur + 0.05; S.zip = true;
       if (e) this.hitEnemy(e, S.dmg * TRIP.yank, { source: slot });
       this.emit('sig', { k: 'pull', slot, sig: 'tripline', x: p.x, z: p.z, tx: end.x, tz: end.z, zip: true });
-      this.pathSnap(slot, S.dmg, gx, gz, ground);
+      if (this.kit[slot].rope === 'sharpshooter') this.rkZip(slot, S.dmg); // (2.68.0) Zipline
     } else { p.snare = null; this.emit('sig', { k: 'snap', slot, sig: 'tripline', x: S.x, z: S.z }); }
     return true;
   },

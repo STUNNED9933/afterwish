@@ -89,6 +89,8 @@ import { landBlow } from './hitfx.js';
 import { bossBlow, bossGather, STUFF } from './bossfx.js'; // (2.39.0) the bosses' dances
 import { SOFT } from './vfx.js'; // (2.38.0)
 import { RunView } from './runfx.js'; // (2.68.0)
+import { RKeyView } from './rkeyfx.js';
+import { RKEY } from '../sim/rkeys.js';
 import { PingLights } from './pingfx.js'; // (2.66.0)
 import { Vfx, F as VF, skillIce, UP as VUP, windMat, wellMat, softBeam } from './vfx.js'; // (1.14) real skill effects
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; // (2.45.0)
@@ -4804,6 +4806,7 @@ export class Renderer {
       }
       case 'impact': {
         // Skyfall lands hard; its aftershock and the Retribution shockwave are lighter.
+        if (/^rampage/.test(ev.kind || '')) { sigEvent(this, { sig: 'rampage', k: 'land', x: ev.x, z: ev.z, radius: ev.radius, n: +ev.kind.slice(7) }); break; } // (2.68.0) rkeyfx.js
         const big = ev.kind === 'skyfall';
         const tint = ev.kind === 'retribution' ? COLORS.immortal : ev.kind === 'aftershock' ? 0xffe2a0 : ev.kind === 'starfall' ? 0xfff0a0 : ev.kind === 'leyfall' ? 0xa98cff : ev.kind === 'cinderfall' ? 0xff7a2a : 0x7fd8ff;
         this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xffffff, from: 1, to: ev.radius * 1.15, dur: 0.45, opacity: 1 });
@@ -5587,34 +5590,6 @@ export class Renderer {
     });
   }
 
-  /** (2.9.0) Earthsplitter (sim/warriorkit.js, player.fissure): a glowing crack in the ground behind the Warrior, along his steps, to his feet. */
-  syncFissures(world) {
-    const segs = [];
-    const heroes = world.heroes && world.heroes.length ? world.heroes.map((h) => h.player) : [world.player];
-    for (const p of heroes) {
-      const F = p && p.fissure;
-      if (!F) continue;
-      const me = p === world.player && this.hero, hx = me ? this.hero.group.position.x : p.x, hz = me ? this.hero.group.position.z : p.z;
-      const pts = F.pts.concat([[hx, hz]]);
-      for (let i = 1; i < pts.length; i++) segs.push([pts[i - 1][0], pts[i - 1][1], pts[i][0], pts[i][1]]);
-    }
-    this.fissureMeshes = this.fissureMeshes || [];
-    while (this.fissureMeshes.length < segs.length) {
-      const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: 0xff8a3a, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending }));
-      m.frustumCulled = false; this.scene.add(m); this.fissureMeshes.push(m);
-    }
-    this.fissureMeshes.forEach((m, i) => {
-      const g = segs[i];
-      m.visible = !!g;
-      if (!g) return;
-      const [x0, z0, x1, z1] = g, L = Math.hypot(x1 - x0, z1 - z0);
-      m.position.set(x0, 0.06, z0);
-      m.rotation.set(0, Math.atan2(x1 - x0, z1 - z0), 0);
-      m.scale.set(0.35 + 0.12 * Math.sin(this.time * 14 + i), 1, Math.max(0.01, L));
-      m.material.opacity = 0.6 + 0.3 * Math.sin(this.time * 9 + i * 0.7);
-    });
-  }
-
   /** (2.8.0) Two Stakes (sim/archerkit.js, player.traps): a cord strung at knee height between two stakes, for as long as it stands. */
   syncTraps(world) {
     const lines = [];
@@ -6211,6 +6186,7 @@ export class Renderer {
     const z = lerp(p.pz, p.z, alpha) + (pr ? pr.dz : 0);
     let y = 0;
     if (p.leap) y = Math.sin(Math.PI * Math.min(1, p.leap.t / p.leap.dur)) * 5.5;
+    if (p.ride && p.ride.k === 'shield') y += 0.16; // (2.68.0) on her shield
     if (!p.leap) y -= this.wade('me', x, z, dt, !!p.moving); // (1.9.22) into the water, not on it
     g.position.set(x, y, z);
     this.hiddenLook(h, !!p.hidden && !p.dead, x, y, z, dt, !p.hidden && !p.dead && p.revealT > 0 && !!(world.brushAt && world.brushAt(p.x, p.z))); // (2.15.2) hidden in the brush: see-through, an eye over you; (2.15.4) open when spotted
@@ -6298,6 +6274,7 @@ export class Renderer {
       if (p.dash && !h.prevDash && (!move || move === 'dash')) [move, moveDur] = ['dash', p.dash.dur];
       if (p.leap && !h.prevLeap && (!move || move === 'leap')) [move, moveDur] = ['leap', p.leap.dur];
       if (this.formRise) { if (!move) move = 'nova'; this.formRise = false; }
+      if (p.ride && !h.prevRide) [move, moveDur] = ['dash', RKEY[p.ride.k].secs]; h.prevRide = !!p.ride; // (2.68.0) low over the shield, or the ice
       h.prevDash = !!p.dash;
       h.prevLeap = !!p.leap;
       an.move = null;
@@ -8026,7 +8003,7 @@ export class Renderer {
     this.syncTether(world); // (1.10)
     this.syncSnare(world); // (2.7.1) the Archer's Tripline
     this.syncTraps(world); // (2.8.0) Two Stakes' trap lines
-    this.syncFissures(world); // (2.9.0) Earthsplitter, as it is carved
+    (this.rkView || (this.rkView = new RKeyView(this))).update(world, dt); // (2.68.0) the R key's (rkeyfx.js)
     this.syncDaggers(world); // (2.10.0) Shadow Swap's dagger, while it waits
     this.syncSigils(world); // (2.11.0) Threefold Sigil: its stones, its line, its burning edges
     this.stepCageViews(this.lastDt || 1 / 60); // (1.10.3)

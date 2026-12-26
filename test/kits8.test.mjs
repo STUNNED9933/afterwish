@@ -323,9 +323,9 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   }
 }
 
-// ======== (2.9.0) the Warrior's Earthsplitter and Flail Swing (sim/warriorkit.js)
+// ======== (2.9.0) the Warrior's Flail Swing (sim/warriorkit.js). (2.68.0) Earthsplitter went: what each path has on R is in test/rkeys.test.mjs
 {
-  const { FISSURE, FLAIL } = await import('../src/sim/warriorkit.js');
+  const { FLAIL } = await import('../src/sim/warriorkit.js');
   const hero = () => {
     const w = make('warrior'), p = w.player;
     p.job1 = true; w.recalcMods(); w.command({ type: 'autoTalents' }); steps(w, 1); p.stats.cdReset = 0;
@@ -334,31 +334,6 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
     w.obstacles = [];
     return { w, p, live };
   };
-  {
-    const { w, p, live } = hero();
-    ok(w.kit.x.name === 'Earthsplitter' && w.kit.c.name === 'Flail Swing', 'the Warrior has Earthsplitter on R and Flail Swing on S');
-    const [on, off, beside] = live; on.x = p.x + 3; on.z = p.z + 0.3; off.x = p.x + 3; off.z = p.z + 7; /* (2.54.0: it breaks over what stands within 3 m of what it strikes) */ beside.x = p.x + 2; beside.z = p.z - 1.6; // one on the way, one off it, one beside it (a fight is beside you)
-    p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: p.x + 5, z: p.z }); steps(w, 2);
-    ok(p.fissure && p.fissure.pts.length === 1, 'Earthsplitter: the blade goes in where you stand');
-    const ms = p.stats.ms;
-    w.command({ type: 'move', x: p.x + 6, z: p.z }); const x0 = p.x; steps(w, 60);
-    ok(p.fissure && p.fissure.pts.length >= 4, 'walking, it carves a fissure behind you', p.fissure && p.fissure.pts.length);
-    ok(on.slowT > 0 && on.slow >= FISSURE.snare && !(off.slowT > 0 && off.slow >= FISSURE.snare), 'what the crack passes beside is snared, and only that');
-    // (2.15.4) the rule changed (Ko Ko: "if anything it should give movement speed"): faster while you carve
-    { const x1 = p.x, z1 = p.z; w.command({ type: 'move', x: p.x + 20, z: p.z }); steps(w, 12); const v = Math.hypot(p.x - x1, p.z - z1) / 0.2; w.command({ type: 'move', x: x1, z: z1 }); steps(w, 14);
-      ok(p.x - x0 >= 5.9 && v > ms * (1 + FISSURE.haste) * 0.95, 'and you run faster while you carve', `${v.toFixed(2)} m/s at ${ms}`); }
-    const before = [on.hp, off.hp];
-    w.command({ type: 'cast', slot: 'x', x: p.x + 5, z: p.z }); steps(w, 2);
-    ok(!p.fissure && on.hp < before[0] && on.stunT > 0 && off.hp === before[1], 'press again: the fissure erupts along its whole length, and only there');
-    ok(beside.hp < beside.maxHp, '...and the rock breaks up either side of it: what fights beside the path is caught');
-  }
-  {
-    const { w, p, live } = hero();
-    const [near, far] = live; near.x = p.x + 2; near.z = p.z; far.x = p.x + 6; far.z = p.z;
-    p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: p.x + 5, z: p.z }); steps(w, 2);
-    steps(w, Math.ceil((FISSURE.lasts + 0.1) / CONFIG.TICK));
-    ok(!p.fissure && near.hp < near.maxHp && far.hp === far.maxHp, 'standing still, its time up, it bursts round you');
-  }
   {
     const { w, p, live } = hero();
     const [held, other] = live; held.x = p.x + 2; held.z = p.z; other.x = p.x; other.z = p.z + FLAIL.r; // the other stands where the swing will pass
@@ -381,7 +356,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
 // ======== (2.10.0) the Rogue's Pickpocket and Shadow Swap (sim/roguekit.js)
 {
   const { PICK, SWAP } = await import('../src/sim/roguekit.js');
-  const hero = (spec = 'shadowdancer') => {
+  const hero = (spec = 'corsair' /* (2.68.0) the Shadowdancer has a skill of her own on R */) => {
     const w = make('rogue'), p = w.player;
     p.job1 = true; p.level = 40; p.spec = spec; w.recalcMods(); w.recalcStats(); w.command({ type: 'autoTalents' }); steps(w, 1); p.stats.cdReset = 0;
     p.autoAttack = false; p.stats.crit = 0; // (no basic attacks in between, no crits: what the skills do, alone)
@@ -396,7 +371,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   }
   {
     const { w, p, live } = hero();
-    ok(w.kit.x.name === 'Pickpocket' && w.kit.c.name === 'Shadow Swap', 'the Shadowdancer has Pickpocket on R and Shadow Swap on S');
+    ok(w.kit.x.name === 'Pickpocket' && w.kit.c.name === 'Shadow Swap', 'the Corsair has Pickpocket on R and Shadow Swap on S');
     const [t, other] = live; t.x = p.x + 4; t.z = p.z; t.facing = Math.PI; other.x = p.x + 8; other.z = p.z + 3;
     t.state = 'windup'; t.atk = { name: 'Lunge', parryable: true }; t.t = 0.2; t.dur = 1;
     p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: t.x, z: t.z }); steps(w, 20);

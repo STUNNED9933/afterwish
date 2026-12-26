@@ -163,7 +163,7 @@ export const sig2Methods = {
       }
       case 'fan': {
         const side = (p.sigFanSide = -(p.sigFanSide || -1)); // it sweeps the other way each time
-        const F = this.pathFan(slot, dmg, a, range, S.n, S.arc); // (2.43.0) sim/pathkit.js: a Ley Mage's goes all the way round
+        const F = this.pathFan(slot, dmg, a, range, S.n, S.arc); // (2.43.0) sim/pathkit.js: what a Pyromancer's blows on
         for (let i = 0; i < F.n; i++) this.delayed.push({ t: i * S.gap * (S.n / F.n), kind: 'sig', sig: 'fan', slot, dmg, pid, el: def.element || 'fire', own: !!def.element, a: a + side * (i / (F.n - 1) - 0.5) * F.arc, len: range, x: p.x, z: p.z });
         // (2.13.3) Firestorm (3rd Job): a moment later the five come again, sweeping back the other way
         if (this.evoOn && this.evoOn(slot, 'firestorm')) for (let i = 0; i < S.n; i++) this.delayed.push({ t: MAGE_UP.twice + i * S.gap, kind: 'sig', sig: 'fan', slot, dmg, pid, el: def.element || 'fire', own: !!def.element, a: a - side * (i / (S.n - 1) - 0.5) * S.arc, len: range, x: p.x, z: p.z });

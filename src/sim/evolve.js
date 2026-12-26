@@ -56,7 +56,7 @@ export const OPTS = {
   // (2.13.3) the Mage's (Flame Fan in each element: sim/signature2.js; Threefold Sigil: sim/magekit.js)
   mage: {
     x: {
-      skill: 'Flame Fan', skills: ['Flame Fan', 'Icicle Fan', 'Ley Fan'],
+      skill: 'Flame Fan',
       tiers: [
         [{ id: 'wildfire', name: 'Wildfire', text: 'The small fires each tongue leaves creep toward the nearest enemy within 7 m: what flees the fan is followed.', behaviour: ['its fires creep after enemies'] }],
         [{ id: 'firestorm', name: 'Firestorm', text: 'A moment after the five tongues, five more sweep back the other way: one press, a fan there and back.', behaviour: ['sweeps there and back'] }],
@@ -90,10 +90,10 @@ export const OPTS = {
   // (2.13.0) the Warrior's (sim/warriorkit.js reads them)
   warrior: {
     x: {
-      skill: 'Earthsplitter',
+      skill: 'Faultline', skills: ['Faultline', 'Rampage', 'Shield Ride', 'One Breath'], // (2.68.0) sim/rkeys.js
       tiers: [
-        [{ id: 'aftershock', name: 'Aftershock', text: 'A moment after the fissure erupts, the whole line erupts again, for half: what stood up, or walked onto it, is struck and thrown down too.', behaviour: ['erupts twice'] }],
-        [{ id: 'upheaval', name: 'Upheaval', text: 'The eruption throws everything it strikes into the air instead of down: launched, they cannot act, and each blow that lands keeps them up longer.', behaviour: ['launches'] }],
+        [{ id: 'aftershock', name: 'Aftershock', text: 'A moment after its last blow, the ground it struck erupts again, for half.', behaviour: ['erupts twice'] }],
+        [{ id: 'upheaval', name: 'Upheaval', text: 'Its last blow throws what it strikes into the air, or keeps it there longer: launched, they cannot act, and each blow that lands holds them up.', behaviour: ['launches'] }],
       ],
     },
     c: {
@@ -113,13 +113,13 @@ const opt = (cls, slot, id) => { for (const tier of OPTS[cls][slot].tiers) for (
  * (null: nothing at that job yet).
  */
 export const JOB_UPGRADES = {
-  // (2.13.0) the Warrior's: Earthsplitter erupts twice, then launches (the juggle, sim/juggle.js); Flail Swing gathers,
+  // (2.13.0) the Warrior's: the R key (sim/rkeys.js) erupts twice, then launches (the juggle, sim/juggle.js); Flail Swing gathers,
   // then its throw lands as a blow of its own
   // (2.13.2) the Rogue's: Pickpocket's theft reaches further (its line, then a burst); Shadow Swap gets out again, then
   // makes its swap count (sure crits)
   // (2.13.3) the Mage's: Flame Fan's fires follow, then the fan sweeps there and back; Threefold Sigil holds, then stays
   mage: {
-    x: { skill: 'Flame Fan', skills: ['Flame Fan', 'Icicle Fan', 'Ley Fan'], steps: [opt('mage', 'x', 'wildfire'), opt('mage', 'x', 'firestorm'), null] },
+    x: { skill: 'Flame Fan', steps: [opt('mage', 'x', 'wildfire'), opt('mage', 'x', 'firestorm'), null] },
     c: { skill: 'Threefold Sigil', skills: ['Threefold Sigil', 'Cinder Sigil', 'Rime Sigil', 'Ley Sigil'], steps: [opt('mage', 'c', 'binding'), opt('mage', 'c', 'glyph'), null] },
   },
   rogue: {
@@ -127,14 +127,14 @@ export const JOB_UPGRADES = {
     c: { skill: 'Shadow Swap', steps: [opt('rogue', 'c', 'back'), opt('rogue', 'c', 'mark'), null] },
   },
   warrior: {
-    x: { skill: 'Earthsplitter', steps: [opt('warrior', 'x', 'aftershock'), opt('warrior', 'x', 'upheaval'), null] },
+    x: { skill: 'Faultline', skills: ['Faultline', 'Rampage', 'Shield Ride', 'One Breath'], steps: [opt('warrior', 'x', 'aftershock'), opt('warrior', 'x', 'upheaval'), null] },
     c: { skill: 'Flail Swing', steps: [opt('warrior', 'c', 'gather'), opt('warrior', 'c', 'crash'), null] },
   },
   archer: {
     // Tripline: Through and Into first (one shot trips a whole line of a pack: the trick most fights use), then Snap
     // Volley (the snap pays off every enemy it tripped, from range: an Archer keeps her distance, so not Drag Line,
     // which pulls them onto her). Two Stakes, a trap, changes what the second press does: kept for a skill of its own.
-    x: { skill: 'Tripline', steps: [opt('archer', 'x', 'through'), opt('archer', 'x', 'volley'), null] },
+    x: { skill: 'Tripline', skills: ['Tripline', 'Zipline', 'Kite', 'Slingvine'], steps: [opt('archer', 'x', 'through'), opt('archer', 'x', 'volley'), null] },
     // Bank Shot: Splinters (each rebound bursts: it clears packs among trees), then Off the Armour (it has walls to use in
     // a boss fight, where it was weakest), then Echo Path at the 4th (the whole path again, backwards).
     c: { skill: 'Bank Shot', steps: [opt('archer', 'c', 'splinter'), opt('archer', 'c', 'armour'), opt('archer', 'c', 'echo')] },

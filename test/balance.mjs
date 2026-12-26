@@ -1,7 +1,7 @@
 // Balance report: a bot of the right level, in gear of that level, farms each map for a few minutes.
 // Run with: node test/balance.mjs [class]
 import { rotHold } from '../src/sim/rotation.js';
-import { FISSURE } from '../src/sim/warriorkit.js'; // (2.9.0)
+import { RKEY } from '../src/sim/rkeys.js'; // (2.68.0)
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { MAPS, MAP_IDS } from '../src/sim/maps.js';
@@ -24,15 +24,19 @@ export function geared(cls, level, rarity = 1, seed = 5) {
 const BAR = process.env.FARMBAR ? process.env.FARMBAR.split(',') : ['q', 'w', 'r', 'z', 'x', 'c', 'b1', 'b2', 'b3', 'a', 's', 'd', 'f'];
 /** (skills rework) a kit on the 2-minute rotation (sim/rotation.js): the burst first, the finisher kept for its end, the filler between */
 const ROT_BAR = ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3'];
-/** (2.11.0) The recasts the bot presses: the class skills of 2.7 to 2.11 (Tripline is left out to trip; Earthsplitter has its own rule, fissureWait). */
+/** (2.11.0) The recasts the bot presses: the class skills of 2.7 to 2.11 (Tripline is left out to trip; the R key has its own rule, rkWait). */
 const BOT_RECAST = new Set(['flail', 'pick', 'swap', 'sigil']);
-/** (2.9.0) Earthsplitter as a player uses it: carve until the pack is on the line (two on it, or one and most of a second gone), then erupt; with nothing near, at once. */
-function fissureWait(w, p) {
-  const F = p.fissure, pts = F.pts.concat([[p.x, p.z]]);
-  const sd = (x, z, ax, az, bx, bz) => { const vx = bx - ax, vz = bz - az, L2 = vx * vx + vz * vz, t = L2 > 1e-6 ? Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / L2)) : 0; return Math.hypot(x - (ax + vx * t), z - (az + vz * t)); };
-  const n = w.enemies.filter((e) => !e.dead && (pts.length < 2 ? Math.hypot(e.x - p.x, e.z - p.z) <= FISSURE.still + e.radius : pts.some((q, i) => i > 0 && sd(e.x, e.z, pts[i - 1][0], pts[i - 1][1], q[0], q[1]) <= FISSURE.width / 2 + e.radius))).length;
-  const any = w.enemies.some((e) => !e.dead && Math.hypot(e.x - p.x, e.z - p.z) < 7); // nothing near to carve toward: erupt now, rather than walk on slowed
-  return !(n >= 2 || !any || (n >= 1 && w.time > F.until - FISSURE.lasts + 0.8));
+/** (2.68.0) The R key's second press (sim/rkeys.js) as an ordinary player makes it: is it too soon? (It was Earthsplitter's rule, fissureWait.) */
+export function rkWait(w, p) {
+  const R = p.rk, t = w.time - R.at, near = (r) => w.enemies.filter((e) => !e.dead && e.state !== 'spawn' && Math.hypot(e.x - p.x, e.z - p.z) - e.radius < r).length;
+  if (p.leap || p.dash || R.riding || R.go) return true;
+  if (R.k === 'fault') return !R.hit.length; // out of the crack once it has met someone
+  if (R.k === 'rampage' || R.k === 'flick') return !near(R.k === 'flick' ? 9 : 7);
+  if (R.k === 'shield') return t < 0.5 || (p.ride && p.ride.hit.length < 2 && t < 1.1);
+  if (R.k === 'ice') return t < 0.9;
+  if (R.k === 'breath') return t < RKEY.breath.close + (Math.floor(R.at * 7) % 3 === 0 ? -0.2 : 0.02); // (two of three in time)
+  if (R.k === 'orrery') return t < 3.2;
+  return false;
 }
 export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.5, seed = 3, boss = false, rarity = 1, save = null, spec = null, job = false }) {
   const w = new World({ seed, mode: 'explore', cls, save: save || geared(cls, level, rarity) });
@@ -77,10 +81,10 @@ export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.
       if (!e.atk.parryable && remain < 0.3 && p.cd.e <= 0 && rnd() < parrySkill) w.command(w.kit.e && w.kit.e.type === 'leap' ? { type: 'cast', slot: 'e', x: e.x, z: e.z } : { type: 'cast', slot: 'e', x: p.x - (e.x - p.x), z: p.z - (e.z - p.z) }); // (1.14: a leap that hits lands on it)
     }
     for (const pr of w.projectiles) if (pr.owner === 'enemy' && pr.parryable !== false && Math.hypot(pr.x - p.x, pr.z - p.z) < 2.2 && p.parryT <= 0 && rnd() < parrySkill) w.command({ type: 'parry' });
-    if (p.fissure && !fissureWait(w, p)) w.command({ type: 'cast', slot: p.fissure.slot, x: p.x, z: p.z }); // (2.9.0) erupt when the time is right, fight or no fight
+    if (p.rk && !rkWait(w, p)) { const e = near || p; w.command({ type: 'cast', slot: p.rk.slot, x: e.x, z: e.z }); } // (2.68.0) its second press when the time is right
     if (near && nd < (ranged ? 12 : process.env.LUNGEBOT ? 8 : 4)) { // (2.15.5) LUNGEBOT=1: a melee bot presses from lunge range, to measure sim/lunge.js
       // (gear rework) the whole bar, as a player presses it (it was Q, W and R: with haste they came back often enough to carry a fight)
-      for (const k of (w.kit.en2 && w.kit.en2.burstBuff ? ROT_BAR : BAR)) if (w.kit[k] && !w.kit[k].passive && !(p.snare && p.snare.slot === k) /* (2.7.1) Tripline: a player farming alone leaves the rope out to trip (a yank brings the enemy to an archer's feet; a zip takes her out of the fight) */ && !(p.fissure && p.fissure.slot === k && fissureWait(w, p)) && !(p.flail && p.flail.slot === k && w.time < p.flail.until - 0.3) /* (2.9.0) a player carves a few steps before the eruption, and swings a moment before the throw */ && !rotHold(w, k) /* (skills rework) the ultimate with the burst: sim/rotation.js */ && !w.kit[k].toggleForm && !(w.kit[k].type === 'bastion' && !boss) /* (the Bulwark's Hold the Line roots her: a boss's tool, not a farmer's) */ && (p.cd[k] <= 0 || (p.sigRe && p.sigRe.slot === k && w.time <= p.sigRe.until && p.castLock <= 0.05 && BOT_RECAST.has(w.kit[k].sig))) /* (2.11.0) or its second press is waiting (a recast comes while the skill is on its wait: the bot never pressed one before). Only the class skills of 2.7 to 2.11: pressing the older subclass recasts at once (the Samurai's Anchor, to his blade by the boss) cost Vesper's dodges */ && w.abilityUnlocked(k) && !(k === 'r' && w.kit.r && w.kit.r.toggle && p.frenzyOn)) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; } // (1.14: a toggle left on stays on)
+      for (const k of (w.kit.en2 && w.kit.en2.burstBuff ? ROT_BAR : BAR)) if (w.kit[k] && !w.kit[k].passive && !(p.snare && p.snare.slot === k) /* (2.7.1) Tripline: a player farming alone leaves the rope out to trip (a yank brings the enemy to an archer's feet; a zip takes her out of the fight) */ && !(p.rk && p.rk.slot === k) && !(p.flail && p.flail.slot === k && w.time < p.flail.until - 0.3) /* (2.9.0) a player carves a few steps before the eruption, and swings a moment before the throw */ && !rotHold(w, k) /* (skills rework) the ultimate with the burst: sim/rotation.js */ && !w.kit[k].toggleForm && !(w.kit[k].type === 'bastion' && !boss) /* (the Bulwark's Hold the Line roots her: a boss's tool, not a farmer's) */ && (p.cd[k] <= 0 || (p.sigRe && p.sigRe.slot === k && w.time <= p.sigRe.until && p.castLock <= 0.05 && BOT_RECAST.has(w.kit[k].sig))) /* (2.11.0) or its second press is waiting (a recast comes while the skill is on its wait: the bot never pressed one before). Only the class skills of 2.7 to 2.11: pressing the older subclass recasts at once (the Samurai's Anchor, to his blade by the boss) cost Vesper's dodges */ && w.abilityUnlocked(k) && !(k === 'r' && w.kit.r && w.kit.r.toggle && p.frenzyOn)) { w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); break; } // (1.14: a toggle left on stays on)
     }
     if (p.hp < p.stats.maxHp * 0.4) w.command({ type: 'potion' });
     w.step(CONFIG.TICK);

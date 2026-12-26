@@ -8,7 +8,7 @@ import { makeSnapshot } from '../src/net/sync.js';
 import { makePiece } from '../src/sim/gear.js';
 import { cleanSave } from '../game-server/api.mjs';
 import { AccountStore } from '../game-server/accounts.mjs';
-import { useAdd, useCount } from '../src/sim/consumables.js';
+import { useAdd, useCount, useTake } from '../src/sim/consumables.js';
 import { heroLook, RIGGED } from '../src/render/rigged.js';
 import { sculptHero, readAvatars, readHead } from '../src/render/sculpt.js';
 import { PRESETS, SLIDERS } from '../src/sim/appearance.js';
@@ -35,6 +35,10 @@ const stats = JSON.stringify(p.stats);
 // (19 Dec) The first look is free. Only the server's inventory can fund later edits.
 const change = { type: 'appearance', value: { body: 'm', skin: 6, hideArmor: true } };
 const count = () => useCount(p, 'appearanceVoucher');
+// (2.69.0) a new hero has one from its making (chars.js lookGift), given once: spent here first, so what follows starts from none
+assert.equal(count(), 1);
+assert.equal(w.toSave().lookGift, undefined);
+assert.ok(useTake(p, 'appearanceVoucher', 1) === 1);
 act({ ...change, creating: true, vouchers: 1 });
 act({ type: 'appearance', value: null });
 act({ type: 'useBuy', id: 'appearanceVoucher', n: 1 });

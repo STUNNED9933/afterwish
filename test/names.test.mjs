@@ -71,16 +71,21 @@ const editor = rejoin();
 const owner = sv.players.get(box.get(editor).find(m => m.t === 'welcome').pid);
 const player = owner.copy.world.heroByPid(owner.pid).player;
 const change = value => { sv.message(editor, { t: 'cmd', cmd: { type: 'appearance', value } }); sv.tick(); };
+// (2.69.0) a new hero has one voucher from its making (chars.js lookGift): that one, and none of the nine in the join message
+const vouchers = () => player.use.filter((s) => s.id === 'appearanceVoucher').reduce((n, s) => n + s.n, 0);
+ok(player.appearance?.body === 'm' && vouchers() === 1, 'existing character cannot reapply a creation look or claim a client voucher', `${vouchers()}`);
 change({ body: 'f' });
-ok(player.appearance?.body === 'm', 'existing character cannot reapply a creation look or claim a client voucher');
+ok(player.appearance?.body === 'f' && vouchers() === 0, 'the voucher it was made with pays for one change');
+change({ body: 'm' });
+ok(player.appearance?.body === 'f', 'and with none left, nothing changes');
 player.use.push({ id: 'appearanceVoucher', n: 1 });
 change({ cloth: 99 });
 ok(player.use.some(s => s.id === 'appearanceVoucher'), 'bad palette does not spend a voucher');
+change({ body: 'm', hair: 2 });
 change({ body: 'f' });
-change(null);
-ok(player.appearance?.body === 'f' && !player.use.some(s => s.id === 'appearanceVoucher'), 'one server voucher pays for one change and cannot be replayed');
+ok(player.appearance?.body === 'm' && !player.use.some(s => s.id === 'appearanceVoucher'), 'one server voucher pays for one change and cannot be replayed');
 sv.leave(editor, true);
-ok(store.summary(A).chars.windrunner?.appearance?.body === 'f', 'the paid appearance persists on the account');
+ok(store.summary(A).chars.windrunner?.appearance?.body === 'm', 'the paid appearance persists on the account');
 // an old, unnamed hero renames at the Registrar
 const k3 = join(B, { cls: 'warrior' });
 const pid3 = box.get(k3).find((m) => m.t === 'welcome').pid, pl3 = sv.players.get(pid3);

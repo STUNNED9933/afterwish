@@ -58,8 +58,8 @@ const lent = (p) => SLOTS.filter((s) => p.equipped[s] && p.equipped[s].kindled);
   ok(lent(p).length === SLOTS.length && roadReady(p).map((R) => R.at).join() === '1,10,20,30,45,60', 'an older Burning hero keeps its set and may claim what it passed', roadReady(p).map((R) => R.at).join());
   w.command({ type: 'emberClaim', at: 1 }); w.step(T); w.command({ type: 'emberOpen', id: 'ember1' }); w.step(T); w.gainExp(w.expNeed()); w.step(T);
   ok(p.equipped.weapon.rarity === 4, 'opening an early chest late never lowers its set', p.equipped.weapon.rarity);
-  // a full bag: nothing claimed, nothing lost
-  const f = hero({ level: 50 }), q = f.player; q.use = Array.from({ length: 48 }, () => ({ id: 'herb', n: 99 }));
+  // a full bag (of potions: (2.66.0) Wishbloom takes no slot of it now): nothing claimed, nothing lost
+  const f = hero({ level: 50 }), q = f.player; q.use = Array.from({ length: 48 }, () => ({ id: 'hp8', n: 100 }));
   f.command({ type: 'emberClaim', at: 1 }); f.step(T); ok(!(q.ember.got.length) && roadReady(q).length === 5, 'a full bag claims nothing, and nothing is lost');
 }
 {

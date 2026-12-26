@@ -1570,11 +1570,10 @@ function start(hot = {}) {
     else if (mode === 'defeat') id = null;
     else if (mode === 'town' || (mode === 'gear' && gearReturn === 'town')) id = 'haven';
     else if (world.mode === 'explore') {
-      const guardian = world.rift && world.rift.state === 'guardian' ? world.enemies.find((e) => e.riftGuardian) : null;
       const foe = fightNow(); // (0.72) a boss fight on the map has its own theme
-      fight = !!(guardian || foe);
-      id = guardian ? BOSS_SONG[guardian.type] : (foe && fightSong(foe.def, foe.type)) || MAP_ID_SONG[world.map.id] || world.map.song || MAP_SONG[world.map.theme]; // a rift's guardian brings its own theme; a map may have its own song
-      if (foe && !guardian && !fightSong(foe.def, foe.type)) id = 'l_fight'; // (1.37) every boss fight has fight music, not the map's
+      fight = !!foe;
+      id = (foe && fightSong(foe.def, foe.type)) || MAP_ID_SONG[world.map.id] || world.map.song || MAP_SONG[world.map.theme]; // a map may have its own song
+      if (foe && !fightSong(foe.def, foe.type)) id = 'l_fight'; // (1.37) every boss fight has fight music, not the map's
     }
     else if (world.wave.phase === 'active' && world.wave.n % CONFIG.BOSS_EVERY === 0) { id = BOSS_SONG[BOSSES[(world.wave.n / CONFIG.BOSS_EVERY - 1) % BOSSES.length]]; fight = true; } // each boss brings its own theme
     else id = world.ring ? 'ring' : 'arena'; // (0.72) the Echo Ring has its own
@@ -1582,7 +1581,7 @@ function start(hot = {}) {
     sfx.ambience(MENU_SCREENS.has(mode) || mode === 'defeat' || world.mode !== 'explore' || fight ? null : AMBIENCE[world.map.theme] || null, world.map && world.map.theme === 'town' ? 0.55 : 1); // (2.14.10) a town's birds, softer
     // (2.39.0) each boss its own piece, its last bar another where it has one; each land its own; and when a boss falls, five seconds of nothing but the
     // place itself before the land's music comes back
-    const at = world.mode === 'explore' && !MENU_SCREENS.has(mode) ? fightNow() || (world.rift && world.rift.state === 'guardian' ? world.enemies.find((e) => e.riftGuardian && !e.dead) : null) : null;
+    const at = world.mode === 'explore' && !MENU_SCREENS.has(mode) ? fightNow() : null;
     if (at) { wasBoss = at; recorded.lean(world.player.hp < world.player.stats.maxHp * 0.25 ? 0.6 : at.brokenT > 0 ? 1.3 : 1); }
     else { recorded.lean(1); if (wasBoss) { if (wasBoss.dead && world.enemies && mode !== 'title') bossHush = performance.now() + 5000; wasBoss = null; } }
     if (!at && performance.now() < bossHush && !MENU_SCREENS.has(mode)) { recorded.play(null); return music.play(null); }
@@ -7602,25 +7601,6 @@ if (!open) covers.push(cover(at, true));
     $('ring-bank').classList.add('hidden');
     applyNow({ type: 'ringOn' });
   });
-  // (0.58) A rift that is over: home at once (its spoils come too), or stay and walk out when ready
-  function showRiftHome(won) {
-    const host = !net || net.server || net.role === 'host';
-    $('rift-home-text').textContent = won ? 'Rift cleared. Your spoils come with you.' : 'The rift is over. Your spoils come with you.';
-    $('btn-rift-home').disabled = !host;
-    $('btn-rift-home').title = host ? '' : 'The host takes everyone home';
-    $('rift-home').classList.remove('hidden');
-  }
-  function riftHome() {
-    if ($('rift-home').classList.contains('hidden') || $('btn-rift-home').disabled) return false;
-    $('rift-home').classList.add('hidden');
-    applyNow({ type: 'riftHome' });
-    return true;
-  }
-  $('btn-rift-home').addEventListener('click', riftHome);
-  $('btn-rift-stay').addEventListener('click', () => {
-    $('rift-home').classList.add('hidden');
-    hud.feedText('Stay as long as you like. Step into the portal, or press H, to go home.');
-  });
   /**
    * (0.57.8) Reload into the newest page and rejoin by yourself. What to rejoin rides in the address
    * (not sessionStorage, which Firefox can refuse when the site's storage is full, so the page came
@@ -9223,11 +9203,6 @@ if (!open) covers.push(cover(at, true));
     /** Keys that belong to an open menu. Returns true if the key was used. */
     menuKey(key) {
       if (key === 'h' && mode === 'play' && world.ring && !$('ring-bank').classList.contains('hidden')) return ringLeave() || true; // (0.59)
-      // (0.58) H: home from a rift that is over
-      if (key === 'h' && mode === 'play' && world.rift && world.rift.state === 'done' && world.map.id === 'rift') {
-        $('rift-home').classList.remove('hidden');
-        return riftHome() || true;
-      }
       // The Asker's offer (0.40): 1 to 4 answer it (before the potion key gets them).
       if (!$('asker-offer').classList.contains('hidden') && /^[1-4]$/.test(key)) {
         answerAsker(['power', 'shield', 'speed', 'none'][Number(key) - 1]);
@@ -14287,7 +14262,6 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (world.map && world.map.id === 'loosening' && ['active', 'ready'].includes(world.questState('l4_morning'))) later(1800, () => playMoment('arrive:loosening')); // (Act IV)
         if (world.map && world.map.id === 'holding' && world.questState('l4_kept') === 'active') later(1200, () => playMoment('arrive:holding'));
         for (const id of AT_BOSS) if (world.questState(id) === 'active' && bossHere(id)) later(id === 'l3_maelis' ? 5200 : 1800, () => playMoment(`${id}:start`));
-        $('rift-home').classList.add('hidden'); // (0.58)
         $('ring-bank').classList.add('hidden');
         if (world.mode === 'arena') {
           // (0.59) an Echo Ring run on the server world

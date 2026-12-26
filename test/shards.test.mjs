@@ -111,9 +111,9 @@ run(3);
 const C = last(c, 'welcome').pid;
 hero(A).bossKills.boss = 1;
 hero(A).tickets = 2;
-sw.message(a, { t: 'cmd', cmd: { type: 'enterRift', tier: 1 } });
+sw.message(a, { t: 'cmd', cmd: { type: 'echoRun', do: 'enter', tier: 1 } });
 run(6);
-check('a rift takes the leader and the party member beside them', where(A).world.map.id === 'rift' && where(B) === where(A) && where(A).world.rift && where(A).world.rift.state === 'run', `${where(A).key} ${where(B).key}`);
+check('a rift takes the leader and the party member beside them', where(A).world.map.id === 'delve' && where(B) === where(A) && where(A).world.delve && where(A).world.delve.run /* (2.68.0) */, `${where(A).key} ${where(B).key}`);
 check('...but not someone else in Haven', where(C).key === 'town' && where(C).world.heroes.length === 1);
 check('the shard is spent', hero(A).tickets === 1);
 
@@ -145,7 +145,7 @@ sw.leave(d);
 // Leaving
 sw.leave(a);
 run(3);
-check('when one leaves, the other carries on in the rift', !sw.players.has(A) && where(B).world.map.id === 'rift' && where(B).world.heroes.length === 1);
+check('when one leaves, the other carries on in the rift', !sw.players.has(A) && where(B).world.map.id === 'delve' && where(B).world.delve.run && where(B).world.heroes.length === 1);
 {
   // (15 Dec) logging out leaves the party, as in MapleStory (1.12.10 kept your place)
   const pb = sw.players.get(B);

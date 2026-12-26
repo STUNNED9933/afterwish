@@ -687,24 +687,23 @@ export class ServerWorld {
 
   keyFor(pl, to, extra, hello) {
     if (HUBS.includes(to)) return this.hubKey(pl, to);
-    if (fieldMap(to) && !pl.alone && !(extra && (extra.rift || extra.delve || extra.ring))) {
+    if (fieldMap(to) && !pl.alone && !(extra && (extra.delve || extra.ring))) {
       const band = fieldBand(hello && hello.save);
       if (band) return this.fieldKey(to, band, pl.channel); // (1.87) a shared road map; (2.3) in the hero's channel
     }
     if (to === KEEP.map) return `${KEEP.map}:${pl.pid}`; // (0.80) the Wishkeep: always a copy of your own (it is your account's)
     if (extra && extra.ring) return `ring:${pl.pid}:${this.ticks}`; // (0.59) an Echo Ring run: always a copy of your own
-    if (extra && extra.rift) return `rift:${this.partyKey(pl)}:${extra.rift.seed}`;
     if (extra && extra.delve) return `delve:${this.partyKey(pl)}:${extra.delve.seed}`;
-    if (to === 'rift' || to === 'delve' || to === 'ring') return null; // (only ever entered with a run to start)
+    if (to === 'delve' || to === 'ring') return null; // (only ever entered with a run to start)
     return `${to}:${this.partyKey(pl)}`;
   }
 
   /** Put a hero (described by `hello`: save, name, class...) into the copy for `to`. */
   place(pl, to, from, extra, hello) {
     let key = this.keyFor(pl, to, extra, hello);
-    if (!key || (!MAPS[to] && to !== 'rift' && to !== 'delve' && to !== 'ring')) key = this.havenKey(pl);
+    if (!key || (!MAPS[to] && to !== 'delve' && to !== 'ring')) key = this.havenKey(pl);
     if (extra && extra.joinKey && this.copies.has(extra.joinKey)) key = extra.joinKey; // party members going into a rift or delve
-    else if (pl.party && !this.isHaven(key) && to !== KEEP.map && !(extra && (extra.rift || extra.delve || extra.ring))) {
+    else if (pl.party && !this.isHaven(key) && to !== KEEP.map && !(extra && (extra.delve || extra.ring))) {
       // a party member is already on that map: join their copy
       for (const pid of this.parties.get(pl.party).members) {
         const m = this.players.get(pid);
@@ -749,8 +748,7 @@ export class ServerWorld {
         w.shared = true;
         w.fixNg = band.ng;
       } else if (this.isHaven(key)) w.shared = true; // (1.87) Haven and the Verge: strangers too
-      if (extra && extra.rift) w.startRift(extra.rift);
-      else if (extra && extra.delve) w.startDelve(extra.delve);
+      if (extra && extra.delve) w.startDelve(extra.delve);
       else if (!ring) w.loadMap(to, from); // (0.58.1) Haven too: loaded again now it is a shared copy (nobody's own story on it)
       this.copies.set(key, copy);
     } else {
@@ -814,7 +812,7 @@ export class ServerWorld {
     const src = pl.copy;
     if (!src) return;
     const going = [pl];
-    if (extra && (extra.rift || extra.delve) && pl.party) {
+    if (extra && (extra.delve) && pl.party) {
       for (const pid of this.parties.get(pl.party).members) {
         const m = this.players.get(pid);
         if (m && m !== pl && m.copy === src) going.push(m);
@@ -1210,7 +1208,7 @@ export class ServerWorld {
       // (0.82.2) a friend's Wishkeep: into their copy of it, as a visitor (they keep it; you may fight its nights)
       return this.moves.push({ pid: pl.pid, copy: pl.copy, to, from: mapOf(pl.copy.world), extra: { joinKey: o.copy.key } });
     }
-    if (to === 'rift' || to === 'delve') return this.send(pl.conn, { t: 'chat', text: `${o.name} is in a ${to === 'rift' ? 'rift' : 'delve'}: it cannot be joined part-way.` });
+    if (to === 'delve') return this.send(pl.conn, { t: 'chat', text: `${o.name} is in a ${o.copy && o.copy.world && o.copy.world.delve && o.copy.world.delve.run ? 'rift' : 'delve'}: it cannot be joined part-way.` });
     pl.copy.world.as(pl.copy.world.heroByPid(pl.pid), () => pl.copy.world.command({ type: 'travel', to, pid: pl.pid, friend: true })); // (1.92) to a party member: anywhere they are, not only a town
   }
 

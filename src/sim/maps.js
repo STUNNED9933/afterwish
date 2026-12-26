@@ -1299,21 +1299,3 @@ export function buildSpiritRoom(roomIdx, seed, from, level = 30, name = 'The Spi
   return map;
 }
 
-/**
- * An Echo Rift (0.26): one of the maps out in the world, rearranged by `seed`, with about twice
- * as many enemies, no boss of its own (the rift's guardian comes when enough have fallen) and a
- * single way out, back to Haven.
- */
-export function buildRiftMap(theme, seed) {
-  const base = MAPS[theme] || MAPS.greenwood;
-  const def = Object.assign({}, base, {
-    name: 'Echo Rift',
-    spawns: Math.round(base.spawns * 1.9),
-    boss: null,
-    portals: [{ to: 'town', angle: base.portals[0].angle }],
-  });
-  const map = buildMap('rift', { def, key: `rift:${theme}:${seed}` });
-  map.id = 'rift';
-  map.riftTheme = theme;
-  return map;
-}

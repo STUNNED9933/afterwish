@@ -20,7 +20,7 @@ import { rogueKitMethods, MARK as DAGGER_MARK } from './roguekit.js'; // (2.10.0
 import { mageKitMethods } from './magekit.js'; // (2.11.0) Threefold Sigil
 import { patternsOn, threadValue, MEND, MEND_MAX, mendTop, STEP, stepCost, stepSecs, stepHas, stepGauge, LOOM_SOCKETS, THREADS, THREAD_BAG, UNRAVEL, ECHO, FRAY, rollThread, THREAD_DROP, SKEIN_DROP, cleanLoom, wovenSums } from './loom.js'; // (1.10) Chapter 2, Act II
 import { starlightOf, starlitScale } from './starlit.js'; // (2.57.0)
-import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, reachOf, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, RIFT, riftScale, riftLevel, riftTop, RIFT_LEVELS, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
+import { DEEP, DEPTH_IDS, emberOf, emberForGear, emberScale, TIERS, MAX_TIER, NIGHTMARE_TIER, TOP_TIER, tierLabel, reachOf, nightmareBlow, NIGHTMARE_BLOW, NIGHTMARE_FIGHT, PRIMORDIAL_BARS, ELITE_FROM_LEVEL, AFFIXES, AFFIX_IDS, ELITE, WISH_STATS, WISH_IDS, wishNeed, beyondNeed, DOOM , masteryFor, MASTERY, CAELUM, animusShort, hoardTop, primordialsOf } from './endgame.js';
 import { echoOf } from '../lacuna/memory.js'; // (1.5) the Dimension Link, the other way
 const DEPTH_FIRST = DEPTH_IDS[0]; // (0.57.6) the Depth the main story opens (VI)
 
@@ -99,7 +99,7 @@ import { altMethods, ALT } from './altgear.js'; // (2.67.0)
 import { cleanOdds, oddmentMethods } from './oddments.js'; // (2.60.0)
 import { GLOWS, LEVEL_GLOWS, levelGlows, REMNANT_GLOW, specLookOk, outfitShown, SPEC_LOOKS } from './cosmetics.js';
 import { CLASSES } from './classes.js';
-import { buildRiftMap, buildMap, buildKeepMap, buildDelveRoom, buildSpiritRoom, delveRoute, DELVE_ROOMS, MAPS, MAP_IDS, mapTier, isTown, BRUSH } from './maps.js';
+import { buildMap, buildKeepMap, buildDelveRoom, buildSpiritRoom, delveRoute, DELVE_ROOMS, MAPS, MAP_IDS, mapTier, isTown, BRUSH } from './maps.js';
 import { townOf } from './regions.js'; // (1.92) a region's town
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from './augments.js';
 import { BORROW_SLOTS, borrowable, borrowedKit, OATH, BLOOD_PACT } from './borrowed.js';
@@ -622,7 +622,6 @@ export class World {
       this.portalT = 0;
       return true;
     }
-    if (extra && extra.rift) return this.startRift(extra.rift);
     if (extra && extra.delve) return this.startDelve(extra.delve);
     this.loadMap(to, from);
     for (const h of this.heroes) this.as(h, (p) => this.safeArrive(p)); // (1.45)
@@ -701,7 +700,7 @@ export class World {
       this.portalT = this.wayT = 0;
       this.portalOn = null;
       this.portalArmed = this.wayArmed = this.gateArmed = false;
-      if (!p.visited.includes(map.id) && map.id !== 'rift' && map.id !== 'delve') {
+      if (!p.visited.includes(map.id) && map.id !== 'delve') {
         p.visited.push(map.id);
         this.emit('discovered', { id: map.id, name: map.name });
       }
@@ -2264,12 +2263,6 @@ export class World {
             p.nightmare = p.worldTier === NIGHTMARE_TIER; // (1.9.25)
             this.emit('tierSet', { tier: p.worldTier, numeral: TIERS[p.worldTier].numeral, name: TIERS[p.worldTier].name });
           }
-          break;
-        case 'enterRift':
-          this.enterRift(c.tier);
-          break;
-        case 'riftHome':
-          this.riftHome();
           break;
         case 'ringLeave':
           if (this.mode === 'arena' && this.ring) {
@@ -5478,15 +5471,6 @@ export class World {
     if (p.shop && p.shop.owned && p.shop.owned.length !== p.shopSeen) { p.shopSeen = p.shop.owned.length; this.shopSync(p); } // (1.46) the account's prizes reach this hero
     if (this.delve && this.map.id === 'delve' && this.cur === this.heroes[0]) { if (this.delve.run) this.runStep(dt); else if (this.delve.realm) this.spiritStep(dt); else this.stepDelve(dt); } // (2.21.0) a Spirit Realm run is a delve with a clock (sim/spirit.js)
     if (this.map && this.map.id === 'keep' && !this.edricHere && this.mode === 'explore' && (this.cur === this.heroes[0] || this.travelHook) && this.questState('edric') === 'active') this.spawnEdric(); // (0.58.1) on the server: anyone who has the quest
-    if (this.rift && this.map.id === 'rift' && (this.rift.state === 'run' || this.rift.state === 'guardian') && this.cur === this.heroes[0]) {
-      // The rift's clock (counted once, on the party leader's step).
-      this.rift.timeLeft -= dt;
-      if (this.rift.timeLeft <= 0) {
-        this.rift.timeLeft = 0;
-        this.rift.state = 'late';
-        this.emit('riftLate', { tier: this.rift.tier });
-      }
-    }
     if (p.barrage) {
       // Barrage: the next arrow when its moment comes, at the same target if it still stands, else the nearest.
       const bg = p.barrage;
@@ -7149,11 +7133,10 @@ export class World {
     if (this.mode === 'explore' && !this.trial) return this.dropSourced(e, fall); // (gear rework, stage 4) gear from bosses; fields give Ore
     const def = e.def;
     const p = this.player;
-    const hoard = this.mode === 'explore' && def.boss && !e.riftGuardian ? BOSS_LOOT[e.type] : null; // world bosses drop a pile
+    const hoard = this.mode === 'explore' && def.boss ? BOSS_LOOT[e.type] : null; // world bosses drop a pile
     // World tiers drop more, and nothing below their rarity floor; elites always drop a good extra piece.
-    const T = this.mode === 'explore' && this.map.id !== 'rift' ? TIERS[this.worldTier()] : TIERS[1];
-    const riftFloor = this.mode === 'explore' && this.map.id === 'rift' && this.rift ? Math.min(3, Math.floor(this.rift.tier / 5)) : 0;
-    const floor = Math.max(T.minRarity, riftFloor);
+    const T = this.mode === 'explore' && this.map ? TIERS[this.worldTier()] : TIERS[1];
+    const floor = T.minRarity;
     // A streak (tier II and up) means more; a boss you have outgrown, less (bossFalloff).
     const run = T.n >= 2 ? 1 + (p.streak || 0) * CONFIG.STREAK_LOOT : 1;
     const streak = run * (e.lootMult || 1); // (0.65) the Deep and Caelum pay their own share
@@ -8914,7 +8897,7 @@ export class World {
    * the world is at the Depth the party's leader has chosen, if they may be there; 0 is the world above.
    */
   depthNow() {
-    if (this.mode !== 'explore' || this.trial || !this.map || this.map.safe || this.map.id === 'rift') return 0;
+    if (this.mode !== 'explore' || this.trial || !this.map || this.map.safe) return 0;
     if (this.map.deep) return this.map.deep;
     if (CAELUM.maps[this.map.id]) return 0; // Caelum (0.64) is its own place, whatever Depth is chosen in Haven
     if (this.syncDepth != null) return this.syncDepth;
@@ -8949,27 +8932,19 @@ export class World {
     return masteryFor(p.lives, this.cls, p.rebirth);
   }
 
-  /** Spawn a camp's enemy, at the world tier's level and strength (or the rift's), maybe as an elite. */
+  /** Spawn a camp's enemy, at the world tier's level and strength, maybe as an elite. */
   spawnCamp(slot, camp) {
-    const rift = this.map.id === 'rift' && this.rift ? this.rift : null;
-    const tier = rift ? 1 : this.worldTier();
+    const tier = this.worldTier();
     // (1.9.25) Nightmare is World Tier VI: everything there is at its numbers (the tier does it, below)
     const nmOn = false;
     let at = camp.def;
-    if (rift) at = Object.assign({}, camp.def, { level: riftLevel(rift.tier) }); // (2.58.0) its tier's own
-    const onClimb = !rift && this.map && placed200(this.map.id); // (level 200) at its own level (levels200.js)
-    if (!rift && !onClimb && (tier >= 2 || nmOn)) at = Object.assign({}, camp.def, { level: CONFIG.ENDGAME_LEVEL });
+    const onClimb = this.map && placed200(this.map.id); // (level 200) at its own level (levels200.js)
+    if (!onClimb && (tier >= 2 || nmOn)) at = Object.assign({}, camp.def, { level: CONFIG.ENDGAME_LEVEL });
     if (slot.pack && (slot.dx || slot.dz)) at = Object.assign({}, at, { x: camp.def.x + slot.dx, z: camp.def.z + slot.dz }); // (2.14.0) its place in the pack
     const e = this.spawnEnemy(slot.type, at);
     let hp = 1, dmg = 1, exp = 1;
     if (slot.pack) { hp *= CONFIG.PACK.hp; exp *= CONFIG.PACK.exp; e.pack = true; if (slot.lead) e.packLead = true; else { dmg *= CONFIG.PACK.dmg; this.setPace(e, 1, CONFIG.PACK.rest, 1); } } // (2.14.0) one of a pack: a little lighter, worth a little less; (2.14.19) the lead's two strike softer and rest longer between blows
-    if (rift) {
-      const sc = riftScale(rift.tier);
-      hp = sc.hp;
-      dmg = sc.dmg;
-      exp = 2 + 0.08 * Math.max(0, rift.tier - RIFT_LEVELS.top);
-      slot.respawn = 1e9; // nothing comes back in a rift
-    } else if (onClimb) {
+    if (onClimb) {
       exp = climbExp(e.level) * areaExp(this.map.id); // (level 200) its level makes it strong; this keeps a level a fair number of kills
       if (MAPS[this.map.id] && MAPS[this.map.id].far && !e.def.boss) dmg *= farBite(e.level); // (2.51.1)
     } else if (tier >= 2 || nmOn) {
@@ -8979,13 +8954,13 @@ export class World {
       exp = TIERS[tier].exp;
     }
     // (1.7) Chapter 2: Lacuna is for heroes in Eternal gear (tuned for Eternal level 10 in every slot)
-    const LM = !rift && this.map && MAPS[this.map.id] && MAPS[this.map.id].power;
+    const LM = this.map && MAPS[this.map.id] && MAPS[this.map.id].power;
     if (LM) {
       const k = this.lacunaFoeScale(); // (1.8) matched to the hero's strength there
       hp *= LM.hp * k.hp;
       dmg *= LM.dmg * k.dmg;
     }
-    const depth = rift ? 0 : this.depthNow();
+    const depth = this.depthNow();
     if (depth) {
       // The Deep (0.54): tier V times the Depth's own, and an Ember requirement on everything
       const D = DEEP.depths[depth];
@@ -8995,7 +8970,7 @@ export class World {
       e.ember = D.ember;
       e.depth = depth;
     }
-    const C = !rift && CAELUM.maps[this.map.id];
+    const C = CAELUM.maps[this.map.id];
     if (C) {
       // Caelum (0.64): tier V times the map's own; no Ember, an Animus instead (see hitPlayer)
       hp *= C.hp * CAELUM.hard.hp; // (0.70) and harder again, now that borrowed skills are earned before it
@@ -9010,16 +8985,14 @@ export class World {
       e.ember = caelumNeed(C.animus); // (2.56.0) Caelum asks its Resonance as the Deep does: short of it your blows land at a part, and theirs harder. (It was Animus: Mind-Lock, the Will, Dominions only a frame could turn)
     }
     // (0.65) Faster from world tier II up, and faster again in the Deep and Caelum (endgame.js TIERS pace)
-    if (!rift) {
-      const Tp = TIERS[tier];
-      const zone = depth ? DEEP.depths[depth] : C || null;
-      this.setPace(e, Tp.pace * ((zone && zone.pace) || 1), Tp.tempo * ((zone && zone.pace) || 1), Tp.move);
-      if (zone && zone.loot) e.lootMult = zone.loot; // ...and paid for it
-    }
+    const Tp = TIERS[tier];
+    const zone = depth ? DEEP.depths[depth] : C || null;
+    this.setPace(e, Tp.pace * ((zone && zone.pace) || 1), Tp.tempo * ((zone && zone.pace) || 1), Tp.move);
+    if (zone && zone.loot) e.lootMult = zone.loot; // ...and paid for it
     const T = TIERS[tier];
-    const chance = (rift ? 0.1 : tier >= 2 || (this.map.level || 0) >= ELITE_FROM_LEVEL ? T.elite : 0) + (this.map.wilds ? WILDS.elite : 0);
-    if (!e.def.boss && (!slot.pack || slot.lead) && (camp.def.elite || this.rng() < chance)) this.makeElite(e, rift ? Math.min(3, 1 + Math.floor(rift.tier / 14)) : T.affixes); // (0.64) a camp's captain is always one
-    if (!rift && !this.trial) {
+    const chance = (tier >= 2 || (this.map.level || 0) >= ELITE_FROM_LEVEL ? T.elite : 0) + (this.map.wilds ? WILDS.elite : 0);
+    if (!e.def.boss && (!slot.pack || slot.lead) && (camp.def.elite || this.rng() < chance)) this.makeElite(e, T.affixes); // (0.64) a camp's captain is always one
+    if (!this.trial) {
       // Exploration surprises (0.29): now and then a named Rare; a boss you know well may come back as its Remnant.
       if (!e.def.boss && (!slot.pack || slot.lead) && !this.enemies.some((o) => o.rare && !o.dead)) {
         const r = this.streamRng('rare', this.surpriseN++);
@@ -9040,7 +9013,7 @@ export class World {
     if (e.def.boss && BOSS_TUNE[e.type] && this.mode === 'explore' && !this.trial) { e.maxHp = e.hp = Math.max(1, Math.round(e.maxHp * BOSS_TUNE[e.type][0])); dmg *= BOSS_TUNE[e.type][1]; } // (2.16.0) the last word: fitted to how long it should take (sim/bossing.js BOSS_TARGET)
     e.dmgMult *= dmg;
     if (LM) { e.campHp = hp; e.campDmg = dmg; } // (1.8.6) so what it calls to its side in Lacuna is a real threat too
-    if (!e.def.boss && tier === NIGHTMARE_TIER && !rift && !this.trial && !LM) {
+    if (!e.def.boss && tier === NIGHTMARE_TIER && !this.trial && !LM) {
       // (1.9.28) everything on Nightmare rises with the strongest hero there: past what a Nightmare hero is expected
       // to hit for, health climbs steeply, and its blows follow the hero's health
       // (1.9.31) and its health: at least a few seconds of the hero's own damage on such things (measured), never a
@@ -9048,7 +9021,7 @@ export class World {
       this.nmSizeMob(e);
     }
     if (e.def.boss && !e.hpBars && Object.values(DEEP.depths).some((D) => D.primordial === e.type)) e.hpBars = PRIMORDIAL_BARS; // (1.9.30) so the bar moves
-    if (e.def.boss && tier === NIGHTMARE_TIER && !rift && !this.trial) {
+    if (e.def.boss && tier === NIGHTMARE_TIER && !this.trial) {
       // (1.9) Nightmare: it fights dirty, and its first Nightmare fall is a sticker (if it has one). (1.9.25) Its
       // strength is the tier's (five times V's, everything); like a Breach it is matched to the strongest hero there
       // (Lacuna's bosses already are), and it pays double
@@ -12502,32 +12475,6 @@ export class World {
     e.swift = e.elite.includes('swift');
   }
 
-  /** Echo Rifts: the leader spends a shard in Haven and takes the party in. */
-  enterRift(tier) {
-    const p = this.player;
-    if ((this.cur !== this.heroes[0] && !this.travelHook) || this.mode !== 'explore' || !this.map.safe || this.rift) return;
-    if (!(p.bossKills.boss > 0)) {
-      this.emit('riftLocked'); // rifts open once The Warden has fallen
-      return;
-    }
-    const t = Math.max(1, Math.min(riftTop(p), Math.floor(Number(tier) || 1)));
-    if (p.tickets < 1) {
-      this.emit('riftNoShard');
-      return;
-    }
-    p.tickets--;
-    const rift = { tier: t, theme: RIFT.themes[Math.floor(this.rng() * RIFT.themes.length)], seed: Math.floor(this.rng() * 1e9), progress: 0, need: 0, timeLeft: RIFT.time, state: 'run', guardianId: null, won: false };
-    this.goMap('rift', 'town', { rift });
-  }
-
-  /** Begin a rift on this World (its party goes in). On the server, in the rift's own copy. */
-  startRift(rift) {
-    this.rift = rift;
-    this.loadMap('rift', 'town');
-    this.rift.need = Math.max(6, Math.round(this.enemies.length * RIFT.need));
-    this.emit('riftStart', { tier: rift.tier, name: MAPS[rift.theme].name });
-  }
-
   /**
    * (0.60) The Weekly Echo's rewards: `weeks` weeks taken part in (each worth WEEKLY_REWARD), and the
    * Echo Champion glow for a Champion. Given by the server world (shards.js) after asking the boards,
@@ -12624,20 +12571,6 @@ export class World {
     return { scrapped };
   }
 
-  /**
-   * (0.58) A rift that is over: straight home, without the walk back to the portal. Its loot comes
-   * with you (worn if the slot is empty, else into the bag; anything that does not fit is scrapped).
-   * On the server each hero goes alone; in a room the host takes everyone.
-   */
-  riftHome() {
-    if (this.mode !== 'explore' || !this.rift || !this.map || this.map.id !== 'rift' || this.rift.state !== 'done') return;
-    if (!this.travelHook && this.heroes.length > 1 && this.cur !== this.heroes[0]) return;
-    const movers = this.travelHook ? [this.cur] : this.heroes;
-    for (const h of movers) this.as(h, () => this.sweepLoot());
-    if (this.travelHook) this.goMap('town', 'rift');
-    else this.loadMap('town', 'rift');
-  }
-
   /** (0.58) Take every piece on the ground that is this hero's, as walking over it would. */
   sweepLoot() {
     const p = this.player;
@@ -12665,7 +12598,7 @@ export class World {
 
   /** A map made for one run (an Echo Rift, a delve room): no world events, chests or altars of its own. */
   instanced() {
-    return !!this.map && (this.map.id === 'rift' || this.map.id === 'delve');
+    return !!this.map && this.map.id === 'delve';
   }
 
   // =========================================================================
@@ -12764,68 +12697,6 @@ export class World {
       this.loadMap('delve', 'delve');
       this.delveSpawn();
     }
-  }
-
-  /** A kill in a rift fills the bar; a full bar calls the guardian. */
-  riftKill(e) {
-    const r = this.rift;
-    if (e.riftGuardian) return this.riftComplete(e);
-    if (r.state === 'done' || r.guardianId) return;
-    r.progress += e.elite ? 3 : 1;
-    if (r.progress < r.need) return;
-    const lead = this.heroes[0].player;
-    const d = dHypot(lead.x, lead.z) || 1;
-    const at = this.clampToArena(lead.x - (lead.x / d) * 9, lead.z - (lead.z / d) * 9, 2);
-    const type = RIFT.guardians[(r.tier - 1) % RIFT.guardians.length];
-    const g = this.spawnEnemy(type, { x: at.x, z: at.z, level: riftLevel(r.tier) });
-    const sc = riftScale(r.tier);
-    g.x = g.px = at.x;
-    g.z = g.pz = at.z;
-    g.home = null;
-    g.aggro = true;
-    g.maxHp = g.hp = Math.round(g.maxHp * sc.hp * 0.8);
-    g.dmgMult *= sc.dmg;
-    g.riftGuardian = true;
-    r.guardianId = g.id;
-    if (r.state === 'run') r.state = 'guardian';
-    this.emit('riftGuardian', { id: g.id, name: g.def.name, x: g.x, z: g.z });
-  }
-
-  /** The guardian fell: in time, the next tier opens and everyone gets a pile of loot. */
-  riftComplete(e) {
-    const r = this.rift;
-    const won = r.state !== 'late';
-    r.state = 'done';
-    r.won = won;
-    const secs = Math.round(RIFT.time - r.timeLeft);
-    const was = this.cur;
-    for (const h of this.heroes) {
-      this.use(h);
-      const p = this.player;
-      const before = p.riftMax;
-      if (won) {
-        p.riftMax = Math.max(p.riftMax, r.tier + 1);
-        if (r.tier >= 10) this.unlockGlow('rift');
-        this.bountyEvent('rift');
-        if (!p.riftBest || r.tier > p.riftBest.tier || (r.tier === p.riftBest.tier && secs < p.riftBest.secs)) p.riftBest = { tier: r.tier, secs };
-        p.tickets += 1; // your shard back, to go again
-      }
-      p.gold += Math.round((50 + 12 * r.tier) * (won ? 3 : 1));
-      const count = won ? 2 + Math.floor(r.tier / 4) : 1;
-      const min = won ? Math.min(4, 2 + Math.floor(r.tier / 6)) : 2;
-      const ilvl = Math.max(1, Math.round(e.level || p.level));
-      for (let i = 0; i < count; i++) {
-        const item = rollItem(this.rng, ilvl, { minRarity: min, cls: this.cls });
-        const a = (i / count) * TAU;
-        const c = this.clampToArena(e.x + dCos(a) * 1.6, e.z + dSin(a) * 1.6, 1);
-        const drop = { id: this.nextId++, x: c.x, z: c.z, item, age: 0, magnet: false, owner: this.cur.pid };
-        this.loot.push(drop);
-        this.emit('lootDrop', { id: drop.id, x: c.x, z: c.z, rarity: item.rarity });
-      }
-      if (won) this.gainExp(e.expValue * 2);
-      this.emit('riftDone', { tier: r.tier, won, secs, opened: p.riftMax > before ? p.riftMax : 0, cls: this.cls, spec: p.spec });
-    }
-    this.use(was);
   }
 
   /** (level 200) Hyper Stats: one more level of a stat, if the points are there (its cost rises: sim/hyper.js). */
@@ -13181,7 +13052,7 @@ export class World {
    */
   fieldStep() {
     const id = this.map && fieldOn(this.map.id);
-    if (!id || this.trial || this.rift || this.syncTier) return;
+    if (!id || this.trial || this.syncTier) return;
     if (this.enemies.some((e) => !e.dead && e.field === id)) return;
     if (!this.heroes.some((h) => !h.player.dead && fieldWait(h.player, id) <= 0)) return;
     const F = FIELD_BOSSES[id], K = fieldKind(id), gate = this.map.portals && this.map.portals[0];
@@ -13249,7 +13120,7 @@ export class World {
    */
   useFromKill(e) {
     const p = this.player;
-    if (this.mode !== 'explore' || this.trial || this.rift) return;
+    if (this.mode !== 'explore' || this.trial) return;
     const r = this.streamRng('usedrop', (this.useN = (this.useN || 0) + 1));
     const lv = e.level || p.level, hp = sizeFor('hp', lv), mp = sizeFor('mp', lv);
     if (e.def.boss) {
@@ -14773,7 +14644,7 @@ export class World {
     const R = CONFIG.ROAD_BOSS[type];
     const M0 = R && this.map && MAPS[this.map.id];
     const M = M0 && M0.lairOf ? { boss: M0.boss, roster: MAPS[M0.lairOf].roster } : M0; // (1.38) in its own room it is measured against the map it came from
-    if (!M || M.boss !== type || !M.roster || this.map.id === 'rift' || this.worldTier() >= NIGHTMARE_TIER || this.depthNow()) return 0; // (1.27: every tier below the Nightmare)
+    if (!M || M.boss !== type || !M.roster || this.worldTier() >= NIGHTMARE_TIER || this.depthNow()) return 0; // (1.27: every tier below the Nightmare)
     let n = 0, hp = 0;
     for (const [t, c] of Object.entries(M.roster)) if (ENEMIES[t] && !ENEMIES[t].boss) { n += c; hp += c * ENEMIES[t].hp; }
     if (!n) return 0;
@@ -15148,7 +15019,6 @@ export class World {
   /** How much a Doom takes here (0 = bosses here do not cast it, except on the idle). */
   doomPct() {
     if (this.mode !== 'explore' || this.trial) return 0;
-    if (this.map.id === 'rift' && this.rift) return DOOM.rift(this.rift.tier);
     return TIERS[this.worldTier()].doom || 0;
   }
 
@@ -16138,7 +16008,6 @@ export class World {
       // Volatile elites burst a moment after they fall (uses the falling-star warning circles).
       this.falls.push({ x: e.x, z: e.z, r: 3.2, t: 0, dur: 1.2, dmg: (e.def.attacks[0].dmg || 10) * e.dmgMult * 2.5, level: e.level, srcId: e.id, tele: null });
     }
-    if (this.mode === 'explore' && this.map.id === 'rift' && this.rift && !e.def.summon && !e.noLoot) this.riftKill(e);
     {
       // Whatever an enemy called up goes with it: a Remnant's shades and wish-stars, the Herald's
       // guards (0.40), and every boss's summons (0.44).
@@ -16174,7 +16043,7 @@ export class World {
    * (first kills always pay in full). Rift guardians are your own level.
    */
   bossFalloff(e) {
-    if (!e.def.boss || this.mode !== 'explore' || e.riftGuardian) return 1;
+    if (!e.def.boss || this.mode !== 'explore') return 1;
     if (!this.player.bossKills[e.type]) return 1;
     const over = this.player.level - (e.level || 1);
     return over <= 0 ? 1 : Math.max(CONFIG.BOSS_FALLOFF_MIN, 1 - CONFIG.BOSS_FALLOFF * over);
@@ -16257,7 +16126,7 @@ export class World {
         if (REMNANT_GLOW[e.type] && this.rng() < REMNANT.glow) this.unlockGlow(REMNANT_GLOW[e.type]);
         if (this.rng() < GLASS.remnant) this.giveMisc('glass', 1);
       }
-      if (e.type === 'boss3' && e.def.boss && !e.riftGuardian && (this.worldTier() >= 5 || p.bossKills.asker > 0)) this.unlockGlow('star'); // (1.89) once The Asker has fallen (it was: on World Tier V)
+      if (e.type === 'boss3' && e.def.boss && (this.worldTier() >= 5 || p.bossKills.asker > 0)) this.unlockGlow('star'); // (1.89) once The Asker has fallen (it was: on World Tier V)
     }
     const fall = this.bossFalloff(e);
     p.gold += Math.round(e.goldValue * fall * (1 + 0.1 * perkRank(p.rebirth, 'fortune'))); // Fortune (Rebirth)
@@ -16273,7 +16142,7 @@ export class World {
           this.giveSkill(1); // bosses out in the world can be farmed, so they pay in loot instead (1.28: a shard)
           this.emit('bossReward');
         }
-      } else if (!e.riftGuardian) this.bossRewards(e, fall);
+      } else this.bossRewards(e, fall);
     }
     const band = levelBandMult((e.level || p.level) - p.level); // near your level pays most (0.49)
     if (band <= 4 && !e.def.boss) this.emit('farLevel', { gap: (e.level || p.level) - p.level });
@@ -16282,7 +16151,7 @@ export class World {
     this.multiKill(e, killExp); // (2.14.6) MapleStory's Multi Kill
     this.comboKill(e, killExp); // (2.15.2) the kill streak, and its EXP orbs
     this.dropLoot(e, fall);
-    if (e.def.boss && this.mode === 'explore' && !e.riftGuardian && this.worldTier() >= 2 && !this.trial) {
+    if (e.def.boss && this.mode === 'explore' && this.worldTier() >= 2 && !this.trial) {
       // A streak: tier bosses beaten without being knocked out in between drop more.
       if (p.streak < CONFIG.STREAK_MAX) {
         p.streak++;
@@ -16968,12 +16837,6 @@ inTown() {
   /** Where the hero is, for the HUD. */
   zone() {
     const m = this.map;
-    const r = this.rift;
-    if (m.id === 'rift' && r) {
-      const clock = `${Math.floor(r.timeLeft / 60)}:${String(Math.floor(r.timeLeft % 60)).padStart(2, '0')}`;
-      const sub = r.state === 'done' ? (r.won ? 'cleared · H or the portal to go home' : 'finished · H or the portal to go home') : r.state === 'guardian' ? `the guardian has come · ${clock}` : r.state === 'late' ? 'out of time · you can still finish it' : `${Math.min(100, Math.floor((100 * r.progress) / r.need))}% · ${clock}`;
-      return { name: `Echo Rift · Tier ${r.tier}`, sub };
-    }
     if (m.id === KEEP.map && this.tide) {
       const t = this.tide; // (0.80)
       const h = (this.keepBuilds || []).find((b) => b.id === 'hearth');
@@ -17012,15 +16875,10 @@ inTown() {
     this.chestLooked = false;
     this.clearWishes(); // the Asker's wishes stay in the Starwell (0.40)
     if (this.map && this.mode === 'explore' && !this.trial && !this.instanced()) this.chestMaps[this.map.id] = { chests: this.chests, refill: this.chestRefill || [] };
-    if (id !== 'rift' && this.rift) {
-      // Leaving an Echo Rift ends it.
-      if (this.rift.state !== 'done') this.emit('riftEnd', { tier: this.rift.tier, won: false });
-      this.rift = null;
-    }
     if (id !== 'delve' && this.delve && this.delve.run) { if (this.delve.state !== 'done') this.emit('runEnd', { won: false, tier: this.delve.tier, room: this.delve.room + 1 }); for (const h of this.heroes) this.as(h, (q) => this.runSettle(q)); }
     if (id !== 'delve' && this.delve && this.delve.realm && this.delve.state !== 'done') this.emit('spiritEnd', { won: false, left: true, tier: this.delve.tier, secs: Math.round(this.delve.clock * 10) / 10, room: this.delve.room + 1, of: this.delve.rooms }); // (2.21.0) out of the Spirit Realm before its end: the run is lost
     if (id !== 'delve' && this.delve) this.delve = null; // leaving a delve ends it (0.46)
-    const map = (this.map = id === 'rift' && this.rift ? buildRiftMap(this.rift.theme, this.rift.seed) : id === 'delve' && this.delve ? (this.delve.run ? buildRunRoom(this.delve) : this.delve.realm ? buildSpiritRoom(this.delve.route[this.delve.room], this.delve.seed + this.delve.room, this.delve.from, this.delve.lvl, 'The Spirit Realm · ' + SPIRIT_ROOMS[this.delve.route[this.delve.room]].name) : buildDelveRoom(this.delve.route[this.delve.room], this.delve.seed + this.delve.room)) : id === KEEP.map ? buildKeepMap(keepStage(this.player.keep)) : buildMap(id)); // (0.82.1) the keep, as grown
+    const map = (this.map = id === 'delve' && this.delve ? (this.delve.run ? buildRunRoom(this.delve) : this.delve.realm ? buildSpiritRoom(this.delve.route[this.delve.room], this.delve.seed + this.delve.room, this.delve.from, this.delve.lvl, 'The Spirit Realm · ' + SPIRIT_ROOMS[this.delve.route[this.delve.room]].name) : buildDelveRoom(this.delve.route[this.delve.room], this.delve.seed + this.delve.room)) : id === KEEP.map ? buildKeepMap(keepStage(this.player.keep)) : buildMap(id)); // (0.82.1) the keep, as grown
     const actor = this.cur;
     const p = this.player;
     this.radius = map.radius;
@@ -17091,7 +16949,7 @@ inTown() {
       this.portalArmed = false; // must step off the arrival portal before it works again
       this.wayT = 0;
       this.wayArmed = false;
-      if (!q.visited.includes(map.id) && map.id !== 'rift') {
+      if (!q.visited.includes(map.id)) {
         q.visited.push(map.id);
         this.emit('discovered', { id: map.id, name: map.name });
       }
@@ -17114,7 +16972,7 @@ inTown() {
     // before you left stays beaten until its timer runs out: leaving and coming back does not
     // bring a boss back early (campDown is kept in the save, so reloading does not either).
     // (2.14.0) an ordinary spot on a levelling map is a pack (CONFIG.PACK): three round it, the first its lead
-    const PK = CONFIG.PACK, packHere = this.mode === 'explore' && !this.trial && !map.safe && map.id !== 'rift' && (MAPS[map.id] ? (MAPS[map.id].level || 0) <= PK.maxLevel : false);
+    const PK = CONFIG.PACK, packHere = this.mode === 'explore' && !this.trial && !map.safe && (MAPS[map.id] ? (MAPS[map.id].level || 0) <= PK.maxLevel : false);
     // (2.14.3) a pack is mixed now and then, as a MapleStory map's crowd is: each of the lead's two is the lead's kind half
     // the time, else one of the map's kinds by its share of the map (a Spitter behind two Husks). Decided by the spot
     // and the place in the pack, so the same map is always the same.
@@ -17155,10 +17013,10 @@ inTown() {
     this.eventClock = EVENTS.first;
     this.breachDelay = BREACH.delay; // (1.9.1)
     this.merchant = null;
-    if (this.mode === 'explore' && !this.trial && !map.safe && map.id !== 'rift' && this.ticks - this.merchantAt > MERCHANT.gap / CONFIG.TICK && this.streamRng('merchantIn', this.surpriseN++)() < (map.wilds ? WILDS.merchant : MERCHANT.chance)) this.spawnMerchant();
+    if (this.mode === 'explore' && !this.trial && !map.safe && this.ticks - this.merchantAt > MERCHANT.gap / CONFIG.TICK && this.streamRng('merchantIn', this.surpriseN++)() < (map.wilds ? WILDS.merchant : MERCHANT.chance)) this.spawnMerchant();
     if (this.mode === 'explore' && map.safe && !this.trial) for (const h of this.heroes) { this.use(h); this.fillBounties(); } // fresh jobs on the board
     this.use(actor);
-    if (this.mode === 'explore' && !this.trial && !map.safe && map.id !== 'rift' && this.streamRng('thiefIn', this.surpriseN++)() < (map.wilds ? WILDS.thiefIn : THIEF.onEnter)) this.spawnThief();
+    if (this.mode === 'explore' && !this.trial && !map.safe && this.streamRng('thiefIn', this.surpriseN++)() < (map.wilds ? WILDS.thiefIn : THIEF.onEnter)) this.spawnThief();
     this.emit('mapChange', { id: map.id, name: map.name, from });
     for (const h of this.heroes) {
       this.use(h);
@@ -17907,7 +17765,7 @@ inTown() {
       }
     }
     // The Wishthief (0.29): every so often, another one may be hiding here.
-    if (this.map && !this.map.safe && this.map.id !== 'rift' && !this.trial) {
+    if (this.map && !this.map.safe && !this.trial) {
       this.thiefClock += dt;
       if (this.thiefClock >= THIEF.every) {
         this.thiefClock = 0;
@@ -18194,7 +18052,7 @@ inTown() {
       }
     }
     // The Wishthief (0.29): every so often, another one may be hiding here.
-    if (this.map && !this.map.safe && this.map.id !== 'rift' && !this.trial) {
+    if (this.map && !this.map.safe && !this.trial) {
       this.thiefClock += dt;
       if (this.thiefClock >= THIEF.every) {
         this.thiefClock = 0;

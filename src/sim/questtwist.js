@@ -195,7 +195,7 @@ export const twistMixin = {
   },
   /** Where this quest's leader or thief may come: out in the world, on a map where its kind lives. */
   twistWhere(q) {
-    if (this.mode !== 'explore' || this.trial || !this.map || this.map.safe || this.rift || (this.instanced && this.instanced())) return null;
+    if (this.mode !== 'explore' || this.trial || !this.map || this.map.safe || (this.instanced && this.instanced())) return null;
     if (MAPS[this.map.id] && MAPS[this.map.id].lairOf) return null;
     const g = q.goal, spawns = (this.map.spawns || []).filter((s) => ENEMIES[s.type] && !ENEMIES[s.type].boss);
     if (g.map && this.map.id !== g.map) return null;

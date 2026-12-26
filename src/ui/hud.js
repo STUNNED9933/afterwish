@@ -1450,18 +1450,11 @@ export class Hud {
     }
     $('event-box').classList.toggle('warn', warnEv);
 
-    // Echo Rift progress (0.26)
-    const r = world.mode === 'explore' && world.map && world.map.id === 'rift' ? world.rift : null;
-    $('rift-box').classList.toggle('hidden', !r && !realmRun);
-    if (realmRun) { // (2.21.0) the same bar, emptying with the clock
+    // the Spirit Realm's clock
+    $('rift-box').classList.toggle('hidden', !realmRun);
+    if (realmRun) { // (2.21.0) a bar emptying with the clock
       $('rift-fill').style.transform = `scaleX(${realmRun.state === 'done' ? 0 : Math.max(0, 1 - (realmRun.clock || 0) / Math.max(1, realmRun.limit || 300))})`;
-      $('rift-box').classList.toggle('guardian', false);
       $('rift-box').classList.toggle('late', realmRun.state !== 'done' && (realmRun.limit || 300) - (realmRun.clock || 0) <= 60);
-    }
-    if (r) {
-      $('rift-fill').style.transform = `scaleX(${r.state === 'guardian' || r.state === 'done' ? 1 : Math.min(1, r.progress / Math.max(1, r.need))})`;
-      $('rift-box').classList.toggle('guardian', r.state === 'guardian');
-      $('rift-box').classList.toggle('late', r.state === 'late');
     }
 
     // Boss bar

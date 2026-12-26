@@ -115,7 +115,6 @@ export const DOOM = {
   idlePct: 0.15, // the least an idle Doom takes, even on tier I
   idleStep: 0.15, // ...and each idle Doom in a row takes this much more
   range: 26, // a boss only Dooms heroes this close
-  rift: (tier) => Math.min(0.6, 0.3 + 0.02 * Math.max(0, tier - 34)), // rift guardians
 };
 /** Elites only start showing up on tier I from this map level (the first maps stay gentle). */
 export const ELITE_FROM_LEVEL = 20;
@@ -135,13 +134,6 @@ export const AFFIXES = {
 export const AFFIX_IDS = Object.keys(AFFIXES);
 export const ELITE = { hp: 2.6, dmg: 1.25, scale: 1.22, reward: 3 };
 
-/** Echo Rifts: a timed run through a random map. Each tier is tougher than the last. */
-export const RIFT = {
-  time: 360, // seconds to beat the guardian
-  need: 0.7, // share of the rift's enemies (elites count 3) to call the guardian
-  guardians: ['boss', 'boss2', 'boss3'],
-  themes: ['greenwood', 'fen', 'ridge', 'keep', 'frost', 'dunes', 'hollow', 'spire', 'maw', 'sanctum'],
-};
 /**
  * (2.58.0) Ko Ko, 25 December 2026: "no enemies scaled to the player". A rift was as strong as whoever led it; each tier has a level of its own now, five apart, 35 to 200, and
  * past the last each is a sixth tougher than the one before, for as far as anyone can go. The tiers up to a hero's own level are open to them; the rest are opened one by one, as before.
@@ -151,23 +143,6 @@ export const riftLevel = (t) => Math.min(200, RIFT_LEVELS.from + RIFT_LEVELS.ste
 export const riftOwn = (level) => Math.max(1, Math.min(RIFT_LEVELS.top, 1 + Math.floor(((level || 1) - RIFT_LEVELS.from) / RIFT_LEVELS.step)));
 /** The highest tier this hero may choose. */
 export const riftTop = (p) => Math.max(p.riftMax || 1, riftOwn(p.level));
-// how much sturdier than the road's own a rift's enemies are, at a tier of each kind: a hero of its level in ordinary gear, alone, takes about four of the six minutes
-// (written by tools/riftfit.mjs --fit)
-export const RIFT_TOUGH = [[1, 21], [4, 13], [8, 20], [11, 55], [15, 157], [22, 307], [29, 304], [32, 212.51], [34, 559]];
-/** Health and damage multipliers for rift tier r, on top of its level. */
-export function riftScale(r) {
-  const t = Math.min(RIFT_LEVELS.top, Math.max(1, r)), K = RIFT_TOUGH;
-  let i = 1;
-  while (i < K.length - 1 && t > K[i][0]) i++;
-  let hp = K[i - 1][1] + ((K[i][1] - K[i - 1][1]) * (t - K[i - 1][0])) / (K[i][0] - K[i - 1][0]), dmg = 1.4;
-  // Repeated multiplication rather than Math.pow, which browsers may round differently.
-  for (let n = RIFT_LEVELS.top; n < r; n++) {
-    hp *= 1.17;
-    dmg *= 1.075;
-  }
-  return { hp, dmg };
-}
-
 /**
  * Wishborne: past level 100, EXP keeps filling endless Wishborne levels. Each one is a Wish
  * point to put into a small, uncapped bonus.

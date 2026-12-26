@@ -114,7 +114,7 @@ export const spiritMethods = {
     if (this.mode !== 'explore' || this.trial) return 'Not here.';
     if (this.cur !== this.heroes[0] && !this.travelHook) return 'The party leader draws it.';
     if (p.dead) return 'Not while you are down.';
-    if (this.delve || this.rift || this.instanced() || !this.map || !MAPS[this.map.id] || MAPS[this.map.id].lacuna || this.map.id === 'gauntlet') return 'The blade will not wake here. Draw it in a town or out on the road.';
+    if (this.delve || this.instanced() || !this.map || !MAPS[this.map.id] || MAPS[this.map.id].lacuna || this.map.id === 'gauntlet') return 'The blade will not wake here. Draw it in a town or out on the road.';
     if (this.depthNow && this.depthNow()) return 'The blade will not wake here. Draw it in a town or out on the road.';
     if (!this.map.safe && this.enemies.some((e) => !e.dead && !e.friendly && e.aggro && dHypot(e.x - p.x, e.z - p.z) < 16)) return 'Not in a fight: shake them off first.';
     return null;

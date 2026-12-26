@@ -78,7 +78,7 @@ function shieldGeo() {
 }
 
 export class RKeyView {
-  constructor(R) { this.R = R; this.track = []; this.stars = []; this.dust = 0; }
+  constructor(R) { this.R = R; this.stars = []; this.dust = 0; }
   make() {
     const add = (m) => { m.frustumCulled = false; m.visible = false; this.R.scene.add(m); return m; };
     this.shield = add(new THREE.Group());
@@ -86,7 +86,8 @@ export class RKeyView {
     const rim = new THREE.Mesh(shieldGeo(), gold), face = new THREE.Mesh(shieldGeo(), steel), boss = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), gold); face.scale.set(0.82, 1, 0.8); face.position.y = 0.05; boss.position.y = 0.14; boss.scale.y = 0.6; this.shield.add(rim, face, boss); this.shield.scale.setScalar(0.88); this.shield.traverse((o) => { o.castShadow = true; });
     const ringMat = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
     this.ring = add(new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 64).rotateX(-Math.PI / 2), ringMat(0xffffff))); this.mark = add(new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 64).rotateX(-Math.PI / 2), ringMat(0xff7a94)));
-    this.iceMat = new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.55, depthWrite: false }); this.iceGeo = new THREE.PlaneGeometry(1.7, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5);
+    this.iceMat = new THREE.MeshBasicMaterial({ color: 0xbfe8ff, transparent: true, opacity: 0.55, depthWrite: false }); this.iceMat.side = THREE.DoubleSide; this.iceMat.vertexColors = true; this.iceN = 64;
+    { const g = new THREE.BufferGeometry(), n = this.iceN, ix = []; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 12), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 16), 4)); for (let i = 0; i < n - 1; i++) for (let k = 0; k < 3; k++) { const a = i * 4 + k, b = a + 4; ix.push(a, a + 1, b, a + 1, b + 1, b); } g.setIndex(ix); this.track = add(new THREE.Mesh(g, this.iceMat)); this.track.renderOrder = 2; } // one ribbon, clear at its edges
     this.starGeo = new THREE.OctahedronGeometry(0.27, 0).scale(1, 1.7, 1); this.starMat = new THREE.MeshBasicMaterial({ color: 0xf0e6ff }); this.glowMat = new THREE.MeshBasicMaterial({ color: 0x8a5aff, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending }); this.glowGeo = new THREE.SphereGeometry(0.52, 10, 8);
     this.ready = true;
   }
@@ -103,10 +104,17 @@ export class RKeyView {
     if (rider) { const g = at(rider), a = rider.ride.a; S = [g.x, g.z, a]; if (beat) { const bx = g.x - Math.cos(a) * 0.9, bz = g.z - Math.sin(a) * 0.9; for (const o of [-1, 1]) R.burst(bx - Math.sin(a) * 0.5 * o, 0.12, bz + Math.cos(a) * 0.5 * o, { count: 2, color: o > 0 ? 0xffd36a : 0xffb040, speed: 2.4, up: 2.2, life: 0.32, size: 0.8 }); } }
     else if (this.thrown) { const T = this.thrown; T.t += dt; const q = Math.min(1, T.t / 0.18); if (T.t > 0.5) this.thrown = null; else S = [T.x + (T.x1 - T.x) * q, T.z + (T.z1 - T.z) * q, T.a]; }
     this.shield.visible = !!S; if (S) { this.shield.position.set(S[0], 0.06, S[1]); this.shield.rotation.y = -S[2]; }
-    // her track: a strip of ice as wide as it will shatter
-    const seg = []; if (skater) { const g = at(skater), P = skater.ride.pts.concat([[g.x, g.z]]); for (let i = 1; i < P.length; i++) seg.push([P[i - 1], P[i]]); if (beat) R.burst(g.x, 0.2, g.z, { count: 3, color: 0xeaf8ff, speed: 2.6, up: 2.4, life: 0.4, size: 0.8 }); }
-    while (this.track.length < seg.length) { const m = new THREE.Mesh(this.iceGeo, this.iceMat); m.frustumCulled = false; m.renderOrder = 2; R.scene.add(m); this.track.push(m); }
-    this.track.forEach((m, i) => { const s = seg[i]; m.visible = !!s; if (!s) return; const [[x0, z0], [x1, z1]] = s, L = Math.hypot(x1 - x0, z1 - z0); m.position.set(x0, 0.06 + (i % 2) * 0.004, z0); m.rotation.y = Math.atan2(x1 - x0, z1 - z0); m.scale.z = Math.max(0.01, L * 1.08); });
+    // her track: a ribbon of ice as wide as it will shatter
+    this.track.visible = !!skater;
+    if (skater) {
+      const g = at(skater), P = skater.ride.pts.concat([[g.x, g.z]]).slice(-this.iceN), pos = this.track.geometry.attributes.position, col = this.track.geometry.attributes.color, W = RKEY.ice.width;
+      P.forEach(([x, z], i) => {
+        const [ax, az] = P[Math.max(0, i - 1)], [bx, bz] = P[Math.min(P.length - 1, i + 1)], d = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / d, nz = (bx - ax) / d, end = i === 0 ? 0.35 : 1;
+        [-1, -0.55, 0.55, 1].forEach((o, k) => { pos.setXYZ(i * 4 + k, x + nx * o * W * end, 0.07, z + nz * o * W * end); const mid = k === 1 || k === 2; col.setXYZW(i * 4 + k, mid ? 0.72 : 0.95, mid ? 0.9 : 1, 1, mid ? 1 : 0.0); });
+      });
+      pos.needsUpdate = col.needsUpdate = true; this.track.geometry.setDrawRange(0, Math.max(0, P.length - 1) * 18);
+      if (beat) R.burst(g.x, 0.2, g.z, { count: 3, color: 0xeaf8ff, speed: 2.6, up: 2.4, life: 0.4, size: 0.8 });
+    }
     // the ring that closes, and the mark it must meet
     this.ring.visible = this.mark.visible = !!breath;
     if (breath) {

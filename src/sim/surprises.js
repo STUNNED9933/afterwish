@@ -171,7 +171,7 @@ export const BOUNTY = {
     event: { need: 1, text: () => 'See a world event through (a meteor, a shrine or a Breach)' },
     thief: { need: 1, text: () => 'Catch a Wishthief' },
     remnant: { need: 1, text: () => 'Defeat a Remnant' },
-    rift: { need: 1, text: () => 'Clear an Echo Rift in time' },
+    rift: { need: 1, text: () => 'Finish an Echo Rift' },
     // (1.9.16) the endgame's own jobs, from World Tier II; each pays Tearglass as well
     breach: { need: 2, text: (b) => `Seal ${b.need} Unbound Breaches`, glass: 15 },
     nightmare: { need: 1, text: () => 'Beat a boss on Nightmare', glass: 20 },

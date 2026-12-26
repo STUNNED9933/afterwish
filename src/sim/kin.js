@@ -369,7 +369,7 @@ export const kinMethods = {
   },
   /** (1.83) Can a Guarding Wishkin hold this foe? Ordinary foes, elites and Storied ones in a fight; never a boss. */
   kinCanHold(e) {
-    if (!e || e.dead || e.ally || !(e.hp > 0) || e.hidden || e.trial || e.tide || e.qThief || e.wyrmId || e.riftGuardian || e.remnant || e.offerT > 0) return false;
+    if (!e || e.dead || e.ally || !(e.hp > 0) || e.hidden || e.trial || e.tide || e.qThief || e.wyrmId || e.remnant || e.offerT > 0) return false;
     const d = e.def || {};
     if (d.boss || d.dummy || d.thief || d.still) return false;
     if (e.state === 'spawn' || e.state === 'waiting' || e.returning) return false;

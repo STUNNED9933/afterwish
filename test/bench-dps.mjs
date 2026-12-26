@@ -7,7 +7,7 @@ if (process.env.LEGACY) globalThis.__afterwishLegacySkills = true; // (skills re
 const { World } = await import(repo + '/src/sim/world.js');
 const { CONFIG } = await import(repo + '/src/config.js');
 const { MAPS } = await import(repo + '/src/sim/maps.js');
-const { geared } = await import(repo + '/test/balance.mjs');
+const { geared, rkWait } = await import(repo + '/test/balance.mjs');
 const { JOB3 } = await import(repo + '/src/sim/jobs3.js');
 const AW = await import(repo + '/src/sim/awaken.js');
 if (process.env.JOBDMG) { const { JOBS } = await import(repo + '/src/sim/jobs.js'); for (const s in JOBS) JOBS[s].dmg = Number(process.env.JOBDMG); } // (1.74.38) JOBDMG=1: what the job's own effects add, with no general step up
@@ -143,6 +143,7 @@ function bot(w, near, nd, ranged) {
     // keeps it up, and her fight runs 2.5 times as long (146 s to 377 s on the Undertow, tools/dmgaudit.mjs)
     return;
   }
+  if (p.rk && near && process.env.OFF !== 'x' && !(rkWait ? rkWait(w, p) : true)) w.command({ type: 'cast', slot: p.rk.slot, x: near.x, z: near.z, free: true }); // (2.68.0) the R key's second press (sim/rkeys.js)
   if (p.quickShots > 0 || p.barrage || p.channelT > 0) return;
   // (1.35) the whole bar: the class skills (z x c) and the subclass's book (b1 b2 b3) too. BOOK=0: Q W E R only, as before.
   // (1.74.38) advanced: the combo's next key first (an average player plays the combo it learned)

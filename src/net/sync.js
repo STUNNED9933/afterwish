@@ -7,7 +7,7 @@
 // the keyboard and mouse already produce). Nothing here touches the screen.
 
 import { ENEMIES, OLD_SELVES } from '../sim/defs.js';
-import { buildRiftMap, buildDelveRoom, buildSpiritRoom } from '../sim/maps.js';
+import { buildDelveRoom, buildSpiritRoom } from '../sim/maps.js';
 import { SPIRIT_ROOMS } from '../sim/spirit.js'; // (2.21.0)
 import { buildRunRoom, runSnap, runGates, runShown } from '../sim/echorun.js'; // (2.68.0)
 
@@ -22,7 +22,7 @@ export const NET_VERSION = `10:${SIM_VERSION}`; // 10 (0.54.8): ping and pong
 const HEAVY = ['equipped', 'bag', 'quests', 'signs', 'visited', 'bossKills', 'talents', 'ranks', 'borrowed', 'masteryAuto', 'eternals', 'autoScrapAt', 'autoScrapKeep', 'autoScrapCustom', 'threads', 'woven', 'loom', 'fish', 'bossFight', 'bossBest', 'run' /* (2.68.0) */]; // (2.16.0) a boss fight's running record and the bests // (1.4.5) and auto-scrap's settings (the gear window shows them); (1.10) the Loom's threads
 
 /** Events everyone in the party should see, whoever caused them. Everything else is personal. */
-const PUBLIC = new Set(['clutch', 'fishCast', 'fishEnd', 'cask', 'afterimage', 'dancer', 'path', 'breath', 'mirrorCrack', 'mirrorBreak', 'askerOffer', 'askerResume', 'askerLast', 'proclaim', 'wished', 'death', 'spawn', 'windup', 'strike', 'impact', 'burst', 'zoneTick', 'zoneLoose', 'orbTick', 'shatter', 'starfall', 'starImpact', 'bossLeap', 'bossPhase', 'itemDropped', 'shieldBreak', 'riftGuardian', 'riftLate', 'riftStart', 'tierSet', 'doomCast', 'doomImpact', 'spinTick', 'reckoning', 'rareSpawn', 'thiefSpawn', 'thiefFlee', 'thiefEscape', 'thiefCoins', 'thiefStumble', 'thiefCornered', 'remnantRise', 'remnantCast', 'starFeeds', 'oathBlade', 'eventStart', 'meteorLands', 'shrineStart', 'eventDone', 'eventFail', 'breachStart', 'breachWave', 'breachCaptain', 'snowball', 'merchantArrive', 'merchantLeave', 'nightcut', 'galeburst', 'frostShatter', 'chestOpen', 'mark', 'markPop', 'shadowSwap', 'shadowSlash', 'starBolt', 'smoulder', 'emberTick', 'burnSpread', 'wallRise', 'wallShatter', 'motes', 'slowStart', 'slowEnd', 'enrage', 'stagger', 'postureHit', 'lightning', 'partyJoin', 'partyLeave', 'cageRise', 'cageFall', 'unravel', 'tick', 'marked', 'blink', 'bossWakes', 'lightOpen', 'lightStep', 'lightBreak']);
+const PUBLIC = new Set(['clutch', 'fishCast', 'fishEnd', 'cask', 'afterimage', 'dancer', 'path', 'breath', 'mirrorCrack', 'mirrorBreak', 'askerOffer', 'askerResume', 'askerLast', 'proclaim', 'wished', 'death', 'spawn', 'windup', 'strike', 'impact', 'burst', 'zoneTick', 'zoneLoose', 'orbTick', 'shatter', 'starfall', 'starImpact', 'bossLeap', 'bossPhase', 'itemDropped', 'shieldBreak', 'riftLate', 'riftStart', 'tierSet', 'doomCast', 'doomImpact', 'spinTick', 'reckoning', 'rareSpawn', 'thiefSpawn', 'thiefFlee', 'thiefEscape', 'thiefCoins', 'thiefStumble', 'thiefCornered', 'remnantRise', 'remnantCast', 'starFeeds', 'oathBlade', 'eventStart', 'meteorLands', 'shrineStart', 'eventDone', 'eventFail', 'breachStart', 'breachWave', 'breachCaptain', 'snowball', 'merchantArrive', 'merchantLeave', 'nightcut', 'galeburst', 'frostShatter', 'chestOpen', 'mark', 'markPop', 'shadowSwap', 'shadowSlash', 'starBolt', 'smoulder', 'emberTick', 'burnSpread', 'wallRise', 'wallShatter', 'motes', 'slowStart', 'slowEnd', 'enrage', 'stagger', 'postureHit', 'lightning', 'partyJoin', 'partyLeave', 'cageRise', 'cageFall', 'unravel', 'tick', 'marked', 'blink', 'bossWakes', 'lightOpen', 'lightStep', 'lightBreak']);
 /** A hero's own attacks and skills: shown on everyone's screen, as that hero's (0.41.1). */
 export const ALLY_FX = new Set(['swing', 'cast', 'castStart']); // (castStart: their body winds up over the cast time; an older game simply passes it by)
 export function isPublic(ev) {
@@ -289,7 +289,6 @@ export function makeSnapshot(world, pid, memo) {
         statue: keepStatueOf(world), // (0.92) the keeper's Seraph, for the plinth
       } : undefined,
       delve: world.delve ? Object.assign({ tier: world.delve.tier, rooms: world.delve.rooms, room: world.delve.room, route: world.delve.route, seed: world.delve.seed, state: world.delve.state }, world.delve.run ? runSnap(world.delve) : world.delve.realm ? { realm: true, from: world.delve.from, lvl: world.delve.lvl, clock: r2(world.delve.clock), limit: world.delve.limit } : null) : null, // (2.21.0) a Spirit Realm run: its clock, and what its halls are built from
-      rift: world.rift ? { tier: world.rift.tier, theme: world.rift.theme, seed: world.rift.seed, progress: world.rift.progress, need: world.rift.need, timeLeft: r2(world.rift.timeLeft), state: world.rift.state, won: world.rift.won } : null,
     };
     // The heavy parts one by one, so picking up an item resends the bag and nothing else.
     memo.heavy = memo.heavy && typeof memo.heavy === 'object' ? memo.heavy : {};
@@ -315,11 +314,10 @@ export function applySnapshot(world, snap, alpha = 1) {
   // so an update that arrives early never makes anything jump.
   const at = (o, k) => (o['p' + k] === undefined ? o[k] : o['p' + k] + (o[k] - o['p' + k]) * alpha);
   let mapChanged = false;
-  const riftKey = snap.rift ? `${snap.rift.theme}:${snap.rift.seed}` : snap.delve ? `delve:${snap.delve.seed}:${snap.delve.room}` : '';
+  const riftKey = snap.delve ? `delve:${snap.delve.seed}:${snap.delve.room}` : '';
   world.delve = snap.delve || null;
   if (world.delve && world.delve.run && world.map && world.map.run && world.map.run.seed === world.delve.seed + world.delve.room) runGates(world); // (2.68.0) the gates opened since
   world.troveOn = snap.trove || null; world.troveDigT = snap.troveDig || 0; // (1.74)
-  world.rift = snap.rift || null;
   world.tide = snap.keep ? snap.keep.tide : null; // (0.81)
   world.keepStatueShown = snap.keep ? snap.keep.statue || null : null; // (0.92)
   world.keepVisit = !!(snap.keepMap && snap.keepMap.visit); // (0.82.2) in a friend's keep
@@ -344,7 +342,7 @@ export function applySnapshot(world, snap, alpha = 1) {
     world.rerolls = a.rerolls || 0;
     world.bestWave = a.bestWave || world.bestWave;
     world.gameOver = !!a.over;
-  } else if (!world.map || world.mode === 'arena' || world.map.id !== snap.map || ((snap.map === 'rift' || snap.map === 'delve') && world.riftKey !== riftKey)) {
+  } else if (!world.map || world.mode === 'arena' || world.map.id !== snap.map || (snap.map === 'delve' && world.riftKey !== riftKey)) {
     if (world.mode === 'arena') {
       world.mode = 'explore'; // (0.59) home from the Ring
       world.ring = null;
@@ -355,13 +353,6 @@ export function applySnapshot(world, snap, alpha = 1) {
     }
     world.keepMapInfo = snap.keepMap || null; // (0.82.2) a keep is built as its owner's has grown
     world.loadMapMirror(snap.map);
-    if (snap.map === 'rift' && snap.rift) {
-      // The rift's layout is built from its theme and seed, the same as on the host.
-      const m = buildRiftMap(snap.rift.theme, snap.rift.seed);
-      world.map = m;
-      world.radius = m.radius;
-      world.obstacles = m.obstacles;
-    }
     if (snap.map === 'delve' && snap.delve) {
       // A delve room (0.46): built from its place in the route and the delve's seed, as on the host.
       const m = snap.delve.run ? buildRunRoom(snap.delve) : snap.delve.realm ? buildSpiritRoom(snap.delve.route[snap.delve.room], snap.delve.seed + snap.delve.room, snap.delve.from, snap.delve.lvl, 'The Spirit Realm · ' + SPIRIT_ROOMS[snap.delve.route[snap.delve.room]].name) : buildDelveRoom(snap.delve.route[snap.delve.room], snap.delve.seed + snap.delve.room); // (2.21.0) a hall of the Spirit Realm

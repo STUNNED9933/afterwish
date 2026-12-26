@@ -2519,8 +2519,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
 // --- 0.26: world tiers, elites, Echo Rifts, Wishborne ------------------------------
 {
   console.log('--- 0.26');
-  const { TIERS, AFFIXES, riftScale, riftLevel, riftTop, wishNeed } = await import('../src/sim/endgame.js');
-  const { buildRiftMap } = await import('../src/sim/maps.js');
+  const { TIERS, AFFIXES, riftLevel, wishNeed } = await import('../src/sim/endgame.js');
   const run = (w, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) w.step(CONFIG.TICK); };
   const hero = (extra = {}) => new World({ seed: 11, cls: 'archer', mode: 'explore', save: Object.assign({ v: 2, cls: 'archer', level: 100 }, extra) });
 
@@ -2578,59 +2577,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.killEnemy(v, 'basic');
     check('Volatile: a warning circle where it fell', w.falls.some((f) => Math.abs(f.x - v.x) < 0.01 && Math.abs(f.z - v.z) < 0.01));
   }
-  // Echo Rifts
-  {
-    const w = hero({ tickets: 2 });
-    w.command({ type: 'enterRift', tier: 1 }); w.runCommands();
-    check('rifts: closed until The Warden has fallen', !w.rift && w.events.some((e) => e.type === 'riftLocked'));
-    w.player.bossKills.boss = 1;
-    w.player.tickets = 0;
-    w.command({ type: 'enterRift', tier: 1 }); w.runCommands();
-    check('rifts: cost a shard', !w.rift);
-    w.player.tickets = 2;
-    w.command({ type: 'enterRift', tier: 9 }); w.runCommands();
-    check('rifts: open at the tiers up to your own level and the highest you have reached, for a shard', w.rift && w.rift.tier === Math.min(9, riftTop(w.player)) /* (2.58.0) */ && w.player.tickets === 1 && w.map.id === 'rift');
-    check('rifts: about twice the enemies of a normal map, none of them come back', w.enemies.length >= 25 && w.camps.every((c) => c.slots[0].respawn === 1e9 || c.slots[0].id));
-    const p = w.player;
-    for (let i = 0; i < 20; i++) { p.hp = p.stats.maxHp; w.step(CONFIG.TICK); }
-    check('rifts: the clock runs', w.rift.timeLeft < 360);
-    for (const e of w.enemies.slice()) { if (w.rift.guardianId) break; w.killEnemy(e, 'basic'); }
-    const g = w.enemies.find((e) => e.riftGuardian);
-    check('rifts: a full bar calls the guardian', !!g && w.rift.state === 'guardian' && !g.home);
-    const kills = p.bossKills.boss, tier1 = w.rift.tier;
-    check('rifts: its enemies are its tier\'s own level, whoever leads (2.58.0)', w.enemies.every((e) => e.ally || e.def.summon || e.level === riftLevel(tier1)) && riftLevel(1) === 35 && riftLevel(34) === 200 && riftLevel(60) === 200);
-    w.killEnemy(g, 'basic');
-    check('rifts: beating the guardian in time opens the next tier and gives the shard back', p.riftMax === 1 + tier1 && p.tickets >= 2);
-    check('rifts: a guardian is not a world boss kill', p.bossKills.boss === kills && w.loot.length >= 3);
-    w.loadMap('town', 'rift');
-    check('rifts: leaving ends it', !w.rift && w.map.id === 'town');
-    w.command({ type: 'enterRift', tier: 2 }); w.runCommands();
-    const r2 = w.rift;
-    r2.timeLeft = 0.01;
-    run(w, 0.1);
-    check('rifts: out of time, the next tier will not open', r2.state === 'late');
-    for (const e of w.enemies.slice()) { if (r2.guardianId) break; w.killEnemy(e, 'basic'); }
-    w.killEnemy(w.enemies.find((e) => e.riftGuardian), 'basic');
-    check('...but you can still finish it', r2.state === 'done' && !r2.won && p.riftMax === 1 + tier1);
-    // (0.58) Home at once, spoils and all
-    p.bag = p.bag.slice(0, 3);
-    const onGround = w.loot.filter((l) => l.owner === undefined || l.owner === w.cur.pid).length, bag0 = p.bag.length + Object.values(p.equipped).filter(Boolean).length;
-    w.command({ type: 'riftHome' }); w.runCommands();
-    check('rifts: when it is over, home at once', !w.rift && w.map.id === 'town' && w.events.some((e) => e.type === 'lootSwept'));
-    check('...and its spoils come too', onGround > 0 && p.bag.length + Object.values(p.equipped).filter(Boolean).length === bag0 + onGround, `${onGround} on the ground`);
-    w.command({ type: 'enterRift', tier: 1 }); w.runCommands();
-    w.command({ type: 'riftHome' }); w.runCommands();
-    check('rifts: not while it is still running', w.rift && w.map.id === 'rift');
-    for (const e of w.enemies.slice()) { if (w.rift.guardianId) break; w.killEnemy(e, 'basic'); }
-    p.bag = []; while (p.bag.length < w.bagSize(p)) p.bag.push(JSON.parse(JSON.stringify(Object.values(p.equipped).find(Boolean))));
-    const scrap0 = p.scrap;
-    w.killEnemy(w.enemies.find((e) => e.riftGuardian), 'basic');
-    w.command({ type: 'riftHome' }); w.runCommands();
-    check('rifts: with a full bag, what does not fit is scrapped, not lost', w.map.id === 'town' && p.scrap > scrap0 && p.bag.length === w.bagSize(p), p.scrap - scrap0);
-    check('rifts: each tier is tougher than the last: a level higher by five, and past the last of those a sixth sturdier each', riftLevel(10) === riftLevel(9) + 5 && Math.abs(riftScale(36).hp / riftScale(35).hp - 1.17) < 1e-9 && riftScale(36).dmg > riftScale(35).dmg);
-    const m1 = buildRiftMap('frost', 5), m2 = buildRiftMap('frost', 5);
-    check('rifts: the same seed builds the same rift (so a co-op friend sees the host\'s)', JSON.stringify(m1.spawns) === JSON.stringify(m2.spawns) && m1.portals.length === 1 && m1.portals[0].to === 'town');
-  }
+  // (2.68.0) Echo Rifts are a run now (sim/echorun.js): test/echorun.test.mjs asks it all. The timed map and its guardian went.
+  check('rifts: their levels, five apart, whoever leads (2.58.0)', riftLevel(1) === 35 && riftLevel(10) === riftLevel(9) + 5 && riftLevel(34) === 200 && riftLevel(60) === 200);
   // (level 200) Hyper Stats in place of Wishborne: levels go on past 100, and each brings Hyper Stat points
   {
     const w = hero();
@@ -2654,11 +2602,11 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const { makeSnapshot, applySnapshot } = await import('../src/net/sync.js');
     const w = hero({ tickets: 2, bossKills: { boss: 1 }, tierMax: 2, worldTier: 2 });
     w.addHero(1, { name: 'F', cls: 'rogue', save: { v: 2, cls: 'rogue', level: 60 } });
-    w.command({ type: 'enterRift', tier: 1 }); w.runCommands();
+    w.command({ type: 'echoRun', do: 'enter', tier: 1 }); w.runCommands();
     const friend = new World({ seed: 9, cls: 'rogue', mode: 'explore' });
     friend.loadMapMirror('town');
     applySnapshot(friend, JSON.parse(JSON.stringify(makeSnapshot(w, 1, {}))));
-    check('co-op: a friend gets the same rift map and its progress', friend.map.id === 'rift' && friend.map.riftTheme === w.rift.theme && friend.obstacles.length === w.obstacles.length && friend.rift.need === w.rift.need);
+    check('co-op: a friend gets the same stretch of the rift, its walls and its glints (2.68.0)', friend.map.id === 'delve' && friend.delve && friend.delve.run && friend.map.run.seed === w.map.run.seed && friend.obstacles.length === w.obstacles.length && friend.delve.got === w.delve.got);
   }
 }
 // --- 0.27: rogue subclasses get their own Q, W and E -----------------------------------

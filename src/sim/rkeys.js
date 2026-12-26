@@ -27,14 +27,14 @@ export const RKEY = {
   fault: { len: 13, speed: 17, width: 2.4, share: 0.6, r: 3.4, burst: 0.9, air: 0.7, ride: 38 },
   rampage: { reach: 7.5, dur: 0.27, wait: 2.2, r: [2.8, 3.4, 4.8], share: [0.4, 0.55, 1.15], air: 0.9 },
   shield: { secs: 1.5, speed: 11.5, turn: 3.4, width: 1.5, share: 0.55, knock: 16, stun: 0.6, guard: 0.5, kick: 9, kickWidth: 2.6, kickShare: 0.95 },
-  breath: { close: 0.55, early: 0.09, late: 0.13, end: 0.95, len: 6, share: 0.95, perfectLen: 11, perfect: 1.9, width: 2.2, wounds: 2 },
+  breath: { close: 0.55, early: 0.09, late: 0.13, end: 0.95, len: 6, share: 0.8, perfectLen: 11, perfect: 1.6, width: 2.2, wounds: 2 },
   zip: { shots: 3, reach: 14, share: 0.5 },
   kite: { secs: 0.5, turn: 2.7, min: 3.5, max: 7 },
   sling: { beyond: 6 },
-  flick: { wait: 2.2, reach: 9, share: 0.7 },
-  curtain: { reach: 10, beyond: 2.4, width: 1.8, share: 0.85, each: 0.4, most: 4 },
-  ice: { secs: 1.5, speed: 12.5, turn: 3.6, width: 1.7, touch: 0.25, share: 1.05, stun: 0.5, step: 0.6 },
-  orrery: { secs: 4, stars: 3, circle: 5, r: 3.1, spin: 4.4, touch: 0.95, every: 0.5, share: 0.2, reach: 12, fall: 0.26, fallR: 3.3, burst: 0.32 },
+  flick: { wait: 2.2, reach: 9, share: 0.6 },
+  curtain: { reach: 10, beyond: 2.4, width: 1.8, share: 0.52, each: 0.22, most: 4 },
+  ice: { secs: 1.5, speed: 12.5, turn: 3.6, width: 1.7, touch: 0.4, share: 1.7, stun: 0.5, step: 0.6 },
+  orrery: { secs: 4, stars: 3, circle: 5, r: 3.1, spin: 4.4, touch: 0.95, every: 0.5, share: 0.2, reach: 12, fall: 0.26, fallR: 3.3, burst: 0.72 },
 };
 
 export const rkeyMethods = {

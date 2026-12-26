@@ -10,8 +10,8 @@
 import { baseLinked } from './signature.js';
 
 export const WEAVE = { after: 0.5, keep: 0.4 };
-export const Q_PACE = { warrior: 0.6, archer: 0.5, rogue: 0.46, mage: 0.56, berserker: 0.58, bulwark: 0.72, samurai: 0.48, sharpshooter: 0.54, windrunner: 0.42, grovekeeper: 0.54, assassin: 0.46, shadowdancer: 0.42, corsair: 0.5, pyromancer: 0.56, frostbinder: 0.52, leymage: 0.6 };
-export const Q_WEIGHT = { warrior: 1.12, archer: 1.12, rogue: 1.1, mage: 1.12, berserker: 1.1, bulwark: 1.22, samurai: 1.08, sharpshooter: 1.2, windrunner: 1.1, grovekeeper: 1.12, assassin: 1.1, shadowdancer: 1.06, corsair: 1.3, pyromancer: 1.12, frostbinder: 1.15, leymage: 1.05 };
+export const Q_PACE = { warrior: 0.6, archer: 0.5, rogue: 0.46, mage: 0.56, berserker: 0.58, bulwark: 0.72, samurai: 0.48, sharpshooter: 0.54, windrunner: 0.42, grovekeeper: 0.54, assassin: 0.46, shadowdancer: 0.42, corsair: 0.42, pyromancer: 0.56, frostbinder: 0.52, leymage: 0.6 };
+export const Q_WEIGHT = { warrior: 1.12, archer: 1.12, rogue: 1.1, mage: 1.12, berserker: 1.1, bulwark: 1.22, samurai: 1, sharpshooter: 1.2, windrunner: 1.1, grovekeeper: 1.12, assassin: 1.1, shadowdancer: 1.06, corsair: 1.35, pyromancer: 1.12, frostbinder: 1.15, leymage: 1.05 };
 const paceOf = (T, p, cls) => T[p.spec] ?? T[cls];
 
 export const weaveMethods = {

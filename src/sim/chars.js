@@ -3,7 +3,7 @@
 // with a dedicated characters page"; one character per subclass, twelve slots (event tokens to raise it to 24 later).
 //
 // A character is a save under a key. The four first heroes keep their class's key ('warrior' ... 'mage': every save
-// from before is one of them); a character made on the creation page is keyed by its subclass ('berserker'), and the
+// from before is one of them); a character made on the creation page is keyed by its subclass ('berserker'; a second one 'berserker~2'), and the
 // path it was made for is its own (`path`): the instructor's trial at level 30 makes it that subclass. Only data and
 // pure helpers.
 import { CLASSES } from './classes.js';
@@ -39,18 +39,24 @@ export function clsOfKey(key) {
 export const keyOk = (key) => typeof key === 'string' && key.length <= 24 && /^[a-z]+(~\d{1,2})?$/.test(key) && !!clsOfKey(key);
 /** The subclass a character is, or is made for: its own subclass if chosen, else its path. */
 export const pathOf = (save) => (save && (save.spec || save.path)) || null;
-/** The key for a new character of this subclass, given the keys taken (one per subclass for now). */
+/** (2.66.1) Characters of one path an account may have. Ko Ko, 26 Dec 2026: "yes we should allow players to have 2 characters of the same path" (it was one). */
+export const PATH_MOST = 2;
+/** Of this path already, among these saves (a class hero who is, or is made for, it counts)? */
+export const pathCount = (spec, saves) => saves.filter((s) => s && pathOf(s) === spec).length;
+/** Has the account as many of this path as it may? */
+export const pathTaken = (spec, saves) => pathCount(spec, saves) >= PATH_MOST;
+/** The key for a new character of this path: 'berserker', or 'berserker~2' and on when that one is kept already (by whatever path it has since changed to). Null for no such path. */
 export function keyForNew(spec, taken) {
   if (!SPECS[spec]) return null;
   const busy = new Set(taken);
-  return busy.has(spec) ? null : spec;
+  if (!busy.has(spec)) return spec;
+  for (let n = 2; n <= CHAR_SLOTS_MAX; n++) if (!busy.has(`${spec}~${n}`)) return `${spec}~${n}`;
+  return null;
 }
-/** Is this subclass taken by one of these saves (its own key, or a class hero who is, or is made for, it)? */
-export const pathTaken = (spec, saves) => saves.some((s) => s && pathOf(s) === spec);
 /** A fresh character's save: level 1, its class, its path and its fixed name. */
-export const newCharSave = (spec, name, burning = null, choices = null, burnTo = 0) => {
+export const newCharSave = (spec, name, burning = null, choices = null, burnTo = 0, key = spec) => {
   const appearance = appearanceOf(choices);
-  return Object.assign({ v: 2, level: 1, cls: SPECS[spec].cls, path: spec, name: String(name).trim(), key: spec, made: 1 }, burning ? { burning, ...(burnTo > 1 ? { burnTo } : {}) } : {}, appearance ? { appearance } : {});
+  return Object.assign({ v: 2, level: 1, cls: SPECS[spec].cls, path: spec, name: String(name).trim(), key, made: 1 }, burning ? { burning, ...(burnTo > 1 ? { burnTo } : {}) } : {}, appearance ? { appearance } : {});
 };
 
 /** (2.6.0) The Burning window open at `ms` (a time; never read inside the sim), or null. A hero made in it burns. */

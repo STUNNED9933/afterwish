@@ -117,11 +117,11 @@ export function renderSelect(root, chars, opts) {
 }
 
 /**
- * The creation page. opts: { taken: Set of subclasses already made, pick, ratings, accents, onPick(spec), onMake(spec, name),
+ * The creation page. opts: { taken: Set of paths with as many characters as there may be (sim/chars.js PATH_MOST), have: { path: 'Name, level 12' } of those with one, pick, ratings, accents, onPick(spec), onMake(spec, name),
  * onBack() }.
  */
 export function renderMake(root, opts) {
-  const pick = SPECS[opts.pick] ? opts.pick : SPEC_ORDER.find((s) => !opts.taken.has(s)) || SPEC_ORDER[0];
+  const pick = SPECS[opts.pick] ? opts.pick : SPEC_ORDER.find((s) => !opts.taken.has(s) && !(opts.have && opts.have[s])) || SPEC_ORDER.find((s) => !opts.taken.has(s)) || SPEC_ORDER[0];
   const S = SPECS[pick], R = opts.ratings[pick], acc = opts.accents[pick] || '#e0b040', taken = opts.taken.has(pick);
   // (2.20.4) Ko Ko, 22 December 2026: "the character creation UI could look much better rather than it is currently"
   // (with MapleStory's class pages beside it). The painting fills the right of the page and melts into it (it was a
@@ -156,13 +156,14 @@ export function renderMake(root, opts) {
       <div class="cm-rates">${bars}</div>
       ${skills}
       <p class="cm-note">${/^[aeiou]/i.test(CLASSES[S.cls].name) ? 'An' : 'A'} ${esc(CLASSES[S.cls].name)} until level 30, then your instructor's trial makes you a ${esc(S.name)}.</p>
+      ${opts.have && opts.have[pick] && !opts.onGuest ? `<p class="cm-note"><b>You have ${taken ? 'two' : 'one'}:</b> ${esc(opts.have[pick])}.${taken ? '' : ' You can make one more. Its Link Skill is the same one.'}</p>` : ''}
       ${opts.onGuest ? '<p class="cm-note">Nothing is final: you can pick again when you sign in.</p>' : ''}
       ${opts.burning && !opts.onGuest ? `<p class="cm-burn" title="${esc(opts.burning)}">${esc(opts.burnShort || opts.burning)}</p>` : ''}
-      <button type="button" class="cm-make"${taken ? ' disabled' : ''}>${taken ? 'Already made' : (opts.onGuest ? 'Play as ' : 'Choose ') + esc(S.name)}</button>
+      <button type="button" class="cm-make"${taken ? ' disabled' : ''}>${taken ? 'Two already made' : (opts.onGuest ? 'Play as ' : 'Choose ') + esc(S.name)}</button>
     </article>
     <nav class="cm-strip" aria-label="The twelve paths">${strip}</nav>
     <form class="cm-name hidden"><p>Name your ${esc(S.name)}. It cannot be changed later.</p><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" /><small>2 to 12 letters or numbers, _ between if you like (no spaces).</small><div><button type="button" class="ghost cm-cancel">Back</button><button type="submit" class="cm-ok">Create</button></div></form>`;
-  const sig = [opts.onGuest ? 'g' : 'm', !!opts.flame, !!opts.onFind, [...opts.taken].join()].join('|'), same = root.dataset.sig === sig && root.querySelector('.cm-strip');
+  const sig = [opts.onGuest ? 'g' : 'm', !!opts.flame, !!opts.onFind, [...opts.taken].join(), opts.have ? Object.keys(opts.have).join() : ''].join('|'), same = root.dataset.sig === sig && root.querySelector('.cm-strip');
   let nav;
   if (!same) {
     root.innerHTML = html;

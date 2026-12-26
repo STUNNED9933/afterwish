@@ -663,9 +663,17 @@ check('when everyone has gone, nothing is left running', sw.size === 0 && sw.cop
   sv.leave(a.k, true);
   // (2.65.1) the rule changed: that rogue used to come instead, with the new name over its head ("it logged me into my lv 120 mage (but with a different name)"). Now it is refused, and says why
   const knock = (extra) => { const k = {}; box.set(k, []); sv.message(k, hello('Maker', 'warrior', Object.assign({ session: store.newSession(acct.id), save: null }, extra))); return box.get(k); };
-  const was = JSON.stringify(store.getChar(acct.id, 'rogue')), b = knock({ cls: 'rogue', char: 'assassin', made: { name: 'Twice' } }), no = b.find((m) => m.t === 'reject');
-  check('...a subclass the account already is (the rogue is an Assassin) is not made again: refused, by name and level, and no other hero is given', no && no.why === 'hero' && /already has an Assassin: level 40/.test(no.reason) && /Twice was not made/.test(no.reason) && !b.some((m) => m.t === 'welcome'), JSON.stringify(b.map((m) => m.reason || m.t)));
-  check('...and that rogue is as it was, the name still free', JSON.stringify(store.getChar(acct.id, 'rogue')) === was && !store.getChar(acct.id, 'assassin') && store.nameFree('Twice').ok);
+  // (2.66.1) and changed again: two of a path are allowed (sim/chars.js PATH_MOST). The second is a hero of its own; the third is refused
+  const was = JSON.stringify(store.getChar(acct.id, 'rogue')), two = join({ cls: 'rogue', char: 'assassin', made: { name: 'Twice' } });
+  check('...a second of a path (the rogue is an Assassin) is a new hero, level 1, under its own key and name', two.p.level === 1 && two.p.path === 'assassin' && two.p.charKey === 'assassin' && two.p.charName === 'Twice', JSON.stringify([two.p.level, two.p.path, two.p.charKey, two.p.charName]));
+  sv.sendSave(two.pl, true); sv.leave(two.k, true);
+  const b = knock({ cls: 'rogue', char: 'assassin~2', made: { name: 'Thrice' } }), no = b.find((m) => m.t === 'reject');
+  check('...a third is not made: refused, both named, and no other hero is given', no && no.why === 'hero' && /already has 2 of the Assassin path: .*level 40, and Twice, level 1/.test(no.reason) && /Thrice was not made/.test(no.reason) && !b.some((m) => m.t === 'welcome'), JSON.stringify(b.map((m) => m.reason || m.t)));
+  check('...and that rogue is as it was, the name still free', JSON.stringify(store.getChar(acct.id, 'rogue')) === was && !store.getChar(acct.id, 'assassin~2') && store.nameFree('Thrice').ok);
+  // the second Samurai is kept beside the first, each under its key
+  const k2 = join({ cls: 'warrior', char: 'samurai~2', made: { name: 'Jiro' } });
+  sv.sendSave(k2.pl, true); sv.leave(k2.k, true);
+  check('...two Samurai: samurai and samurai~2, neither over the other', store.getChar(acct.id, 'samurai').name === 'Kenji' && store.getChar(acct.id, 'samurai~2').name === 'Jiro' && store.getChar(acct.id, 'samurai~2').key === 'samurai~2' && k2.p.path === 'samurai');
   const gone = knock({ cls: 'rogue', char: 'corsair' });
   check('...a hero this account does not have (deleted elsewhere) is not answered with another of its class either', gone.some((m) => m.t === 'reject' && m.why === 'hero' && /not on this account/.test(m.reason)) && !gone.some((m) => m.t === 'welcome'), JSON.stringify(gone.map((m) => m.reason || m.t)));
   const c = join({ cls: 'warrior', char: 'samurai' });

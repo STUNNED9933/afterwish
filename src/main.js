@@ -78,7 +78,7 @@ import { chibiLook, chibiPicture } from './ui/chibi/index.js'; // (23 Dec) the m
 import { TITLES, titlesShown, stickerShown } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { LINKS, LINK_IDS, LINK_SLOTS, LINK_LEVELS, linksOfSave, linkText } from './sim/links.js'; // (14 Dec)
-import { CHAR_SLOTS, NAME_RX, isClassName, clsOfKey, keyOk, pathOf, pathTaken, newCharSave, burnAllowance, lightFlame } from './sim/chars.js'; // (15 Dec) characters
+import { CHAR_SLOTS, NAME_RX, isClassName, clsOfKey, keyOk, pathOf, pathTaken, keyForNew, newCharSave, burnAllowance, lightFlame } from './sim/chars.js'; // (15 Dec) characters
 import { openWardrobe } from './ui/wardrobe.js';
 import { gearLook } from './sim/appearance.js';
 import { renderSelect, renderMake } from './ui/chars.js'; // (15 Dec) character select and creation
@@ -9514,8 +9514,8 @@ if (!open) covers.push(cover(at, true));
   function charList() {
     if (charsNext === 'online' && Online.signedIn(Online.baseOf(DEFAULT_SERVER))) {
       const list = onlineChars();
-      if (settings.made && list.some((c) => (c.spec || c.path) === settings.made.key)) { delete settings.made; storeSettings(settings); } // (2.65.1) one this account could never have had: it has a hero of that path
-      if (settings.made && !list.some((c) => c.key === settings.made.key)) list.push({ key: settings.made.key, cls: clsOfKey(settings.made.key), spec: null, path: settings.made.key, name: settings.made.name, appearance: settings.made.appearance, level: 1, ap: null }); // made, not yet on the server
+      if (settings.made && !list.some((c) => c.key === settings.made.key) && pathTaken(settings.made.key.split('~')[0], list)) { delete settings.made; storeSettings(settings); } // (2.65.1) one this account could never have had: it has all it may of that path
+      if (settings.made && !list.some((c) => c.key === settings.made.key)) list.push({ key: settings.made.key, cls: clsOfKey(settings.made.key), spec: null, path: settings.made.key.split('~')[0], name: settings.made.name, appearance: settings.made.appearance, level: 1, ap: null }); // made, not yet on the server
       return list.sort((a, b) => (b.level - a.level) || a.key.localeCompare(b.key));
     }
     return listSaveKeys().map((k) => ({ k, s: loadSave(k) })).filter((x) => x.s && clsOfKey(x.k))
@@ -9643,18 +9643,19 @@ if (!open) covers.push(cover(at, true));
     });
   }
   /** (15 Dec) Make a character (the creation page's Create): kept, chosen, and then the opening (a brand-new player) or the select screen. */
-  /** (2.65.1) The paths there is a hero of already: the account's when playing online, not whatever this browser holds (so a second one was offered, and the server had to turn it away). */
-  const pathsMade = () => (charsNext === 'guest' ? new Set() : new Set(charList().map((c) => c.spec || c.path).filter(Boolean)));
+  /** (2.65.1) The paths there are as many heroes of as there may be (2.66.1: two): the account's when playing online, not whatever this browser holds (so a second one was offered, and the server had to turn it away). */
+  const pathsMade = () => (charsNext === 'guest' ? new Set() : new Set(Object.keys(SPECS).filter((sp) => pathTaken(sp, charList()))));
   function makeChar(sp, name, burn, taken = pathsMade()) {
     if (charList().length >= CHAR_SLOTS || taken.has(sp) || !SPECS[sp] || !NAME_RX.test(name)) return false;
     // (2.6.0) a Burning window: it burns, if its maker said so and (2.62.0) the account has one left (online, the server decides)
     const online = charsNext === 'online', mine = online ? Object.fromEntries(charList().map((c) => [c.key, c])) : Object.fromEntries(listSaveKeys().map((k) => [k, loadSave(k)]));
-    const sv = newCharSave(sp, name, lightFlame(burn, mine, Date.now()).burning, makeAppearance);
-    storeSave(sv, sp);
-    if (charsNext === 'online') { settings.made = { key: sp, name, appearance: sv.appearance, burn }; storeSettings(settings); } // (the server makes it on joining)
+    const key = keyForNew(sp, charList().map((c) => c.key)); // (2.66.1) the second of a path has a key of its own
+    const sv = newCharSave(sp, name, lightFlame(burn, mine, Date.now()).burning, makeAppearance, 0, key);
+    storeSave(sv, key);
+    if (charsNext === 'online') { settings.made = { key, name, appearance: sv.appearance, burn }; storeSettings(settings); } // (the server makes it on joining)
     guestDrop(); // (2.50.0)
-    charPick = sp;
-    selectChar(sp);
+    charPick = key;
+    selectChar(key);
     sfx.levelUp();
     if (charsNext === 'online') { openChannels(() => { const go = () => goOnline(false, worldUrl, chPick); return openingNow() ? startOpening(go) : go(); }); return true; } // (2.3) online: a channel, then the opening (a brand-new player) or straight in
     if (openingNow()) { startOpening('offline'); return true; } // a brand-new player: the opening with this character
@@ -9666,7 +9667,7 @@ if (!open) covers.push(cover(at, true));
     const taken = pathsMade();
     const root = $('charmake');
     renderMake(root, {
-      taken, pick: makePick, ratings: SPEC_RATINGS, accents: SPEC_ACCENT,
+      taken, have: charsNext === 'guest' ? {} : charList().reduce((o, c) => { const sp = pathOf(c); if (sp) o[sp] = `${o[sp] ? `${o[sp]}, and ` : ''}${c.name || SPECS[sp].name}, level ${c.level}`; return o; }, {}), pick: makePick, ratings: SPEC_RATINGS, accents: SPEC_ACCENT,
       ...(() => { // (2.62.0) what the event gives this account, on the card and before the choice is made
         const A = burnHave(); if (!A) return {};
         const day = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }), N = CONFIG.BURNING.extra + 1;

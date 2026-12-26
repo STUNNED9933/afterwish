@@ -22,7 +22,7 @@ import { titleOf } from '../sim/titles.js';
 import { fellowLevel, cleanFellows } from '../sim/fellowship.js';
 import { linksOfSave, cleanLinks, LINK_CLASSES } from '../sim/links.js'; // (14 Dec)
 import { SPECS } from '../sim/talents.js'; // (2.65.1)
-import { keyOk, clsOfKey, pathOf, NAME_RX, CHAR_SLOTS, pathTaken, newCharSave, lightFlame, spacelessName } from '../sim/chars.js'; // (15 Dec) characters
+import { keyOk, clsOfKey, pathOf, NAME_RX, CHAR_SLOTS, PATH_MOST, pathTaken, newCharSave, lightFlame, spacelessName } from '../sim/chars.js'; // (15 Dec) characters
 import { huntWeek } from '../sim/breach.js';
 import { BOARD_SCORE } from '../sim/ranks.js'; // (level 200)
 import { makeSnapshot, eventFor, compactEvents, NET_VERSION } from './sync.js';
@@ -316,8 +316,8 @@ export class ServerWorld {
     if (key === cls || this.accounts.getChar(acct.id, key)) return '';
     const mine = this.accounts.charsOf(acct.id) || {}, all = Object.values(mine).filter(Boolean), new_ = !!(made && NAME_RX.test(String(made.name || '')));
     if (new_ && pathTaken(spec, all)) {
-      const o = all.find((s) => pathOf(s) === spec), N = SPECS[spec].name;
-      return `This account already has ${/^[AEIOU]/.test(N) ? 'an' : 'a'} ${N}: ${o.name ? `${o.name}, ` : ''}level ${o.level || 1}. An account has one character of each path, so ${made.name} was not made.`;
+      const own = all.filter((s) => pathOf(s) === spec).map((o) => `${o.name || SPECS[spec].name}, level ${o.level || 1}`).join(', and ');
+      return `This account already has ${PATH_MOST} of the ${SPECS[spec].name} path: ${own}. So ${made.name} was not made.`;
     }
     if (new_) return Object.keys(mine).length >= CHAR_SLOTS ? `Every character slot on this account is taken, so ${made.name} was not made.` : '';
     return all.length ? 'That character is not on this account. Choose another.' : ''; // (nobody at all yet: a first hero of its class, as ever)
@@ -397,7 +397,7 @@ export class ServerWorld {
         const spec = charKey.split('~')[0];
         // (15 Dec) every character's name its own: one taken since the creation page asked is refused here
         const free = this.accounts.nameFree ? this.accounts.nameFree(hello.made.name, acct.id, charKey) : { ok: true, name: hello.made.name }; // (checked before joining, below the channel)
-        if (free.ok && Object.keys(mine).length < CHAR_SLOTS && !pathTaken(spec, Object.values(mine))) { save = newCharSave(spec, free.name, lightFlame(hello.made.burn, mine, Date.now()).burning, hello.made.appearance); /* (2.6.0) made in a Burning window: it burns, if its maker said so and (2.62.0) the account has one left */ if (this.accounts.claimName) this.accounts.claimName(acct.id, charKey, free.name); }
+        if (free.ok && Object.keys(mine).length < CHAR_SLOTS && !pathTaken(spec, Object.values(mine))) { save = newCharSave(spec, free.name, lightFlame(hello.made.burn, mine, Date.now()).burning, hello.made.appearance, 0, charKey); /* (2.6.0) made in a Burning window: it burns, if its maker said so and (2.62.0) the account has one left */ if (this.accounts.claimName) this.accounts.claimName(acct.id, charKey, free.name); }
       }
       // a key this account has no character under, and may not make: its class's own hero instead (never a fresh one
       // saved over that hero)

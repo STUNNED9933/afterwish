@@ -88,7 +88,8 @@ export function createCharStage() {
     f.appearance = c.appearance && { ...c.appearance };
     f.plain = c.plain;
     f.preview = c.preview;
-    f.closeUp = c.closeUp;
+    f.zoom = c.zoom ?? (c.closeUp ? 1 : 0); if (f.zoomAt == null) f.zoomAt = f.zoom; // (2.66.0) 0 the whole body, 1 the face, and anything between
+    f.ready = !!c.ready;
     if (f.gesture !== c.gesture) f.startGesture=true;
     f.gesture=c.gesture;
     f.featured = c.featured;
@@ -136,6 +137,25 @@ export function createCharStage() {
       s.material.opacity = i === 1 ? 0.55 : 0.95;
     });
   }
+  /**
+   * (2.66.0) The one being made, as near as they are asked to stand: Ko Ko, 26 Dec 2026: "i think a scroll to zoom would also be good to have". Between the whole body and the face the
+   * figure grows evenly, and the middle of the picture moves from the hips up to the head with it.
+   */
+  function closer(f, rig, dt, acting) {
+    const G = f.model.group, hip = rig.group.getObjectByName('Hip'), head = rig.group.getObjectByName('Head');
+    if (!hip || !head || !f.place) return;
+    f.zoomAt += (f.zoom - f.zoomAt) * (1 - Math.exp(-dt * 11));
+    if (Math.abs(f.zoom - f.zoomAt) < 0.001) f.zoomAt = f.zoom;
+    const z = f.zoomAt, px = f.pxFull * Math.pow(f.pxFace / f.pxFull, z), k = Math.min(1, z * 1.6), w = k * k * (3 - 2 * k);
+    G.scale.setScalar(px); G.position.y = f.place[1]; G.updateMatrixWorld(true);
+    hip.getWorldPosition(hipPosition); const hx = hipPosition.x; head.getWorldPosition(headAt);
+    const off = cam.right / 2 - (hx + (headAt.x - hx) * w);
+    G.position.x += z > 0.02 || acting || f.settled !== G.rotation.y + cam.right ? off : 0;
+    f.settled = G.rotation.y + cam.right;
+    // where the head stood with the whole body in view, and where a face stands
+    const far = f.place[1] + (headAt.y - f.place[1]) * (f.pxFull / px);
+    G.position.y += far + (cam.bottom * 0.56 - far) * w - headAt.y;
+  }
   function frame(t) {
     raf = on ? requestAnimationFrame(frame) : 0;
     if (!on || !r) return;
@@ -152,7 +172,7 @@ export function createCharStage() {
         if (whole) { f.placeholder.hidden = true; f.placeholder = null; }
       }
       if (!rig) continue;
-      const armed = rig.armed !== false && !f.preview, look = lookFor(f, t), acting = f.preview ? f.gesture : test && f.sel ? test : null;
+      const armed = rig.armed !== false && (!f.preview || f.ready), look = lookFor(f, t), acting = f.preview ? f.gesture : test && f.sel ? test : null;
       if (acting) rig.update(dt, { moving: false, armed: false, emote: acting, emoteStart: f.startGesture, look });
       else {
         const body = f.appearance?.body || genderOf(RIGGED[`hero_${f.look}`]);
@@ -161,13 +181,13 @@ export function createCharStage() {
       f.startGesture = false;
       if (!f.preview && !f.featured) continue;
       // Turn around the middle of the body, not the file's origin: over the feet, so the weight can shift without the ground moving.
-      const pivot = rig.group.getObjectByName(f.closeUp ? 'Head' : 'Hip');
+      if (f.preview) { closer(f, rig, dt, acting); continue; }
+      const pivot = rig.group.getObjectByName('Hip');
       if (pivot) {
         pivot.getWorldPosition(hipPosition);
         const off = cam.right / 2 - hipPosition.x;
-        f.model.group.position.x += f.closeUp || acting || f.settled !== f.model.group.rotation.y + cam.right ? off : 0;
+        f.model.group.position.x += acting || f.settled !== f.model.group.rotation.y + cam.right ? off : 0;
         f.settled = f.model.group.rotation.y + cam.right;
-        if (f.closeUp) f.model.group.position.y += cam.bottom * .584 - hipPosition.y;
       }
     }
     r.render(scene, cam);
@@ -199,10 +219,10 @@ export function createCharStage() {
         if (c.featured) f.placeholder = fig.querySelector('img');
         // (24 Dec) every stance stands within its own ground (stances.js): all of them the same size
         const widthLimit = .60;
-        const px = c.featured ? Math.min(fb.height * .44, box.width * widthLimit)
-          : c.closeUp ? Math.min(fb.height * 1.82, box.width * (c.gesture==='posed:wave' ? .78 : c.gesture==='posed:nod' ? 1.33 : 1.98)) : (fb.height * (c.preview ? .84 : .96)) / 2;
+        const px = c.featured ? Math.min(fb.height * .44, box.width * widthLimit) : (fb.height * (c.preview ? .84 : .96)) / 2;
+        f.pxFull = px; f.pxFace = Math.min(fb.height * 1.82, box.width * 1.98);
         f.model.group.visible = true;
-        f.model.group.scale.setScalar(px);
+        if (!c.preview) f.model.group.scale.setScalar(px);
         // (2.37.0) Ko Ko, 24 Dec: "click on same character twice moves the model to the left or right a small distance": the
         // place was set again, and the step that brings the hips over the middle (frame) runs only when something changed.
         // Now the place is set only when it is another place, and the hips are brought over it again.

@@ -24,13 +24,15 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
   dialog.className = 'wardrobe';
   dialog.setAttribute('aria-label','Character appearance');
   const gear = gearLook(player.equipped);
+  if (creation && !gear[4]) gear[4] = 32; // the weapon of the path they are making, plain as the first one is
   const initial = creation && !player.appearance ? PRESETS[0][1] : fullLook(appearanceOf(player.appearance), cls);
-  let choices = { ...initial }, turn = -.12, closeUp = false, naming = false, ready = false;
-  const gestures = [['Idle',null],['Wave','posed:wave'],['Yes','posed:nod'],['Laugh','posed:laugh'],['Angry','posed:angry']];
+  let choices = { ...initial }, turn = -.12, zoom = 0, naming = false, ready = false;
+  // (2.66.0) Ko Ko, 26 Dec 2026: "just like the emotes the poses are quite bad right now": the path's own stance, weapon in hand, to begin with, then the emotes
+  const gestures = [['Ready','ready'],['At ease',null],['Wave','posed:wave'],['Bow','posed:bow'],['Proud','posed:proud'],['Laugh','posed:laugh'],['Angry','posed:angry'],['Dance','posed:dance'],['Spin','posed:dance2'],['Clap','posed:clap']];
   let gesture=0;
   dialog.innerHTML = `<div class="wd-view">
     <div class="wd-stage"><div class="ch-fig"></div></div>
-    <div class="wd-turn"><button type="button" data-zoom>Zoom to face</button><button type="button" data-gesture title="Preview an emote">Pose · Idle</button></div>
+    <div class="wd-turn"><button type="button" data-zoom>Zoom to face</button><span class="wd-pose" role="group" aria-label="Pose"><button type="button" data-gesture="-1" aria-label="The pose before">‹</button><b data-pose>Ready</b><button type="button" data-gesture="1" aria-label="The next pose">›</button></span></div>
     <p class="wd-help" role="status">Loading preview…</p>
   </div>
   <div class="wd-panel">
@@ -51,7 +53,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
     <footer><p>${creation ? 'You can change this later with an Appearance Voucher, free in the Cash Shop.' : 'Confirming a change uses one voucher. Cancelling costs nothing.'}
     ${player.plain || player.outfit==='u' ? ' Turn off Look plain or remove the costume to see changes in game.' : ''}</p>
     <div><button type="button" class="ghost" data-cancel>${creation?'Back to class':'Cancel'}</button>
-      <button type="button" class="wd-apply" data-apply>${creation?'Continue to name →':'Use 1 voucher'}</button></div></footer>
+      <button type="button" class="primary wd-apply" data-apply>${creation?'Continue to name →':'Use 1 voucher'}</button></div></footer>
   </div>`;
   document.body.appendChild(dialog);
   const get = s => dialog.querySelector(s), all = s => dialog.querySelectorAll(s);
@@ -60,9 +62,9 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
   if (form) dialog.append(form);
   function preview() {
     if (!stage.ok) return;
-    dialog.classList.toggle('close-up',closeUp);
-    get('[data-zoom]').textContent = closeUp ? 'Full body' : 'Zoom to face';
-    stage.show([{ key:'wardrobe', cls, spec:player.spec, appearance:choices, turn, gear, preview:true, closeUp, gesture:gestures[gesture][1] }], () => view, 'wardrobe');
+    dialog.classList.toggle('close-up',zoom > .5);
+    get('[data-zoom]').textContent = zoom > .5 ? 'Full body' : 'Zoom to face';
+    stage.show([{ key:'wardrobe', cls, spec:player.spec, appearance:choices, turn, gear, preview:true, zoom, ready:gestures[gesture][1]==='ready', gesture:gestures[gesture][1]==='ready' ? null : gestures[gesture][1] }], () => view, 'wardrobe');
     stage.start();
   }
   function refresh() {
@@ -82,7 +84,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
     all('[data-tab]').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===index)));
     all('.wd-content section').forEach((el,i)=>el.hidden = i!==index);
     get('.wd-content').scrollTop = 0;
-    if (index!==3) closeUp = index===2;
+    if (index!==3) zoom = index===2 ? 1 : 0;
     preview();
   }
   // Do not spend a rare voucher against a fallback rig or a blank preview.
@@ -91,7 +93,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
     if (stage.state().sculpted) {
       ready = true;
       clearInterval(waitForModel);
-      get('.wd-help').textContent = 'Drag to rotate';
+      get('.wd-help').textContent = 'Drag to turn, scroll to zoom';
       refresh();
     } else if (performance.now()-opened > 15000) {
       get('.wd-help').textContent = 'Preview unavailable. Go back and try again.';
@@ -117,6 +119,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
     get('[data-apply]').focus();
     preview();
   }
+  view.addEventListener('wheel',e=>{ e.preventDefault(); if (naming) return; zoom = Math.max(0,Math.min(1,zoom - Math.sign(e.deltaY)*Math.min(.22,Math.abs(e.deltaY)*.0016))); preview(); },{ passive:false });
   dialog.addEventListener('cancel',e=>{ e.preventDefault(); back(); });
   dialog.addEventListener('keydown',e=>e.stopPropagation());
   dialog.addEventListener('click', e => {
@@ -128,7 +131,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
       if (!creation) { close(); apply(appearanceOf(choices)); return; }
       apply(appearanceOf(choices));
       naming = true;
-      closeUp = false;
+      zoom = 0;
       panel.hidden = true;
       form.classList.remove('hidden');
       form.querySelector('input').focus();
@@ -140,10 +143,10 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
     if ('preset' in d) choices = { ...PRESETS[d.preset][1], hideHelm: choices.hideHelm, hideArmor: choices.hideArmor };
     if (d.part) choices[d.part] = d.part==='body' ? d.value : Number(d.value);
     if ('gesture' in d) {
-      gesture=(gesture+1)%gestures.length;
-      b.textContent='Pose · '+gestures[gesture][0];
+      gesture=(gesture+Number(d.gesture)+gestures.length)%gestures.length;
+      get('[data-pose]').textContent=gestures[gesture][0];
     }
-    if ('zoom' in d) closeUp = !closeUp;
+    if ('zoom' in d) zoom = zoom > .5 ? 0 : 1;
     refresh();
   });
   dialog.addEventListener('input',e=>{

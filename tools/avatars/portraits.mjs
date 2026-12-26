@@ -32,17 +32,26 @@ try {
 
   await click('[data-zoom]');
   const box=await page.locator('.wd-stage').boundingBox();
-  for(let i=0;i<6;i++){
-    await click('[data-preset="'+i+'"]');await wait();await wait();
-    const file='assets/portraits/avatar-'+i+'.webp';
-    const shot=await page.screenshot({clip:{x:box.x+55,y:box.y+2,width:box.width-110,height:box.height-48}});
-    const b64=await page.evaluate(async png=>{
+  // (2.66.0) one picture: the face as the player first sees it, looking out at them
+  const take=async(file,w,h,clip)=>{
+    await page.waitForTimeout(900);
+    const shot=await page.screenshot({clip});
+    const b64=await page.evaluate(async ([png,w,h])=>{
       const img=new Image();img.src='data:image/png;base64,'+png;await img.decode();
-      const canvas=document.createElement('canvas');canvas.width=256;canvas.height=312;
-      canvas.getContext('2d').drawImage(img,0,0,256,312);
+      const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+      canvas.getContext('2d').drawImage(img,0,0,w,h);
       return canvas.toDataURL('image/webp',.94).split(',')[1];
-    },shot.toString('base64'));
+    },[shot.toString('base64'),w,h]);
     fs.writeFileSync(file,Buffer.from(b64,'base64'));
+  };
+  await page.waitForTimeout(1500);
+  const wide=(box.height-48)*256/312, clip={x:box.x+(box.width-wide)/2,y:box.y+6,width:wide,height:box.height-48};
+  for(let i=0;i<6;i++){ await click('[data-preset="'+i+'"]'); await wait(); await take('assets/portraits/avatar-'+i+'.webp',256,312,clip); }
+  // the heads, each on its own body
+  const hw=(box.height-60)*252/300, hc={x:box.x+(box.width-hw)/2,y:box.y+8,width:hw,height:box.height-60};
+  for(const [body,preset] of [['f',4],['m',3]]){
+    await click('[data-tab="0"]'); await click('[data-preset="'+preset+'"]'); await click('[data-tab="1"]'); await click('[data-part="body"][data-value="'+body+'"]'); await click('[data-tab="2"]');
+    for(let n=1;n<=9;n++){ await page.evaluate(n=>document.querySelector('[data-part="style"][data-value="'+n+'"]').click(),n); await page.waitForTimeout(1500); await take('assets/portraits/head-'+body+n+'.webp',252,300,hc); }
   }
   if (errors.length) throw Error(errors[0]);
 } finally {await browser.close()}

@@ -37,7 +37,7 @@ export function headState(look) {
   if (h.failed || typeof location==='undefined' || location.protocol==='file:') return 'late';
   if (!h.at) {
     h.at = Date.now();
-    trackLoad(fetch('models/heads/'+k+'.bin?v=1').then(r=>{ if (!r.ok) throw Error('Missing head '+k); return r.arrayBuffer(); })
+    trackLoad(fetch('models/heads/'+k+'.bin?v=2').then(r=>{ if (!r.ok) throw Error('Missing head '+k); return r.arrayBuffer(); })
       .then(b=>{ const part=unpack(b).head; return decodeAtlas(part).then(()=>{ h.part=part; }); }), 'head '+k)
       .catch(err=>{ console.warn('Using the spare head',err); h.failed=true; }).finally(()=>{ headTick.n++; });
   }

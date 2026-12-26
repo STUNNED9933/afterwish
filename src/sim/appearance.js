@@ -13,15 +13,20 @@ export const HEADS = {
   m: ['Layered', 'Long tail', 'Silver crop', 'Shaggy', 'Short and neat', 'Curls', 'Windswept', 'Heavy fringe', 'Parted'],
 };
 export const STYLES = HEADS.f;
+/** (2.68.0) The heads offered. Ko Ko, 26 Dec 2026: "fix them, or at least remove the ones that are not worth the effort so the game can look presentable first". A hero who has one of the others keeps it. */
+export const HEADS_OPEN = { f: [2, 3, 5, 6, 8, 9], m: [1, 2, 4, 6, 7, 8, 9] };
+/** The nearest one offered, for a body it is not offered on. */
+const NEAR = { f: { 1: 3, 4: 8, 7: 9 }, m: { 3: 4, 5: 7 } };
+export const headFor = (body, n) => (HEADS_OPEN[body].includes(n) ? n : NEAR[body][n] || HEADS_OPEN[body][0]);
 const base = { body: 'f', hair: 5, skin: 2, cloth: 1, eyes: 1, style: 1,
   ...Object.fromEntries(SLIDERS.map(k => [k, 50])) };
 export const PRESETS = [
   ['Moonlit', { ...base, style: 3, eyes: 5, jaw: 42, cloth: 4 }],
   ['Ember', { ...base, body: 'm', style: 7, hair: 3, eyes: 4, skin: 3, cloth: 2, build: 66, jaw: 60 }],
-  ['Willow', { ...base, style: 4, hair: 2, cloth: 3, eyes: 2, skin: 2, height: 60 }],
+  ['Willow', { ...base, style: 9, hair: 2, cloth: 3, eyes: 2, skin: 2, height: 60 }],
   ['Dusk', { ...base, body: 'm', style: 8, hair: 1, cloth: 7, eyes: 6, skin: 2, height: 66 }],
   ['Marigold', { ...base, style: 6, hair: 4, cloth: 5, eyes: 1, skin: 1, height: 38 }],
-  ['Frost', { ...base, body: 'm', style: 3, hair: 5, skin: 1, cloth: 1, build: 74, jaw: 58, eyes: 2 }],
+  ['Frost', { ...base, body: 'm', style: 4, hair: 5, skin: 1, cloth: 1, build: 74, jaw: 58, eyes: 2 }],
 ];
 // Saves from before appearance choices keep a class-appropriate frame. Once
 // confirmed, every choice is explicit so job advancement cannot change it.

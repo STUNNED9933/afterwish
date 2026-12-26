@@ -37,7 +37,7 @@ export function headState(look) {
   if (h.failed || typeof location==='undefined' || location.protocol==='file:') return 'late';
   if (!h.at) {
     h.at = Date.now();
-    trackLoad(fetch('models/heads/'+k+'.bin?v=2').then(r=>{ if (!r.ok) throw Error('Missing head '+k); return r.arrayBuffer(); })
+    trackLoad(fetch('models/heads/'+k+'.bin?v=3').then(r=>{ if (!r.ok) throw Error('Missing head '+k); return r.arrayBuffer(); })
       .then(b=>{ const part=unpack(b).head; return decodeAtlas(part).then(()=>{ h.part=part; }); }), 'head '+k)
       .catch(err=>{ console.warn('Using the spare head',err); h.failed=true; }).finally(()=>{ headTick.n++; });
   }
@@ -75,7 +75,7 @@ export function loadAvatars() {
   if (parts || typeof location==='undefined' || location.protocol==='file:') return;
   const controller = new AbortController();
   const timer = setTimeout(()=>controller.abort(),12000);
-  loading = fetch('models/avatars.bin?v=12', { signal: controller.signal })
+  loading = fetch('models/avatars.bin?v=13', { signal: controller.signal })
     .then(r=>{ if (!r.ok) throw Error('Missing avatar pack'); return r.arrayBuffer(); })
     .then(readAvatars)
     .then(()=>Promise.all([parts.f,parts.m,parts.VisageF,parts.VisageM].map(decodeAtlas)))

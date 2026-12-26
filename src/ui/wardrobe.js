@@ -1,5 +1,5 @@
 import { turntable } from './turntable.js';
-import { appearanceOf, changedAppearance, DYES, gearLook, fullLook, PRESETS, HEADS } from '../sim/appearance.js';
+import { appearanceOf, changedAppearance, DYES, gearLook, fullLook, PRESETS, HEADS, HEADS_OPEN, headFor } from '../sim/appearance.js';
 import { useCount } from '../sim/consumables.js';
 
 const names = {
@@ -46,7 +46,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
         ${sliders(['height','build','waist'])}
         <fieldset><legend>Equipment display</legend><div class="wd-options"><label><input type="checkbox" data-hide="hideHelm"> Hide helm</label><label><input type="checkbox" data-hide="hideArmor"> Hide armour &amp; ring</label></div></fieldset>
       </section>
-      <section hidden><fieldset><legend>Head</legend><div class="wd-styles">${HEADS.f.map((_,i)=>`<button type="button" data-part="style" data-value="${i+1}"><img alt="" draggable="false" data-head="${i+1}"><span></span></button>`).join('')}</div></fieldset>
+      <section hidden><fieldset><legend>Head</legend><div class="wd-styles">${HEADS.f.map((_,i)=>`<button type="button" data-part="style" data-value="${i+1}" data-slot="${i+1}"><img alt="" draggable="false" data-head="${i+1}"><span></span></button>`).join('')}</div></fieldset>
         ${sliders(['jaw','eyeSize','eyeGap','brow','nose','mouth','ears'])}</section>
       <section hidden>${dyes}</section>
     </div>
@@ -72,6 +72,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
     for (const b of all('[data-preset]')) b.setAttribute('aria-pressed',String(Object.entries(PRESETS[b.dataset.preset][1]).every(([k,v])=>choices[k]===v)));
     for (const b of all('[data-part]')) b.setAttribute('aria-pressed',String(String(choices[b.dataset.part]) === b.dataset.value));
     for (const el of all('[data-head]')) { const n = el.dataset.head, src = `portraits/head-${choices.body}${n}.webp`; if (el.getAttribute('src') !== src) { el.src = src; el.nextElementSibling.textContent = HEADS[choices.body][n-1]; } }
+    for (const el of all('[data-slot]')) el.hidden = !HEADS_OPEN[choices.body].includes(Number(el.dataset.slot)) && Number(el.dataset.slot) !== player.appearance?.style; // (2.68.0) the weaker ones are not offered
     for (const el of all('[data-name]')) el.textContent = names[el.dataset.name][choices[el.dataset.name]-1];
     for (const el of all('[data-hide]')) el.checked = !!choices[el.dataset.hide];
     for (const el of all('[data-slider]')) {
@@ -142,6 +143,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
     if ('reset' in d) choices = { ...initial };
     if ('preset' in d) choices = { ...PRESETS[d.preset][1], hideHelm: choices.hideHelm, hideArmor: choices.hideArmor };
     if (d.part) choices[d.part] = d.part==='body' ? d.value : Number(d.value);
+    if (d.part === 'body') choices.style = headFor(choices.body, choices.style);
     if ('gesture' in d) {
       gesture=(gesture+Number(d.gesture)+gestures.length)%gestures.length;
       get('[data-pose]').textContent=gestures[gesture][0];

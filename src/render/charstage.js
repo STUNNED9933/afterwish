@@ -155,6 +155,9 @@ export function createCharStage() {
     // where the head stood with the whole body in view, and where a face stands
     const far = f.place[1] + (headAt.y - f.place[1]) * (f.pxFull / px);
     G.position.y += far + (cam.bottom * 0.56 - far) * w - headAt.y;
+    // (2.68.0) what stands behind them comes nearer with them. Ko Ko, 26 Dec 2026: "Zooming in with the scroll wheel looks buggy as the background does not follow"
+    const V = canvas.closest('.wd-view');
+    if (V && (f.told !== z || f.toldH !== cam.bottom)) { f.told = z; f.toldH = cam.bottom; const top = canvas.getBoundingClientRect().top - V.getBoundingClientRect().top; V.style.setProperty('--zs', (px / f.pxFull).toFixed(4)); V.style.setProperty('--zy', `${(f.place[1] - G.position.y).toFixed(1)}px`); V.style.setProperty('--zf', `${(top - f.place[1]).toFixed(1)}px`); }
   }
   function frame(t) {
     raf = on ? requestAnimationFrame(frame) : 0;

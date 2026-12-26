@@ -5028,7 +5028,6 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 .wd-stage { bottom: 82px; }
 .wd-stage .ch-fig { bottom: 5%; }
 .wd-stage .ch-canvas { filter: drop-shadow(0 10px 8px #08132288); }
-.close-up .wd-stage::before { display: none; }
 .wd-turn { bottom: 36px; }
 .wd-turn [data-zoom] { width: auto; padding: 0 18px; font-size: 14.5px; font-weight: 500; }
 .wd-pose { display: inline-flex !important; align-items: center; } .wd-pose b { min-width: 82px; text-align: center; font: 600 15px var(--body); color: #fff; }
@@ -6629,3 +6628,6 @@ button.re-card { all: unset; box-sizing: border-box; aspect-ratio: 0.68; cursor:
 @media (max-width: 640px) { .re-cards { grid-template-columns: repeat(3, 1fr); } .re-marks { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .rc-in { transition: none; } .re-top .rn-g, button.re-card { animation: none; } }
 .rh-out { pointer-events: auto; font-size: 13.5px; padding: 3px 9px; min-height: 0; }
+/* (2.68.0) the ring and the floor behind the one being made come nearer as they do (charstage.js: --zs how much nearer, --zf where the feet stand, --zy how far they have moved) */
+.wd-view { overflow: hidden; } .wd-view::before { transform-origin: 50% calc(var(--zf, 500px) - 8cqh); transform: translateY(var(--zy, 0)) scale(var(--zs, 1)); } .wd-view { container-type: size; }
+.wd-stage::before { transform-origin: 50% 50%; transform: translateY(var(--zy, 0)) scale(var(--zs, 1)); }

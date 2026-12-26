@@ -105,7 +105,7 @@ const paint = `
       flesh=mix(flesh,ball,made.g); // (2.35.0: no fading as the lid comes down, it covers the eye now)
     }
     diffuseColor.rgb=flesh*mix(diffuseColor.rgb,vec3(1.),max(made.g*.8,made.b*.7));
-    awRough=mix(mix(.58,.7,made.r),.16,made.g);
+    awRough=mix(mix(.58,.7,made.r),.72,made.g); // (2.68.0) the eye takes no light of its own: a lamp caught in one of them flashed as the head turned (its two small lights are painted, above)
     awEdge=.35;
   } else if (abs(region-8.)<.1) {
     awRough=.55;

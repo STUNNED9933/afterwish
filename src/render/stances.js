@@ -277,8 +277,10 @@ export function standPose(P, S, o, hold, palms, out) {
   P.rot('Waist', P.axis('Waist', RIGHT), p.lean * 0.6); P.rot('Spine01', P.axis('Spine01', RIGHT), p.lean * 0.4);
   P.rot('Waist', P.axis('Waist', UP), p.twist * 0.25).rot('Spine01', P.axis('Spine01', UP), p.twist * 0.4).rot('Spine02', P.axis('Spine02', UP), p.twist * 0.35);
   P.rot('Waist', P.axis('Waist', FWD), p.bend * 0.5).rot('Spine01', P.axis('Spine01', FWD), p.bend * 0.3).rot('Spine02', P.axis('Spine02', FWD), p.bend * 0.2);
+  // (2.68.0) the chest open and the shoulders back. Ko Ko, 26 Dec 2026: "feminine model's body is too hunched forward, entire posture needs to be fixed to look more confident"
+  { const open = p.open ?? 11; P.rot('Spine02', P.axis('Spine02', RIGHT), open); P.rot('L_Clavicle', UP, open * 0.7); P.rot('R_Clavicle', UP, -open * 0.7); }
   { // the head over the hips, a hand's breadth forward or back of it as the stance leans
-    const h = P.pos('Head', v1).sub(P.pos('Hip', v2)), want = P.H * (0.016 - 0.0045 * p.lean), up = Math.hypot(h.x, h.y);
+    const h = P.pos('Head', v1).sub(P.pos('Hip', v2)), want = P.H * (0.002 - 0.0045 * p.lean), up = Math.hypot(h.x, h.y);
     const off = deg(Math.asin(Math.max(-0.4, Math.min(0.4, h.x / up))) - Math.asin(want / up));
     P.rot('Waist', RIGHT, off * 0.55); P.rot('Spine01', RIGHT, off * 0.45);
   }
@@ -292,6 +294,8 @@ export function standPose(P, S, o, hold, palms, out) {
     P.rot(n, flat(r.clone()), (p.nod - deg(Math.asin(Math.max(-1, Math.min(1, g.y))))) * share);
     P.rot(n, P.axis('Head', FWD), (p.tilt + deg(Math.asin(Math.max(-1, Math.min(1, P.axis('Head', RIGHT).y))))) * share);
   }
+  // (2.68.0) an arm at rest is never quite straight: "elbows too locked straight which makes the models look too tense"
+  const ease = (n, at) => { const a = P.pos(`${n}_Upperarm`, v1), long = a.distanceTo(P.pos(`${n}_Forearm`, v2)) + v2.distanceTo(P.pos(`${n}_Hand`, v3)), d = at.distanceTo(a); if (d > long * 0.95) at.sub(a).multiplyScalar((long * 0.95) / d).add(a); };
   const elbow = (n, e) => P.pos(`${n}_Upperarm`, new Vector3()).addScaledVector(FWD, e[0] * P.H).addScaledVector(UP, e[1] * P.H).addScaledVector(RIGHT, e[2] * P.H);
   const done = {}, bow = hold.main && hold.main.kind === 'bow', kind = hold.main && hold.main.kind;
   for (const key of ['main', 'off']) {
@@ -312,6 +316,7 @@ export function standPose(P, S, o, hold, palms, out) {
     const hb = P.bone(`${n}_Hand`), pole = elbow(n, e);
     target.copy(fist);
     for (let i = 0; i < 9; i++) {
+      if (!tip) ease(n, target);
       P.reach(n, target, pole);
       turnGrip(P, n, hole);
       v1.copy(palms[n]).applyMatrix4(hb.matrixWorld);
@@ -345,6 +350,7 @@ export function standPose(P, S, o, hold, palms, out) {
       turnHand(P, n, new Vector3(0.45, -0.30, n === 'L' ? 0.84 : -0.84).normalize(), new Vector3(-0.75, -0.62, 0).normalize());
       continue;
     }
+    ease(n, target);
     P.reach(n, target, elbow(n, n === 'L' ? p.lElbow : p.rElbow));
     const fore = P.pos(`${n}_Hand`, new Vector3()).sub(P.pos(`${n}_Forearm`, v1)).normalize();
     // hanging: on from the forearm, the fingers a little forward and in, the palm to the thigh and a little back

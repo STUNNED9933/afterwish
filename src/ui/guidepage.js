@@ -101,7 +101,7 @@ export function strongerSteps(world, n = 3) {
   const low = worn.filter(([, it]) => it && (it.plus || 0) < want).sort((a, b) => (a[1].plus || 0) - (b[1].plus || 0));
   if (want && low.length) out.push({ id: 'plus', name: `Upgrade your ${SLOT_WORD[low[0][0]]} to +${want}`, why: `${itemName(low[0][1])}. Heroes of your level are at about +${want}`, go: 'anvil' });
   const pts = (p.ap && p.ap.free) || 0, hy = p.level > 100 ? hyperFree(p.level, p.hyper) : 0;
-  if (pts > 0 || hy > 0) out.push({ id: 'points', name: `Place your ${hy > 0 && !pts ? 'Hyper Stat' : 'stat'} points`, why: `${(pts || hy).toLocaleString('en-US')} waiting`, go: 'stats' });
+  if (pts > 0 || hy > 0) out.push({ id: 'points', name: `Place your ${hy > 0 && !pts ? 'Summit Stat' : 'stat'} points`, why: `${(pts || hy).toLocaleString('en-US')} waiting`, go: 'stats' });
   if (p.level >= 100) {
     const have = starlightOf(p), next = STARLIT_IDS.find((id) => MAPS[id].level <= p.level + 5 && MAPS[id].level >= p.level - 12 && MAPS[id].starlit > have);
     if (next) out.push({ id: 'starlit', name: `${MAPS[next].name}: ${MAPS[next].starlit - have} more Starlight`, why: `you have ${have} of ${MAPS[next].starlit}. Every upgrade on what you wear is one`, go: 'anvil' });

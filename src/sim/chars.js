@@ -53,10 +53,13 @@ export function keyForNew(spec, taken) {
   for (let n = 2; n <= CHAR_SLOTS_MAX; n++) if (!busy.has(`${spec}~${n}`)) return `${spec}~${n}`;
   return null;
 }
-/** A fresh character's save: level 1, its class, its path and its fixed name. */
+/**
+ * A fresh character's save: level 1, its class, its path and its fixed name. (2.69.0) `lookGift`: an Appearance Voucher in its bag, once, as it is first loaded (world.js).
+ * Ko Ko, 26 Dec 2026: "perhaps they can get a free character customization token if they are new and just made a new character".
+ */
 export const newCharSave = (spec, name, burning = null, choices = null, burnTo = 0, key = spec) => {
   const appearance = appearanceOf(choices);
-  return Object.assign({ v: 2, level: 1, cls: SPECS[spec].cls, path: spec, name: String(name).trim(), key, made: 1 }, burning ? { burning, ...(burnTo > 1 ? { burnTo } : {}) } : {}, appearance ? { appearance } : {});
+  return Object.assign({ v: 2, level: 1, cls: SPECS[spec].cls, path: spec, name: String(name).trim(), key, made: 1, lookGift: 1 }, burning ? { burning, ...(burnTo > 1 ? { burnTo } : {}) } : {}, appearance ? { appearance } : {});
 };
 
 /** (2.6.0) The Burning window open at `ms` (a time; never read inside the sim), or null. A hero made in it burns. */

@@ -599,7 +599,7 @@ export function setCounts(equipped) {
 
 // --- Misc items (0.32): stackable things kept in the pouch, not the bag -------------
 export const MISC = {
-  glass: { name: 'Unwishing Glass', desc: 'Every Hyper Stat point back, to spend again, for no gold (Skills, Stats, Hyper Stats). From level 101.', color: '#c9a6ff' },
+  glass: { name: 'Unwishing Glass', desc: 'Every Summit Stat point back, to spend again, for no gold (Skills, Stats, Summit Stats). From level 101.', color: '#c9a6ff' },
   fragment: { name: 'Immortal Fragment', desc: 'From the daily bosses (the Boss Hall). Crake, in Haven, trades gear, Wishglass and Starfire for them.', color: '#ffd24a' },
   eternalFragment: { name: 'Eternal Fragment', desc: 'From the weekly bosses (the Boss Hall). Crake, in Haven, trades an Eternal piece for 20; more of them raise its level (the Eternal tab). Bound to this hero: it cannot be traded, sold, stored or passed to another hero, even one of your own.', color: '#ff3d4f', bound: true }, // (level 200); (2.16.8) Ko Ko: "not tradable not even between characters of same account"
   scarf: { name: 'Red Scarf', desc: "Knitted by Pip's mother, twice round the neck. A keepsake (Red Scarf, Part Two).", color: '#d0402a' },

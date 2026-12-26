@@ -7,7 +7,7 @@ export const HIT_NAMES = {
   basic: 'Basic attacks', 'over time': 'Damage over time', other: 'Other', riposte: 'Riposte', limit: 'Dimension Step', kin: 'Your Wishkin', cx: 'Hidden chains', storm: 'Stormcaller',
   retribution: 'Retribution', potential: 'Bonus Lines', p2: 'Passive', p: 'Passive', oath: "Edric's oath", mark: 'Mark', levelup: 'Level up', burn: 'Burning', bleed: 'Bleeding',
   aw: 'Awakenings', veil: 'Shadows', shade: 'Shadows', spore: 'Sporeheart', shatter: 'Shatter', link: 'Chained enemies', guard: 'Dragon Guard', gale: 'Gale arrows', finale: 'Finale',
-  breath: 'A last breath', afterstrike: 'Afterstrike', fifth: '5th Job skill', en1: 'Hyper skill (X)', en2: 'Hyper skill (C)', turret: 'Turret', job: 'Job skill',
+  breath: 'A last breath', afterstrike: 'Afterstrike', fifth: '5th Job skill', en1: 'First Enlightenment (X)', en2: 'Second Enlightenment (C)', turret: 'Turret', job: 'Job skill',
 };
 
 /** `k`: a source of damage, as sim/bossing.js counts it. */

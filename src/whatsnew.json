@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.69.0",
+  "title": "Smoother from the first click",
+  "items": [
+   "Starting a game shows a loading screen at once, and play no longer stops when a skill or an enemy is seen for the first time.",
+   "The films on the menus kept playing behind the game and slowed it down. They stop now.",
+   "The skill bar shows a row of keys once you have a skill in it. X and C no longer wear a Warrior's picture.",
+   "New players can choose a look before signing in, and every new hero starts with an Appearance Voucher.",
+   "New names: Summit Stats (Hyper Stats), Shared Skills (Link Skills) and Skill Tomes (Mastery Books)."
+  ]
+ },
+ {
   "version": "2.68.2",
   "title": "New films of every path",
   "items": [

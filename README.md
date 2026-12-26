@@ -164,6 +164,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Nothing waits for the graphics card, and nothing plays behind the game (2.69.0)
+
+Ko Ko, 26 December 2026: "i noticed there is a lot of lag in the game ... we should have no hanging frames that i keep seeing in the opening frame after starting". Measured on his PC (an RTX 3070), then found here:
+
+- **Shaders** (`build.mjs` `threeAsync`): two lines of three.js are changed as it is bundled. With `renderer.awAsync` a mesh whose program is not compiled is left out of the picture until it is, instead of the page stopping for it. `renderer.awLate` counts those left out of the last picture: the loading screen and the rehearsal (`ui/rehearse.js` `settle`) wait for it to be 0. `debug.checkShaderErrors` is off on the live site (asking waits). The build stops if a new three.js has moved the lines.
+- **Copies** (the same place): `Material.copy` sent `userData` through JSON, and a texture in it became a PNG file on the spot, each time a skill left an afterimage. `awNotes` copies what is plain and shares the rest.
+- **Films**: `titleReel(false)` was never called, so the opening page's reel was unpacked and drawn behind the whole game; the creation page's film too. `setMode` stops both.
+- **The loading screen first** (`enterBehind`): a world was made on the click, in sight, and the screen came after. `goOnline` raises it before joining.
+- **Layout**: `ui/replay.js` starts CSS animations again once a frame for all of them; `canvasBox()` keeps the canvas's place for a second.
+- **Look for more**: `tools/perf/prof.mjs` and `anal.mjs` (a fight's CPU profile, its long frames and who called them), `progs.mjs` (every shader made after the loading screen has gone).
+- **The skill bar** (`barRows`, `ui/hud.js`): A S D F come with the First Job, Z X C V with the subclass. X and C had been put on the bar twice, the lower one with a Warrior's picture.
+- **A look for visitors** (`onGuestLook`): kept in `settings.guest.look` until they sign in. `lookGift` in a new hero's save (`newCharSave`) puts an Appearance Voucher in its bag once.
+- **Names**: what players read as Hyper Stats, Link Skills and Mastery Books is Summit Stats, Shared Skills and Skill Tomes; the code keeps its own words (`hyper`, `links`, `books`).
+
 ### New films of every path (2.68.2)
 
 - `assets/art/clip_<path>.mp4`, filmed again (`tools/art/clips/shoot.mjs`): Q three times from 0.3 s, the R key and its second press from about 2.2 s, the 4th skill at 3.8 s, 5 s at 30 frames a second, `ffmpeg -crf 25`. Its zoom must be above 0 (0.6 here): since 2.4 a value below 0 puts the camera under the ground. A pack is set ahead of the Archers (`dx: 6`), so that the rope's second press does not carry them out of the picture.

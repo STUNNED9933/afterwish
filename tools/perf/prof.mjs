@@ -1,0 +1,11 @@
+import { chromium } from 'playwright'; import fs from 'node:fs'; import path from 'node:path';
+const root=process.env.DIST||'dist'; const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']}); const page=await b.newPage({viewport:{width:400,height:240}});
+await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.resolve(root,'.'+decodeURIComponent(u.pathname)); if(u.hostname!=='g.local'||!fs.existsSync(f)) return r.abort(); return r.fulfill({path:f});});
+await page.addInitScript(()=>{ localStorage.setItem('stunned-arena-settings-v1',JSON.stringify({graphics:'lowest',muted:true,openingSeen:true,sizesTold:true,tutorialsOff:true})); });
+await page.goto('http://g.local/index.html'); await page.waitForFunction(()=>window.game,null,{timeout:200000}); await page.waitForTimeout(2000);
+await page.evaluate(([h,m])=>game.realmMake(h,{map:m}),[{cls:'rogue',spec:'assassin',level:100,gear:'typical',story:true},process.argv[2]]);
+await page.waitForTimeout(3000); await page.waitForFunction(()=>game.mode==='play'&&document.getElementById('boot').classList.contains('gone'),null,{timeout:400000,polling:500}); await page.waitForTimeout(6000);
+if(process.argv[4]) await page.evaluate(()=>{setInterval(()=>{const w=game.world,p=w.player;const e=w.enemies.filter(e=>!e.dead).sort((a,c)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(c.x-p.x,c.z-p.z))[0];p.hp=p.stats.maxHp;p.mp=999;if(!e)return;const s=['q','w','e','r','z','x','c'][Math.floor(w.time*2)%7];w.command({type:'cast',slot:s,x:e.x,z:e.z});w.command({type:'attack',id:e.id});},400)});
+await page.evaluate(()=>{window.__n=0;const f=()=>{__n++;requestAnimationFrame(f)};f()});
+const c=await page.context().newCDPSession(page); await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval',{interval:1000}); await c.send('Profiler.start'); await page.waitForTimeout(+process.argv[3]*1000); const {profile}=await c.send('Profiler.stop'); console.log('frames',await page.evaluate(()=>__n));
+fs.writeFileSync('/tmp/prof.json',JSON.stringify(profile)); await b.close();

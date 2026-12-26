@@ -1,0 +1,7 @@
+import fs from 'node:fs'; const P=JSON.parse(fs.readFileSync('/tmp/prof.json')); const N=new Map(P.nodes.map(n=>[n.id,n])); const par=new Map(); for(const n of P.nodes) for(const c of n.children||[]) par.set(c,n.id);
+const nm=(n)=>`${n.callFrame.functionName||'anon'}@${n.callFrame.columnNumber}`; let t=P.startTime; const tot=new Map(), self=new Map(), inc=new Map(); const ev=[];
+// group consecutive samples under the same root call (task)
+let cur=null; for(let i=0;i<P.samples.length;i++){ t+=P.timeDeltas[i]; const d=(P.timeDeltas[i+1]||0)/1000; const n=N.get(P.samples[i]); const f=n.callFrame.functionName; const idle=f==='(idle)'||f==='(program)'; if(!idle){ self.set(nm(n),(self.get(nm(n))||0)+d); const seen=new Set(); let m=n.id; while(m){ const q=N.get(m),k=nm(q); if(!seen.has(k)){seen.add(k); inc.set(k,(inc.get(k)||0)+d);} m=par.get(m);} }
+ if(idle){ if(cur&&cur.ms>+process.argv[2]) ev.push(cur); cur=null; } else { cur=cur||{at:(t-P.startTime)/1e6,ms:0,by:new Map()}; cur.ms+=d; const seen=new Set(); let m=n.id; while(m){const q=N.get(m),k=nm(q); if(!seen.has(k)){seen.add(k); cur.by.set(k,(cur.by.get(k)||0)+d);} m=par.get(m);} } }
+const top=(M,n)=>[...M].sort((a,b)=>b[1]-a[1]).slice(0,n).map(([k,v])=>`${k} ${v.toFixed(0)}`).join('\n  ');
+console.log('SELF\n  '+top(self,28)); console.log('INCL\n  '+top(inc,45)); for(const e of ev.slice(0,16)) console.log('LONG',e.at.toFixed(1)+'s',e.ms.toFixed(0)+'ms',[...e.by].sort((a,b)=>b[1]-a[1]).slice(2,14).map(([k,v])=>`${k} ${v.toFixed(0)}`).join(' < '));

@@ -222,9 +222,9 @@ export const TUTORIALS = {
     ],
   },
   links: {
-    about: 'Link Skills lent by your other heroes.',
-    where: 'Skills (L) → Link Skills', // (2.6.3) a window's tour: it plays when that window is next opened
-    name: 'Link Skills',
+    about: 'Shared Skills lent by your other heroes.',
+    where: 'Skills (L) → Shared Skills', // (2.6.3) a window's tour: it plays when that window is next opened
+    name: 'Shared Skills',
     steps: () => [
       { target: '#links-pop .ln-slots', title: 'Links from other heroes', text: '<b>Your other heroes lend you a skill each</b>, once they are high enough. These are the slots you have.', next: true, quitIf: () => !onScreen('#links-pop') },
       { target: '#links-pop .ln-rows', title: 'Choose links', text: '<b>Link</b> puts one in a slot, <b>Remove</b> takes it out. The rest say what level opens them.', next: true, quitIf: () => !onScreen('#links-pop') },
@@ -240,11 +240,11 @@ export const TUTORIALS = {
     ],
   },
   hyper: {
-    about: 'Hyper Stats, from level 101.',
-    where: 'Skills (L) → Stats → Hyper Stats', // (2.6.3) a window's tour: it plays when that window is next opened
-    name: 'Hyper Stats',
+    about: 'Summit Stats, from level 101.',
+    where: 'Skills (L) → Stats → Summit Stats', // (2.6.3) a window's tour: it plays when that window is next opened
+    name: 'Summit Stats',
     steps: () => [
-      { target: '#hyper-pop .hy-pts', title: 'Your points', text: '<b>Every level past 100 gives Hyper Stat points.</b> These are yours to spend.', next: true, quitIf: () => !onScreen('#hyper-pop') },
+      { target: '#hyper-pop .hy-pts', title: 'Your points', text: '<b>Every level past 100 gives Summit Stat points.</b> These are yours to spend.', next: true, quitIf: () => !onScreen('#hyper-pop') },
       { target: '#hyper-pop .hy-rows', title: 'Choose a stat', text: '<b>Each level of a stat costs more than the last.</b> The price is on its row.', next: true, quitIf: () => !onScreen('#hyper-pop') },
       { target: '#hyper-pop .hy-foot', title: 'Change your choices', text: '<b>Reset gives every point back.</b> The button shows what it costs.', next: true, quitIf: () => !onScreen('#hyper-pop') },
     ],

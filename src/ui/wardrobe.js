@@ -36,7 +36,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
     <p class="wd-help" role="status">Loading preview…</p>
   </div>
   <div class="wd-panel">
-    <header><div><small>${creation ? '02 / 03   ·   '+creation.job : 'Appearance Voucher'}</small>
+    <header><div><small>${creation && creation.play ? creation.job : creation ? '02 / 03   ·   '+creation.job : 'Appearance Voucher'}</small>
       <h2 id="wardrobe-heading">Appearance</h2></div><button type="button" class="ghost" data-reset>Reset</button></header>
     <nav>${['Presets','Body','Face','Colours'].map((n,i)=>`<button type="button" data-tab="${i}">${n}</button>`).join('')}</nav>
     <div class="wd-content">
@@ -50,10 +50,10 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
         ${sliders(['jaw','eyeSize','eyeGap','brow','nose','mouth','ears'])}</section>
       <section hidden>${dyes}</section>
     </div>
-    <footer><p>${creation ? 'You can change this later with an Appearance Voucher, free in the Cash Shop.' : 'Confirming a change uses one voucher. Cancelling costs nothing.'}
+    <footer><p>${creation && creation.play ? 'You can change it again when you sign in and name your hero.' : creation ? 'You can change this later with an Appearance Voucher, free in the Cash Shop.' : 'Confirming a change uses one voucher. Cancelling costs nothing.'}
     ${player.plain || player.outfit==='u' ? ' Turn off Look plain or remove the costume to see changes in game.' : ''}</p>
     <div><button type="button" class="ghost" data-cancel>${creation?'Back to class':'Cancel'}</button>
-      <button type="button" class="primary wd-apply" data-apply>${creation?'Continue to name →':'Use 1 voucher'}</button></div></footer>
+      <button type="button" class="primary wd-apply" data-apply>${creation && creation.play ? 'Play' : creation?'Continue to name →':'Use 1 voucher'}</button></div></footer>
   </div>`;
   document.body.appendChild(dialog);
   const get = s => dialog.querySelector(s), all = s => dialog.querySelectorAll(s);
@@ -131,6 +131,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
     if ('apply' in d) {
       if (!creation) { close(); apply(appearanceOf(choices)); return; }
       apply(appearanceOf(choices));
+      if (creation.play) { close(); creation.play(); return; } // (2.69.0) a visitor: straight into the opening in this look
       naming = true;
       zoom = 0;
       panel.hidden = true;

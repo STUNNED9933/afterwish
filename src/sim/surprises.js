@@ -140,7 +140,7 @@ export const MERCHANT = {
     { kind: 'gear', min: 4, label: 'Mystery gear (Mythic or better)', tickets: 15 },
     { kind: 'dust', n: 50, label: '50 Wishdust', gold: 350 },
     { kind: 'set', label: 'A set piece (usually your own subclass\'s)', tickets: 25 },
-    { kind: 'glass', label: 'An Unwishing Glass (every Hyper Stat point back)', tickets: 20, chance: 0.4 }, // only on some visits
+    { kind: 'glass', label: 'An Unwishing Glass (every Summit Stat point back)', tickets: 20, chance: 0.4 }, // only on some visits
   ],
   // (0.66) Five more slots, drawn fresh each visit from these (by weight). Gold prices scale with level like the rest.
   wareSlots: 5,

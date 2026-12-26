@@ -157,10 +157,10 @@ export function renderMake(root, opts) {
       <div class="cm-rates">${bars}</div>
       ${skills}
       <p class="cm-note">${/^[aeiou]/i.test(CLASSES[S.cls].name) ? 'An' : 'A'} ${esc(CLASSES[S.cls].name)} until level 30, then your instructor's trial makes you a ${esc(S.name)}.</p>
-      ${opts.have && opts.have[pick] && !opts.onGuest ? `<p class="cm-note"><b>You have ${taken ? 'two' : 'one'}:</b> ${esc(opts.have[pick])}.${taken ? '' : ' You can make one more. Its Link Skill is the same one.'}</p>` : ''}
+      ${opts.have && opts.have[pick] && !opts.onGuest ? `<p class="cm-note"><b>You have ${taken ? 'two' : 'one'}:</b> ${esc(opts.have[pick])}.${taken ? '' : ' You can make one more. Its Shared Skill is the same one.'}</p>` : ''}
       ${opts.onGuest ? '<p class="cm-note">Nothing is final: you can pick again when you sign in.</p>' : ''}
       ${opts.burning && !opts.onGuest ? `<p class="cm-burn" title="${esc(opts.burning)}">${esc(opts.burnShort || opts.burning)}</p>` : ''}
-      <button type="button" class="cm-make"${taken ? ' disabled' : ''}>${taken ? 'Two already made' : (opts.onGuest ? 'Play as ' : 'Choose ') + esc(S.name)}</button>
+      <button type="button" class="cm-make"${taken ? ' disabled' : ''}>${taken ? 'Two already made' : (opts.onGuest ? 'Play as ' : 'Choose ') + esc(S.name)}</button>${opts.onGuest && opts.onGuestLook ? '\n      <button type="button" class="cm-look">Choose a look first</button>' : ''}
     </article>
     <nav class="cm-strip" aria-label="The twelve paths">${strip}</nav>
     <form class="cm-name hidden"><p>Name your ${esc(S.name)}. It cannot be changed later.</p><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" /><small>2 to 12 letters or numbers, _ between if you like (no spaces).</small><div><button type="button" class="ghost cm-cancel">Back</button><button type="submit" class="cm-ok">Create</button></div></form>`;
@@ -224,6 +224,7 @@ export function renderMake(root, opts) {
     if (opts.onGo) opts.onGo(pick);
     setTimeout(() => opts.onGuest(pick), matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 720);
   });
+  const look = root.querySelector('.cm-look'); if (look) look.addEventListener('click', () => { if (!root.classList.contains('cm-go')) opts.onGuestLook(S.cls, S.name, () => root.querySelector('.cm-make').click()); }); // (2.69.0)
   // (15 Dec) every character's name its own: the server says whether a name is free (as it is typed, and again on
   // Create), and the page says so when it is taken
   const hint = form.querySelector('small'), plain = hint.textContent;

@@ -1456,7 +1456,7 @@ function start(hot = {}) {
   inventory.confirm = (o) => confirmModal(o); // (2.66.0)
   inventory.onReset = (id) => { // (2.66.0) the reset scroll and the Unwishing Glass, double-clicked in the Use tab
     const ap = id === 'apScroll';
-    confirmModal({ title: ap ? 'Reset your stat points?' : 'Reset your Hyper Stats?', html: `<p>Every point comes back to place again. This uses one <b>${ap ? 'Stat Reset Scroll' : 'Unwishing Glass'}</b>.</p>`, ok: 'Reset', onOk: () => applyNow({ type: ap ? 'apReset' : 'wishReset' }) });
+    confirmModal({ title: ap ? 'Reset your stat points?' : 'Reset your Summit Stats?', html: `<p>Every point comes back to place again. This uses one <b>${ap ? 'Stat Reset Scroll' : 'Unwishing Glass'}</b>.</p>`, ok: 'Reset', onOk: () => applyNow({ type: ap ? 'apReset' : 'wishReset' }) });
   };
   inventory.onFlames = () => { if (CONFIG.SYSTEM_TUTORIALS && mode === 'gear') teach('flames'); };
 
@@ -5171,7 +5171,7 @@ if (!open) covers.push(cover(at, true));
       shopStay = true;
       const row = document.createElement('div');
       row.className = 'talk-station';
-      row.innerHTML = `${goodImg(npc.bookseller ? 'book' : npc.trader ? 'fragment' : 'hp3', 'big')}<div><b>${npc.bookseller ? 'Mastery Books' : npc.trader ? 'The trades' : 'The shop'}</b><span>Buy, sell and buy back</span></div><button type="button" class="primary" data-open-shop="1">Open the shop</button>`;
+      row.innerHTML = `${goodImg(npc.bookseller ? 'book' : npc.trader ? 'fragment' : 'hp3', 'big')}<div><b>${npc.bookseller ? 'Skill Tomes' : npc.trader ? 'The trades' : 'The shop'}</b><span>Buy, sell and buy back</span></div><button type="button" class="primary" data-open-shop="1">Open the shop</button>`;
       row.querySelector('button').addEventListener('click', () => setMode('counter'));
       queueMicrotask(() => { if (mode === 'talk' && NPCS[talkTo] === npc && !list.querySelector('[data-open-shop]')) list.prepend(row); });
     }
@@ -6336,7 +6336,7 @@ if (!open) covers.push(cover(at, true));
       <div class="st-rows">${rows}</div>
       <div class="st-foot">
         <button type="button" class="st-auto${p.ap.free > 0 ? ' ready' : ''}" ${p.ap.free > 0 ? '' : 'disabled'} title="Place every free point in your main stat">Auto Assign</button>
-        ${hyperOpen ? `<button type="button" class="st-hyper" title="Hyper Stats: points from every level past ${HYPER_FROM}">Hyper Stats${hyFree > 0 ? ` <i>${hyFree.toLocaleString()}</i>` : ''}</button>` : ''}
+        ${hyperOpen ? `<button type="button" class="st-hyper" title="Summit Stats: points from every level past ${HYPER_FROM}">Summit Stats${hyFree > 0 ? ` <i>${hyFree.toLocaleString()}</i>` : ''}</button>` : ''}
         <button type="button" class="st-reset ghost tiny" ${scrolls > 0 || (p.gold || 0) >= cost ? '' : 'disabled'}>${scrolls > 0 ? `Reset · scroll (${scrolls})` : `Reset · ${cost.toLocaleString()} gold`}</button>
       </div>
     </div>`;
@@ -6391,7 +6391,7 @@ if (!open) covers.push(cover(at, true));
    * stat costs more than the last, up to 15. (14 Dec) A small pop-up from the stat window, a row a stat, no icons.
    */
   function openHyper() {
-    miniPop('hyper-pop', 'Hyper Stats', (body) => fillHyper(body));
+    miniPop('hyper-pop', 'Summit Stats', (body) => fillHyper(body));
     if (CONFIG.SYSTEM_TUTORIALS) teach('hyper');
   }
   function fillHyper(body) {
@@ -6410,7 +6410,7 @@ if (!open) covers.push(cover(at, true));
       <div class="hy-foot"><button type="button" class="ghost tiny hy-reset" ${!spent || (!glass && (p.gold || 0) < gold) ? 'disabled' : ''} title="Every point back, to spend again. An Unwishing Glass does it for nothing; without one it costs gold, twice as much each time.">${glass ? `Reset · 1 Unwishing Glass (you have ${glass})` : `Reset · ${gold.toLocaleString()} gold`}</button></div>`;
     for (const b of body.querySelectorAll('[data-hy]')) b.addEventListener('click', () => { applyNow({ type: 'hyperSpend', stat: b.dataset.hy }); renderTalents(); });
     body.querySelector('.hy-reset').addEventListener('click', () => confirmModal({
-      title: 'Reset your Hyper Stats?',
+      title: 'Reset your Summit Stats?',
       html: `<p>Every point comes back to spend again${glass ? ', for one Unwishing Glass' : `, for <b>${gold.toLocaleString()} gold</b> (the next reset costs twice that)`}.</p>`,
       ok: 'Reset',
       onOk: () => { applyNow({ type: glass ? 'wishReset' : 'hyperReset' }); renderTalents(); },
@@ -6524,7 +6524,7 @@ if (!open) covers.push(cover(at, true));
    */
   function openLinks() {
     sfx.ui();
-    miniPop('links-pop', 'Link Skills', (body) => fillLinks(body));
+    miniPop('links-pop', 'Shared Skills', (body) => fillLinks(body));
     if (CONFIG.SYSTEM_TUTORIALS) teach('links');
   }
   function fillLinks(body) {
@@ -9534,14 +9534,15 @@ if (!open) covers.push(cover(at, true));
     if (!reel) reel = createReel(el, { calm, away: () => (settings.reelAway === undefined ? calm : !!settings.reelAway), setAway: (v) => { settings.reelAway = v; storeSettings(settings); } });
   }
   function guestPlay(sp) {
-    storeSave(newCharSave(sp, 'You'), sp);
+    const look = makeAppearance; // (2.69.0) what they chose, if they stopped to: worn in the opening, and there to start from once they sign in
+    storeSave(newCharSave(sp, 'You', null, look), sp);
     settings.cls = clsOfKey(sp);
     settings.char = sp;
     storeSettings(settings);
     sfx.levelUp();
     startOpening(() => {
       // the gate: what was played for is kept by the opening's own grant (settings.openingGrant); the trial hero itself is not
-      settings.guest = { path: sp };
+      settings.guest = { path: sp, ...(look ? { look } : {}) };
       settings.char = null;
       storeSettings(settings);
       clearSave(sp);
@@ -9562,7 +9563,7 @@ if (!open) covers.push(cover(at, true));
     // with room for it takes it now, it is let go only once it has been made or turned down, and if it cannot come the page says why.
     const guest = next === 'online' && settings.guest && SPECS[settings.guest.path] ? settings.guest : null;
     const list = charList(), made = guest && list.some((c) => (c.path || c.key) === guest.path || c.key === guest.path), room = list.length < CHAR_SLOTS;
-    if (guest && !made && room) { makePick = guest.path; setMode('charmake'); $('charmake').querySelector('.cm-make').click(); return; }
+    if (guest && !made && room) { makePick = guest.path; makeAppearance = guest.look || null; setMode('charmake'); $('charmake').querySelector('.cm-make').click(); return; }
     charNote = guest ? (made ? `This account already has ${/^[AEIOU]/.test(SPECS[guest.path].name) ? "an" : "a"} ${SPECS[guest.path].name}, so the one you tried stayed behind.` : 'Every character slot on this account is taken, so the hero you tried stayed behind.') : '';
     if (guest) guestDrop();
     if (!list.length) { makePick = null; setMode('charmake'); return; } // nobody yet: make one first
@@ -9666,6 +9667,7 @@ if (!open) covers.push(cover(at, true));
           burnShort: A.left > 0 ? `${A.name}: ${N} levels at a time. ${A.left} of ${A.given} Burning ${A.given === 1 ? 'character' : 'characters'} left` : `${A.name}: all ${A.given} of your Burning characters are made` };
       })(),
       onGuest: charsNext === 'guest' ? guestPlay : null, // (2.38.0)
+      onGuestLook: (cls, job, play) => { closeWardrobe = openWardrobe(charStage, cls, { appearance: makeAppearance }, (value) => { makeAppearance = value; }, { job, play }); }, // (2.69.0) Ko Ko: "players don't get to customize their characters if they start for the first time without being logged in already, which feels like a shame"
       onPick: (sp) => { makePick = sp; sfx.classPick(sp); renderCharMake(); }, // (2.20.4) each path at its own pitch
       onHover: (i, sp) => { sfx.ctx && sfx.clipReady(`pick_${sp}`); return sfx.clip('bookFlip3', { vol: 0.045, rate: 1.7 + (i % 3) * 0.12 }); }, // (2.50.0)
       onGo: (sp) => sfx.classGo(sp),
@@ -12153,11 +12155,11 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (mode === 'talents') renderTalents();
         break;
       case 'hyperPoints': // (level 200) a level past 100: Hyper Stat points
-        if (!ev.ally) { talentBadge(); hintOnce('hyper', 'You have Hyper Stat points. Every level past 100 gives them: Skills (L), then Stats. Each level of a stat costs more than the last.', 8); }
+        if (!ev.ally) { talentBadge(); hintOnce('hyper', 'You have Summit Stat points. Every level past 100 gives them: Skills (L), then Stats. Each level of a stat costs more than the last.', 8); }
         break;
       case 'hyperSpent': case 'hyperReset': case 'hyperShort': case 'hyperFull':
         if (ev.type === 'hyperShort' && !ev.ally) hud.hint(ev.gold ? `A reset costs ${ev.gold.toLocaleString()} gold.` : `That level costs ${ev.need} points; you have ${ev.have}.`, 4);
-        if (ev.type === 'hyperReset' && !ev.ally) { sfx.upgrade(); hud.banner('Hyper Stats reset', `${ev.free.toLocaleString()} points to spend again`); }
+        if (ev.type === 'hyperReset' && !ev.ally) { sfx.upgrade(); hud.banner('Summit Stats reset', `${ev.free.toLocaleString()} points to spend again`); }
         talentBadge();
         if (mode === 'talents') renderTalents();
         break;
@@ -14191,7 +14193,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'bookRead': // (2.5.2) a Mastery Book, read
         sfx.levelUp();
-        hud.banner('Mastery Book read', `${ev.name}: its top is ${ev.max} now, and ${ev.levels} points wait for it in the Skills window (L).`);
+        hud.banner('Skill Tome read', `${ev.name}: its top is ${ev.max} now, and ${ev.levels} points wait for it in the Skills window (L).`);
         if (mode === 'talk') renderTalk();
         break;
       case 'bookNo':
@@ -14350,6 +14352,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
             hintOnce('deepEmber', `Depth ${D.numeral} asks for ${D.ember} Resonance; you have ${ember}. ${sc.one ? 'Below half of what it asks, nothing here can be hurt by you yet.' : sc.dealt < 1 ? `Short of it, your blows land at ${Math.round(sc.dealt * 100)}% and you take more.` : 'You have enough: you fight here at full strength.'} Your Sigils give it: finish the daily missions of each area to grow them.`, 14);
           }
         }
+        if (world.map.safe && world.player.level < 12 && useCount(world.player, 'appearanceVoucher')) hintOnce('lookGift', 'An Appearance Voucher is in your bag, under Use. Double-click it to change your look, whenever you like.', 10); // (2.69.0)
         if (ev.from === 'town' && !world.map.safe && world.map.id !== 'wishkeep') hintOnce('maps', 'Stand in a blue portal to travel on. Enemies grow stronger the farther you go from Haven.', 9);
         else if (world.chests && world.chests.length) hintOnce('chests', 'A treasure chest is near. They are the gold dots on the minimap: walk over one for gold, potions and Ore for the smith in your Wishkeep.', 9);
         persist();
@@ -14601,7 +14604,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
     }
     if (p.ap && p.ap.free > 0) t.push(`You have <b>${p.ap.free}</b> stat points to place: <kbd>L</kbd>, then Stats.`);
     const hy = p.level > CONFIG.ENDGAME_LEVEL ? hyperFree(p.level, p.hyper) : 0;
-    if (hy > 0) t.push(`You have <b>${hy}</b> Hyper Stat points to spend: <kbd>L</kbd>, then Stats.`);
+    if (hy > 0) t.push(`You have <b>${hy}</b> Summit Stat points to spend: <kbd>L</kbd>, then Stats.`);
     if (p.spec && world.talentPoints() > 0) t.push('You have skill points to spend: <kbd>L</kbd>.');
     const worn = Object.values(p.equipped || {}).filter(Boolean);
     const low = worn.length ? Math.min(...worn.map((it) => it.plus || 0)) : 0;

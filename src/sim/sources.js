@@ -95,7 +95,7 @@ export function usesOf(key) {
   const best = warden.odds.map((w, r) => [w, r]).filter(([w]) => w > 0);
   const lo = best[0][1], imm = warden.odds[6];
   switch (key) {
-    case 'gold': return ['The Anvil, and gear made from Ore', 'Potions, Mastery Books and Job Change Tokens', `Opening ${list(Object.values(CACHES).filter((c) => c.cost.gold).map((c) => c.name))} at Bram's forge`, 'Resetting stat points, skills and Hyper Stats', 'The travelling merchant'];
+    case 'gold': return ['The Anvil, and gear made from Ore', 'Potions, Skill Tomes and Job Change Tokens', `Opening ${list(Object.values(CACHES).filter((c) => c.cost.gold).map((c) => c.name))} at Bram's forge`, 'Resetting stat points, skills and Summit Stats', 'The travelling merchant'];
     case 'tickets': return ['Echo Rifts at a Waygate (1 each)', `Crake, in Haven: ${oddNames('tickets')}`, 'The travelling merchant'];
     case 'scrap': return ['The Anvil: every pass costs some'];
     case 'dust': return [`Crake, in Haven: ${oddNames('dust')}`];

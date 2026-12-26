@@ -1244,6 +1244,7 @@ export class World {
     }
     // (1.94) what is carried in the Use tab; a new hero, and a hero from before there was one, starts with a few potions
     p.use = Array.isArray(save?.use) ? cleanUse(migrateUse(save.use, p.level), useSlots(p)) : Object.entries(USE_START).map(([id, n]) => ({ id, n })); // (1.100) what was carried, as the new kinds
+    if (save && save.lookGift) useAdd(p, 'appearanceVoucher', 1); // (2.69.0) a new hero's, once: the mark is not kept in the save (chars.js newCharSave)
     if (save && !save.mana100 && Array.isArray(save.use)) {
       // (1.100) a hero from before mana: the belt of three it always had, and Mana Potions to begin with, in the size for
       // its level; told once (lookForwardStep)

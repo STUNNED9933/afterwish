@@ -64,7 +64,7 @@ export const USE = {
   // (1.99) what a provisioner brews with, and what opens bag slots
   herb: { name: 'Wishbloom', etc: true, stack: 99, color: '#7fe0a0', glyph: 'leaf', desc: "A herb that comes up where a wish has landed. A town's potion shop brews it into elixirs. World events give it: a meteor, a shrine, a Breach seen through." },
   // (19 Dec) From the Cash Shop (cashshop.js; 2.6.5): free for now, one held at a time. No recipe or drop source.
-  appearanceVoucher: { name: 'Appearance Voucher', stack: 99, color: '#dfa6ff', glyph: 'voucher', cash: true, desc: 'From the Cash Shop. Double-click to change this character’s appearance once. Only a confirmed change uses the voucher.' },
+  appearanceVoucher: { name: 'Appearance Voucher', stack: 99, color: '#dfa6ff', glyph: 'voucher', cash: true, desc: 'Every new hero starts with one; more in the Cash Shop. Double-click to change this character’s appearance once. Only a confirmed change uses the voucher.' },
   // (2.38.0) the Ember Road's (sim/emberroad.js): Kindled gear by the chest, and a draught of EXP. Never dropped, sold or traded.
   ember1: { name: 'Ember Chest: weapon', stack: 9, color: '#ff8a3a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Double-click to open: a Kindled weapon, forged again at every level you gain.' },
   ember2: { name: 'Ember Chest: helm and chest', stack: 9, color: '#ff8a3a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Double-click to open: a Kindled helm and chestpiece, forged again at every level you gain.' },

@@ -66,7 +66,7 @@ export const BREACH_SHOP = [
   { id: 'dust', name: '100 Wishdust', desc: 'Crake, in Haven, trades it for Sand and Lucky Stars.', cost: 10, kind: 'dust', n: 100 },
   { id: 'sand', name: '10 Recasting Sand', desc: "Rolls a piece's flames again.", cost: 12, kind: 'misc', misc: 'sand', n: 10 }, // (1.90)
   { id: 'ward', name: 'Anvil Ward', desc: 'Stops one break on the Anvil. Needs a level 10 seal.', cost: 45, kind: 'misc', misc: 'ward', n: 1, needBest: 10 }, // (1.90)
-  { id: 'glass', name: 'Unwishing Glass', desc: 'Every Hyper Stat point back, to spend again.', cost: 30, kind: 'misc', misc: 'glass', n: 1 },
+  { id: 'glass', name: 'Unwishing Glass', desc: 'Every Summit Stat point back, to spend again.', cost: 30, kind: 'misc', misc: 'glass', n: 1 },
   { id: 'tearwoven', name: 'Tearwoven piece', desc: 'A piece of the Tearwoven set (any class), in a random slot. Needs a level 10 seal.', cost: 60, kind: 'tearwoven', needBest: 10 },
 ];
 export const BREACH_SHOP_BY_ID = Object.fromEntries(BREACH_SHOP.map((s) => [s.id, s]));

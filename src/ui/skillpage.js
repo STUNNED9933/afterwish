@@ -286,7 +286,7 @@ function renderTreePage(world, body, { send, tooltip, links }) {
     lk.type = 'button';
     lk.className = 'ms-links';
     const n = world.linkSlotted().length, av = Object.keys(world.linksAvail()).length;
-    lk.innerHTML = `Link Skills <i>${n}</i>`;
+    lk.innerHTML = `Shared Skills <i>${n}</i>`;
     lk.title = av ? `${n} link${n === 1 ? '' : 's'} slotted, from your other heroes` : 'Links come from your other heroes: each subclass gives one from level 60';
     lk.addEventListener('click', () => links());
     foot.insertBefore(lk, foot.firstChild);

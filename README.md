@@ -164,6 +164,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### New films of every path (2.68.2)
+
+- `assets/art/clip_<path>.mp4`, filmed again (`tools/art/clips/shoot.mjs`): Q three times from 0.3 s, the R key and its second press from about 2.2 s, the 4th skill at 3.8 s, 5 s at 30 frames a second, `ffmpeg -crf 25`. Its zoom must be above 0 (0.6 here): since 2.4 a value below 0 puts the camera under the ground. A pack is set ahead of the Archers (`dx: 6`), so that the rope's second press does not carry them out of the picture.
+
 ### Pictures of where you are going (2.68.1)
 
 - **The loading screen** (`awPickArt`, `src/index.html`): the picture of the place the hero is going to, always, where `AW_ART` has one with that map in `where`; `awNearArt` fetches those of the next maps on arriving. It was one time in two, and only if it was already loaded.

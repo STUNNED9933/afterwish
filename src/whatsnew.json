@@ -1,5 +1,12 @@
 [
  {
+  "version": "2.68.2",
+  "title": "New films of every path",
+  "items": [
+   "The short films on the creation page show each path as it plays now, with its Q string and its own R skill."
+  ]
+ },
+ {
   "version": "2.68.1",
   "title": "Pictures of where you are going",
   "items": [

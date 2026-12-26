@@ -14,7 +14,6 @@
 import { PAIRS, pairRole } from '../sim/pairs.js';
 import { REACTIONS } from '../sim/chains.js';
 import { followOf, followInto } from '../sim/follows.js';
-import { Q_FREE } from '../sim/rotation.js';
 
 const pct = (x) => `${Math.round(x * 100)}%`;
 const num = (x) => (Math.abs(x - Math.round(x)) < 1e-9 ? String(Math.round(x)) : String(Math.round(x * 10) / 10));
@@ -148,7 +147,7 @@ export function skillStats(world, slot, b) {
   if (def.bind) out.push({ k: 'Holds a boss', v: `${num(def.bind)} s` }); // C
   let cd = 0;
   try { cd = b && b.cd ? b.cd.final : world.abilityCooldown(slot); } catch { cd = def.cd || 0; }
-  if (slot === 'q') cd = Math.min(cd, Q_FREE);
+  if (slot === 'q') cd = Math.min(cd, world.qPace());
   out.push({ k: 'Cooldown', v: def.filler || !(cd > 0) ? 'None' : `${secs(cd)} s` });
   const mana = world.manaCost ? world.manaCost(slot) : 0;
   if (mana > 0) out.push({ k: 'Mana', v: String(mana), mana: true });

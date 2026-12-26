@@ -10,6 +10,7 @@ import { MAX_PLUS } from '../sim/items.js';
 import { NPCS } from '../sim/story.js';
 import { PAIRS } from '../sim/pairs.js';
 import { slotKey } from './skillkeys.js';
+import { weavesMade } from './woven.js'; // (2.68.0)
 
 const kbd = (k) => `<kbd>${k}</kbd>`;
 /** (2.6.3) Whether a window (or a part of one) is on screen now. */
@@ -538,6 +539,19 @@ export const TUTORIALS = {
     steps: () => [
       { target: '.slot[data-slot="q"]', title: 'A string of three', text: '<b>Q is three presses, and the third is a finisher.</b> Press again within 2.5 seconds to go on. The pips on the key turn gold when the finisher is next.', next: true },
     ],
+  },
+  weave: { // (2.68.0) sim/weave.js: played after the first whole string
+    name: 'Weaving',
+    about: 'E cuts any skill short, and the skill after an E goes off at once.',
+    where: 'the skill bar',
+    soft: true,
+    steps: () => {
+      const n = weavesMade.n, o = weavesMade.out;
+      return [
+        { target: () => document.querySelector('.slot[data-slot="e"]'), title: 'E cuts it short', text: `<b>Press ${kbd(slotKey('e').toUpperCase())} in the middle of a skill.</b> The skill still lands, and you are already moving. The slower your skills, the more it saves.`, do: `Press ${kbd(slotKey('q').toUpperCase())}, then ${kbd(slotKey('e').toUpperCase())} at once`, until: () => weavesMade.n > n },
+        { target: () => document.querySelector('.slot[data-slot="q"]'), title: 'And straight out of it', text: `<b>The first skill after ${kbd(slotKey('e').toUpperCase())} needs no wind-up.</b> Press it while you are still moving.`, do: `Press ${kbd(slotKey('e').toUpperCase())}, then any skill`, until: () => weavesMade.out > o },
+      ];
+    },
   },
   magekit: { // (2.11.0) sim/magekit.js
     cls: 'mage', // (2.55.0) whose it is: the others find it folded away

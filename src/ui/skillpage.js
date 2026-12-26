@@ -1,4 +1,3 @@
-import { Q_FREE } from '../sim/rotation.js';
 // (skills rework, 14 December 2026) The skill page: every skill a hero has, a tab for each advancement, MapleStory's way.
 // Ko Ko: "I want the passive to be leveled rather than spawning in with it, same for every passive. Can we make a skill
 // page UI for every class, just like maplestory?" (docs/design/skills-rotation.md)
@@ -75,7 +74,7 @@ function cdLine(world, slot) {
   if (def.filler) return 'No cooldown';
   let c = 0;
   try { c = world.abilityCooldown(slot); } catch { c = def.cd || 0; }
-  if (slot === 'q') c = Math.min(c, Q_FREE); // (2.15.4) Q is free for everyone
+  if (slot === 'q') c = Math.min(c, world.qPace()); // (2.15.4) Q is free for everyone, at its own pace (sim/weave.js)
   return c > 0 ? `Cooldown ${secs(c)} s` : '';
 }
 

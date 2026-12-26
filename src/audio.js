@@ -270,6 +270,8 @@ export class Sfx {
     const k = ['whoosh_swing', 'whoosh_swing2', 'whoosh_swing3'][Math.floor(Math.random() * 3)];
     return this.clip(k, { vol, rate: rate * (0.94 + Math.random() * 0.12), wet, delay });
   }
+  /** (2.68.0) Woven (sim/weave.js): a short bright sweep and two soft notes, quiet enough to hear forty times a fight. */
+  weave() { this.whoosh(1.5, 0.16); this.note('harp', 74, { vol: 0.16, dur: 0.25, wet: 0.2 }); this.note('harp', 81, { vol: 0.13, dur: 0.3, delay: 0.045, wet: 0.2 }); }
   swing() {
     // (2.14.3) a recorded swoosh (CC0, artisticdude's RPG Sound Pack) with the synth's sweep under it, quieter
     const k = ['whoosh_swing', 'whoosh_swing2', 'whoosh_swing3'][Math.floor(Math.random() * 3)];

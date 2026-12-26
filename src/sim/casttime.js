@@ -83,6 +83,7 @@ export const castMethods = {
     if (p.dead || p.heldT > 0 || !this.abilityUnlocked(slot) || p.cd[slot] > 0 || p.castLock > 0.05 || p.dash || p.leap) return false;
     const t = this.castTimeOf(slot);
     if (!(t > 0)) return false;
+    if (this.weaveOut(slot)) return false; // (2.68.0) straight after an E: no cast time (sim/weave.js)
     // (1.71.10) Ko Ko: "assassin's q also should not have a cast time if there are no targets": a strike with nobody in its
     // reach is not cast at all, and castAbility says there is no target at once, as before there were cast times
     const def = this.kit[slot];

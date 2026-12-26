@@ -1,7 +1,7 @@
 // (2.7.0) Kits 8 (docs/design/kits-8-strings-evolve.md): Q strings and the weight of a finisher.
 // Run with: node test/kits8.test.mjs
 import { World } from '../src/sim/world.js';
-import { Q_FREE } from '../src/sim/rotation.js';
+import { Q_PACE } from '../src/sim/weave.js'; // (2.68.0) each kit's own pace between presses (it was QSTR.gap, 0.2 s, and Q_FREE, 0.35 s): the checks below wait it out
 import { CONFIG } from '../src/config.js';
 import { QSTR, QSTR_STEPS, QSTR_TOTAL, QSTR_NAMES, qStepDef } from '../src/sim/qstring.js';
 
@@ -44,13 +44,13 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   for (let i = 0; i < 3; i++) {
     const n = w.kit.q.qStep;
     w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z });
-    steps(w, 20);
+    steps(w, 6); const wait = p.cd.q; steps(w, 40);
     seen.push(n);
-    if (i < 2) ok(p.qs && p.qs.n === i + 1 && !(p.cd.q > QSTR.gap), `${cls}: step ${i + 1} cast, the next is ready at once`, JSON.stringify(p.qs) + ' cd ' + p.cd.q);
+    if (i < 2) ok(p.qs && p.qs.n === i + 1 && wait <= Q_PACE[cls] && !(p.cd.q > 0), `${cls}: step ${i + 1} cast, the next is ready on its beat`, JSON.stringify(p.qs) + ' cd ' + wait);
   }
   ok(seen.join() === '1,2,3', `${cls}: the steps go 1, 2, 3`, seen.join());
-  // (2.15.4) Q is free for everyone now (Q_FREE, 0.35 s at most): after the finisher the string starts again, with no long wait
-  ok(!p.qs && p.cd.q <= Q_FREE, `${cls}: after the finisher, the string ends and Q is back at a swing's pace`, p.cd.q);
+  // (2.15.4) Q is free for everyone now (at its own pace, sim/weave.js): after the finisher the string starts again, with no long wait
+  ok(!p.qs && p.cd.q <= Q_PACE[cls], `${cls}: after the finisher, the string ends and Q is back at a swing's pace`, p.cd.q);
   ok(w.kit.q.qStep === 1, `${cls}: then the string starts over`);
   ok(e.hp < e.maxHp, `${cls}: the string struck`);
 }
@@ -70,7 +70,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
 // ---- the Archer's second step hops back; its finisher knocks back, harder the further it flies
 {
   const w = make('archer'), p = w.player, e = foe(w, 5);
-  w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 15);
+  w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 45);
   const x0 = p.x;
   w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 30);
   ok(p.x < x0 - 1.5, 'Step Shot: the archer hops back, away from the aim', `${x0} -> ${p.x}`);
@@ -82,36 +82,37 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
 {
   const w = make('rogue'), p = w.player, e = foe(w, 2.5);
   e.facing = Math.PI; // it faces the rogue
-  for (let i = 0; i < 2; i++) { w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 15); }
+  for (let i = 0; i < 2; i++) { w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 45); }
   w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 30);
   ok(p.x > e.x, 'Through the Shadow: the rogue strikes from behind the target', `hero ${p.x.toFixed(2)} foe ${e.x.toFixed(2)}`);
 }
 {
   const w = make('warrior');
   const d = qStepDef(w.qBase, 'warrior', 3);
-  ok(d.type === 'leap' && d.radius >= 4.2 && d.range < 1 && d.stun > 0 && d.name === 'Falling Slam', 'Falling Slam: a leap in place and a slam all round that stuns');
+  ok(d.type === 'leap' && d.radius >= 4.2 && d.range >= 5 && d.stun > 0 && d.name === 'Falling Slam', 'Falling Slam: a leap to its foe (2.68.0; it was in place, and missed) and a slam all round that stuns');
   const bw = { ...w.qBase, range: 9 }, db = qStepDef(bw, 'warrior', 3);
-  ok(Math.abs(db.radius - 7.2) < 1e-6, 'a cut that reaches 9 m slams 7.2 m round (it never carries a long-reach Warrior in)', db.radius);
+  ok(Math.abs(db.radius - 8.1) < 1e-6, 'a cut that reaches 9 m slams 8.1 m round (sim/world.js slamTo: she hardly has to move)', db.radius);
   const m = make('mage'), b = m.qBase, d3 = qStepDef(b, 'mage', 3);
   ok(b.splash > 0 && d3.splash >= b.splash * 1.7, 'Heavy Bolt: the burst nearly twice as wide');
 }
 
-// ---- a dash calls off Falling Slam mid-air: the finisher never locks out the escape
+// ---- (2.68.0) E lands Falling Slam at once and goes (sim/weave.js; a dash used to call it off): the finisher never locks out the escape
 {
   const w = make('warrior'), p = w.player, e = foe(w, 2.5);
-  for (let i = 0; i < 2; i++) { w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 15); }
-  p.cd.e = 0;
+  for (let i = 0; i < 2; i++) { w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 45); }
+  p.cd.e = 0; const hp0 = e.hp;
   w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 3);
   const inAir = !!(p.leap && p.leap.qFin);
   w.command({ type: 'cast', slot: 'e', x: p.x - 6, z: p.z }); steps(w, 1);
-  ok(inAir && !p.leap && !!p.dash, 'mid-slam, the dash goes at once', `${inAir} ${!!p.leap} ${!!p.dash}`);
+  ok(e.hp < hp0, 'mid-slam, E: the slam lands now');
+  ok(inAir && !p.leap && !!p.dash, 'and the dash goes at once', `${inAir} ${!!p.leap} ${!!p.dash}`);
   ok(!w.telegraphs.some((t) => t.friendly && t.kind === 'circle' && t.radius >= 4), 'and the slam\'s mark on the ground is gone');
 }
 
 // ---- a parry calls it off too
 {
   const w = make('warrior'), p = w.player, e = foe(w, 2.5);
-  for (let i = 0; i < 2; i++) { w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 15); }
+  for (let i = 0; i < 2; i++) { w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 45); }
   p.parryCd = 0;
   w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 3);
   const inAir = !!(p.leap && p.leap.qFin);
@@ -134,8 +135,8 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   const w = make('archer'), e = foe(w, 5), heavy = [];
   const emit = w.emit.bind(w);
   w.emit = (t, d) => { if (t === 'damage' && d.who === 'enemy') heavy.push(!!d.heavy); return emit(t, d); };
-  for (let i = 0; i < 3; i++) { w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 15); }
-  ok(heavy.length >= 3 && !heavy[0] && heavy[heavy.length - 1], 'only the finisher lands heavy', heavy.join());
+  for (let i = 0; i < 3; i++) { w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 45); }
+  ok(heavy.length >= 3 && !heavy[0] && heavy.filter(Boolean).length === 1, 'only the finisher lands heavy (2.68.0: arrows of her own land after it, the beats being longer)', heavy.join());
 }
 
 // ---- not in a form: its own Q ((2.41.0) nobody plays the Seraph now)

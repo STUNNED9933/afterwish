@@ -6,7 +6,7 @@ import { DANCES } from '../src/sim/bossdances.js';
 import { World } from '../src/sim/world.js';
 import { PHASES } from '../src/sim/bossing.js'; // (2.16.8)
 import { BOSS_TUNE } from '../src/sim/bossing.js'; // (2.16.0)
-import { Q_FREE } from '../src/sim/rotation.js'; // (2.16.0)
+import { Q_PACE } from '../src/sim/weave.js'; // (2.68.0)
 import { FIELD } from '../src/sim/ledger.js'; // (2.54.0)
 for (const k in FIELD) delete FIELD[k]; // these checks measure each rule's own numbers on ordinary enemies; the field's factors have their own (test/field.test.mjs)
 const REAL_DEFENCE = World.prototype.enemyDefence; // (gear rework) for the balance checks that need it
@@ -1300,7 +1300,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.command({ type: 'cast', slot: 'q', x: 3, z: 0 }); w.runCommands();
     const cost = w.events.find((ev) => ev.type === 'bloodCost');
     // (2.16.0) with Q free (0.35 s), Q's 4% is shared over how often it comes back now: 4% x 0.35 / its full cooldown
-    const share = Math.min(1, Q_FREE / Math.max(Q_FREE, w.abilityCooldown('q')));
+    const share = Math.min(1, Q_PACE.berserker / Math.max(Q_PACE.berserker, w.abilityCooldown('q')));
     check('Berserker: Cleave costs 4% of maximum health (a Q press: shared over its free presses)', !!cost && Math.abs(cost.amount - max * 0.04 * share) <= 1, cost ? String(cost.amount) : 'none');
     const as0 = p.stats.as;
     p.hp = max * 0.45; w.step(CONFIG.TICK);

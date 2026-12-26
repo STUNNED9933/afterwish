@@ -83,7 +83,7 @@ export const ENTRY = {
   pyromancer: { secs: 1.15, draw(g, k, { x, y, u, c, d, H, rnd }) {
     g.shadowBlur = 0; g.globalCompositeOperation = 'lighter';
     // (each tongue: soft balls of fire that climb, narrow and cool from white to its own colour; lower ones are hotter)
-    for (let i = 0; i < 22; i++) for (let j = 0; j < 6; j++) { const st = rnd(i) * 0.24 + j * 0.035, t = part(k, st, st + 0.6); if (!t || t >= 1) continue; const px = x + ((i * 7 % 22) / 21 - 0.5 + (rnd(i + 50) - 0.5) * 0.08) * 500 * u, rise = (380 + 330 * rnd(i + 90)) * u, r = (74 + 34 * rnd(i + 130)) * u * Math.sin(Math.min(1, t * 3) * Math.PI / 2) * (1 - t * 0.85); glowAt(g, px + Math.sin(t * 6 + i * 2) * 34 * u * t, y + H * 0.46 - rise * t ** 0.85, r, t < 0.22 ? '#ffe9b0' : t < 0.5 ? '#ff9a3a' : c, (1 - t) * 0.42); }
+    for (let i = 0; i < 22; i++) for (let j = 0; j < 6; j++) { const st = rnd(i) * 0.24 + j * 0.035, t = part(k, st, st + 0.6); if (!t || t >= 1) continue; const px = x + ((i * 7 % 22) / 21 - 0.5 + (rnd(i + 50) - 0.5) * 0.08) * 500 * u, rise = (380 + 330 * rnd(i + 90)) * u, r = (74 + 34 * rnd(i + 130)) * u * Math.sin(Math.min(1, t * 3) * Math.PI / 2) * (1 - t * 0.85); glowAt(g, px + Math.sin(t * 6 + i * 2) * 34 * u * t, y + H * 0.46 - rise * t ** 0.85, r, t < 0.2 ? '#ffb850' : t < 0.5 ? '#ff7a20' : c, (1 - t) * 0.5); }
     for (let i = 0; i < 40; i++) { const t = part(k, rnd(i + 7) * 0.4, 1); if (!t) continue; g.globalAlpha = 1 - t; g.fillStyle = i % 2 ? d : '#fff2dc'; g.beginPath(); g.arc(x + (rnd(i + 200) - 0.5) * 560 * u + Math.sin(t * 8 + i) * 16 * u, y + H * 0.42 - (240 + 420 * rnd(i + 240)) * u * t, (1.2 + 2.2 * rnd(i)) * u * (1 - t * 0.6), 0, TAU); g.fill(); }
     g.globalCompositeOperation = 'source-over';
   } },

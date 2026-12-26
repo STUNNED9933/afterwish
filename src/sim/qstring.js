@@ -13,32 +13,34 @@
 // in the 2.7.0 notes (no class slower; the gain is in how it plays, not much in numbers).
 import { dAtan2, dHypot } from './dmath.js';
 
-export const QSTR = { window: 2.5, gap: 0.2, cd3: 1.8, heavyFor: 0.6 };
+export const QSTR = { window: 2.5, cd3: 1.8, heavyFor: 0.6 }; // (2.68.0) the gap between presses: Q_PACE, sim/weave.js
 
 /** Each type's three steps: `mult` its share of the Q's damage, the rest laid over the Q (`hop`: metres the hero moves, back if positive, forward if negative). */
 export const QSTR_STEPS = {
+  // (2.68.0) Ko Ko, of the Bulwark's third: "feels bad as it has shorter range than the first 2 q ... it just doesn't dash to enemies so it often misses ... make sure all subclass's 3rd q has longer
+  // ranger/ area and also deals more damage". Every third now reaches past the first two and is three times a first; the slam leaps to whoever it is meant for.
   line: [
-    { mult: 0.6, widthMult: 0.7 },
-    { mult: 0.66, hop: 2.6 },
-    { mult: 1.38, widthMult: 1.6, rangeMult: 1.15, far: 0.6, shove: 0.7, heavy: true },
+    { mult: 0.5, widthMult: 0.7 },
+    { mult: 0.56, hop: 2.6 },
+    { mult: 1.58, widthMult: 1.9, rangeMult: 1.3, far: 0.6, shove: 0.7, heavy: true },
   ],
   cone: [
-    { mult: 0.6 },
-    { mult: 0.66, angleMult: 1.15 },
-    // (the slam leaps in place, as wide as the cut reaches: a step and a leap at the target carried a Bulwark, whose cut
-    // reaches 9 m, into Vesper's arms, and he was knocked out where he had stood clear before)
+    { mult: 0.5 },
+    { mult: 0.56, angleMult: 1.15 },
+    // (the slam leaps only as far as it must for the foe to be well under it, and stops short of it: sim/world.js slamTo. A Bulwark, whose slam is 8 m round, hardly leaves her place, so it never carries
+    // her into a boss's arms)
     // (2.13.0) and what it slams goes up in the air (sim/juggle.js): the string's end starts the juggle
-    { mult: 1.38, become: 'leap', leapRange: 0.3, leapDur: 0.3, radius: 4.2, reachShare: 0.8, stun: 0.5, launch: 0.9, heavy: true },
+    { mult: 1.58, become: 'leap', leapRange: 6, leapDur: 0.3, radius: 5.2, reachShare: 0.9, stun: 0.5, launch: 0.9, heavy: true },
   ],
   strike: [
-    { mult: 0.6 },
-    { mult: 0.66 },
-    { mult: 1.38, gap: true, behind: true, rangeMult: 1.4, heavy: true },
+    { mult: 0.5 },
+    { mult: 0.56 },
+    { mult: 1.58, gap: true, behind: true, rangeMult: 1.9, heavy: true },
   ],
   bolt: [
-    { mult: 0.6 },
-    { mult: 0.66 },
-    { mult: 1.38, splashMult: 1.8, speedMult: 0.8, heavy: true },
+    { mult: 0.5 },
+    { mult: 0.56 },
+    { mult: 1.58, splashMult: 2.2, rangeMult: 1.2, heavy: true },
   ],
 };
 /**
@@ -54,10 +56,13 @@ export const QSTR_TOTAL = QSTR_STEPS.line.reduce((n, s) => n + s.mult, 0);
 /** Each class's names for its steps, when its Q is its own shape; the finisher's what the player learns. */
 export const QSTR_NAMES = {
   archer: { type: 'line', names: ['Quick Shot', 'Step Shot', 'Heartseeker'], says: ['a quick, narrow shot', 'a shot loosed as you hop back', 'a wide arrow, harder the further it flies, that knocks back'] },
-  warrior: { type: 'cone', names: ['Cut', 'Back-Cut', 'Falling Slam'], says: ['a cut', 'the back-cut, wider', 'a leap where you stand and a slam all round you, as far as your cut reaches, that throws them into the air'] },
+  warrior: { type: 'cone', names: ['Cut', 'Back-Cut', 'Falling Slam'], says: ['a cut', 'the back-cut, wider', 'a leap to your enemy and a slam all round you, wider than your cut, that throws them into the air'] },
   rogue: { type: 'strike', names: ['Stab', 'Stab', 'Through the Shadow'], says: ['a stab', 'a stab', 'you step through the shadow behind your target and strike its back'] },
-  mage: { type: 'bolt', names: ['Bolt', 'Bolt', 'Heavy Bolt'], says: ['a bolt', 'a bolt', 'a slow, heavy bolt with twice the burst'] },
+  mage: { type: 'bolt', names: ['Bolt', 'Bolt', 'Heavy Bolt'], says: ['a bolt', 'a bolt', 'a heavy bolt that flies further, with twice the burst'] },
 };
+
+/** (2.68.0) Each step's own picture, by what the Q's own is (none of them on another key of the same hero: test/weave.test.mjs). */
+export const QSTR_ICONS = { cleave: ['cleave', 'horizon_cut', 'strike'], pierce: ['pierce', 'split_arrow', 'dragons_tooth'], stab: ['stab', 'thousand_cuts', 'shadowstrike'], firebolt: ['firebolt', 'flare', 'cinderfall'], skirmish: ['skirmish', 'gale_rush', 'world_gale'], shadowstrike: ['shadowstrike', 'thousand_cuts', 'twin_fangs'], ley_bolt: ['ley_bolt', 'ley_fracture', 'ley_lance'] };
 
 const typeOf = (def) => (def && QSTR_STEPS[def.type] ? def.type : 'line');
 
@@ -66,7 +71,7 @@ export function qStepDef(base, cls, n) {
   if (!base) return base;
   const t = typeOf(base), S = QSTR_STEPS[t][Math.max(0, Math.min(2, n - 1))], N = QSTR_NAMES[cls];
   const own = N && N.type === t;
-  const d = Object.assign({}, base, { qStep: n, qBase: base.name });
+  const d = Object.assign({}, base, { qStep: n, qBase: base.name, icon: (QSTR_ICONS[base.icon] || [])[Math.max(0, Math.min(2, n - 1))] || base.icon });
   const dmg = base.dmg;
   if (typeof dmg === 'function') d.dmg = (s, lvl) => dmg(s, lvl) * S.mult;
   if (S.widthMult && base.width) d.width = base.width * S.widthMult;
@@ -111,6 +116,12 @@ export const qStringMethods = {
     const n = p.qs && p.qs.n < 3 ? p.qs.n + 1 : 1;
     this.kit = Object.assign({}, this.kit, { q: this.qDef(n) });
   },
+  /** (2.68.0) (a friend's screen, when the server says which step the hero is on) the same, over the Q kept from when the kit was built. */
+  qStringShow() {
+    const p = this.player;
+    if (!this.qBase || !this.kit || !this.kit.q || !this.kit.q.qStep || !this.qStringOn()) return;
+    this.kit = Object.assign({}, this.kit, { q: this.qDef(p.qs && p.qs.n < 3 ? p.qs.n + 1 : 1) });
+  },
   /** (castAbility, before the cast) which step this press is, or 0. */
   qStringBefore(slot) {
     if (slot !== 'q' || this.recasting || this.sigEchoing || this.awEchoing || this.verdictCast || !this.qStringOn()) return 0;
@@ -126,7 +137,7 @@ export const qStringMethods = {
     const p = this.player;
     p.qCancelTo = this.time + Math.max(p.castLock || 0, 0) + 0.02; // a dash may cut this step's recovery short (world.js castAbility0)
     if (n < 3) {
-      p.cd.q = Math.min(p.cd.q, QSTR.gap);
+      p.cd.q = Math.min(p.cd.q, this.qPace()); // (2.68.0) sim/weave.js
       p.qs = { n, until: this.time + QSTR.window, full: (this.qBase.cd || 0) };
       const hop = this.qBase.last ? 0 : QSTR_STEPS[typeOf(this.qBase)][n - 1].hop;
       if (hop && !p.dash && !p.leap) { const a = dHypot(x - p.x, z - p.z) > 0.05 ? dAtan2(z - p.z, x - p.x) : p.facing; this.sigRecoil(a, hop, 'q', 'qstep'); }

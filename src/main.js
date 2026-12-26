@@ -133,6 +133,7 @@ import { BOUNTY, FRAGMENTS, REMNANT, EVENTS, EVENT_PAY, SIGIL } from './sim/surp
 import { clearAllOffline, listSaveKeys, loadSave, storeSave as storeSaveNow, clearSave, loadSettings, storeSettings, loadAccount, storeAccount as storeAccountNow , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
 import { gearBench, cubeBench } from './ui/trader.js'; // (2.56.0)
 import { makeShop } from './ui/counter.js'; // (2.62.0) the shop window
+import { weavesMade } from './ui/woven.js'; // (2.68.0)
 import { PingLayer, PingWheel, pingsMade, pingSays, PING_ICONS } from './ui/pings.js'; import { PINGS } from './sim/pings.js'; // (2.65.0)
 import { featCard, featRow } from './ui/featcard.js'; // (2.64.0) the Feat of the Month
 import { FEAT, RANKS as FEAT_RANKS, featOf, monthOf, monthName } from './sim/feats.js';
@@ -11786,6 +11787,12 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'qStep': // (2.7.0) Q's string (sim/qstring.js): taught the first time it is pressed
         if (!ev.ally && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(600, () => { if (mode === 'play') teach('qstring'); });
+        if (!ev.ally && ev.n === 3 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.abilityUnlocked('e')) later(900, () => { if (mode === 'play') teach('weave'); });
+        break;
+      case 'weave': // (2.68.0) E cut a skill short, or the skill straight after one (sim/weave.js)
+        if (ev.ally || (net && ev.hero !== undefined && ev.hero !== net.pid)) break;
+        weavesMade[ev.out ? 'out' : 'n']++;
+        sfx.weave(); hud.weave(ev.slot); if (!ev.out) renderer.afterimage(ev.x, ev.z, true);
         break;
       case 'sig': // (1.36) a signature skill's moments, heard
         if (!ev.ally && ev.sig === 'moons') { if (ev.k === 'cast') sfx.note('bells', 84, { vol: 0.2, dur: 0.5 }); else if (ev.k === 'cut') sfx.hit(false); else if (ev.k === 'burst') { sfx.hit(true); renderer.shake = Math.max(renderer.shake || 0, 0.5); } } // (2.15.4) Hundred Moons

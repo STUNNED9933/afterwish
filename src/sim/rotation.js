@@ -199,5 +199,4 @@ export function rotHold(w, k) {
   return !(p.burstT > w.time && p.burstT - w.time <= 15);
 }
 
-// (2.15.4) Q comes back at a swing's pace for every hero (0.35 s at most), as it was in the Test Realm
-export const Q_FREE = 0.35;
+// (2.15.4) Q comes back at a swing's pace for every hero: how fast is each kit's own now (2.68.0, sim/weave.js Q_PACE; it was 0.35 s for all)

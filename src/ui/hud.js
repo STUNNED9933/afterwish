@@ -3,7 +3,7 @@ import { stillPoints, stepModeOf } from '../sim/stillpoint.js'; // (2.54.0)
 import { stepTip, surgeTip } from './steptip.js'; // (2.62.0)
 import { goodImg } from './goods.js'; // (2.52.0)
 import { STICKER_BY_ID } from '../sim/emotes.js';
-import { Q_FREE } from '../sim/rotation.js'; // (2.15.4) Q is free for everyone: its tooltip says so
+import { QSTR } from '../sim/qstring.js'; // (2.68.0)
 import { LUNGE } from '../sim/lunge.js'; // (2.15.5)
 import { TROVE_COLOR } from '../sim/troves.js'; // (1.74)
 import { upgradesFor, EVO_TIER_JOB } from '../sim/evolve.js'; // (2.12.3) job upgrades
@@ -1257,11 +1257,19 @@ export class Hud {
       { const can = !!(locked && def.treeLocked && p.skillPoints > 0); slot.el.classList.toggle('unlearnt', locked && !!def.treeLocked); slot.el.classList.toggle('can-learn', can); } // (2.57.1) "LEARN LEARN LEARN" ran together along the bar: a gold plus while there is a point for it, else its picture, dimmed
       if (locked) slot.lock.textContent = def.treeLocked ? (p.skillPoints > 0 ? '+' : '') : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
       this.setCooldown(slot, locked ? 0 : p.cd[s], world.abilityCooldown(s));
-      if (s === 'q') { // (2.7.0) Q's string (sim/qstring.js): three pips, those done lit, the finisher's gold when it is next
-        const on = !locked && !!(def.qStep && !p.form) && (!!p.qs || !(p.cd.q > 0.5)), step = on ? def.qStep : 0; // (hidden through the long wait: the countdown says it)
+      if (s === 'q') { // (2.7.0) Q's string (sim/qstring.js). (2.68.0) Ko Ko: "the q icons do not correctly indicate what version of the skill is going to be thrown next": the key wears the picture of the blow that comes next, and three bars across its top say which it is, the next one running down as its window does
+        const on = !locked && !!(def.qStep && !p.form), step = on ? def.qStep : 0;
         let pips = slot.qpips;
         if (!pips && on) { pips = slot.qpips = document.createElement('span'); pips.className = 'qpips'; pips.innerHTML = '<i></i><i></i><i></i>'; slot.el.appendChild(pips); }
-        if (pips && pips.dataset.step !== String(step)) { pips.dataset.step = String(step); pips.hidden = !on; [...pips.children].forEach((c, i) => { c.className = i < step - 1 ? 'done' : i === step - 1 ? (step === 3 ? 'next fin' : 'next') : ''; }); }
+        if (pips) {
+          const left = p.qs ? Math.max(0, Math.min(1, (p.qs.until - world.time) / QSTR.window)) : 1, k = `${step}:${Math.round(left * 24)}`;
+          if (pips.dataset.k !== k) {
+            pips.dataset.k = k;
+            if (pips.dataset.step !== String(step)) { pips.dataset.step = String(step); pips.hidden = !on; [...pips.children].forEach((c, i) => { c.className = i < step - 1 ? 'done' : i === step - 1 ? (step === 3 ? 'next fin' : 'next') : ''; }); slot.el.classList.toggle('qs-fin', step === 3); if (step > 1) { slot.el.classList.remove('qs-turn'); void slot.el.offsetWidth; slot.el.classList.add('qs-turn'); } }
+            pips.style.setProperty('--left', left.toFixed(3));
+          }
+        }
+        const ic = def.icon || 'hero'; if (on || slot.qIcon) { if (slot.qIcon !== ic) { slot.qIcon = ic; setIcon(slot.el, ic); } if (!on) slot.qIcon = null; }
       }
       { // (1.76) its Awakening: a thin bar filling with the feat, then the skill is marked awakened for good
         const W = p.spec && AWAKEN[p.spec] && AWAKEN[p.spec][s], need = FEAT[s] ? FEAT[s].n : 0, n = W ? awakenCount(p, p.spec, s) : 0;
@@ -2339,6 +2347,13 @@ export class Hud {
     el.classList.toggle('drain', !!show.drain);
     el.querySelector('u').style.transform = `scaleX(${Math.max(0, Math.min(1, show.k)).toFixed(3)})`;
     el.lastChild.textContent = show.charge ? '' : `${show.left.toFixed(1)}s`;
+  }
+
+  /** (2.68.0) Woven (sim/weave.js): the cast bar snaps to its end, and the two keys flash. */
+  weave(slot) {
+    const el = this.castEl;
+    if (el && this.castOn) { el.classList.remove('woven'); void el.offsetWidth; el.classList.add('woven'); }
+    for (const k of [slot, 'e']) { const s = this.slots[k]; if (!s || !s.el) continue; s.el.classList.remove('wove'); void s.el.offsetWidth; s.el.classList.add('wove'); }
   }
 
   /** "G  Talk to Elder Wren" while someone or something is in reach. */

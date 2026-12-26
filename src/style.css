@@ -5158,12 +5158,18 @@ body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) 
 #tutor .tu-skip.armed { color: #ffd88a; text-decoration: underline; } /* (2.6.9) Esc once: Esc again skips */
 
 /* (2.7.0) Q's string: three pips under the key (src/ui/hud.js) */
-.qpips { position: absolute; left: 50%; top: 4px; transform: translateX(-50%); display: flex; gap: 3px; pointer-events: none; z-index: 3; }
+.qpips { position: absolute; left: 7px; right: 7px; top: 5px; display: flex; gap: 2px; pointer-events: none; z-index: 3; }
 .qpips[hidden] { display: none; }
-.qpips i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,0.22); box-shadow: 0 0 0 1px rgba(0,0,0,0.55); }
+.qpips i { position: relative; flex: 1; height: 5px; border-radius: 2px; overflow: hidden; background: rgba(8, 10, 18, 0.78); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.28); }
 .qpips i.done { background: #f2e6c4; }
-.qpips i.next { background: transparent; box-shadow: 0 0 0 1.5px #f2e6c4; }
-.qpips i.next.fin { box-shadow: 0 0 0 1.5px #ffd36a, 0 0 6px #ffd36a; background: rgba(255,211,106,0.35); }
+.qpips i.next { box-shadow: 0 0 0 1.5px #fff; }
+.qpips i.next::after { content: ''; position: absolute; inset: 0; background: #7fd4ff; transform-origin: 0 50%; transform: scaleX(var(--left, 1)); }
+.qpips i.next.fin { box-shadow: 0 0 0 1.5px #ffe9ae, 0 0 7px #ffd36a; } .qpips i.next.fin::after { background: #ffc83d; }
+#cast-bar.woven { animation: woven 0.24s ease-out; } @keyframes woven { 0% { filter: brightness(2.4) saturate(1.4); transform: translateX(-50%) scale(1.06); } 100% { filter: none; } }
+.slot.wove .cd { animation: wove 0.34s ease-out both; } @keyframes wove { 0% { box-shadow: inset 0 0 0 3px #fff, 0 0 18px #9fe0ff; } 100% { box-shadow: inset 0 0 0 0 transparent; } }
+.slot.qs-fin { box-shadow: 0 0 0 2px #ffd36a, 0 0 14px rgba(255, 200, 61, 0.75); }
+.slot.qs-turn .skill-art { animation: qs-turn 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.2); } @keyframes qs-turn { from { transform: scale(1.35) rotate(-8deg); filter: brightness(1.8); } to { transform: none; filter: none; } }
+@media (prefers-reduced-motion: reduce) { .slot.qs-turn .skill-art { animation: none; } }
 
 /* (2.8.0) Evolutions (src/main.js fillEvolve) */
 #evolve-pop .mp-card { width: min(760px, 94vw); }

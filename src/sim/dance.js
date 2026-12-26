@@ -44,6 +44,33 @@ export function beatsOf(D) {
   for (const b of D.beats) out.push(b);
   return (D.all = out);
 }
+/**
+ * (2.67.0) The killing blow. Ko Ko, 26 Dec 2026: "i want some endgame or high difficuly variant bosses to have attacks that can do like 90% of the hp with their most powerful attacks, so
+ * actually it will be good for players to stay above those hp thresholds". On Hard, and out in the world from tier V, the heaviest blow of a boss's own dances takes `pct` of a hero's health
+ * whatever they wear. Never all of it: at full health nobody falls to one. It is shown for `tell` s at least (the blows after it wait that much longer), marked apart from every other blow, and
+ * its dance comes no oftener than every `cd` s. Parried, dashed or walked out of as it always was; a ward or a shield takes its share first.
+ */
+export const KILLING = { pct: 0.9, tell: 1.35, cd: 24, tier: 5 };
+const heavy = (b) => (b.blow && b.blow.shape !== 'still' ? b.blow.dmg || 1 : 0);
+/** Which beat of which dance it is, for a boss: the heaviest, the later of equals within a dance. { D, b } */
+export function killingBeat(type) {
+  let best = null;
+  for (const D of DANCES[type] || []) for (const b of D.beats) { const w = heavy(b); if (w && (!best || w > heavy(best.b) || (w === heavy(best.b) && best.D === D))) best = { D, b }; }
+  return best;
+}
+const deadlyD = new Map();
+/** A dance as it is danced with the killing blow in it (or as it is, when that blow is not in this one). */
+export function deadlyDance(type, D) {
+  if (deadlyD.has(D)) return deadlyD.get(D);
+  const K = killingBeat(type);
+  let out = D;
+  if (K && K.D === D) {
+    const more = Math.max(0, KILLING.tell - (K.b.tell || 0.6));
+    out = { ...D, all: null, cd: Math.max(D.cd || 9, KILLING.cd), beats: D.beats.map((b) => (b === K.b ? { ...b, t: b.t + more, tell: (b.tell || 0.6) + more, killing: true } : b.t >= K.b.t ? { ...b, t: b.t + more } : b)) };
+  }
+  deadlyD.set(D, out);
+  return out;
+}
 export const danceLength = (D) => Math.max(...D.beats.map((b) => b.t + (b.echo ? b.echo.after : 0)));
 
 /** How long before it lands a red blow that follows you stops following: long enough to walk out of it (heroes walk about 7 m a second), or it could
@@ -79,7 +106,10 @@ export const danceMethods = {
     for (const [D, w] of opts) if ((r -= w) <= 0) return D;
     return opts[opts.length - 1][0];
   },
+  /** Does this boss have its killing blow here (KILLING)? */
+  deadly(e) { return !this.trial && this.mode === 'explore' && !!(e.lairDiff === 'hard' || (e.def.boss && this.worldTier() >= KILLING.tier)); },
   startDance(e, D) {
+    if (this.deadly(e)) D = deadlyDance(e.type, D);
     const p = this.kinDecoy || this.player;
     e.state = 'dance';
     e.atk = null;
@@ -201,7 +231,7 @@ export const danceMethods = {
     if (B.parry) M.pale++;
     for (let i = 0; i < n; i++) {
       const turn = (B.turn || 0) + (n > 1 && B.fan ? (i / (n - (B.fan >= TAU - 0.01 ? 0 : 1)) - (B.fan >= TAU - 0.01 ? 0 : 0.5)) * B.fan : 0);
-      const g = { id: e.id, group: M, B, from: B.from || 'boss', turn, t: 0, dur: Math.max(0.05, left), lock: walkOut(B, b.lock != null ? b.lock : 0.3), dmg: this.danceDmg(e, B), fx: b.fx || M.D.fx || null, i, n, tell: b.tell || 0.6, pale: !!B.parry && i === 0, own: !!B.own, once, star: B.star != null ? B.star : null, stay: !!(b.step && b.step.to === 'through') }; // (stay: it goes through you along its own line, which does not go with it)
+      const g = { id: e.id, group: M, B, from: B.from || 'boss', turn, t: 0, dur: Math.max(0.05, left), lock: walkOut(B, b.lock != null ? b.lock : 0.3), dmg: this.danceDmg(e, B), fx: b.fx || M.D.fx || null, i, n, tell: b.tell || 0.6, killing: !!b.killing, pale: !!B.parry && i === 0, own: !!B.own, once, star: B.star != null ? B.star : null, stay: !!(b.step && b.step.to === 'through') }; // (stay: it goes through you along its own line, which does not go with it)
       if (g.from === 'mark') { const m = M.marks[B.mark]; g.x = m && m.x != null ? m.x : e.x; g.z = m && m.x != null ? m.z : e.z; g.dir = M.ang + turn; }
       this.placeBlow(e, g);
       (this.blows || (this.blows = [])).push(g);
@@ -244,6 +274,7 @@ export const danceMethods = {
     else if (B.shape === 'still') Object.assign(T, { kind: 'circle', radius: 15, offset: 0, dance: 2 }); // (2: be still)
     else if (B.shape === 'wave') Object.assign(T, { kind: 'ring', radius: B.inward ? B.reach : 2.4, inner: B.inward ? B.reach - 1.2 : 1.4, offset: 0 });
     else if (B.shape === 'sweep') Object.assign(T, { kind: 'rect', length: B.length, width: B.width });
+    if (g.killing) { T.killing = true; if (!g.group.warned) { g.group.warned = true; this.emit('killingBlow', { id: g.id, secs: g.tell, parry: !!B.parry, pct: KILLING.pct }); } }
     this.telegraphs.push(T);
     g.tele = T;
     this.teleAt(g);
@@ -355,7 +386,7 @@ export const danceMethods = {
       }
     };
     this.as(h, () => {
-      const res = this.hitPlayer(g.dmg / (g.n > 1 && B.share ? g.n : 1), { parryable: !!B.parry, src: e, need: e.animusNeed || 0, blowPct: nightmareBlow(g.tell), met, reach: B.parry || g.moving ? null : (q) => this.inBlow(g, q) });
+      const res = this.hitPlayer(g.dmg / (g.n > 1 && B.share ? g.n : 1), { parryable: !!B.parry, src: e, need: e.animusNeed || 0, blowPct: nightmareBlow(g.tell), killing: g.killing ? KILLING.pct : 0, met, reach: B.parry || g.moving ? null : (q) => this.inBlow(g, q) });
       if (res === 'parried') met();
     });
   },

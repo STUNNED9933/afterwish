@@ -379,7 +379,7 @@ function crescentMat(col, seed) {
 
 function teleMaterial(shape, inner) {
   return new THREE.ShaderMaterial({
-    uniforms: { uCol: { value: new THREE.Color(0xff3030) }, uK: { value: 0 }, uT: { value: 0 }, uOp: { value: 0.24 }, uCue: { value: 0 }, uSize: { value: 3 }, uLen: { value: 3 }, uShape: { value: shape }, uInner: { value: inner }, uAng: { value: 0 }, awHeight: { value: heightTex } },
+    uniforms: { uCol: { value: new THREE.Color(0xff3030) }, uK: { value: 0 }, uT: { value: 0 }, uOp: { value: 0.24 }, uCue: { value: 0 }, uKill: { value: 0 }, uSize: { value: 3 }, uLen: { value: 3 }, uShape: { value: shape }, uInner: { value: inner }, uAng: { value: 0 }, awHeight: { value: heightTex } },
     // (1.16.11) lifted onto the hills like everything else (it was drawn at sea level, so on high ground the land hid it)
     vertexShader: `uniform sampler2D awHeight; varying vec2 vL;
       void main() {
@@ -388,7 +388,7 @@ function teleMaterial(shape, inner) {
         w.y += texture2D(awHeight, (w.xz + ${T_HALF.toFixed(1)}) / ${T_SIZE.toFixed(1)}).r;
         gl_Position = projectionMatrix * viewMatrix * w;
       }`,
-    fragmentShader: `uniform vec3 uCol; uniform float uK; uniform float uT; uniform float uOp; uniform float uCue; uniform float uSize; uniform float uLen; uniform float uShape; uniform float uInner; uniform float uAng;
+    fragmentShader: `uniform vec3 uCol; uniform float uKill; uniform float uK; uniform float uT; uniform float uOp; uniform float uCue; uniform float uSize; uniform float uLen; uniform float uShape; uniform float uInner; uniform float uAng;
       varying vec2 vL;
       float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
       float n2(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x), mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x), f.y); }
@@ -407,6 +407,12 @@ function teleMaterial(shape, inner) {
         vec3 col = mix(uCol, vec3(1.0), clamp(rim * (0.25 + 0.6 * uCue) + front * 0.55 + uCue * glow * 0.35, 0.0, 0.9));
         float pale = mix(1.0, 0.24, smoothstep(0.25, 0.8, dot(col, vec3(0.3, 0.59, 0.11)))); // (light adds up before the picture is toned: a pale plate at 13% looked like one at 40%)
         float a = pale * (uOp * (0.25 + 0.5 * flow) + inside * (0.05 + 0.17 * flow * (0.4 + uK))) + mix(pale, 1.0, 0.45) * glow * (0.26 + 0.24 * uK + 0.3 * uCue) + rim * 0.95 + front * 0.6; // (a lane two metres wide keeps its middle clear)
+        if (uKill > 0.5) { // (2.67.0) a killing blow (sim/dance.js): the ground under it goes dark, its edge is thick and white-hot, and lines of its colour close in on the middle
+          float w = clamp(uSize * 0.045, 0.16, 0.34), edge = 1.0 - smoothstep(w, w * 1.7, m), b = fract(m * 0.62 - uT * (0.7 + 1.1 * uK)), line = smoothstep(0.62, 0.95, b) * (1.0 - smoothstep(0.97, 1.0, b)) * exp(-m * 0.16);
+          float crack = smoothstep(0.52, 0.6, flow) * (0.25 + 0.75 * inside);
+          col = mix(vec3(0.025, 0.012, 0.02), uCol, clamp(line * 0.9 + crack * 0.5 + front + glow * 0.35, 0.0, 1.0)); col = mix(col, vec3(1.0, 0.95, 0.86), clamp(edge * 0.8 + front * 0.6 + uCue * 0.3, 0.0, 1.0));
+          a = max(0.62 + 0.16 * uK, max(edge, line * 0.85));
+        }
         gl_FragColor = vec4(col, clamp(a, 0.0, 1.0));
       }`,
     transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
@@ -7274,9 +7280,11 @@ export class Renderer {
       U.uT.value = now + t.id * 0.13;
       U.uOp.value = v.base.material.opacity;
       U.uAng.value = t.kind === 'arc' && t.angle < 6.1 ? t.angle : 0;
+      U.uKill.value = t.killing ? 1 : 0;
       U.uCue.value = t.cue && t.parryable ? (t.dance ? 0.4 : 1) : 0;
       U.uSize.value = t.kind === 'rect' ? Math.max(1, t.width || 1) : Math.max(1, t.kind === 'arc' ? t.range : t.radius);
       v.fill.material.color.set(color);
+      v.fill.visible = !t.killing;
       v.fill.material.opacity = t.doom || t.pool ? 0.6 : t.cue && t.parryable ? (t.dance ? 0.36 : 0.7) : t.dominion != null ? 0.62 : 0.4;
       if (t.kind === 'rect') {
         v.base.scale.set(t.length, 1, t.width);

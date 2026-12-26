@@ -11442,6 +11442,15 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       // (2.39.0) the bosses' dances (sim/dance.js): its name under the bar, each blow heard in its own stuff, and the opening after
       case 'danceStart': hud.bossDance(ev); break;
       case 'danceEnd': hud.bossDance(ev, true); break;
+      case 'killingBlow': { // (2.67.0) sim/dance.js KILLING: a Hard boss's heaviest blow
+        const b = world.enemies.find((e) => e.id === ev.id);
+        sfx.killing(ev.secs);
+        if (b) hud.float(renderer, b.x, 4.6, b.z, ev.parry ? 'Killing blow · parry' : 'Killing blow', 'word warn killing');
+        hud.deadly();
+        hintOnce('killing', `Black ground: a killing blow. It takes ${Math.round(ev.pct * 100)}% of your health whatever you wear. Leave the dark ground or dash; a gold one can be parried. Keep your health above the mark on its bar.`, 11);
+        break;
+      }
+      case 'killingHit': if ((ev.hero ?? 0) === (net ? net.pid : 0)) { renderer.shake = Math.max(renderer.shake || 0, 0.6); sfx.impact(); } break;
       case 'danceMove': if (ev.lands > 0.45) sfx.bossDraw(ev.fx, ev.lands, ev.high > 0); break;
       case 'danceGhost': sfx.bossDraw('time', ev.lands, false); break;
       case 'danceBlow': if (!(ev.i > 0)) sfx.bossBlow(ev); break;
@@ -13553,7 +13562,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         $('lair-pick-name').textContent = ev.name;
         { // (2.50.0) what Hard gives, and whether it has given it today
           const bd = world.player.bossDay, day = Math.floor(Date.now() / 86400000), now = bd && bd.day === day, paid = !!(now && bd.hd && bd.hd[ev.boss]), star = !(bd && bd.week === Math.floor(day / 7) && bd.hard && bd.hard[ev.boss]);
-          $('lair-pick-hard').textContent = `Three times its health, 1.6 times its damage. ${paid ? 'Beaten on Hard today: nothing more from it until tomorrow.' : `Today's first kill: a level ${ev.tier || ''} piece with better flames, and a Sealed Prism for gear up to level ${ev.tier || ''}${star ? ', and this week\'s Starfire' : ''}.`}`;
+          $('lair-pick-hard').textContent = `Three times its health, 1.6 times its damage, and one killing blow: black ground that takes 90% of your health. ${paid ? 'Beaten on Hard today: nothing more from it until tomorrow.' : `Today's first kill: a level ${ev.tier || ''} piece with better flames, and a Sealed Prism for gear up to level ${ev.tier || ''}${star ? ', and this week\'s Starfire' : ''}.`}`;
         }
         { const n = wallNote(ev.boss); $('lair-pick-wall').textContent = n; $('lair-pick-wall').classList.toggle('hidden', !n); } // (2.59.0)
         $('lair-pick').classList.remove('hidden');

@@ -164,6 +164,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Finds for your other characters, and killing blows (2.67.0)
+
+- **Gear for the account's other characters** (`src/sim/altgear.js`). A boss that pays its pieces (40%), a Storied enemy (12%), an elite (3%) and an ordinary kill (35% as often as field gear)
+  may bring one more piece, for a class another character plays (four in five) or one nobody plays yet, of a tier that character can wear within nine levels. Always on top of the hero's own,
+  never in place of it; straight to Storage, the best of each class and slot kept (the other is Ore), and never the last 8 of its 40 slots. A piece cannot be made another class's.
+  Storage marks what is better for the hero looking at it, with one button to take it all; a hint in town says so, and the first find brings a short tutorial.
+- **Killing blows** (`KILLING` in `src/sim/dance.js`). The heaviest blow of a boss's own dances, on Hard and in tiers V and up, takes 90% of a hero's health whatever they wear: never all of it.
+  Shown for 1.35 s or more on black ground with a white edge, with a bell; its dance comes at most every 24 s. Wards and shields take their share first. The health bar marks 90% while it lasts.
+- **Two characters of one path** (`PATH_MOST` in `src/sim/chars.js`).
+- **Prisms** are drawn as prisms (`tools/art/items/icons.py`).
+
 ### Louder pings, better heroes, new buttons (2.66.0)
 
 - **Pings** (`src/sim/pings.js`, `src/ui/pings.js`, `src/render/pingfx.js`): bare signs, bigger, no words and no plate; five seconds each, and they pile up (rows over a hero or a foe, a heap on the ground). The rings under them are one shader that lies on the land. They sit under every window. Who pinged and what goes to the chat, the same one again counted on its line. Struck sounds, about 14 dB louder, with a slider. `burst`: a count of three for everyone it reaches, one at a time. Alt + click a skill on the bar: its name and how long it has left.

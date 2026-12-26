@@ -744,6 +744,12 @@ export class Sfx {
     this.tone(K.low * 1.6, d, { type: 'sine', vol: 0.05, slide: K.low * 1.1, attack: d * 0.7, wet: 0.4 });
     this.noise(d, { vol: 0.045, freq: 500, slide: 1600, type: 'bandpass', attack: d * 0.8, wet: 0.3 });
   }
+  /** (2.67.0) A killing blow being drawn: a great bell far down, and the air pulled in until it lands. */
+  killing(secs) {
+    const d = Math.max(0.6, Math.min(2, secs));
+    for (const [f, v, l] of [[98, 0.42, 2.4], [196.6, 0.2, 1.9], [293, 0.13, 1.3], [411, 0.08, 0.8]]) this.tone(f, l, { type: 'sine', vol: v, slide: -f * 0.012, attack: 0.004, wet: 0.5 });
+    this.noise(d, { vol: 0.13, freq: 260, slide: 2400, type: 'bandpass', attack: d * 0.92, wet: 0.35 });
+  }
   /** ...and strikes: what it is made of (iron, water, song...), over how much ground it covers. */
   bossBlow(ev) {
     const K = BOSS_SOUND[ev.fx] || BOSS_SOUND.iron, r = 0.94 + Math.random() * 0.12, soft = ev.ghost ? 0.55 : 1, at = (L, vol, rate = 1) => this.clip(L[Math.floor(Math.random() * L.length)], { vol: vol * soft, rate: rate * r, wet: 0.2 });

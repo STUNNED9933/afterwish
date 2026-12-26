@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.67.0",
+  "title": "Finds for your other characters, and killing blows",
+  "items": [
+   "Some kills now also drop gear for your other characters, on top of your own. It goes straight to Storage, which all of them share.",
+   "Storage shows what is better for the character you are on, and Take puts it all in your bag.",
+   "Bosses on Hard, and in tiers V and up, have a killing blow: black ground that takes 90% of your health. Leave it, dash or parry.",
+   "You can have two characters of the same path.",
+   "Prisms look like prisms now, each kind with its own shape."
+  ]
+ },
+ {
   "version": "2.66.0",
   "title": "Louder pings, better heroes, new buttons",
   "items": [

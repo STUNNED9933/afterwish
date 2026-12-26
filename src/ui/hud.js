@@ -2360,6 +2360,14 @@ export class Hud {
    * `name` null: it is told, not spoken (the boss does not talk).
    */
 /** (2.39.0) A boss begins one of its dances, or is done with it. */
+  /** (2.67.0) A boss here has a killing blow: the health it takes, marked on the bar while the fight goes on. */
+  deadly() {
+    const el = document.getElementById('hp-bar');
+    if (!el) return;
+    el.classList.add('deadly');
+    clearTimeout(this.deadlyT);
+    this.deadlyT = setTimeout(() => el.classList.remove('deadly'), 60000);
+  }
   bossDance(ev, over = false) {
     if (over) { if (this.danceNow && this.danceNow.id === ev.id) this.danceNow.until = Math.min(this.danceNow.until, performance.now() + 500); return; }
     if (ev.do) { // (what it asks, with what it says)

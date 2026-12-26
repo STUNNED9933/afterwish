@@ -5798,7 +5798,7 @@ export class World {
     return this.hitPlayerCore(rawDamage, opts);
   }
 
-  hitPlayerCore(rawDamage, { parryable = true, src = null, proj = null, doom = 0, held = false, noParry = false, dominion = false, lock = 0, need = 0, parryWin = null, blowPct = 0, reach = null, met = null } = {}) {
+  hitPlayerCore(rawDamage, { parryable = true, src = null, proj = null, doom = 0, held = false, noParry = false, dominion = false, lock = 0, need = 0, parryWin = null, blowPct = 0, killing = 0, reach = null, met = null } = {}) {
     const p = this.player;
     const m = this.mods;
     if (p.dead) return 'none';
@@ -5834,7 +5834,7 @@ export class World {
       // their lag, so a parry they pressed in time on their own screen still counts. (1.9.23) Red hits and
       // Doom too, for a roll pressed in time (dodgeLate), and for the worst recent lag, not the average.
       const h = this.cur;
-      (h.lateHits = h.lateHits || []).push({ tick: this.ticks, due: this.time + Math.min(LAG_CAP, Math.max(h.lag, h.lagHi || 0)), dmg: rawDamage, opts: { parryable, src, proj: proj ? { level: proj.level, srcId: proj.srcId } : null, dominion, lock, need, parryWin, doom, blowPct, reach, met, willHit: !!this.willHit } }); // (2.39.0) reach: the ground it struck, for a hero already walking out of it on their own screen
+      (h.lateHits = h.lateHits || []).push({ tick: this.ticks, due: this.time + Math.min(LAG_CAP, Math.max(h.lag, h.lagHi || 0)), dmg: rawDamage, opts: { parryable, src, proj: proj ? { level: proj.level, srcId: proj.srcId } : null, dominion, lock, need, parryWin, doom, blowPct, killing, reach, met, willHit: !!this.willHit } }); // (2.39.0) reach: the ground it struck, for a hero already walking out of it on their own screen
       if (proj) proj.dead = true;
       return 'held';
     }
@@ -6016,6 +6016,10 @@ export class World {
       const B = NIGHTMARE_BLOW;
       if (blowPct > 0) dealt += blowPct * p.stats.maxHp * Math.max(1, 1 - m.dmgTaken);
       dealt = Math.min(dealt, B.cap * p.stats.maxHp);
+    }
+    if (killing > 0) { // (2.67.0) a Hard boss's killing blow (sim/dance.js KILLING): this much of your health, whatever you wear
+      dealt = killing * p.stats.maxHp;
+      this.emit('killingHit', { x: p.x, z: p.z, hero: this.cur.pid });
     }
     return this.takeDamage(Math.max(1, Math.round(dealt)), src, false);
   }

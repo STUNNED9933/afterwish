@@ -6590,3 +6590,6 @@ body[data-mode="title"] #btn-full, body:has(.screen:not(.hidden)) #btn-full { di
     var(--om-curl-l) 15px calc(50% + 2.5px) / 38px 18px no-repeat, var(--om-curl-r) calc(100% - 15px) calc(50% + 2.5px) / 38px 18px no-repeat, var(--om-crest) center top / 34px 12px no-repeat; }
 /* (2.67.0) the storage: what is better for this hero */
 .fg-take { margin: 4px 0 10px; } .fg-up { outline: 2px solid #6fe08a; outline-offset: 1px; } .fg-up::before { content: '▲'; position: absolute; z-index: 2; left: 3px; top: 1px; font-size: 11px; color: #7dff9a; text-shadow: 0 1px 2px #000; }
+/* (2.67.0) a Hard boss's killing blow takes nine tenths of a hero's health: the mark to stay above */
+.bar.hp.deadly::after { content: ''; position: absolute; z-index: 3; left: 90%; top: 0; bottom: 0; width: 2px; background: #fff1d6; box-shadow: 0 0 5px #ff3b2b, 0 0 2px #000; }
+.float.killing { font-size: 26px; color: #fff1d6; text-shadow: 0 0 14px #ff2d1c, 0 2px 3px #000; }

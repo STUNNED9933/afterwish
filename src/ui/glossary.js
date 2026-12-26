@@ -60,6 +60,8 @@ function fightWords() {
     item('Parry', 'Press Space as an enemy flashes white: that attack does you no harm. Right on the flash is a perfect parry.', 'A parry wears down a boss\'s guard (the bar under its name); a perfect one twice as fast. With the guard broken, the boss is stunned.'),
     item('Red attack', 'Cannot be parried. Walk out of the red area, or dash through it.'),
     item('Amber attack', 'A Dominion, from the bosses of Caelum. Only a perfect parry turns it; a dash slips it.'),
+    item('Killing blow', 'Black ground, from bosses on Hard and in tiers V and up. It takes 90% of your health whatever you wear. A gold one can be parried.'),
+    item('Storage', 'Forty slots all your characters share, in the Inventory. Gear you find for another class goes there by itself.'),
     item('Stunned', `Cannot act, and takes ${pc(CONFIG.STUN_DAMAGE_BONUS - 1)} more damage from everything.`),
     item('Untouchable', 'While an X skill runs: no blow, shot, pool or stun reaches you, whatever its color.'),
     item('Bound', `Held where it stands by a C skill: a boss for ${BIND.boss} seconds. A boss held once can't be held again, by anyone, for ${BIND.free} seconds; the chain by its health counts down.`),

@@ -52,6 +52,24 @@ def potion(col,t):
 def cube(col,frame,glow=.5,star_=False):
     r=(.42,.0,.62); P('cube',M(col,.12,.1,glow,coat=1),(0,0,0),(.52,.52,.52),r,bev=.05); o=P('cube',frame,(0,0,0),(.56,.56,.56),r,smooth=False); w=o.modifiers.new('w','WIREFRAME'); w.thickness=.11; b=o.modifiers.new('b','BEVEL'); b.width=.015
     if star_: [gem(M('fff6d8',.2,0,2),.3,.07,(x,-.7,z),n=4,mid=0) for x,z in[(-.62,.62),(.66,.42),(.5,-.66)]]
+# (2.67.0) They are prisms, and look it: Ko Ko, 26 Dec 2026, "i also don't think we should call them cubes ... it might go into trade mark issues". A three-sided bar of cut glass, capped, hung
+# aslant, a line of light down each face (it rolls lines); each kind has its own fittings as well as its colour.
+def prism(col,cap,glow=.5,kind='',line='ffffff'):
+    T=.5; up=Vector((math.sin(T),0,math.cos(T))); at=lambda t,y=0,x=0:(up.x*t+math.cos(T)*x,y,up.z*t-math.sin(T)*x); r=(0,T,0)
+    o=P('cylinder',M(col,.07,.05,glow,coat=1),(0,0,0),(1,1,1),r,smooth=False,vertices=3,radius=.5,depth=1.34); o.rotation_mode='QUATERNION'; from mathutils import Quaternion as Q
+    q=Q((0,1,0),T)@Q((0,0,1),math.radians(-68)); o.rotation_quaternion=q; b=o.modifiers.new('b','BEVEL'); b.width=.045; b.segments=2
+    def plate(t,R,d,m,n=3): c=P('cylinder',m,at(t),(1,1,1),(0,0,0),smooth=False,vertices=n,radius=R,depth=d); c.rotation_mode='QUATERNION'; c.rotation_quaternion=q; e=c.modifiers.new('b','BEVEL'); e.width=.03; e.segments=2
+    for s in(-1,1): plate(s*.68,.62,.15,cap)
+    if kind!='dull':
+        for s in(-1,1): plate(s*.84,.3,.18,cap)
+    # the light in it, down two faces
+    for a,w in((-128,.03),(-8,.022)):
+        n=q@Vector((math.cos(math.radians(a+68)),math.sin(math.radians(a+68)),0)); c=P('cube',M(line,.2,0,2.6 if kind!='dull' else .5),n*.262,(w,w*.4,.46)); c.rotation_mode='QUATERNION'; c.rotation_quaternion=(n.to_track_quat('-Y','Z'))
+        z=c.rotation_quaternion@Vector((0,0,1)); c.rotation_quaternion=z.rotation_difference(up)@c.rotation_quaternion
+    if kind in('ring','rings'): torus(cap,.6,.05,(0,0,0),(0,T,0))
+    if kind=='rings': torus(cap,.72,.035,(0,0,0),(.9,T-.5,0))
+    if kind=='seal': plate(0,.565,.16,CLOTH('5a1420')); P('cylinder',M('ffd070',.35,.5),(-.02,-.44,.0),(1,1,1),(math.pi/2,0,0),radius=.25,depth=.1,bev=.04); flat(M('7a1a26',.5),star(5,.16,.07),.05,(-.02,-.51,0),(math.pi/2,0,0),.01)
+    if kind in('ring','rings','spark'): [gem(M('fff6d8',.2,0,2.4),h,h*.24,(x,-.7,z),n=4,mid=0) for x,z,h in[(-.66,.5,.34),(.7,-.42,.26)]]
 def shards(col,glow=.7,n=3): 
     for h,x,z,r in [(1.55,0,.05,.0),(1.05,-.45,-.2,.38),(.95,.44,-.25,-.42)][:n]: gem(M(col,.15,.05,glow,coat=1),h,.27*h/1.2,(x,0,z),(0,r,.3))
 def ore(col): 
@@ -132,7 +150,7 @@ I={**{f'hp{i+1}':(lambda c=c,i=i:potion(c,i)) for i,c in enumerate(HP)},**{f'mp{
 'fragment':lambda:shards('ffc83a',.5),'eternalFragment':lambda:shards('ff3048',.8),'glass':lambda:gem(M('c9a6ff',.08,0,.7,coat=1),1.7,.52),'scarf':lambda:[torus(CLOTH('c83a2a'),.5,.2,(0,0,.18),(.3,0,0)),P('cube',CLOTH('c83a2a'),(.2,-.52,-.4),(.18,.07,.46),(0,.12,0),bev=.05)],'apScroll':lambda:scroll('58b878'),'spScroll':lambda:scroll('5a8ae0','e0b040'),
 'lantern':lambda:lantern('8fd8ff'),'tearglass':lambda:gem(M('ff8a3a',.08,0,.9,coat=1),1.6,.5,n=8,mid=-.1),'jobToken':lambda:coin('d8a030','f0c860','7a4a10',4),'sand':lambda:hourglass('f0c878'),'starfire':lambda:starfire('ff8a2a','fff0b0'),'ward':lambda:shield('4aa0f0',STEEL()),'sigil':lambda:coin('6a3ab0','b080ff','e8c8ff',6),'coin':lambda:coin('e8b040','ffd878','b87818',5),
 'elixir':lambda:potion('ffa030',7),'wishing':lambda:potion('ffe860',7),'herb':lambda:flower('8ff0b0'),'appearanceVoucher':lambda:paper('b070e0','dfa6ff'),'ember1':lambda:chest('8a3a20',M('ff9a3a',.3,1,.3)),'ember2':lambda:chest('8a4a20',M('ffb03a',.3,1,.3)),'ember3':lambda:chest('7a3a30',M('ff8a5a',.3,1,.3)),'ember4':lambda:chest('5a3080',M('c890ff',.3,1,.3)),'ember5':lambda:chest('8a2030',M('ff7a7a',.3,1,.3)),'ember6':lambda:chest('8a6a18',M('ffe07a',.3,1,.4)),'draught':lambda:potion('ff7a20',3),'token':lambda:bag('8a5a30'),
-'starlit':lambda:cube('ffd24a',GOLD(),.9,True),'aeon':lambda:cube('58f0c8',GOLD(),.9,True),'prism':lambda:cube('9ab4d8',STEEL(),.2),'prismCube':lambda:cube('58b8ff',GOLD(),.6),'sealedPrism':lambda:cube('e84a6a',GOLD(),.6),'wishglass':lambda:cube('c078ff',GOLD(),.9,True),'cube':lambda:cube('ffb040',GOLD(),.8,True),'starseal':lambda:badge('3a4a90',GOLD(),lambda:flat(GOLD(),star(8,.44,.2),.08,(0,-.16,0),(math.pi/2-.1,0,0),.01)),
+'starlit':lambda:prism('ffc62e',GOLD(),.8,'ring'),'aeon':lambda:prism('38e8bc',GOLD(),.8,'rings'),'prism':lambda:prism('8fa6c8',STEEL(),.12,'dull','dfeaff'),'prismCube':lambda:prism('48a8ff',GOLD(),.6),'sealedPrism':lambda:prism('f0506a',GOLD(),.55,'seal'),'wishglass':lambda:prism('d070ff',GOLD(),.7,'spark'),'cube':lambda:prism('e8a33a',GOLD(),.7),'starseal':lambda:badge('3a4a90',GOLD(),lambda:flat(GOLD(),star(8,.44,.2),.08,(0,-.16,0),(math.pi/2-.1,0,0),.01)),
 'nightglass':lambda:(gem(M('5a3ae0',.06,0,.55,coat=1),1.75,.46,n=6,mid=.12),[flat(M('e8dcff',.2,0,3),star(4,r,r*.28),.02,(x,-.46,z),(math.pi/2,0,0),.004) for x,z,r in((-.1,.2,.2),(.14,-.18,.13),(-.12,-.42,.08))]),
 'snowpal':snowpal,'glowblade':glowblade,'ribbon':ribbon,'gift':gift,'cocoa':cocoa,'tearplate':tearplate,
 'skein':lambda:spool('d8c8ff'),'thread':lambda:spool('ffd86a'),'faith':lambda:flame('ff9a3a','fff0b0',-.12),'wishstone':lambda:block('8fa8d8'),'keepSigil':lambda:badge('2a6a5a',GOLD(),lambda:flat(GOLD(),star(4,.46,.16),.08,(0,-.16,0),(math.pi/2-.1,0,0),.01)),'seal':lambda:badge('b03030',M('d86a4a',.35),lambda:flat(M('ffd8b0',.4),star(3,.42,.2),.08,(0,-.16,0),(math.pi/2-.1,0,0),.01)),

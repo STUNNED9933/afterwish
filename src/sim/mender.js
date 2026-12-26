@@ -196,11 +196,11 @@ export const menderMethods = {
       this.delayed.push({ t: M.light.back, kind: 'mender', k: 'home', pid, slot, dmg, x: p.x + c * range, z: p.z + s * range, n: foes.length, a, len: range });
       say('cast', { len: range, width: M.light.width, n: foes.length, secs: M.light.back });
     } else if (def.sig === 'secondwind') {
-      const foes = this.sigRingFoes(p.x, p.z, M.wind.r);
-      for (const e of foes) { this.hitEnemy(e, dmg, { source: slot }); this.menderShove(e, p.x, p.z, M.wind.knock); }
+      const foes = this.menderWindFoes(); // (round her, and on a path wherever her whale or her thread is: sim/menderkit.js)
+      for (const e of foes) { this.hitEnemy(e, dmg, { source: slot }); if (dist(e.x, e.z, p.x, p.z) <= M.wind.r + e.radius) this.menderShove(e, p.x, p.z, M.wind.knock); }
       const share = Math.min(M.wind.most, M.wind.halo + M.wind.each * foes.length), to = this.menderNear(p.x, p.z, M.wind.r + 3);
       for (const h of to) { const q = h.player; q.halo = Math.max(q.halo || 0, q.stats.maxHp * share); q.haloMax = q.halo; q.haloUntil = this.time + M.wind.secs; }
-      say('cast', { r: M.wind.r, n: foes.length, to: to.map((h) => h.pid) });
+      say('cast', { r: M.wind.r, n: foes.length, to: to.map((h) => h.pid) }); this.menderWindEnd(slot, foes, dmg); // sim/menderkit.js
     } else if (def.sig === 'evensong') {
       const S = M.song;
       this.sigShot({ sig: 'evensong', fx: 'evensong', slot, dmg, x: ax, z: az, px: ax, pz: az, life: S.secs + 0.1, next: 0.35, radius: S.r });
@@ -218,7 +218,7 @@ export const menderMethods = {
     const foes = this.sigRingFoes(p.x, p.z, M.farbell.r);
     for (const e of foes) { this.hitEnemy(e, re.dmg * M.farbell.again, { source: slot, heavy: true }); if (!e.dead && !e.def.boss && !e.def.heavy && !e.def.dummy) this.stun(e, M.farbell.stun); }
     this.mendWorst(M.farbell.mend);
-    this.emit('sig', { k: 'go', slot, sig: 'farbell', x: p.x, z: p.z, fx: ox, fz: oz, r: M.farbell.r, n: foes.length });
+    this.emit('sig', { k: 'go', slot, sig: 'farbell', x: p.x, z: p.z, fx: ox, fz: oz, r: M.farbell.r, n: foes.length }); this.menderXEnd(slot, p.x, p.z, re.dmg);
     return true;
   },
   /** (delayed) the bell lands; the light comes home. */

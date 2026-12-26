@@ -494,7 +494,7 @@ export class ServerWorld {
     const given = hello && hello.save && hello.save.acctLives;
     if (!given || typeof given !== 'object') return pl.livesGiven || null; // (0.80) moving between copies: what it brought when it joined
     const out = {};
-    for (const c of ['warrior', 'archer', 'rogue', 'mage']) {
+    for (const c of LINK_CLASSES) {
       const v = given[c];
       if (v && typeof v === 'object') out[c] = { prim: (Array.isArray(v.prim) ? v.prim : []).map(Number).filter((d) => d >= 6 && d <= 10).slice(0, 5), ember: Math.max(0, Math.min(1000, Number(v.ember) || 0)), open: !!v.open, act3: !!v.act3, ...keepLife(v), links: cleanLinks(v.links) }; // (14 Dec) links: as cleaned
     }

@@ -43,6 +43,64 @@ mender_r_farbell|A big bronze bell flying through the air on a trail of golden l
 mender_a_kindly_light|A thick beam of white-gold light shooting from the bell at the head of a staff straight through a dark monster, amber background.
 mender_s_second_wind|A white-robed healer slamming the foot of a bell-staff down, a dome of wind and golden light bursting outward and throwing dark monsters back.
 mender_t_evensong|A gigantic golden bell hanging in the night sky, striking, rings of golden light crashing down on dark monsters below.
-whale_q_fluke|The enormous glowing tail of a whale made of pale blue light slamming down on dark monsters, a crown of spray bursting up on both sides.
-whale_ride|A white-robed healer riding on the back of a great whale made of pale blue light, charging at the viewer through dark monsters, spray.
-whale_t_breach|A gigantic whale made of glowing blue light bursting up out of cracked ground, dark monsters thrown into the air, spray and stones.
+mender_q_peal_2|A bronze bell on a wooden crook swung back the other way, two crossing crescent waves of golden sound tearing outward from its mouth, dark teal background.
+mender_q_peal_3|A great bronze bell struck from above, a full ring of blazing golden sound bursting out all round it and throwing dark silhouettes backwards, dark background.
+whalesinger_q_fluke|The huge tail flukes of a glowing blue star-speckled whale slamming down onto dark armoured shapes, water exploding upward, night blue background.
+whalesinger_q_fluke_2|The tail of a glowing blue whale sweeping sideways like a scythe, a crescent sheet of white water flying off its edge, dark silhouettes knocked over.
+whalesinger_q_fluke_3|A colossal glowing blue whale tail crashing straight down at the viewer, golden light bursting from under it with a crown of water, cracked ground.
+whalesinger_w_spout|A column of white and blue water bursting out of cracked ground, an armoured monster thrown high on top of it, seen from below, dark background.
+whalesinger_e_slipstream|A robed singer with a bronze bell staff gliding fast on a curved ribbon of glowing blue water, a whale's flipper ahead of her, spray trailing.
+whalesinger_r_whale_ride|A robed woman with a bell staff standing on the back of a charging glowing blue whale, dark enemies flung aside by its head, spray on both sides.
+whalesinger_a_whalesong|A glowing blue whale's open mouth and a bronze bell facing each other, ripples of sound crossing between them, a dark armoured figure asleep where the ripples meet.
+whalesinger_t_breach|An enormous star-speckled blue whale bursting straight up out of shattered ground, jaws first, water and rock flying, a tiny robed figure below lit by it.
+whalesinger_d_deep_call|A dark turning whirlpool seen from above, armoured enemies dragged into its middle, the glowing eye of a whale in the depths.
+whalesinger_f_bubble|A shining iridescent bubble round a kneeling knight, a black sword shattering against its surface, light bursting where it strikes.
+whalesinger_z_the_swell|A towering curling wave of blue water with a white crest carrying dark armoured soldiers along inside it, a glowing whale riding its front.
+whalesinger_x_held_breath|A robed woman with a bell staff floating calm inside a great sphere of still blue water, arrows stopping and bending outside it, a whale circling.
+whalesinger_c_leviathan|A gigantic glowing blue whale falling belly first out of a stormy sky, its shadow over fleeing enemies, seen from the ground.
+whalesinger_3_song_of_the_deep|Dozens of glowing whales of every size rising together out of a black sea under stars, one huge wave of golden sound rolling ahead of them.
+whalesinger_p1_harmony|A bronze bell and a blue whale's eye joined by three glowing rings of sound, a dark armoured figure struck between them, sparks.
+whalesinger_p2_lullaby|A sleeping armoured giant with closed eyes, a bronze bell hanging over its helmet, soft blue rings of sound, a crack of light opening in its breastplate.
+whalesinger_p3_old_friend|A gloved hand laid on the brow of a huge glowing blue whale, golden light flowing from the whale up the arm into a bronze bell staff.
+whalesinger_form_q_great_fluke|Gigantic star-covered whale flukes as large as a house crashing down through a line of dark soldiers, white water and golden light.
+whalesinger_form_w_undersong|A vast whale's open mouth singing at the viewer, thick rings of blue and gold sound shattering dark armour.
+whalesinger_form_r_whalefall|An immense glowing whale plunging head first out of the night sky like a comet, a ring of water already bursting from the ground under it.
+soulstitcher_q_needlework|A long steel needle flying point first through two dark armoured chests, glowing red thread streaming out behind it, sparks, dark wine background.
+soulstitcher_q_needlework_2|A steel needle driven back through a dark breastplate from the other side, red thread pulled into a loop, a spray of red sparks.
+soulstitcher_q_needlework_3|A huge glowing needle as long as a spear piercing six dark figures in a row, thick red thread blazing behind it, golden light at its eye.
+soulstitcher_w_pin|A giant steel dressmaker's pin with a red glass head slammed into cracked ground, red threads whipping out of it round the legs of dark enemies.
+soulstitcher_e_slip_stitch|A woman in a crimson coat sliding low along a taut glowing red thread, a long needle in her hand cutting a dark figure as she passes.
+soulstitcher_r_cats_cradle|Two gloved hands with a web of glowing red thread stretched between the fingers, a tiny dark armoured monster caught struggling in the middle.
+soulstitcher_a_pull_tight|A gloved fist yanking a bundle of glowing red threads, four dark armoured enemies dragged off their feet and crashing together.
+soulstitcher_t_the_great_loom|A woman in a crimson coat with arms thrown wide, hundreds of red threads bursting from her fingers like a loom, each with a steel needle at its end.
+soulstitcher_d_backstitch|A row of glowing red stitches ripping open one after another across a dark breastplate, a steel needle looping back through them, sparks.
+soulstitcher_f_patchwork|Silver scissors cutting a glowing red thread, the cut ends bursting into golden light that weaves into a round quilted shield.
+soulstitcher_z_seam_ripper|A long hooked steel blade tearing a dark armoured giant open along a line of red stitches, red light pouring out of the tear.
+soulstitcher_x_cocoon|A figure wrapped in a glowing cocoon of red and white silk, swords and arrows snapping against it, needles darting out through the silk.
+soulstitcher_c_the_red_thread|One blazing red thread wound tight round the neck and arms of a huge horned demon, pulled from off the edge, the demon forced to its knees.
+soulstitcher_3_loose_ends|A gloved hand pulling one red thread out of a dark sky, a whole army far below unravelling into red ribbons.
+soulstitcher_p1_tension|Three taut glowing red threads stretched across a dark background like bowstrings, a steel needle plucking them, sparks where it touches.
+soulstitcher_p2_mending_stitch|A steel needle closing a glowing wound on a knight's shoulder with golden thread, the red thread's other end tied to a dark enemy.
+soulstitcher_p3_tight_knot|Two dark armoured enemies lashed back to back by one thick knot of glowing red thread, a needle stuck through the knot.
+soulstitcher_form_q_hundred_needles|A storm of a hundred steel needles flying at the viewer, each trailing red thread, dark shields bursting apart.
+soulstitcher_form_w_draw_in|A great wheel of red threads winding in, a crowd of dark soldiers dragged into its hub from every side.
+soulstitcher_form_r_unravel|Huge silver scissors closing on a single red thread, a dark giant coming apart into ribbons of red light behind it.
+dawnwing_q_dawn_lance|A spear of golden light thrust hard through a dark armoured chest, white feathers and sparks bursting out behind, deep amber background.
+dawnwing_q_dawn_lance_2|A golden spear thrust upward from below through a dark helmet, a bright line of light along its shaft, feathers flying.
+dawnwing_q_dawn_lance_3|A winged woman diving with a blazing golden spear straight through a line of dark enemies, a road of light burning behind her.
+dawnwing_w_sunthread|A thin blinding ray of sunlight shot from a spear point, passing through three dark silhouettes in a row, amber background.
+dawnwing_e_wingbeat|One great wing of golden light beating down, a streak of light behind it, dark enemies cut and blown aside by its edge.
+dawnwing_r_snatch|A winged woman in white and gold carrying a struggling armoured brute through the air by its collar, a crowd of dark enemies below.
+dawnwing_a_alight|A winged warrior landing boots and spear first, the ground cracking in a ring of golden light, enemies thrown back.
+dawnwing_t_first_light|Two enormous wings of golden light opening wide with the sun rising exactly between them, a spear raised in front, enemies shielding their eyes.
+dawnwing_d_sunwheel|Two wings of golden light spinning like blades round a central figure seen from above, dark enemies sliced at the edge of the circle.
+dawnwing_f_larks_rise|Three roads of golden light on dark ground erupting upward at once into walls of spears and feathers, enemies thrown into the air.
+dawnwing_z_noonfall|A winged warrior falling straight down with a spear, the noon sun behind her, a pillar of white fire where the point meets the ground.
+dawnwing_x_folded_wings|Two great golden wings folded shut round a kneeling figure like a shield, arrows and black blades breaking on the feathers.
+dawnwing_c_pillar_of_noon|A thick pillar of blinding sunlight falling from the sky onto a huge dark demon, its armour melting, golden sparks.
+dawnwing_3_a_thousand_mornings|A row of rising suns along a black horizon, waves of golden light breaking over a whole army of dark figures, one winged silhouette above.
+dawnwing_p1_updraft|A single golden wing catching a rising column of glowing air, a spear beside it burning brighter toward its tip.
+dawnwing_p2_warm_light|A road of golden light under a knight's boots, a black axe glancing off the glow round him, warm amber background.
+dawnwing_p3_zenith|A golden spear point striking the exact middle of a dark breastplate under a noon sun, a star of white light bursting from the hit.
+dawnwing_form_q_sunspear|A colossal spear made of pure sunlight thrown across the whole picture, burning a hole through a line of dark giants.
+dawnwing_form_r_high_morning|A blazing sun held up on the point of a spear by a winged woman and dropped onto a dark army, everything turning white and gold.

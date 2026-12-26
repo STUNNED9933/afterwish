@@ -724,7 +724,7 @@ export class Inventory {
       ['Level', p.level],
       ['Health', num(s.maxHp)],
       ['Mana', num(s.maxMp)], // (1.100)
-      [world.cls === 'mage' ? 'Magic Attack' : 'Attack', num(s.ad)],
+      [world.cls === 'mage' || world.cls === 'mender' ? 'Magic Attack' : 'Attack', num(s.ad)],
       ['Armor', `${num(s.armor)} <span class="st-sub">(${reduction}% less damage)</span>`],
       ['Attack Speed', s.as.toFixed(2) + ' / s'],
       ['Move Speed', s.ms.toFixed(1) + (s.msRaw > s.ms + 0.05 ? `<span class="x-detail"> (${s.msRaw.toFixed(1)} on paper: speed past +25% counts for less, and never past +45%)</span>` : '')],

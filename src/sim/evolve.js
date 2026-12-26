@@ -20,6 +20,7 @@
 //
 // The Archer's are first (her Tripline and Bank Shot: sim/archerkit.js reads them with `this.evoOn(slot, id)`).
 
+import { CONFIG } from '../config.js';
 export const EVO_TABS = ['j2', 'j3', 'j4'];
 export const EVO_TIER_JOB = ['2nd Job', '3rd Job', '4th Job'];
 
@@ -87,6 +88,22 @@ export const OPTS = {
       ],
     },
   },
+  ...(CONFIG.MENDER ? { mender: { // sim/menderkit.js menderXEnd, menderWindEnd
+    x: {
+      skill: 'Farbell', skills: ['Farbell', 'Whale Ride', "Cat's Cradle", 'Snatch'],
+      tiers: [
+        [{ id: 'haven', name: 'Safe Landing', text: 'Where it ends, you and every friend within 6 m get a halo of 5% of your health for 5 seconds.', behaviour: ['halos where it ends'] }],
+        [{ id: 'ring', name: 'Ring Again', text: 'A moment after it ends, the same place is struck again, 4 m round, for half.', behaviour: ['strikes where it ended'] }],
+      ],
+    },
+    c: {
+      skill: 'Second Wind',
+      tiers: [
+        [{ id: 'still', name: 'Still Air', text: 'What it strikes is slowed by half for 2.5 seconds: thrown back, and slow to return.', behaviour: ['slows what it throws'] }],
+        [{ id: 'twice', name: 'Third Wind', text: 'A moment later it blows again, wherever you are by then, for half.', behaviour: ['blows twice'] }],
+      ],
+    },
+  } } : {}),
   // (2.13.0) the Warrior's (sim/warriorkit.js reads them)
   warrior: {
     x: {
@@ -113,6 +130,10 @@ const opt = (cls, slot, id) => { for (const tier of OPTS[cls][slot].tiers) for (
  * (null: nothing at that job yet).
  */
 export const JOB_UPGRADES = {
+  ...(CONFIG.MENDER ? { mender: {
+    x: { skill: 'Farbell', skills: ['Farbell', 'Whale Ride', "Cat's Cradle", 'Snatch'], steps: [opt('mender', 'x', 'haven'), opt('mender', 'x', 'ring'), null] },
+    c: { skill: 'Second Wind', steps: [opt('mender', 'c', 'still'), opt('mender', 'c', 'twice'), null] },
+  } } : {}),
   // (2.13.0) the Warrior's: the R key (sim/rkeys.js) erupts twice, then launches (the juggle, sim/juggle.js); Flail Swing gathers,
   // then its throw lands as a blow of its own
   // (2.13.2) the Rogue's: Pickpocket's theft reaches further (its line, then a burst); Shadow Swap gets out again, then

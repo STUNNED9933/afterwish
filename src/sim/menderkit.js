@@ -160,8 +160,23 @@ export const menderKitMethods = {
     p.cradle = null; p.sigRe = null;
     const foes = this.sigRingFoes(K.x, K.z, K.r);
     for (const e of foes) { this.hitEnemy(e, K.dmg * S.close, { source: K.slot, heavy: true }); if (!e.dead && !fixed(e)) { this.stun(e, S.stun); this.pullTo(e, K.x, K.z, 0.8, K.slot); } }
-    this.emit('sig', { k: 'close', slot: K.slot, sig: 'cradle', x: K.x, z: K.z, r: K.r, n: foes.length });
+    this.emit('sig', { k: 'close', slot: K.slot, sig: 'cradle', x: K.x, z: K.z, r: K.r, n: foes.length }); this.menderXEnd(K.slot, K.x, K.z, K.dmg);
     return true;
+  },
+  /** (sim/evolve.js) what the 2nd and 3rd Jobs add to her R and her S, whichever path she is on. */
+  menderXEnd(slot, x, z, dmg) {
+    const p = this.player;
+    if (this.evoOn(slot, 'haven')) for (const h of this.menderNear(x, z, 6)) { const q = h.player, to = p.stats.maxHp * 0.05; if ((q.halo || 0) < to) { q.halo = q.haloMax = to; q.haloUntil = this.time + 5; } }
+    if (this.evoOn(slot, 'ring')) this.delayed.push({ t: 0.6, kind: 'mender', k: 'ring', pid: this.cur.pid, slot, dmg: dmg * 0.5, x: r2(x), z: r2(z) });
+  },
+  /** Whom Second Wind reaches: all round her; for a Whalesinger all round her whale too, and for a Soulstitcher whoever is sewn. */
+  menderWindFoes() {
+    const p = this.player, r = MENDER.wind.r, near = this.sigRingFoes(p.x, p.z, r), W = p.whale, more = p.spec === 'whalesinger' && W && !(W.under > this.time) ? this.sigRingFoes(W.x, W.z, r) : p.spec === 'soulstitcher' ? this.sewn() : [];
+    return near.concat(more.filter((e) => !near.includes(e)));
+  },
+  menderWindEnd(slot, foes, dmg) {
+    if (this.evoOn(slot, 'still')) for (const e of foes) if (!e.dead) { e.slowT = Math.max(e.slowT || 0, 2.5); e.slow = Math.max(e.slow || 0, 0.5); }
+    if (this.evoOn(slot, 'twice')) this.delayed.push({ t: 0.9, kind: 'mender', k: 'wind', pid: this.cur.pid, slot, dmg: dmg * 0.5 });
   },
   pullTo(e, tx, tz, stop, slot) { e.kx = e.kz = 0; (this.sigPulled = this.sigPulled || []).push({ id: e.id, pid: this.cur.pid, slot, tx, tz, stop }); },
 
@@ -169,6 +184,8 @@ export const menderKitMethods = {
   menderPathDelayed(d) {
     const p = this.player, pid = this.cur.pid;
     if (d.k === 'sing') { if (!p.dead) this.whaleSing(d.slot, d.dmg, d.r, null); }
+    else if (d.k === 'ring') { const foes = this.sigRingFoes(d.x, d.z, 4); for (const e of foes) this.hitEnemy(e, d.dmg, { source: d.slot }); this.emit('sig', { k: 'land', slot: d.slot, sig: 'farbell', x: d.x, z: d.z, r: 4, n: foes.length }); }
+    else if (d.k === 'wind') { if (p.dead) return; const foes = this.menderWindFoes(); for (const e of foes) { this.hitEnemy(e, d.dmg, { source: d.slot }); if (!e.dead && dist(e.x, e.z, p.x, p.z) <= MENDER.wind.r + e.radius) this.menderShove(e, p.x, p.z, MENDER.wind.knock); } this.emit('sig', { k: 'cast', slot: d.slot, sig: 'secondwind', x: p.x, z: p.z, r: MENDER.wind.r, n: foes.length, again: true }); }
     else if (d.k === 'spout') {
       const foes = this.sigRingFoes(d.x, d.z, MPK.spout.r);
       for (const e of foes) { this.hitEnemy(e, d.dmg, { source: d.slot }); if (!e.dead && !fixed(e)) this.launch(e, MPK.spout.air); }
@@ -189,7 +206,7 @@ export const menderKitMethods = {
       const e = this.enemyById(d.id), at = e && !e.dead ? e : d;
       for (const o of this.sigRingFoes(at.x, at.z, MPK.snatch.r)) this.hitEnemy(o, d.dmg, { source: d.slot, heavy: true });
       if (e && !e.dead && !fixed(e)) this.stun(e, 0.8);
-      this.emit('sig', { k: 'drop', slot: d.slot, sig: 'snatch', x: at.x, z: at.z, r: MPK.snatch.r });
+      this.emit('sig', { k: 'drop', slot: d.slot, sig: 'snatch', x: at.x, z: at.z, r: MPK.snatch.r }); this.menderXEnd(d.slot, at.x, at.z, d.dmg);
     } else if (d.k === 'fall') { // Leviathan, the Red Thread, the Pillar of Noon (their second blow)
       const spec = p.spec, foes = this.sigRingFoes(d.x, d.z, d.r);
       for (const e of foes) { this.hitEnemy(e, d.dmg, { source: 'en2', heavy: true }); this.menderMark(e, spec, 8); }
@@ -301,14 +318,15 @@ export const menderKitMethods = {
     const p = this.player, R = p.rk, S = MPK.ride, W = this.whaleOf(), a = p.ride ? p.ride.a : p.facing;
     const at = this.clampToArena(p.x + dCos(a) * 3.5, p.z + dSin(a) * 3.5, 0.5); W.hx = W.x = at.x; W.hz = W.z = at.z; W.hold = this.time + WHALE.hold; W.next = 1;
     const foes = this.sigRingFoes(at.x, at.z, S.offR); for (const e of foes) { this.hitEnemy(e, R.dmg * S.off, { source: R.slot, heavy: true }); if (!e.dead && !fixed(e)) this.launch(e, 0.8); }
-    this.emit('sig', { k: 'off', slot: R.slot, sig: 'whaleride', x: p.x, z: p.z, tx: at.x, tz: at.z, r: S.offR, n: foes.length });
+    this.emit('sig', { k: 'off', slot: R.slot, sig: 'whaleride', x: p.x, z: p.z, tx: at.x, tz: at.z, r: S.offR, n: foes.length }); this.menderXEnd(R.slot, at.x, at.z, R.dmg);
     p.castLock = 0.1; this.rkEnd();
   },
   /** A bubble has done its work (or run out): it bursts on whoever is near the one inside it, for whoever blew it. */
   bubbleBurst() {
     const q = this.player, B = q.bubble; q.bubble = null; if (this.time > B.until && q.halo > 0) q.halo = 0;
     const by = this.heroes.find((h) => h.pid === B.pid); if (!by || q.dead) return;
-    const x = q.x, z = q.z; this.as(by, () => { for (const e of this.sigRingFoes(x, z, MPK.bubble.r)) this.hitEnemy(e, B.dmg, { source: B.slot }); this.emit('sig', { k: 'pop', slot: B.slot, sig: 'bubble', x, z, r: MPK.bubble.r }); });
+    let x = q.x, z = q.z; this.as(by, () => { let foes = this.sigRingFoes(x, z, MPK.bubble.r); const fx = x, fz = z; if (!foes.length) { const e = this.job3Near(x, z, MPK.bubble.throw)[0]; if (e) { x = e.x; z = e.z; foes = this.sigRingFoes(x, z, 3); } } // (nobody close: it is thrown at the nearest)
+      for (const e of foes) this.hitEnemy(e, B.dmg, { source: B.slot }); this.emit('sig', { k: 'pop', slot: B.slot, sig: 'bubble', x, z, fx, fz, r: MPK.bubble.r }); });
   },
 
   // ================================================================ Soulstitcher

@@ -66,7 +66,7 @@ export function profile(pts, butt, tip, n = 20) {
     return (thin * wide) / (L * L);
   });
 }
-const KIND = (id) => (/bow/.test(id) ? 'bow' : /staff|scythe|axe/.test(id) || id === 'mage' || /^mage_(fine|ancient|immortal)$/.test(id) ? 'haft' : 'blade');
+const KIND = (id) => (/bow/.test(id) ? 'bow' : /staff|scythe|axe/.test(id) || id === 'mage' || id === 'mender' || /^mage_(fine|ancient|immortal)$/.test(id) ? 'haft' : 'blade');
 for (const [id, W] of Object.entries(WEAPON_MODELS)) {
   if (!W.url || !W.tip || !W.butt) continue;
   const kind = KIND(id);

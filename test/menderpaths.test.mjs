@@ -74,6 +74,11 @@ for (const s of MENDER_SPECS) { // every key of every path goes off, strikes som
   const G = setup('dawnwing', [[9, 0]]); G.press('b3', 9, 0); G.run(1); ok(G.took(G.foes[0]) > 0 && D(G.p, { x: 9, z: 0 }) < 2.5 && G.p.roads.length === 4, 'Noonfall: up, down on them, and four roads', G.p.roads && G.p.roads.length);
   const H = setup('dawnwing', [[2, 0]]); H.press('b1', 0, 0); H.run(3); ok(H.took(H.foes[0]) > 0 && H.p.sunwheel, 'Sunwheel turns as she goes'); H.run(5); ok(!H.p.sunwheel, 'and stops');
 }
+for (const s of MENDER_SPECS) { // what the 2nd and 3rd Jobs add to R and S (sim/evolve.js)
+  const A = setup(s, [[4, 0], [5, 1]], { level: 120 }); ok(A.as(() => A.w.evoOn('x', 'haven') && A.w.evoOn('x', 'ring') && A.w.evoOn('c', 'still') && A.w.evoOn('c', 'twice')), `${s}: all four are on at 120`);
+  A.press('x', 6, 0); A.run(0.5); A.press('x', 6, 0); A.run(0.3); ok(A.p.halo > 0, `${s}: where R ends, a halo`); A.run(0.9); ok(A.all.some((e) => e.type === 'sig' && e.sig === 'farbell' && e.k === 'land'), `${s}: and the place is struck again`);
+  const B = setup(s, [[2, 0]], { level: 120 }); B.press('c', 0, 0); B.run(0.1); ok(B.foes[0].slowT > 0, `${s}: Second Wind slows`); B.run(1); ok(B.sig('secondwind', 'cast').length === 2, `${s}: and blows again`);
+}
 for (const s of MENDER_SPECS) { // the same fight twice is the same fight
   const go = () => { const A = setup(s, [[4, 0], [5, 2], [8, -2]], { level: 120 }); for (const k of ['q', 'w', 'z', 'q', 'x', 'b1', 'e', 'q', 'b3', 'r', 'q', 'w', 'en1']) { A.press(k, 6, 0); A.run(0.5); } return A.foes.map((e) => e.hp.toFixed(3) + e.x.toFixed(4)).join() + A.p.x.toFixed(4); }; ok(go() === go(), `${s}: deterministic`);
 }

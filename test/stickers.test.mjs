@@ -20,7 +20,7 @@ ok(listed.every((s) => s.free && !s.boss && !s.festival && !s.breach && isChibi(
 ok(SET.every((s) => s.n >= 4 && s.n <= 12 && s.key >= 0 && s.key < s.n && (s.n * (s.hold || 1)) / 12 <= STICKER_TIME), 'each loop is 4 to 12 pictures, has its still one, and is over at least once while it is up');
 
 const SPECS = ['berserker', 'bulwark', 'samurai', 'assassin', 'shadowdancer', 'corsair', 'sharpshooter', 'windrunner', 'grovekeeper', 'pyromancer', 'frostbinder', 'leymage'];
-ok(['warrior', 'rogue', 'archer', 'mage', ...SPECS].every((k) => LOOKS[k] && WEAPONS[LOOKS[k].weapon]) && Object.keys(LOOKS).length === 16, 'every class and subclass has its own chibi, with a weapon');
+ok(['warrior', 'rogue', 'archer', 'mage', ...SPECS].every((k) => LOOKS[k] && WEAPONS[LOOKS[k].weapon]) && Object.keys(LOOKS).length === 20 /* (the Mender and her three with them: docs/design/mender.md) */, 'every class and subclass has its own chibi, with a weapon');
 ok(chibiLook('samurai', 'warrior') === 'samurai' && chibiLook(null, 'mage') === 'mage' && chibiLook('mage', 'mage') === 'mage' && chibiLook('someone_new', 'rogue') === 'rogue' && chibiLook(null, undefined) === 'warrior', 'a subclass sends its own, a hero without one their class\'s');
 // these begin again on purpose: a parry lands anew, thinking's dots are counted out again; a star and a gleam start and end out of sight
 const ANEW = new Set(['parry', 'think', 'wow', 'cool']);

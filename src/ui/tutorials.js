@@ -4,6 +4,7 @@
 // later, so nothing here names a person or a place.
 //
 // A step's target is found on screen when it is there (a window still to open: the card waits in the middle).
+import { CONFIG } from '../config.js';
 import { pingsMade } from './pings.js'; // (2.65.0)
 import { STANCES, STANCE_IDS } from '../sim/kin.js';
 import { MAX_PLUS } from '../sim/items.js';
@@ -625,6 +626,7 @@ export const TUTORIALS = {
       return [{ target: '.slot[data-slot="x"]', title: d ? d.name : 'Press it twice', text: T || '<b>Press it, then press it again.</b> The second press decides when or where it ends.', do: `Try it: ${key}, then ${key}`, next: true }];
     },
   },
+  ...(CONFIG.MENDER ? { // (closed: docs/design/mender.md)
   grace: { // the Mender (sim/mender.js): played the first time a mend finds nobody hurt
     cls: 'mender',
     name: 'Grace',
@@ -666,6 +668,7 @@ export const TUTORIALS = {
       { target: '.slot[data-slot="e"]', title: 'Roads of light', text: '<b>Every dive leaves one.</b> It burns enemies and mends whoever stands on it. Dive across one you have already made and it flares, and this key is back in half the time.', next: true },
     ],
   },
+  } : {}),
   flailswing: { // (2.15.4) Ko Ko: "different skills should have seperate tutorials rather than 2 clumped into 1" (was warriorkit)
     cls: 'warrior', // (2.55.0) whose it is: the others find it folded away
     name: 'Flail Swing',

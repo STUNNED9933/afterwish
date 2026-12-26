@@ -7,6 +7,7 @@
 //   Soulstitcher   the Seam: whatever her skills touch is sewn, and a blow on one sewn is felt by the rest
 //   Dawnwing       the Trail: every dive leaves a road of light, and a dive across one is ready again at once
 import { CONFIG } from '../config.js';
+import { MENDER_CLASS } from './mender.js';
 
 export const MENDER_SPECS = ['whalesinger', 'soulstitcher', 'dawnwing'];
 const ad = (k, flat = 0, lvl = 0) => (s, l) => k * s.ad + flat + lvl * l;
@@ -23,7 +24,7 @@ export const MPK = {
   spout: { r: 2.8, delay: 0.35, air: 0.9 },
   ride: { secs: 2, speed: 13, turn: 3.2, width: 1.9, share: 0.5, knock: 14, stun: 0.4, off: 0.9, offR: 4.2 },
   deep: { secs: 5, r: 4.6, every: 0.5, share: 0.11, pull: 3.2, burst: 0.9 },
-  bubble: { share: 0.14, secs: 6, r: 4, burst: 1 },
+  bubble: { share: 0.14, secs: 6, r: 4, burst: 1, throw: 14 },
   tide: { len: 16, w: 7, speed: 13, push: 1 },
   fall: { r: 6, delay: 0.5 },
   // Soulstitcher
@@ -186,10 +187,14 @@ export const M_CLASS_SKILLS = {
     x: { name: 'Snatch', type: 'sig', sig: 'snatch', icon: 'ph_Snatch', unlock: 10, cd: 9, range: MPK.snatch.reach, rankOf: 'e', dmg: ad(1.6, 17, 5.6), desc: `Dive on whoever is nearest where you aim (${MPK.snatch.reach} m) and carry them ${MPK.snatch.carry} m on. An enemy is dropped on the others, ${MPK.snatch.r} m round; a friend is set down safe, with a halo of ${pct(MPK.snatch.halo)} of their health. (A boss is too heavy: you strike it and fly on past.)` },
   },
 };
+// S, the class's Second Wind, reaches further on two of the paths (menderWindFoes)
+const wind = (more) => ({ ...MENDER_CLASS.abilities.c, desc: `${MENDER_CLASS.abilities.c.desc} ${more}` });
+M_CLASS_SKILLS.whalesinger.c = wind('It blows from your whale as well.');
+M_CLASS_SKILLS.soulstitcher.c = wind('Every enemy you have sewn is struck too, wherever it is.');
 export const M_BOOK = {
   whalesinger: {
     b1: book('b1', 'deepcall', { name: 'Deep Call', icon: 'ph_Deep Call', cd: 12, range: 13, radius: MPK.deep.r, desc: `Your whale dives where you point (13 m) and circles there under the ground for ${MPK.deep.secs} seconds: a turning pool ${MPK.deep.r} m wide draws enemies in and strikes them twice a second. Then it comes up through them.` }),
-    b2: book('b2', 'bubble', { name: 'Bubble', icon: 'ph_Bubble', cd: 14, range: 14, desc: `Wrap the friend nearest where you aim in a bubble, or yourself: it takes blows worth ${pct(MPK.bubble.share)} of their health for up to ${MPK.bubble.secs} seconds. When it bursts, whoever is within ${MPK.bubble.r} m of it is struck.` }),
+    b2: book('b2', 'bubble', { name: 'Bubble', icon: 'ph_Bubble', cd: 14, range: 14, desc: `Wrap the friend nearest where you aim in a bubble, or yourself: it takes blows worth ${pct(MPK.bubble.share)} of their health for up to ${MPK.bubble.secs} seconds. When it bursts, whoever is within ${MPK.bubble.r} m of it is struck; with nobody that close, it bursts on the nearest enemy (${MPK.bubble.throw} m).` }),
     b3: book('b3', 'tide', { name: 'The Swell', icon: 'ph_Swell', cd: 20, range: MPK.tide.len, desc: `A wave ${MPK.tide.w} m wide rolls ${MPK.tide.len} m the way you aim, striking everything it meets and carrying it along (a boss is struck and stands). The whale rides at the front of it.` }),
   },
   soulstitcher: {

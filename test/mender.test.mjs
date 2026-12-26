@@ -9,6 +9,11 @@ let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
 const HP = 1e12, T = CONFIG.TICK;
 
+if (!CONFIG.MENDER) { // closed: not a name of hers in any table a player's screen is made from
+  const { SPECS } = await import('../src/sim/talents.js'), { NPCS, QUESTS, SIGNS, ORIGINS } = await import('../src/sim/story.js'), { MAPS } = await import('../src/sim/maps.js'), { TITLES } = await import('../src/sim/titles.js'), { LINKS } = await import('../src/sim/links.js'), { MAIN_ORDER, MAIN_QUESTIONS } = await import('../src/ui/findmain.js');
+  const all = JSON.stringify([Object.keys(SPECS), NPCS, QUESTS, SIGNS, ORIGINS, Object.keys(MAPS), TITLES.map((t) => [t.name, t.how]), LINKS, MAIN_ORDER, MAIN_QUESTIONS]);
+  ok(!/whalesinger|soulstitcher|dawnwing|Bellamy|Morwenna/i.test(all), 'closed: nobody in the game speaks of her', (all.match(/.{40}(whalesinger|soulstitcher|dawnwing|Bellamy|Morwenna).{20}/i) || [''])[0]);
+}
 if (!CONFIG.MENDER) { ok(!CLASSES.mender && !CLASS_IDS.includes('mender'), 'closed: there is no such class anywhere, for a save or a server to name'); }
 openMender();
 ok(CLASSES.mender && CLASS_IDS.filter((c) => c === 'mender').length === 1, 'opened: in the tables, once');

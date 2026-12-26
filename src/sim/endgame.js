@@ -152,7 +152,7 @@ export const WISH_STATS = {
   // power for a Mage (one stat inside the game), and for a Bulwark armor too, which Weight of Iron turns into damage.
   might: {
     name: 'Might', each: 0.6, unit: '% attack damage',
-    unitFor: (cls, spec) => (cls === 'mage' ? '% spell power' : spec === 'bulwark' ? '% attack damage and armor' : '% attack damage'),
+    unitFor: (cls, spec) => (cls === 'mage' || cls === 'mender' ? '% spell power' : spec === 'bulwark' ? '% attack damage and armor' : '% attack damage'),
     apply: (m, n, cls, spec) => { m.adPct += 0.006 * n; if (spec === 'bulwark') m.armorPct += 0.006 * n; },
   },
   vigor: { name: 'Vigor', each: 0.8, unit: '% health', apply: (m, n) => { m.hpPct += 0.008 * n; } },
@@ -267,7 +267,7 @@ export const hoardTop = (top, n, nightmare = false) => {
 
 export const MASTERY = {
   quests: { deep2: 6, deep3: 7, deep4: 8, deep5: 9, deep6q: 10 }, // the Primordial quests, and their Depths
-  classes: ['warrior', 'archer', 'rogue', 'mage'],
+  classes: ['warrior', 'archer', 'rogue', 'mage', ...(CONFIG.MENDER ? ['mender'] : [])],
   animus: 0.05, // (0.71.1) Animus: 5% for each point (25% a class mastered)...
   animusMax: 1, // ...up to 100% (all 20). Where you have what is asked, Mind-Lock cannot touch you; at 100%, nowhere can
   headStart: 0.5, // an alt starts with half the best Ember among the account's other classes

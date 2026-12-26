@@ -678,7 +678,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const unlocked = world.abilityUnlocked(slot);
   const b = world.abilityBreakdown(slot);
   const unit = damageUnit(world, a);
-  const adName = world.cls === 'mage' ? 'spell power' : 'attack damage';
+  const adName = world.cls === 'mage' || world.cls === 'mender' ? 'spell power' : 'attack damage';
   const augs = world.augments.filter((id) => AUGMENTS[id] && AUGMENTS[id].slot === slot).map((id) => `<div class="plus">${AUGMENTS[id].name}: ${AUGMENTS[id].desc}</div>`);
   // (2.31.0) The hover, in MapleStory's manner: icon, name and key; one row of numbers, the same boxes in the same order
   // on every skill (none blank); a line of what it does; then its combos, each written one way (ui/skillcard.js).

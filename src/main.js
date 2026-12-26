@@ -12039,7 +12039,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         sfx.wave(!!ev.boss);
         break;
       case 'runDark': sfx.killing(1.4); hud.float(renderer, ev.x, 3, ev.z, 'The dark sets out', 'word warn'); break;
-      case 'runBite': if ((ev.hero ?? 0) === (net ? net.pid : 0)) { sfx.impact(); renderer.shake = Math.max(renderer.shake || 0, 0.18); hintOnce('runbite', 'The dark has you: run. It takes your health for as long as you stand in it.', 6); } break;
+      case 'runBite': if ((ev.hero ?? 0) === (net ? net.pid : 0)) { sfx.impact(); renderer.shake = Math.max(renderer.shake || 0, 0.18); hintOnce('runbite', 'The dark has you. Run!', 6); } break;
       case 'runGlint': sfx.note('bells', 72 + (ev.n % 12), { vol: 0.07 }); if (ev.up) { hud.float(renderer, ev.x, 2.4, ev.z, 'Faster', 'word'); sfx.dodge(); } break;
       case 'runGate': sfx.shatter(); break;
       case 'runBar': renderer.runView && renderer.runView.bar(ev); if (!(runBarAt > performance.now())) { runBarAt = performance.now() + 120; sfx.clip('s_ground1', { vol: 0.16, rate: 1.2 }); } break;

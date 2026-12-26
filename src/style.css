@@ -4955,7 +4955,7 @@ body.is-hidden[data-mode="play"] #hidden-chip { display: block; }
 #guide-edge span { position: absolute; left: 0; top: 22px; transform: translateX(-50%); display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: rgba(8, 10, 18, 0.6); color: #f3ead6; filter: drop-shadow(0 1px 2px #000); }
 @keyframes ge-pulse { 50% { box-shadow: 0 0 0 2px var(--gc), 0 0 14px var(--gc); } }
 body.in-scene #guide-edge, body.op-on #guide-edge { display: none; }
-body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) the opening: one instruction at a time (the tracker waits until Haven) */
+body.in-run #quest-track, body.in-run #guide-switch, body.op-on #quest-track, body.op-on #guide-switch { display: none; } /* (2.6.3) the opening: one instruction at a time (the tracker waits until Haven) */
 /* (2.6.3) the Tutorials page */
 #tut-pop .mp-card { width: min(560px, 94vw); }
 #tut-pop .tp-list { display: flex; flex-direction: column; gap: 6px; max-height: min(62vh, 560px); overflow: auto; margin-top: 8px; }

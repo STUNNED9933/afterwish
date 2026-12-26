@@ -49,6 +49,7 @@ export class RunUi {
   frame(renderer) {
     const w = this.now(), D = w && w.delve, on = !!(D && D.run && w.map && w.map.id === 'delve' && w.map.run);
     this.hud.classList.toggle('hidden', !on || D.state === 'done');
+    if (this.was !== on) { this.was = on; document.body.classList.toggle('in-run', on); } // (2.68.1) no quest list in a run: its Go would only lead out
     const doors = on && D.doors ? D.doors : null, key = doors ? D.room + doors.join() : '';
     if (key !== this.shown) {
       this.shown = key; for (const l of this.labels) l.el.remove(); this.labels = [];
@@ -61,7 +62,7 @@ export class RunUi {
     if (sig !== this.sig) {
       this.sig = sig;
       this.hud.innerHTML = `<div class="rh-steps">${Array.from({ length: RUN.stretches + 1 }, (_, i) => `<i class="${i < D.room ? 'past' : i === D.room ? 'now' : ''}${i === RUN.stretches ? ' boss' : ''}"></i>`).join('')}</div>${last ? '' : '<div class="rh-way"><div class="rh-dark"></div><div class="rh-me"></div></div>'}
-        <div class="rh-row"><span class="rh-gl" title="Every ${RUN.glint.per} make you a little faster"><b>${D.glints}</b> glints</span><span class="rh-lives" title="Lives left">${'<i></i>'.repeat(Math.max(0, Math.min(8, p.bossLives || 0)))}</span>${Object.entries(D.gifts || {}).map(([g, n]) => `<span class="rh-gift" style="--gc:${GIFTS[g].color}" title="${GIFTS[g].name}: ${GIFTS[g].line}">${giftSign(g)}${n > 1 ? `<b>${n}</b>` : ''}</span>`).join('')}<span class="rh-t"></span><button type="button" class="ghost rh-out">Leave</button></div>`;
+        <div class="rh-row"><span class="rh-gl" title="Every ${RUN.glint.per} make you a little faster"><b>${D.glints}</b> ${D.glints === 1 ? 'glint' : 'glints'}</span><span class="rh-lives" title="Lives left">${'<i></i>'.repeat(Math.max(0, Math.min(8, p.bossLives || 0)))}</span>${Object.entries(D.gifts || {}).map(([g, n]) => `<span class="rh-gift" style="--gc:${GIFTS[g].color}" title="${GIFTS[g].name}: ${GIFTS[g].line}">${giftSign(g)}${n > 1 ? `<b>${n}</b>` : ''}</span>`).join('')}<span class="rh-t"></span><button type="button" class="ghost rh-out">Leave</button></div>`;
       const out = this.hud.querySelector('.rh-out'); out.onclick = () => { if (out.dataset.sure) this.send({ type: 'echoRun', do: 'home' }); else { out.dataset.sure = '1'; out.textContent = 'Lose this run?'; } };
     }
     const q = (c) => this.hud.querySelector(c), T = q('.rh-t'), c = clock(D.clock || 0);

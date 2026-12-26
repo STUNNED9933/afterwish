@@ -119,6 +119,8 @@ export function shortDesc(a) {
   if (out.length < 60 && cut[1] && (out + ' ' + cut[1]).length <= 170) out += ' ' + cut[1];
   return out;
 } // (1.34) and the subclass's book: drawn and kept the same way; (1.35) and its passives
+const BAR_ROWS = [['q', 'z', 'e', 'x'], ['w', 'c', 'b1', 'b2'], ['b3', 'en1', 'en2', 'step']]; // (2.69.2) the bar as the keyboard lies: Q W E R, A S D F, Z X C V
+const BAR_ALL = [...BAR_ROWS.flat(), 'r', ...PASSIVE_SLOTS];
 const CLASS_SLOTS = [...CLASS_ONLY, ...BOOK_SLOTS, ...PASSIVE_SLOTS, ...ENL_SLOTS]; // (1.75) and the X and C of Enlightenment
 import { replay } from './replay.js';
 import { SKILL_SHORT } from './skillshort.js'; // (1.71.2)
@@ -852,6 +854,7 @@ export class Hud {
     // A S D F below them (set a little to the right, as on a keyboard), and the ultimate, big, beside them
     const grid = document.createElement('div');
     grid.id = 'skill-grid';
+    this.barTrays = BAR_ROWS.map(() => { const t = document.createElement('i'); t.className = 'bar-tray'; grid.appendChild(t); return t; }); // (2.69.2)
     const add = (key, cls, label, icon, tipHtml, parent = root) => {
       const el = document.createElement('div');
       el.className = 'slot ' + cls;
@@ -1022,19 +1025,32 @@ export class Hud {
   }
 
   /**
-   * (2.69.0) Ko Ko: "the skill UI is bugged when i was testing": a new hero's bar was a third skills and the rest holes, dashes and a lock. A row of keys is on the bar
-   * once there is something in it: the first from the start, A S D F with the First Job, Z X C V with the subclass. In a row that is shown, every place has its picture or its level.
+   * (2.69.0) Ko Ko: "the skill UI is bugged when i was testing"; (2.69.2) "please don't leave empty slots in the skill UI box ... prefer shrinking and expanding as more
+   * skills unlocked". A skill is on the bar once it can be pressed (or learnt, with a point in hand), and its row's tray is as long as what lies in it. What comes next, and
+   * at what level, is in the Skills window. Each row closes up: with no C yet, V lies beside X.
    */
   barRows(world, p) {
-    const has = (s) => { const d = world.kit[s]; return !!d && (world.abilityUnlocked(s) || (d.treeLocked && p.skillPoints > 0)); };
-    const two = !!p.job1 || !!p.spec || !!world.practice || ['w', 'c', 'b1', 'b2'].some(has), three = !!p.spec || !!world.practice || has('b3') || has('en1') || !!(world.surgeOn && world.surgeOn());
-    const key = `${two ? 1 : 0}${three ? 1 : 0}${two || has('r') ? 1 : 0}`;
+    const has = (s) => {
+      if (s === 'step') return !this.stepCell.classList.contains('secret');
+      if (ENL_SLOTS.includes(s) && !(enlightOf(p) >= (s === 'en1' ? 1 : 2) || world.practice)) return false;
+      const d = world.kit[s];
+      return !!d && (world.abilityUnlocked(s) || !!(d.treeLocked && p.skillPoints > 0 && p.level >= (d.unlock || 0)));
+    };
+    if (p.form && this.barKey) return; // (a form lends its own keys for a few seconds: nothing moves under the fingers in a fight)
+    const on = BAR_ALL.filter((s) => this.slots[s] && has(s)), key = on.join();
     if (key === this.barKey) return;
+    const before = this.barKey === undefined || this.barOf !== world ? null : this.barKey.split(',');
     this.barKey = key;
-    const off = (s, no) => { const el = this.slots[s] && this.slots[s].el; if (el) el.classList.toggle('row-off', no); };
-    for (const s of ['w', 'c', 'b1', 'b2']) off(s, !two);
-    for (const s of ['b3', ...ENL_SLOTS, 'step']) off(s, !three);
-    off('r', !(two || has('r')));
+    this.barOf = world;
+    BAR_ROWS.forEach((row, i) => {
+      const here = row.filter((s) => on.includes(s));
+      here.forEach((s, n) => { this.slots[s].el.style.gridColumn = String(n + 1); });
+      const t = this.barTrays[i];
+      t.hidden = !here.length;
+      t.style.gridArea = `${i + 1} / 1 / ${i + 2} / ${here.length + 1}`;
+    });
+    for (const s of BAR_ALL) if (this.slots[s]) this.slots[s].el.classList.toggle('row-off', !on.includes(s));
+    if (before) { const fresh = on.filter((s) => !before.includes(s)); if (fresh.length && fresh.length < 5) for (const s of fresh) replay(this.slots[s].el, 'just-in'); } // a new skill arrives; a whole new bar does not
   }
 
   /** Called every frame. */

@@ -1,5 +1,12 @@
 [
  {
+  "version": "2.69.2",
+  "title": "A skill bar that grows with you",
+  "items": [
+   "The skill bar holds only the skills you have, and grows as you unlock more. What comes next, and when, is in the Skills window (L)."
+  ]
+ },
+ {
   "version": "2.69.1",
   "title": "Steady in a big fight",
   "items": [

@@ -7,11 +7,12 @@
 //   Weaving      E cuts short whatever the hero is in the middle of. A skill still being cast goes off at once and the dash follows; the recovery after a skill is gone; Falling Slam lands where he is;
 //                and Q's rhythm starts at once. The first skill straight after an E has no cast time either. What is saved is the wait and nothing else, so the longer a kit's casts, the more E gives it.
 //   The press    a skill pressed a moment too early (another still going, or the last instant of its wait) is kept and goes off as soon as it can, so weaving is a matter of rhythm and not of luck.
+import { on, M_QPACE, M_QWEIGHT } from './menderpaths.js';
 import { baseLinked } from './signature.js';
 
 export const WEAVE = { after: 0.5, keep: 0.4 };
-export const Q_PACE = { warrior: 0.6, archer: 0.5, rogue: 0.46, mage: 0.56, berserker: 0.58, bulwark: 0.72, samurai: 0.48, sharpshooter: 0.54, windrunner: 0.42, grovekeeper: 0.54, assassin: 0.46, shadowdancer: 0.42, corsair: 0.42, pyromancer: 0.56, frostbinder: 0.52, leymage: 0.6 };
-export const Q_WEIGHT = { warrior: 1.12, archer: 1.12, rogue: 1.1, mage: 1.12, berserker: 1.1, bulwark: 1.22, samurai: 1, sharpshooter: 1.2, windrunner: 1.1, grovekeeper: 1.12, assassin: 1, shadowdancer: 1.06, corsair: 1.35, pyromancer: 1.12, frostbinder: 1.2, leymage: 1.05 };
+export const Q_PACE = { warrior: 0.6, archer: 0.5, rogue: 0.46, mage: 0.56, berserker: 0.58, bulwark: 0.72, samurai: 0.48, sharpshooter: 0.54, windrunner: 0.42, grovekeeper: 0.54, assassin: 0.46, shadowdancer: 0.42, corsair: 0.42, pyromancer: 0.56, frostbinder: 0.52, leymage: 0.6, ...on(M_QPACE) };
+export const Q_WEIGHT = { warrior: 1.12, archer: 1.12, rogue: 1.1, mage: 1.12, berserker: 1.1, bulwark: 1.22, samurai: 1, sharpshooter: 1.2, windrunner: 1.1, grovekeeper: 1.12, assassin: 1, shadowdancer: 1.06, corsair: 1.35, pyromancer: 1.12, frostbinder: 1.2, leymage: 1.05, ...on(M_QWEIGHT) };
 const paceOf = (T, p, cls) => T[p.spec] ?? T[cls];
 
 export const weaveMethods = {

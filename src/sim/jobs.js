@@ -9,11 +9,12 @@
 //   was about a third), and the classes stay as level with each other as they were.
 
 /** Wishborne's caps: before Job Advancement, and after. */
+import { on, M_JOBS, M_AFTER, M_SAME } from './menderpaths.js';
 import { NEW_JOBS } from './newkits.js';
 import { JOB3, job3Lines } from './jobs3.js';
 /** (1.31) Each class's instructor, and each subclass's class. */
-export const MASTER_FOR = { warrior: 'm_warrior', archer: 'm_archer', rogue: 'm_rogue', mage: 'm_mage' };
-const CLASS_OF = { berserker: 'warrior', bulwark: 'warrior', samurai: 'warrior', sharpshooter: 'archer', windrunner: 'archer', grovekeeper: 'archer', assassin: 'rogue', shadowdancer: 'rogue', corsair: 'rogue', pyromancer: 'mage', frostbinder: 'mage', leymage: 'mage' };
+export const MASTER_FOR = { warrior: 'm_warrior', archer: 'm_archer', rogue: 'm_rogue', mage: 'm_mage', ...on({ mender: 'm_mender' }) };
+const CLASS_OF = { berserker: 'warrior', bulwark: 'warrior', samurai: 'warrior', sharpshooter: 'archer', windrunner: 'archer', grovekeeper: 'archer', assassin: 'rogue', shadowdancer: 'rogue', corsair: 'rogue', pyromancer: 'mage', frostbinder: 'mage', leymage: 'mage', ...on(M_SAME('mender')) };
 
 /** (2.5.0) Job Advancement comes with the 5th Job, at level 200, with no trial (Ko Ko: "Make the job advancement part
  *  of the 5th job instead"; it was level 100 and a Nightmare trial, and Nightmare is gone). Heroes advanced already keep it. */
@@ -110,6 +111,7 @@ export const JOBS = {
     dmg: 1.27,
     apply: () => {}, // (1.74.38) its passive is replaced (sim/jobs3.js)
   },
+  ...on(M_JOBS), // (the Mender: menderpaths.js, only while it is open)
 };
 
 Object.assign(JOBS, NEW_JOBS); // (1.31)
@@ -155,6 +157,7 @@ export const AFTERSTRIKE = {
   pyromancer: { name: 'Wildfire', fx: 'flame', color: 0xffa030, cd: 2.5, k: 10.7, r: 3, delay: 0.2, text: 'a burst of wildfire' },
   frostbinder: { name: 'Rime Shatter', fx: 'frost', color: 0x9fdcff, cd: 2.5, k: 9.3, r: 3, delay: 0.25, text: 'shattering ice' },
   leymage: { name: 'Ley Burst', fx: 'rune', color: 0xa898ff, cd: 2.5, k: 6.2, r: 3, delay: 0.25, text: 'a surge of ley light' },
+  ...on(M_AFTER), // (the Mender: menderpaths.js, only while it is open)
 };
 /** The Afterstrike as the player reads it. */
 export const afterLine = (spec) => { const E = AFTERSTRIKE[spec]; return E ? { name: E.name, key: 'any', text: `Any of your blows that lands calls ${E.text} onto it and everything close by, for ${Math.round(E.k * 100)}% of your attack. Once every ${E.cd} seconds.` } : null; };

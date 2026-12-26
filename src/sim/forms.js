@@ -22,6 +22,7 @@
 //   shadowcast throw your shadow; again to swap with it
 //   transform enter the form
 //   cyclone   a storm at the cursor that pulls and cuts; a finale
+import { on, M_FORMS } from './menderpaths.js';
 import { DANCE } from './shadowkit.js';
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { CONFIG } from '../config.js';
@@ -207,6 +208,7 @@ export const FORMS = {
         desc: 'Every blow you land as the Frostblade fills Whiteout. Full, R: you vanish into the snow and cut sixteen times in under 5 seconds, each a drawing cut 18 m long that you pass right through, laid where it runs through the most enemies (bosses first; round to a new side when it is the same one). Each hits very hard. Nothing touches you meanwhile. Ends the Frostblade.' },
     },
   },
+  ...on(M_FORMS), // (the Mender: menderpaths.js, only while it is open)
 };
 
 Object.assign(FORMS, NEW_FORMS); // (1.31) the Sword Saint, the Elder Treant, the Ley Ascendant, the Ghost Captain

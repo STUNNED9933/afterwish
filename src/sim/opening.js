@@ -16,6 +16,7 @@
 //   3. Bram's practice golem: parry the pale gold blow, step out of the red one (the game's heart)
 //   4. a Husk at the fence: fight it, a skill, a potion if hurt; it gets back up (the world's rule)
 //   5. the light stays: name it, the Wishkin                          6. Wren and the first quest: the arrow
+import { onS, M_TRAINERS, M_GIFTS } from './menderstory.js';
 import { ENEMIES } from './defs.js';
 import { FIFTH } from './fifth.js';
 import { rollItem, RARITIES } from './items.js';
@@ -38,9 +39,9 @@ export const OPENING = {
 /** The golem's other blow: a stamp with the ground red round it, that no parry turns. */
 export const SPAR_RED = { name: 'stomp', shape: 'circle', trigger: 3.6, radius: 3.2, offset: 0, windup: 1.7, recover: 1.4, dmg: 8, parryable: false, lockAt: 0, keepRed: true }; // (2.6.7) red on purpose: Bram teaches what bosses do
 /** (2.51.0) Who teaches each path (NPCS ids): a retired fighter of its own kind. Ko Ko, 25 December 2026: "maybe a retired knight/ merc (depending on the subclass) would be better". */
-export const TRAINERS = { berserker: 'tr_berserker', bulwark: 'tr_bulwark', samurai: 'tr_samurai', sharpshooter: 'tr_sharpshooter', windrunner: 'tr_windrunner', grovekeeper: 'tr_grovekeeper', assassin: 'tr_assassin', shadowdancer: 'tr_shadowdancer', corsair: 'tr_corsair', pyromancer: 'tr_pyromancer', frostbinder: 'tr_frostbinder', leymage: 'tr_leymage' };
+export const TRAINERS = { berserker: 'tr_berserker', bulwark: 'tr_bulwark', samurai: 'tr_samurai', sharpshooter: 'tr_sharpshooter', windrunner: 'tr_windrunner', grovekeeper: 'tr_grovekeeper', assassin: 'tr_assassin', shadowdancer: 'tr_shadowdancer', corsair: 'tr_corsair', pyromancer: 'tr_pyromancer', frostbinder: 'tr_frostbinder', leymage: 'tr_leymage', ...onS(M_TRAINERS) };
 /** ...and for a hero with no path yet, the class's first. */
-const FIRST = { warrior: 'bulwark', archer: 'sharpshooter', rogue: 'assassin', mage: 'pyromancer' };
+const FIRST = { warrior: 'bulwark', archer: 'sharpshooter', rogue: 'assassin', mage: 'pyromancer', mender: 'whalesinger' };
 export const pathOf = (w) => { const p = w && w.player, id = p && (p.path || p.spec); return TRAINERS[id] ? id : FIRST[w && w.cls] || 'bulwark'; };
 // each path's first weapon comes from its own teacher (they were Bram's for everyone, then a neighbour's: (2.32.0))
 export const GIFT_NAME = {
@@ -56,6 +57,7 @@ export const GIFT_NAME = {
   pyromancer: "Thursday Staff",
   frostbinder: "Pass Garrison Staff",
   leymage: "Survey Staff",
+  ...onS(M_GIFTS),
 };
 
 /**
@@ -178,7 +180,7 @@ export function openingBig(w) {
   return e;
 }
 /** What the light does: one great skill of the hero's own class (a 5th Job's, at level 1), and nothing in the yard is left standing. */
-export const FLARE = { warrior: 'berserker', archer: 'windrunner', rogue: 'shadowdancer', mage: 'pyromancer' };
+export const FLARE = { warrior: 'berserker', archer: 'windrunner', rogue: 'shadowdancer', mage: 'pyromancer', ...onS({ mender: 'dawnwing' }) };
 export function openingFlare(w) {
   const p = w.player, spec = FLARE[w.cls] || FLARE.warrior, S = FIFTH[spec], foes = w.enemies.filter((e) => e.opening && !e.dead);
   for (const e of foes) { e.floorHp = 0; e.state = 'stunned'; e.stunT = 9; }

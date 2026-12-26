@@ -21,6 +21,8 @@
 // A dash can also loose homing motes when it ends (motes: { count, range, speed }).
 // Optional extras on any ability: slow, bleed, stun, knockback, empower.
 import { ABILITIES } from './defs.js';
+import { MENDER_CLASS } from './mender.js';
+import { CONFIG } from '../config.js';
 import { CLASS_SKILLS } from './classskills.js'; // (1.32) two more skills for every hero, on Z and C
 
 for (const [slot, type] of [['q', 'cone'], ['w', 'nova'], ['e', 'dash'], ['r', 'leap']]) {
@@ -143,6 +145,7 @@ export const CLASSES = {
     },
   },
 };
+if (CONFIG.MENDER) CLASSES.mender = MENDER_CLASS; // (docs/design/mender.md; the rest of its tables: menderopen.js, menderpaths.js)
 export const CLASS_IDS = Object.keys(CLASSES);
 for (const id of CLASS_IDS) CLASSES[id].id = id;
 // (1.32) every class's own skills on Z and C (sim/classskills.js)

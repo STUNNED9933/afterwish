@@ -34,6 +34,7 @@ export const RKEY = {
   flick: { wait: 2.2, reach: 9, share: 0.6 },
   curtain: { reach: 10, beyond: 2.4, width: 1.8, share: 0.52, each: 0.22, most: 4 },
   ice: { secs: 1.5, speed: 12.5, turn: 3.6, width: 1.7, touch: 0.4, share: 1.7, stun: 0.5, step: 0.6 },
+  whale: { secs: 2, speed: 13, turn: 3.2, width: 1.9 }, // (the Whalesinger's, sim/menderkit.js)
   orrery: { secs: 4, stars: 3, circle: 5, r: 3.1, spin: 4.4, touch: 0.95, every: 0.5, share: 0.2, reach: 12, fall: 0.26, fallR: 3.3, burst: 0.72 },
 };
 
@@ -83,6 +84,7 @@ export const rkeyMethods = {
     } else if (R.k === 'rampage') this.rkLeap(x, z);
     else if (R.k === 'shield') this.rkKick(a);
     else if (R.k === 'ice') this.rkShatter();
+    else if (R.k === 'whale') this.whaleOff();
     else if (R.k === 'breath') this.rkCut(a);
     else if (R.k === 'orrery') this.rkFall(x, z);
     else if (R.k === 'flick') {
@@ -126,6 +128,7 @@ export const rkeyMethods = {
     if (this.time < R.until || p.leap || p.dash) return;
     if (R.k === 'shield') this.rkKick(p.ride ? p.ride.a : p.facing); // (its time up: kicked on ahead)
     else if (R.k === 'ice') this.rkShatter();
+    else if (R.k === 'whale') this.whaleOff();
     else if (R.k === 'breath') this.rkCut(R.a, true);
     else if (R.k === 'orrery') { const e = this.rkFoe(p.x, p.z, S.reach); this.rkFall(e ? e.x : p.x, e ? e.z : p.z); }
     else this.rkEnd();
@@ -179,6 +182,7 @@ export const rkeyMethods = {
     for (const e of this.enemies) {
       if (e.dead || e.state === 'spawn' || D.hit.includes(e.id) || segDist(e.x, e.z, ox, oz, p.x, p.z) > S.width + e.radius) continue;
       D.hit.push(e.id);
+      if (D.k === 'whale') { this.whaleRam(e); continue; }
       if (D.k === 'ice') { this.hitEnemy(e, R.dmg * S.touch, { source: R.slot }); if (!e.dead) this.addFrost(e, 1); continue; }
       this.hitEnemy(e, R.dmg * S.share, { source: R.slot, heavy: true });
       this.addReckoning(e.def.boss ? 2 : 1);

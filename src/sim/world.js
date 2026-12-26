@@ -14,6 +14,7 @@ import { archerKitMethods } from './archerkit.js'; // (2.7.1) Tripline and Bank 
 import { evolveMethods } from './evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
 import { warriorKitMethods } from './warriorkit.js'; // (2.9.0) Flail Swing
 import { menderMethods } from './mender.js'; // the Mender (docs/design/mender.md)
+import { menderKitMethods, isMenderPath } from './menderkit.js';
 import './menderopen.js'; // (in the tables only when CONFIG.MENDER is on)
 import { rkeyMethods } from './rkeys.js'; // (2.68.0) the R key, path by path
 import { pathKitMethods, PATHN } from './pathkit.js'; // (2.42.0) what each path makes of its class's own skills
@@ -3768,7 +3769,7 @@ export class World {
     const p = this.player;
     this.castHeld = !!c.hold; // (1.16) pressed and held from the keys (a charged skill winds up; a bot's cast goes at once)
     { // (1.73) a skill-shot aims itself: at the enemy nearest the cursor, else nearest you (sim/aim.js); `free`: by hand
-      const [ax, az, aid] = c.free || this.job3RawAim(c.slot) ? [c.x, c.z, null] : this.aimFor(c.slot, c.x, c.z); // (1.74.38) Early Rise and Gale Step go where you point
+      const [ax, az, aid] = c.free || this.job3RawAim(c.slot) || (c.slot === 'q' && p.spec === 'whalesinger' && this.whaleAim(c.x, c.z)) ? [c.x, c.z, null] : this.aimFor(c.slot, c.x, c.z); // (1.74.38) Early Rise and Gale Step go where you point
       if (c.slot === 'q' && this.qLungeStart(ax, az, aid)) { /* (2.15.5) lunging in: the Q goes off where it lands */ } else {
       this.aimedId = aid;
       this.castPaid = true; // (1.100) the player's own cast: it costs mana
@@ -3823,6 +3824,7 @@ export class World {
       (p.mpUntil || (p.mpUntil = {}))[slot] = this.time + Math.max(p.cd[slot] || 0, this.abilityCooldown(slot)); // the wait this skill has, by rights
     }
     if (slot === 'e' && this.cls === 'mender' && (this.castSeq || 0) > seq) this.liftPast(ax0, az0); // sim/mender.js
+    if (this.cls === 'mender' && p.spec && (this.castSeq || 0) > seq) this.menderPathCast(slot, x, z, ax0, az0); // sim/menderkit.js
     if (slot === 'q' && (this.castSeq || 0) > seq) { p.qAt = this.time; if (!this.recasting) p.cd.q = Math.min(p.cd.q, this.qPace()); }
     if (qn && (this.castSeq || 0) > seq) this.qStringAfter(qn, x, z); // (2.7.0) on to the next step, or the wait
     if (mine && (this.castSeq || 0) > seq) this.weaveAfter(slot); // (2.68.0)
@@ -4038,7 +4040,7 @@ export class World {
       case 'enl':
         this.castEnl(slot, def, x, z, a, dmg, range || def.range || 10); // (1.75) an X or C (sim/enlight.js)
         break;
-      case 'peal': this.castPeal(slot, def, a, dmg); break; // sim/mender.js
+      case 'peal': this.castPeal(slot, def, a, dmg, x, z); break; // sim/mender.js
       case 'sig':
         this.sigFlowing = flow;
         this.castSig(slot, def, x, z, a, dmg, range || def.range || 10); // (1.36) a mechanic of its own (sim/signature.js)
@@ -5640,7 +5642,7 @@ export class World {
 
     if (!target && p.atkWind > 0) p.atkWind = 0; // (2.16.6) its target gone mid-swing: no swing (it ran down only with a target, and a hero left "swinging" was never still enough for a door)
     const parrying = p.parryT > 0;
-    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.gustT > 0 ? 1 + BREATH.gust.speed : 1) * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
+    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.gustT > 0 ? 1 + BREATH.gust.speed : 1) * (p.roadT > this.time ? this.roadPace() : 1) /* a Dawnwing's road */ * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
 
     if (target) {
       const d = dist(target.x, target.z, p.x, p.z) - target.radius;
@@ -6028,6 +6030,7 @@ export class World {
     }
     const af = 100 / (100 + p.stats.armor);
     let dealt = rawDamage * af * (1 - m.dmgTaken);
+    if (p.warmT > this.time) dealt *= 1 - p.warm; // a Dawnwing's Warm Light (sim/menderkit.js)
     if (m.pr) { dealt *= 1 - this.prGuard(p); this.prStore(p, rawDamage, dealt); } // (1.62) the Bulwark's Resolve, and what his shield stores
     if (p.sigTrance && dealt > 0) p.sigTrance.hurt = (p.sigTrance.hurt || 0) + dealt; // (1.67) Blood Debt: a blow taken in the trance is owed
     if (this.worldTier() === NIGHTMARE_TIER) {
@@ -15483,6 +15486,7 @@ export class World {
     }
     if (e.leyMarkT > this.time && e.leyMarkPid === this.cur.pid && opts.source && opts.source !== LEY_MARK.slot && !opts.dot && !opts.chainEcho) dmg *= 1 + LEY_MARK.amp; // (1.57) the Ley Mark: her other skills strike it harder
     if (this.mods.pRule && base > 0) dmg *= this.passiveBefore(e, opts); // (1.58) a passive with a rule of its own
+    if (this.cls === 'mender' && base > 0) dmg *= this.menderBefore(e, opts); // sim/menderkit.js
     if (this.mods.pr && base > 0) dmg *= this.prBefore(e, opts); // (1.62) and the other twenty-four
     if (p.fus && base > 0) dmg *= this.followBefore(e, opts); // (1.72) a follow-up's twist
     if (e.pairT > 0 && base > 0) dmg *= this.pairBefore(e, opts); // (2.15.2) a skill pair's second skill on its mark
@@ -15786,6 +15790,7 @@ export class World {
     if (dmg > 0 && opts.source && p.spec && REACTIONS[p.spec]) this.chainStruck(e, dmg, opts); // (1.55) a skill striking a primed enemy sets off its reaction
     if (dmg > 0 && this.mods.pRule) this.passiveStruck(e, dmg, opts); // (1.58)
     if (dmg > 0 && this.mods.pr) this.prStruck(e, dmg, opts); // (1.62)
+    if (dmg > 0 && isMenderPath(p.spec)) this.menderStruck(e, dmg, opts); // sim/menderkit.js
     if (dmg > 0 && (p.sigTrance || (opts.source && (p.afterimage || p.spec === 'corsair')))) this.reworkStruck(e, dmg, opts); // (1.67); (1.69) and a blow landed in a Blood Frenzy
     if (!opts.dot && !opts.sigPet && !opts.sigEcho) p.lastHitId = e.id; // (1.39) whom you struck last: the Circling Wyrm goes to it
     if (p.form && p.form.id === 'frostbinder' && dmg > 0 && !p.whiteout && (opts.source === 'basic' || ['q', 'w', 'e'].includes(opts.source))) this.whiteoutGain(opts.source); // (1.16.13)
@@ -17456,7 +17461,7 @@ inTown() {
     if (!this.obstacles.length) return;
     const p = this.player;
     // (1.16.5) the Phoenix flies over trees, rocks and houses; (1.20) so does the Windrunner as the hurricane (she is the wind)
-    const flying = !!(p.form && (p.form.id === 'pyromancer' || p.form.id === 'windrunner'));
+    const flying = !!(p.form && (p.form.id === 'pyromancer' || p.form.id === 'windrunner' || p.form.id === 'dawnwing'));
     if (!p.leap && !p.dead && !flying) {
       // (1.56) Ley Walk: under the ground, a hero passes through trees, rocks and walls (and is set clear of them on surfacing)
       if (!p.sigWalk && this.moveSolid(p, p.radius)) {
@@ -18218,7 +18223,7 @@ Object.assign(World.prototype, weaveMethods); // (2.68.0) sim/weave.js
 Object.assign(World.prototype, qStringMethods); // (2.7.0) sim/qstring.js
 Object.assign(World.prototype, archerKitMethods); // (2.7.1) sim/archerkit.js
 Object.assign(World.prototype, evolveMethods); // (2.8.0) sim/evolve.js
-Object.assign(World.prototype, menderMethods);
+Object.assign(World.prototype, menderMethods, menderKitMethods);
 Object.assign(World.prototype, rkeyMethods); // (2.68.0) sim/rkeys.js
 Object.assign(World.prototype, warriorKitMethods); // (2.9.0) sim/warriorkit.js
 Object.assign(World.prototype, pathKitMethods); // (2.42.0) sim/pathkit.js

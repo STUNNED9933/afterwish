@@ -16,6 +16,7 @@
 //   role    a line for its tooltip: where it sits in the rotation
 
 import { dPow } from './dmath.js';
+import { on, M_CYCLE } from './menderpaths.js';
 
 /** Khali's 2-minute burst, in Afterwish's words: every skill this much harder while it lasts. */
 export const BURST = { dur: 30, more: 0.3 };
@@ -80,6 +81,7 @@ function cycle({ eff, keep = [], scale = 1, r = null, formDmg = 0, formTime = 0,
 // Sharpshooter 3% more without her dragon, the Phoenix and the Spirit of the Grove were worth 3 and 6%: an ultimate nobody needed. Each form is worth
 // about a sixth of the fight or more now; the ledger is fitted again, so what a hero deals over a whole fight is what it was.
 const SPEC_CYCLES = {
+  ...Object.fromEntries(Object.entries(on(M_CYCLE)).map(([s, o]) => [s, cycle(o)])), // (the Mender: menderpaths.js)
   berserker: cycle({ eff: { q: 1.4, e: 1.9, z: 1.1, x: 1.8, c: 4.3, w: 2.6, b1: 3.2, b2: 5, b3: 6.4, en1: 5, en2: 7.9 }, keep: ['q', 'w'], scale: 0.59 }),
   bulwark: cycle({ eff: { q: 1.4, e: 1.9, z: 1.1, x: 1.8, c: 4.3, w: 3.2, b1: 3.2, b2: 5, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'finisher', scale: 1.388 }),
   // (2.15.4) Ko Ko: "sharpshooter's 'a' skill ... has too long cooldown": Steady Breath every 12 seconds (it was 30), its flare as much lighter

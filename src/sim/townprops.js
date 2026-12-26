@@ -1,6 +1,7 @@
 // (1.9.24) What stands by the town houses' doors (barrels, crates, lumber, a barrow, and banners by the landmarks), laid
 // out here, where the game can see it as well as draw it: each one is solid (it was only drawn, so you walked
 // through the woodpiles), and render/towns.js draws exactly this list. Pure data and maths: no three.js here.
+import { onS, M_PROPS } from './menderstory.js';
 import { dAtan2, dCos, dHypot, dSin } from './dmath.js';
 import { FAR, FAR_IDS } from './farlands.js'; // (level 200)
 
@@ -34,6 +35,7 @@ export const TOWN_LAYOUT = {
     set: ['church_red', 'home_a_green'],
     props: [['sack', 'crate_open'], ['barrow', 'sack']],
   },
+  ...onS(M_PROPS),
   roll_yard: { // the Roll House and the clerk's lodging
     set: ['home_a_red', 'tower_b_blue'],
     smithy: 'tower_b_blue',

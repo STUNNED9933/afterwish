@@ -15,6 +15,7 @@
 //
 // Only data and pure functions.
 
+import { on, M_SAME } from './menderpaths.js';
 export const AP_STATS = ['str', 'dex', 'int', 'luk'];
 export const AP_NAMES = { str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK' };
 export const AP_PER_LEVEL = 5;
@@ -52,6 +53,7 @@ export const JOB_STATS = {
   // gear's stats were worth 0.54 where every other subclass's were worth 0.89 (level 100, typical gear).
   assassin: ['luk', 'dex'], shadowdancer: ['luk', 'dex'], corsair: ['luk', 'dex'],
   pyromancer: ['int', 'luk'], frostbinder: ['int', 'luk'], leymage: ['int', 'luk'],
+  ...on(M_SAME(['int', 'luk'])), // (the Mender: menderpaths.js, only while it is open)
 };
 /** Before a subclass: the class's own. */
 export const CLASS_STATS = { warrior: ['str', 'dex'], archer: ['dex', 'str'], rogue: ['luk', 'dex'], mage: ['int', 'luk'] };

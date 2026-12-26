@@ -1,5 +1,6 @@
 // Titles (1.9.3): a few words under your name that other players see. Earned, never bought; pick one on the
 // emote wheel (X). Each is worked out from what the hero has done, so nothing extra is kept but the choice.
+import { on, M_TITLES } from './menderpaths.js';
 import { CONFIG } from '../config.js';
 import { STICKERS } from './emotes.js';
 import { reachOf } from './endgame.js'; // (1.89) how far past The Unmade (it was: the World Tier reached)
@@ -72,7 +73,7 @@ for (const [id, F] of Object.entries(FEATS)) {
 for (const spec of TROVE_SPECS) TITLES.push({ id: 'trove_' + spec, name: TROVES[spec].title, how: `Find all eight in ${TROVES[spec].name} (the ${spec[0].toUpperCase() + spec.slice(1)}'s collection)`, ok: (p) => troveDone(p, spec) });
 // (1.77) the Chain Codex (sim/codex.js): one for all four of a subclass's entries, and one for every entry
 import { CODEX_ENTRIES, CODEX_ALL, codexFound, codexTotal } from './codex.js';
-const SCRIBE = { berserker: 'Bloodscribe', bulwark: 'Dawnscribe', samurai: 'Bladescribe', sharpshooter: 'Wyrmscribe', windrunner: 'Windscribe', grovekeeper: 'Leafscribe', assassin: 'Shadescribe', shadowdancer: 'Starscribe', corsair: 'Powderscribe', pyromancer: 'Flamescribe', frostbinder: 'Rimescribe', leymage: 'Leyscribe' };
+const SCRIBE = { berserker: 'Bloodscribe', bulwark: 'Dawnscribe', samurai: 'Bladescribe', sharpshooter: 'Wyrmscribe', windrunner: 'Windscribe', grovekeeper: 'Leafscribe', assassin: 'Shadescribe', shadowdancer: 'Starscribe', corsair: 'Powderscribe', pyromancer: 'Flamescribe', frostbinder: 'Rimescribe', leymage: 'Leyscribe', ...on(M_TITLES) };
 for (const spec of Object.keys(CODEX_ENTRIES)) TITLES.push({ id: 'codex_' + spec, name: SCRIBE[spec] || 'Scribe', how: `Find all four of the ${spec[0].toUpperCase() + spec.slice(1)}'s hidden combos`, ok: (p) => codexFound(p, spec) >= CODEX_ENTRIES[spec].length });
 TITLES.push({ id: 'codex_all', name: 'Keeper of the Codex', how: `Find every subclass's hidden combos (${CODEX_ALL})`, ok: (p) => codexTotal(p) >= CODEX_ALL });
 // (1.46) the Wishing Shop's titles (sim/shop.js)

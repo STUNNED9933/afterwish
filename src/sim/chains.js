@@ -15,6 +15,7 @@
 //
 // This file holds the table and the rails; each subclass's reactions are added to REACTIONS as they are built. The
 // Sharpshooter's are the first.
+import { on, M_REACTIONS, M_ENL_BY, M_PR, M_PR_STRENGTH } from './menderpaths.js';
 import { dHypot } from './dmath.js';
 
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
@@ -101,6 +102,7 @@ export const PR = {
   dragonBlood: { per: 0.07, max: 4, lasts: 5 }, // Sharpshooter: each bite of the wyrm warms her
   deepRoots: { reach: 9, amp: 0.1 }, // Grovekeeper: near one of her spirits
   oldGrowth: { every: 4, per: 0.03, max: 6, rest: 5 }, // Grovekeeper: grows with the length of the fight
+  ...on(M_PR), // (the Mender: menderpaths.js, only while it is open)
 };
 /** (1.62) The Ley Mark, laid or renewed on an enemy (and when it began, for Clear Sight). */
 const leyMarkOn = (w, o, pid) => { if (!(o.leyMarkT > w.time && o.leyMarkPid === pid)) o.leySince = w.time; o.leyMarkT = w.time + LEY_MARK.lasts; o.leyMarkPid = pid; };
@@ -328,6 +330,7 @@ export const REACTIONS = {
         then: (w, { struck, d }) => { for (const o of struck) if (!o.dead) { leyMarkOn(w, o, d.pid); } } },
     },
   },
+  ...on(M_REACTIONS), // (the Mender: menderpaths.js, only while it is open)
 };
 
 // (1.75) X and C react too (sim/enlight.js): Ko Ko wanted them "extra special with even more unique effects and chaining".
@@ -386,6 +389,7 @@ const ENL_REACT = {
     en1: { name: 'Ley Echo', share: 0.3, leap: { most: 3, reach: 8 }, text: 'the anchor echoes through the mark: up to 3 other enemies within 8 m take 30% of the hit and are Ley Marked.', then: leyOn },
     en2: { name: 'Convergent Lines', share: 0.6, radius: 6, spare: true, text: 'the beams meet at the mark: every other enemy within 6 m takes 60% of the hit and is Ley Marked.', then: leyOn },
   },
+  ...on(M_ENL_BY), // (the Mender: menderpaths.js, only while it is open)
 };
 for (const [spec, by] of Object.entries(ENL_REACT)) if (REACTIONS[spec]) Object.assign(REACTIONS[spec].by, by);
 
@@ -405,6 +409,7 @@ const PR_STRENGTH = {
   moonlit: ['crit'], barrels: ['amp'], nerve: ['per'], kindling: ['per'], phoenix: ['per'], coldFocus: ['more'],
   winter: ['amp'], clearSight: ['per', 'max'], leyHeart: ['amp'], huntersEye: ['crit'], dragonBlood: ['per'],
   deepRoots: ['amp'], oldGrowth: ['per'],
+  ...on(M_PR_STRENGTH), // (the Mender: menderpaths.js, only while it is open)
 };
 const RULE_STRENGTH = {
   corsair: ['more', 'skip', 'slow'], pyromancer: ['share'], frostbinder: ['stun'], leymage: ['share'], sharpshooter: ['per'],
@@ -598,7 +603,7 @@ export const chainMethods = {
   prCrit(e, opts) {
     const pr = this.mods.pr, p = this.player, pid = this.cur.pid, now = this.time;
     if (!pr || opts.raw || opts.chainEcho) return 0;
-    let add = 0;
+    let add = pr.dwZenith ? this.menderCrit(e) : 0; // sim/menderkit.js
     if (pr.bastion) add += this.prK('bastion').crit;
     if (pr.stillness && e.woundT > 0 && e.woundN >= this.prK('stillness').wounds && e.woundPid === pid) add += this.prK('stillness').crit;
     if (pr.keenEdge) add += this.prK('keenEdge').base;

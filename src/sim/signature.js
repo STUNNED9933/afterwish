@@ -420,6 +420,8 @@ export const sigMethods = {
         this.sigShot({ sig: def.sig, fx: def.sig === 'hook' ? 'hook' : 'chainshot', slot, dmg, vx: cos * S.speed, vz: sin * S.speed, left: range, radius: S.radius });
         say('cast', { len: range });
         break;
+      case 'whalesong': case 'spout': case 'whaleride': case 'deepcall': case 'bubble': case 'tide': case 'tight': case 'pin': case 'cradle': case 'backstitch': case 'patchwork': case 'ripper':
+      case 'snatch': case 'sunwheel': case 'larksrise': case 'noon': this.castMenderPath(slot, def, x, z, a, dmg, range, ax, az, say); break; // sim/menderkit.js
       case 'lantern': case 'farbell': case 'kindly': case 'secondwind': case 'evensong': this.castMender(slot, def, x, z, a, dmg, range, ax, az, say); break; // sim/mender.js
       case 'tripline': this.castTripline(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's R (sim/archerkit.js)
       case 'fault': case 'rampage': case 'shield': case 'ice': case 'breath': case 'curtain': case 'orrery': this.castRKey(def.sig, slot, def, x, z, a, dmg, range, say); break; // (2.68.0) the R key, path by path (sim/rkeys.js)
@@ -500,6 +502,7 @@ export const sigMethods = {
     if (!re || re.slot !== slot || this.time > re.until) return false;
     if (re.snare) return this.triplineRecast(slot, x, z); // (2.7.1) Tripline: snapped back (sim/archerkit.js)
     if (re.farbell) return this.farbellGo(slot); // sim/mender.js
+    if (re.cradle) return this.cradleClose(); // sim/menderkit.js
     if (re.rk) return this.rkAgain(slot, x, z); // (2.68.0) the R key's second press (sim/rkeys.js)
     if (re.stolen) return this.pickThrow(slot, x, z); // (2.10.0) Pickpocket: the stolen blow thrown (sim/roguekit.js)
     if (re.sigil) return this.sigilNext(slot, x, z); // (2.11.0) Threefold Sigil: the next corner (sim/magekit.js)
@@ -593,6 +596,7 @@ export const sigMethods = {
   /** Each step, for the hero: the walk under the ground runs out. */
   stepSigHero(p, dt) {
     if (p.halo > 0 || p.grace > 0) this.menderTick(dt); // sim/mender.js
+    if (this.cls === 'mender' || p.bubble) this.menderPathTick(dt); // sim/menderkit.js
     if (this.sigThrown && this.sigThrown.length) this.stepSigThrown(dt);
     if (this.sigPulled && this.sigPulled.length) this.stepSigPulled(dt);
     if (p.sigCarry) this.stepSigCarry(p);
@@ -707,6 +711,7 @@ export const sigMethods = {
   stepSig(pr, dt) {
     if (SIG2[pr.sig]) return this.stepSig2(pr, dt); // (1.43)
     if (pr.sig === 'lantern' || pr.sig === 'evensong') return this.stepMenderShot(pr, dt); // sim/mender.js
+    if (pr.sig === 'deepcall' || pr.sig === 'tide' || pr.sig === 'pin') return this.stepMenderPath(pr, dt); // sim/menderkit.js
     const S = SIG[pr.sig];
     pr.px = pr.x; pr.pz = pr.z;
     pr.t += dt;

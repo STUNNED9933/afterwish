@@ -23,6 +23,7 @@
 // Balance (test/bench-dps.mjs): the two kits far above the rest (the Berserker and the Shadowdancer) get no damage from
 // their twists, only control and tempo; the ones below the middle (the Grovekeeper, the Corsair, the Frostbinder, the
 // Ley Mage) get the most.
+import { on, M_FOLLOWS } from './menderpaths.js';
 import { dHypot } from './dmath.js';
 import { REACTIONS, LEY_MARK } from './chains.js';
 
@@ -174,6 +175,7 @@ export const FOLLOWS = {
     r: { after: 'b3', name: 'Surfacing', crit: true, text: 'the Cataclysm called as you surface always crits.' },
     e: { after: 'r', name: 'Aftershock Step', refund: 3, text: 'the Ley Step after the Cataclysm comes back 3 seconds sooner.' },
   },
+  ...on(M_FOLLOWS), // (the Mender: menderpaths.js, only while it is open)
 };
 
 /** This subclass's follow-up for a skill, or null. */

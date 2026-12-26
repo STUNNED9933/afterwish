@@ -6,6 +6,7 @@
 // from then on it does something it did not: it leaps, pulls, leaves a trail, shields, opens enemies up, gives itself
 // back on a kill... Until a skill awakens, its tooltip names the Awakening and the feat, not what it becomes.
 // The Practice Yard switches them all on to try.
+import { on, M_AWAKEN } from './menderpaths.js';
 import { dHypot, dAtan2, dCos, dSin } from './dmath.js';
 
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
@@ -112,6 +113,7 @@ export const AWAKEN = {
     e: { name: 'Phase Step', kind: 'after', r: 4, mult: 0.7, delay: 0.3, at: 'from', text: 'Where Ley Step took you from bursts a moment later (4 m, 70%).' },
     r: { name: 'Ascension', kind: 'formBurst', r: 8, src: 'q', mult: 1.5, ley: true, text: 'As the Ascendant wakes, a wave of ley rolls out (8 m, 150% of Ley Bolt) and Ley Marks everything it strikes.' },
   },
+  ...on(M_AWAKEN), // (the Mender: menderpaths.js, only while it is open)
 };
 
 /** A save's Awakening counts, cleaned: { spec: { slot: count } } of known subclasses and slots only. */

@@ -1,3 +1,4 @@
+import { on, M_CLASS_SKILLS } from './menderpaths.js';
 import { dHypot } from './dmath.js';
 // Class skills: skills every hero of a class has beyond the four of the kit, the same for each of its subclasses and
 // kept through a form. (1.32) two of them; (1.33) three, and on the keys Ko Ko chose: the quick ones on the resting
@@ -218,6 +219,7 @@ export const SPEC_CLASS_SKILLS = {
     x: { ...M.x, name: 'Orrery', sig: 'orrery', icon: 'orrery', element: 'ley', range: 12, desc: 'Three stars of ley circle you for 4 seconds, striking what they touch (five of them, if you call them from inside your Ley Circle). Press again and they fall where you aim, up to 12 m away, all at once: the more stars, the harder, and a Resonance if they strike. Left alone, they fall on the nearest enemy.' },
     c: { ...M.c, name: 'Ley Sigil', icon: 'ley_sigil', element: 'ley', desc: 'Each press sets a sigil of ley light where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line that strikes what crosses it; the third closes the triangle: everything inside erupts, and its edges hum for 3 seconds. Draw it round them to close them in (three on one spot burst there).' },
   },
+  ...on(M_CLASS_SKILLS), // (the Mender: menderpaths.js, only while it is open)
 };
 
 /**

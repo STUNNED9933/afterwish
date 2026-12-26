@@ -16,6 +16,7 @@
 // second. A busy hero now mends about 1 to 2% of their health a second at most, from the skills they press, not from
 // gear: enough to be felt in a long fight, never enough to stand in a boss's blows.
 
+import { on, M_SAME } from './menderpaths.js';
 export const GATE = 0.6; // seconds between two rolls of the same skill
 
 /** chance: 0..1 a roll. hp, mp: a share of the hero's most health / mana restored when it comes up. */
@@ -39,6 +40,7 @@ export const SPEC_MEND = {
   pyromancer: { q: { chance: 0.15, mp: 0.03 }, w: { chance: 0.15, hp: 0.02 } }, // Searing Chain (mana), Line of Fire
   frostbinder: { q: { chance: 0.15, mp: 0.03 }, w: { chance: 0.15, hp: 0.02, mp: 0.02 } }, // Frost Lance (mana), Frozen Orb
   leymage: { q: { chance: 0.1, mp: 0.02 }, w: { chance: 0.2, hp: 0.03 } }, // Ley Bolt (mana), Ley Circle
+  ...on(M_SAME({ q: { chance: 0.15, mp: 0.03 }, z: { chance: 0.12, hp: 0.02 } })), // (the Mender: menderpaths.js, only while it is open)
 };
 
 /** After Job Advancement: the subclass's own mends land more often and restore more. */

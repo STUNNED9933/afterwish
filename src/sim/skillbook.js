@@ -1,3 +1,4 @@
+import { on, M_BOOK, M_LINKS, M_PASSIVES } from './menderpaths.js';
 import { LUST, RULES, PR } from './chains.js'; // (1.57)
 // (1.34) The skill book: three more skills of its own for every subclass, on Z, X and C, from levels 26, 46 and 66.
 //
@@ -180,6 +181,7 @@ export const BOOK = {
       rule: 'The Circle: breach inside it and the tear is a third wider and harder.',
       desc: 'Hold to sink under the world: for up to 3 seconds nothing can touch you, you move much faster, and you pass under trees, rocks and walls. Let go to breach: the ground tears open where you come up. The longer you stayed under, the bigger the breach: from 4.8 m wide at a touch to 7.2 m and six times as hard after the full 3 seconds. You cast nothing while under. A quick tap stays under; press again to come up.' }),
   },
+  ...on(M_BOOK), // (the Mender: menderpaths.js, only while it is open)
 };
 
 // ---- (1.44) Chains: a skill that flows into another. Ko Ko, 9 December 2026: "I would also like skills that chain
@@ -198,6 +200,7 @@ export const LINKS = {
   pyromancer: [['b1', 'b2'], ['b3', 'b2']], // Cinder Chain into Backdraft; Sun Wheel into Backdraft
   frostbinder: [['b2', 'b3'], ['b1', 'b2']], // Rime Brand into Glacier; Deep Freeze into Rime Brand
   leymage: [['b1', 'b2'], ['b2', 'b3']], // Second Circle into Ley Tether into Undertow
+  ...on(M_LINKS), // (the Mender: menderpaths.js, only while it is open)
 };
 for (const [spec, list] of Object.entries(LINKS)) for (const [from, to] of list) {
   const A = BOOK[spec][from], B = BOOK[spec][to];
@@ -302,6 +305,7 @@ const MORE_PASSIVES = {
     p1: { name: 'Deep Roots', icon: 'pv_grovekeeper_p1', apply: pr('deepRoots'), desc: `Within ${PR.deepRoots.reach} m of one of your spirits, every hit you deal is ${pct(PR.deepRoots.amp)}% harder. Stand in your grove.` },
     p3: { name: 'Old Growth', icon: 'pv_grovekeeper_p3', apply: pr('oldGrowth'), desc: `Every ${PR.oldGrowth.every} seconds of a fight you grow: ${pct(PR.oldGrowth.per)}% harder hits, up to ${pct(PR.oldGrowth.per * PR.oldGrowth.max)}%. ${PR.oldGrowth.rest} seconds without striking anything and it is gone. The long fight is yours.` },
   },
+  ...on(M_PASSIVES), // (the Mender: menderpaths.js, only while it is open)
 };
 for (const sp in MORE_PASSIVES) Object.assign(RULE_PASSIVES[sp] || (RULE_PASSIVES[sp] = {}), MORE_PASSIVES[sp]);
 for (const [spec, list] of Object.entries(PASSIVES)) {

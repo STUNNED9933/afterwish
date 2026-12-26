@@ -9,11 +9,13 @@
 // (`p.links`, the best level as each). A link is put in one of the slots to count; a hero's own class gives none.
 //
 // Only data and pure helpers; the World applies them (recalcMods) and slots them (linkSet).
+import { CONFIG } from '../config.js';
+import { on, M_LINES } from './menderpaths.js';
 import { HYPER } from './hyper.js';
 
 export const LINK_LEVELS = [60, 100, 200];
 export const LINK_SLOTS = 12;
-export const LINK_CLASSES = ['warrior', 'archer', 'rogue', 'mage'];
+export const LINK_CLASSES = ['warrior', 'archer', 'rogue', 'mage', ...(CONFIG.MENDER ? ['mender'] : [])];
 
 /** Each subclass's link: its name, and what it gives at link levels 1, 2 and 3 (in Hyper Stats' units, sim/hyper.js). */
 export const LINKS = {
@@ -29,6 +31,7 @@ export const LINKS = {
   pyromancer: { cls: 'mage', name: 'Kindled Mind', fx: [['att', [3, 6, 9]]] },
   frostbinder: { cls: 'mage', name: 'Cold Focus', fx: [['mp', [10, 20, 30]], ['guard', [2, 4, 6]]] },
   leymage: { cls: 'mage', name: 'Ley Insight', fx: [['haste', [3, 6, 9]], ['dmg', [2, 4, 6]]] },
+  ...on(M_LINES.links), // (the Mender: menderpaths.js, only while it is open)
 };
 export const LINK_IDS = Object.keys(LINKS);
 

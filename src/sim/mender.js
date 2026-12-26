@@ -140,8 +140,16 @@ export const menderMethods = {
 
   // ---------------------------------------------------------------- the skills
   /** Q, the step of its string it stands on (sim/qstring.js): a wave before her, and the third a ring all round her. */
-  castPeal(slot, def, a, dmg) {
+  castPeal(slot, def, a, dmg, x, z) {
     const p = this.player, last = def.qStep === 3, S = last ? M.peal.last : M.peal.first;
+    if (def.peal) { // a path's own shape of it (sim/menderkit.js), with the same three beats and the same Grace
+      p.facing = a; p.castLock = def.lock ?? 0.1;
+      const P = this.pealPath(slot, def, x, z, a, dmg), grace = last && P.foes.length ? this.graceSpend() : 1;
+      for (const e of P.foes) { this.hitEnemy(e, dmg * grace, { source: slot, heavy: last || undefined }); if (last && def.peal === 'whale') this.menderShove(e, P.at[0], P.at[1], M.peal.shove * 9); }
+      if (P.foes.length) this.mendWorst(M.peal.mend);
+      this.emit('sig', { slot, ...P.o, n: P.foes.length, grace: r2(grace) });
+      return;
+    }
     p.facing = a; p.castLock = def.lock ?? 0.1;
     const foes = last ? this.sigRingFoes(p.x, p.z, S.r) : this.sigRingFoes(p.x, p.z, S.r).filter((e) => { const d = dist(e.x, e.z, p.x, p.z); if (d <= e.radius + p.radius + 0.4) return true; const b = dAtan2(e.z - p.z, e.x - p.x) - a; return Math.abs(dAtan2(dSin(b), dCos(b))) <= S.arc / 2; });
     const grace = last && foes.length ? this.graceSpend() : 1;
@@ -216,6 +224,7 @@ export const menderMethods = {
   /** (delayed) the bell lands; the light comes home. */
   menderDelayed(d) {
     const p = this.player;
+    if (d.k !== 'land' && d.k !== 'home') return this.menderPathDelayed(d); // sim/menderkit.js
     if (d.k === 'land') {
       const foes = this.sigRingFoes(d.x, d.z, M.farbell.r);
       for (const e of foes) this.hitEnemy(e, d.dmg * M.farbell.land, { source: d.slot });

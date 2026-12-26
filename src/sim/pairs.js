@@ -13,6 +13,7 @@
 // of your health;  refund: [slot, share of its cooldown];  mana: share of the `to` skill's mana back. Once a cast, round
 // the first marked enemy: burst: { share, radius };  leap: { share, most, reach };  echo: { share, delay } (struck again).
 // Bosses, heavy enemies and dummies are never stunned, thrown or lifted: they take the damage only (P2: no % health).
+import { on, M_PAIRS } from './menderpaths.js';
 import { dHypot } from './dmath.js';
 import { unliftable } from './juggle.js';
 
@@ -36,6 +37,7 @@ export const PAIRS = {
   pyromancer: { from: ['z', 'Ember Lance'], to: ['b2', 'Backdraft'], name: 'Flashover', mark: 'Kindled', colour: 0xff6a20, more: 0.3, burst: { share: 0.8, radius: 4 }, text: 'Ember Lance kindles what it strikes; Backdraft on a kindled enemy explodes: 80% of the blow to everything within 4 m.' },
   frostbinder: { from: ['z', 'Rime Lance'], to: ['b1', 'Deep Freeze'], name: 'Flash Freeze', mark: 'Chilled', colour: 0x9fd8ff, more: 0.5, stun: 1.8, burst: { share: 0.4, radius: 3 }, text: 'Rime Lance chills; Deep Freeze on a chilled enemy freezes it solid at once (1.8 s, 50% harder) and shards fly into everything within 3 m.' },
   leymage: { from: ['b2', 'Ley Tether'], to: ['z', 'Ley Lance'], name: 'Ley Arc', mark: 'Tethered', colour: 0x60a0ff, more: 0.3, leap: { share: 0.6, most: 3, reach: 8 }, mana: 0.5, text: 'Ley Tether ties what it strikes; Ley Lance on a tethered enemy arcs on to the three nearest (60% each) and gives back half its mana.' },
+  ...on(M_PAIRS), // (the Mender: menderpaths.js, only while it is open)
 };
 export const PAIR_SPECS = Object.keys(PAIRS);
 

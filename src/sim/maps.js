@@ -14,6 +14,7 @@
 //
 // Everything solid is in `obstacles`. The simulation stops heroes and enemies
 // walking through them, and the renderer draws them, from this one list.
+import { onS, M_PLACE, M_MAP } from './menderstory.js';
 import { CONFIG } from '../config.js'; // (2.5.0) Nightmare's Board
 import { NPCS, SIGNS } from './story.js';
 import { KINGDOM, SETTLERS, SETTLER_SPOTS, GROWTH, WORKS, WORK_IDS, STATUE } from './wishkeep.js';
@@ -338,6 +339,7 @@ export const MAPS = {
     roster: {}, spawns: 0, trees: 7, rocks: 2, houses: 2,
     portals: [{ to: 'town', angle: 0 }],
   },
+  ...onS(M_MAP), // the Mender's (sim/menderstory.js)
 };
 /**
  * (1.88) The world as a web. Ko Ko, 12 December 2026: "we should make a map system, rather than our super linear world so
@@ -529,8 +531,9 @@ export const OPENING_PLACES = {
   net_yard: { who: 'tr_sharpshooter', bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] },
   physic_garden: { who: 'tr_assassin', bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] },
   roll_yard: { who: 'tr_pyromancer', bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] },
+  ...onS(M_PLACE),
 };
-export const OPENING_MAP = { warrior: 'dusk_gate', archer: 'net_yard', rogue: 'physic_garden', mage: 'roll_yard' };
+export const OPENING_MAP = { warrior: 'dusk_gate', archer: 'net_yard', rogue: 'physic_garden', mage: 'roll_yard', ...onS({ mender: 'bell_yard' }) };
 
 /**
  * (1.38) A room of its own for every boss that shared its map with other enemies. Ko Ko, 9 December 2026: "I also

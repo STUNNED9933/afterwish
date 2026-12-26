@@ -35,6 +35,7 @@
 // apprentice, is the one who knows what the stones are.
 
 /** People in Haven. `at` is where they stand; `look` is how they are drawn. */
+import { onS, M_NPCS, M_QUESTS, M_SIGNS, M_ORIGIN, M_WAITING } from './menderstory.js';
 import { SETTLERS } from './wishkeep.js';
 import { CONFIG } from '../config.js';
 import { JOBS, TRIAL } from './jobs.js'; // (1.24)
@@ -644,6 +645,8 @@ Object.assign(NPCS, {
     },
   },
 });
+
+Object.assign(NPCS, onS(M_NPCS(MASTER_AT))); // (the Mender's people: sim/menderstory.js)
 
 // (0.80) The Wishkeep's settlers (sim/wishkeep.js) talk like anyone else; they are not in Haven (no `at`).
 for (const id in SETTLERS) NPCS[id] = { name: SETTLERS[id].name, role: SETTLERS[id].role, look: SETTLERS[id].look, greet: SETTLERS[id].greet, idle: SETTLERS[id].greet, keep: true };
@@ -2513,6 +2516,7 @@ for (const [spec, j] of Object.entries(JOBS)) {
   const M = NPCS[j.master], T = (M.trials && M.trials[spec]) || {};
   QUESTS[`job_${spec}`] = { giver: j.master, level: 100, job: spec, name: `Job Advancement: ${j.name}`, goal: { nmTrial: TRIAL.wager }, offer: T.offer, done: T.done, reward: { job: spec }, retired: true }; // (2.5.0) no trial: the advancement comes with the 5th Job (sim/jobs.js)
 }
+Object.assign(QUESTS, onS(M_QUESTS)); Object.assign(SIGNS, onS(M_SIGNS)); // sim/menderstory.js
 { // (level 200) the Far Lands (farlands.js)
   const F = farStory();
   Object.assign(NPCS, F.npcs); Object.assign(QUESTS, F.quests); Object.assign(SIGNS, F.signs); Object.assign(BOSS_LINES, F.lines);
@@ -2553,6 +2557,7 @@ export const ORIGINS = {
     lede: 'Candles catch when you look at them too long. Kettles boil early. Wren calls it luck and changes the subject.',
     about: "Ines, who keeps Haven's rolls, keeps a second book as well: every odd thing that has happened near you, a line a week, for nineteen years. Sister Odile, who was a physician's apprentice up the mountain once, says anybody can want a thing: wanting it while something swings at your head is the trade." },
 };
+Object.assign(ORIGINS, onS(M_ORIGIN));
 export const QUEST_CATS = {
   main: { name: 'Main Story', icon: '✦', note: 'Follow these to see what happens next, and to reach new places.' },
   origin: { name: 'Your Own Story', icon: '❦', note: 'What you did in Haven before the road, and why you fight the way you do. Different for each class.' }, // (2.30.0)
@@ -2570,6 +2575,7 @@ export const JOB1_WAITING = {
   archer: "Greenwood Trail. A dozen. You've not done it yet; I can tell from here.",
   rogue: "Still here? The Trail's that way. A dozen. Quietly, if you can manage it.",
   mage: "The Greenwood Trail, a dozen of its creatures, and your head kept. Then come and sit.",
+  ...onS({ mender: M_WAITING }),
 };
 export function questCat(q) {
   if (!q) return 'side';

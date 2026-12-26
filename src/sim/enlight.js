@@ -12,6 +12,8 @@
 // on you) and primes enemies for the subclass's own chain reaction; C pays it off, and cast while X's work still
 // stands it does more (its "with X" line), which the bar shows by lighting C. Numbers: X about a tenth of a boss
 // fight's damage for an average player, C a little more (test/bench-dps.mjs ENL=2).
+import { on, M_ENL } from './menderpaths.js';
+import { isMenderPath } from './menderkit.js';
 import { dHypot, dAtan2, dCos, dSin } from './dmath.js';
 import { CONFIG } from '../config.js';
 
@@ -184,6 +186,7 @@ export const ENL_SKILLS = {
       withX: 'With Ley Anchor standing: a fourth beam fires from the anchor.',
       short: 'Three ley beams converge where you aim and burst there.' }),
   },
+  ...on(M_ENL), // (the Mender: menderpaths.js, only while it is open)
 };
 
 for (const [spec, K] of Object.entries(ENL_SKILLS)) { // (2.63.0)
@@ -260,12 +263,14 @@ export const enlightMethods = {
     else if (spec === 'pyromancer') { if (this.addBurn) this.addBurn(e, 3); }
     else if (spec === 'frostbinder') { if (this.addFrost) this.addFrost(e, 2); }
     else if (spec === 'leymage') { e.leyMarkT = this.time + 8; e.leyMarkPid = pid; }
+    else if (isMenderPath(spec)) mark(spec, 8);
   },
   /** C's "with X" is ready: the bar lights C. */
   enlLinkReady() {
     const p = this.player, spec = p.spec, pid = this.cur ? this.cur.pid : 0;
     if (!this.kit || !this.kit.en2 || !this.abilityUnlocked('en2')) return false;
     switch (spec) {
+      case 'whalesinger': case 'soulstitcher': case 'dawnwing': return this.menderLinked();
       case 'berserker': return this.enemies.some((e) => !e.dead && e.enlTether && e.enlTether.pid === pid && e.enlTether.until > this.time);
       case 'bulwark': return this.enlMine('sunwall').length > 0;
       case 'samurai': return p.xGuardT > 0 || this.time - (p.enlCounterAt ?? -99) <= ENL.linkFor;
@@ -295,6 +300,7 @@ export const enlightMethods = {
     const linked = slot === 'en2' && this.enlLinkReady();
     if (linked) p.enlLinked = (p.enlLinked || 0) + 1;
     this.emit('cast', { slot, fx: 'enl', enl: def.enl, move: def.move, x: p.x, z: p.z, dir: a, noMove: !def.move });
+    if (isMenderPath(spec)) this.menderEnl(def, x, z, a, dmg, at, linked); // sim/menderkit.js
     switch (def.enl) {
       // ---------------------------------------------------------------- Berserker
       case 'tether': {
@@ -604,6 +610,7 @@ export const enlightMethods = {
       G.next += GUARD.every; G.left--; G.n++;
       const sam = p.spec === 'samurai';
       for (const e of this.job3Near(p.x, p.z, GUARD.r)) { if (sam && G.n <= 3) this.job3Touch(e, { wound: true }); this.hitEnemy(e, G.dmg, { source: G.slot, wave: true }); }
+      if (isMenderPath(p.spec)) this.menderWave(false);
       this.enlFx('guardWave', { x: p.x, z: p.z, r: GUARD.r, spec: p.spec, n: G.n });
     }
     if (p.xGuardT > 0) return;
@@ -613,6 +620,7 @@ export const enlightMethods = {
       p.enlCounterAt = this.time;
       this.enlFx('counter', { x: p.x, z: p.z, r: 9 });
     }
+    if (isMenderPath(p.spec)) this.menderWave(true);
     this.enlFx('guardEnd', { x: p.x, z: p.z, spec: p.spec });
   },
 

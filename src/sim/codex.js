@@ -8,6 +8,7 @@
 //
 // The pairs are never a follow-up's (sim/follows.js) and never the job's combo, so each is something new to find:
 // Q then E, W then Q, E then W, Z then E.
+import { on, M_CODEX } from './menderpaths.js';
 import { dHypot, dAtan2, dCos, dSin } from './dmath.js';
 
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
@@ -93,6 +94,7 @@ export const CODEX_ENTRIES = {
     P('e', 'w', 'Ley Shelter', 'guard', { share: 0.12, secs: 5 }, 'Step, then draw.', 'Ley Circle straight after Ley Step shields you for 12% of your health, for 5 seconds.'),
     P('z', 'e', 'Lance Step', 'nova', { r: 4, mult: 1, src: 'z', at: 'land' }, 'Lance, then step.', 'Ley Step after Ley Lance bursts where you land (4 m, 100% of Ley Lance).'),
   ],
+  ...on(M_CODEX), // (the Mender: menderpaths.js, only while it is open)
 };
 export const CODEX_ALL = Object.values(CODEX_ENTRIES).reduce((a, L) => a + L.length, 0);
 /** How many of a subclass's this hero has found. */

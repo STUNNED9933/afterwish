@@ -8,6 +8,7 @@
 //     bunting from house to house, flower beds, market crates and gold and blue banners.
 //   The Wishkeep: blue roofs (its halls keep their own colours).
 import * as THREE from 'three';
+import { CONFIG } from '../config.js';
 import { ProxyLight } from './lightpool.js'; // (1.53) a light three does not count (see lightpool.js)
 import { loadProps } from './buildings.js';
 import { WISHKEEP_HOMES } from '../sim/housefoot.js';
@@ -24,6 +25,7 @@ export const TOWN_STYLES = {
   dusk_gate: { ...TOWN_LAYOUT.dusk_gate, well: 'well_red', lights: 'fire', plaza: { shape: 'square', size: 10.5, pattern: 'grid', stone: [212, 224, 30, 42], sat: [6, 12], line: 'rgba(24, 28, 40, 0.65)' } }, // a drill square of dark flags
   net_yard: { ...TOWN_LAYOUT.net_yard, well: 'well_blue', lights: 'lantern', plaza: { shape: 'round', size: 8.5, pattern: 'brick', stone: [196, 210, 36, 50], sat: [10, 18], line: 'rgba(40, 60, 80, 0.5)' } }, // river cobbles
   physic_garden: { ...TOWN_LAYOUT.physic_garden, well: 'fountain', lights: 'lantern', plaza: { shape: 'octagon', size: 9, pattern: 'grid', stone: [96, 118, 40, 54], sat: [10, 18], line: 'rgba(40, 60, 36, 0.5)' }, flowers: [0xb98aff, 0xf6f0f8, 0xf0d040, 0x7ab86a, 0xe88ab0] }, // mossy flags, beds all round
+  ...(CONFIG.MENDER ? { bell_yard: { ...TOWN_LAYOUT.bell_yard, well: 'well_red', lights: 'lantern', plaza: { shape: 'round', size: 10, pattern: 'grid', stone: [38, 46, 56, 66], sat: [10, 18], line: 'rgba(80, 84, 70, 0.5)' } } } : {}),
   roll_yard: { ...TOWN_LAYOUT.roll_yard, well: 'well_blue', lights: 'lantern', plaza: { shape: 'square', size: 10, pattern: 'brick', stone: [36, 44, 58, 68], sat: [14, 22], line: 'rgba(110, 76, 40, 0.55)' } }, // pale brick, swept
   sunmere: {
     ...TOWN_LAYOUT.sunmere, // (1.9.24) the buildings, landmarks, props and banners: sim/townprops.js
@@ -62,7 +64,7 @@ const FAR_PLAZA = {
 for (const id in FAR_PLAZA) TOWN_STYLES[id] = { ...TOWN_LAYOUT[id], ...FAR_PLAZA[id] };
 
 /** (2.41.0) The squares painted so far: assets/art/plaza/<id>.webp (any other town has Haven's). */
-export const PLAZAS = new Set(['town', 'yard', 'dusk_gate', 'net_yard', 'physic_garden', 'roll_yard', 'sunmere', 'charwick', 'hearthstead', 'saltgate', 'lanternrest', 'windbreak', 'lastlight', 'brinemark', 'sapwell', 'bellhollow', 'lampshaft', 'stiltwater', 'tarnish', 'mistcup', 'ribcamp']);
+export const PLAZAS = new Set(['town', 'yard', 'dusk_gate', 'net_yard', 'physic_garden', 'roll_yard', 'bell_yard', 'sunmere', 'charwick', 'hearthstead', 'saltgate', 'lanternrest', 'windbreak', 'lastlight', 'brinemark', 'sapwell', 'bellhollow', 'lampshaft', 'stiltwater', 'tarnish', 'mistcup', 'ribcamp']);
 export function townStyle(map) {
   return (map && TOWN_STYLES[map.wishkeep ? 'wishkeep' : map.id]) || null;
 }

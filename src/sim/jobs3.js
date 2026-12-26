@@ -10,6 +10,8 @@
 //   rot    a combo rotation: these keys in this order, each within ROT.window seconds of the last, end in a finisher
 //          (the bar lights the next key)
 // All of it only while advanced (w.jobOn()). Every blow it adds is flagged `job` (it sets nothing else off).
+import { on, M_JOB3 } from './menderpaths.js';
+import { isMenderPath } from './menderkit.js';
 import { dHypot, dAtan2, dCos, dSin } from './dmath.js';
 
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
@@ -138,6 +140,7 @@ export const JOB3 = {
     chain: { name: 'Split Bolt', text: 'A Ley Bolt striking an enemy on one of your Ley Lines splits: two more bolts fly at the two enemies nearest it (40% each).' },
     rot: { seq: ['w', 'e', 'q'], name: 'Ley Storm', text: 'Ley Circle, Ley Step, Ley Bolt: bolts circle you for 4 seconds, flying at whatever comes within 10 m (50% of Ley Bolt each, three a second).' },
   },
+  ...on(M_JOB3), // (the Mender: menderpaths.js, only while it is open)
 };
 
 /** What jobs.js shows and applies: the version-1 perks kept, then the new ones, the ultimate, the chain, the combo. */
@@ -233,6 +236,7 @@ export const job3Methods = {
     if (ROT_KEYS.has(slot)) this.job3Step1(spec, slot, x, z);
     const pid = this.cur.pid, def = this.kit[slot] || {};
     const fin = slot === 'r' && pre.form && def.finale; // the form's finale (it ends the form)
+    if (fin && isMenderPath(spec)) this.menderFinale(x, z); // sim/menderkit.js
     // ---- the ultimates
     if (spec === 'berserker' && slot === 'r' && def.type === 'frenzy') {
       if (p.frenzyOn) p.j3oathAt = this.time;
@@ -361,7 +365,7 @@ export const job3Methods = {
     } else if (spec === 'leymage') {
       p.j3stormT = 4; p.j3stormNext = 0;
       this.job3Fx('leyStorm', { x: p.x, z: p.z, secs: 4 });
-    }
+    } else if (isMenderPath(spec)) this.menderCombo(spec);
     this.job3Name(R.name, at.x, at.z, true);
   },
 
@@ -650,7 +654,8 @@ export const job3Methods = {
     const h = d.pid != null ? this.heroByPid(d.pid) : null;
     const go = () => {
       const p = this.player;
-      if (d.what === 'twinWyrm') {
+      if (d.what === 'menderKnot') this.job3Blast(d.x, d.z, 4, d.dmg, 'w');
+      else if (d.what === 'twinWyrm') {
         const a = dAtan2(d.z - p.z, d.x - p.x) + 0.6, L = 40, c = dCos(a), s = dSin(a);
         const sx = d.x - c * 16, sz = d.z - s * 16;
         for (const e of this.enemies) {

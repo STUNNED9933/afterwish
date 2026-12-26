@@ -9,6 +9,7 @@
 // a long fight). `status` is what each blow leaves: 'mark' (more damage from everyone), 'burn', 'frost', 'stun' or none.
 // The names are Afterwish's own.
 
+import { on, M_FIFTH, M_FIFTH_K } from './menderpaths.js';
 /** What each blow of a 5th Job skill deals, as a share of attack, before `share` (set on the bench: test/bench-dps.mjs). */
 export const FIFTH_K = 220;
 export const FIFTH_CD = 360;
@@ -27,6 +28,7 @@ export const FIFTH = {
   grovekeeper: { name: 'Rootwake', icon: 'rootwake', color: 0x7ad860, waves: 3, gap: 0.5, status: 'stun', text: 'The old roots wake under the whole map and strike every enemy three times, holding them.' },
   leymage: { name: 'Ley Collapse', icon: 'ley_collapse', color: 0xa898ff, waves: 4, gap: 0.35, status: null, text: 'Every ley line on the map breaks at once: four surges through every enemy on it.' },
   corsair: { name: 'Last Broadside', icon: 'last_broadside', color: 0x5ad8b0, waves: 4, gap: 0.35, status: null, text: 'Every gun you have ever fired answers from the sea: four broadsides on every enemy on the map.' },
+  ...on(M_FIFTH), // (the Mender: menderpaths.js, only while it is open)
 };
 
 /**
@@ -43,6 +45,7 @@ export const FIFTH_SHARE = {
   // has the skill (the Sharpshooter on Lacuna's bosses), and one with a small one strong.
   berserker: 2.62, bulwark: 0.52, sharpshooter: 1.35, windrunner: 9.91, assassin: 7.39, shadowdancer: 3.35,
   pyromancer: 3.53, frostbinder: 2.72, samurai: 2.24, grovekeeper: 9.04, leymage: 2.18, corsair: 6.33,
+  ...on(M_FIFTH_K), // (the Mender: menderpaths.js, only while it is open)
 };
 
 /** The kit entry for a subclass's 5th Job skill (slot `fifth`, on 3). */

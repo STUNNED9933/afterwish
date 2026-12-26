@@ -16,6 +16,7 @@
 // the two trees of a class get the same budget, one leaning into damage and
 // the other into staying alive or controlling the fight.
 
+import { on, M_SPECS } from './menderpaths.js';
 import { CONFIG } from '../config.js';
 import { ABILITIES } from './defs.js';
 import { CLASSES } from './classes.js';
@@ -322,6 +323,7 @@ export const SPECS = {
       { id: 'fb_cap', row: 'capstone', name: 'Heart of Frostfall', max: 1, desc: () => 'Enemies Shatter at 5 Hoarfrost instead of 6, and the Frostblade lasts 4 seconds longer.', apply: (m) => { m.frostMax = Math.min(m.frostMax || 5, 5); m.formTime = (m.formTime || 0) + 4; } },
     ],
   },
+  ...on(M_SPECS), // (the Mender: menderpaths.js, only while it is open)
 };
 Object.assign(SPECS, NEW_SPECS);
 for (const id in SPECS) SPECS[id].id = id;

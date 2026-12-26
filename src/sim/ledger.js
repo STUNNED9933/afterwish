@@ -11,6 +11,8 @@
 // again and fails when a subclass leaves the band (LEDGER_BAND of the middle) at any rung, so a new skill or a change
 // that tips a kit is caught the same day.
 import { dPow } from './dmath.js';
+import { CONFIG } from '../config.js';
+import { MENDER_SPECS } from './menderpaths.js';
 export const LEDGER_RUNGS = [
   { level: 30, rarity: 2, plus: 0, job: 0 },
   { level: 60, rarity: 3, plus: 0, job: 1 },
@@ -26,7 +28,7 @@ export const LEDGER_MID = [8160, 42830, 165000 /* (2.63.0) what it was: the midd
 // Kits whose two minutes hang on a roll of the dice (the Sharpshooter's dragon waking, the Corsair's luck): the same
 // fights measured twice over other seeds moved them 20 to 30% (tools/ledger.mjs SEED0=30), so their band is wider
 export const LEDGER_NOISY = { sharpshooter: 0.35, corsair: 0.3, shadowdancer: 0.2 /* (2.38.0) how often his eclipse finds the boss in the open: 84 to 105% on the same table */ };
-export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 'windrunner', 'grovekeeper', 'assassin', 'shadowdancer', 'corsair', 'pyromancer', 'frostbinder', 'leymage'];
+export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 'windrunner', 'grovekeeper', 'assassin', 'shadowdancer', 'corsair', 'pyromancer', 'frostbinder', 'leymage', ...(CONFIG.MENDER ? MENDER_SPECS : [])];
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
   berserker: [0.449, 0.608, 0.747, 0.726, 0.675, 0.641],

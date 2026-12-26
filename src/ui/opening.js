@@ -4,6 +4,7 @@
 //
 // Ko Ko, 10 December 2026: "The opening goal is just to help new players get into the game easier." So: one line at
 // a time, the key to press shown on it, never a wall of text, and nothing that can be failed.
+import { onS, M_LINES_OPENING } from '../sim/menderstory.js';
 import * as O from '../sim/opening.js';
 import { NPCS } from '../sim/story.js';
 
@@ -226,6 +227,7 @@ const LINES = {
     after: "...That was a perfect circle.",
     gate: "The elder has asked for you. Through the gate, and step over the chalk.",
   },
+  ...onS(M_LINES_OPENING), // the Mender's three (sim/menderstory.js)
 };
 
 /**

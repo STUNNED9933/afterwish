@@ -2,7 +2,8 @@
 // has reached (Beyond levels count), this hero gets +1% attack and +1% health, up to +8% from each class (level
 // 200). Three other classes at 200: +24%. Never in the Weekly Echo. Like Mastery, the account's other classes are
 // read from outside: this browser's saves offline (main.js), the account's characters online (net/shards.js).
-export const FELLOW = { per: 25, pct: 0.01, max: 0.08, classes: ['warrior', 'archer', 'rogue', 'mage'] };
+import { CONFIG } from '../config.js';
+export const FELLOW = { per: 25, pct: 0.01, max: 0.08, classes: ['warrior', 'archer', 'rogue', 'mage', ...(CONFIG.MENDER ? ['mender'] : [])] };
 
 /** A class's level as Fellowship counts it: its level, and its Beyond levels past 100. */
 export const fellowLevel = (sv) => (sv ? Math.max(1, Math.floor(Number(sv.level) || 1)) + ((sv.level || 0) >= 100 ? Math.max(0, Math.floor(Number(sv.beyond) || 0)) : 0) : 0);

@@ -823,6 +823,7 @@ export class World {
         walk: !!p.walkPace, // (0.95) walking: their model walks
         form: p.form ? p.form.id : undefined, hide: p.hideT > 0 || undefined, // (1.14) their form, and if they are in the shadow
         dash: p.dash ? r2n(p.dash.dur) : 0, leap: p.leap ? r2n(p.leap.dur) : 0, spin: !!p.spin, parry: p.parryT > 0, as: r2n(p.stats.as), spec: p.spec || null, 
+        whale: p.whale ? { x: p.whale.x, z: p.whale.z, a: p.whale.a, under: p.whale.under } : undefined, sewIds: p.sewIds || undefined, wheel: p.sunwheel ? 1 : undefined, bubble: p.bubble ? 1 : undefined, ridden: p.ride && p.ride.k === 'whale' ? 1 : undefined, // (the Mender's paths: render/menderpathfx.js)
         shade: p.shadeAt || null, clones: p.fireClones && p.fireClones.length ? p.fireClones : null, rime: p.rimeT > 0 ? p.rimeR : 0, // (0.81.3)
         kx: p.kinX != null ? r2n(p.kinX) : undefined, kz: p.kinX != null ? r2n(p.kinZ) : undefined, // (1.83) where their Guarding Wishkin stands
         kst: (p.wishkin && p.kin && p.kin.stance) || undefined, // (1.84) and its stance, shown on it
@@ -1278,6 +1279,7 @@ export class World {
     this.basic = CLASSES[this.cls].basic;
     // Talents first, so an augment that sets the same thing higher wins for the run.
     const spec = SPECS[this.player.spec];
+    if (spec && spec.basic) this.basic = Object.assign({}, this.basic, spec.basic); // (a Dawnwing fights within reach of her spear)
     if (spec && spec.perk) spec.perk.apply(m); // the subclass trait, from the moment it is chosen
     if (spec && spec.cls === this.cls) rotationMods(this.player.spec, m, this.player.level); // (skills rework) a rebuilt kit's own numbers (and its share at this level)
     // (1.35) and the passives of its book, each from its level

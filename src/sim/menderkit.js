@@ -27,6 +27,7 @@ export const menderKitMethods = {
     const p = this.player, s = p.spec;
     if (s === 'whalesinger') this.whaleStep(dt); else if (p.whale) p.whale = null;
     if (s === 'dawnwing') this.trailStep(dt); else if (p.roads) p.roads = null;
+    if (s === 'soulstitcher') { const ids = this.sewn().map((e) => e.id); if (ids.length || p.sewIds) p.sewIds = ids.length ? ids : null; } else if (p.sewIds) p.sewIds = null; // (who is sewn, for the picture: render/menderpathfx.js)
     if (p.sunwheel) this.wheelStep(dt);
     if (p.cradle) this.cradleStep(dt);
     if (p.bubble && (p.dead || this.time > p.bubble.until || !(p.halo > 0))) this.bubbleBurst();
@@ -252,7 +253,7 @@ export const menderKitMethods = {
       if (t) { const a = dAtan2(t.z - p.z, t.x - p.x); tx = t.x + dCos(a) * (t.radius + 1.6); tz = t.z + dSin(a) * (t.radius + 1.6); } else { const a = (p.facing || 0) + 2.5; tx = p.x + dCos(a) * WHALE.near; tz = p.z + dSin(a) * WHALE.near; }
     }
     const d = dist(tx, tz, W.x, W.z), sp = (W.dart > this.time ? WHALE.rush : WHALE.speed) * dt;
-    if (d > 0.05) { const k = Math.min(1, sp / d); W.x += (tx - W.x) * k; W.z += (tz - W.z) * k; if (d > 0.4) W.a = dAtan2(tz - W.z, tx - W.x); }
+    if (d > 0.05) { const k = Math.min(1, sp / d), ox = W.x, oz = W.z; W.x = r2(W.x + (tx - W.x) * k); W.z = r2(W.z + (tz - W.z) * k); if (d > 0.4) W.a = r2(dAtan2(tz - oz, tx - ox)); } // (to the centimetre: it is sent to everyone near)
     if ((W.next -= dt) > 0) return;
     const r = WHALE.r * (big ? WHALE.big : 1), foes = this.sigRingFoes(W.x, W.z, r).filter(live);
     if (!foes.length) { W.next = 0.15; return; }

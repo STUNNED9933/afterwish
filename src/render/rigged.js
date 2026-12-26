@@ -1,3 +1,4 @@
+import { reHue } from './rehue.js';
 import { animateFace, animateDigits, turnWrists, fitCopy, gripPoint, gripShape, shaftOf, SHAPES, solesOf } from './articulation.js';
 import { makeStander, standPose, ACTS } from './stances.js';
 import { calm } from './life.js';
@@ -110,7 +111,7 @@ const backCross = (y = 0, dy = -0.16, flat = [-1, 0, 0]) => ({ main: { bone: 'Wa
 /** (1.33.1) The rogue models made before 1.33 have only their old run. */
 const OLD_ROGUE_GAIT = { run: 'rog_run', runRef: 6.0 };
 /** (1.36) The move the body plays for each signature skill as it is cast (the nearest to it). */
-export const SIG_MOVE = { lantern: 'meteor', farbell: 'heavyCut', kindly: 'line', secondwind: 'nova', evensong: 'sky', peal: 'cone', /* sim/mender.js */ fault: 'heavyCut', shield: 'dash', ice: 'dash', curtain: 'dash', orrery: 'nova', /* (2.68.0) sim/rkeys.js */ flail: 'heavyCut', moons: 'moonSpin', kick: 'cone', bounce: 'discus', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', sigil: 'line', tripline: 'nova', bank: 'line', swap: 'kunai', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' };
+export const SIG_MOVE = { whalesong: 'sky', spout: 'meteor', whaleride: 'dash', deepcall: 'meteor', bubble: 'line', tide: 'heavyCut', tight: 'heavyCut', pin: 'meteor', cradle: 'cone', backstitch: 'nova', patchwork: 'nova', ripper: 'line', snatch: 'dash', sunwheel: 'nova', larksrise: 'sky', noon: 'sky', /* sim/menderkit.js */ lantern: 'meteor', farbell: 'heavyCut', kindly: 'line', secondwind: 'nova', evensong: 'sky', peal: 'cone', /* sim/mender.js */ fault: 'heavyCut', shield: 'dash', ice: 'dash', curtain: 'dash', orrery: 'nova', /* (2.68.0) sim/rkeys.js */ flail: 'heavyCut', moons: 'moonSpin', kick: 'cone', bounce: 'discus', sheathe: 'dash', phantom: 'dash', xmark: 'cone', returning: 'cone', crescent: 'cone', lifegift: 'nova', wheel: 'line', lane: 'line', skyfall: 'line', leywalk: 'nova', brand: 'line', plough: 'nova', hook: 'line', chain: 'line', carry: 'dash', gather: 'nova', anchor: 'cone', hound: 'line', gyre: 'line', totem: 'nova', mine: 'line', tether: 'line', trance: 'nova', brace: 'cone', wounds: 'nova', draw: 'line', sigil: 'line', tripline: 'nova', bank: 'line', swap: 'kunai', uproot: 'nova', hush: 'line', eclipse: 'dash', backdraft: 'nova', freeze: 'line', circle2: 'line', fan: 'cone' };
 /** And what a later beat of one asks (sig:k): the blade torn up out of the fissure, a foe heaved over, a purse cut. */
 export const SIG_BEAT = { 'fault:ride': 'dash', 'fault:burst': 'nova', 'shield:kick': 'shieldBash', 'ice:shatter': 'nova', 'breath:cut': 'iaiB', 'breath:perfect': 'iaiB', 'orrery:fall': 'meteor', 'flail:grab': 'heavyCut', 'flail:heave': 'heavyCut', 'flail:throw': 'cone', 'flail:miss': 'heavyCut', 'pick:steal': 'strike', 'tripline:volley': 'sky', 'tripline:trap': 'nova' };
 /** What a skill's effect (fx) asks of the body, where it is not the name of a move itself: until now these stood still. */
@@ -118,6 +119,7 @@ const FX_MOVE = {
   flamestep: 'blink', rimestep: 'blink', wyrmstep: 'dash', wingbeat2: 'blink', umbralblink: 'dash',
   leycircle: 'nova', zero2: 'nova', whiteout: 'nova', rebirth: 'nova', nova2: 'nova', transform: 'nova', fifth: 'sky', cataclysm: 'meteor',
   sunwave: 'cone', castShadow: 'line', turret: 'nova', broadside: 'order', allcannons: 'order', verdict: 'line',
+  z_sun: 'line', z_stitch: 'line', flukefall: 'meteor', whalefall: 'sky', unravel: 'nova', highmorning: 'sky',
   z_ember: 'line', z_ley: 'line', z_needle: 'line', z_fangs: 'line', z_pierce: 'bolt', z_gale: 'bolt', z_pistol: 'shot', z_rend: 'rendCut', z_bash: 'shieldBash', z_draw: 'line', z_thorn: 'line',
   feed: 'heavyCut', requiem: 'line', // (they were cast standing still: no move goes by these names)
   iaimoon: 'moonSpin', bladerise: 'bladeStab', screenslash: 'iaiB', frenzy: 'nova', bastion: 'nova', judgment: 'leap', hurricane: 'sky', cyclone: 'sky', frostlance: 'bolt', chain: 'bolt', draw: 'cone',
@@ -2846,7 +2848,8 @@ const YOUNG_HEIGHT = { warrior: 1.9, archer: 1.79, rogue: 1.86, mage: 1.77 };
 for (const c of Object.keys(YOUNG_RECRUIT)) {
   Object.defineProperty(RIGGED, `hero_young_${c}`, { get: () => ({ ...RIGGED[`hero_${c}`], ...(c === 'rogue' ? OLD_ROGUE_GAIT : null), url: `models/young_${c}.glb`, height: YOUNG_HEIGHT[c], gender: YOUNG_RECRUIT[c] }), enumerable: true, configurable: true });
 }
-Object.defineProperty(RIGGED, 'hero_mender', { get: () => RIGGED.hero_mage, enumerable: false, configurable: true }); // (sim/mender.js: until she has a body of her own)
+// (sim/mender.js: until she and her paths have bodies of their own, the Mage's, her coat in another colour)
+for (const [k, hue, sat] of [['mender', -0.16, 0.8], ['spec_whalesinger', -0.09, 1.1], ['form_whalesinger', -0.05, 1.2], ['spec_soulstitcher', 0.36, 1], ['form_soulstitcher', 0.39, 1.15], ['spec_dawnwing', 0.55, 1.05], ['form_dawnwing', 0.53, 1.25]]) Object.defineProperty(RIGGED, `hero_${k}`, { get: () => ({ ...RIGGED.hero_mage, hue, sat }), enumerable: false, configurable: true });
 export const troopLook = (cls, gender, rar = 0) => (YOUNG_RECRUIT[cls] === gender && !(rar > 0) ? `young_${cls}` : `keep_${cls}_${gender}`);
 
 export function heroLook(cls, spec, eternal = false, outfit = null, form = null) {
@@ -2868,6 +2871,7 @@ export function upgradeHero(model, cls, look = cls) {
   both.then(([tpl, made]) => {
     if (!tpl || model.disposed || model.rig) return;
     const rig = instantiate(tpl);
+    if (tpl.spec.hue) rig.group.traverse((o) => { if (o.isMesh && o.material && o.material.map) { o.material = o.material.clone(); reHue(o.material, tpl.spec.hue, tpl.spec.sat ?? 1); } });
     const arm = model.parts.arm;
     if (tpl.spec.noWeapon) {
       // (0.92) the Seraph holds nothing; (0.93) its stone glows a little from within, pale gold

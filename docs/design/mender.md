@@ -1,8 +1,14 @@
 # The Mender: a fifth class, with three paths
 
 Ko Ko, 26 December 2026: "please add the heal class with their 3 sub classes. they should be unique and fun to play, even solo."
-Status: the class to level 29 is built and closed (`sim/mender.js`, `render/menderfx.js`, `render/bellstaff.js`, `test/mender.test.mjs`): no save or server knows it until `openMender()` runs.
-A look at it: `AW_MENDER=1 npm run build`. The three paths are a design. The names and looks wait for his word; the art too (at the end).
+Status: the class and its three paths are built to level 200 and **closed**: no save, server or page knows them until `AW_MENDER=1` (a build: `AW_MENDER=1 npm run build`; a script or a test:
+the same variable, or `test/helpers/mender.mjs` imported first). Pictures of skills (`ui/phicon.js`), portraits, bodies and first sounds are stand-ins.
+
+Where it is: the class `sim/mender.js`; the paths' data, one part for every table, `sim/menderpaths.js` (each table takes its part with `...on(...)`); what their skills do `sim/menderkit.js`; her
+people, quests and first map `sim/menderstory.js`; how it looks `render/menderfx.js`, `render/menderpathfx.js`, `render/whale.js`, `render/bellstaff.js`; tests `test/mender.test.mjs`,
+`test/menderpaths.test.mjs`. The whole suite is run both ways before a release: as it is, and with `AW_MENDER=1`.
+
+To open it: pictures (tools/art/skills), portraits and films, three bodies and three forms, a recording for each path (`tools/sound/pathpicks.py`), then `CONFIG.MENDER` true everywhere, its own Burning.
 
 ## What makes it fun alone
 
@@ -95,19 +101,13 @@ the middle.
 - F **Lark's Rise**: every trail on the ground lifts at once and strikes upward; the more there are, the harder.
 - T **First Light**: becomes the Morning for 12 s: she flies, dives have no rest, and trails last twice as long.
 
-## Order of work
+## What the built paths do differently from the sketch above
 
-1. The class to level 29 behind a switch (`CONFIG.MENDER`), Grace, party mends, tests. Not seen by players.
-2. One path to 200 (the Dawnwing: the clearest alone), the ledger fitted, every table that names a path. Then the other two.
-3. Instructor and quests, tutorial (Grace first), sounds, weapon model, pictures, films, Find your main, wiki.
-4. Released together, with its own Burning.
+The names and numbers are `sim/menderpaths.js`'s. Changed in the making: a sewn enemy feels a fifth of a blow, not a quarter; Slip Stitch goes where it is pointed; Cat's Cradle is one web; Patchwork
+cuts every thread at once; Wingbeat is one dive, half its wait given back by crossing a road; Snatch is the Dawnwing's R for friend and foe alike; Sunwheel turns for six seconds, up to nine.
+Pointed past an enemy, a Fluke goes past it (that is the Echo, with nothing to learn); pointed at nothing, it finds an enemy itself.
 
-Every table a path must be in: `talents`, `forms`, `jobs`, `jobs3`, `skillbook`, `enlight`, `fifth`, `classskills`,
-`pathkit`, `rkeys`, `weave`, `qstring`, `casttime`, `follows`, `chains`, `pairs`, `evolve`, `rotation`, `ledger`,
-`balance`, `mend`, `links`, `apstats`, `mana`, `gear`, `eternal`, `liberate`, `titles`, `troves`, `codex`, `opening`,
-`story`, `augments`; and in `src/render`: `rigged`, `stances`, `skillfx`, `rkeyfx`, `fifthfx`, `job3fx`, `hitfx`; in
-`src/ui`: `chars`, `pathentry`, `findmain`, `skillshort`, `itemicons`, `realm`, `tutorials`. A test that walks SPECS and
-fails on any table without the path comes first.
+Measured (an average player, `tools/ledger.mjs`, `tools/fieldfit.mjs`): bosses within 1% of the middle of the twelve at every level; three packs in about the middle's time.
 
 ## The art
 

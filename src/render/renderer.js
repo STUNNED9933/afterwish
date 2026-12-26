@@ -91,6 +91,7 @@ import { SOFT } from './vfx.js'; // (2.38.0)
 import { RunView } from './runfx.js'; // (2.68.0)
 import { RKeyView } from './rkeyfx.js';
 import { menderBells, menderFx } from './menderfx.js';
+import { MenderPathView, menderPathEv, PATH_CAST } from './menderpathfx.js';
 import { RKEY } from '../sim/rkeys.js';
 import { PingLights } from './pingfx.js'; // (2.66.0)
 import { Vfx, F as VF, skillIce, UP as VUP, windMat, wellMat, softBeam } from './vfx.js'; // (1.14) real skill effects
@@ -4709,7 +4710,7 @@ export class Renderer {
       case 'wardBreak':
         this.burst(ev.x, 1.3, ev.z, { count: 16, color: 0xaadcff, speed: 7, up: 3, life: 0.4 });
         break;
-      case 'mender': menderFx(this, ev); break; // sim/mender.js
+      case 'mender': menderFx(this, ev); menderPathEv(this, ev); break; // sim/mender.js, sim/menderkit.js
       case 'sig': {
         // (1.56) Ley Walk: the body goes under (leyPool, each frame) and comes up where the ground breaks
         if (ev.sig === 'leywalk' && !ev.ally) { if (ev.k === 'sink') this.leySunk = { t: 0, dur: ev.dur || 3, up: 0 }; else if (ev.k === 'erupt' && this.leySunk) this.leySunk.up = 0.001; }
@@ -4818,6 +4819,7 @@ export class Renderer {
       }
       case 'impact': {
         // Skyfall lands hard; its aftershock and the Retribution shockwave are lighter.
+        if (ev.kind === 'alight') { PATH_CAST.alight(this, ev); this.shake = Math.max(this.shake || 0, 0.2); break; }
         if (/^rampage/.test(ev.kind || '')) { sigEvent(this, { sig: 'rampage', k: 'land', x: ev.x, z: ev.z, radius: ev.radius, n: +ev.kind.slice(7) }); break; } // (2.68.0) rkeyfx.js
         const big = ev.kind === 'skyfall';
         const tint = ev.kind === 'retribution' ? COLORS.immortal : ev.kind === 'aftershock' ? 0xffe2a0 : ev.kind === 'starfall' ? 0xfff0a0 : ev.kind === 'leyfall' ? 0xa98cff : ev.kind === 'cinderfall' ? 0xff7a2a : 0x7fd8ff;
@@ -6198,7 +6200,7 @@ export class Renderer {
     const z = lerp(p.pz, p.z, alpha) + (pr ? pr.dz : 0);
     let y = 0;
     if (p.leap) y = Math.sin(Math.PI * Math.min(1, p.leap.t / p.leap.dur)) * 5.5;
-    if (p.ride && p.ride.k === 'shield') y += 0.16; // (2.68.0) on her shield
+    if (p.ride && p.ride.k === 'shield') y += 0.16; else if (p.ride && p.ride.k === 'whale') y += 0.95; // (2.68.0) on her shield; on her whale
     if (!p.leap) y -= this.wade('me', x, z, dt, !!p.moving); // (1.9.22) into the water, not on it
     g.position.set(x, y, z);
     this.hiddenLook(h, !!p.hidden && !p.dead, x, y, z, dt, !p.hidden && !p.dead && p.revealT > 0 && !!(world.brushAt && world.brushAt(p.x, p.z))); // (2.15.2) hidden in the brush: see-through, an eye over you; (2.15.4) open when spotted
@@ -8016,6 +8018,7 @@ export class Renderer {
     this.syncSnare(world); // (2.7.1) the Archer's Tripline
     this.syncTraps(world); // (2.8.0) Two Stakes' trap lines
     menderBells(this); // sim/mender.js
+    (this.menderPaths || (this.menderPaths = new MenderPathView(this))).update(world, this.lastDt || 1 / 60); // sim/menderkit.js
     (this.rkView || (this.rkView = new RKeyView(this))).update(world, dt); // (2.68.0) the R key's (rkeyfx.js)
     this.syncDaggers(world); // (2.10.0) Shadow Swap's dagger, while it waits
     this.syncSigils(world); // (2.11.0) Threefold Sigil: its stones, its line, its burning edges

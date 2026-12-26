@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 const repo = path.resolve(new URL('..', import.meta.url).pathname);
 const L = await import(repo + '/src/sim/ledger.js');
+const WHO = process.env.ONLY ? process.env.ONLY.split(',') : L.LEDGER_SPECS; // ONLY=whalesinger,dawnwing: only these are measured and fitted, against the same middle
 const SEEDS = process.env.SEEDS || '3', SECS = process.env.SECS || '120';
 const pick = process.env.RUNGS ? process.env.RUNGS.split(',').map(Number) : L.LEDGER_RUNGS.map((_, i) => i);
 const run = (rung, specs) => new Promise((res) => {
@@ -24,7 +25,7 @@ const run = (rung, specs) => new Promise((res) => {
 });
 async function measure() {
   const out = {};
-  const jobs = pick.map((r) => async () => { out[r] = await run(r, L.LEDGER_SPECS); });
+  const jobs = pick.map((r) => async () => { out[r] = await run(r, WHO); });
   // two at a time (two cores)
   const q = jobs.slice();
   await Promise.all([0, 1].map(async () => { while (q.length) await q.shift()(); }));
@@ -34,8 +35,8 @@ const median = (a) => { const s = a.slice().sort((x, y) => x - y), n = s.length;
 function rows(M) {
   const res = [];
   for (const r of pick) {
-    const got = M[r] || {}, mid = L.LEDGER_MID ? L.LEDGER_MID[r] : median(L.LEDGER_SPECS.map((s) => got[s] && got[s].dps).filter((v) => v > 0));
-    for (const s of L.LEDGER_SPECS) res.push({ rung: r, spec: s, dps: got[s] ? got[s].dps : 0, mid, ratio: got[s] && mid ? got[s].dps / mid : 0, parts: got[s] ? got[s].parts : '', packs: got[s] ? got[s].packs : null });
+    const got = M[r] || {}, mid = L.LEDGER_MID ? L.LEDGER_MID[r] : median(WHO.map((s) => got[s] && got[s].dps).filter((v) => v > 0));
+    for (const s of WHO) res.push({ rung: r, spec: s, dps: got[s] ? got[s].dps : 0, mid, ratio: got[s] && mid ? got[s].dps / mid : 0, parts: got[s] ? got[s].parts : '', packs: got[s] ? got[s].packs : null });
   }
   return res;
 }
@@ -65,7 +66,7 @@ const R = rows(M);
 const out = (x) => `| ${L.LEDGER_RUNGS[x.rung].level} | ${x.spec} | ${x.dps.toLocaleString('en')} | ${(x.ratio * 100).toFixed(0)}% | ${T[x.spec][x.rung].toFixed(3)} | ${x.packs != null ? x.packs + ' s' : '-'} | ${x.parts.split(' ').slice(0, 12).join(' ')} |`;
 const md = ['# The ledger (src/sim/ledger.js)', '', `Measured ${new Date().toISOString().slice(0, 10)} by \`node tools/ledger.mjs\`: an average player (test/bench-dps.mjs AVG=1), ${SECS} s on a boss, the middle of ${SEEDS} fights. Band: within ${L.LEDGER_BAND * 100}% of the middle of the twelve.`, '',
   '| Level | Subclass | Boss DPS | Of the middle | Factor | 3 packs (PACKS=1; not evened) | Where it comes from |', '| --- | --- | --- | --- | --- | --- | --- |', ...R.map(out), ''].join('\n');
-if (!process.env.NOWRITE) fs.writeFileSync(repo + '/docs/ledger.md', md);
+if (!process.env.NOWRITE && !process.env.ONLY) fs.writeFileSync(repo + '/docs/ledger.md', md);
 const bad = R.filter((x) => !(Math.abs(x.ratio - 1) <= (L.LEDGER_NOISY[x.spec] || L.LEDGER_BAND)));
 for (const r of pick) console.log(`level ${L.LEDGER_RUNGS[r].level}: ` + R.filter((x) => x.rung === r).map((x) => `${x.spec} ${(x.ratio * 100).toFixed(0)}%`).join(', '));
 if (bad.length) { console.log('OUT OF BAND: ' + bad.map((x) => `${x.spec}@${L.LEDGER_RUNGS[x.rung].level} ${(x.ratio * 100).toFixed(0)}%`).join(', ')); process.exitCode = 1; }

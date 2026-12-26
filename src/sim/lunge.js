@@ -4,6 +4,7 @@
 // metres beyond), the hero lunges in (a quick dash, LUNGE.speed metres a second) and the Q goes off where it lands, at
 // that foe. Only a melee hero's own cut, stab or cleave (a Q that moves the hero already, the Samurai's Iai Slash, is
 // left as it is), never through a wall, and nothing is spent until the Q itself is cast.
+import { MPK } from './menderpaths.js';
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 
 export const LUNGE = { max: 4, speed: 24, stand: 0.6, minDur: 0.08, longReach: 6, types: new Set(['cone', 'strike', 'feed', 'combo']) };
@@ -13,10 +14,11 @@ export const lungeMethods = {
   /** A Q press at (x, z): lunge first if a foe there is just out of reach. True when a lunge began (the Q follows it). */
   qLungeStart(x, z, aimedId) {
     const p = this.player, def = this.kit.q;
-    if (!p || p.dead || !def || def.passive || !LUNGE.types.has(def.type) || this.basicRange() >= 5) return false;
+    if (!p || p.dead || !def || def.passive || !(LUNGE.types.has(def.type) || def.peal === 'lance') || this.basicRange() >= 5) return false;
+    if (def.peal === 'lance' && p.qs && p.qs.n === 2 && this.time <= p.qs.until) return false; // (a Dawnwing's third is a dive of its own)
     if (!this.abilityUnlocked('q') || p.cd.q > 0 || p.dash || p.leap || p.castLock > 0.05 || p.channel || p.hold || p.rootT > 0 || p.stunT > 0) return false;
     // a combo's reach is its first blow's (the Crimson Fiend's Hellcleave lunges; the Aegis's Dawnbreaker, 7 m and more, does not)
-    const reach = ((def.type === 'combo' && def.steps && def.steps[0].range) || def.range || def.radius || 4) * (this.mods.qRange || 1);
+    const reach = (def.peal === 'lance' ? MPK.lance.len : (def.type === 'combo' && def.steps && def.steps[0].range) || def.range || def.radius || 4) * (this.mods.qRange || 1);
     if (reach >= LUNGE.longReach) return false;
     let t = aimedId != null ? this.enemyById(aimedId) : null;
     if (!t || t.dead) {

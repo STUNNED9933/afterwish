@@ -21,6 +21,8 @@ const SLOTS_LENT = (p) => Object.values(p.equipped || {}).filter((it) => it && i
 
 /** (2.68.0) What each path's own skill on the R key asks (sim/rkeys.js). */
 const RKEY_TEACH = {
+  'Whale Ride': '<b>Steer it over them.</b> Press again to leap off: it goes down on whatever is under it.',
+  "Cat's Cradle": '<b>What is inside cannot leave.</b> Press again to pull the web shut on them.',
   Faultline: '<b>The crack runs on ahead of you.</b> Press again when it is where you want to be, and you burst out of the ground there.',
   Rampage: '<b>Three leaps, one after another.</b> Keep pressing, and aim each one. The third is the big one.',
   'Shield Ride': '<b>You steer with the mouse.</b> Ram what you like, then press again to kick the shield on through the rest.',
@@ -622,6 +624,47 @@ export const TUTORIALS = {
       const d = world().kit && world().kit.x, T = d && RKEY_TEACH[d.name], key = kbd(slotKey('x').toUpperCase());
       return [{ target: '.slot[data-slot="x"]', title: d ? d.name : 'Press it twice', text: T || '<b>Press it, then press it again.</b> The second press decides when or where it ends.', do: `Try it: ${key}, then ${key}`, next: true }];
     },
+  },
+  grace: { // the Mender (sim/mender.js): played the first time a mend finds nobody hurt
+    cls: 'mender',
+    name: 'Grace',
+    about: 'What a mend becomes when nobody is hurt.',
+    where: 'the skill bar',
+    soft: true,
+    steps: () => [
+      { target: '.slot[data-slot="q"]', title: 'Grace', text: '<b>A mend is never wasted.</b> With nobody hurt it becomes Grace, the gold ring on this key. Your third Q spends it all: a full ring hits two and a half times as hard.', next: true },
+    ],
+  },
+  whale: { // sim/menderkit.js: the first Fluke
+    cls: 'mender',
+    name: 'The Whale',
+    about: 'Where it goes, and why.',
+    where: 'the skill bar',
+    soft: true,
+    steps: () => [
+      { target: '.slot[data-slot="q"]', title: 'Your whale', text: '<b>It goes where you point.</b> Point past an enemy and the enemy is left standing between you: every skill you use then strikes it twice. Left alone, your whale finds that side by itself.', next: true },
+    ],
+  },
+  seam: { // the first thread between two
+    cls: 'mender',
+    name: 'The Seam',
+    about: 'Strike one, and the rest feel it.',
+    where: 'the skill bar',
+    soft: true,
+    steps: () => [
+      { target: '.slot[data-slot="q"]', title: 'Sewn together', text: '<b>The red thread joins everything you have struck.</b> Hit any one of them and all the others are hurt too, however far apart they are.', next: true },
+      { target: '.slot[data-slot="w"]', title: 'Pull Tight', text: '<b>And this drags them all into one place.</b> A boss does not move. The rest come to it.', next: true },
+    ],
+  },
+  roads: { // the first road of light
+    cls: 'mender',
+    name: 'The Trail',
+    about: 'What a dive leaves behind it.',
+    where: 'the skill bar',
+    soft: true,
+    steps: () => [
+      { target: '.slot[data-slot="e"]', title: 'Roads of light', text: '<b>Every dive leaves one.</b> It burns enemies and mends whoever stands on it. Dive across one you have already made and it flares, and this key is back in half the time.', next: true },
+    ],
   },
   flailswing: { // (2.15.4) Ko Ko: "different skills should have seperate tutorials rather than 2 clumped into 1" (was warriorkit)
     cls: 'warrior', // (2.55.0) whose it is: the others find it folded away

@@ -8,6 +8,7 @@
 // This only shows the shot. The cast itself is the ordinary one, sent on release, so the server and the
 // sim decide what it hits exactly as before. The hit test below copies fireDeadeye (src/sim/world.js).
 
+import { MPK } from '../sim/menderpaths.js';
 import { bankPath, rayHit, bankObstacles, bankAuto, TRIP, BANK, EVO_ARCHER } from '../sim/archerkit.js'; // (2.7.1); (2.8.0) the Evolutions
 import { FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
 import { RKEY } from '../sim/rkeys.js'; // (2.68.0)
@@ -214,6 +215,7 @@ export function skillPreview(world, slot, gx, gz, hx, hz) {
  * do, not only how far it reaches. Each mirrors the sim's own geometry (the same SIG numbers).
  */
 const segD = (x, z, ax, az, bx, bz) => { const vx = bx - ax, vz = bz - az, L2 = vx * vx + vz * vz, t = L2 > 1e-6 ? Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / L2)) : 0; return Math.hypot(x - (ax + vx * t), z - (az + vz * t)); };
+const MENDER_AIM = { lantern: 0xffd890, evensong: 0xffd890, farbell: 0xffd890, spout: 0x8ae8ff, deepcall: 0x8ae8ff, pin: 0xff7a96, cradle: 0xff7a96, noon: 0xffe08a };
 export function sigParts(world, slot, def, gx, gz, hx, hz) {
   const p = world.player, S = SIG[def.sig] || SIG2[def.sig] || {}, parts = [];
   const pid = world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : p && p.pid;
@@ -587,6 +589,22 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       } else arrow(hx + cos * (range - 0.8), hz + sin * (range - 0.8), dir, 0.8, 0.7, 0xc8ccd6);
       break;
     }
+    // ---- the Mender and her paths (sim/mender.js, sim/menderkit.js)
+    case 'lantern': case 'evensong': case 'farbell': case 'spout': case 'pin': case 'deepcall': case 'cradle': case 'noon': {
+      const r = def.radius || 3, c = MENDER_AIM[def.sig]; if (def.sig === 'cradle' && p && p.cradle) { ring(p.cradle.x, p.cradle.z, p.cradle.r, 1, c); for (let i = 0; i < 6; i++) arrow(p.cradle.x + Math.cos(i * 1.047) * r * 0.7, p.cradle.z + Math.sin(i * 1.047) * r * 0.7, i * 1.047 + Math.PI, 0.7, 0.9, c); break; }
+      ring(hx, hz, range, 0.3, c); ring(ax, az, r, 1, c); disc(ax, az, r, 0.13, c); break;
+    }
+    case 'kindly': lane(hx, hz, dir, range, def.width || 2, 0xffd890); break;
+    case 'ripper': lane(hx, hz, dir, range, def.width || 2.4, 0xff7a96); for (const e of foes) if (p.sewIds && p.sewIds.includes(e.id)) ring(e.x, e.z, (e.radius || 0.6) + 0.3, 0.9, 0xff7a96); break;
+    case 'tide': lane(hx, hz, dir, MPK.tide.len, MPK.tide.w, 0x8ae8ff); for (let i = 1; i <= 3; i++) arrow(hx + cos * MPK.tide.len * i / 3.4, hz + sin * MPK.tide.len * i / 3.4, dir, 1.3, 0.9, 0x8ae8ff); break;
+    case 'whalesong': { const r = def.radius || MPK.song.r; ring(hx, hz, r, 0.9, 0x8ae8ff); disc(hx, hz, r, 0.1, 0x8ae8ff); if (p && p.whale) { ring(p.whale.x, p.whale.z, r, 0.9, 0x8ae8ff); disc(p.whale.x, p.whale.z, r, 0.1, 0x8ae8ff); } break; } // (where the two meet, they sleep)
+    case 'whaleride': lane(hx, hz, dir, MPK.ride.secs * MPK.ride.speed * 0.6, MPK.ride.width * 2, 0x8ae8ff); for (let i = 1; i <= 3; i++) arrow(hx + cos * i * 4, hz + sin * i * 4, dir, 1, 0.9, 0x8ae8ff); break;
+    case 'bubble': { let t = null, best = 6; for (const h of world.heroes || []) { const q = h.player; if (!q || q === p || q.dead || Math.hypot(q.x - hx, q.z - hz) > range) continue; const d = Math.hypot(q.x - gx, q.z - gz); if (d < best) { best = d; t = q; } } ring(t ? t.x : hx, t ? t.z : hz, 1.3, 1, 0xd8f8ff); break; }
+    case 'tight': case 'backstitch': case 'patchwork': { let n = 0; for (const e of foes) if (p && p.sewIds && p.sewIds.includes(e.id)) { n++; ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xff7a96); const d = Math.atan2(e.z - hz, e.x - hx); band(hx, hz, d, Math.hypot(e.x - hx, e.z - hz), 0.12, 0.8, 0xff9ab0); } if (!n) ring(hx, hz, 8, 0.5, 0xff7a96); break; }
+    case 'snatch': { ring(hx, hz, range, 0.3, 0xffe08a); let t = null, best = 1e9; for (const e of foes) { if (Math.hypot(e.x - hx, e.z - hz) - (e.radius || 0.6) > range) continue; const d = Math.hypot(e.x - gx, e.z - gz) - (e.radius || 0.6); if (d < best) { best = d; t = e; } } const L = t ? Math.hypot(t.x - hx, t.z - hz) + MPK.snatch.carry : 8, d = t ? Math.atan2(t.z - hz, t.x - hx) : dir; lane(hx, hz, d, L, 2, 0xffe08a); if (t) ring(t.x, t.z, (t.radius || 0.6) + 0.35, 1, 0xffffff); ring(hx + Math.cos(d) * L, hz + Math.sin(d) * L, MPK.snatch.r, 0.8, 0xffe08a); break; }
+    case 'sunwheel': ring(hx, hz, MPK.wheel.r, 0.9, 0xffe08a); disc(hx, hz, MPK.wheel.r, 0.12, 0xffe08a); break;
+    case 'secondwind': ring(hx, hz, def.radius || 5, 0.9, 0xfff0c0); disc(hx, hz, def.radius || 5, 0.12, 0xfff0c0); break;
+    case 'larksrise': { const L = (p && p.roads) || []; for (const q of L) band(q.a[0], q.a[1], Math.atan2(q.b[1] - q.a[1], q.b[0] - q.a[0]), Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]), MPK.lark.w, 0.7, 0xffe08a); if (!L.length) ring(hx, hz, 4, 0.8, 0xffe08a); break; }
     case 'skyfall':
       ring(hx, hz, range, 0.3); ring(ax, az, S.radius, 0.9, 0xffe27a); disc(ax, az, S.radius, 0.1, 0xffe27a); ring(ax, az, S.eye, 1, 0xffffff); disc(ax, az, S.eye, 0.3, 0xffe27a);
       break;

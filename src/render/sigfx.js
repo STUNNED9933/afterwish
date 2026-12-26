@@ -4,6 +4,7 @@ import { aimCircleMat, aimBandMat, aimColour } from './aimfx.js'; // (1.71.5)
 // discs and arrows, so the indicator says what the skill will do and not only how far it reaches.
 import { rkeyFx } from './rkeyfx.js'; // (2.68.0)
 import { menderShot, menderShotStep, menderSig } from './menderfx.js';
+import { isPathShot, pathShot, pathShotStep, PATH_SIGS, menderPathSig } from './menderpathfx.js';
 import * as THREE from 'three';
 import { SIG2 as S2 } from '../sim/signature2.js'; // (1.43)
 import { loadProp } from './props.js'; // (1.74.5)
@@ -169,6 +170,7 @@ export function sigShotView(R, pr) {
     for (const k of [-0.8, 0.8]) { const b = new THREE.Mesh(geo(R, 'chainball2', () => new THREE.IcosahedronGeometry(0.3, 3)), lit(0x3c4048, 0.75)); b.position.x = k; b.castShadow = true; m.add(b); }
     for (const k of [-0.4, 0, 0.4]) { const l = new THREE.Mesh(geo(R, 'chainlink2', () => new THREE.TorusGeometry(0.13, 0.035, 8, 14)), lit(0xc8ccd6, 0.85)); l.position.x = k; l.rotation.y = k ? 0 : Math.PI / 2; m.add(l); }
   } else if (fx === 'lantern' || fx === 'evensong') { m = menderShot(R, pr);
+  } else if (isPathShot(fx)) { m = pathShot(R, pr);
   } else if (fx === 'patch') { // (1.51) what an Icicle Fan or a Ley Fan leaves on the ground
     const col = pr.el === 'ice' ? 0xbfe8ff : 0xb48cff;
     m = new THREE.Mesh(geo(R, 'patchshard', () => new THREE.OctahedronGeometry(0.24, 0)), mat(R, pr.el === 'ice' ? 0xffffff : 0xe6d6ff, 1));
@@ -192,6 +194,7 @@ export function sigShotStep(R, pr, m, alpha, S) {
   const moved = pr.x !== pr.px || pr.z !== pr.pz, a = Math.atan2(pr.z - pr.pz, pr.x - pr.px);
   m.visible = true;
   if (fx === 'lantern' || fx === 'evensong') { menderShotStep(R, pr, m); return; }
+  if (isPathShot(fx)) { pathShotStep(R, { ...pr, x, z }, m); return; }
   if (fx === 'moon') {
     const w = Math.max(0.9, (pr.radius || 1.3) * 1.5);
     m.scale.set(w, 1, w);
@@ -391,6 +394,7 @@ export function sigMarks(R, world) {
 /** (2.11.0) Threefold Sigil's colour by element. */
 export const SIGIL_COL = { fire: 0xff7a3a, ice: 0x9fd8ff, ley: 0xb48cff, arcane: 0xd8c8ff };
 export function sigEvent(R, ev, S) {
+  if (PATH_SIGS.has(ev.sig)) { menderPathSig(R, ev); return; } // sim/menderkit.js
   const c = SIG_COLOR[ev.sig] || 0xffffff, ring = R.ringGeo(), rect = R.rectGeo(), disc = R.discGeo();
   const band = (x, z, dir, len, w, o = {}) => R.flash(rect, { x, z, y: o.y ?? 0.12, dir, color: o.color ?? c, sx: len, sz: w, dur: o.dur ?? 0.3, opacity: o.opacity ?? 0.85 });
   const circ = (x, z, from, to, o = {}) => R.flash(ring, { x, z, y: o.y ?? 0.12, color: o.color ?? c, from, to, dur: o.dur ?? 0.35, opacity: o.opacity ?? 0.9 });

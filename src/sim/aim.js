@@ -68,7 +68,8 @@ export const FREE_AIM = new Set([
   // putting something down
   'turret', 'leycircle', 'totem', 'mine', 'circle2', 'shadowcast', 'draw',
   // for an ally
-  'lifegift',
+  'lifegift', 'bubble', 'snatch', // (Snatch finds its own: whoever is nearest the cursor, friend or foe)
+  'whaleride', 'noon', // (the Mender's: sim/menderkit.js)
 ]);
 
 /**

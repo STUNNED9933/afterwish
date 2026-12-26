@@ -1,6 +1,7 @@
 // Every skill's look (1.14): what the renderer draws for each cast and each skill event, with the effects in
 // vfx.js. skillFx() answers true for what it drew, and the renderer then skips its old flat shapes for it.
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
+import { PATH_CAST } from './menderpathfx.js';
 import * as THREE from 'three';
 import { shipFires } from './ghostship.js'; // (2.44.0)
 import { groveThorn } from './greatgrove.js'; // (2.45.0)
@@ -332,7 +333,7 @@ export function skillFx(r, ev, world, an, fx) {
       return true;
     // ---------------------------------------------------------------- arrows and spells
     // (1.70) each subclass's first class skill, in a look of its own (sim/classskills.js)
-    case 'z_rend': case 'z_bash': case 'z_draw': case 'z_pierce': case 'z_gale': case 'z_thorn': case 'z_needle': case 'z_fangs': case 'z_pistol': case 'z_ember': case 'z_ley': {
+    case 'z_rend': case 'z_bash': case 'z_draw': case 'z_pierce': case 'z_gale': case 'z_thorn': case 'z_needle': case 'z_fangs': case 'z_pistol': case 'z_ember': case 'z_ley': case 'z_sun': case 'z_stitch': {
       swing(0.2, fx === 'z_pistol' ? 'shot' : fx === 'z_pierce' || fx === 'z_gale' ? 'bolt' : fx === 'z_rend' ? 'rendCut' : fx === 'z_bash' ? 'shieldBash' : 'line'); // (1.79) Rend and Shield Bash: moves of their own
       const dx = Math.cos(ev.dir), dz = Math.sin(ev.dir), ex = x + dx * ev.range, ez = z + dz * ev.range, w = ev.width || 1, px = -dz, pz = dx;
       const cut = (o, a = 0, len = 1, off = 0, opt = {}) => { const c = Math.cos(ev.dir + a), s2 = Math.sin(ev.dir + a); V.slash({ x0: x + px * off, z0: z + pz * off, x1: x + px * off + c * ev.range * len, z1: z + pz * off + s2 * ev.range * len, y: 1.1, width: o.w, color: o.c, color2: o.c2, dur: o.dur || 0.32, draw: o.draw || 0.14, ...opt }); };
@@ -346,6 +347,8 @@ export function skillFx(r, ev, world, an, fx) {
         else if (fx === 'z_gale') { for (const o of [-0.35, 0.35]) cut({ w: 0.6, c: 0xeafff4, c2: 0x5ad0b0, dur: 0.4, draw: 0.16 }, 0, 1, o * w); for (const at of [0.35, 0.7, 1]) bits(F.FEATHER, 0xdfffee, 5, at); }
         else if (fx === 'z_thorn') { cut({ w: 0.8, c: 0xd8ffb0, c2: 0x3a8a2a, dur: 0.4, draw: 0.2 }, 0.06); cut({ w: 0.4, c: 0x9ad04a, c2: 0x2a5a1a, dur: 0.45, draw: 0.24 }, -0.06); for (const at of [0.4, 0.75, 1]) bits(F.LEAF, 0x7ac04a, 5, at); }
         else if (fx === 'z_needle') { cut({ w: 0.22, c: 0xe8d8ff, c2: 0x5a2a8a, dur: 0.2, draw: 0.04 }); V.inkPool({ x: ex, z: ez, dur: 0.7, radius: 0.9 }); bits(F.WISP, 0x9a6ad0, 6); }
+        else if (fx === 'z_sun') { cut({ w: 0.8, c: 0xffffff, c2: 0xffc040, dur: 0.4, draw: 0.05 }); cut({ w: 0.25, c: 0xffffff, c2: 0xfff4c0, dur: 0.5, draw: 0.05 }); for (const at of [0.4, 0.75, 1]) bits(F.FEATHER, 0xffe6a0, 3, at); bits(F.SPARK, 0xffd060, 10); }
+        else if (fx === 'z_stitch') { for (const o of [-0.42, -0.14, 0.14, 0.42]) cut({ w: 0.2, c: 0xffffff, c2: 0xff3a62, dur: 0.34, draw: 0.05 + Math.abs(o) * 0.1 }, 0, 1 - Math.abs(o) * 0.12, o * w); bits(F.WISP, 0xff8aa4, 10); }
         else if (fx === 'z_fangs') { cut({ w: 0.55, c: 0xf0d8ff, c2: 0x8a3ad0 }, -0.16, 1.02, w * 0.5); cut({ w: 0.55, c: 0xf0d8ff, c2: 0x8a3ad0 }, 0.16, 1.02, -w * 0.5); bits(F.BLADE, 0xd8b0ff, 8, 0.55); }
         else if (fx === 'z_pistol') { V.emit({ x: x + dx * 0.9, y: 1.25, z: z + dz * 0.9, n: 8, frame: F.FLAME, color: 0xffd08a, size: 0.4, life: 0.18, speed: 5, drag: 6 }); V.emit({ x: x + dx * 1.1, y: 1.3, z: z + dz * 1.1, n: 6, frame: F.SMOKE, smoke: true, color: 0x9a9088, alpha: 0.5, size: 0.5, size1: 1.2, life: 0.7, speed: 1.5, up: 1 }); cut({ w: 0.18, c: 0xfff2c0, c2: 0xff8a2a, dur: 0.16, draw: 0.03 }); bits(F.SPARK, 0xffc04a, 10); }
         else if (fx === 'z_ember') { cut({ w: 0.7, c: 0xffe2a0, c2: 0xff4a10, dur: 0.35 }); V.fireLine({ pts: [[x + dx, z + dz], [ex, ez]], life: 0.9, width: 0.7 }); bits(F.EMBER, 0xff7a1a, 12); }
@@ -816,6 +819,7 @@ export function skillFx(r, ev, world, an, fx) {
       swing(0.22, 'cone');
       return true;
     // ---------------------------------------------------------------- bursts that end a form
+    case 'flukefall': case 'whalefall': case 'unravel': case 'highmorning': PATH_CAST[fx](r, ev); shake(fx === 'flukefall' ? 0.25 : 0.7); return true; // render/menderpathfx.js
     case 'judgment': {
       an.move = 'leap';
       V.later(0.05, () => {

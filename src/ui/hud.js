@@ -1,3 +1,4 @@
+import { MENDER } from '../sim/mender.js';
 import { isPlace, iconSrc } from './phicon.js'; // (stand-ins until a skill's picture is painted)
 import { featLine } from './featcard.js'; // (2.64.0)
 import { stillPoints, stepModeOf } from '../sim/stillpoint.js'; // (2.54.0)
@@ -1201,6 +1202,10 @@ export class Hud {
         bar.classList.toggle('ending', !fin && F.t < 3);
       }
       this.barRows(world, p);
+      if (world.cls === 'mender' || this.graceEl) { // a Mender's Grace (sim/mender.js): a gold ring filling round Q, bright when full
+        const q = this.slots.q.el, g = this.graceEl || (this.graceEl = q.appendChild(Object.assign(document.createElement('i'), { className: 'grace-ring' }))), k = world.cls === 'mender' ? Math.min(1, (p.grace || 0) / MENDER.grace.max) : 0, v = k.toFixed(2);
+        if (g.dataset.k !== v) { g.dataset.k = v; g.style.setProperty('--g', v); g.classList.toggle('on', k > 0.01); g.classList.toggle('full', k >= 0.995); }
+      }
       const r = this.slots.r && this.slots.r.el;
       if (r) {
         // (1.16.13) the Frostblade's Whiteout fills the same way, in frost

@@ -81,7 +81,7 @@ function runBot({ seed, parrySkill, maxSeconds = 900, preset = 'relaxed', save =
       if (ev.type === 'stagger') log.staggers++;
       if (ev.type === 'reflect') log.reflects++;
       if (ev.type === 'dodge') log.dodges++;
-      if (ev.type === 'cast') log.casts++;
+      if (ev.type === 'cast' || (ev.type === 'sig' && (ev.sig === 'peal' || ev.k === 'cast'))) log.casts++; // (a Mender's are told as 'sig')
     }
     w.events.length = 0;
     // sanity: nothing may ever become NaN or leave the arena
@@ -443,7 +443,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   };
   const damageOf = (w) => w.events.filter((ev) => ev.type === 'damage' && ev.who === 'enemy').reduce((a, ev) => a + ev.amount, 0);
 
-  check('four classes exist', CLASS_IDS.join() === 'warrior,archer,rogue,mage');
+  check('four classes exist', CLASS_IDS.join() === 'warrior,archer,rogue,mage' + (CONFIG.MENDER ? ',mender' : '')); // (a fifth, closed: docs/design/mender.md)
   for (const cls of CLASS_IDS) {
     const w = new World({ seed: 2, cls });
     const again = new World({ seed: 2, save: JSON.parse(JSON.stringify(w.toSave())) });
@@ -3761,7 +3761,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       if (!b.exact || Math.abs(b.final - want) > Math.max(1e-6, want * 1e-9)) bad.push(`${spec || cls} ${slot}`);
     }
   }
-  check('tooltips: every skill of every class and subclass comes apart into base, per level and ratio, and adds up to what it deals', bad.length === 0 && n === 64, bad.join(', ') || `${n} skills`); // (1.31: 12 subclasses)
+  check('tooltips: every skill of every class and subclass comes apart into base, per level and ratio, and adds up to what it deals', bad.length === 0 && n === 64 + (CONFIG.MENDER ? 12 : 0), bad.join(', ') || `${n} skills`); // (1.31: 12 subclasses)
   const d = new World({ seed: 2, mode: 'explore', cls: 'archer', save: { v: 2, cls: 'archer', level: 60, skillPoints: 59, spec: 'sharpshooter' } });
   check("tooltips: Deadeye's damage is shown as scaling with attacks per second", d.abilityBreakdown('r').asScales && !d.abilityBreakdown('q').asScales);
 }
@@ -4339,7 +4339,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { CAELUM: CL } = await import('../src/sim/endgame.js');
   const all = { warrior: { prim: [6, 7, 8, 9, 10] }, archer: { prim: [10] }, mage: { prim: [10] }, rogue: { prim: [10] } };
   check('Borrowed skills: a class mastered (its Quiet beaten) lends all its subclasses, never your own class', borrowable('archer', ['mage'], SPECS).sort().join() === 'frostbinder,leymage,pyromancer' && borrowable('archer', ['archer'], SPECS).length === 0 && borrowable('archer', [], SPECS).length === 0);
-  check('...nine for each class, one from each other subclass (1.31)', ['warrior', 'archer', 'mage', 'rogue'].every((c) => Object.keys(BORROWED[c]).length === 9 && Object.keys(BORROWED[c]).every((sp) => SPECS[sp] && SPECS[sp].cls !== c)));
+  check('...nine for each class, one from each other subclass (1.31)', ['warrior', 'archer', 'mage', 'rogue'].every((c) => Object.keys(BORROWED[c]).length === 9 + (CONFIG.MENDER ? 3 : 0) && Object.keys(BORROWED[c]).every((sp) => SPECS[sp] && SPECS[sp].cls !== c)));
   const make = (cls, spec, seed = 90) => {
     const save = Object.assign(geared(cls, 100, 5), { acctLives: all, spec, talents: {} });
     const w = new World({ seed, mode: 'explore', cls, save });

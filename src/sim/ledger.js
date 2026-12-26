@@ -43,6 +43,9 @@ export const LEDGER = {
   pyromancer: [0.479, 0.632, 0.766, 0.821, 0.944, 0.964],
   frostbinder: [1.099, 0.867, 0.863, 0.736, 0.821, 0.782],
   leymage: [0.294, 0.356, 0.4, 0.392, 0.494, 0.399],
+  whalesinger: [1.327, 1.206, 1.572, 2.073, 2.548, 1.575],
+  soulstitcher: [0.878, 0.738, 1.104, 1.584, 1.784, 1.308],
+  dawnwing: [1.107, 0.824, 1.046, 1.389, 1.787, 1.291],
 };
 // @ledger-end
 
@@ -76,6 +79,9 @@ export const FIELD = {
   pyromancer: [0.71, 0.9, 1, 1.28, 1.36, 1.25],
   frostbinder: [0.5, 0.56, 0.68, 0.61, 0.7, 0.8],
   leymage: [1.54, 2.17, 2.8, 2.8, 1.8, 1.35],
+  whalesinger: [0.5, 0.5, 0.69, 0.91, 0.81, 0.8],
+  soulstitcher: [1.57, 1.19, 1.09, 1.04, 1.22, 1.14],
+  dawnwing: [0.5, 0.5, 0.6, 0.71, 1, 1.08],
 };
 // @field-end
 export function fieldFactor(spec, level) {

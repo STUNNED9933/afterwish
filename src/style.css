@@ -6666,3 +6666,7 @@ body[data-mode="pause"] #opening .op-tip, body[data-mode="pause"] #opening .op-n
 /* (2.69.0) a visitor's second choice, under Play */
 .cm-look { width: 100%; margin-top: 0.55em; height: 2.5em; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 0.5em; background: rgba(10, 14, 24, 0.55); color: #f1e9d6; font: 600 0.98em var(--body); cursor: pointer; }
 .cm-look:hover, .cm-look:focus-visible { border-color: #f0c878; color: #fff; }
+/* a Mender's Grace, round her Q (ui/hud.js) */
+.slot .grace-ring { position: absolute; inset: -5px; border-radius: 14px; padding: 4px; pointer-events: none; z-index: 3; opacity: 0; transition: opacity 0.2s; background: conic-gradient(#ffd56a calc(var(--g, 0) * 360deg), rgba(255, 230, 160, 0.16) 0); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.slot .grace-ring.on { opacity: 1; }
+.slot .grace-ring.full { background: #fff1b8; filter: drop-shadow(0 0 7px #ffc83a); }

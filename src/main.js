@@ -11810,7 +11810,13 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'mender': // sim/mender.js: who is mended, and her Grace
         if (ev.k === 'mend') hud.float(renderer, ev.x, 3.0, ev.z, '+' + shortNum(ev.amount), 'heal mend');
-        else if (ev.k === 'full' && (ev.pid ?? 0) === (net ? net.pid : 0)) sfx.note('bells', 88, { vol: 0.16, dur: 0.6 });
+        else if ((ev.pid ?? 0) === (net ? net.pid : 0)) { // hers
+          if (ev.k === 'full') sfx.note('bells', 88, { vol: 0.16, dur: 0.6 });
+          else if (ev.k === 'echo') sfx.note('bells', 64, { vol: ev.n ? 0.09 : 0.05, dur: 0.5 });
+          else if (ev.k === 'cross' || ev.k === 'breach') sfx.named(ev.k === 'cross' ? 'First Light' : 'Leviathan', { burst: true });
+          const lesson = ev.k === 'full' ? 'grace' : ev.k === 'seam' ? 'seam' : ev.k === 'road' && world.player.spec === 'dawnwing' ? 'roads' : null;
+          if (lesson && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(900, () => { if (mode === 'play') teach(lesson); });
+        }
         break;
       case 'sig': // (1.36) a signature skill's moments, heard
         if (!ev.ally && ev.sig === 'moons') { if (ev.k === 'cast') sfx.note('bells', 84, { vol: 0.2, dur: 0.5 }); else if (ev.k === 'cut') sfx.hit(false); else if (ev.k === 'burst') { sfx.hit(true); renderer.shake = Math.max(renderer.shake || 0, 0.5); } } // (2.15.4) Hundred Moons
@@ -11819,14 +11825,15 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         if (!ev.ally && ev.sig === 'flail' && ev.k === 'grab' && world && world.player && !(net && ev.hero !== undefined && ev.hero !== net.pid)) hud.float(renderer, world.player.x, 4, world.player.z, `Swinging it! ${slotKey(ev.slot) || 'S'} again: throw it where you aim`, 'chain pairmark');
         if (!ev.ally && ev.k === 'cast' && ((ev.sig === 'tripline' && !(world.kit.x && world.kit.x.rope)) || ev.sig === 'bank') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(700, () => { if (mode === 'play') teach(ev.sig === 'bank' ? 'bankshot' : 'tripline'); }); // (2.7.1)
         if (!ev.ally && ev.k === 'grab' && ev.sig === 'flail' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(2600, () => { if (mode === 'play') teach('flailswing'); }); // (2.9.0)
-        if (!ev.ally && ((ev.k === 'cast' && /^(fault|rampage|shield|ice|breath|curtain|orrery)$/.test(ev.sig)) || ev.sig === 'flick' || (ev.sig === 'tripline' && ev.k === 'cast' && world.kit.x && world.kit.x.rope)) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(2200, () => { if (mode === 'play') teach('rkey'); }); // (2.68.0) (once it is over)
+        if (!ev.ally && ((ev.k === 'cast' && /^(fault|rampage|shield|ice|breath|curtain|orrery|whaleride|cradle)$/.test(ev.sig)) || ev.sig === 'flick' || (ev.sig === 'tripline' && ev.k === 'cast' && world.kit.x && world.kit.x.rope)) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(2200, () => { if (mode === 'play') teach('rkey'); }); // (2.68.0) (once it is over)
+        if (!ev.ally && ev.sig === 'fluke' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(900, () => { if (mode === 'play') teach('whale'); }); // sim/menderkit.js
         if (!ev.ally && ev.sig === 'sigil' && ev.k === 'mark' && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(400, () => { if (mode === 'play') teach('magekit'); }); // (2.11.0)
         if (!ev.ally && ev.sig === 'sigil' && ev.k === 'close') sfx.hit(true); // (2.11.0)
         if (!ev.ally && ev.sig === 'pick' && ev.k === 'steal') hud.feedText(`You lifted its ${ev.name || 'blow'}: press ${slotKey(ev.slot) || 'it'} again to throw it back.`); // (2.10.0)
         if (!ev.ally && ((ev.k === 'cast' && ev.sig === 'pick') || (ev.k === 'cast' && ev.sig === 'swap')) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(1500, () => { if (mode === 'play') teach(ev.sig === 'swap' ? 'shadowswap' : 'pickpocket'); }); // (2.10.0)
         // (2.38.0) each skill's own sound, by its name: as it goes off, and as it lands (they were all one swing and one thump)
-        const sigDef = !ev.ally && ev.slot && world && world.kit[ev.slot], SIG_LANDS = ['strike', 'burst', 'erupt', 'crashland', 'land', 'after', 'drag', 'slam', 'pull', 'meet', 'close', 'throw', 'swap', 'grab'];
-        if (sigDef && (ev.k === 'cast' || ev.k === 'sink') && sfx.named(sigDef.name)) { /* heard */ }
+        const sigDef = !ev.ally && ev.slot && world && world.kit[ev.slot], SIG_LANDS = ['strike', 'burst', 'erupt', 'crashland', 'land', 'after', 'drag', 'slam', 'pull', 'meet', 'close', 'throw', 'swap', 'grab', 'fall', 'rise', 'off', 'drop', 'pop'];
+        if (sigDef && (ev.k === 'cast' || ev.k === 'sink' || (ev.slot === 'q' && world.cls === 'mender')) && sfx.named(sigDef.name)) { /* heard */ }
         else if (ev.k === 'cast' || ev.k === 'sink') (ev.sig === 'leywalk' ? sfx.blink() : sfx.swing());
         if (sigDef && SIG_LANDS.includes(ev.k) && sfx.named(sigDef.name, { burst: true })) { if (ev.kills > 0) sfx.rankUp(); break; }
         if (ev.k === 'shot' && ev.sig === 'draw') sfx.whoosh(1.9, ev.ally ? 0.06 : 0.12, 0); // (2.15.0) Long Draw's quick arrows

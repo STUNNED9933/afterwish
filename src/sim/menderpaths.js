@@ -109,7 +109,7 @@ export const M_SPECS = {
     ],
   },
   dawnwing: {
-    cls: 'mender', name: 'Dawnwing',
+    cls: 'mender', name: 'Dawnwing', basic: { range: 3, mult: 1, shot: undefined, speed: undefined },
     blurb: 'Wings of light and a spear of it. Wherever it is worst, she has just landed. The roads she leaves in the air burn what follows her and mend whoever runs along them.',
     perk: {
       name: 'The Trail',
@@ -153,7 +153,7 @@ export const M_FORMS = {
     name: 'The Weaver', look: 'form_soulstitcher', dur: 12,
     blurb: 'The Great Loom puts every thread in her hands at once: there is no end to how many she can sew, and each feels half as much again of what the others feel.',
     kit: {
-      q: { key: 'Q', name: 'Hundred Needles', type: 'line', icon: 'ph_Hundred Needles', castFx: 'z_needle', unlock: 1, cd: 1.6, range: 18, width: 3, dmg: ad(1.7, 17, 6), desc: 'A flight of needles through everything in an 18 m line, sewing all of it.' },
+      q: { key: 'Q', name: 'Hundred Needles', type: 'line', icon: 'ph_Hundred Needles', castFx: 'z_stitch', unlock: 1, cd: 1.6, range: 18, width: 3, dmg: ad(1.7, 17, 6), desc: 'A flight of needles through everything in an 18 m line, sewing all of it.' },
       w: { key: 'W', name: 'Draw In', type: 'sig', sig: 'tight', icon: 'ph_Draw In', unlock: 2, cd: 6, range: 0, dmg: ad(3, 32, 11), desc: 'Pull every thread there is: all of them struck and dragged together.' },
       e: { key: 'E', name: 'Slip Stitch', type: 'dash', icon: 'ph_Slip Stitch', unlock: 3, cd: 4, range: 10, minRange: 3, duration: 0.18, width: 3, dmg: ad(1, 12, 4.5), desc: 'Slide 10 m, striking and sewing what you pass.' },
       r: { key: 'R', name: 'Unravel', type: 'nova2', icon: 'ph_Unravel', fx: 'unravel', unlock: 6, cd: 7, radius: 9, at: true, range: 20, finale: true, finaleMult: 4.5, dmg: ad(9, 100, 30), desc: 'Cut the first thread, and everything comes apart: everything within 9 m of your cursor (20 m) takes a great deal. It ends the Weaver.' },

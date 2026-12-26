@@ -105,7 +105,7 @@ function bot(w, near, nd, ranged) {
     A.dodging = false;
   }
   // (2.68.0) a Rogue or a Warrior left out of a pack (his daggers reach 7.5 m, his skills do not) walks back in, as a player does: he stood throwing for a quarter of a minute, pressing a skill that had nobody in reach
-  if (near && nd > 4.5 && (w.cls === 'rogue' || w.cls === 'warrior') && p.spec !== 'corsair' && !p.dash && !p.leap && !p.ride) { w.command({ type: 'move', x: near.x, z: near.z }); return; }
+  if (near && nd > 4.5 && (w.cls === 'rogue' || w.cls === 'warrior' || p.spec === 'dawnwing') && p.spec !== 'corsair' && !p.dash && !p.leap && !p.ride) { w.command({ type: 'move', x: near.x, z: near.z }); return; }
   if (near && p.targetId !== near.id) w.command({ type: 'attack', id: near.id });
   const ok = (k) => {
     if (!AVG) return true;
@@ -211,7 +211,7 @@ function mobs(cls, spec) {
   }
   return total.toFixed(1) + ' s';
 }
-const ALL = [['warrior', null], ['archer', null], ['rogue', null], ['mage', null], ['warrior','berserker'],['warrior','bulwark'],['mage','pyromancer'],['mage','frostbinder'],['archer','sharpshooter'],['archer','windrunner'],['rogue','assassin'],['rogue','shadowdancer'],['warrior','samurai'],['archer','grovekeeper'],['mage','leymage'],['rogue','corsair']]; // (1.31) and the four new subclasses
+const ALL = [['warrior', null], ['archer', null], ['rogue', null], ['mage', null], ['warrior','berserker'],['warrior','bulwark'],['mage','pyromancer'],['mage','frostbinder'],['archer','sharpshooter'],['archer','windrunner'],['rogue','assassin'],['rogue','shadowdancer'],['warrior','samurai'],['archer','grovekeeper'],['mage','leymage'],['rogue','corsair'], ...(process.env.AW_MENDER === '1' ? [['mender', null], ['mender', 'whalesinger'], ['mender', 'soulstitcher'], ['mender', 'dawnwing']] : [])]; // (1.31) and the four new subclasses
 const f = process.argv[2] ? process.argv[2].split(',') : null;
 const pick = f ? ALL.filter(([c, s]) => f.includes(s || c)) : ALL;
 for (const [cls, spec] of pick) {

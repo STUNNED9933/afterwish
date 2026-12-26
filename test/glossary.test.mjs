@@ -22,7 +22,7 @@ for (const [id, S] of Object.entries(SPECS)) {
   ok(!REACTIONS[id] || Object.values(REACTIONS[id].by || {}).every((x) => mine.includes(x.name)), `a ${S.name} sees every chain reaction of their mark`);
 }
 for (const w of ['>Tempo<', 'Combo chain', 'Mind-Lock', 'Animus']) ok(!all.includes(w), `"${w}" is gone from the game, and from here (2.56.0)`);
-for (const w of ['Parry', 'Stunned', 'Auto-aim', 'Resonance', 'Potential', 'BURNING', 'HOARFROST', 'EXPOSED']) ok(all.includes(w), `"${w}" is explained`);
+for (const w of ['Parry', 'Stunned', 'Auto-aim', 'Resonance', 'Bonus Lines' /* (2.66.0) was Potential */, 'BURNING', 'HOARFROST', 'EXPOSED']) ok(all.includes(w), `"${w}" is explained`);
 ok(firstLine('+25 ability haste. Basic attacks deal 60% damage. More.') === '+25 ability haste. Basic attacks deal 60% damage.', 'a very short first sentence takes the next with it');
 console.log(`glossary: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

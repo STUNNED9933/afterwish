@@ -46,7 +46,7 @@ export const MPK = {
 
 /** A signature skill in a slot of the book (the same damage as every other path's: sim/skillbook.js). */
 const d1 = (s, lvl) => 1.5 * s.ad + 20 + 6 * lvl, d2 = (s, lvl) => 2.1 * s.ad + 30 + 9 * lvl, d3 = (s, lvl) => 3.0 * s.ad + 45 + 12 * lvl;
-const book = (slot, sig, o) => ({ type: 'sig', sig, unlock: 30, rankOf: { b1: 'q', b2: 'w', b3: 'r' }[slot], dmg: { b1: d1, b2: d2, b3: d3 }[slot], book: true, ...o });
+const book = (slot, sig, o) => ({ type: 'sig', sig, unlock: 30, rankOf: { b1: 'q', b2: 'w', b3: 'r' }[slot], dmg: { b1: d1, b2: d2, b3: d3 }[slot], book: true, rule: (o.desc.match(/[^.:]*\b(whale|sewn|thread|road)[^.]*\.(\d[^.]*\.)*/g) || ['']).pop().trim() /* (its line about the path's own rule, as every signature skill has: test/kitbind.test.mjs) */, ...o });
 const X = (o) => ({ type: 'enl', enl: o.kind, enlN: 1, unlock: 40, cd: 14, rankOf: 'r', dmg: (s, lvl) => 1.9 * s.ad + 25 + 8 * lvl, ...o });
 const C = (o) => ({ type: 'enl', enl: o.kind, enlN: 2, unlock: 70, cd: 22, rankOf: 'r', dmg: (s, lvl) => 3.2 * s.ad + 40 + 13 * lvl, ...o });
 const pr = (name) => (m, f = 1) => { (m.pr || (m.pr = {}))[name] = f; };
@@ -194,12 +194,12 @@ M_CLASS_SKILLS.soulstitcher.c = wind('Every enemy you have sewn is struck too, w
 export const M_BOOK = {
   whalesinger: {
     b1: book('b1', 'deepcall', { name: 'Deep Call', icon: 'ph_Deep Call', cd: 12, range: 13, radius: MPK.deep.r, desc: `Your whale dives where you point (13 m) and circles there under the ground for ${MPK.deep.secs} seconds: a turning pool ${MPK.deep.r} m wide draws enemies in and strikes them twice a second. Then it comes up through them.` }),
-    b2: book('b2', 'bubble', { name: 'Bubble', icon: 'ph_Bubble', cd: 14, range: 14, desc: `Wrap the friend nearest where you aim in a bubble, or yourself: it takes blows worth ${pct(MPK.bubble.share)} of their health for up to ${MPK.bubble.secs} seconds. When it bursts, whoever is within ${MPK.bubble.r} m of it is struck; with nobody that close, it bursts on the nearest enemy (${MPK.bubble.throw} m).` }),
+    b2: book('b2', 'bubble', { name: 'Bubble', icon: 'ph_Bubble', cd: 14, range: 14, desc: `Wrap the friend nearest where you aim in a bubble, or yourself: it takes blows worth ${pct(MPK.bubble.share)} of their health for up to ${MPK.bubble.secs} seconds. When it bursts, whoever is within ${MPK.bubble.r} m of it is struck; with nobody that close, it bursts on the nearest enemy (${MPK.bubble.throw} m). Blowing it sings to your whale: the Echo strikes whoever stands between you.` }),
     b3: book('b3', 'tide', { name: 'The Swell', icon: 'ph_Swell', cd: 20, range: MPK.tide.len, desc: `A wave ${MPK.tide.w} m wide rolls ${MPK.tide.len} m the way you aim, striking everything it meets and carrying it along (a boss is struck and stands). The whale rides at the front of it.` }),
   },
   soulstitcher: {
     b1: book('b1', 'backstitch', { name: 'Backstitch', icon: 'ph_Backstitch', cd: 10, range: 0, desc: `Go back over the seam: every enemy you have sewn takes ${pct(MPK.back.share)} of everything that struck it in the last ${MPK.back.secs} seconds, at once.` }),
-    b2: book('b2', 'patchwork', { name: 'Patchwork', icon: 'ph_Patchwork', cd: 14, range: 0, desc: `Cut every thread. Each enemy it held is struck, and what it held comes back: you and the friend nearest you get a halo of ${pct(MPK.patch.halo)} of your health for each (up to ${pct(MPK.patch.most)}).` }),
+    b2: book('b2', 'patchwork', { name: 'Patchwork', icon: 'ph_Patchwork', cd: 14, range: 0, desc: `Cut every thread of the seam. Each enemy it held is struck, and what it held comes back: you and the friend nearest you get a halo of ${pct(MPK.patch.halo)} of your health for each (up to ${pct(MPK.patch.most)}).` }),
     b3: book('b3', 'ripper', { name: 'Seam Ripper', icon: 'ph_Seam Ripper', cd: 20, range: MPK.ripper.len, width: MPK.ripper.w, desc: `One long cut, ${MPK.ripper.len} m, through everything in the way. An enemy that is sewn is torn along the seam: ${pct(MPK.ripper.sewn)} more.` }),
   },
   dawnwing: {
@@ -222,7 +222,7 @@ export const M_PASSIVES = {
   whalesinger: {
     p1: { name: 'Harmony', icon: 'ph_Harmony', apply: pr('wsHarmony'), desc: `Each enemy the Echo strikes makes your next skill ${pct(P.wsHarmony.per)} harder, up to ${pct(P.wsHarmony.max)}. Keep them between you.` },
     p2: { name: 'Lullaby', icon: 'ph_Lullaby', apply: pr('wsLullaby'), desc: `An enemy that is slowed or asleep takes ${pct(P.wsLullaby.amp)} more from everything you do.` },
-    p3: { name: 'Old Friend', icon: 'ph_Old Friend', apply: pr('wsFriend'), desc: `Within ${P.wsFriend.reach} m of your whale, every hit you deal is ${pct(P.wsFriend.amp)} harder.` },
+    p3: { name: 'Old Friend', icon: 'ph_Old Friend', apply: pr('wsFriend'), desc: `Within ${P.wsFriend.reach} m of your whale, every hit you deal is ${pct(P.wsFriend.amp)} harder. Send it ahead, or stay close.` },
   },
   soulstitcher: {
     p1: { name: 'Tension', icon: 'ph_Tension', apply: pr('ssTension'), desc: `For each enemy you have sewn, every hit you deal is ${pct(P.ssTension.per)} harder, up to ${pct(P.ssTension.max)}. Against a lone boss, it counts as three.` },

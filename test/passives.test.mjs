@@ -23,10 +23,10 @@ function setup(spec, more = []) {
   const run = (secs) => { const evs = []; for (let i = 0; i < Math.round(secs * 60); i++) { w.step(CONFIG.TICK); for (const ev of w.events) evs.push(ev); w.events.length = 0; for (const o of w.enemies) if (!o.dead && o.state !== 'stunned') { o.state = 'recover'; o.t = 1e9; } } return evs; };
   return { w, p, e, others, hit, run, cm: w.critMultiplier(0), pid: w.cur.pid };
 }
-{ // all thirty-six: a rule, and words that say what it is
+{ // all of them: a rule, and words that say what it is
   let n = 0;
   for (const spec of Object.keys(SPECS)) for (const k of PASSIVE_SLOTS) { const a = BOOK[spec][k]; n++; ok(a && a.ruled && a.desc.length > 40 && !/always on, nothing to press/.test(a.desc), `${spec} ${k}: ${a && a.name} has a rule of its own`); }
-  ok(n === 36, 'thirty-six passives', String(n));
+  ok(n === 3 * Object.keys(SPECS).length, 'three passives for every path (thirty-six; forty-five with the Mender open)', String(n));
   for (const spec of Object.keys(SPECS)) ok(new Set(PASSIVE_SLOTS.map((k) => BOOK[spec][k].desc)).size === 3, `${spec}: three different passives`);
   const A = setup('berserker'); ok(near(A.hit(), A.hit(), 1e-9), 'a plain blow is the same twice (what the sums below rest on)');
 }

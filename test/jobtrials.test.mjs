@@ -46,8 +46,8 @@ ok(MAPS.keep.level === 30, "the Warden's Keep begins at level 30: the trial is w
 {
   const all = [...J2, 'job3'].map((id) => QUESTS[id].twist);
   ok(all.every((t) => t.kind === 'leader' && t.trial && t.name && ENEMIES[t.type] && !ENEMIES[t.type].boss && (!t.affix || AFFIXES[t.affix]) && t.hp >= 8 && t.scale >= 1.5 && t.at === 1), 'every trial ends with a named foe of its own kind (2.6.9: an elite trait where it is fair, never Swift; about half a minute of fight, test/trials-duel.mjs), far sturdier and taller than a leader, after the last of the kills');
-  ok(all.slice(0, 4).every((t) => t.level === 30) && QUESTS.job3.twist.level === 60, 'a trial foe is the level of the trial, not the top of its map');
-  ok(new Set(all.map((t) => t.name)).size === 5 && new Set(all.slice(0, 4).filter((t) => t.affix).map((t) => t.affix)).size === all.slice(0, 4).filter((t) => t.affix).length && all.every((t) => t.affix !== 'swift'), 'five names; the four Second Job foes each have a different trait (the lesson of the class)');
+  ok(all.slice(0, -1).every((t) => t.level === 30) && QUESTS.job3.twist.level === 60, 'a trial foe is the level of the trial, not the top of its map');
+  ok(new Set(all.map((t) => t.name)).size === all.length && new Set(all.slice(0, -1).filter((t) => t.affix).map((t) => t.affix)).size === all.slice(0, -1).filter((t) => t.affix).length && all.every((t) => t.affix !== 'swift'), 'five names; the four Second Job foes each have a different trait (the lesson of the class)');
   ok(QUESTS.job3.giver === 'lr_hush' && NPCS.lr_hush.map === 'lanternrest' && QUESTS.job3.third && QUESTS.job3.level === ENLIGHTEN[0].level && QUESTS.job3.goal.map === 'hollow' && QUESTS.job3.reward.job3, "the Third Job's trial: Hush, in Lanternrest, at level 60, in the Hollow");
 }
 

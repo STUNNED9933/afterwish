@@ -13,7 +13,7 @@ const crossAt = (a, b, c, d) => { const rx = b[0] - a[0], rz = b[1] - a[1], sx =
 const fixed = (e) => !!(e.def.boss || e.def.heavy || e.def.dummy);
 const live = (e) => !e.dead && e.state !== 'spawn' && !e.ally;
 /** What sets the Echo off: a skill of hers that strikes. */
-const ECHOES = new Set(['q', 'z', 'w', 'x', 'c', 'b1', 'b3', 'en2', 'r']);
+const ECHOES = new Set(['q', 'z', 'w', 'x', 'c', 'b1', 'b2', 'b3', 'en2', 'r']);
 const PET = (slot) => ({ source: slot, sigPet: true, canCrit: false });
 const ECHO = (slot) => ({ source: slot, chainEcho: true, canCrit: false });
 

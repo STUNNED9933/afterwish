@@ -5,7 +5,7 @@ corsair_r_ghost_tide|A ghost ship made of glowing teal mist crashing over a wave
 corsair_z_quick_draw|Extreme close-up of a flintlock pistol fired from the hip beside a leather holster, one long blazing line of light passing through three dark silhouettes, orange muzzle flash.
 corsair_x_pickpocket|Extreme close-up of a gloved thief's hand sweeping a curved dagger from behind in a bright violet crescent slash, its other hand snatching a glowing sword out of an armoured fist.
 corsair_c_shadow_swap|A thrown dagger buried in the ground, violet smoke bursting up from it in the shape of a hooded pirate, a second fading shadow far behind, a line of violet light between the two.
-corsair_b1_boarding_hook|A black iron grapnel with four curved claws on a thick taut rope hooked round an armoured monster's chest, yanking it off its feet toward the viewer, orange sparks, dark sea behind.
+corsair_b1_boarding_hook|A black iron grappling hook with four sharp curved claws biting into the edge of a dark steel breastplate, a thick rope pulled tight behind it, orange sparks where the claws bite.
 corsair_b2_chain_shot|Two heavy black iron cannonballs joined by a taut iron chain, spinning toward the viewer, orange fire streaming off each ball, sparks, teal sea mist.
 corsair_b3_double_or_nothing|Two crossed flintlock pistols firing at once, twin orange muzzle flashes, one glowing golden die spinning in the air between them, dark background.
 corsair_p1_loaded|A gloved hand ramming a glowing golden lead ball into the open breech of a flintlock pistol, sparks of gold, dark background.
@@ -13,7 +13,7 @@ corsair_p2_loaded_barrels|Four pistol barrels seen from the front in a fan, gold
 corsair_p3_gamblers_nerve|A cutlass driven through a playing card with a skull on it into a wooden table, golden coins jumping, candle light.
 corsair_en1_powder_keg|A wooden powder keg with a hissing lit fuse, its iron hoops bursting apart in a ball of orange fire at the moment it explodes, planks flying.
 corsair_en2_krakens_call|A giant dark red kraken tentacle with pale suckers erupting from broken ground, wrapped round an armoured knight and slamming him down, teal glow, spray.
-corsair_fifth_last_broadside|The side of a great warship with three rows of cannons all firing at once, a wall of orange flashes and smoke, night sea.
+corsair_fifth_last_broadside|The wooden side of an old sailing galleon with three rows of open gun ports, every bronze cannon firing at once, a wall of orange flame and smoke.
 corsair_form_q_fan_the_hammer|A gloved palm slapping back the hammer of a ghostly teal flintlock pistol, five bright bullets fanning out from the barrel, smoke.
 corsair_form_w_broadside|Six burning cannonballs falling in a row from the upper left, the nearest one huge, exploding on impact into the ground, orange and teal.
 corsair_form_r_fire_all_cannons|A giant black cannon mouth pointed straight at the viewer at the moment it fires, a blast of orange fire filling the picture, smaller cannons firing behind it.
@@ -317,3 +317,19 @@ leymage_form_w_ley_fracture|The ground breaking into floating slabs round a viol
 leymage_form_r_annihilation|A giant violet star with rings round it crushing down on a dark army, its light turning everything white.
 sharpshooter_en1_wyrm_snare|A trap of curved dragon bones and golden teeth snapping shut round a dark armoured leg, a golden dragon of light rearing out of it.
 grovekeeper_x_slingvine|An archer slung through the air on a thick green living vine tied to an arrow in a stone wall, leaves streaming, bow in hand.
+warrior_q_cleave_2|A steel longsword cutting back the other way in a wider, lower golden crescent, two arcs of light crossing, dark enemies knocked off balance.
+warrior_q_cleave_3|A steel longsword slammed flat down on cracked stone from above, a full ring of golden force and rock bursting out all round it, dark enemies thrown up.
+archer_q_piercing_shot_2|A glowing arrow loosed by an archer springing backwards off the ground, a teal streak from bow to target.
+archer_q_piercing_shot_3|One thick heavy arrow with a blazing teal-white head punching through the exact middle of a dark breastplate, a cone of wind behind it.
+rogue_q_mercy_stroke_2|A curved dagger stabbed upward the other way, two crossing violet cuts glowing on dark armour.
+rogue_q_mercy_stroke_3|A hooded rogue stepping out of a dark knight's own shadow with a dagger driven into his back, violet light bursting out in front.
+mage_q_fire_bolt_2|Two crossing comets of orange fire thrown one after the other from an open hand, sparks between them.
+mage_q_fire_bolt_3|A heavy ball of white-hot fire as big as a cartwheel hurled from two hands, a dark enemy swallowed in its burst.
+windrunner_q_headwind_2|Two jade arrows loosed by an archer leaping back, a curved gust of green wind between them.
+windrunner_q_headwind_3|A great jade arrow riding the front of a solid wall of green wind, a row of dark enemies blown over by it.
+assassin_q_shadowstrike_2|A serrated dagger slashing back the other way out of black smoke, two crossing crimson cuts on a dark breastplate.
+assassin_q_shadowstrike_3|Two serrated daggers driven down together into the shoulders of a dark knight from behind, crimson light bursting out.
+leymage_q_ley_bolt_2|Two jagged violet bolts twisting round each other from the forked head of a crystal staff.
+leymage_q_ley_bolt_3|A huge violet bolt splitting the ground open under a dark enemy, crystal shards thrown up, a staff's forked head behind.
+mage_dimension_step|A brass hourglass tumbling through a torn violet ring in space, its sand streaming sideways as light.
+mage_surge|A golden star exploding out of a cracked brass hourglass, a ring of ember light round it.

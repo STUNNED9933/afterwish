@@ -3,6 +3,7 @@
 import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World, DEFENCE } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
+import { SPECS } from '../src/sim/talents.js';
 import { AP_PER_LEVEL, AP_START, apAt, autoStats, statValue, statFactor, mainStats, JOB_STATS, apResetCost, gearRef, gearFactor, convertAp } from '../src/sim/apstats.js';
 import { rollItem, RARITIES, itemStats } from '../src/sim/items.js';
 import { makeRng } from '../src/sim/rng.js';
@@ -14,7 +15,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
 
 // ---- the numbers
 ok(AP_PER_LEVEL === 5 && AP_START === 4 && apAt(1) === 0 && apAt(100) === 495, '5 AP a level from level 2; every stat starts at 4');
-ok(Object.keys(JOB_STATS).length === 12 && JOB_STATS.berserker.join() === 'str,dex' && JOB_STATS.sharpshooter.join() === 'dex,str' && JOB_STATS.assassin.join() === 'luk,dex' && JOB_STATS.corsair.join() === 'luk,dex' /* (2.19.0) the rule changed: the Corsair is LUK and DEX, as the rogue gear it wears (it was DEX and STR) */ && JOB_STATS.pyromancer.join() === 'int,luk', 'each subclass its MapleStory main and secondary stat');
+ok(Object.keys(JOB_STATS).length === Object.keys(SPECS).length && JOB_STATS.berserker.join() === 'str,dex' && JOB_STATS.sharpshooter.join() === 'dex,str' && JOB_STATS.assassin.join() === 'luk,dex' && JOB_STATS.corsair.join() === 'luk,dex' /* (2.19.0) the rule changed: the Corsair is LUK and DEX, as the rogue gear it wears (it was DEX and STR) */ && JOB_STATS.pyromancer.join() === 'int,luk', 'each subclass its MapleStory main and secondary stat');
 // (2.19.0) the rule changed: Auto-assign puts every point in the main stat (it was 4 a level there and 1 in the secondary)
 { const a = autoStats(100, 'warrior', 'berserker'); ok(a.str === 4 + 495 && a.dex === 4 && a.int === 4 && a.luk === 4, 'Auto-assign: every point to the main stat', JSON.stringify(a)); }
 { // no hand-placed build beats Auto-assign: the button is the best build

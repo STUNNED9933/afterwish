@@ -26,9 +26,10 @@ for (const cls of CLASS_IDS) {
   const top = BAR_TOP.map((s) => kit[s]), big = kit[BAR_BIG];
   ok(top.every((d) => d && d.cd > 0), `${cls}: a skill on each of Q W E R`, top.map((d) => d && d.name).join(', '));
   const quick = [kit.q, kit.z, kit.x];
-  ok(quick.every((d) => d.cd <= 6), `${cls}: Q, W and R hold skills that come back within 6 seconds`, quick.map((d) => `${d.name} ${d.cd}`).join(', '));
+  const slow = cls === 'mender'; // (Ko Ko, 26 Dec, of healers: "or less apm heavy": fewer presses, so hers come back a little slower, and the two rows sit closer)
+  ok(quick.every((d) => d.cd <= (slow ? 8 : 6)), `${cls}: Q, W and R hold skills that come back within 6 seconds`, quick.map((d) => `${d.name} ${d.cd}`).join(', '));
   const strong = [kit.w, kit.c];
-  ok(strong.every((d) => d.cd >= 8 && d.cd <= 20), `${cls}: A and S hold the stronger skills (8 to 20 seconds)`, strong.map((d) => `${d.name} ${d.cd}`).join(', '));
+  ok(strong.every((d) => d.cd >= (slow ? 6 : 8) && d.cd <= 20), `${cls}: A and S hold the stronger skills (8 to 20 seconds)`, strong.map((d) => `${d.name} ${d.cd}`).join(', '));
   ok(big.cd >= 25 && [...top, ...strong].every((d) => d.cd < big.cd), `${cls}: the ultimate has the longest cooldown`, String(big.cd));
   // the third class skill: locked before its level, cast after it, and hurting what it reaches
   const w = new World({ seed: 5, mode: 'explore', cls });
@@ -37,7 +38,7 @@ for (const cls of CLASS_IDS) {
   for (let i = 0; i < 5000 && p.level < CLASS_SKILL_LEVELS.x - 1; i++) w.gainExp(200);
   ok(p.level === CLASS_SKILL_LEVELS.x - 1 && !w.abilityUnlocked('x'), `${cls}: ...and still locked a level before`);
   for (let i = 0; i < 5000 && p.level < CLASS_SKILL_LEVELS.x; i++) w.gainExp(200);
-  ok(w.abilityUnlocked('x') && CLASS_SKILLS[cls].x.unlock === CLASS_SKILL_LEVELS.x, `${cls}: ${kit.x.name} opens at level ${CLASS_SKILL_LEVELS.x}`);
+  ok(w.abilityUnlocked('x') && (CLASS_SKILLS[cls] || kit).x.unlock === CLASS_SKILL_LEVELS.x, `${cls}: ${kit.x.name} opens at level ${CLASS_SKILL_LEVELS.x}`);
   const e = w.spawnEnemy('grunt', { x: p.x + 2.5, z: p.z, level: 15 });
   e.hp = e.maxHp = 1e9; e.state = 'recover'; e.t = 1e9;
   w.command({ type: 'cast', slot: 'x', x: e.x, z: e.z });

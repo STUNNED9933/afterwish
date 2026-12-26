@@ -91,7 +91,7 @@ export const M_QUESTS = {
   },
   job2_mender: {
     giver: 'm_mender', cls: 'mender', level: 30, minLevel: 30, second: true, name: 'The Second Job: Mender', goal: { kill: 8, map: 'keep' },
-    twist: { kind: 'leader', trial: true, name: 'The Ward Sister', type: 'shaman', affix: 'shielded', level: 30, hp: 35, scale: 1.4, at: 1 },
+    twist: { kind: 'leader', trial: true, name: 'The Ward Sister', type: 'shaman', affix: 'frostbound', level: 30, hp: 35, scale: 1.5, at: 1 },
     offer: "You want to know what comes next. Shut the door. There's no door. Stand closer.\n\nI had a sister on nights at the Warden's Keep. Best I ever trained. She wouldn't leave when they told us to leave, because there were still beds with people in. She's still doing the round.\n\nPut down eight of what walks that Keep and she'll come and see who's making the noise. She'll have her guard up. Turn her blow and it comes down. Then tell her the shift's over. Those words. She'll want to hear it from staff.",
     waiting: "She's still on. Eight in the Warden's Keep, and she'll come to see what the noise is. Turn her blow first. And say it properly: the shift's over.",
     done: "Did she put the lamp down?\n\n...Good. She never would, for me.\n\nThree ways on from here. Come and look at them. Take your time, I've sat down.",

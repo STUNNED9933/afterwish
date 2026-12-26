@@ -62,7 +62,7 @@ function setup(spec, spots) {
   ok(C.sig('wind').length === 0 && C.sig('flow').some((e) => e.chain) && C.took(C.foes[0]) + C.took(C.foes[1]) > t0, 'Red Road into Send Off: the kick comes with no wind-up', `${C.sig('wind').length} wind-ups`);
   const bad = [];
   for (const [spec, list] of Object.entries(LINKS)) { if (list.length < 1) bad.push(spec); for (const [a, b] of list) if (!BOOK[spec][a] || !BOOK[spec][b] || !BOOK[spec][b].linkFrom.includes(a) || /Chain: within|Chains into/.test(BOOK[spec][a].desc + BOOK[spec][b].desc)) bad.push(`${spec} ${a}>${b}`); }
-  ok(Object.keys(LINKS).length === 12 && bad.length === 0, 'every subclass has skills that flow on, and no tooltip asks for it', bad.join(', '));
+  ok(Object.keys(LINKS).length === Object.keys(BOOK).length && bad.length === 0, 'every subclass has skills that flow on, and no tooltip asks for it', bad.join(', '));
 }
 { // (2.56.0) Tempo is gone (Ko Ko: "there is no need to push players to mix up their skills"): every skill has what it gave, in whatever order
   const A = setup('pyromancer', [[8, 0]]); const dq = () => A.took(A.foes[0]);

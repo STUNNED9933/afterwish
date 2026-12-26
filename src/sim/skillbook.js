@@ -307,6 +307,7 @@ const MORE_PASSIVES = {
   },
   ...on(M_PASSIVES), // (the Mender: menderpaths.js, only while it is open)
 };
+for (const sp in M_PASSIVES) if (BOOK[sp]) PASSIVES[sp] = PASSIVE_SLOTS.map((k) => [M_PASSIVES[sp][k].name, 'might', 0]); // (the Mender's: each has a rule of its own, above)
 for (const sp in MORE_PASSIVES) Object.assign(RULE_PASSIVES[sp] || (RULE_PASSIVES[sp] = {}), MORE_PASSIVES[sp]);
 for (const [spec, list] of Object.entries(PASSIVES)) {
   list.forEach(([name, kind, x], i) => {

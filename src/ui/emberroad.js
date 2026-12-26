@@ -27,7 +27,18 @@ const plateSvg = (u) => `<svg class="er-line" viewBox="0 0 960 300" preserveAspe
   <path d="${ROAD_D}" class="er-bed"/><path d="${ROAD_D}" class="er-cobble"/>
   <path d="${ROAD_D}" class="er-lit" pathLength="1" style="stroke-dasharray:${u} 1"/><path d="${ROAD_D}" class="er-hot" pathLength="1" style="stroke-dasharray:${u} 1"/></svg>`;
 
-/** The page. opts: { player, pick, onPick(at), onClaim(at), onOpen(id), onClose() } */
+/** (2.66.0) The page for a hero that does not burn, while a Burning is on: what it is, and the way to one. F: sim/chars.js burnAllowance; opts: { onMake(), onClose() } */
+export function renderBurnInfo(root, F, o) {
+  const N = CONFIG.BURNING.extra + 1, U = CONFIG.BURNING.until, day = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+  root.innerHTML = `<div class="er-card er-info" role="dialog" aria-label="Burning">
+    <header><h2>${esc(F.name)}</h2><p>Until ${day(Date.parse(`${F.to}T12:00:00Z`))}. This hero is not Burning: only a new character can be.</p><button type="button" class="ghost er-close">Close <kbd>Esc</kbd></button></header>
+    <ul class="er-facts"><li>${useArt('draught')}<span><b>${N} levels for every one</b>up to level ${U}</span></li><li>${useArt('ember1')}<span><b>Gear that grows with you</b>and gifts at ${ROAD.length} stops on the way</span></li><li>${useArt('ember5')}<span><b>A Mythic weapon to keep</b>at the end of the road</span></li></ul>
+    <div class="er-make"><button type="button" class="primary"${F.left ? '' : ' disabled'}>${F.left ? 'Make a Burning character' : 'None left for now'}</button><p>${F.left ? `You can make ${F.left} more.` : `All ${F.given} of yours are made.`}${F.next ? ` Another comes on ${day(F.next)}.` : ''}</p></div></div>`;
+  root.querySelector('.er-close').onclick = o.onClose;
+  root.querySelector('.er-make button').onclick = o.onMake;
+}
+
+/** The page. opts: { player, pick, onPick(at), onClaim(at), onClaimAll(), onOpen(id), onClose() } */
 export function renderRoad(root, o) {
   const p = o.player, got = new Set((p.ember && p.ember.got) || []), ready = new Set(roadReady(p).map((R) => R.at));
   const next = ROAD.find((R) => !got.has(R.at)) || ROAD[ROAD.length - 1], pick = ROAD.find((R) => R.at === o.pick) || next, u = roadAt(p.level);
@@ -44,12 +55,13 @@ export function renderRoad(root, o) {
     <header><h2>The Ember Road</h2><p>${burning ? `Every level you earn brings ${step - 1} more with it, until level ${p.burnTo > p.level + 1 ? p.burnTo : CONFIG.BURNING.until}.` : 'This hero no longer burns. Stops you passed can still be claimed.'}</p><button type="button" class="ghost er-close">Close <kbd>Esc</kbd></button></header>
     <div class="er-plate">${plateSvg(u)}${nodes}</div>
     <section class="er-pick"><div class="er-what"><h3>Level ${pick.at}</h3><p>${esc(pick.says)}</p></div><ul>${goods}</ul>
-      <button type="button" class="${is === 'ready' ? 'primary' : ''} er-claim"${is === 'ready' ? '' : ' disabled'}>${is === 'got' ? 'Claimed' : is === 'ready' ? 'Claim' : `${pick.at - p.level} level${pick.at - p.level === 1 ? '' : 's'} to go`}</button></section>
+      <button type="button" class="${is === 'ready' ? 'primary' : ''} er-claim"${is === 'ready' ? '' : ' disabled'}>${is === 'got' ? 'Claimed' : is === 'ready' ? 'Claim' : `${pick.at - p.level} level${pick.at - p.level === 1 ? '' : 's'} to go`}</button>${ready.size > 1 ? `<button type="button" class="primary er-all">Claim all ${ready.size}</button>` : ''}</section>
     ${held.length ? `<section class="er-held"><h3>In your bag</h3>${held.map((s) => `<button type="button" data-open="${s.id}" title="${esc(USE[s.id].desc)}">${useArt(s.id)}<span><b>${esc(USE[s.id].name)}${s.n > 1 ? ` × ${s.n}` : ''}</b><i>${EMBER_CHEST[s.id] ? 'Open' : 'Drink'}</i></span></button>`).join('')}</section>` : ''}
     <footer>Kindled gear is lent: it cannot be enhanced, traded or sold, and it fades at level ${CONFIG.BURNING.until}.</footer></div>`;
   root.querySelector('.er-close').onclick = o.onClose;
   for (const b of root.querySelectorAll('.er-stop')) b.onclick = () => o.onPick(Number(b.dataset.at));
   root.querySelector('.er-claim').onclick = () => o.onClaim(pick.at);
+  const all = root.querySelector('.er-all'); if (all) all.onclick = o.onClaimAll;
   for (const b of root.querySelectorAll('[data-open]')) b.onclick = () => o.onOpen(b.dataset.open);
 }
 

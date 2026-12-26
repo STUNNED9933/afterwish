@@ -56,7 +56,7 @@ import { MAPS, MAP_IDS, waygateName, sharedRoad, mapTier, buildMap } from './sim
 import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLinks, townOf as regionTown } from './sim/regions.js'; // (1.88); (1.92) a region's town
 import { MILESTONE_AT, nextMilestone, milestoneSays } from './sim/milestones.js'; // (1.93)
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js'; // (1.93)
-import { renderRoad } from './ui/emberroad.js'; // (2.38.0)
+import { renderRoad, renderBurnInfo } from './ui/emberroad.js'; // (2.38.0)
 import { roadReady } from './sim/emberroad.js';
 import { CASH_SHOP } from './sim/cashshop.js'; // (2.6.5)
 import { DMG_SKINS } from './sim/dmgskins.js'; // (2.12.4) damage skins
@@ -837,6 +837,31 @@ function start(hot = {}) {
   function drinkBoxes() { for (const k of ['Hp', 'Mp']) { const id = `drink-${k.toLowerCase()}`; $(id).checked = !!settings[`drink${k}`]; $(`${id}-at`).value = String(settings[`drink${k}At`]); } }
   /** (2.64.0) Once a month, in a quiet moment in town: what this month's feat is, and where to read it. */
   let featAskAt = 0;
+  /** (2.66.0) Whether a Burning is on (the dock's button), and once an event a tip that it is. Ko Ko: "could use a tip to let players know to use it and that it exists". */
+  let burnAskAt = 0;
+  function burnHello(now) {
+    if (now < burnAskAt || mode !== 'play' || !world || world.mode !== 'explore') return;
+    burnAskAt = now + 5000;
+    try { hud.burnEvent = burnHave(); } catch { hud.burnEvent = null; }
+    const F = hud.burnEvent, p = world.player;
+    if (!F || !p || p.dead || p.burning || world.trial || world.practice || realmOn || !world.inTown() || tutor.active || settings.burnSeen === F.name + F.to || !(F.left > 0) || p.level < 30) return;
+    settings.burnSeen = F.name + F.to; storeSettings(settings);
+    hud.hint(`${F.name} is on. A new character can gain ${CONFIG.BURNING.extra + 1} levels for every one, with gifts on the way. Press Burning, by the Menu.`, 9);
+  }
+  /** (2.66.0) Full screen, from the page itself: the same button leaves it. In browsers that allow it, Esc still closes the game's windows there (hold it to leave). */
+  const isFull = () => !!document.fullscreenElement;
+  async function toggleFull() {
+    try {
+      if (isFull()) return void await document.exitFullscreen();
+      await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+      if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {});
+    } catch { hud.hint('Press F11 for full screen.', 5); }
+  }
+  document.addEventListener('fullscreenchange', () => {
+    document.body.classList.toggle('is-full', isFull());
+    for (const b of document.querySelectorAll('[data-full]')) { b.title = isFull() ? 'Leave full screen' : 'Full screen (or press F11)'; b.setAttribute('aria-label', b.title); }
+  });
+  document.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('[data-full]')) { sfx.ui(); toggleFull(); } });
   function featHello(now) {
     if (now < featAskAt || mode !== 'play' || !world || world.mode !== 'explore' || !world.map) return;
     featAskAt = now + 3000;
@@ -852,6 +877,7 @@ function start(hot = {}) {
       teach('autopot');
     }
     featHello(now); // (2.64.0)
+    burnHello(now); // (2.66.0)
     // (2.63.0) X and C, once X is learnt (tutorials.js guard): in a quiet moment
     if (lessonsOn && CONFIG.SYSTEM_TUTORIALS && mode === 'play' && now >= guardAskAt) { guardAskAt = now + 2000; const gp = world && world.mode === 'explore' && !world.trial && !world.practice && world.player; if (gp && !gp.dead && !tutSeenSet().has('guard') && !bossOn() && !tutor.active && world.time - (gp.combatAt ?? -99) > 4 && world.kit.en1 && world.abilityUnlocked('en1')) teach('guard');
       else if (gp && !gp.dead && net && !tutSeenSet().has('pings') && !bossOn() && !tutor.active && world.time - (gp.combatAt ?? -99) > 4 && world.allies().some((a) => a.mate && !a.dead)) teach('pings'); /* (2.65.0) someone of your party is here */ }
@@ -2088,7 +2114,7 @@ function start(hot = {}) {
     sizesTip();
   }
   /** (1.74.29) once, a little after you first set out: where to make things bigger (Ko Ko: "it should also be well known") */
-  function sizesTip() { if (!settings.sizesTold) setTimeout(() => { if (!opening.active && mode === 'play' && !settings.sizesTold) { settings.sizesTold = true; storeSettings(settings); hud.hint('Text or buttons too small? Esc, then Settings, then Display: Interface size and Text size.', 9); } }, 12000); }
+  function sizesTip() { if (!settings.sizesTold) setTimeout(() => { if (!opening.active && mode === 'play' && !settings.sizesTold) { settings.sizesTold = true; storeSettings(settings); hud.hint('Press F11 for full screen. Text or buttons too small? Esc, then Settings, then Display: Interface size and Text size.', 9); } }, 12000); }
 
   // --------------------------------------------------------------- augments
   // (0.66) Auto-pick: take the offered augment that ranks highest in your own priority list (ui/augpriority.js).
@@ -2551,7 +2577,7 @@ function start(hot = {}) {
   // needs you on come first. It was one long scroll, with Lacuna at the very bottom.
   // (1.12.9) The first tab is the world the gate stands in (Votum's gates open on Votum, Lacuna's on Lacuna); the
   // others follow in the order the story opens them. More worlds join this list in their turn.
-  const TRAVEL_REGIONS = [['world', 'Votum'], ['deep', 'The Deep'], ['caelum', 'Caelum'], ['lacuna', 'Lacuna']];
+  const TRAVEL_REGIONS = [['world', 'Votum'], ['deep', 'The Deep'], ['lacuna', 'Lacuna'], ['caelum', 'Caelum']]; // (2.66.0) in the order the story goes: Ko Ko, "V -> L -> C"
   let travelTab = '';
   let travelTabAt = null; // (a tab picked on this map, at this gate, wins over the map's own region)
   const regionOfMap = (id) => { const m = MAPS[id]; return !m ? 'world' : m.lacuna ? 'lacuna' : m.deep ? 'deep' : CAELUM.maps[id] ? 'caelum' : 'world'; };
@@ -8912,14 +8938,19 @@ if (!open) covers.push(cover(at, true));
   }
 
   // (2.38.0) The Ember Road's page: over the game, the world goes on behind it
-  let roadPick = null;
+  let roadPick = null, emberRang = 0;
   const roadOpen = () => !$('ember-road').classList.contains('hidden');
   function refreshRoad() {
     if (!roadOpen() || !world || !world.player) return;
+    if (!world.player.burning && !roadReady(world.player).length && hud.burnEvent) {
+      renderBurnInfo($('ember-road'), hud.burnEvent, { onClose: () => $('ember-road').classList.add('hidden'), onMake: () => { $('ember-road').classList.add('hidden'); if (net && net.server) $('btn-change-char').click(); else setMode('pause'); } });
+      return;
+    }
     renderRoad($('ember-road'), {
       player: world.player, pick: roadPick,
       onPick: (at) => { roadPick = at; sfx.ui(); refreshRoad(); },
       onClaim: (at) => { roadPick = at; world.command({ type: 'emberClaim', at }); },
+      onClaimAll: () => { for (const R of roadReady(world.player)) world.command({ type: 'emberClaim', at: R.at }); }, // (2.66.0) Ko Ko: "the claim button should claim all the rewards at once"
       onOpen: (id) => world.command({ type: USE[id].open, id }),
       onClose: () => $('ember-road').classList.add('hidden'),
     });
@@ -10926,6 +10957,28 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
 
   // Settings controls
   // (1.102) mute is a button here (M is the map)
+  /**
+   * (2.66.0) The settings a player may want before they are in: on the start page, behind its gear. Each is the one in the Menu's Settings, moved from here: its own list of what it can be, and
+   * a change is made there, so nothing is kept twice.
+   */
+  function titleSettings(on) {
+    const box = $('title-settings'), btn = $('btn-title-settings');
+    box.classList.toggle('hidden', !on); btn.setAttribute('aria-expanded', String(on));
+    if (!on) return;
+    const ROWS = [['volume', 'Sound'], ['music-volume', 'Music'], ['mute-all', 'Mute'], ['graphics', 'Graphics'], ['ui-size', 'Interface size'], ['text-size', 'Text size']];
+    box.innerHTML = '<header><h2>Settings</h2><button type="button" class="ghost tiny" data-x>Close <kbd>Esc</kbd></button></header>' + ROWS.map(([id, name]) => `<label><span>${name}</span><i data-for="${id}"></i></label>`).join('') + '<p>Keys, chat, pings and the rest are in the Menu once you are in Haven.</p>';
+    for (const slot of box.querySelectorAll('[data-for]')) {
+      const real = $(slot.dataset.for), mine = real.cloneNode(true);
+      mine.removeAttribute('id'); mine.value = real.value;
+      if (real.tagName === 'BUTTON') mine.addEventListener('click', () => { real.click(); mine.textContent = real.textContent; mine.setAttribute('aria-pressed', real.getAttribute('aria-pressed')); });
+      else for (const ev of ['input', 'change']) mine.addEventListener(ev, () => { real.value = mine.value; real.dispatchEvent(new Event(ev, { bubbles: true })); });
+      slot.replaceWith(mine);
+    }
+    box.querySelector('[data-x]').addEventListener('click', () => { titleSettings(false); btn.focus(); });
+  }
+  $('btn-title-settings').addEventListener('click', () => { sfx.ui(); titleSettings($('title-settings').classList.contains('hidden')); });
+  $('title-settings').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); titleSettings(false); $('btn-title-settings').focus(); } });
+  document.addEventListener('pointerdown', (e) => { if (!$('title-settings').classList.contains('hidden') && !e.target.closest('#title-settings, .title-tools')) titleSettings(false); });
   function showMute() { const b = $('mute-all'); if (!b) return; b.textContent = settings.muted ? 'Sound is off: turn it on' : 'Sound is on: mute it'; b.setAttribute('aria-pressed', settings.muted ? 'true' : 'false'); b.classList.toggle('on', !!settings.muted); }
   $('mute-all').addEventListener('click', () => actions.toggleMute());
   showMute();
@@ -12387,10 +12440,10 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       // (2.38.0) the Ember Road (sim/emberroad.js, ui/emberroad.js)
       case 'emberRoad':
-        hud.banner('You are Burning', 'Your first stop on the Ember Road is waiting: the ember by your level');
+        hud.banner('You are Burning', 'Your first gift is waiting: press Burning, by the Menu');
         break;
       case 'emberClaimed':
-        sfx.wave(true);
+        if (performance.now() - (emberRang || 0) > 400) { emberRang = performance.now(); sfx.wave(true); }
         hud.feedText(`Level ${ev.at} stop: ${ev.goods.map(([id, n]) => `${USE[id].name}${n > 1 ? ` × ${n}` : ''}`).join(', ')}${ev.item ? `, and ${ev.item.name}, yours to keep` : ''}`);
         if (ev.title) hud.banner('The end of the Ember Road', 'You are Emberborn: the title is in your profile');
         refreshRoad();

@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.66.0",
+  "title": "Louder pings, better heroes, new buttons",
+  "items": [
+   "Pings are big signs you can pile up, with a line in chat. Burst now counts 3, 2, 1 for your team. Alt + click a skill to say when it is ready.",
+   "Character creation: better faces, arms, poses and dances. Scroll to zoom.",
+   "New buttons across the game, shorter tips, a gear on the start page, and full screen by the minimap.",
+   "A Bag Expansion Token opens 8 slots in either tab now; extra ones you paid are back. Drink for me has its own marks for health and mana.",
+   "Potential is now Bonus Lines, rolled with prisms. Burning has its own button, and claims every gift at once."
+  ]
+ },
+ {
   "version": "2.65.1",
   "title": "The right hero",
   "items": [

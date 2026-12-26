@@ -2838,16 +2838,20 @@ export class Hud {
     }, ready ? 4500 : 3000);
   }
 
-  /** (2.38.0) The ember by the level badge: the Ember Road, with how many of its stops wait to be claimed. */
+  /**
+   * (2.38.0) The Ember Road, with how many of its stops wait to be claimed. (2.66.0) Ko Ko, 26 Dec 2026: "i could not find the burning guide, which was very easy to for players to see
+   * and interact with in maple": it was a small ember by the level; it stands in the dock now, with its name, for as long as a Burning is on, whether this hero burns or not (`burnEvent`).
+   */
   emberBtn(p, world) {
     const b = $('ember-btn'), on = onRoad(p) && world.mode === 'explore' && !world.trial && !world.realm && !!p.kindledGiven && (p.burning || roadReady(p).length > 0);
-    const n = on ? roadReady(p).length : 0, key = `${on}|${n}`;
+    const ev = !on && !!this.burnEvent && world.mode === 'explore' && !world.trial && !world.realm;
+    const n = on ? roadReady(p).length : 0, key = `${on}|${n}|${ev}`;
     if (this.emberKey === key) return;
     this.emberKey = key;
-    b.classList.toggle('hidden', !on);
+    b.classList.toggle('hidden', !on && !ev);
     b.classList.toggle('ready', n > 0);
-    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2.500-7C10 8 11 9 11 10.500 12.500 8 12.500 5 12 2z" fill="#ff8a2a"/><path d="M12 11c.5 2 3 3 3 5.500a3 3 0 0 1-6 0C9 14.500 11 14 12 11z" fill="#ffe59a"/></svg>' + (n ? `<b>${n}</b>` : '');
-    b.title = n ? `The Ember Road: ${n} stop${n === 1 ? '' : 's'} to claim` : 'The Ember Road';
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2.500-7C10 8 11 9 11 10.500 12.500 8 12.500 5 12 2z" fill="#ff8a2a"/><path d="M12 11c.5 2 3 3 3 5.500a3 3 0 0 1-6 0C9 14.500 11 14 12 11z" fill="#ffe59a"/></svg><i>Burning</i>' + (n ? `<b>${n}</b>` : '');
+    b.title = n ? `The Ember Road: ${n} gift${n === 1 ? '' : 's'} to claim` : ev ? 'A Burning is on: a new character levels faster' : 'The Ember Road';
     b.setAttribute('aria-label', b.title);
   }
 

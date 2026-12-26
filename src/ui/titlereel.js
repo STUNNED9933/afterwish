@@ -40,6 +40,7 @@ export function createReel(el, opts = {}) {
     <div class="tr-pic" tabindex="0" aria-roledescription="slides" aria-label="The game, in films and posters">
       ${S.map((s, i) => `<section class="tr-slide" data-i="${i}" aria-label="${esc(s.name || s.shots[0][1])}">${s.film ? `<video muted playsinline preload="none" poster="art/${s.film}.webp"></video>` : `<div class="tr-poster">${POSTERS[s.poster]()}</div>`}<div class="tr-cap"><b></b><span></span></div></section>`).join('')}
       <button type="button" class="tr-turn prev" data-turn="-1" aria-label="The slide before">${ico('M10 3L5 8l5 5')}</button><button type="button" class="tr-turn next" data-turn="1" aria-label="The next slide">${ico('M6 3l5 5-5 5')}</button>
+      <div class="tr-held" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><path d="M40 31l32 19-32 19z"/></svg><b>Paused</b></div>
       <div class="tr-ctl"><button type="button" data-tr="pause" aria-label="Pause or play"><svg viewBox="0 0 16 16"><path class="p" d="M5 3v10M11 3v10"/><path class="q" d="M5 3l8 5-8 5z"/></svg></button><button type="button" data-tr="min" aria-label="Put it away" title="Put it away">${ico('M4 4l8 8M12 4l-8 8')}</button></div>
       <div class="tr-marks">${S.map((s, i) => `<button type="button" data-go="${i}" aria-label="${esc(s.name || s.shots[0][1])}"><i></i></button>`).join('')}</div>
     </div></div><button type="button" class="tr-open" data-tr="open">${ico('M5 3l8 5-8 5z')}Watch the game played</button>`;

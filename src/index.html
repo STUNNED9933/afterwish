@@ -205,6 +205,7 @@ window.awPickArt();
   <button type="button" id="btn-rift-home" class="primary">Return to Haven <kbd>H</kbd></button>
   <button type="button" id="btn-rift-stay" class="ghost">Stay</button>
 </div>
+<button type="button" id="btn-full" data-full title="Full screen (or press F11)" aria-label="Full screen"><svg class="fs-in" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg><svg class="fs-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg></button>
 <canvas id="minimap" class="hidden" width="190" height="190" aria-label="Map" title="The map (M)"></canvas>
 <aside id="augment-list" aria-label="Augments this run"></aside>
 
@@ -217,7 +218,6 @@ window.awPickArt();
 <footer id="hud">
   <div id="hero-box">
     <div id="level-badge" title="Level">1</div>
-    <button type="button" id="ember-btn" class="hidden" title="The Ember Road" aria-label="The Ember Road"></button>
     <div id="bars">
       <div class="bar hp" id="hp-bar"><div id="hp-fill" class="fill"></div><div id="ward-fill" class="ward" title="Arcane Ward"></div><i class="hp-half" title="Below this line a Berserker is Bloodied"></i><span id="hp-text" class="bar-text"></span></div>
       <div class="bar mp" id="mp-bar" title="Mana: every skill costs some. It comes back slowly in a fight, quickly out of one."><div id="mp-fill" class="fill"></div><span id="mp-text" class="bar-text"></span></div>
@@ -241,6 +241,7 @@ window.awPickArt();
       <button type="button" id="btn-journal" class="hud-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M8 3v18"/><path d="M11 8h5M11 12h5M11 16h3"/></svg><i>Journal</i><kbd>J</kbd></button>
       <button type="button" id="btn-map" class="hud-btn" title="The map: where you are, and every map around you (M)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5 9 4l6 2.5L20.5 4v13.5L15 20l-6-2.5L3.5 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg><i>Map</i><kbd>M</kbd></button>
       <button type="button" id="btn-guide" class="hud-btn" title="The Guide: what to do next for your level"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.6"/><path d="M15.6 8.4 13.6 13.6 8.4 15.6 10.4 10.4z"/></svg><i>Guide</i><kbd>H</kbd></button>
+      <button type="button" id="ember-btn" class="hud-btn hidden" title="The Ember Road" aria-label="The Ember Road"></button>
       <button type="button" id="btn-festival" class="hud-btn festival-btn hidden" title="The Frostlight Festival: today's jobs and the stall"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9"/><path d="M9.500 4.500 12 7l2.500-2.500M9.500 19.500 12 17l2.500 2.500M4.200 11.200l3.400-1-.9-3.400M19.800 12.800l-3.400 1 .9 3.400M19.800 11.200l-3.400-1 .9-3.400M4.200 12.800l3.400 1-.9 3.400"/></svg><i>Festival</i><span id="festival-badge" class="badge hidden"></span></button>
       <button type="button" id="btn-more" class="hud-btn" title="More: everything else you have opened" aria-expanded="false" aria-controls="dock-more"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><path d="M16.750 13.800v6M13.750 16.800h6"/></svg><i>More</i><span id="more-badge" class="badge hidden"></span></button>
       <button type="button" id="btn-menu" class="hud-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.500h16M4 12h16M4 17.500h16"/></svg><i>Menu</i><kbd>Esc</kbd></button>
@@ -517,6 +518,9 @@ window.awPickArt();
   <!-- (2.40.0) the first visit: Haven in the snow, painted, behind the page; and real play in a window that can be put away (loaded for nobody else) -->
   <div id="title-snow" aria-hidden="true"><i></i><i></i><i></i></div>
   <section id="title-reel" class="hidden" aria-label="Real play"></section>
+  <!-- (2.66.0) Ko Ko: "it would do great to have a settings button (maybe a gear icon) to adjust the volume from the menu page" -->
+  <div class="title-tools"><button type="button" class="tt-ico" data-full title="Full screen (or press F11)" aria-label="Full screen"><svg class="fs-in" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg><svg class="fs-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/></svg></button><button type="button" id="btn-title-settings" class="tt-ico" title="Settings" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z"/><path d="M19.500 12c0-.6-.1-1.100-.2-1.600l2-1.500-2-3.400-2.300 1a7.500 7.500 0 0 0-2.800-1.600L13.900 2.500h-3.800l-.3 2.400A7.500 7.500 0 0 0 7 6.500l-2.300-1-2 3.400 2 1.500a7.600 7.600 0 0 0 0 3.200l-2 1.500 2 3.400 2.300-1a7.500 7.500 0 0 0 2.800 1.600l.3 2.400h3.800l.3-2.400a7.500 7.500 0 0 0 2.800-1.600l2.300 1 2-3.400-2-1.500c.1-.5.200-1 .2-1.600z"/></svg></button></div>
+  <div id="title-settings" class="title-set hidden" role="dialog" aria-label="Settings" data-esc></div>
   <div class="title-col">
     <div class="title-top">
       <p id="gpu-warn" class="gpu-warn hidden"></p>

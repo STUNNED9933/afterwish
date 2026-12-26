@@ -164,6 +164,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Louder pings, better heroes, new buttons (2.66.0)
+
+- **Pings** (`src/sim/pings.js`, `src/ui/pings.js`, `src/render/pingfx.js`): bare signs, bigger, no words and no plate; five seconds each, and they pile up (rows over a hero or a foe, a heap on the ground). The rings under them are one shader that lies on the land. They sit under every window. Who pinged and what goes to the chat, the same one again counted on its line. Struck sounds, about 14 dB louder, with a slider. `burst`: a count of three for everyone it reaches, one at a time. Alt + click a skill on the bar: its name and how long it has left.
+- **Tips** (`hud.hint`): one short line on a soft shade, the rest behind More. `test/hints.test.mjs` keeps every first line to 60 letters.
+- **Buttons** (`tools/buttonskin.py`): one family cut in nine by `border-image`, a shape for each kind of deed. The menu's rows have a colour each, the ways out a picture each.
+- **Bags**: a token opens eight slots in either tab (the Use tab took two: the second is given back once, `bagOne`), asked first, from the button or a locked slot. What is used is in Use and takes a double click; tokens and Wishbloom are in Etc and take no slot.
+- **Drink for me**: health and mana each on or off, at 30, 50, 70 or 90%.
+- **Bonus Lines and prisms** are what Potential and cubes are called now (the save's own words are as they were).
+- **Heroes**: the bones of every path fitted to the shared bodies (`fitSkeleton`), elbows and knees that bend over half a joint, a Build slider that leaves the elbow alone, eighteen heads cut again with a scalp under the hair, new dances and emotes, and in creation a zoom on the wheel, ten poses, the path's own weapon in hand.
+- **Start page**: a gear (sound, music, graphics, sizes), full screen, and a paused film that says so. In the game: full screen by the minimap, Burning in the dock with a Claim all, and what a Burning is for a hero without one. The map's tabs go Votum, Lacuna, Caelum.
+
 ### Nobody is given another hero than the one they chose (2.65.1)
 Ko Ko: "[Major bug] I made a new ley mage, but it logged me into my lv 120 mage (but with a different name)". Nothing was lost or written over: he played his own mage, with the new name shown over it.
 - The creation page took what was "already made" from this browser's saves, not the account's, so it offered a second Ley Mage. It asks the account now (`pathsMade`, main.js).

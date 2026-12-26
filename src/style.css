@@ -5672,9 +5672,9 @@ body.boss-shift #boss-vignette { opacity: 1; }
 a.link-btn { text-decoration: none; display: inline-block; }
 
 /* (2.38.0) The Ember Road (ui/emberroad.js): the road's plate, its stops, the button by the level badge, and the creation's last step */
-#ember-btn { position: absolute; left: -46px; bottom: 6px; width: 40px; height: 40px; padding: 3px; border-radius: 50%; border: 2px solid #c8702a; background: radial-gradient(circle at 50% 65%, #6a2a10, #1c0d08 75%); cursor: pointer; }
-#ember-btn svg { width: 100%; height: 100%; display: block; }
-#ember-btn b { position: absolute; right: -5px; top: -6px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: #ffb23a; color: #2a1204; font: 800 12.5px/18px var(--body); }
+#ember-btn { border-color: rgba(255, 150, 70, 0.65); color: #ffd9b0; background: linear-gradient(180deg, rgba(140, 60, 20, 0.6), rgba(60, 22, 10, 0.7)); }
+#ember-btn svg { fill: none; stroke: none; } #ember-btn i { color: #ffe0bf; }
+#ember-btn b { position: absolute; right: -6px; top: -8px; min-width: 20px; height: 20px; box-sizing: border-box; padding: 0 5px; border-radius: 10px; background: #ffb23a; color: #2a1204; font: 700 13px/20px var(--body); box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6); }
 #ember-btn.ready { border-color: #ffd27a; animation: emberpulse 1.8s ease-in-out infinite; }
 @keyframes emberpulse { 50% { box-shadow: 0 0 16px 3px rgba(255, 140, 40, 0.75); } }
 #ember-road { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(8, 5, 6, 0.55); }
@@ -6559,3 +6559,25 @@ button:is(.primary, .ghost):is(:disabled, [aria-disabled="true"]) u-bit.cost { c
 .bag-more .bm-add { padding: 8px 20px; font-size: 16px; } .bag-more .bm-cost { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; } .bag-more .bm-cost .good { width: 22px; height: 22px; }
 .cell.locked:hover { opacity: 1; border-color: var(--gold); background: rgba(242, 200, 96, 0.12); }
 .bag-ask { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; align-items: center; } .bag-ask .good { grid-row: span 2; width: 64px; height: 64px; } .bag-ask p { margin: 0; }
+/* (2.66.0) a paused film says so in the middle of the picture. Ko Ko: "sometime players may think the video is hung when they simply misclicked to pause the video" */
+.tr-held { position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center; gap: 10px; pointer-events: none; opacity: 0; background: rgba(6, 5, 12, 0.42); transition: opacity 0.18s; }
+#title-reel.paused .tr-held { opacity: 1; }
+.tr-held svg { width: clamp(76px, 8vw, 150px); height: auto; overflow: visible; filter: drop-shadow(0 4px 18px rgba(0, 0, 0, 0.7)); } .tr-held circle { fill: rgba(16, 11, 16, 0.72); stroke: #f6dc94; stroke-width: 3; } .tr-held path { fill: #ffedbd; stroke: #ffedbd; stroke-width: 4; stroke-linejoin: round; }
+.tr-held b { font: 600 clamp(16px, 1.3vw, 24px)/1 var(--body); color: #ffedbd; text-shadow: 0 2px 8px #000; }
+/* the start page's gear and full screen; and the one in the game, by the minimap */
+.title-tools { position: fixed; z-index: 6; right: 22px; top: 18px; display: flex; gap: 10px; }
+.tt-ico, #btn-full { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 1px solid rgba(246, 220, 148, 0.42); border-radius: 50%; background: rgba(14, 11, 18, 0.72); color: #f6e2b4; cursor: pointer; }
+.tt-ico:hover, #btn-full:hover, .tt-ico[aria-expanded="true"] { border-color: #ffe7a8; color: #fff6dc; background: rgba(44, 32, 26, 0.9); }
+.tt-ico svg, #btn-full svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.fs-out, .is-full .fs-in { display: none; } .is-full .fs-out { display: block; }
+#btn-full { zoom: var(--ui-k, 1); position: fixed; z-index: 1; right: 214px; top: 16px; width: 34px; height: 34px; border-radius: 8px; opacity: 0.6; } #btn-full:hover { opacity: 1; } #btn-full svg { width: 19px; height: 19px; }
+body[data-mode="title"] #btn-full, body:has(.screen:not(.hidden)) #btn-full { display: none; }
+.title-set { position: fixed; z-index: 7; right: 22px; top: 72px; width: min(380px, calc(100vw - 44px)); box-sizing: border-box; padding: 16px 20px 18px; display: grid; gap: 12px; border: 1px solid var(--edge); border-radius: 10px; background: linear-gradient(180deg, var(--panel-top), var(--panel-bot)); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.6); }
+.title-set.hidden { display: none; } .title-set header { display: flex; justify-content: space-between; align-items: center; } .title-set h2 { margin: 0; font: italic 600 28px/1 var(--display); color: var(--gold-hi); }
+.title-set label { display: grid; grid-template-columns: 118px 1fr; align-items: center; gap: 12px; font: 500 16px var(--body); color: var(--bone); } .title-set input[type="range"] { width: 100%; accent-color: #e8bd70; } .title-set p { margin: 0; font-size: 14px; color: var(--muted); }
+/* what a Burning is, for a hero that does not burn */
+.er-info { max-width: 620px; } .er-facts { list-style: none; margin: 6px 0 18px; padding: 0; display: grid; gap: 10px; } .er-facts li { display: flex; align-items: center; gap: 14px; } .er-facts svg { width: 46px; height: 46px; flex: none; } .er-facts b { display: block; font-size: 18px; color: #ffe0bf; }
+.er-make { display: flex; align-items: center; gap: 16px; } .er-make p { margin: 0; }
+.er-info .er-facts, .er-info .er-make { padding: 0 4px 0 22px; } .er-info .er-make { padding-bottom: 14px; }
+.er-pick { position: relative; } .er-all { justify-self: end; grid-column: -2 / -1; }
+.title-set select, .title-set input { color-scheme: dark; } .title-set select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; background: #12182a; color: var(--bone); font: 500 15px var(--body); }

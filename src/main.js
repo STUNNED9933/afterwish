@@ -13579,7 +13579,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'altGear': {
         const c = CLASSES[ev.cls].name, an = /^[AEIOU]/.test(c) ? 'an' : 'a';
         hud.feedText(`${ev.name}: for ${ev.level ? `your ${c}` : `${an} ${c}, if you make one`}. In Storage`);
-        if (ev.rarity >= 4) hud.rare(ev.name, `A find for ${ev.level ? `your ${c}` : `${an} ${c}`}, sent to Storage`);
+        if (ev.rarity >= 5) hud.rare(ev.name, `A find for ${ev.level ? `your ${c}` : `${an} ${c}`}, sent to Storage`);
         altWaits = true;
         break;
       }

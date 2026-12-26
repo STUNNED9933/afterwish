@@ -20,12 +20,13 @@ export function altFor(rng, cls, fellows) {
   const from = mine.length && rng() < ALT.own ? mine : all, who = from[Math.floor(rng() * from.length)];
   return { cls: who, level: (fellows && fellows[who]) || null };
 }
-/** The piece: of the kill's tier, or the highest its character may soon wear if that is lower. Below the tiers where armour is a class's own, a weapon. */
+/** The piece: of the kill's tier, or the highest its character may soon wear if that is lower. Armour below the tiers where it is a class's own fits anyone, so for a class nobody plays yet it is a
+ *  piece only that class can use. `alt`: whom it was found for. */
 export function altPiece(rng, who, lv, opts = {}) {
   const at = tierFor(Math.max(lowest, Math.min(180, lv))), can = who.level ? tierFor(Math.max(lowest, Math.min(180, who.level + ALT.ahead))) : at, tier = Math.min(at, can);
-  const slots = GEAR_SLOTS.filter((s) => classBound(s, tier));
+  const slots = who.level ? GEAR_SLOTS : GEAR_SLOTS.filter((s) => classBound(s, tier));
   const it = makePiece(rng, { slot: slots[Math.floor(rng() * slots.length)], tier, cls: who.cls, ...opts });
-  it.alt = 1;
+  it.alt = who.cls;
   return it;
 }
 /** Is this piece from the storage one this hero could put on now, and better than what it wears there? */
@@ -40,15 +41,15 @@ export const altMethods = {
     if (!(rng() < chance)) return null;
     const who = altFor(rng, this.cls, p.fellows), it = altPiece(rng, who, lv, opts);
     p.stash = cleanStash(p.stash);
-    const items = p.stash.items, at = items.findIndex((o) => o.alt && o.cls === it.cls && o.slot === it.slot);
+    const items = p.stash.items, at = items.findIndex((o) => o.alt === it.alt && o.slot === it.slot);
     if (at >= 0) { // the best of its kind is kept; the other is Ore
-      const worse = itemScore(it, it.cls) <= itemScore(items[at], it.cls) ? it : items[at];
+      const worse = itemScore(it, it.alt) <= itemScore(items[at], it.alt) ? it : items[at];
       this.scrapOre(worse);
       if (worse === it) return null;
       items.splice(at, 1);
     } else if (items.length >= STASH_SIZE - ALT.room) { this.scrapOre(it); return null; }
     items.push(it);
-    this.emit('altGear', { hero: this.cur.pid, name: it.name, slot: it.slot, cls: it.cls, tier: it.tier, rarity: it.rarity, level: who.level });
+    this.emit('altGear', { hero: this.cur.pid, name: it.name, slot: it.slot, cls: it.alt, tier: it.tier, rarity: it.rarity, level: who.level });
     return it;
   },
 };

@@ -13,7 +13,7 @@ const hero = (extra = {}) => { const w = new World({ seed: 9, mode: 'explore', c
   const rng = makeRng(5), n = { archer: 0, mage: 0, rogue: 0, warrior: 0 }; let bad = 0;
   for (let i = 0; i < 4000; i++) {
     const who = altFor(rng, 'warrior', { archer: 62, mage: 20 }), it = altPiece(rng, who, 140); n[who.cls]++;
-    if (it.cls !== who.cls || !classBound(it.slot, it.tier) || (who.level && it.tier > who.level + ALT.ahead)) bad++;
+    if (it.alt !== who.cls || (it.cls && it.cls !== who.cls) || (!who.level && !classBound(it.slot, it.tier)) || (who.level && it.tier > who.level + ALT.ahead)) bad++;
   }
   ok(!bad, 'each is of its class, and of a tier its character may wear within nine levels', bad);
   ok(!n.warrior && n.archer > n.rogue * 3 && n.mage > n.rogue * 3 && n.rogue > 100, 'mostly for the classes the account plays, now and then for one it does not', JSON.stringify(n));
@@ -22,9 +22,9 @@ const hero = (extra = {}) => { const w = new World({ seed: 9, mode: 'explore', c
 {
   const w = hero(), p = w.player, bag = p.bag.length, orig = ALT.boss; ALT.boss = 1;
   for (let i = 0; i < 60; i++) { w.ticks += 7; w.altDrop('boss', 140, { boss: true }); }
-  const it = p.stash.items, keys = it.map((o) => `${o.cls} ${o.slot}`);
-  ok(p.bag.length === bag && it.length > 3 && it.every((o) => o.alt && o.cls !== 'warrior'), 'they go to the storage, never the bag', it.length);
-  ok(new Set(keys).size === keys.length && it.length <= 15, 'one of each class and slot is kept, so the storage does not fill with them', keys.join());
+  const it = p.stash.items, keys = it.map((o) => `${o.alt} ${o.slot}`);
+  ok(p.bag.length === bag && it.length > 3 && it.every((o) => o.alt && o.alt !== 'warrior'), 'they go to the storage, never the bag', it.length);
+  ok(new Set(keys).size === keys.length && it.length <= 18, 'one of each class and slot is kept, so the storage does not fill with them', keys.join());
   ok(w.events.some((e) => e.type === 'altGear' && e.hero === w.cur.pid), 'and it is said');
   // a player's own things in the storage are left alone, and room is left
   const q = hero().player; ok(q !== p, 'another');
@@ -33,7 +33,7 @@ const hero = (extra = {}) => { const w = new World({ seed: 9, mode: 'explore', c
   ok(f.player.stash.items.length === STASH_SIZE - ALT.room && f.player.stash.items.every((o) => !o.alt), 'a storage nearly full of your own takes no more');
   ALT.boss = orig;
   // saved with the rest, and taken out by whom it fits
-  const back = JSON.parse(JSON.stringify(p.stash)).items.find((o) => o.cls === 'archer');
+  const back = JSON.parse(JSON.stringify(p.stash)).items.find((o) => o.cls === 'archer' && o.slot === 'weapon');
   const a = new World({ seed: 2, mode: 'explore', cls: 'archer', save: { v: 2, level: 75, cls: 'archer' } });
   ok(back && stashBetter(back, a.player, 'archer', null) && !stashBetter(back, { ...a.player, level: 5 }, 'archer', null) && !stashBetter(back, a.player, 'mage', null), 'better for the archer it was made for, not below its level, and not a mage\'s');
 }

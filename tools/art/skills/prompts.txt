@@ -104,3 +104,216 @@ dawnwing_p2_warm_light|A road of golden light under a knight's boots, a black ax
 dawnwing_p3_zenith|A golden spear point striking the exact middle of a dark breastplate under a noon sun, a star of white light bursting from the hit.
 dawnwing_form_q_sunspear|A colossal spear made of pure sunlight thrown across the whole picture, burning a hole through a line of dark giants.
 dawnwing_form_r_high_morning|A blazing sun held up on the point of a spear by a winged woman and dropped onto a dark army, everything turning white and gold.
+warrior_q_cleave|A broad steel longsword swinging across in one wide golden crescent slash, cutting through three dark armoured shapes at once, orange sparks, dark brown background.
+warrior_w_whirlwind|A steel longsword whirling in a full circle round a spinning knight seen from above, a complete ring of golden steel, dark enemies thrown outward.
+warrior_e_breakthrough|A knight shoulder first behind a levelled longsword, bursting between two dark armoured enemies, a long streak of golden light behind him, shield splinters flying.
+warrior_r_skyfall|A knight falling out of the sky with his longsword held point down in both hands, the ground exploding upward in a ring of orange rock and fire.
+warrior_z_lunge|A longsword thrust straight at the viewer, only its bright point and blade in view, a cone of golden wind round it, a dark breastplate cracking.
+warrior_x_faultline|A longsword driven down into stone, a jagged crack of orange light racing from it along the ground and bursting up under dark boots.
+warrior_c_flail_swing|A gauntlet gripping an armoured enemy by the ankle and swinging him round like a flail into two others, a golden arc of motion, dust.
+warrior_lib_unending_edge|A colossal white-gold sword blade as tall as the sky sweeping over a dark battlefield, one small knight holding its hilt.
+berserker_q_bloodletter|A black two-handed war axe with a jagged edge swinging a thick crimson crescent slash through dark armour, red sparks, black background.
+berserker_w_whirlwind|A black war axe spun round and round, a tight tornado of crimson slashes with the axe head glowing at its edge, dark enemies flung away.
+berserker_form_e_demon_leap|A horned warrior leaping down with a black war axe raised over his head in both hands, red comet fire trailing, cracked ground lit red below.
+berserker_r_crimson_oath|A gauntlet squeezing the bare edge of a black war axe, the axe catching crimson fire that climbs the arm, dark background.
+berserker_z_rend|Three parallel claw slashes of blazing red steel tearing diagonally through a dark steel breastplate, an axe blade at the end of them.
+berserker_x_rampage|A warrior bounding between two craters with a red-hot axe coming down, a second leap traced as a red arc behind him, rocks flying.
+berserker_b1_red_road|A charging warrior driving a dark armoured enemy ahead of him on the flat of a black axe, a long red streak on the ground behind them.
+berserker_b2_blood_frenzy|A roaring warrior's face in a horned black helmet, eyes burning red, two rings of crimson force bursting from his mouth, an axe held beside it.
+berserker_b3_send_off|A heavy armoured boot kicking a dark knight square in the chest, the knight flying backwards into two others, red shock wave at the sole.
+berserker_p1_red_mist|A black war axe standing upright in a thick crimson mist, its edge glowing brighter red toward the top, dark background.
+berserker_p2_bloodlust|Five red notches burning one above another on the haft of a black war axe, streaks of speed round the axe head.
+berserker_p3_no_mercy|A black axe falling on a breastplate already torn by three glowing red claw marks, the instant before it strikes.
+berserker_en1_blood_tether|Three dark armoured enemies bound to one another by thick ropes of glowing crimson, an axe hooked over the rope and pulling it.
+berserker_en2_crimson_rush|A warrior rushing low with a black axe dragging a red wave behind it, a crowd of dark enemies swept along on its crest.
+berserker_fifth_red_horizon|Three gigantic crimson axe slashes splitting a black sky over a burning red horizon, tiny dark army below.
+berserker_form_q_hellcleave|A huge jagged demon blade wreathed in black and red hellfire cutting a burning crescent toward the viewer.
+berserker_form_w_inferno|A clawed demon hand holding a black blade up inside a roaring pillar of red fire, a ring of flame spreading over the ground.
+bulwark_form_q_dawnbreaker|A gold-edged knight's sword rising in a long upward slash of sunrise light, a round golden shield's edge following behind it, dark blue background.
+bulwark_w_whirlwind|A golden kite shield and a sword spun round together, a full ring of gold light with a shield rim leading it, dark enemies knocked back.
+bulwark_r_hold_the_line|A tall golden shield slammed down into the ground, chains of golden light hauling dark enemies in toward it from every side.
+bulwark_z_shield_bash|The iron boss of a huge golden kite shield smashing straight at the viewer, a dark helmet snapping back, a burst of yellow sparks.
+bulwark_x_shield_ride|A knight standing on a golden shield and sliding on it like a sled at great speed, dark enemies bowled over, sparks from its rim.
+bulwark_b1_shield_toss|A golden round shield spinning edge first through the air like a discus, leaping between three dark enemies on a bright zigzag trail.
+bulwark_b2_dawns_call|A knight's sword raised to the sky, a wide shaft of golden dawn light crashing down on dark enemies and pulling them in.
+bulwark_b3_brace|A knight crouched behind a tall golden shield, arrows and fire bolts breaking on it in a fan of sparks, seen from the front.
+bulwark_p1_oathkeeper|A gauntlet with a fist closed over the rim of a golden shield, six small lights burning along the rim.
+bulwark_p2_oathline|A line of golden light stretched taut from a shield to two dark enemies, dragging the farther one closer.
+bulwark_p3_dawns_weight|A golden shield covered in dents, each dent glowing with stored sunlight, light spilling out over a sword's edge beside it.
+bulwark_en1_sunwall|A curved wall of tall golden shields made of light standing shoulder to shoulder, dark blades shattering against it.
+bulwark_en2_judgment_bell|An enormous golden bell shaped like an upturned shield dropping from the sky on a dark crowd, rings of golden light under it.
+bulwark_fifth_bastion_unbroken|Two gigantic walls of golden light with battlements crashing together like closing gates on a dark army.
+bulwark_q_cleave|A golden kite shield held forward while a gold-edged knight's sword sweeps out from behind it in a wide golden crescent, dark enemies cut.
+bulwark_form_e_aegis_charge|A charging golden knight wholly hidden behind a blazing tower shield, dark enemies thrown aside left and right.
+bulwark_form_r_judgment|A colossal golden sword of light plunging point down from the clouds into the ground, a ring of gold fire bursting out.
+archer_q_piercing_shot|A steel-headed arrow flying straight through three dark round shields one behind another, a bright teal streak behind it, splinters.
+archer_w_barrage|Five glowing arrows leaving a wooden bow at once, close together, the bowstring still shaking, teal and gold light.
+archer_e_evasive_roll|An archer in a green hood rolling under a huge dark axe that misses, bow held tight, a ring of dust and teal light.
+archer_r_arrow_storm|Hundreds of glowing arrows raining out of a dark sky on dark shields, one bow pointed up at the bottom of the picture.
+archer_z_snap_shot|Extreme close-up of a short bow held sideways at the hip, a single arrow just loosed with a sharp teal flash at the string.
+archer_x_tripline|An arrow with a rope tied to its shaft stuck in a tree, the taut rope catching two running dark figures at the shins and tripping them.
+archer_c_bank_shot|A glowing arrow bouncing off a stone wall at a sharp angle, its bent teal trail passing through two dark enemies, stone chips.
+archer_lib_last_light_volley|An archer's silhouette with bow raised, every star in the night sky falling as a golden arrow.
+sharpshooter_q_ricochet|A golden arrow glancing off one dark helmet and streaking on to the next, its zigzag trail of golden light joining three enemies.
+sharpshooter_w_steady_breath|An archer's eye beside a fully drawn bowstring, the golden arrowhead sharp in front, a red flare burning far off in the dark.
+sharpshooter_form_e_wyrmstep|An archer with a dragon-headed bow bursting into golden scales on one side and appearing whole on the other, a streak between.
+sharpshooter_form_r_wyrmshot|A golden dragon-headed bow bent to its limit, the arrow on the string becoming a roaring golden dragon as it flies.
+sharpshooter_x_zipline|An archer with one hand on a taut rope sliding fast through the air toward an arrow stuck in a stone tower, bow in the other hand.
+sharpshooter_b1_circling_wyrm|A small golden dragon coiling round a dark armoured enemy and biting its shoulder, an arrow's shaft for its tail.
+sharpshooter_b2_skyfall|One huge golden arrow falling straight down out of the clouds, the ground lit in a circle just before it strikes.
+sharpshooter_b3_long_draw|Two gloved hands holding a golden bow at full draw, light building to a white star at the arrowhead, smaller arrows flying off round it.
+sharpshooter_p1_hunters_eye|A golden slit-pupilled dragon eye with an arrowhead mirrored in it, dark scales all round.
+sharpshooter_p2_patient_needles|Five golden arrows stuck close together in the same spot of a dark shield, each deeper than the last, cracks spreading.
+sharpshooter_p3_dragons_blood|A golden arrowhead dipped in glowing molten dragon blood, a drop falling from the point, dark background.
+sharpshooter_form_w_dragons_gaze|The head of a huge golden dragon glaring at the viewer, three arrows of light flying from its burning eyes.
+sharpshooter_en2_sky_lance|A golden arrow as long as a ship's mast nailed down from the sky through a dark giant, rings of light along its shaft.
+sharpshooter_fifth_ten_thousand_arrows|A black sky so full of golden arrows that they make one falling wall of light, a bow raised at the bottom.
+sharpshooter_form_q_dragonfire_ricochet|A golden dragon made of fire leaping from one dark enemy to another in a zigzag, an arrow for its tongue.
+sharpshooter_r_deadeye|A dragon bow aimed right at the viewer, a dragon of golden light roaring out of it with open jaws.
+windrunner_q_headwind|Two slim jade arrows side by side flying inside a wall of green wind, dark enemies pushed back off their feet.
+windrunner_form_e_gale_rush|An archer turned half into jade wind rushing across the picture with bow in hand, dark enemies cut by the gust as it passes.
+windrunner_r_hurricane|A curved jade bow at the centre of a roaring green hurricane, three arrows leaving the string at once.
+windrunner_z_gale_arrow|A single jade arrow with a spinning spiral of green wind round it, boring through a dark enemy and hurling him back.
+windrunner_x_kite|An archer hanging from a rope beneath a billowing green gust high above the ground, the rope tied to an arrow in a tree.
+windrunner_b1_kestrel|An archer leaping high above the viewer with green wind wings, bow pointed down, ten jade arrows falling in a fan.
+windrunner_b2_crosswind|A narrow green tornado full of whirling arrows, lifting two dark armoured enemies off the ground.
+windrunner_b3_turning_wind|A great disc of turning green wind, enemy arrows caught in it and bending round to fly back out.
+windrunner_p1_running_draw|A running boot kicking up green wind, a bow drawn beside it, three small lights glowing on the bow.
+windrunner_p2_tailwind|A jade arrow with long feathers of green wind pushing it from behind, streaks of speed, dark background.
+windrunner_p3_gale_heart|Five arrows in a row in a quiver, four plain and the fifth blazing with green wind.
+windrunner_en1_tailwind_trail|A curving road of glowing green wind over dark ground, an archer's silhouette sprinting at its end, arrows drawn along it.
+windrunner_en2_eye_of_heaven|A round eye of calm in a green thunderstorm seen from below, arrows of lightning striking down out of it at a dark enemy.
+windrunner_fifth_world_gale|A single gigantic gale of green wind full of arrows crossing a whole dark land, trees and enemies bent before it.
+windrunner_form_q_downburst|A thick column of green air slamming down on the ground, a ring of dust and arrows bursting outward, dark enemies flattened.
+windrunner_form_w_eye_of_the_storm|A swirling green storm seen from above with a dark hole in the middle, dark enemies dragged round and in, jade arrows circling.
+windrunner_form_r_stormborne|An archer made of green storm hanging in the sky with a bow of lightning, a rain of arrows below.
+grovekeeper_q_call_spirit|A small archer spirit of green light and bark springing out of the ground with roots for feet, drawing its bow.
+grovekeeper_w_spirit_song|A wooden bow played like a harp, notes of green light streaming from its string to three small tree spirits that loose their arrows.
+grovekeeper_e_leaf_on_the_wind|An archer bounding through the air on a swirl of bright green leaves, bow in hand, leaves cutting like blades.
+grovekeeper_r_heart_of_the_grove|A woman archer's face and shoulders covered in living bark, a green glowing heart of light in her chest, a bow of branches raised.
+grovekeeper_z_thorn_lash|A long whip of living thorns cracking across the picture and tearing dark armour, green light along it.
+grovekeeper_b1_heartwood|A young sapling with golden-green light in its trunk, warm rings of healing light, an arrow planted beside it as a stake.
+grovekeeper_b2_sap_gift|A cut in a tree trunk dripping glowing golden sap into a cupped gauntlet, a circle of thorny briars lashing out round it.
+grovekeeper_b3_uproot|Small tree spirits leaping out of the ground with their roots flying, crashing down together on a dark enemy.
+grovekeeper_p1_deep_roots|Thick glowing green roots spreading underground beneath an archer's boots, power flowing up them into a bow.
+grovekeeper_p2_fallen_bloom|A bright green flower bursting open out of a fallen dark helmet, petals and pollen flying.
+grovekeeper_p3_old_growth|The cut end of an ancient trunk with glowing green growth rings, an arrowhead buried in its centre.
+grovekeeper_en1_seedfall|Five glowing green seeds falling like bombs, the nearest one cracking open as thorns burst from it.
+grovekeeper_en2_worldroot|One gigantic root as thick as a tower breaking out of the ground, dark enemies dragged to it by smaller roots.
+grovekeeper_fifth_rootwake|A whole dark land split open by huge glowing green roots rising under a fleeing army.
+grovekeeper_form_q_thorn_volley|Six long thorns like spears flying out in a fan, glowing green at the points, a hand of bark behind them.
+grovekeeper_form_w_spring_rain|Bright green rain falling on three tree spirits whose bows glow as they shoot, flowers opening where drops land.
+grovekeeper_form_e_root_stride|A bark-covered leg striding forward, sharp roots tearing up out of the ground behind each step.
+grovekeeper_form_r_strangling_roots|Thick thorned roots wrapped tight round a dark armoured giant and crushing his armour, green light in the cracks.
+rogue_q_mercy_stroke|A curved steel dagger stabbing into the back of a dark breastplate, a sharp violet flash at the point, dark plum background.
+rogue_w_fan_of_knives|A ring of a dozen throwing knives flying outward from a hooded figure at the centre, violet streaks.
+rogue_e_nightstep|A hooded rogue with a dagger dissolving into violet smoke, a violet streak ending behind a dark enemy.
+rogue_r_last_rites|A hooded rogue dropping from above with two daggers crossed over the neck of a huge dark knight, violet moonlight.
+rogue_z_flying_dagger|One steel dagger flying point first at the viewer with a long violet trail, a mark of light on the dark figure behind.
+rogue_x_pickpocket|A gloved hand with a dagger cutting a belt pouch loose from a dark armoured hip, gold coins spilling, violet slash.
+rogue_c_shadow_swap|A dagger stuck in a dark shield, a hooded figure forming out of violet smoke at its handle, his empty cloak falling far behind.
+rogue_lib_endless_night|A black sun over a dark city, a hundred violet dagger slashes glinting in the dark below.
+assassin_q_shadowstrike|A hooded assassin's serrated dagger coming out of black smoke right behind a dark knight's neck, crimson and violet glint.
+assassin_w_death_lotus|Knives spinning in a ring in the shape of a crimson lotus flower, a hooded figure at its heart seen from above.
+assassin_e_ambush|Two glowing red eyes and a serrated dagger appearing out of shadow behind an unaware dark soldier, crimson rim light.
+assassin_r_requiem|A dark knight struck from five sides at once by five shadowy red slashes meeting in one point, a serrated dagger at the end of the last.
+assassin_z_black_needle|A long thin black needle dagger flying through three dark figures in a line, a hair-thin red streak behind.
+assassin_x_whirl_of_blades|An assassin spinning with a serrated dagger in each hand, two red spiral slashes making a closed circle.
+assassin_b1_hush|A gloved finger held to hooded lips, a throwing knife flying from the other hand toward the viewer, dark red light.
+assassin_b2_there_and_back|A hooded assassin dashing one way with a dagger, his red phantom dashing back the other way, two slashes crossing on a dark enemy.
+assassin_b3_deaths_cross|A huge glowing red X cut into the ground by two dagger slashes, a dark enemy caught at its centre.
+assassin_p1_keen_edge|The edge of a serrated dagger seen very close, a white glint running along it, one red drop.
+assassin_p2_debt|A dagger pinning a red-lit tally of scratched marks to a dark shield, the marks burning one after another.
+assassin_p3_coup_de_grace|A dagger pointed down over the visor of a fallen dark helmet, a crimson moon behind.
+assassin_en1_blackbrand|A burning black and red skull-shaped brand pressed on dark armour by the pommel of a dagger, sparks.
+assassin_en2_shadow_waltz|A hooded assassin and three shadows of him circling a dark knight, every one with a dagger out, red arcs between them.
+assassin_fifth_night_without_stars|Three enormous crimson cuts across a sky with no stars, a hooded figure with a dagger below in black.
+assassin_form_q_reaping_arc|A great black scythe sweeping in a full crimson crescent, dark figures cut down like wheat.
+assassin_form_w_scythe_throw|A black scythe spinning through the air like a wheel, a crimson ring round it, dark armour splitting.
+assassin_form_e_deaths_stride|A robed reaper gliding through a dark enemy as a black shadow, his scythe trailing a long red cut.
+assassin_form_r_final_harvest|A giant scythe hooked behind a row of dark figures, glowing red lights torn out of each of them toward the blade.
+shadowdancer_q_starglass_kunai|A kunai of clear blue starglass flying point first, stars glittering inside it, an indigo trail.
+shadowdancer_w_cast_shadow|A dancer in dark clothes with twin blades flinging her own indigo shadow forward, the shadow already holding its own blades.
+shadowdancer_form_e_umbral_blink|A ripped slit of silver moonlight in the dark, a dancer's hand with a short blade coming out of it.
+shadowdancer_form_r_eclipse|A black moon covering a silver sun, five indigo shadow figures with blades leaping out of the ring of light.
+shadowdancer_z_twin_fangs|Two short blades thrown and crossing in the air in an X of silver-blue light, a dark figure cut where they meet.
+shadowdancer_x_curtain_call|A dancer cutting through a dark enemy and out the other side, two indigo shadows of her cutting through him at other angles.
+shadowdancer_b1_hanging_blades|Five kunai hanging still in the air in a fan, points turning back toward the viewer, silver threads of light.
+shadowdancer_b2_moon_arc|A large crescent of silver moonlight flung from a short blade on a curved path, cutting two dark enemies.
+shadowdancer_b3_eclipse|Four indigo shadow figures rushing in from every corner with blades out, all meeting on one dark knight.
+shadowdancer_p1_twin_shadows|A short blade standing in the ground under the moon throwing two long shadows, both shaped like dancers.
+shadowdancer_p2_ring_of_blades|Six kunai set in a turning ring of silver-blue light, points outward, dark background.
+shadowdancer_p3_moonlit_edge|A short curved blade held up against a full moon, silver light running along its edge.
+shadowdancer_en1_shadow_puppet|A dark indigo puppet of a dancer with blades for hands hanging on strings of moonlight from a gloved hand.
+shadowdancer_en2_eclipse_gate|A round black gate rimmed with silver fire, a dancer and her shadows stepping out of it with blades first.
+shadowdancer_fifth_thousand_shadows|Countless indigo shadow dancers filling the night, each throwing a kunai, a silver moon behind.
+shadowdancer_form_q_shadow_cut|Two very wide crossing slashes of silver and indigo from a long dark katana, dark figures cut far away.
+shadowdancer_form_w_gathering_dark|Three tall shadow figures rising round a dark knight with blades at his throat, indigo smoke.
+shadowdancer_r_nights_verdict|A dancer sunk in indigo shadow hurling a whole stream of silver kunai into one kneeling dark knight, a full moon behind.
+mage_q_fire_bolt|A gloved hand throwing a bright comet of orange fire from its palm, a wooden staff behind it, sparks, deep blue background.
+mage_w_frozen_orb|A crystal ball of ice floating over the head of a staff, sharp ice shards shooting out of it on every side.
+mage_e_starwake|A robed mage with a staff vanishing in a flash of starlight, three bright little stars shooting away toward dark enemies.
+mage_r_meteor|A huge burning meteor falling out of a dark sky, a raised staff calling it from below, the air on fire round it.
+mage_z_spark_lance|A thin blinding line of white-yellow lightning shot from a staff's crystal straight through three dark figures.
+mage_x_flame_fan|An open hand sweeping across, five long tongues of orange fire spreading from the fingertips.
+mage_c_threefold_sigil|Three glowing magic circles burning on dark ground, one fire, one ice, one lightning, a staff's foot striking the middle.
+mage_lib_undying_star|A blazing blue-white star held above a mage's raised staff, brighter than the whole night sky round it.
+pyromancer_q_searing_chain|A burning chain of orange fire lashing out of a fist and wrapping round three dark enemies one after another.
+pyromancer_w_line_of_fire|A finger drawing a line on dark ground, a high wall of orange flames bursting up along it, dark enemies caught in it.
+pyromancer_e_flamestep|Burning footprints in a line leading to a robed mage stepping out of a flame with a fire staff.
+pyromancer_r_phoenix|A phoenix of orange and gold fire bursting upward with wings spread, a fire staff for its spine.
+pyromancer_z_ember_lance|A thin spear of white-hot ember thrown through two dark breastplates, melting round holes glowing orange.
+pyromancer_c_cinder_sigil|A round sigil of glowing cinders burned into black ground, a jet of fire bursting up out of it.
+pyromancer_b1_cinder_chain|Four glowing round cinders in a row on dark ground, the nearest one blowing up under an armoured boot, the next about to.
+pyromancer_b2_backdraft|Many streams of fire sucked backwards into one white-hot point between two hands, just before it explodes.
+pyromancer_b3_sun_wheel|A great flaming wheel with spokes of fire rolling at the viewer over dark enemies, sparks from its rim.
+pyromancer_p1_kindling|A bundle of dry sticks catching fire, six small flames in a row climbing it, deep red background.
+pyromancer_p2_living_ember|A glowing ember leaping like a spark from a burnt dark helmet to another one, a small face of flame in it.
+pyromancer_p3_phoenix_heart|A burning heart-shaped coal held between two phoenix wings, three rings of fire.
+pyromancer_en1_fire_seed|A glowing red-hot seed buried in cracked ground, fire growing out of it like a flower about to burst.
+pyromancer_en2_sunfall|A burning sun the size of a house pressed down on dark enemies, the ground melting to lava beneath.
+pyromancer_fifth_sunfall|The sun itself falling on a dark land, its lower edge touching the horizon in a wave of fire.
+pyromancer_form_q_sunwave|Three high waves of golden fire rolling one behind another toward the viewer, phoenix feathers in the crests.
+pyromancer_form_w_skyfall_dive|A phoenix diving straight down like a burning arrow, beak first, a ring of fire waiting below.
+pyromancer_form_e_wingbeat|One huge wing of fire beating, a sheet of flame thrown off it over dark enemies.
+pyromancer_form_r_rebirth_nova|A sphere of white and orange fire bursting outward from a phoenix with its wings closed, everything round it alight.
+frostbinder_e_rimestep|A robed mage stepping out of a burst of ice, a jagged crack of ice in the ground behind her under a dark enemy.
+frostbinder_r_winters_edge|A sword of clear blue ice pulled out of freezing air by a gloved hand, ice shards flying from the blade.
+frostbinder_z_rime_lance|A long thin lance of ice piercing through three dark figures, frost spreading over their armour.
+frostbinder_x_skate|A robed mage racing over a ribbon of ice on one foot, frost staff trailing, a dark enemy frozen as she brushes by.
+frostbinder_c_rime_sigil|A round snowflake sigil of glowing ice on dark ground, spikes of ice bursting up out of it.
+frostbinder_b1_deep_freeze|A dark armoured warrior frozen solid in mid-swing inside a clear block of blue ice, a frost staff touching it.
+frostbinder_b2_rime_brand|A ring of icicles pointing inward and flying together, all of them meeting in one dark enemy with a white flash.
+frostbinder_b3_glacier|A wide wall of blue ice sliding forward and pushing a crowd of dark enemies ahead of it, snow spraying.
+frostbinder_p1_cold_focus|A frost staff's crystal very close, one sharp white star of light in it, frost flowers round the edge.
+frostbinder_p2_brittle|A frozen dark breastplate shattering into blue ice pieces under the tap of a staff.
+frostbinder_p3_winters_heart|A heart made of clear blue ice with a cold white light inside, snow whirling round it.
+frostbinder_en1_mirror_ice|A dome of mirror-like ice with a mage inside, dark arrows bouncing off it and flying back.
+frostbinder_en2_absolute_cold|A burst of white frost from a raised staff, a circle of dark enemies all turned to ice statues.
+frostbinder_fifth_long_winter|A whole dark land buried by three walls of snow and ice falling from the sky, tiny frozen army.
+frostbinder_form_q_rime_slash|An ice sword cutting a wide pale-blue crescent of frost, icicles breaking off its edge.
+frostbinder_form_w_absolute_zero|An ice sword raised to a black sky, giant spears of ice falling all round it on dark enemies.
+frostbinder_form_e_snowfall_waltz|A swordswoman spinning on a swirl of snow with an ice sword, a ring of slashes turning arrows away.
+frostbinder_form_r_whiteout|A dark knight in a white blizzard cut by sixteen crossing slashes of ice light, no swordsman to be seen but a blade's tip.
+frostbinder_q_frost_lance|A gigantic lance of ice as wide as a road shooting across and running through a line of dark giants.
+leymage_q_ley_bolt|A jagged bolt of violet energy shot from the forked head of a crystal staff, bursting on a dark enemy.
+leymage_w_ley_circle|A glowing violet magic circle on dark ground with a crystal staff planted at its centre, light rising in a column.
+leymage_e_ley_step|A robed mage split between two points joined by a violet line of light, crystal staff in hand.
+leymage_r_cataclysm|A violet star with a tail of light falling on dark enemies, a raised crystal staff at the bottom.
+leymage_z_ley_lance|A thin beam of violet light from a staff's crystal through three dark figures, a glowing rune left on each.
+leymage_x_orrery|Three glowing violet stars circling a crystal staff on golden rings, one striking a dark enemy as it passes.
+leymage_c_ley_sigil|A violet eight-pointed sigil burning on dark ground, a pillar of violet light bursting out of it.
+leymage_b1_second_circle|Two violet magic circles on dark ground, one large and one small, joined by a crackling line that cuts a dark enemy between them.
+leymage_b2_ley_tether|Two dark armoured enemies tied to each other by a crackling violet line of light, both struck by it.
+leymage_b3_undertow|A robed mage sinking through a pool of violet light in the ground, dark enemies above dragged toward it.
+leymage_p1_twin_quarry|Two dark figures each with the same glowing violet rune on the chest, one bolt splitting to strike both.
+leymage_p2_clear_sight|A violet eye with a rune for its pupil, lines of light spreading from it like a map.
+leymage_p3_ley_heart|A violet crystal heart where many glowing lines under dark ground meet, a staff's foot resting on it.
+leymage_en1_ley_anchor|A heavy anchor made of violet crystal and light slammed into the ground, lines of light running out from it.
+leymage_en2_ley_convergence|Three thick violet beams from three sides meeting in one white burst on a dark giant.
+leymage_fifth_ley_collapse|A dark land cracking open along glowing violet lines, violet light exploding out of every crack.
+leymage_form_q_ley_lance|A huge beam of violet and white light filling the picture from corner to corner, dark giants dissolving in it.
+leymage_form_w_ley_fracture|The ground breaking into floating slabs round a violet chasm of light, dark enemies thrown up.
+leymage_form_r_annihilation|A giant violet star with rings round it crushing down on a dark army, its light turning everything white.
+sharpshooter_en1_wyrm_snare|A trap of curved dragon bones and golden teeth snapping shut round a dark armoured leg, a golden dragon of light rearing out of it.
+grovekeeper_x_slingvine|An archer slung through the air on a thick green living vine tied to an arrow in a stone wall, leaves streaming, bow in hand.

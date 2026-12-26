@@ -610,7 +610,7 @@ export const MISC = {
   sand: { name: 'Recasting Sand', desc: "Rolls a piece's flames again (the Anvil, Flames): more for higher tiers. From elites, Storied enemies, bosses, danger maps and sealed Breaches.", color: '#e8c98a' }, // (1.90); (gear rework) it rolls flames now
   starfire: { name: 'Starfire', desc: "Rolls a piece's flames again, better than Sand: tiers 2 to 7 (boss gear two up), now and then the top tier. From Hard bosses, the Sleeping Blade past depth 3, and Crake in Haven.", color: '#ff9a4a' }, // (gear rework)
   ward: { name: 'Anvil Ward', desc: 'Stops one break on the Anvil (tempering past +10). It is used up only when it saves the piece.', color: '#8fd0ff' }, // (1.90)
-  sigil: { name: 'Lucky Star', desc: 'Break it open: for 30 minutes enemies drop half again as much, and a boss\'s rare finds come half again as often. It runs down only outside towns, and up to two hours can be stored up.', color: '#a64bff' },
+  sigil: { name: 'Lucky Star', desc: '50% more drops for 30 minutes.', more: 'Bosses\' rare drops too. The time runs only outside towns, and up to two hours can be stored up.', color: '#a64bff' },
   coin: { name: 'Boss Coin', desc: 'From the Boss Hall and the bosses of the Deep and Caelum. Crake, in Haven, trades Emberdeep and Heavenwrought gear for them.', color: '#ffcf6a' }, // (gear rework, stage 4)
   ...ORE_MISC, // (gear rework, stage 4)
 };
@@ -837,7 +837,7 @@ export const sandFor = (level, peril = 1) => 1 + Math.floor(Math.max(1, level ||
 
 /**
  * (1.90) An Imprint: what a broken piece leaves. It keeps the piece's lines exactly as good as they were rolled (each
- * line's stat and the quality of its roll), its reforge, its Potential, its stars, and its + level at the checkpoint.
+ * line's stat and the quality of its roll), its reforge, its Bonus Lines, its stars, and its + level at the checkpoint.
  * Pressed onto another piece of the same slot and main stat, of at least the same rarity (never an Eternal: its lines
  * are its own), that piece takes all of those and keeps its own rarity, level, set and effect.
  */

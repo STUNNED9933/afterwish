@@ -53,7 +53,7 @@ export const GLASS_NEED = { prism: 2, wishglass: 5 };
 /** (2.56.0) What Crake, in Haven, gives for Immortal Fragments (world.js trophyTrade). `slot`: the hero chooses one. */
 export const TROPHY = [
   { id: 'starfire', cost: 8, level: 1, pic: 'starfire', name: 'Starfire', says: "Rolls a piece's flames again, better than Sand." },
-  { id: 'wishglass', cost: 25, level: 1, pic: 'wishglass', name: 'Wishglass', says: "Rolls a piece's potential again, up to Mythic." },
+  { id: 'wishglass', cost: 25, level: 1, pic: 'wishglass', name: 'Wishglass', says: "Rolls a piece's Bonus Lines again, up to Mythic." },
   { id: 'ward', cost: 35, level: 1, pic: 'ward', name: 'Anvil Ward', says: 'Stops one break on the Anvil.' },
   { id: 'piece', cost: 80, level: 30, slot: true, pic: 'gearBox', name: "A boss's piece", says: 'For the slot you choose, of the highest level you can wear. A boss carried it: four flames, and better ones.' },
   { id: 'best', cost: 250, level: 70, slot: true, pic: 'fragment', name: "A boss's piece with Immortal flames", says: 'The same, and its flames are certain to be Immortal.' },

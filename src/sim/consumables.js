@@ -18,8 +18,9 @@
 // be for materials to do alchemy and craft potions or resources for gear stat reroll". And: "each class will always
 // start with 48 ... slots shared by class not account".
 //   - The gear tab and the Use tab each start at BAG.base slots and grow to BAG.max, BAG.per at a time.
-//   - One Bag Expansion Token, an item in the Use tab: the gear tab takes BAG.cost.gear of them for each BAG.per
-//     slots, the Use tab BAG.cost.use.
+//   - One Bag Expansion Token opens BAG.per more slots in either tab. (2.66.0) It was two for the Use tab; Ko Ko, 26 Dec 2026: "all bag expansion should cost the same number of
+//     tokens ... Can you refund the extra tokens already spent": a hero who paid two is given the second back, once (World, `bagOne`).
+//   - `etc`: kept with the rest here, shown in the Etc tab, and taking no slot: what is not used by itself (tokens, Wishbloom).
 //   - Tokens come from a limited-time event's shop (so many a hero an event: sim/festival.js) and one at each of
 //     the Second, Third and Fourth Job (sim/milestones.js), as MapleStory gives slots on job advancement. Never
 //     from a world event, and never for money.
@@ -61,18 +62,18 @@ export const USE = {
   elixir: P('Wishbloom Elixir', { hpPct: 0.5, mpPct: 0.5, brew: { herb: 1, level: 40 }, color: '#ffb04a' }),
   wishing: P('Wishing Elixir', { hpPct: 1, mpPct: 1, brew: { herb: 3, level: 80 }, color: '#f2e27a' }),
   // (1.99) what a provisioner brews with, and what opens bag slots
-  herb: { name: 'Wishbloom', stack: 99, color: '#7fe0a0', glyph: 'leaf', desc: "A herb that comes up where a wish has landed. A town's potion shop brews it into elixirs. World events give it: a meteor, a shrine, a Breach seen through." },
+  herb: { name: 'Wishbloom', etc: true, stack: 99, color: '#7fe0a0', glyph: 'leaf', desc: "A herb that comes up where a wish has landed. A town's potion shop brews it into elixirs. World events give it: a meteor, a shrine, a Breach seen through." },
   // (19 Dec) From the Cash Shop (cashshop.js; 2.6.5): free for now, one held at a time. No recipe or drop source.
-  appearanceVoucher: { name: 'Appearance Voucher', stack: 99, color: '#dfa6ff', glyph: 'voucher', cash: true, desc: 'From the Cash Shop. Click to change this character’s appearance once. Only a confirmed change uses the voucher.' },
+  appearanceVoucher: { name: 'Appearance Voucher', stack: 99, color: '#dfa6ff', glyph: 'voucher', cash: true, desc: 'From the Cash Shop. Double-click to change this character’s appearance once. Only a confirmed change uses the voucher.' },
   // (2.38.0) the Ember Road's (sim/emberroad.js): Kindled gear by the chest, and a draught of EXP. Never dropped, sold or traded.
-  ember1: { name: 'Ember Chest: weapon', stack: 9, color: '#ff8a3a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Click to open: a Kindled weapon, forged again at every level you gain.' },
-  ember2: { name: 'Ember Chest: helm and chest', stack: 9, color: '#ff8a3a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Click to open: a Kindled helm and chestpiece, forged again at every level you gain.' },
-  ember3: { name: 'Ember Chest: boots and ring', stack: 9, color: '#ff8a3a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Click to open: Kindled boots and a ring, forged again at every level you gain.' },
-  ember4: { name: 'Epic Ember Chest', stack: 9, color: '#b070ff', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Click to open: your whole Kindled set, forged again as Epic.' },
-  ember5: { name: 'Mythic Ember Chest', stack: 9, color: '#ff5a5a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Click to open: your whole Kindled set, forged again as Mythic.' },
-  ember6: { name: 'Ancient Ember Chest', stack: 9, color: '#ffd24a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Click to open: your whole Kindled set, forged again as Ancient.' },
-  draught: { name: 'Ember Draught', stack: 20, color: '#ff9a4a', glyph: 'flask', keep: true, open: 'emberDrink', desc: 'Click to drink: 50% more EXP for 15 minutes. It runs down only outside towns, and up to an hour can be stored up.' },
-  token: { name: 'Bag Expansion Token', stack: 99, color: '#f2c860', glyph: 'token', desc: 'Opens 8 more slots in a bag, for good: one token for the gear tab, two for the Use tab (the Add slots button under each). From Crake, in Haven, for shards; from the festival\'s stall; and one at each of the Second, Third and Fourth Job.' },
+  ember1: { name: 'Ember Chest: weapon', stack: 9, color: '#ff8a3a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Double-click to open: a Kindled weapon, forged again at every level you gain.' },
+  ember2: { name: 'Ember Chest: helm and chest', stack: 9, color: '#ff8a3a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Double-click to open: a Kindled helm and chestpiece, forged again at every level you gain.' },
+  ember3: { name: 'Ember Chest: boots and ring', stack: 9, color: '#ff8a3a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Double-click to open: Kindled boots and a ring, forged again at every level you gain.' },
+  ember4: { name: 'Epic Ember Chest', stack: 9, color: '#b070ff', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Double-click to open: your whole Kindled set, forged again as Epic.' },
+  ember5: { name: 'Mythic Ember Chest', stack: 9, color: '#ff5a5a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Double-click to open: your whole Kindled set, forged again as Mythic.' },
+  ember6: { name: 'Ancient Ember Chest', stack: 9, color: '#ffd24a', glyph: 'chest', keep: true, open: 'emberOpen', desc: 'Double-click to open: your whole Kindled set, forged again as Ancient.' },
+  draught: { name: 'Ember Draught', stack: 20, color: '#ff9a4a', glyph: 'flask', keep: true, open: 'emberDrink', desc: 'Double-click to drink: 50% more EXP for 15 minutes. It runs down only outside towns, and up to an hour can be stored up.' },
+  token: { name: 'Bag Expansion Token', etc: true, stack: 99, color: '#f2c860', glyph: 'token', desc: 'Opens 8 more slots in your Gear or Use tab, for good. Click a locked slot there. Crake, in Haven, trades them for shards.' },
 };
 export const USE_IDS = Object.keys(USE);
 /** What a kind restores, in words: "150 health", "half your health and mana". */
@@ -121,7 +122,7 @@ export function migrateUse(list, level) {
  * (1.99) The bags: the gear tab and the Use tab each start at `base` slots and grow to `max`, `per` at a time; `cost`:
  * Bag Expansion Tokens for each `per` slots.
  */
-export const BAG = { base: 48, max: 256, per: 8, cost: { gear: 1, use: 2 } };
+export const BAG = { base: 48, max: 256, per: 8, cost: { gear: 1, use: 1 } };
 /** (1.99) What a world event seen through gives a hero who was fully part of it: Wishbloom, and Sand as a boss gives. */
 export const EVENT_GOODS = { herb: 4, sand: 3 };
 /** (1.99) What a token spent before 1.99 opened: a Bag Token four gear slots, a Use Token two. Each comes back as a token. */
@@ -153,12 +154,15 @@ export const BREW_IDS = USE_IDS.filter((id) => USE[id].brew);
 export const useSlots = (p) => Math.min(USE_SLOTS.max, USE_SLOTS.base + ((p && p.usePlus) || 0));
 /** How many of a kind this hero carries. */
 export const useCount = (p, id) => ((p && p.use) || []).reduce((n, s) => n + (s.id === id ? s.n : 0), 0);
+/** (2.66.0) How many slots of the Use tab are taken: what the Etc tab shows takes none. */
+export const useTaken = (p) => ((p && p.use) || []).reduce((n, s) => n + (USE[s.id] && USE[s.id].etc ? 0 : 1), 0);
 /** How many more of a kind would fit: room on its stacks, and a full stack for each empty slot. */
 export function useRoom(p, id) {
   const U = USE[id];
   if (!U || !p) return 0;
+  if (U.etc) return 1e6;
   const mine = (p.use || []).filter((s) => s.id === id);
-  const free = Math.max(0, useSlots(p) - (p.use || []).length);
+  const free = Math.max(0, useSlots(p) - useTaken(p));
   return mine.reduce((n, s) => n + Math.max(0, U.stack - s.n), 0) + free * U.stack;
 }
 /** Put up to `n` of a kind in the Use tab; returns how many went in. */
@@ -172,7 +176,7 @@ export function useAdd(p, id, n) {
     const add = Math.min(left, U.stack - s.n);
     if (add > 0) { s.n += add; left -= add; }
   }
-  while (left > 0 && p.use.length < useSlots(p)) {
+  while (left > 0 && (U.etc || useTaken(p) < useSlots(p))) {
     const add = Math.min(left, U.stack);
     p.use.push({ id, n: add });
     left -= add;
@@ -195,10 +199,11 @@ export function useTake(p, id, n) {
 /** A saved Use tab made safe: known kinds, whole stacks within their size, no more slots than the hero has. */
 export function cleanUse(list, slots) {
   const out = [];
+  let taken = 0;
   for (const s of Array.isArray(list) ? list : []) {
-    if (!s || !USE[s.id] || out.length >= slots) continue;
+    if (!s || !USE[s.id] || (!USE[s.id].etc && taken >= slots) || out.length >= 1000) continue;
     const n = Math.max(0, Math.min(USE[s.id].stack, Math.floor(Number(s.n) || 0)));
-    if (n > 0) out.push({ id: s.id, n });
+    if (n > 0) { out.push({ id: s.id, n }); if (!USE[s.id].etc) taken++; }
   }
   return out;
 }

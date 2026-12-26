@@ -29,8 +29,8 @@ export const EXP_SHOP = [
   { id: 'fragments', name: '10 Immortal Fragments', text: 'Crake, in Haven, trades gear, Wishglass and Starfire for them.', cost: 70, per: 25, give: { fragments: 10 } },
   { id: 'scrap', name: '300 Anvil Scrap', text: 'For the anvil: every pass costs scrap.', cost: 40, per: 20, give: { scrap: 300 } },
   { id: 'ward', name: 'Anvil Ward', text: 'Stops one break on the anvil.', cost: 150, per: 3, give: { ward: 1 } },
-  { id: 'prism', name: 'Dull Prism', text: 'Rolls a piece\'s potential again, up to Epic.', cost: 120, per: 5, give: { cube: 'prism', n: 1 } },
-  { id: 'wishglass', name: 'Wishglass', text: 'The rarer cube.', cost: 320, per: 2, give: { cube: 'wishglass', n: 1 } },
+  { id: 'prism', name: 'Dull Prism', text: 'Rolls a piece\'s Bonus Lines again, up to Epic.', cost: 120, per: 5, give: { cube: 'prism', n: 1 } },
+  { id: 'wishglass', name: 'Wishglass', text: 'The rarer prism.', cost: 320, per: 2, give: { cube: 'wishglass', n: 1 } },
   { id: 'gold', name: 'Purse of Gold', text: 'Gold for the anvil and the shops: more for a hero of a higher level.', cost: 30, per: 20, give: { gold: 1 } },
 ];
 

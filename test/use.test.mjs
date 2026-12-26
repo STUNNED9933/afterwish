@@ -208,7 +208,7 @@ ok(CONFIG.POTION_COOLDOWN === 8 && CONFIG.POTION_COOLDOWN_BOSS === 15 && CONFIG.
   w.command({ type: 'useBrew', kind: 'hp3', n: 1 }); w.command({ type: 'useBrew', kind: 'nonsense', n: 1 }); run(w, 0.1);
   ok(useCount(p, 'herb') === 2, 'nothing else is brewed');
   // no room for what is brewed: the Wishbloom is kept
-  p.use = [...stacks(47), { id: 'herb', n: 5 }];
+  p.use = [...stacks(48), { id: 'herb', n: 5 }]; // (2.66.0) Wishbloom takes no slot of the Use tab
   w.command({ type: 'useBrew', kind: 'elixir', n: 2 }); evs = run(w, 0.1);
   ok(useCount(p, 'elixir') === 0 && useCount(p, 'herb') === 5 && evs.some((e) => e.type === 'useFull'), 'a full tab with no slot for the brew: nothing is taken');
   p.use = [...stacks(47), { id: 'herb', n: 1 }];

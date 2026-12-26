@@ -63,7 +63,7 @@ export const FEST_DAILY = [
  */
 export const FEST_SHOP = [
   // (1.99) the things with a limit an event, first
-  { id: 'token', name: 'Bag Expansion Token', desc: 'Opens 8 more slots in a bag, for good: one for the gear tab, two for the Use tab.', cost: 30, limit: 10, kind: 'use', use: 'token', n: 1 },
+  { id: 'token', name: 'Bag Expansion Token', desc: 'Opens 8 more slots in your Gear or Use tab, for good.', cost: 30, limit: 10, kind: 'use', use: 'token', n: 1 },
   { id: 'sand', name: '5 Recasting Sand', desc: "Rolls a piece's flames again.", cost: 40, limit: 20, kind: 'misc', misc: 'sand', n: 5 },
   { id: 'ward', name: 'Anvil Ward', desc: 'Saves a piece from breaking, once.', cost: 150, limit: 3, kind: 'misc', misc: 'ward', n: 1 },
   // (2.19.0) Ko Ko, 22 December 2026: "could add some ways to refund the points (maybe limited event item)": one a hero, each run

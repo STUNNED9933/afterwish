@@ -1542,7 +1542,7 @@ export class ServerWorld {
         });
         saveHero();
         if (toBox) A.changed();
-        for (const o of this.players.values()) if (o !== pl && (o.accountId || `local:${o.name}`) === L.seller.acct) this.send(o.conn, { t: 'auction', op: 'sold', ok: true, text: `Your ${L.kind === 'cube' ? `${L.cube.n} cube${L.cube.n === 1 ? '' : 's'}` : (L.item && L.item.name) || 'piece'} sold for ${L.price.toLocaleString()} gold. Collect it at the Auction House.` });
+        for (const o of this.players.values()) if (o !== pl && (o.accountId || `local:${o.name}`) === L.seller.acct) this.send(o.conn, { t: 'auction', op: 'sold', ok: true, text: `Your ${L.kind === 'cube' ? `${L.cube.n} prism${L.cube.n === 1 ? '' : 's'}` : (L.item && L.item.name) || 'piece'} sold for ${L.price.toLocaleString()} gold. Collect it at the Auction House.` });
         return reply({ ok: true, bought: L, toBox });
       }
       case 'cancel': {

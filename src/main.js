@@ -821,17 +821,20 @@ function start(hot = {}) {
   }
   let mkEl = null, mkT = 0; // (2.14.6) the Multi Kill line
   let comboT = 0; // (2.15.2) the kill streak's counter, hidden when the streak lapses
-  // (2.14.14) Drink for me (Settings): a potion under 40% health, a mana potion under 25% mana, as a MapleStory pet
-  // drinks them; sent as the 1 and 2 keys send them, so the world's own rules (cooldowns, what is carried) apply.
+  // (2.14.14) Drink for me (Settings): a potion for you when health or mana runs low, sent as the 1 and 2 keys send them,
+  // so the world's own rules (cooldowns, what is carried) apply. (2.66.0) Health and mana each on or off, each at a mark of
+  // the player's choosing (Ko Ko: some bosses' heaviest blows are to take 90%, "so actually it will be good for players to stay above"). It was one box: health under 40%, mana under 25%.
+  if (settings.drinkHp == null) { settings.drinkHp = settings.drinkMp = !!settings.autoPot; settings.drinkHpAt = 0.5; settings.drinkMpAt = 0.3; }
   let autoPotAt = 0, autoPotRest = 0, guardAskAt = 0;
   // (2.15.0) the Drink for me tutorial's buttons (in its card), and when it comes: the first time health runs under 40%
   document.addEventListener('click', (e) => {
     const b = e.target.closest && e.target.closest('[data-autopot]'); if (!b) return;
-    settings.autoPot = b.dataset.autopot === 'on'; settings.autoPotAsked = true; storeSettings(settings);
-    const ap = $('auto-pot'); if (ap) ap.checked = settings.autoPot;
+    settings.autoPot = settings.drinkHp = settings.drinkMp = b.dataset.autopot === 'on'; settings.autoPotAsked = true; storeSettings(settings);
+    drinkBoxes();
     sfx.ui();
     if (settings.autoPot) hud.feedText('Drink for me is on (Inventory, Use tab).');
   });
+  function drinkBoxes() { for (const k of ['Hp', 'Mp']) { const id = `drink-${k.toLowerCase()}`; $(id).checked = !!settings[`drink${k}`]; $(`${id}-at`).value = String(settings[`drink${k}At`]); } }
   /** (2.64.0) Once a month, in a quiet moment in town: what this month's feat is, and where to read it. */
   let featAskAt = 0;
   function featHello(now) {
@@ -856,8 +859,8 @@ function start(hot = {}) {
     autoPotAt = now + 250;
     const p = world.player;
     if (!p || p.dead || !p.stats) return;
-    if (p.hp < p.stats.maxHp * 0.4 && !(p.potionCd > 0)) applyNow({ type: 'potion' });
-    else if ((p.stats.maxMp || 0) > 0 && (p.mp || 0) < p.stats.maxMp * 0.25 && !(p.manaCd > 0)) applyNow({ type: 'manaPotion' });
+    if (settings.drinkHp && p.hp < p.stats.maxHp * settings.drinkHpAt && !(p.potionCd > 0)) applyNow({ type: 'potion' });
+    else if (settings.drinkMp && (p.stats.maxMp || 0) > 0 && (p.mp || 0) < p.stats.maxMp * settings.drinkMpAt && !(p.manaCd > 0)) applyNow({ type: 'manaPotion' });
   }
   const HALL_WORD = { // (2.14.11) said as a Boss Hall boss's room opens, the first time after its road
     lantern: 'Tell her the ships are all in. She\'ll believe it from you.',
@@ -1142,7 +1145,7 @@ function start(hot = {}) {
     keep: () => world.keepOpen() ? '' : `Level ${KEEP.from}`,
     hyper: () => world.player.level > HYPER_FROM ? '' : `Level ${HYPER_FROM + 1}`,
     expedition: () => $('btn-exped').classList.contains('hidden') ? `Level ${EXPEDITION.from}` : '',
-    cubes: () => !inventory.potShown(world) ? 'When you have a Cube' : '',
+    cubes: () => !inventory.potShown(world) ? 'When you have a prism' : '',
     flames: () => Object.values(world.player.equipped || {}).some(Boolean) ? '' : 'When you wear gear',
   };
   const tutShut = (id) => (TUT_SHUT[id] ? TUT_SHUT[id]() : '');
@@ -1174,7 +1177,7 @@ function start(hot = {}) {
       // (2.55.0) Ko Ko: "reading other classes' skill tutorials like bank shot on samurai can confuse players": theirs are folded away at the end
       const mineT = ids.filter((id) => !TUTORIALS[id].cls || TUTORIALS[id].cls === world.cls), otherT = ids.filter((id) => !mineT.includes(id));
       const tutRow = (id) => { const T = TUTORIALS[id]; return `<div class="tp-row${seen.has(id) ? ' seen' : ''}" data-id="${id}"><i aria-hidden="true">${seen.has(id) ? '✓' : ''}</i><div><b>${esc(T.name)}</b><span>${esc(T.about || '')}${T.where ? ` <em>(${esc(T.where)})</em>` : ''}</span></div><span class="tp-btns"><button type="button" class="tiny" data-tut-read="${id}">Read</button>${!TUT_AT[id] ? '' : tutShut(id) ? `<small class="tp-shut">${tutShut(id)}</small>` : `<button type="button" class="tiny primary" data-tut-do="${id}">Try it</button>`}</span></div>`; };
-      body.innerHTML = `<label class="tp-find"><input type="search" id="tp-q" aria-label="Search tutorials" placeholder="Search: parry, potions, cubes..." autocomplete="off" spellcheck="false"></label><p class="setting-desc"><b>Read</b> works anywhere. <b>Try it</b> takes you to the place, or opens the window, and plays it there.</p><div class="tp-list">${mineT.map(tutRow).join('')}${otherT.length ? `<details class="tp-others"><summary>Skills of other classes <small>${otherT.length}</small></summary>${otherT.map(tutRow).join('')}</details>` : ''}</div><p class="tp-none hidden">No tutorial says that. Try one plain word, such as "gear" or "boss".</p>`;
+      body.innerHTML = `<label class="tp-find"><input type="search" id="tp-q" aria-label="Search tutorials" placeholder="Search: parry, potions, prisms..." autocomplete="off" spellcheck="false"></label><p class="setting-desc"><b>Read</b> works anywhere. <b>Try it</b> takes you to the place, or opens the window, and plays it there.</p><div class="tp-list">${mineT.map(tutRow).join('')}${otherT.length ? `<details class="tp-others"><summary>Skills of other classes <small>${otherT.length}</small></summary>${otherT.map(tutRow).join('')}</details>` : ''}</div><p class="tp-none hidden">No tutorial says that. Try one plain word, such as "gear" or "boss".</p>`;
       // what each says is searched too, not only its name
       const words = new Map(ids.map((id) => { const T = TUTORIALS[id]; let t = `${T.name} ${T.about || ''} ${T.where || ''}`; try { for (const S of T.steps({ settings: () => settings, world: () => world, $, mode: () => mode, talking: () => null, leave: () => {}, keys: () => skillKeys(settings.skillKeys), walkTalk: () => {}, send: () => {} })) t += ` ${S.title || ''} ${typeof S.text === 'string' ? S.text.replace(/<[^>]+>/g, ' ') : ''}`; } catch { /* its name will do */ } return [id, t.toLowerCase()]; }));
       const find = () => {
@@ -1399,6 +1402,11 @@ function start(hot = {}) {
     const open = mode === 'gear' && tab === 'potential';
     if (CONFIG.SYSTEM_TUTORIALS && open && !tutorialPotOpen) setTimeout(() => { if (mode === 'gear' && inventory.tab === 'potential') teach('cubes'); }, 0);
     tutorialPotOpen = open;
+  };
+  inventory.confirm = (o) => confirmModal(o); // (2.66.0)
+  inventory.onReset = (id) => { // (2.66.0) the reset scroll and the Unwishing Glass, double-clicked in the Use tab
+    const ap = id === 'apScroll';
+    confirmModal({ title: ap ? 'Reset your stat points?' : 'Reset your Hyper Stats?', html: `<p>Every point comes back to place again. This uses one <b>${ap ? 'Stat Reset Scroll' : 'Unwishing Glass'}</b>.</p>`, ok: 'Reset', onOk: () => applyNow({ type: ap ? 'apReset' : 'wishReset' }) });
   };
   inventory.onFlames = () => { if (CONFIG.SYSTEM_TUTORIALS && mode === 'gear') teach('flames'); };
 
@@ -2290,7 +2298,7 @@ function start(hot = {}) {
           wr.className = 'nm-wager';
           wr.innerHTML = `<div class="nm-wager-head"><b>Rank wager</b><span>${w > 0 ? `+${w} ranks: ${Math.round(Math.pow(10, w / 10) * 10) / 10}× health, ${w * 3}% harder hits, ${1 + Math.floor(w / 4)} Wishglass a boss${w ? ` and a ${Math.min(100, Math.round(w * 2.5))}% Starseal chance` : ''}` : 'Off: bosses are sized to your measure alone'}</span></div>
             <input type="range" min="0" max="30" step="1" value="${w}" aria-label="Ranks to wager above your measure">
-            <p class="setting-desc">Nightmare's bosses never measure your Potentials, so the stronger they are, the higher you can wager and still win. Every ten ranks is ten times the boss's health. The wager is set from the next boss you meet.</p>`;
+            <p class="setting-desc">Nightmare's bosses never measure your Bonus Lines, so the stronger they are, the higher you can wager and still win. Every ten ranks is ten times the boss's health. The wager is set from the next boss you meet.</p>`;
           const range = wr.querySelector('input');
           range.addEventListener('input', () => { wr.querySelector('.nm-wager-head span').textContent = range.value > 0 ? `+${range.value} ranks` : 'Off'; });
           range.addEventListener('change', () => {
@@ -5464,7 +5472,7 @@ if (!open) covers.push(cover(at, true));
         <li>Each pass adds <b>${Math.round(TEMPER.step[1] * 100)}%</b> to every stat from +11 to +15, and <b>${Math.round(TEMPER.step[2] * 100)}%</b> from +16 to +${MAX_PLUS} (a +${MAX_PLUS} piece has ${plusMult(MAX_PLUS).toFixed(1)} times its stats).</li>
         <li>A pass <b>may fail</b>: it lands ${Math.round(TEMPER.chance[0] * 100)}% of the time at +11, down to ${Math.round(TEMPER.chance[9] * 100)}% at +${MAX_PLUS}. The scrap and gold are spent either way. <b>Every failure adds ${Math.round(TEMPER.pity * 100)} points</b> to the next try at that level, until it lands.</li>
         <li>A failed pass usually leaves the piece as it was. Now and then it <b>breaks</b> it: ${(TEMPER.breaks[0] * 100).toFixed(0)}% of failures at +11, up to ${(TEMPER.breaks[9] * 100).toFixed(0)}% at +${MAX_PLUS}. Each row says its own chance.</li>
-        <li>A broken piece is gone and leaves an <b>Imprint</b>: its lines exactly as good as they were, its Potential, its stars, and its + level at the last checkpoint (<b>+10</b>, or <b>+15</b> for a piece that had reached it). Press the Imprint onto another piece of the same slot and main stat, of the same rarity or better, and that piece takes all of it. The broken piece's own Immortal effect is lost.</li>
+        <li>A broken piece is gone and leaves an <b>Imprint</b>: its lines exactly as good as they were, its Bonus Lines, its stars, and its + level at the last checkpoint (<b>+10</b>, or <b>+15</b> for a piece that had reached it). Press the Imprint onto another piece of the same slot and main stat, of the same rarity or better, and that piece takes all of it. The broken piece's own Immortal effect is lost.</li>
         <li>An <b>Anvil Ward</b> stops one break, and is used up only when it does. Wards come from sealed Breaches and the Breach's exchange, the Sleeping Blade, and every fiftieth level.</li>
         <li>An <b>Eternal never breaks</b>: it falls back to its checkpoint instead.</li>
       </ul></details>
@@ -5522,13 +5530,13 @@ if (!open) covers.push(cover(at, true));
     if (p.imprints && p.imprints.length) {
       const ib = document.createElement('div');
       ib.className = 'quest vault imprints';
-      ib.innerHTML = `<h4>Imprints<small>${p.imprints.length} waiting</small></h4><p class="setting-desc">What a broken piece left behind. Press one onto the piece you are wearing in that slot (the same main stat, the same rarity or better): it takes the Imprint's lines, Potential, + level and stars in place of its own, and keeps its own rarity, level, set and effect.</p>`;
+      ib.innerHTML = `<h4>Imprints<small>${p.imprints.length} waiting</small></h4><p class="setting-desc">What a broken piece left behind. Press one onto the piece you are wearing in that slot (the same main stat, the same rarity or better): it takes the Imprint's lines, Bonus Lines, + level and stars in place of its own, and keeps its own rarity, level, set and effect.</p>`;
       p.imprints.forEach((imp, i) => {
         const row = document.createElement('div');
         row.className = 'vault-row';
         const worn = p.equipped[imp.slot], why = imprintWhyNot(imp, worn);
         const lines = imp.lines.map(([k, q]) => `<span style="color:${RARITIES[lineTier({ stats: { [k]: 1 }, q: { [k]: q }, qv: { [k]: 1 } }, k)].color}">${STATS[k] ? STATS[k].label : k}</span>`).join(', ');
-        row.innerHTML = `<div><b style="color:${RARITIES[imp.rarity].color}">Imprint of ${esc(imp.from)}${imp.plus ? ` +${imp.plus}` : ''}${imp.stars ? ' ' + '★'.repeat(imp.stars) : ''}</b><div class="odds">${SLOT_NAMES[imp.slot]} &middot; ${RARITIES[imp.rarity].name} or better &middot; ${lines}${imp.pot ? ' &middot; its Potential' : ''}${why ? `<br><span class="temper-risk">${esc(why)}</span>` : worn ? `<br>Onto ${esc(itemName(worn))}: its own lines${worn.plus ? `, +${worn.plus}` : ''}${worn.stars ? ', stars' : ''}${worn.pot ? ', Potential' : ''} are replaced.` : ''}</div></div>`;
+        row.innerHTML = `<div><b style="color:${RARITIES[imp.rarity].color}">Imprint of ${esc(imp.from)}${imp.plus ? ` +${imp.plus}` : ''}${imp.stars ? ' ' + '★'.repeat(imp.stars) : ''}</b><div class="odds">${SLOT_NAMES[imp.slot]} &middot; ${RARITIES[imp.rarity].name} or better &middot; ${lines}${imp.pot ? ' &middot; its Bonus Lines' : ''}${why ? `<br><span class="temper-risk">${esc(why)}</span>` : worn ? `<br>Onto ${esc(itemName(worn))}: its own lines${worn.plus ? `, +${worn.plus}` : ''}${worn.stars ? ', stars' : ''}${worn.pot ? ', Bonus Lines' : ''} are replaced.` : ''}</div></div>`;
         const press = document.createElement('button');
         press.type = 'button';
         press.className = 'primary tiny';
@@ -5536,7 +5544,7 @@ if (!open) covers.push(cover(at, true));
         press.disabled = !!why;
         press.addEventListener('click', () => confirmModal({
           title: `Press the Imprint of ${esc(imp.from)} onto ${esc(itemName(worn))}?`,
-          html: `<p>${esc(itemName(worn))} takes the Imprint's lines, Potential, +${imp.plus} and ${imp.stars} star${imp.stars === 1 ? '' : 's'} in place of its own. This cannot be undone.</p>`,
+          html: `<p>${esc(itemName(worn))} takes the Imprint's lines, Bonus Lines, +${imp.plus} and ${imp.stars} star${imp.stars === 1 ? '' : 's'} in place of its own. This cannot be undone.</p>`,
           ok: 'Press it on',
           onOk: () => { applyNow({ type: 'imprint', index: i, slot: imp.slot }); renderTalk(); },
         }));
@@ -5666,7 +5674,7 @@ if (!open) covers.push(cover(at, true));
   }
   function renderExped() {
     const root = $('exped-body');
-    if (XP.locked) { root.innerHTML = `<p class="setting-desc">${esc(XP.locked)} Your heroes then go out on their own: the stronger your account's heroes, the faster Seals pile up, even while you are away. Spend them on EXP, Immortal Fragments, cubes and anvil supplies.</p>`; return; }
+    if (XP.locked) { root.innerHTML = `<p class="setting-desc">${esc(XP.locked)} Your heroes then go out on their own: the stronger your account's heroes, the faster Seals pile up, even while you are away. Spend them on EXP, Immortal Fragments, prisms and anvil supplies.</p>`; return; }
     const V = XP.view;
     if (!V) { root.innerHTML = '<p class="setting-desc">Asking the camp...</p>'; return; }
     const live = Math.min(V.cap, Math.floor(V.stored + V.rate * (Date.now() - XP.at) / 3600e3));
@@ -5709,7 +5717,7 @@ if (!open) covers.push(cover(at, true));
       if (msg.op === 'sell') { AU.note = 'Listed.'; AU.sel = null; AU.price = ''; sfx.ui(); auBrowse(); }
       if (msg.op === 'buy') { AU.note = msg.toBox ? 'Bought. Your bag was full: it waits in your box.' : 'Bought: it is in your bag.'; sfx.pickup(3); auBrowse(); auSend('mine'); }
       if (msg.op === 'cancel') AU.note = 'Taken back: it waits in your box.';
-      if (msg.op === 'collect') { const g = msg.got || {}; AU.note = `Collected ${(g.gold || 0).toLocaleString()} gold${g.items ? `, ${g.items} piece${g.items === 1 ? '' : 's'}` : ''}${Object.keys(g.cubes || {}).length ? ', and cubes' : ''}.`; sfx.ui(); }
+      if (msg.op === 'collect') { const g = msg.got || {}; AU.note = `Collected ${(g.gold || 0).toLocaleString()} gold${g.items ? `, ${g.items} piece${g.items === 1 ? '' : 's'}` : ''}${Object.keys(g.cubes || {}).length ? ', and prisms' : ''}.`; sfx.ui(); }
     }
     if (mode === 'auction') renderAuction();
   }
@@ -5728,7 +5736,7 @@ if (!open) covers.push(cover(at, true));
     if (AU.tab === 'browse') {
       const opt = (v, n, cur) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${n}</option>`;
       body = `<div class="au-filters">
-        <select data-au-f="kind">${opt('', 'Everything', AU.f.kind)}${opt('gear', 'Gear', AU.f.kind)}${opt('cube', 'Cubes and fragments', AU.f.kind)}</select>
+        <select data-au-f="kind">${opt('', 'Everything', AU.f.kind)}${opt('gear', 'Gear', AU.f.kind)}${opt('cube', 'Prisms and fragments', AU.f.kind)}</select>
         <select data-au-f="slot">${opt('', 'Any slot', AU.f.slot)}${SLOTS.map((s) => opt(s, SLOT_NAMES[s], AU.f.slot)).join('')}</select>
         <label><input type="checkbox" data-au-f="mine" ${AU.f.mine ? 'checked' : ''}> For my class</label>
         <input type="search" data-au-f="q" placeholder="Search names" value="${esc(AU.f.q)}" maxlength="40">
@@ -5740,7 +5748,7 @@ if (!open) covers.push(cover(at, true));
       const cubes = [...Object.entries(p.cubes || {}), ['wishglass', p.wishglass || 0], ['fragment', (p.misc && p.misc.fragment) || 0]].filter(([, n]) => n > 0);
       const pick = gear.map(({ it, i }) => `<button type="button" class="av-pick${AU.sel === `b${i}` ? ' on' : ''}" data-au-sel="b${i}"><span>${SLOT_NAMES[it.slot] || ''} · level ${it.ilvl || it.level || 1}</span><b style="color:${(RARITIES[it.rarity] || RARITIES[0]).color}">${esc(itemName(it))}</b></button>`).join('')
         + cubes.map(([k, n]) => `<button type="button" class="av-pick${AU.sel === `c${k}` ? ' on' : ''}" data-au-sel="c${k}"><span>${k === 'fragment' ? 'Material' : 'Cube'} · you have ${n}</span><b style="color:${auThing(k).color}">${auThing(k).name}</b></button>`).join('');
-      let form = '<p class="setting-desc">Choose a piece from your bag (anything but an Eternal, upgraded or not; take off what you wear first) or some cubes or Immortal Fragments.</p>';
+      let form = '<p class="setting-desc">Choose a piece from your bag (anything but an Eternal, upgraded or not; take off what you wear first) or some prisms or Immortal Fragments.</p>';
       if (AU.sel) {
         const cube = AU.sel[0] === 'c', key = AU.sel.slice(1), it = cube ? null : p.bag[Number(key)];
         const have = cube ? (key === 'wishglass' ? p.wishglass || 0 : key === 'fragment' ? (p.misc && p.misc.fragment) || 0 : (p.cubes || {})[key] || 0) : 1;
@@ -5752,7 +5760,7 @@ if (!open) covers.push(cover(at, true));
           <p class="setting-desc">${price ? `If it sells you get <b>${(price - cut).toLocaleString()}</b> gold (the house keeps ${Math.round(CONFIG.AUCTION.cut * 100)}%: ${cut.toLocaleString()}).` : `The house keeps ${Math.round(CONFIG.AUCTION.cut * 100)}% of a sale.`} It leaves you now; if it doesn't sell in time it comes back to your box. Up to ${CONFIG.AUCTION.perAccount} listings at once.</p>
           <button type="button" class="primary" data-au-list ${price >= CONFIG.AUCTION.minPrice ? '' : 'disabled'}>List it</button></div>`;
       }
-      body = `<div class="av-wrap"><div class="av-list au-picks">${pick || '<p class="setting-desc">Nothing in your bag or cubes to sell.</p>'}</div><div class="quest vault">${form}</div></div>`;
+      body = `<div class="av-wrap"><div class="av-list au-picks">${pick || '<p class="setting-desc">No gear or prisms to sell.</p>'}</div><div class="quest vault">${form}</div></div>`;
     } else if (AU.tab === 'mine') {
       body = `<div class="au-list">${AU.mine.length ? AU.mine.map((L) => `<div class="au-row"><div><b style="color:${auColor(L)}">${esc(auName(L))}</b><span>${L.until > Date.now() ? `${auLeft(L.until)} left` : 'time is up: on its way to your box'}</span></div><em>${L.price.toLocaleString()} gold</em><button type="button" class="ghost" data-au-cancel="${L.id}">Take back</button></div>`).join('') : '<p class="setting-desc">You have nothing up. Sell something under Sell.</p>'}</div>`;
     } else {
@@ -11100,8 +11108,12 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       ts.addEventListener('change', () => { settings.tutSkipSeen = ts.checked; storeSettings(settings); });
       $('btn-tut-reset').addEventListener('click', () => { settings.tutSeen = []; storeSettings(settings); hud.feedText('Every tutorial will be shown again.'); });
     }
-    const ap = $('auto-pot'); // (2.14.14) Drink for me
-    if (ap) { ap.checked = !!settings.autoPot; ap.addEventListener('change', () => { settings.autoPot = ap.checked; storeSettings(settings); }); }
+    drinkBoxes(); // (2.14.14) Drink for me; (2.66.0) health and mana apart
+    for (const k of ['Hp', 'Mp']) {
+      const id = `drink-${k.toLowerCase()}`;
+      $(id).addEventListener('change', (e) => { settings[`drink${k}`] = e.target.checked; settings.autoPot = settings.drinkHp || settings.drinkMp; settings.autoPotAsked = true; storeSettings(settings); });
+      $(`${id}-at`).addEventListener('change', (e) => { settings[`drink${k}At`] = Number(e.target.value); if (!settings[`drink${k}`]) $(id).click(); storeSettings(settings); });
+    }
     const qtr = $('quest-trail'); // (1.26)
     if (qtr) {
       qtr.checked = settings.questTrail !== false;
@@ -12883,7 +12895,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (!ev.ally) { hud.float(renderer, ev.x, 3.4, ev.z, `+${ev.n} Wishglass${ev.seal ? ' · +1 Starseal' : ''}`, 'word perfect'); hud.feedText(`+${ev.n} Wishglass${ev.seal ? ' and a Starseal' : ''} (${ev.why}).`); }
         break;
       case 'potRolled':
-        if (ev.up) { sfx.levelUp && sfx.levelUp(); hud.banner(`${ev.name} Potential`, 'The grade rose.'); } else sfx.ui();
+        if (ev.up) { sfx.levelUp && sfx.levelUp(); hud.banner(`${ev.name} Bonus Lines`, 'The grade rose.'); } else sfx.ui();
         break;
       case 'potNo':
         sfx.denied();
@@ -13493,7 +13505,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (!ev.ally) hud.feedText(`The ${GEAR_SETS[ev.tier] ? GEAR_SETS[ev.tier].name : ev.tier} gear can be made now, from its Ore: Bastian does it, in the Wishkeep.`);
         break;
       case 'craftRefused':
-        if (!ev.ally) hud.hint(ev.why === 'boss' ? `Beat that area's boss first: then its gear can be made.` : ev.why === 'fragments' ? `That takes ${ev.need} Immortal Fragments.` : ev.why === 'smith' ? 'Gear is made by Bastian, the smith in your Wishkeep.' : ev.why === 'glass' ? 'Cubes are made by Mira, at the glass bench in your Wishkeep.' : ev.why === 'trade' ? `That takes ${ev.craft === 'smith' ? 'Smithing' : 'Glasswork'} level ${ev.need}.` : ev.why === 'coins' ? `That takes ${ev.coins} Boss Coins (the Boss Hall).` : ev.why === 'level' ? `That set is for level ${ev.tier - 10} and up.` : ev.why === 'cube' ? `Not enough to make a ${CUBES[ev.cube] ? CUBES[ev.cube].name : 'cube'}: see what it takes on the Forge tab.` : `That takes ${ev.ore} Ore and ${Number(ev.gold).toLocaleString()} gold.`);
+        if (!ev.ally) hud.hint(ev.why === 'boss' ? `Beat that area's boss first: then its gear can be made.` : ev.why === 'fragments' ? `That takes ${ev.need} Immortal Fragments.` : ev.why === 'smith' ? 'Gear is made by Bastian, the smith in your Wishkeep.' : ev.why === 'glass' ? 'Prisms are made by Mira, at the glass bench in your Wishkeep.' : ev.why === 'trade' ? `That takes ${ev.craft === 'smith' ? 'Smithing' : 'Glasswork'} level ${ev.need}.` : ev.why === 'coins' ? `That takes ${ev.coins} Boss Coins (the Boss Hall).` : ev.why === 'level' ? `That set is for level ${ev.tier - 10} and up.` : ev.why === 'cube' ? `Not enough to make a ${CUBES[ev.cube] ? CUBES[ev.cube].name : 'cube'}: see what it takes on the Forge tab.` : `That takes ${ev.ore} Ore and ${Number(ev.gold).toLocaleString()} gold.`);
         break;
       case 'stashed':
         if (!ev.ally) { sfx.ui(); hud.feedText(`Put in storage: ${ev.name} (${ev.n} kept). Any of your heroes can take it out, in a town.`); refreshMenus(); }
@@ -13505,7 +13517,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (!ev.ally) hud.hint('The storage is full.');
         break;
       case 'cubeGot': // (14 Dec) a cube, from a field boss
-        if (!ev.ally) { sfx.ui(); hud.feedText(`${ev.n > 1 ? ev.n + ' ' : 'A '}${ev.name}${ev.n > 1 ? 's' : ''}: for a piece's Potential.`); }
+        if (!ev.ally) { sfx.ui(); hud.feedText(`${ev.n > 1 ? ev.n + ' ' : 'A '}${ev.name}${ev.n > 1 ? 's' : ''}: for a piece's Bonus Lines.`); }
         break;
       case 'cubeCrafted':
         if (!ev.ally) { sfx.upgrade(); hud.feedText(`Made a ${ev.name}.`); refreshMenus(); }
@@ -13809,9 +13821,14 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         hud.hint(`Every slot of your ${ev.tab === 'gear' ? 'gear tab' : 'Use tab'} is open: ${BAG.max}.`, 5);
         break;
+      case 'bagRefund': // (2.66.0) the Use tab's slots cost two tokens; they cost one
+        if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
+        later(2600, () => { hud.rare('Tokens given back', `${ev.n} Bag Expansion Token${ev.n === 1 ? '' : 's'}: Use slots cost one now, not two.`); hud.feedText(`+${ev.n} Bag Expansion Token${ev.n === 1 ? '' : 's'}, given back`); });
+        if (world.mode === 'explore') persist();
+        break;
       case 'tokenBack':
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
-        later(2200, () => hud.rare('Your bags are bigger', `Both tabs start at ${BAG.base} slots now and grow to ${BAG.max}. ${ev.n === 1 ? 'A Bag Expansion Token is' : `${ev.n} Bag Expansion Tokens are`} in your Use tab: for the tokens you had spent, and the jobs you have taken.`));
+        later(2200, () => hud.rare('Your bags are bigger', `Both tabs start at ${BAG.base} slots now and grow to ${BAG.max}. ${ev.n === 1 ? 'A Bag Expansion Token is' : `${ev.n} Bag Expansion Tokens are`} in your Etc tab: for the tokens you had spent, and the jobs you have taken.`));
         if (world.mode === 'explore') persist();
         break;
       case 'eventGoods':

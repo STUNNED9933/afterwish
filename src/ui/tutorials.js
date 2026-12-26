@@ -160,16 +160,16 @@ export const TUTORIALS = {
     about: 'Potions that drink themselves when health or mana runs low.',
     steps: ({ settings }) => [
       { target: () => document.querySelector('#skillbar .potion:not(.mana), .slot.potion:not(.mana)'), title: 'Your potions', text: `<b>Your health was low.</b> ${kbd('1')} drinks for health, ${kbd('2')} for mana.`, next: true },
-      { target: () => document.querySelector('#skillbar .potion:not(.mana), .slot.potion:not(.mana)'), title: 'Drink for me', text: () => (settings && settings().autoPot ? 'On. A potion is drunk for you under 40% health or 25% mana. The box at the top of the Use tab in your Inventory turns it off again.' : 'Turn on <b>Drink for me</b> and a potion is drunk for you under 40% health or 25% mana. You can change it any time at the top of the Use tab in your Inventory.<div class="tu-act"><button type="button" class="primary" data-autopot="on">Turn it on</button><button type="button" data-autopot="off">Not now</button></div>'), until: () => !!(settings && settings().autoPotAsked) },
+      { target: () => document.querySelector('#skillbar .potion:not(.mana), .slot.potion:not(.mana)'), title: 'Drink for me', text: () => (settings && settings().autoPot ? 'On. The top of the Use tab in your Inventory turns it off again, and sets how low you go first.' : 'Turn on <b>Drink for me</b> and a potion is drunk for you when health or mana runs low. The top of the Use tab in your Inventory sets how low.<div class="tu-act"><button type="button" class="primary" data-autopot="on">Turn it on</button><button type="button" data-autopot="off">Not now</button></div>'), until: () => !!(settings && settings().autoPotAsked) },
     ],
   },
   cubes: {
-    about: 'Cubes give gear Potential: bonus lines you can roll again.',
-    where: 'Inventory → Potential', // (2.6.3) a window's tour: it plays when that window is next opened
-    name: 'Cubes and Potential',
+    about: 'Prisms give gear Bonus Lines: three extra stats you can roll again.',
+    where: 'Inventory → Bonus Lines', // (2.6.3) a window's tour: it plays when that window is next opened
+    name: 'Prisms and Bonus Lines',
     steps: () => [
-      { target: '#potentials .pt-cubes', title: 'Choose a cube', text: '<b>A cube rolls a piece\'s Potential</b>: extra lines of stats. Each cube shows the best grade it can reach.', next: true, quitIf: () => !onScreen('#potentials') },
-      { target: '#potentials .pt-rows', title: 'Choose a piece', text: '<b>Rare gear or better can have Potential.</b> Each roll uses a cube and changes the lines.', next: true, quitIf: () => !onScreen('#potentials') },
+      { target: '#potentials .pt-cubes', title: 'Choose a prism', text: '<b>A prism rolls a piece\'s Bonus Lines</b>: three extra stats. Each prism shows the best grade it can reach.', next: true, quitIf: () => !onScreen('#potentials') },
+      { target: '#potentials .pt-rows', title: 'Choose a piece', text: '<b>Rare gear or better can have Bonus Lines.</b> Each roll uses a prism and changes the lines.', next: true, quitIf: () => !onScreen('#potentials') },
       { target: '#potentials .pt-have', title: 'Keep a line', text: '<b>A Starseal keeps one line</b> through the next roll. You can leave without rolling.', next: true, quitIf: () => !onScreen('#potentials') },
     ],
   },
@@ -327,7 +327,7 @@ export const TUTORIALS = {
         { target: () => document.querySelector('#expedition:not(.hidden) .xp-chest') ? null : document.getElementById('btn-exped'), title: 'Your Expedition', text: '<b>From level 100 your heroes go out together</b>, played or not, and what they bring fills a chest.', do: 'Open the Expedition', click: true, until: () => open() || mode() === 'expedition' },
         { target: () => document.querySelector('#expedition .xp-stats'), title: 'Who is out there', text: '<b>Every hero of level 60 or more goes.</b> The more there are and the higher their levels, the faster Seals come in.', next: true, lost: { target: () => document.getElementById('btn-exped'), text: 'Open your Expedition again: the <b>Expedition</b> button.' } },
         { target: () => document.querySelector('#expedition .xp-chest'), title: 'The chest', text: '<b>Seals pile up until it is full</b>, then it stops until you collect.', do: 'Collect', click: true, until: () => /Collected|empty/.test((document.querySelector('#expedition .au-note') || {}).textContent || ''), lost: { target: () => document.getElementById('btn-exped'), text: 'Open your Expedition again: the <b>Expedition</b> button.' } },
-        { target: () => document.querySelector('#expedition .xp-shop'), title: 'The camp\'s stores', text: '<b>Seals buy what gets you past level 100</b>: EXP vouchers, fragments, scrap, Wards, cubes. Each has so many a week.', next: true, lost: { target: () => document.getElementById('btn-exped'), text: 'Open your Expedition again: the <b>Expedition</b> button.' } },
+        { target: () => document.querySelector('#expedition .xp-shop'), title: 'The camp\'s stores', text: '<b>Seals buy what gets you past level 100</b>: EXP vouchers, fragments, scrap, Wards, prisms. Each has so many a week.', next: true, lost: { target: () => document.getElementById('btn-exped'), text: 'Open your Expedition again: the <b>Expedition</b> button.' } },
         { target: () => document.querySelector('#expedition .xp-camp'), title: 'Grow the camp', text: '<b>Or spend them here.</b> Each level of the camp is 8% faster and holds an hour more.', next: true, lost: { target: () => document.getElementById('btn-exped'), text: 'Open your Expedition again: the <b>Expedition</b> button.' } },
       ];
     },

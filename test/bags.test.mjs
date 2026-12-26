@@ -8,7 +8,7 @@
 import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
-import { USE, BAG, BAG_PLUS_MAX, EVENT_GOODS, OLD_TOKEN, useSlots, useCount } from '../src/sim/consumables.js';
+import { USE, BAG, BAG_PLUS_MAX, EVENT_GOODS, OLD_TOKEN, useSlots, useCount, useAdd, useTaken } from '../src/sim/consumables.js';
 import { FESTIVAL, FEST_BAR, FEST_DAILY, FEST_SHOP, FEST_SHOP_BY_ID, festInRange, festLeft, cleanFestival, festivalAt, festivalOn, stallOpen, NIGHTS } from '../src/sim/festival.js';
 import { MILESTONES, MILESTONE_AT, milestonesOwed, milestoneSays } from '../src/sim/milestones.js';
 import { sandFor } from '../src/sim/items.js';
@@ -23,8 +23,8 @@ const hero = (level = 46, extra = {}, cls = 'warrior', seed = 7) => new World({ 
 const field = (w, map = 'frost', from = 'keep') => { w.loadMap(map, from); for (const e of w.enemies) e.dead = true; w.enemies.length = 0; w.camps.length = 0; const p = w.player; p.arriveT = 0; p.invuln = 0; run(w); return p; };
 
 // ---- the size of the bags
-ok(BAG.base === 48 && BAG.max === 256 && BAG.per === 8 && BAG.cost.gear === 1 && BAG.cost.use === 2 && CONFIG.BAG_SIZE === 48 && BAG_PLUS_MAX === 208, 'both tabs: 48 to start, 256 at most, 8 at a time; one token for the gear tab, two for the Use tab');
-ok(BAG_PLUS_MAX / BAG.per * BAG.cost.gear === 26 && BAG_PLUS_MAX / BAG.per * BAG.cost.use === 52, '26 tokens fill the gear tab, 52 the Use tab');
+ok(BAG.base === 48 && BAG.max === 256 && BAG.per === 8 && BAG.cost.gear === 1 && BAG.cost.use === 1 && CONFIG.BAG_SIZE === 48 && BAG_PLUS_MAX === 208, 'both tabs: 48 to start, 256 at most, 8 at a time; one token in either tab');
+ok(BAG_PLUS_MAX / BAG.per * BAG.cost.gear === 26 && BAG_PLUS_MAX / BAG.per * BAG.cost.use === 26, '26 tokens fill either tab');
 for (const cls of ['warrior', 'archer', 'rogue', 'mage']) {
   const w = new World({ seed: 3, mode: 'explore', cls });
   ok(w.bagSize() === 48 && useSlots(w.player) === 48 && useCount(w.player, 'token') === 0, `${cls}: a new hero starts with 48 slots in each tab and no tokens`);
@@ -32,20 +32,20 @@ for (const cls of ['warrior', 'archer', 'rogue', 'mage']) {
 
 // ---- spending tokens
 {
-  const w = hero(46, { use: [{ id: 'token', n: 5 }] }), p = w.player;
+  const w = hero(46, { use: [{ id: 'token', n: 3 }] }), p = w.player;
   run(w, 0.1);
   w.command({ type: 'bagExpand', tab: 'gear' });
   let evs = run(w, 0.1);
-  ok(w.bagSize() === 56 && p.bagPlus === 8 && useCount(p, 'token') === 4 && evs.some((e) => e.type === 'bagExpanded' && e.tab === 'gear' && e.size === 56 && e.cost === 1 && e.left === 4 && e.max === 256), 'one token: eight more gear slots');
+  ok(w.bagSize() === 56 && p.bagPlus === 8 && useCount(p, 'token') === 2 && evs.some((e) => e.type === 'bagExpanded' && e.tab === 'gear' && e.size === 56 && e.cost === 1 && e.left === 2 && e.max === 256), 'one token: eight more gear slots');
   w.command({ type: 'bagExpand', tab: 'use' }); evs = run(w, 0.1);
-  ok(useSlots(p) === 56 && p.usePlus === 8 && useCount(p, 'token') === 2 && evs.some((e) => e.type === 'bagExpanded' && e.tab === 'use' && e.size === 56 && e.cost === 2), 'two tokens: eight more Use slots');
+  ok(useSlots(p) === 56 && p.usePlus === 8 && useCount(p, 'token') === 1 && evs.some((e) => e.type === 'bagExpanded' && e.tab === 'use' && e.size === 56 && e.cost === 1), 'one token: eight more Use slots' /* (2.66.0) it was two: Ko Ko asked for the same price in every tab */);
   w.command({ type: 'bagExpand', tab: 'use' }); run(w, 0.1);
-  ok(useSlots(p) === 64 && useCount(p, 'token') === 0 && p.use.length === 0, 'the last two spent: their slot comes free');
+  ok(useSlots(p) === 64 && useCount(p, 'token') === 0 && p.use.length === 0, 'the last one spent');
   w.command({ type: 'bagExpand', tab: 'gear' });
   ok(run(w, 0.1).some((e) => e.type === 'cantAfford' && e.id === 'token' && e.need === 1 && e.have === 0) && w.bagSize() === 56, 'no token, no slots');
-  p.use = [{ id: 'token', n: 1 }];
   w.command({ type: 'bagExpand', tab: 'use' });
-  ok(run(w, 0.1).some((e) => e.type === 'cantAfford' && e.need === 2 && e.have === 1) && useSlots(p) === 64 && useCount(p, 'token') === 1, 'one token is not enough for the Use tab, and is not taken');
+  ok(run(w, 0.1).some((e) => e.type === 'cantAfford' && e.need === 1 && e.have === 0) && useSlots(p) === 64, 'nor in the Use tab');
+  p.use = [{ id: 'token', n: 1 }];
   w.command({ type: 'bagExpand', tab: 'nonsense' }); w.command({ type: 'bagExpand' }); run(w, 0.1);
   ok(useCount(p, 'token') === 1, 'an unknown tab is nothing');
   // to the top, and no further
@@ -61,6 +61,19 @@ for (const cls of ['warrior', 'archer', 'rogue', 'mage']) {
   const next = rebirthSave(Object.assign(w.toSave(), { level: 100 }), () => null);
   const reborn = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: next });
   ok(reborn.bagSize() >= 256 && useSlots(reborn.player) === 64 && useCount(reborn.player, 'token') === 74 && !reborn.player.tokenBack, 'a rebirth keeps the slots and the tokens, and gives none back twice');
+  {
+    // (2.66.0) two tokens were paid for each eight Use slots: a save from then is given one back for each, once
+    const old = Object.assign(w.toSave(), { usePlus: 24, use: [{ id: 'token', n: 2 }, { id: 'hp3', n: 7 }] }); delete old.bagOne;
+    const r1 = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: old }), e1 = run(r1, 0.2);
+    ok(useCount(r1.player, 'token') === 5 && useSlots(r1.player) === 72 && useCount(r1.player, 'hp3') === 7 && e1.some((e) => e.type === 'bagRefund' && e.n === 3), 'the second token of each pair comes back, and it is said');
+    const r2 = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: r1.toSave() });
+    ok(useCount(r2.player, 'token') === 5 && !run(r2, 0.2).some((e) => e.type === 'bagRefund'), 'once');
+    // tokens and Wishbloom stand in the Etc tab and take no slot of the Use tab
+    const q = r2.player; q.use = Array.from({ length: 72 }, () => ({ id: 'hp3', n: 100 }));
+    ok(useTaken(q) === 72 && useAdd(q, 'token', 3) === 3 && useAdd(q, 'herb', 150) === 150 && useAdd(q, 'hp3', 1) === 0 && useTaken(q) === 72, 'a full Use tab still takes tokens and Wishbloom');
+    const r3 = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: r2.toSave() });
+    ok(useCount(r3.player, 'token') === 3 && useCount(r3.player, 'herb') === 150 && useCount(r3.player, 'hp3') === 7200, 'and all of it is there after a save');
+  }
   ok(FRIEND_CMDS.has('bagExpand'), 'a friend in your world, and a hero on the server, can spend a token');
   const t = hero(46, { use: [{ id: 'token', n: 5 }] });
   t.trial = { on: true };
@@ -235,12 +248,12 @@ for (const cls of ['warrior', 'archer', 'rogue', 'mage']) {
   const sv = s.toSave(); sv.festival.eid = 'last-year';
   const later = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: sv });
   ok(festLeft(later.player.festival, 'token') === 10 && useCount(later.player, 'token') === 10, 'the next event: ten more to buy, and the ones in hand kept');
-  // no room in the Use tab: nothing is taken
+  // (2.66.0) no room in the Use tab: a token stands in the Etc tab now, so it is still sold (it was refused)
   const full = hero(46, { use: Array.from({ length: 48 }, () => ({ id: 'potion', n: 20 })) }), u = full.player;
   full.festForce = true; u.misc.lantern = 100;
   run(full, 0.1);
   full.command({ type: 'festBuy', id: 'token' });
-  ok(run(full, 0.1).some((e) => e.type === 'useFull') && u.misc.lantern === 100 && festLeft(u.festival, 'token') === 10, 'a full Use tab: the token is not sold, and no lantern is taken');
+  ok(!run(full, 0.1).some((e) => e.type === 'useFull') && useCount(u, 'token') === 1 && festLeft(u.festival, 'token') === 9, 'a full Use tab: the token is sold all the same');
 }
 
 // ---- how long it takes

@@ -1127,7 +1127,7 @@ export class World {
       // (no `bag199`) starts both again at nothing: 48 is as many as anyone had, and its tokens come back (below).
       usePlus: save?.bag199 ? Math.max(0, Math.min(BAG_PLUS_MAX, Math.floor((Number(save.usePlus) || 0) / BAG.per) * BAG.per)) : 0,
       bagPlus: save?.bag199 ? Math.max(0, Math.min(BAG_PLUS_MAX, Math.floor((Number(save.bagPlus) || 0) / BAG.per) * BAG.per)) : 0,
-      bag199: true,
+      bag199: true, bagOne: true,
       // (1.100) the kind each potion key drinks, if the hero has chosen one (else the largest size carried: slotKind)
       slot1: HP_IDS.includes(save?.slot1) ? save.slot1 : null,
       slot2: MP_IDS.includes(save?.slot2) ? save.slot2 : null,
@@ -1254,6 +1254,7 @@ export class World {
         + (Array.isArray(p.milestones) ? p.milestones.reduce((n, l) => n + ((MILESTONE_AT[l] && MILESTONE_AT[l].token) || 0), 0) : 0);
       if (back > 0) { useAdd(p, 'token', back); p.tokenBack = back; } // (said once, by the page, on the first step)
     }
+    if (save && save.bag199 && !save.bagOne && p.usePlus > 0) { const n = Math.floor(p.usePlus / BAG.per); useAdd(p, 'token', n); p.bagRefund = n; } // (2.66.0) two tokens a time were paid for the Use tab: one comes back for each
     this.recalcStats();
     p.hp = p.stats.maxHp;
     p.mp = p.stats.maxMp; // (1.100)
@@ -1682,7 +1683,7 @@ export class World {
       temperN: p.temperN || undefined,
       milestones: p.milestones || [], // (1.93)
       fieldKills: Object.keys(p.fieldKills || {}).length ? p.fieldKills : undefined, fieldWait: Object.keys(p.fieldWait || {}).length ? p.fieldWait : undefined, // (1.95)
-      use: p.use || [], usePlus: p.usePlus || undefined, bagPlus: p.bagPlus || undefined, bag199: true, slot1: p.slot1 || undefined, slot2: p.slot2 || undefined, mana100: true, // (1.94); (1.100) the potion keys' kinds
+      use: p.use || [], usePlus: p.usePlus || undefined, bagPlus: p.bagPlus || undefined, bag199: true, bagOne: true, slot1: p.slot1 || undefined, slot2: p.slot2 || undefined, mana100: true, // (1.94); (1.100) the potion keys' kinds
       regionsDone: p.regionsDone && p.regionsDone.length ? p.regionsDone : undefined, // (1.93)
       bounties: p.bounties,
       bank: p.bank,
@@ -1931,7 +1932,7 @@ export class World {
         continue;
       }
       if (c.type === 'potRoll') {
-        this.potRoll(c.slot, c.lock, c.cube); // (1.17) roll a piece's Potential with a cube (14 Dec: of its kind)
+        this.potRoll(c.slot, c.lock, c.cube); // (1.17) roll a piece's Bonus Lines with a cube (14 Dec: of its kind)
         continue;
       }
       if (c.type === 'nmWager') {
@@ -6256,7 +6257,7 @@ export class World {
     const p = this.player;
     const it = p.equipped && p.equipped[slot];
     const C = cube === 'sealed' ? SEALED : CUBES[cube] || CUBES.wishglass, seal = cube === 'sealed' ? sealedFor(p, it) : null; // (2.50.0)
-    if (!canPotential(it)) return this.emit('potNo', { why: 'Only pieces Rare and up carry a Potential.' });
+    if (!canPotential(it)) return this.emit('potNo', { why: 'Only pieces Rare and up carry Bonus Lines.' });
     if (cube === 'sealed' && seal == null) return this.emit('potNo', { why: 'None of your Sealed Prisms reaches gear of this level.' });
     if (cube !== 'sealed' && cubeCount(p, cube) <= 0) return this.emit('potNo', { why: `You have no ${C.name}.` });
     if (it.pot && it.pot.g > C.max) return this.emit('potNo', { why: `A ${C.name} reaches only ${POT_GRADES[C.max].name}: this piece is past that.` });
@@ -13273,7 +13274,7 @@ export class World {
   }
 
   /**
-   * (1.99) Spend Bag Expansion Tokens from the Use tab on a tab: `tab` 'gear' or 'use'. BAG.per more slots, for good,
+   * (1.99) Spend Bag Expansion Tokens on a tab: `tab` 'gear' or 'use'. BAG.per more slots, for good,
    * for BAG.cost[tab] tokens, up to BAG.max in that tab.
    */
   bagExpand(tab) {
@@ -13345,6 +13346,7 @@ export class World {
       this.emit('tokenBack', { n: p.tokenBack, total: useCount(p, 'token') });
       p.tokenBack = 0;
     }
+    if (p.bagRefund) { this.emit('bagRefund', { n: p.bagRefund, total: useCount(p, 'token') }); p.bagRefund = 0; } // (2.66.0) said once
     if (!Array.isArray(p.milestones)) {
       const O = milestonesOwed(p.level);
       p.milestones = O.had;

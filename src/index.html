@@ -274,7 +274,7 @@ window.awPickArt();
       <button type="button" id="tab-eternal" class="ghost inv-tab et-tab hidden" role="tab" aria-selected="false" data-icon="✧" data-desc="Gear worn from level 200 that grows, and is never lost">✧ Eternal</button>
       <button type="button" id="tab-heroes" class="ghost inv-tab hg-tab hidden" role="tab" aria-selected="false" data-icon="⚔" data-desc="The Armory: your other heroes and what they lend you">⚔ Heroes</button>
       <button type="button" id="tab-loom" class="ghost inv-tab lm-tab hidden" role="tab" aria-selected="false" data-icon="❋" data-desc="Threads in your skills, Patterns, and the Step">❋ Loom</button>
-      <button type="button" id="tab-pot" class="ghost inv-tab pt-tab hidden" role="tab" aria-selected="false" data-icon="◆" data-desc="Potentials: random lines on your Eternal and Immortal gear, rolled with Wishglass">◆ Potential</button>
+      <button type="button" id="tab-pot" class="ghost inv-tab pt-tab hidden" role="tab" aria-selected="false" data-icon="◆" data-desc="Bonus Lines: three extra stats on your gear, rolled again with prisms">◆ Bonus Lines</button>
       <button type="button" id="tab-kin" class="ghost inv-tab kn-tab hidden" role="tab" aria-selected="false" data-icon="✦" data-desc="Your Wishkin: its stance, levels, choices and gear">✦ Wishkin</button>
       <button type="button" id="tab-forge" class="ghost inv-tab fg-tab" role="tab" aria-selected="false" data-icon="▤" data-desc="Forty slots your heroes share: put a piece in with one, take it out with another">▤ Storage</button>
       <button type="button" id="tab-cos" class="ghost inv-tab cs-tab" role="tab" aria-selected="false" data-icon="✿" data-desc="How you look: outfits, trails and more">✿ Cosmetics</button>
@@ -323,15 +323,19 @@ window.awPickArt();
       <div id="bag-more" class="bag-more"></div>
       <div id="usebag" class="hidden">
         <!-- (2.15.4) Ko Ko: "auto drink for me checkbox should be in the use tab in inventory rather than settings" -->
-        <label class="use-autopot" title="Drinks a health potion when health falls under 40%, and a mana potion under 25% of mana, from the potions here"><input type="checkbox" id="auto-pot"> <b>Drink for me</b> <span>health under 40%, mana under 25%</span></label>
+        <!-- (2.66.0) Ko Ko: "Drink for me should have 2 check box for hp and mana, and should let players decide when to use them at what hp threshold" -->
+        <div class="use-autopot" title="Drinks a potion from here when you fall under the mark. The potions' own cooldowns still apply."><b>Drink for me</b>
+          <label class="ua-hp"><input type="checkbox" id="drink-hp"> Health under <select id="drink-hp-at" aria-label="Health under"><option value="0.3">30%</option><option value="0.5">50%</option><option value="0.7">70%</option><option value="0.9">90%</option></select></label>
+          <label class="ua-mp"><input type="checkbox" id="drink-mp"> Mana under <select id="drink-mp-at" aria-label="Mana under"><option value="0.3">30%</option><option value="0.5">50%</option><option value="0.7">70%</option><option value="0.9">90%</option></select></label>
+        </div>
         <div id="use-slots" class="use-slots"></div>
         <div id="use-more" class="bag-more"></div>
-        <p class="key-legend" id="use-help"><span><kbd>Click</kbd> put on its key</span><span><kbd>Shift</kbd>+<kbd>Click</kbd> throw away</span></p>
+        <p class="key-legend" id="use-help"><span><kbd>Double-click</kbd> use</span><span><kbd>Click</kbd> a potion: put it on its key</span><span><kbd>Shift</kbd>+<kbd>Click</kbd> throw away</span></p>
       </div>
       <!-- (2.56.0) Etc: what was the pouch, with slots of its own, as in MapleStory -->
       <div id="etcbag" class="hidden">
         <div id="etc-slots" class="use-slots"></div>
-        <p class="inv-help" id="etc-help">Ore, Sand, Fragments and tokens go here.</p>
+        <p class="inv-help" id="etc-help">Ore, Sand, Fragments and tokens go here. There is room for everything: this tab never fills.</p>
       </div>
       <div id="gear-tools">
       <div class="inv-actions">

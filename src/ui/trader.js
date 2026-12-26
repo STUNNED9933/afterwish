@@ -89,7 +89,7 @@ export function cubeBench(list, world, lvl, send, redraw) {
   const p = world.player, m = p.misc || {}, P = CUBE_CRAFT.prism, W = CUBE_CRAFT.wishglass, coins = m.coin || 0;
   const from = ORE_TIERS.filter((t) => t >= P.oreFrom && (m[oreId(t)] || 0) > 0);
   if (p.level < P.oreFrom - 10 && !from.length) return;
-  list.insertAdjacentHTML('beforeend', '<h4 class="tr-head"><span>Make cubes from Ore</span><small>done while you wait</small></h4>');
+  list.insertAdjacentHTML('beforeend', '<h4 class="tr-head"><span>Make prisms from Ore</span><small>done while you wait</small></h4>');
   const box = document.createElement('div');
   box.className = 'recipes';
   list.appendChild(box);
@@ -97,7 +97,7 @@ export function cubeBench(list, world, lvl, send, redraw) {
     const L = from.length ? from : [P.oreFrom], most = [...L].sort((a, b) => (m[oreId(b)] || 0) - (m[oreId(a)] || 0))[0], t = L.includes(prismOre) ? prismOre : most;
     const have = m[oreId(t)] || 0, set = GEAR_SETS[t];
     const why = lvl < GLASS_NEED.prism ? `Glasswork level ${GLASS_NEED.prism}` : have < P.ore ? `Needs ${P.ore} ${set.name} Ore` : coins < P.coins ? `Needs ${P.coins} Boss Coins` : p.gold < P.gold ? `Needs ${num(P.gold)} gold` : '';
-    const el = card(box, 'prism', CUBES.prism.name, `Rolls a piece's potential again, up to Epic.${lvl < GLASS_NEED.prism ? ` From ${why}.` : ''}`, [[oreId(t), have, P.ore, `${set.name} Ore`], ['coin', coins, P.coins, 'Boss Coins'], ['gold', p.gold, P.gold, 'gold']], why);
+    const el = card(box, 'prism', CUBES.prism.name, `Rolls a piece's Bonus Lines again, up to Epic.${lvl < GLASS_NEED.prism ? ` From ${why}.` : ''}`, [[oreId(t), have, P.ore, `${set.name} Ore`], ['coin', coins, P.coins, 'Boss Coins'], ['gold', p.gold, P.gold, 'gold']], why);
     if (L.length > 1) {
       const pick = document.createElement('div');
       pick.className = 'tr-tiers tr-ores';
@@ -116,6 +116,6 @@ export function cubeBench(list, world, lvl, send, redraw) {
   }
   const have = cubeCount(p, 'prism');
   const why = lvl < GLASS_NEED.wishglass ? `Glasswork level ${GLASS_NEED.wishglass}` : have < W.prisms ? `Needs ${W.prisms} ${CUBES.prism.name}s` : coins < W.coins ? `Needs ${W.coins} Boss Coins` : p.gold < W.gold ? `Needs ${num(W.gold)} gold` : '';
-  const el = card(box, 'wishglass', CUBES.wishglass.name, `Rolls a piece's potential again, up to Mythic.${lvl < GLASS_NEED.wishglass ? ` From ${why}.` : ''}`, [['prism', have, W.prisms, `${CUBES.prism.name}s`], ['coin', coins, W.coins, 'Boss Coins'], ['gold', p.gold, W.gold, 'gold']], why);
+  const el = card(box, 'wishglass', CUBES.wishglass.name, `Rolls a piece's Bonus Lines again, up to Mythic.${lvl < GLASS_NEED.wishglass ? ` From ${why}.` : ''}`, [['prism', have, W.prisms, `${CUBES.prism.name}s`], ['coin', coins, W.coins, 'Boss Coins'], ['gold', p.gold, W.gold, 'gold']], why);
   button(el, 'Make', why, () => send({ type: 'craftCube', id: 'wishglass' }));
 }

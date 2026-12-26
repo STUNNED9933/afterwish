@@ -26,7 +26,7 @@ import { fellowshipBonus } from '../sim/fellowship.js';
 import { renderArmory } from './armory.js'; // (0.82)
 import { ETERNAL, ETERNAL_PASSIVES, passiveText, slotsOpen, xpToMax, feedValue, nextSlotAt, feed as feedPreview } from '../sim/eternal.js';
 import { renderWishkin } from './wishkin.js'; // (1.82)
-import { USE, BAG, BAG_PLUS_MAX, HP_IDS, MP_IDS, useSlots, useCount, slotKind, useSays } from '../sim/consumables.js'; // (1.94); (1.99) the bags as MapleStory has them
+import { USE, USE_IDS, BAG, BAG_PLUS_MAX, HP_IDS, MP_IDS, useSlots, useCount, slotKind, useSays } from '../sim/consumables.js'; // (1.94); (1.99) the bags as MapleStory has them
 
 // Set while the gear drawer is open: Combat Power if an item were worn (for its tooltip).
 let powerProbe = null;
@@ -161,8 +161,8 @@ export function starRowHtml(item) {
 export function potBlockHtml(item) {
   if (!canPotential(item)) return '';
   const pot = item.pot, G = pot ? POT_GRADES[pot.g] : null;
-  if (!pot || !G || !Array.isArray(pot.l) || !pot.l.length) return '<div class="tt-pot none"><div class="tt-pot-h"><span class="pot-badge">?</span>Potential</div><div class="x-detail">None yet. A prism gives it three lines (Inventory, the Potential tab).</div></div>';
-  return `<div class="tt-pot" style="--pc:${G.color}"><div class="tt-pot-h"><span class="pot-badge">${G.name[0]}</span>Potential <span class="pot-grade">${G.name}</span></div>${pot.l.map(([id, v]) => `<div class="pot-l">${POT_LINES[id] ? POT_LINES[id].text(v) : id}</div>`).join('')}</div>`;
+  if (!pot || !G || !Array.isArray(pot.l) || !pot.l.length) return '<div class="tt-pot none"><div class="tt-pot-h"><span class="pot-badge">?</span>Bonus Lines</div><div class="x-detail">None yet. A prism gives it three lines (Inventory, the Bonus Lines tab).</div></div>';
+  return `<div class="tt-pot" style="--pc:${G.color}"><div class="tt-pot-h"><span class="pot-badge">${G.name[0]}</span>Bonus Lines <span class="pot-grade">${G.name}</span></div>${pot.l.map(([id, v]) => `<div class="pot-l">${POT_LINES[id] ? POT_LINES[id].text(v) : id}</div>`).join('')}</div>`;
 }
 
 /** Tooltip for an item. `compareTo` adds the "if you equip this" section. */
@@ -287,11 +287,14 @@ function cpLine(item) {
 const pct = (x) => `${Math.round(x * 100)}%`;
 /** Where each pouch keepsake comes from: worked out from the game's own tables (sim/sources.js). */
 const miscSources = (id) => sourcesOf(id);
-function miscTooltip(id, n) {
-  const m = MISC[id];
-  const use = m.desc;
-  return `<div class="tt-name">${m.name}</div><div class="tt-meta">You have ${n.toLocaleString()}</div><div class="tt-desc">${use}</div>` +
-    `<div class="tt-from"><b>Where to find more</b><ul>${miscSources(id).map((s) => `<li>${s}</li>`).join('')}</ul></div>`;
+/** (2.66.0) What the pouch holds that does something when double-clicked: shown in the Use tab. */
+const DO_IDS = ['sigil', 'apScroll', 'glass'];
+function miscTooltip(id, n, act = '') {
+  const m = MISC[id], from = miscSources(id);
+  // (2.66.0) Ko Ko, 26 Dec 2026: "Try to keep things simple first, with a detailed explaination option if necessary": what it does, and the rest while Shift is held (or in the Detailed view)
+  return `<div class="tt-name">${m.name}</div><div class="tt-meta">You have ${n.toLocaleString()}</div><div class="tt-desc">${m.desc}</div>${act}`
+    + `<div class="x-detail">${m.more ? `<div class="tt-desc">${m.more}</div>` : ''}${from.length ? `<div class="tt-from"><b>Where to find more</b><ul>${from.map((s) => `<li>${s}</li>`).join('')}</ul></div>` : ''}</div>`
+    + (m.more || from.length ? '<div class="tt-more x-simple"><kbd>Shift</kbd> more</div>' : '');
 }
 
 // (0.62.1) What the gear window's wallet shows: each resource, its icon, what it is for, and where it comes from.
@@ -457,31 +460,51 @@ export class Inventory {
   }
 
   /** Rebuild the whole drawer from the current world state. */
-  /**
-   * (1.99) Under a tab: how many slots it has of the most it can, the tokens in hand, and the button that spends them.
-   * `tab`: 'gear' or 'use'.
-   */
+  /** (1.99) Under a tab: how many slots it has of the most it can, and the button that opens more. `tab`: 'gear' or 'use'. */
   bagMore(world, tab) {
     const p = world.player, el = $(tab === 'gear' ? 'bag-more' : 'use-more');
     if (!el) return;
     const size = tab === 'gear' ? world.bagSize() : useSlots(p), plus = (tab === 'gear' ? p.bagPlus : p.usePlus) || 0;
-    const cost = BAG.cost[tab], have = useCount(p, 'token'), full = plus >= BAG_PLUS_MAX;
-    const most = size - plus + BAG_PLUS_MAX;
+    const have = useCount(p, 'token'), full = plus >= BAG_PLUS_MAX, most = size - plus + BAG_PLUS_MAX;
     el.innerHTML = `<span class="bm-size"><b>${size}</b> of ${most} slots</span>`
       + (full ? '<span class="bm-note">Every slot is open.</span>'
-        : `<button type="button" class="ghost tiny bm-add" ${have < cost ? 'disabled' : ''}>Add ${BAG.per} slots</button><span class="bm-note">${cost === 1 ? '1 Bag Expansion Token' : `${cost} Bag Expansion Tokens`} · you have ${have}</span>`);
+        : `<button type="button" class="${have ? 'primary is-trade' : 'ghost'} bm-add">Add ${BAG.per} slots <span class="bm-cost">${goodImg('bagToken') || ''} ${BAG.cost[tab]}</span></button><span class="bm-note">You have ${have}</span>`);
     const b = el.querySelector('.bm-add');
-    if (b) {
-      b.addEventListener('click', () => this.send({ type: 'bagExpand', tab }));
-      b.addEventListener('mouseenter', () => this.tooltip.show(`<b style="color:${USE.token.color}">Bag Expansion Token</b><br><span class="tt-as">${BAG.per} more slots in this tab, for good, for ${cost === 1 ? 'one token' : `${cost} tokens`}. Up to ${most} slots.</span><br><span class="tt-as">Tokens are in your Use tab. They come from a limited-time event's shop (so many each event), and one at each of the Second, Third and Fourth Job.</span>`, b));
-      b.addEventListener('mouseleave', () => this.tooltip.hide());
+    if (b) b.addEventListener('click', () => this.bagAsk(tab));
+    // the slots not open yet ask the same
+    for (const c of $(tab === 'gear' ? 'bag' : 'use-slots').querySelectorAll('.cell.locked')) {
+      c.title = `Open ${BAG.per} more slots`;
+      c.addEventListener('click', () => this.bagAsk(tab));
     }
+  }
+
+  /**
+   * (2.66.0) Before a token is spent. Ko Ko, 26 Dec 2026: "there should be a confirmation page to ensure no accidental use of their precious tokens. Also click the locked gear slots
+   * should open the confirmation". `this.confirm`: the game's own window (main.js confirmModal).
+   */
+  bagAsk(tab) {
+    const world = this.world, p = world && world.player;
+    if (!p || world.trial) return;
+    const cost = BAG.cost[tab], have = useCount(p, 'token'), size = tab === 'gear' ? world.bagSize() : useSlots(p), name = tab === 'gear' ? 'Gear' : 'Use';
+    this.tooltip.hide();
+    if (have < cost) {
+      this.confirm({ title: 'You need a Bag Expansion Token', html: `<p>One opens ${BAG.per} more slots, for good.</p><p>Crake, in Haven, trades them for shards. A festival's stall sells them, and each new job gives one.</p>`, ok: 'All right', cancel: 'Close', onOk: () => {} });
+      return;
+    }
+    this.confirm({
+      title: `Open ${BAG.per} more ${name} slots?`,
+      html: `<div class="bag-ask">${goodImg('bagToken') || ''}<p>This uses <b>${cost} Bag Expansion Token</b>. You have ${have}.</p><p>Your ${name} tab goes from <b>${size}</b> slots to <b>${size + BAG.per}</b>, for good.</p></div>`,
+      ok: 'Use the token',
+      onOk: () => this.send({ type: 'bagExpand', tab }),
+    });
   }
 
   /**
    * (1.94) The bag's Use tab. (1.99) Drawn as the gear tab is: a grid of slots, a kind to a slot (stacked), the empty
    * ones, and the next two rows a Bag Expansion Token would open, crossed out. (1.100) Click a potion to put it on its
    * key (health on 1, mana on 2; right-click an elixir for 2); Shift-click throws the stack away.
+   * (2.66.0) Ko Ko, 26 Dec 2026: "if you can double click to consume the items, it should go under use rather than etc tab ... Actually cubes should also be under use ... Also use
+   * items should be double click to consume always, so prevent accidental uses". So whatever does something is here (`KEEPS`: those take no slot), and a double-click does it.
    */
   renderUse(world) {
     const p = world.player, box = $('use-slots');
@@ -495,9 +518,12 @@ export class Inventory {
       };
       for (const t of ['gear', 'use', 'etc']) $('bagtab-' + t).addEventListener('click', () => show(t));
     }
-    const slots = useSlots(p), list = p.use || [];
+    const slots = useSlots(p), all = p.use || [], list = all.filter((s) => !(USE[s.id] && USE[s.id].etc));
     $('use-count').textContent = `${list.length} / ${slots}`;
     const cells = [];
+    // what is kept without a slot of its own: Lucky Stars, the reset scroll and glass, the prisms
+    const kept = [...DO_IDS.filter((id) => (p.misc && p.misc[id]) > 0).map((id) => ({ id, n: p.misc[id], color: MISC[id].color, name: MISC[id].name })), ...Object.keys(CUBES).filter((id) => cubeCount(p, id) > 0).map((id) => ({ id, n: cubeCount(p, id), color: CUBES[id].color, name: CUBES[id].name, cube: true }))];
+    for (const t of kept) cells.push(`<button type="button" class="cell use-cell etc-cell has" data-do="${t.id}" style="--c:${t.color}" aria-label="${t.name}, ${t.n}">${goodImg(t.id, '', t.name) || `<b class="etc-word">${t.name.slice(0, 2)}</b>`}<span class="use-n">${shortNum(t.n)}</span></button>`);
     const k1 = slotKind(p, 'hp'), k2 = slotKind(p, 'mp');
     const locked = Math.min(BAG.per * 2, BAG.max - slots);
     for (let i = 0; i < slots + locked; i++) {
@@ -511,34 +537,56 @@ export class Inventory {
     }
     box.innerHTML = cells.join('');
     this.bagMore(world, 'use');
-    for (const el of box.querySelectorAll('.use-cell.has')) {
-      const i = Number(el.dataset.use), s = list[i], U = USE[s.id];
+    for (const el of box.querySelectorAll('[data-do]')) {
+      const t = kept.find((o) => o.id === el.dataset.do), what = t.cube ? 'Double-click to use it on a piece' : t.id === 'sigil' ? 'Double-click to use one' : 'Double-click to reset';
+      const act = `<div class="tt-act">${what}</div>`;
+      el.addEventListener('mouseenter', () => this.tooltip.show(t.cube ? `<div class="tt-name">${t.name}</div><div class="tt-meta">You have ${t.n}</div><div class="tt-desc">${CUBES[t.id].desc || 'Rolls a piece\'s Bonus Lines again.'}</div>${act}` : miscTooltip(t.id, t.n, act), el));
+      el.addEventListener('mouseleave', () => this.tooltip.hide());
+      el.addEventListener('dblclick', () => {
+        this.tooltip.hide();
+        if (t.cube) { this.potUi.cube = t.id; this.tab = 'potential'; this.render(this.world); } else if (t.id === 'sigil') this.send({ type: 'luckUse' }); else if (this.onReset) this.onReset(t.id);
+      });
+    }
+    for (const el of box.querySelectorAll('.use-cell[data-use]')) {
+      const s = list[Number(el.dataset.use)], i = all.indexOf(s), U = USE[s.id];
       const hp = HP_IDS.includes(s.id), mp = MP_IDS.includes(s.id);
       el.addEventListener('click', (ev) => {
-        if (s.id === 'appearanceVoucher') {
-          if (!ev.shiftKey) this.cosUi.customize();
-          return;
-        }
-        if (U.open) { if (!ev.shiftKey) this.send({ type: U.open, id: s.id }); return; } // (2.38.0) an Ember Chest, an Ember Draught
-        if (ev.shiftKey) return this.send({ type: 'useDrop', index: i });
+        if (ev.detail > 1) return; // (the second click of two)
+        if (ev.shiftKey) { if (!U.cash && !U.open) this.send({ type: 'useDrop', index: i }); return; }
         if (hp) this.send({ type: 'potionSlot', id: s.id, slot: 1 });
         else if (mp) this.send({ type: 'potionSlot', id: s.id, slot: 2 });
       });
       el.addEventListener('contextmenu', (ev) => { ev.preventDefault(); if (mp) this.send({ type: 'potionSlot', id: s.id, slot: 2 }); });
-      const how = hp && mp ? ' Click: key 1 drinks this. Right-click: key 2 drinks this.' : hp ? ' Click: key 1 drinks this.' : mp ? ' Click: key 2 drinks this.' : '';
-      el.addEventListener('mouseenter', () => this.tooltip.show(`<b style="color:${U.color}">${U.name}</b> × ${s.n}<br><span class="tt-as">${hp || mp ? useSays(s.id) : U.desc}</span><br><span class="tt-as">Up to ${U.stack} in a slot.${how}</span>`, el));
+      const how = hp && mp ? 'Click: drink it with key 1. Right-click: with key 2.' : hp ? 'Click: drink it with key 1.' : mp ? 'Click: drink it with key 2.' : '';
+      const twice = hp || mp ? 'Double-click to drink one now' : '';
+      el.addEventListener('mouseenter', () => this.tooltip.show(`<div class="tt-name" style="color:${U.color}">${U.name}</div><div class="tt-meta">${s.n} of ${U.stack} in this slot</div><div class="tt-desc">${hp || mp ? useSays(s.id) : U.desc}</div>${how ? `<div class="tt-meta">${how}</div>` : ''}${twice ? `<div class="tt-act">${twice}</div>` : ''}`, el));
       el.addEventListener('mouseleave', () => this.tooltip.hide());
+    }
+    // two clicks on one thing: the first redraws the tab (it puts the potion on its key), so the pair is watched for on the box
+    if (!box.dataset.twice) {
+      box.dataset.twice = '1';
+      box.addEventListener('dblclick', (ev) => {
+        const el = ev.target.closest('[data-use]'), w = this.world;
+        if (!el || ev.shiftKey || !w) return;
+        const s = (w.player.use || []).filter((o) => !(USE[o.id] && USE[o.id].etc))[Number(el.dataset.use)], U = s && USE[s.id];
+        if (!U) return;
+        this.tooltip.hide();
+        if (s.id === 'appearanceVoucher') this.cosUi.customize();
+        else if (U.open) this.send({ type: U.open, id: s.id });
+        else if (HP_IDS.includes(s.id)) this.send({ type: 'potion' });
+        else if (MP_IDS.includes(s.id)) this.send({ type: 'manaPotion' });
+      });
     }
   }
 
   /**
-   * (2.56.0) The bag's Etc tab: everything that stacks and is neither worn nor drunk (Ore, Sand, tokens, Fragments, cubes), each in a slot of its own. Ko Ko, 25 December
+   * (2.56.0) The bag's Etc tab: everything that stacks and does nothing by itself (Ore, Sand, tokens, Fragments, Wishbloom), each in a slot of its own. Ko Ko, 25 December
    * 2026: "Pouch could be moved beside use just like maple (where it is called etc and has its own slots)". It has room for one of every kind, so it never fills.
    */
   renderEtc(world) {
     const p = world.player, box = $('etc-slots');
     if (!box) return;
-    const list = [...MISC_IDS.filter((id) => (p.misc && p.misc[id]) > 0).map((id) => ({ id, n: p.misc[id], color: MISC[id].color, name: MISC[id].name })), ...Object.keys(CUBES).filter((id) => cubeCount(p, id) > 0).map((id) => ({ id, n: cubeCount(p, id), color: CUBES[id].color, name: CUBES[id].name, cube: true }))];
+    const list = [...USE_IDS.filter((id) => USE[id].etc && useCount(p, id) > 0).map((id) => ({ id, n: useCount(p, id), color: USE[id].color, name: USE[id].name, use: true })), ...MISC_IDS.filter((id) => !DO_IDS.includes(id) && (p.misc && p.misc[id]) > 0).map((id) => ({ id, n: p.misc[id], color: MISC[id].color, name: MISC[id].name }))];
     $('etc-count').textContent = String(list.length);
     const size = Math.max(40, Math.ceil(list.length / 8) * 8);
     box.innerHTML = '';
@@ -551,11 +599,10 @@ export class Inventory {
       el.dataset.misc = t.id;
       el.style.setProperty('--c', t.color);
       el.setAttribute('aria-label', `${t.name}, ${t.n}`);
-      el.innerHTML = `${goodImg(t.id, '', t.name) || `<b class="etc-word">${t.name.slice(0, 2)}</b>`}<span class="use-n">${shortNum(t.n)}</span>`;
-      const act = t.id === 'sigil' ? ['Click to use one', () => this.send({ type: 'luckUse' })] : t.cube ? ['Click to open Potential', () => { this.tab = 'potential'; this.render(this.world); }] : null;
-      el.addEventListener('mouseenter', () => this.tooltip.show(t.cube ? `<div class="tt-name">${t.name}</div><div class="tt-meta">You have ${t.n}</div><div class="tt-desc">${CUBES[t.id].desc || 'Rolls a piece\'s potential again.'}</div><div class="tt-act">${act[0]}</div>` : miscTooltip(t.id, t.n) + (act ? `<div class="tt-act">${act[0]}</div>` : ''), el, t.color));
+      el.innerHTML = `${goodImg(t.id === 'token' ? 'bagToken' : t.id, '', t.name) || `<b class="etc-word">${t.name.slice(0, 2)}</b>`}<span class="use-n">${shortNum(t.n)}</span>`;
+      el.addEventListener('mouseenter', () => this.tooltip.show(t.use ? `<div class="tt-name">${t.name}</div><div class="tt-meta">You have ${t.n}</div><div class="tt-desc">${USE[t.id].desc}</div>` : miscTooltip(t.id, t.n), el));
       el.addEventListener('mouseleave', () => this.tooltip.hide());
-      if (act) el.addEventListener('click', () => { this.tooltip.hide(); act[1](); });
+      if (t.id === 'token') el.addEventListener('dblclick', () => this.bagAsk('gear'));
     }
     $('etc-help').classList.toggle('hidden', !!list.length);
   }

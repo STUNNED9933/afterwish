@@ -23,7 +23,7 @@ export const MAT_PAY = { field: 0.8, mine: 0.8, deep: 0.12, nights: 3, night: (L
 
 export const CRAFTS = {
   smith: { who: 'bastian', name: 'Smithing', what: 'gear from Ore, scrap, arms for the keep, Anvil Wards' },
-  glass: { who: 'maren', name: 'Glasswork', what: 'Recasting Sand, Lucky Stars and the cubes that change a piece\'s potential' },
+  glass: { who: 'maren', name: 'Glasswork', what: 'Recasting Sand, Lucky Stars and the prisms that change a piece\'s Bonus Lines' },
   brew: { who: 'liesl', name: 'Brewing', what: 'potions, elixirs, and draughts that teach you faster' },
 };
 export const CRAFT_IDS = Object.keys(CRAFTS);
@@ -48,9 +48,9 @@ export const RECIPES = [
   { id: 'orecart', craft: 'smith', lvl: 9, h: 10, cost: { iron: 50 }, give: { ore: 60 }, pic: 'ore', name: 'A cart of Ore', desc: '60 of your own level\'s kind: enough for five pieces of gear.' },
   { id: 'sand', craft: 'glass', lvl: 1, h: 1, cost: { nightglass: 3 }, give: { misc: 'sand', n: 4 }, pic: 'sand', name: '4 Recasting Sand', desc: 'Rolls a piece\'s flames again.' },
   { id: 'star', craft: 'glass', lvl: 2, h: 3, cost: { nightglass: 8, leaf: 6 }, give: { misc: 'sigil', n: 1 }, pic: 'sigil', name: 'Lucky Star', desc: 'Half again as many drops for 30 minutes, bosses\' rare ones too.' },
-  { id: 'prism', craft: 'glass', lvl: 3, h: 5, cost: { nightglass: 12, iron: 6 }, give: { cube: 'prism', n: 1 }, pic: 'prism', name: 'Dull Prism', desc: 'Rolls a piece\'s potential again, up to Epic.' },
+  { id: 'prism', craft: 'glass', lvl: 3, h: 5, cost: { nightglass: 12, iron: 6 }, give: { cube: 'prism', n: 1 }, pic: 'prism', name: 'Dull Prism', desc: 'Rolls a piece\'s Bonus Lines again, up to Epic.' },
   { id: 'starfire', craft: 'glass', lvl: 5, h: 8, cost: { nightglass: 24 }, give: { misc: 'starfire', n: 1 }, pic: 'starfire', name: 'Starfire', desc: 'Rolls a piece\'s flames again, better than Sand.' },
-  { id: 'wishglass', craft: 'glass', lvl: 7, h: 12, cost: { nightglass: 60, iron: 20 }, give: { cube: 'wishglass', n: 1 }, pic: 'wishglass', name: 'Wishglass', desc: 'Rolls a piece\'s potential again, up to Mythic.' },
+  { id: 'wishglass', craft: 'glass', lvl: 7, h: 12, cost: { nightglass: 60, iron: 20 }, give: { cube: 'wishglass', n: 1 }, pic: 'wishglass', name: 'Wishglass', desc: 'Rolls a piece\'s Bonus Lines again, up to Mythic.' },
   { id: 'potions', craft: 'brew', lvl: 1, h: 1, cost: { leaf: 6 }, give: { potions: 20 }, pic: 'hp4', name: '20 health and 20 mana potions', desc: 'The largest your level can drink.' },
   { id: 'elixir', craft: 'brew', lvl: 2, h: 2, cost: { leaf: 8 }, give: { use: 'elixir', n: 4 }, pic: 'elixir', name: '4 Wishbloom Elixirs', desc: 'Half your health and mana back.' },
   { id: 'draught', craft: 'brew', lvl: 4, h: 6, cost: { leaf: 20, nightglass: 4 }, give: { use: 'draught', n: 1 }, pic: 'draught', name: 'Ember Draught', desc: '50% more EXP for 15 minutes.' },

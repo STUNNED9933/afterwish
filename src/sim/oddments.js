@@ -11,11 +11,11 @@ import { huntWeek } from './breach.js';
 import { useRoom } from './consumables.js';
 
 export const ODDS = [
-  { id: 'starseal', cur: 'tickets', cost: 120, week: 2, name: 'Starseal', says: 'Keeps one line of a piece\'s potential through the next roll.' },
+  { id: 'starseal', cur: 'tickets', cost: 120, week: 2, name: 'Starseal', says: 'Keeps one line of a piece\'s Bonus Lines through the next roll.' },
   { id: 'starfire', cur: 'tickets', cost: 25, week: 4, name: 'Starfire', says: "Rolls a piece's flames again, better than Sand." },
-  { id: 'prism', cur: 'tickets', cost: 40, week: 3, name: 'Dull Prism', says: "Rolls a piece's potential again, up to Epic." },
+  { id: 'prism', cur: 'tickets', cost: 40, week: 3, name: 'Dull Prism', says: "Rolls a piece's Bonus Lines again, up to Epic." },
   { id: 'ward', cur: 'tickets', cost: 90, week: 1, name: 'Anvil Ward', says: 'Stops one break on the Anvil.' },
-  { id: 'token', cur: 'tickets', cost: 200, week: 1, pic: 'bagToken', name: 'Bag Expansion Token', says: 'Opens 8 more slots in a bag, for good: one for the gear tab, two for the Use tab.' },
+  { id: 'token', cur: 'tickets', cost: 200, week: 1, pic: 'bagToken', name: 'Bag Expansion Token', says: 'Opens 8 more slots in your Gear or Use tab, for good.' },
   { id: 'starglass', cur: 'tickets', cost: 1500, week: 0, glow: 'starglass', pic: 'tickets', name: 'Starglass, a weapon glow', says: 'Pale blue, like the slivers. Worn: +4% crit chance.' },
   { id: 'sand', cur: 'dust', cost: 100, week: 10, n: 10, name: '10 Recasting Sand', says: "Rolls a piece's flames again." },
   { id: 'sigil', cur: 'dust', cost: 300, week: 3, name: 'Lucky Star', says: 'For 30 minutes enemies drop half again as much.' },

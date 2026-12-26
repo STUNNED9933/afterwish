@@ -431,7 +431,7 @@ body.beyond #level-badge { color: #e8d6ff; border-color: #b07aff; box-shadow: 0 
 /* (1.99) the bags as MapleStory has them: eight slots a row (a Bag Expansion Token opens a row), the rows past the
    first six scrolled to, and the locked rows crossed out. The Use tab is the same grid. */
 #bag, .use-slots { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; max-height: min(46vh, 420px); overflow-y: auto; padding: 2px 4px 2px 2px; scrollbar-width: thin; }
-.cell.locked { background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 6px, transparent 6px 12px); border-style: dashed; opacity: 0.6; }
+.cell.locked { cursor: pointer; background: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.025) 0 6px, transparent 6px 12px); border-style: dashed; opacity: 0.6; }
 .cell.locked::before, .cell.locked::after { content: ''; position: absolute; left: 22%; right: 22%; top: 50%; height: 1.5px; background: rgba(255, 255, 255, 0.22); border-radius: 1px; }
 .cell.locked::before { transform: rotate(45deg); }
 .cell.locked::after { transform: rotate(-45deg); }
@@ -5443,9 +5443,10 @@ body.tut-on #hint, body.tut-on .toast, body.tut-on #ev-toast { visibility: hidde
 #realm-bar .rl-note-btn.hidden { display: none; }
 
 /* (2.15.4) Drink for me, at the top of the Use tab */
-.use-autopot { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; padding: 6px 10px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); cursor: pointer; font-size: 13px; }
-.use-autopot input { width: 16px; height: 16px; accent-color: #e05a5a; }
-.use-autopot span { color: var(--muted); font-size: 12.5px; }
+.use-autopot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px; margin: 2px 0 10px; padding: 8px 12px; border-radius: 8px; background: rgba(255, 255, 255, 0.05); font-size: 14.5px; }
+.use-autopot label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+.use-autopot input { width: 17px; height: 17px; accent-color: #e05a5a; } .use-autopot .ua-mp input { accent-color: #5a86f0; }
+.use-autopot select { padding: 3px 6px; font-size: 14px; color-scheme: dark; background: #12182a; color: var(--bone); border: 1px solid var(--line); border-radius: 5px; }
 
 /* (2.15.4) roads on the map, as MapleStory's: a dark verge, a pale track, and stones along it */
 .atlas-stage line.rd { stroke-dasharray: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
@@ -6553,3 +6554,7 @@ button:is(.primary, .ghost):is(:disabled, [aria-disabled="true"]) u-bit.cost { c
 #btn-channel { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='2.200'/%3E%3Cpath d='M7.800 16.200a6 6 0 010-8.400M16.200 7.800a6 6 0 010 8.400M4.900 19.100a10 10 0 010-14.200M19.100 4.900a10 10 0 010 14.200'/%3E%3C/svg%3E"); --bt: var(--bt-sea); color: #d3f3f8; } #btn-channel:hover { --bt: var(--bt-sea-on); }
 #btn-wipe::before { display: none; }
 .pause-foot .pause-quiet { margin-left: 0; } .pause-foot .pause-quiet:first-of-type { margin-left: auto; }
+/* (2.66.0) more slots: Ko Ko, 26 Dec 2026: "actually the button itself is hard to see right now" */
+.bag-more .bm-add { padding: 8px 20px; font-size: 16px; } .bag-more .bm-cost { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; } .bag-more .bm-cost .good { width: 22px; height: 22px; }
+.cell.locked:hover { opacity: 1; border-color: var(--gold); background: rgba(242, 200, 96, 0.12); }
+.bag-ask { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; align-items: center; } .bag-ask .good { grid-row: span 2; width: 64px; height: 64px; } .bag-ask p { margin: 0; }

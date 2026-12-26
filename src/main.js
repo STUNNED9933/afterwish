@@ -58,6 +58,7 @@ import { MILESTONE_AT, nextMilestone, milestoneSays } from './sim/milestones.js'
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js'; // (1.93)
 import { renderRoad, renderBurnInfo } from './ui/emberroad.js'; // (2.38.0)
 import { roadReady } from './sim/emberroad.js';
+import { stashBetter } from './sim/altgear.js'; // (2.67.0)
 import { CASH_SHOP } from './sim/cashshop.js'; // (2.6.5)
 import { DMG_SKINS } from './sim/dmgskins.js'; // (2.12.4) damage skins
 import { drawNumber, numbersReady } from './ui/dmgnum.js'; // (2.13.1) drawn damage numbers
@@ -837,11 +838,24 @@ function start(hot = {}) {
   function drinkBoxes() { for (const k of ['Hp', 'Mp']) { const id = `drink-${k.toLowerCase()}`; $(id).checked = !!settings[`drink${k}`]; $(`${id}-at`).value = String(settings[`drink${k}At`]); } }
   /** (2.64.0) Once a month, in a quiet moment in town: what this month's feat is, and where to read it. */
   let featAskAt = 0;
+  /** (2.67.0) In a town, once a visit to the game: the storage holds something better for this hero (sim/altgear.js); and, the first time a find went there, its lesson. */
+  let altWaits = false, stashTold = null;
+  function stashHello() {
+    const p = world && world.player;
+    if (!p || p.dead || world.trial || world.practice || realmOn || !world.inTown() || tutor.active) return;
+    if (altWaits && lessonsOn && CONFIG.SYSTEM_TUTORIALS && !tutSeenSet().has('storage')) { altWaits = false; teach('storage'); return; }
+    if (stashTold === charKey()) return;
+    const slots = new Set(((p.stash && p.stash.items) || []).filter((it) => stashBetter(it, p, world.cls, p.spec)).map((it) => it.slot));
+    if (!slots.size) return;
+    stashTold = charKey();
+    hud.hint(`Storage has ${slots.size} better piece${slots.size === 1 ? '' : 's'} for you. Open your Inventory, then Storage: Take puts them in your bag.`, 9);
+  }
   /** (2.66.0) Whether a Burning is on (the dock's button), and once an event a tip that it is. Ko Ko: "could use a tip to let players know to use it and that it exists". */
   let burnAskAt = 0;
   function burnHello(now) {
     if (now < burnAskAt || mode !== 'play' || !world || world.mode !== 'explore') return;
     burnAskAt = now + 5000;
+    stashHello();
     try { hud.burnEvent = burnHave(); } catch { hud.burnEvent = null; }
     const F = hud.burnEvent, p = world.player;
     if (!F || !p || p.dead || p.burning || world.trial || world.practice || realmOn || !world.inTown() || tutor.active || settings.burnSeen === F.name + F.to || !(F.left > 0) || p.level < 30) return;
@@ -1152,7 +1166,7 @@ function start(hot = {}) {
    * its own tutorial)". Every tutorial, ticked when seen, with Replay. From Help (?), and the pause menu's Help.
    */
   // (2.15.0) and every other tutorial after these (Ko Ko: "make an option to revisit all tutorials"): none left off
-  const TUT_ORDER = ['quests', 'stats', 'gear', 'skills', 'jobadv', 'guard', 'pings', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'keep', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'starlit', 'counter', 'feat', 'cashshop'];
+  const TUT_ORDER = ['quests', 'stats', 'gear', 'storage', 'skills', 'jobadv', 'guard', 'pings', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'keep', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'starlit', 'counter', 'feat', 'cashshop'];
   for (const id of Object.keys(TUTORIALS)) if (id !== 'tutpage' && !TUT_ORDER.includes(id)) TUT_ORDER.push(id); // (2.57.0) every one: nine were on no list, though the page says it has them all
   for (const id of Object.keys(TUTORIALS)) if (!TUT_ORDER.includes(id) && id !== 'tutpage') TUT_ORDER.push(id);
   /** (2.52.0) Where a lesson is played: its place in the world, or its window. */
@@ -13561,6 +13575,14 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'craftRefused':
         if (!ev.ally) hud.hint(ev.why === 'boss' ? `Beat that area's boss first: then its gear can be made.` : ev.why === 'fragments' ? `That takes ${ev.need} Immortal Fragments.` : ev.why === 'smith' ? 'Gear is made by Bastian, the smith in your Wishkeep.' : ev.why === 'glass' ? 'Prisms are made by Mira, at the glass bench in your Wishkeep.' : ev.why === 'trade' ? `That takes ${ev.craft === 'smith' ? 'Smithing' : 'Glasswork'} level ${ev.need}.` : ev.why === 'coins' ? `That takes ${ev.coins} Boss Coins (the Boss Hall).` : ev.why === 'level' ? `That set is for level ${ev.tier - 10} and up.` : ev.why === 'cube' ? `Not enough to make a ${CUBES[ev.cube] ? CUBES[ev.cube].name : 'cube'}: see what it takes on the Forge tab.` : `That takes ${ev.ore} Ore and ${Number(ev.gold).toLocaleString()} gold.`);
         break;
+      // (2.67.0) sim/altgear.js: a find for another of your characters, gone to the storage
+      case 'altGear': {
+        const c = CLASSES[ev.cls].name, an = /^[AEIOU]/.test(c) ? 'an' : 'a';
+        hud.feedText(`${ev.name}: for ${ev.level ? `your ${c}` : `${an} ${c}, if you make one`}. In Storage`);
+        if (ev.rarity >= 4) hud.rare(ev.name, `A find for ${ev.level ? `your ${c}` : `${an} ${c}`}, sent to Storage`);
+        altWaits = true;
+        break;
+      }
       case 'stashed':
         if (!ev.ally) { sfx.ui(); hud.feedText(`Put in storage: ${ev.name} (${ev.n} kept). Any of your heroes can take it out, in a town.`); refreshMenus(); }
         break;

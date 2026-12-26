@@ -112,6 +112,17 @@ export const TUTORIALS = {
       { target: () => [...document.querySelectorAll('.enl-skill[data-slot="en2"]')].find((e) => e.offsetParent), title: 'C holds a boss', text: '<b>A boss struck by C stops where it is.</b> It can\'t be held again for a while: the chain by its health counts down.', next: true },
     ],
   },
+  /** (2.67.0) The storage (sim/altgear.js): the first quiet moment in town after a piece for another character has gone there. */
+  storage: {
+    name: 'Storage',
+    about: 'Gear for your other characters. What you find for them goes there by itself, and any of them can take it out in a town.',
+    soft: true,
+    steps: () => [
+      { title: 'Something for another character', text: '<b>Some finds suit another class.</b> They come on top of your own and go straight to Storage.', target: '#btn-gear', do: 'Open the Inventory', click: true, until: () => onScreen('#inventory') },
+      { title: 'Storage', text: '<b>Forty slots that all your characters share.</b> New ones level faster with good gear waiting.', target: '#tab-forge', do: 'Click Storage', click: true, until: () => onScreen('#forge') },
+      { title: 'In and out', text: '<b>In a town, click a piece to move it.</b> Put your old gear here too: a new character can wear it as soon as its level allows.', target: '#forge', next: true },
+    ],
+  },
   /** (2.65.0) Pings (sim/pings.js): the first quiet moment with someone from your party beside you. */
   pings: {
     name: 'Pings',

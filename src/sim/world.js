@@ -92,6 +92,7 @@ import { appearanceOf, changedAppearance, gearLook, shownAppearance } from './ap
 import { cashItem } from './cashshop.js'; // (2.6.5)
 import { redKept, softAtk } from './redrule.js'; // (2.6.7) red attacks for bosses only
 import { pingMethods } from './pings.js'; // (2.65.0)
+import { altMethods, ALT } from './altgear.js'; // (2.67.0)
 import { cleanOdds, oddmentMethods } from './oddments.js'; // (2.60.0)
 import { GLOWS, LEVEL_GLOWS, levelGlows, REMNANT_GLOW, specLookOk, outfitShown, SPEC_LOOKS } from './cosmetics.js';
 import { CLASSES } from './classes.js';
@@ -7212,6 +7213,7 @@ export class World {
           this.emit('lootDrop', { id: drop.id, x: c.x, z: c.z, rarity: item.rarity });
         }
         if (this.map && (CAELUM.maps[this.map.id] || (MAPS[this.map.id] && MAPS[this.map.id].deep))) this.giveMisc('coin', COINS.deep);
+        this.altDrop('boss', lv, { boss: true, how: hard ? 'starfire' : 'drop' }); // (2.67.0) and one for another of your characters, now and then (altgear.js)
       } else if (hard) { this.emit('lairPaid', { name: def.name, hero: this.cur.pid }); return; } // (2.50.0) no piece, prism, Ore or wish-struck find from it on Hard until tomorrow
       else this.giveOre(ore, Math.round(BOSS_DAY.ore * fall));
       this.wishstruck(e, fall);
@@ -7224,11 +7226,13 @@ export class World {
     const extra = def.thief ? FIELD.thief : e.rare ? FIELD.rare : e.elite ? FIELD.elite : null;
     if (extra) n += extra.ore;
     if (n > 0) this.giveOre(ore, n);
+    if (def.thief || e.rare) this.altDrop('rare', lv, { field: true }); else if (e.elite) this.altDrop('elite', lv, { field: true }); // (2.67.0) altgear.js
     // (2.4) now and then a piece of its area's gear (field gear: gearsources.js FIELD_GEAR)
     const chance = (def.thief ? FIELD_GEAR.thief : e.rare ? FIELD_GEAR.rare : e.elite ? FIELD_GEAR.elite : FIELD_GEAR.chance) * this.treasureSense() * this.starLuck() * (e.pack && !e.rare && !e.elite ? CONFIG.PACK.loot : 1); // (2.14.5) a pack's
     if (!this.practice && this.rng() < chance) {
       const tier = tierFor(Math.max(GEAR_TIERS[0], lv));
       const item = makePiece(this.rng, { slot: GEAR_SLOTS[Math.floor(this.rng() * GEAR_SLOTS.length)], tier, cls: this.cls, field: true });
+      this.altDrop(ALT.field, lv, { field: true });
       const ang = this.rng() * TAU, c = this.clampToArena(e.x + dCos(ang) * 0.9, e.z + dSin(ang) * 0.9, 1);
       const drop = { id: this.nextId++, x: c.x, z: c.z, item, age: 0, magnet: false, owner: this.cur.pid };
       this.loot.push(drop);
@@ -18272,6 +18276,7 @@ inTown() {
   }
 }
 Object.assign(World.prototype, pingMethods); // (2.65.0) sim/pings.js
+Object.assign(World.prototype, altMethods); // (2.67.0) sim/altgear.js
 Object.assign(World.prototype, oddmentMethods); // (2.60.0) sim/oddments.js: what Crake gives for shards and Wishdust
 Object.assign(World.prototype, formMethods); // (1.14) forms and the new skill types (sim/forms.js)
 Object.assign(World.prototype, kitMethods); // (1.31) sim/newkits.js

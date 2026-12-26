@@ -4,6 +4,7 @@
 import { GEAR_SLOTS } from '../sim/gear.js';
 import { STASH_SIZE } from '../sim/gearsources.js';
 import { itemName } from '../sim/items.js';
+import { stashBetter } from '../sim/altgear.js'; // (2.67.0)
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
@@ -32,6 +33,7 @@ export function renderForge(root, world, send, cell) {
       if (!it || !GEAR_SLOTS.includes(it.slot)) return;
       const c = cell(it);
       c.classList.add('fg-cell');
+      if (cmd === 'stashTake' && ups.includes(i)) c.classList.add('fg-up');
       c.title = `${itemName(it)}: ${town ? (cmd === 'stashPut' ? 'put in storage' : 'take out') : 'in a town'}`;
       if (town && !it.locked) { c.style.cursor = 'pointer'; c.addEventListener('click', () => send({ type: cmd, index: i })); }
       g.appendChild(c);
@@ -40,6 +42,17 @@ export function renderForge(root, world, send, cell) {
     else if (!g.children.length) g.innerHTML = '<p class="fg-note">No pieces in your bag.</p>';
     return g;
   };
+  // (2.67.0) what is there for this hero: better than what it wears, and of a level it has. One a slot, the best
+  const best = {};
+  stash.forEach((it, i) => { if (stashBetter(it, p, world.cls, p.spec) && (!best[it.slot] || stashBetter(it, { level: p.level, equipped: { [it.slot]: stash[best[it.slot].i] } }, world.cls, p.spec))) best[it.slot] = { i }; });
+  const ups = Object.values(best).map((o) => o.i).sort((a, b) => b - a);
+  if (ups.length) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'primary fg-take'; b.disabled = !town;
+    b.textContent = `Take ${ups.length} better piece${ups.length === 1 ? '' : 's'}${town ? '' : ' (in a town)'}`;
+    b.addEventListener('click', () => { for (const i of ups) send({ type: 'stashTake', index: i }); }); // (from the last, so the places before it stay)
+    st.appendChild(b);
+  }
   const h1 = document.createElement('h4'); h1.textContent = 'In storage'; st.appendChild(h1);
   st.appendChild(grid(stash, 'stashTake', 'In storage'));
   const h2 = document.createElement('h4'); h2.textContent = 'In your bag'; st.appendChild(h2);

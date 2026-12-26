@@ -6617,7 +6617,7 @@ if (!open) covers.push(cover(at, true));
         else if (b.dataset.fmake) {
           const id = b.dataset.fmake;
           box.classList.add('hidden');
-          makePick = id; sfx.classPick(SPECS[id].cls, specNth(id)); renderCharMake();
+          makePick = id; sfx.classPick(id); renderCharMake();
         }
       });
     }
@@ -9647,7 +9647,6 @@ if (!open) covers.push(cover(at, true));
     setMode('chars');
     return true;
   }
-  const specNth = (sp) => Math.max(0, Object.keys(SPECS).filter((k) => SPECS[k].cls === SPECS[sp].cls).indexOf(sp)); // (2.20.4) which of its class's three
   function renderCharMake() {
     const taken = pathsMade();
     const root = $('charmake');
@@ -9660,9 +9659,9 @@ if (!open) covers.push(cover(at, true));
           burnShort: A.left > 0 ? `${A.name}: ${N} levels at a time. ${A.left} of ${A.given} Burning ${A.given === 1 ? 'character' : 'characters'} left` : `${A.name}: all ${A.given} of your Burning characters are made` };
       })(),
       onGuest: charsNext === 'guest' ? guestPlay : null, // (2.38.0)
-      onPick: (sp) => { makePick = sp; sfx.classPick(SPECS[sp].cls, specNth(sp)); renderCharMake(); }, // (2.20.4) each path at its own pitch
-      onHover: (i) => sfx.clip('bookFlip3', { vol: 0.045, rate: 1.7 + (i % 3) * 0.12 }), // (2.50.0)
-      onGo: (sp) => sfx.classGo(SPECS[sp].cls),
+      onPick: (sp) => { makePick = sp; sfx.classPick(sp); renderCharMake(); }, // (2.20.4) each path at its own pitch
+      onHover: (i, sp) => { sfx.ctx && sfx.clipReady(`pick_${sp}`); return sfx.clip('bookFlip3', { vol: 0.045, rate: 1.7 + (i % 3) * 0.12 }); }, // (2.50.0)
+      onGo: (sp) => sfx.classGo(sp),
       onFind: () => { sfx.ui(); openFindMain(); }, // (2.16.8)
       onCustomize: (cls, job, form) => {
         closeWardrobe = openWardrobe(charStage, cls, { appearance: makeAppearance }, value => {

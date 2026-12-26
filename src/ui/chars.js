@@ -1,4 +1,5 @@
 import { flameStep } from './emberroad.js'; // (2.38.0)
+import { ENTRY } from './pathentry.js';
 import { turntable } from './turntable.js';
 // (15 December 2026) Character select and creation, as MapleStory's. Ko Ko: "we don't have the typical character selection
 // screen like maplestory. I think it will be very benefitial to have 1"; "players should choose their subclass before
@@ -132,7 +133,7 @@ export function renderMake(root, opts) {
   const bars = R ? RATES.filter(([k]) => R[k] != null).map(([k, l]) => `<div class="cm-rate"><span>${l}</span><i style="--v:${R[k]}" role="img" aria-label="${R[k]} of 5"></i></div>`).join('') : '';
   const kit = S.kit ? ['q', 'w', 'r'].map((k) => S.kit[k]).filter((a) => a && a.name && a.icon) : [];
   const skills = kit.length ? `<div class="cm-skills"><h3>First skills</h3><div>${kit.map((a) => `<figure title="${esc(a.desc || '')}"><img src="icons/${esc(a.icon)}.webp" alt="" draggable="false"><figcaption>${esc(a.name)}</figcaption></figure>`).join('')}</div></div>` : '';
-  const strip = CLASS_ORDER.map((c) => `<div class="cm-group${S.cls === c ? ' on' : ''}"><small>${esc(CLASSES[c].name)}</small>${SPEC_ORDER.filter((s) => SPECS[s].cls === c).map((s) => `<button type="button" class="cm-thumb${s === pick ? ' on' : ''}${opts.taken.has(s) ? ' made' : ''}" data-spec="${s}" data-sfx="none" aria-pressed="${s === pick}" style="--sc:${opts.accents[s] || '#e0b040'}"><img src="portraits/class/${s}.webp" alt="" draggable="false"><b>${esc(SPECS[s].name)}</b>${opts.taken.has(s) ? '<em>Made</em>' : ''}</button>`).join('')}</div>`).join('');
+  const strip = CLASS_ORDER.map((c) => `<div class="cm-group${S.cls === c ? ' on' : ''}"><small>${esc(CLASSES[c].name)}</small>${SPEC_ORDER.filter((s) => SPECS[s].cls === c).map((s) => `<button type="button" class="cm-thumb${s === pick ? ' on' : ''}${opts.taken.has(s) ? ' made' : ''}" data-spec="${s}" data-sfx="none" aria-pressed="${s === pick}" style="--sc:${opts.accents[s] || '#e0b040'}"><img src="portraits/class/${s}.webp" alt="" draggable="false"><b>${esc(SPECS[s].name)}</b>${opts.have && opts.have[s] ? `<em class="${opts.taken.has(s) ? 'full' : 'one'}" title="${opts.taken.has(s) ? 'You have two of these' : 'You have one of these'}">${opts.taken.has(s) ? '2 of 2' : 'Yours'}</em>` : ''}</button>`).join('')}</div>`).join('');
   root.style.setProperty('--sc', acc);
   // (2.50.0) Ko Ko: "the character creation selection is not satisfying to click". A click threw the whole page away and drew it again, so nothing could answer it:
   // now the page stays, the thumb sinks and springs up lit, the old painting is cut off and the new one lands, its name behind it, the ratings run up, and the
@@ -171,7 +172,7 @@ export function renderMake(root, opts) {
     nav = root.querySelector('.cm-strip');
     for (const t of nav.querySelectorAll('.cm-thumb')) {
       t.addEventListener('click', () => { if (root.dataset.pick !== t.dataset.spec && !root.classList.contains('cm-go')) root.cmPick(t.dataset.spec); });
-      t.addEventListener('pointerenter', () => opts.onHover && opts.onHover(SPEC_ORDER.indexOf(t.dataset.spec)));
+      t.addEventListener('pointerenter', () => opts.onHover && opts.onHover(SPEC_ORDER.indexOf(t.dataset.spec), t.dataset.spec));
     }
     // the keys: left and right step through the twelve (the one chosen keeps the focus, so they work at once)
     nav.addEventListener('keydown', (e) => {
@@ -268,7 +269,7 @@ const AIR = {
 /** The motes: a canvas of its own behind the card; it runs only while the page is up, and sits still for those who ask for less motion. */
 function cmMotes(root) {
   const cv = root.querySelector('.cm-motes'), g = cv.getContext('2d'), M = [];
-  let air = AIR.samurai, col = '#fff', last = performance.now();
+  let air = AIR.samurai, col = '#fff', entry = null, last = performance.now();
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const size = () => { cv.width = Math.min(1600, root.clientWidth || 1280); cv.height = Math.round(cv.width * (root.clientHeight || 720) / (root.clientWidth || 1280)); };
   const add = (burst, k = 1) => {
@@ -280,7 +281,7 @@ function cmMotes(root) {
     else Object.assign(m, { x: W * (0.3 + Math.random() * 0.4), y: Math.random() * H, vx: 120 + Math.random() * 260, vy: (Math.random() - 0.5) * 20, life: 1.6 + Math.random() * 1.6 });
     M.push(m);
   };
-  root.cmBurst = (sp, c, strong, k = 1) => { air = AIR[sp] || AIR.samurai; col = c; if (!cv.isConnected) return; size(); if (calm) return; if (!strong) M.length = 0; else for (const m of M) m.life = Math.min(m.life, m.t + 0.35); for (let i = 0; i < (strong ? 90 * k : 0); i++) add(true, k); for (let i = 0; i < 24; i++) add(false); };
+  root.cmBurst = (sp, c, strong, k = 1) => { air = AIR[sp] || AIR.samurai; col = c; if (!cv.isConnected) return; size(); if (calm) return; if (!strong) M.length = 0; else for (const m of M) m.life = Math.min(m.life, m.t + 0.35); for (let i = 0; i < 24; i++) add(false); if (strong && ENTRY[sp]) entry = { E: ENTRY[sp], c, d: air[2], t: 0, seed: (Math.random() * 1e4) | 0, k }; }; // (2.68.0) (ui/pathentry.js)
   if (calm) return;
   const step = (now) => {
     if (!cv.isConnected) return;
@@ -303,7 +304,12 @@ function cmMotes(root) {
       else { g.beginPath(); g.arc(0, 0, 1.9 * s, 0, 6.284); }
       g.fill(); g.restore();
     }
-    g.globalAlpha = 1;
+    g.globalAlpha = 1; g.shadowBlur = 0;
+    if (entry) {
+      entry.t += dt; const k = entry.t / entry.E.secs, W = cv.width, H = cv.height, sd = entry.seed;
+      if (k >= 1) entry = null;
+      else { g.save(); entry.E.draw(g, k, { W, H, x: W * 0.69, y: H * 0.46, u: W / 1280, c: entry.c, d: entry.d, rnd: (i) => { const v = Math.sin(i * 127.1 + sd) * 43758.5453; return v - Math.floor(v); } }); g.restore(); g.globalAlpha = 1; g.shadowBlur = 0; }
+    }
   };
   requestAnimationFrame(step);
 }

@@ -4676,8 +4676,8 @@ body.is-down #world-ui { filter: grayscale(1); }
 .cm-thumb:hover, .cm-thumb:focus-visible { transform: translateY(-0.25em); border-color: color-mix(in srgb, var(--sc) 70%, #fff); outline: none; }
 .cm-thumb:hover img, .cm-thumb:focus-visible img, .cm-thumb.on img { filter: none; }
 .cm-thumb.on { transform: translateY(-0.6em); border-color: var(--sc); box-shadow: 0 0 1.3em color-mix(in srgb, var(--sc) 60%, transparent), 0 0.6em 1.2em rgba(0, 0, 0, 0.5); }
-.cm-thumb.made img { filter: grayscale(1) brightness(0.5); }
-.cm-thumb em { position: absolute; top: 0.3em; right: 0.3em; padding: 0 0.4em; border-radius: 0.25em; background: #46506a; color: #f2f4f8; font: 700 0.66em var(--body); font-style: normal; }
+.cm-thumb.made:not(.on) img { filter: saturate(0.5) brightness(0.55); }
+.cm-thumb em { position: absolute; top: 0.3em; right: 0.3em; padding: 0 0.4em; border-radius: 0.25em; background: #46506a; color: #f2f4f8; font: 700 max(10.5px, 0.7em)/1.55 var(--body); font-style: normal; z-index: 1; } .cm-thumb em.one { background: #e8d3a2; color: #1c1608; }
 @media (prefers-reduced-motion: reduce) { .cm-art { animation: none; } .cm-thumb, .cm-make, .cm-find { transition: none; } }
 .cm-name { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); width: min(380px, 90vw); padding: 18px; border-radius: 10px; background: #1b212d; border: 1px solid #ffd877; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7); z-index: 2; }
 .cm-name.hidden { display: none; }

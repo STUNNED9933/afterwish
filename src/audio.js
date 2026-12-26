@@ -27,13 +27,11 @@ export const BOSS_SOUND = {
   shadow: { cut: ['s_shadow1', 'h_wind2'], land: ['s_shadowburst1'], run: ['s_windburst1'], low: 50 },
 };
 
-// (2.20.4) a class chosen: its recordings and how loud (levelled by measurement, tools/sound/pickmix.py; see classPick)
-export const PICK_MIX = {
-  warrior: [['drawKnife2', { vol: 4.64, rate: 0.85 }], ['k_plate_heavy2', { vol: 0.233, delay: 0.12, rate: 0.9, dur: 0.34 }]],
-  archer: [['creak3', { vol: 0.69, rate: 1.25 }], ['chop', { vol: 0.33, rate: 1.15, delay: 0.24 }]],
-  rogue: [['knifeSlice', { vol: 0.403, rate: 1.1 }], ['knifeSlice2', { vol: 0.344, rate: 1.25, delay: 0.12 }]],
-  mage: [['bookFlip3', { vol: 0.536 }], ['k_bell_heavy2', { vol: 0.479, delay: 0.05, rate: 1.2, dur: 0.8 }]],
-};
+// (2.68.0) One recording for each path, a small scene of its own (tools/sound/pathpicks.py). A class on its own sounds as its first path.
+const PICK_PATHS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 'windrunner', 'grovekeeper', 'assassin', 'shadowdancer', 'corsair', 'pyromancer', 'frostbinder', 'leymage'];
+const PICK_CLASS = { warrior: 'berserker', archer: 'sharpshooter', rogue: 'assassin', mage: 'pyromancer' };
+export const pickOf = (id) => { const p = PICK_CLASS[id] || id; return PICK_PATHS.includes(p) ? `pick_${p}` : null; };
+export const PICK_CLIPS = PICK_PATHS.map((p) => `pick_${p}`);
 export class Sfx {
   constructor() {
     this.ctx = null;
@@ -109,7 +107,7 @@ export class Sfx {
         // (1.9.39) a watchdog: a stalled context is resumed, and a poisoned output (one bad value has left it silent
         // for good: a hundred level-up fanfares at once did it) is rebuilt, so the sound never stays gone
         this.watch = setInterval(() => this.heal(), 1500);
-        for (const n of ['metalClick', 'drawKnife2', 'metalLatch', 'creak3', 'cloth2', 'chop', 'knifeSlice', 'knifeSlice2', 'bookOpen', 'bookFlip2', 'bookFlip3', 'ui_confirmation_002', ...Object.values(PICK_MIX).flat().map(([n]) => n)]) this.clipReady(n); // (1.36.1) the recorded sounds the first screen needs
+        for (const n of ['metalClick', 'metalLatch', 'cloth2', 'knifeSlice', 'knifeSlice2', 'bookOpen', 'bookFlip2', 'bookFlip3', 'ui_confirmation_002', ...Object.values(PICK_MIX).flat().map(([n]) => n)]) this.clipReady(n); // (1.36.1) the recorded sounds the first screen needs
         for (const k of ['harp', 'celesta', 'glock', 'bells', 'horn', 'taiko', 'cello', 'woodblock', 'strings', 'choir', 'flute']) this.sampler.load(k);
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
@@ -1200,45 +1198,24 @@ export class Sfx {
     this.hoverAt = now;
     this.tone(2400, 0.025, { type: 'sine', vol: 0.018 });
   }
-  /** (1.12.10) A class picked: its own sound. Steel on steel, a bowstring, two blades, a chime. */
-  /**
-   * (2.20.4) Choosing a class or subclass. Ko Ko, 22 December 2026: "can you please fix the sound for choosing during
-   * character selection". Measured as it played (tools/sound/pickmix.py): each pick stacked four or five recordings over
-   * 0.4 s, the Mage's came out 7 dB quieter than the Rogue's, the Archer's and Rogue's reached full scale (about 30 dB
-   * over every other button), a second pick played over the first, the first pick of a visit fell back to the made-up
-   * tones while its recordings loaded, and the plain button click played on top of that. Now: one recording of the
-   * class's own (a blade drawn, a bow bent and its arrow home, two knives, a page and a bell) over one soft chord, all
-   * four levelled to the same loudness (-24 dB over the first 0.6 s, peaks under -4 dB), started at once, the one
-   * before it faded out, and each of a class's three paths at its own pitch (`nth`: 0, 1 or 2).
-   */
-  /** (2.50.0) On into play with it: the class's own sound, a swell and a low blow under it as the page goes white. */
-  classGo(cls) {
-    this.classPick(cls, 1);
+  // (2.68.0) A path picked: one recording of its own (tools/sound/pathpicks.py), nothing on top of it, the one before it faded out.
+  // (2.50.0) On into play with it: the path's sound, a swell and a low blow under it as the page goes white.
+  classGo(spec) {
+    this.classPick(spec);
     this.whoosh(0.6, 0.3, 0.4, 0.3); // (recorded sounds, as the picks are)
     [60, 67, 72, 79].forEach((m, i) => this.note('harp', m, { vol: 0.22, delay: 0.24 + i * 0.07, dur: 1.4, wet: 0.5 }));
     this.note('taiko', 36, { vol: 0.5, delay: 0.62, dur: 1.2, wet: 0.4 });
   }
-  classPick(cls, nth = 1) {
-    const MIX = PICK_MIX[cls];
+  classPick(spec) {
     if (!this.ctx && this.unlock) this.unlock(); // (the first click of a visit: the sound starts here)
-    if (!MIX || !this.ctx) { this.ui(); return; }
-    const k = [0.94, 1, 1.07][nth] || 1;
+    const name = pickOf(spec);
+    if (!name || !this.ctx) { this.ui(); return; }
     this.lastPlay = performance.now(); // (the page's plain click stays out of it)
-    const mine = (this.pickTurn = (this.pickTurn || 0) + 1);
-    const play = () => {
-      if (mine !== this.pickTurn) return; // (another was chosen while this one loaded)
-      this.stopPick();
-      const before = this.pickVoices.length;
-      for (const [n, o] of MIX) this.clip(n, { ...o, rate: (o.rate || 1) * k, keep: this.pickVoices });
-      this.clip('ui_confirmation_002', { vol: 0.14, keep: this.pickVoices });
-      return this.pickVoices.length > before;
-    };
-    const names = [...MIX.map(([n]) => n), 'ui_confirmation_002'];
-    const asked = performance.now();
+    const mine = (this.pickTurn = (this.pickTurn || 0) + 1), asked = performance.now();
     const go = () => {
-      if (performance.now() - asked > 600) return; // (its recordings came too late to belong to the click: silence, not a sound out of nowhere)
-      if (names.every((n) => this.clipReady(n))) { play(); return; }
-      if (!names.some((n) => this.clips.get(n) && this.clips.get(n).failed)) setTimeout(go, 50); // (still coming: the first pick of a visit)
+      if (mine !== this.pickTurn || performance.now() - asked > 600) return; // (another was chosen while this one loaded, or it came too late to belong to the click: silence, not a sound out of nowhere)
+      if (this.clipReady(name)) { this.stopPick(); this.clip(name, { vol: 1, keep: this.pickVoices }); return; }
+      const c = this.clips.get(name); if (!(c && c.failed)) setTimeout(go, 50); // (still coming: the first pick of a visit)
     };
     go();
   }

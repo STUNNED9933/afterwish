@@ -88,6 +88,7 @@ import { isChibi, chibiLook, chibiPicture, CHIBI_SIZE } from '../ui/chibi/index.
 import { landBlow } from './hitfx.js';
 import { bossBlow, bossGather, STUFF } from './bossfx.js'; // (2.39.0) the bosses' dances
 import { SOFT } from './vfx.js'; // (2.38.0)
+import { PingLights } from './pingfx.js'; // (2.66.0)
 import { Vfx, F as VF, skillIce, UP as VUP, windMat, wellMat, softBeam } from './vfx.js'; // (1.14) real skill effects
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; // (2.45.0)
 import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
@@ -3380,11 +3381,7 @@ export class Renderer {
   }
 
   /** (2.65.0) Where someone pinged: two rings going out over the ground, in the ping's colour. */
-  pingRing(x, z, color) {
-    const c = parseInt(String(color).slice(1), 16);
-    this.flash(this.ringGeo(), { x, z, color: c, from: 0.4, to: 2.6, dur: 0.7, opacity: 0.95, additive: false });
-    this.flash(this.ringGeo(), { x, z, color: c, from: 0.2, to: 1.3, dur: 0.9, opacity: 0.8, additive: false });
-  }
+  pingLights() { return (this.pingFx ||= new PingLights(this.scene, () => 0)); }
 
   /** React to a simulation event with visuals. */
   /**

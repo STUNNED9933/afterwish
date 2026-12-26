@@ -131,7 +131,7 @@ import { BOUNTY, FRAGMENTS, REMNANT, EVENTS, EVENT_PAY, SIGIL } from './sim/surp
 import { clearAllOffline, listSaveKeys, loadSave, storeSave as storeSaveNow, clearSave, loadSettings, storeSettings, loadAccount, storeAccount as storeAccountNow , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
 import { gearBench, cubeBench } from './ui/trader.js'; // (2.56.0)
 import { makeShop } from './ui/counter.js'; // (2.62.0) the shop window
-import { PingLayer, PingWheel, pingsMade } from './ui/pings.js'; import { PINGS } from './sim/pings.js'; // (2.65.0)
+import { PingLayer, PingWheel, pingsMade, pingSays, PING_ICONS } from './ui/pings.js'; import { PINGS } from './sim/pings.js'; // (2.65.0)
 import { featCard, featRow } from './ui/featcard.js'; // (2.64.0) the Feat of the Month
 import { FEAT, RANKS as FEAT_RANKS, featOf, monthOf, monthName } from './sim/feats.js';
 import { practiceSave, practiceBosses } from './sim/practice.js'; // (1.74.23) the Practice Yard
@@ -438,6 +438,7 @@ function start(hot = {}) {
   };
   settings.parryPreset = CONFIG.DEFAULT_PARRY_PRESET; // (0.61) Standard for everyone
   sfx.setVolume(settings.volume);
+  sfx.pingVol = settings.pingVolume ?? 1; // (2.66.0)
   sfx.setMuted(settings.muted);
   const voice = new Voice(); // (0.99) the game's people, out loud
   voice.volume = settings.voiceVolume ?? 0.8;
@@ -666,7 +667,7 @@ function start(hot = {}) {
     walkEl.classList.toggle('hidden', !show && !autoWalk);
     if (show && !settings.walkTold && !tutor.active && !sceneOn && !opening.active && world.player.level >= 2) { // (once, for the account's browser)
       settings.walkTold = true; storeSettings(settings);
-      hud.hint('Walk there, beside the guide line, walks it for you: through portals and the Waygate to where your quest wants you. Esc stops it.', 9);
+      hud.hint('Walk there takes you to your quest by itself. Esc stops it. It is beside the guide line, and goes through portals and the Waygate.', 9);
     }
     { const sw = $('guide-switch'), r = sw && !sw.classList.contains('hidden') ? sw.getBoundingClientRect() : null; if (r && r.width) { const top = Math.round(r.top) + 'px', right = Math.round(innerWidth - r.left + 6) + 'px'; if (walkEl.style.top !== top) walkEl.style.top = top; if (walkEl.style.right !== right) walkEl.style.right = right; } } // beside the guide's line
     const txt = autoWalk ? 'Stop walking' : 'Walk there';
@@ -1581,7 +1582,7 @@ function start(hot = {}) {
       // as it removes the try on". A trail tried on goes on for 20 seconds after the window closes, to walk about in;
       // anything else still ends with the window.
       const t = renderer.tryOn;
-      if (TRAIL_TRY.has(t.kind) && next === 'play' && t.until === Infinity) { t.until = performance.now() + 20000; inventory.trying = null; hud.hint('Trying on a trail for 20 seconds: walk about to see it. (Only you see it.)', 6); }
+      if (TRAIL_TRY.has(t.kind) && next === 'play' && t.until === Infinity) { t.until = performance.now() + 20000; inventory.trying = null; hud.hint('Trying it on for 20 seconds: walk about. Only you see it.', 6); }
       else if (!(TRAIL_TRY.has(t.kind) && t.until !== Infinity)) { renderer.tryOn = null; inventory.trying = null; }
     } // (1.12.10) a try-on lasts while the Gear window is open
     // (1.103.1) the opening, left for the title: it is over (and starts again next time)
@@ -7055,7 +7056,7 @@ if (!open) covers.push(cover(at, true));
       world.command({ type: 'opening', name: settings.openingGrant.name || '' });
       delete settings.openingGrant;
       storeSettings(settings);
-      hud.hint('Right-click Elder Wren (the ! over her head) for your first quest. The glowing trail shows the way.', 12);
+      hud.hint('Right-click Elder Wren for your first quest. She has a ! over her head, and the glowing trail shows the way.', 12);
     }
     if (welcome.alone) hud.banner('Playing alone', `Your online ${CLASSES[settings.cls].name}, a Haven of your own`);
     else if (welcome.server && welcome.channel) hud.banner(`${worldName || welcome.code || 'Haven'} · Channel ${welcome.channel}`, `Welcome, ${(world.player && world.player.charName) || CLASSES[settings.cls].name}.`); // (2.3)
@@ -8165,7 +8166,55 @@ if (!open) covers.push(cover(at, true));
     el.textContent = text;
     chatLog.appendChild(el);
     while (chatLog.children.length > 8) chatLog.firstChild.remove();
-    setTimeout(() => el.classList.add('old'), 15000);
+    el._old = setTimeout(() => el.classList.add('old'), 15000);
+    return el;
+  }
+  /**
+   * (2.66.0) A ping, said in the chat: who, and what (ui/pings.js pingSays). Ko Ko: "the info of who pinged and what the ping is can be in the chat just like league". The same ping
+   * again is counted on its own line, so a pile of them does not push out what people are saying.
+   */
+  let pingToldAt = null;
+  const heroName = () => { const sp = world.player && SPECS[world.player.spec]; return hud.myName || (sp ? sp.name : CLASSES[world.cls].name); };
+  function pingLine(ev) {
+    const me = net ? net.pid : 0, nameOf = (pid) => (pid === me ? heroName() : pingName(pid));
+    const foe = ev.e != null ? world.enemies.find((o) => o.id === ev.e) : null;
+    const T = pingSays(ev.kind, ev.h != null ? (ev.h === ev.from ? (ev.kind === 'help' || ev.kind === 'ready' || ev.kind === 'coming' ? '' : 'themselves') : nameOf(ev.h)) : foe ? foe.def.name : '', ev.h === ev.from);
+    if (!T) return;
+    const key = `${ev.from}|${ev.kind}|${T.to}`, last = chatLog.lastElementChild;
+    if (last && last._ping === key && !last.classList.contains('old')) {
+      last._n++;
+      let c = last.querySelector('.cp-n');
+      if (!c) { c = document.createElement('em'); c.className = 'cp-n'; last.appendChild(c); }
+      c.textContent = `×${last._n}`;
+      clearTimeout(last._old); last._old = setTimeout(() => last.classList.add('old'), 15000);
+      return;
+    }
+    const el = chatLine('');
+    el.classList.add('ping-line'); el._ping = key; el._n = 1;
+    el.style.setProperty('--pc', PINGS[ev.kind].color);
+    el.innerHTML = `<i>${PING_ICONS[ev.kind]}</i><b></b> <span></span><u></u>`;
+    el.children[1].textContent = nameOf(ev.from); el.children[2].textContent = T.said; el.children[3].textContent = T.to;
+  }
+  /** (2.66.0) A skill, said in the chat: "Kestrel: Wyrmshot is ready", or how long it has left. */
+  function pingSkillLine(ev) {
+    const el = chatLine(''), me = net ? net.pid : 0;
+    el.classList.add('ping-line'); el.style.setProperty('--pc', ev.left > 0 ? '#ffb45a' : '#7de08a');
+    el.innerHTML = '<b></b><span></span><u></u>';
+    el.children[0].textContent = ev.from === me ? heroName() : pingName(ev.from);
+    el.children[1].textContent = ` ${ev.name}: `; el.children[2].textContent = ev.left > 0 ? `${ev.left} s` : 'ready';
+  }
+  /** (2.66.0) "Burst now": three, two, one, now, in the middle of the screen, a beat a second. A second count cannot start over it (sim/pings.js). */
+  let burstTimers = [];
+  function burstCount(n) {
+    const el = $('burst');
+    for (const t of burstTimers) clearTimeout(t);
+    const beat = (k) => {
+      el.innerHTML = k ? `<i>${PING_ICONS.burst}</i><b>${k}</b><span>Burst together</span>` : `<i>${PING_ICONS.burst}</i><b>Now!</b>`;
+      el.classList.toggle('now', !k); el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+      sfx.burstBeat(k);
+    };
+    burstTimers = Array.from({ length: n + 1 }, (_, i) => setTimeout(() => { if (mode !== 'title') beat(n - i); }, i * 1000));
+    burstTimers.push(setTimeout(() => el.classList.remove('on', 'now'), n * 1000 + 1100));
   }
   function openChat() {
     chatBox.classList.remove('hidden');
@@ -8815,7 +8864,7 @@ if (!open) covers.push(cover(at, true));
         ${row('F', 'Use whatever is nearby when F has no available skill; or right-click it')}
         ${row('Esc | P', 'Menu and settings')}
         <div class="hp-head">With other people</div>
-        ${row('Alt + click', 'Ping: a tap says Look, hold it for eight more (the wheel button does the same)')}
+        ${row('Alt + click', 'Ping: a tap says Look, hold it for nine more (the wheel button does the same). On a skill of yours: tells your party when it is ready')}
         ${row('Shift+X', 'Emotes and stickers (then 1 to 0 picks an emote)')}
         ${row('Enter', 'Chat (online)')}
         ${row('K', 'The Boss Hall (daily and weekly bosses)')}
@@ -9073,7 +9122,7 @@ if (!open) covers.push(cover(at, true));
     },
     toggleTalents() {
       if (mode === 'play' && world.trial) {
-        hud.hint('Your Weekly Echo build is set before the run, on the Weekly Echo screen.', 4);
+        hud.hint('Set your build on the Weekly Echo screen, before the run.', 4);
         return;
       }
       if (mode === 'play') setMode('talents');
@@ -9292,8 +9341,8 @@ if (!open) covers.push(cover(at, true));
   // (2.65.0) Pings (sim/pings.js, ui/pings.js). Alt + click or the wheel button, on a foe, a hero, a party frame or the ground
   const pingRoot = document.createElement('div');
   pingRoot.id = 'pings';
-  document.body.appendChild(pingRoot);
-  pings = new PingLayer(pingRoot);
+  $('world-ui').after(pingRoot); // (2.66.0) Ko Ko: "the pings should not be on top of the pause and other UI layer": under every bar and window, over the world and its name tags alone
+  pings = new PingLayer(pingRoot, () => renderer.pingLights());
   hud.pings = pings;
   const pingName = (pid) => (pid === (net ? net.pid : 0) ? 'You' : ((world.allies && world.allies().find((a) => a.pid === pid)) || {}).name || 'A friend');
   pingWheel = new PingWheel(document.body, {
@@ -9310,6 +9359,14 @@ if (!open) covers.push(cover(at, true));
       return Math.hypot(g.x - p.x, g.z - p.z) < 1 ? { h: net ? net.pid : 0, x: p.x, z: p.z, name: 'You' } : { x: g.x, z: g.z };
     },
   });
+  // (2.66.0) Alt + click a skill on the bar: its name and how long it has left, to your party's chat
+  $('abilities').addEventListener('mousedown', (e) => {
+    const s = e.altKey && e.button === 0 && e.target.closest('.slot[data-slot]');
+    if (!s || mode !== 'play') return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    world.command({ type: 'ping', slot: s.dataset.slot });
+  }, true);
+  $('abilities').addEventListener('click', (e) => { if (e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   const input = new Input({
     canvas,
     renderer,
@@ -10230,6 +10287,7 @@ if (!open) covers.push(cover(at, true));
     }, 200);
   }
   document.addEventListener('mousedown', (e) => {
+    if (e.target && e.target.closest && e.target.closest('.hint-more')) { e.preventDefault(); e.stopImmediatePropagation(); hud.hintOpen(); sfx.ui(); return; } // (2.66.0) the rest of a tip
     const el = e.target && e.target.closest ? e.target.closest(POP_SEL) : null;
     if (!el || popTooSoon(el)) return; // (1.73) in its first second it cannot be clicked away
     // (1.74.33) Ko Ko: "sometimes clicking in the space where notifications happens, can dismiss notification bubbles that
@@ -10735,7 +10793,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     const p = world && world.player;
     if (!p) return;
     if (p.spec === 'sharpshooter') return toggleRoost(true);
-    if (!p.spec || !TROVES[p.spec]) return void hud.hint(`Every subclass has a collection of its own: choose your subclass at level ${CONFIG.SPEC_LEVEL} (you are ${p.level}).`, 6);
+    if (!p.spec || !TROVES[p.spec]) return void hud.hint(`You choose a subclass at level ${CONFIG.SPEC_LEVEL}. Each has a collection of its own.`, 6);
     toggleTrove(true);
   }
   $('btn-trove').addEventListener('click', () => { openCollection(); $('btn-trove').blur(); });
@@ -10870,6 +10928,9 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     storeSettings(settings);
   });
   $('volume').addEventListener('change', () => sfx.parry(false));
+  $('ping-volume').value = Math.round((settings.pingVolume ?? 1) * 100); // (2.66.0)
+  $('ping-volume').addEventListener('input', (e) => { settings.pingVolume = sfx.pingVol = e.target.value / 100; storeSettings(settings); });
+  $('ping-volume').addEventListener('change', () => sfx.call('look'));
   $('voice-volume').value = Math.round((settings.voiceVolume ?? 0.8) * 100); // (0.99)
   $('voice-volume').addEventListener('input', (e) => {
     settings.voiceVolume = e.target.value / 100;
@@ -11377,7 +11438,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         sfx.dodge();
         hud.float(renderer, ev.x, 3.0, ev.z, 'Perfect dodge', 'word perfect');
         hud.flashSlot('e');
-        hintOnce('dodge', `Dodging an attack with ${world.kit.e.name} gives you ${world.kit.e.name} back almost at once.`, 5);
+        hintOnce('dodge', `Dodge a blow with ${world.kit.e.name} and it is ready again at once.`, 5);
         break;
       case 'dodge':
       case 'dodged': // (1.31.4)
@@ -11837,7 +11898,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       }
       case 'wayTowns': // (1.92) asked to travel to somewhere that is not a town
-        hud.hint(`${ev.name} is reached on foot: the Waygate and the waystones go to towns.${ev.known ? ` ${ev.town} is its region's town.` : ` Find ${ev.town}, its region's town, and they will take you there.`}`, 7);
+        hud.hint(`You reach ${ev.name} on foot. The Waygate and the waystones go to towns.${ev.known ? ` ${ev.town} is its region's town.` : ` Find ${ev.town}, its region's town, and they will take you there.`}`, 7);
         break;
       case 'northOpen': // (1.89) The Unmade's first fall: what lies past it is open (it opened World Tier II)
         later(4000, () => hud.rare('The way past The Unmade is open', 'Harder places lie beyond the road now, and Breaches begin to tear there.'));
@@ -11990,7 +12051,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       // (2.54.0) Dimension Step's still point (sim/stillpoint.js)
       case 'stillCall': if (!ev.ally) sfx.wave(true); break;
       case 'stepMode': if (!ev.ally) { sfx.ui(); hud.flashSlot('step'); hud.feedText(ev.mode === 'still' ? 'Dimension Step: Still. Press V to set it down where you aim.' : 'Dimension Step: Echo. Your attacks set it off by themselves.'); } break; // (2.62.0)
-      case 'stepEchoOn': hud.hint('Dimension Step is on Echo: your attacks set it off by themselves. <b>Shift + V</b> changes it to Still, to set down where you aim.'.replace(/<\/?b>/g, ''), 4); break;
+      case 'stepEchoOn': hud.hint('Dimension Step is on Echo: your attacks set it off. <b>Shift + V</b> changes it to Still, to set down where you aim.'.replace(/<\/?b>/g, ''), 4); break;
       case 'stillStrike': break; // (its blows are heard as they land)
       case 'stillGone': break;
       case 'limitEnd':
@@ -11998,13 +12059,13 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         hud.screenFlash(ev.quick ? 0.15 : 0.6); // (1.9.47) the surge: lighter, it comes every second
         break;
       case 'surgeEmpty': // (1.21.3)
-        if ((ev.hero ?? 0) === (net ? net.pid : 0)) hud.hint(`The surge is ${ev.fill || 0}% full: your damage fills it (one foe's whole health of it).`, 2.5);
+        if ((ev.hero ?? 0) === (net ? net.pid : 0)) hud.hint(`The surge is ${ev.fill || 0}% full. Your damage fills it.`, 2.5);
         break;
       case 'surgeReady':
         if ((ev.hero ?? 0) === (net ? net.pid : 0)) sfx.heal && sfx.heal(true);
         break;
       case 'limitEmpty':
-        hud.hint(ev.surge ? `The surge reaches ${ev.reach || 14} m: get closer to the Unbound, then hold V.` : 'Nothing in reach.', 3);
+        hud.hint(ev.surge ? `Too far for the surge: get within ${ev.reach || 14} m, then hold V.` : 'Nothing in reach.', 3);
         break;
       case 'apPoints': // (level 200) AP to place (Auto-assign is off)
         if (!ev.ally) { talentBadge(); hintOnce('ap', 'You have stat points to place. Open Skills (L), then Stats: Auto Assign puts them where they help most.', 8); }
@@ -12027,7 +12088,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (!ev.ally) { talentBadge(); hintOnce('hyper', 'You have Hyper Stat points. Every level past 100 gives them: Skills (L), then Stats. Each level of a stat costs more than the last.', 8); }
         break;
       case 'hyperSpent': case 'hyperReset': case 'hyperShort': case 'hyperFull':
-        if (ev.type === 'hyperShort' && !ev.ally) hud.hint(ev.gold ? `A reset costs ${ev.gold.toLocaleString()} gold.` : `Not enough points: that level costs ${ev.need}, you have ${ev.have}.`, 4);
+        if (ev.type === 'hyperShort' && !ev.ally) hud.hint(ev.gold ? `A reset costs ${ev.gold.toLocaleString()} gold.` : `That level costs ${ev.need} points; you have ${ev.have}.`, 4);
         if (ev.type === 'hyperReset' && !ev.ally) { sfx.upgrade(); hud.banner('Hyper Stats reset', `${ev.free.toLocaleString()} points to spend again`); }
         talentBadge();
         if (mode === 'talents') renderTalents();
@@ -12362,13 +12423,19 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'ping': {
         const mine = ev.from === (net ? net.pid : 0), who = pingName(ev.from);
         if (!mine && (settings.pings === false || mutedNames.has(who))) break; // someone you muted is not seen either
-        const n = pings.add(ev, who);
-        sfx.call(ev.kind, n);
-        if (ev.h == null || !(ev.kind === 'what' || ev.kind === 'nice')) renderer.pingRing(ev.x, ev.z, PINGS[ev.kind].color);
+        const n = pings.add(ev);
+        pingLine(ev);
+        if (ev.count) burstCount(ev.count); else sfx.call(ev.kind, n);
         if (mine) { pingsMade.n++; if (ev.kind !== 'look') pingsMade.wheel++; }
         break;
       }
-      case 'pingWait': hud.hint('Pings: wait a moment', 1.5); break;
+      case 'pingSkill': {
+        const who = pingName(ev.from), mine = ev.from === (net ? net.pid : 0);
+        if (!mine && (settings.pings === false || mutedNames.has(who))) break;
+        pingSkillLine(ev); sfx.call(ev.left > 0 ? 'wait' : 'ready');
+        break;
+      }
+      case 'pingWait': if (world.time - (pingToldAt ?? -9) > 4) { pingToldAt = world.time; chatLine('You are pinging too fast. Wait a moment.', true); } break;
       case 'clutch': {
         const mine = ev.pid === (net ? net.pid : 0), el = $('clutch');
         el.innerHTML = `<b>Clutch!</b><span>${mine ? 'You were' : `${esc(pingName(ev.pid))} was`} the last one standing</span>${mine ? '' : '<small>Alt + click them to ping</small>'}`;
@@ -12574,14 +12641,14 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'farLevel': {
         // (0.61) the first time a longer word; after that, a reminder at most every 30 seconds, for 5
-        const text = ev.gap < 0 ? `These enemies are well below your level: they pay little EXP. Enemies within ${LEVEL_BAND.full} levels of you pay ten times as much; head somewhere tougher.` : `These enemies are well above your level: they pay less EXP than ones within ${LEVEL_BAND.full} levels of you, and they hit much harder. Somewhere nearer your level suits you better for now.`;
+        const text = ev.gap < 0 ? `These enemies are too low for you: little EXP. Enemies within ${LEVEL_BAND.full} levels of you pay ten times as much; head somewhere tougher.` : `These enemies are too high for you. They pay less EXP than ones within ${LEVEL_BAND.full} levels of you, and hit much harder. Somewhere nearer your level suits you better for now.`;
         const now = performance.now();
         if (!hints.levelband) {
           hintOnce('levelband', text, 10);
           lastGapNote = now;
         } else if (now - lastGapNote >= 30000) {
           lastGapNote = now;
-          hud.hint(ev.gap < 0 ? `Still ${-ev.gap} levels below you: little EXP here. Enemies within ${LEVEL_BAND.full} levels pay ten times as much.` : `${ev.gap} levels above you: less EXP than enemies within ${LEVEL_BAND.full} levels of you.`, 5);
+          hud.hint(ev.gap < 0 ? `${-ev.gap} levels below you: little EXP here. Enemies within ${LEVEL_BAND.full} levels pay ten times as much.` : `${ev.gap} levels above you: they pay less EXP.`, 5);
         }
         break;
       }
@@ -12799,7 +12866,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (!ev.ally) { hud.float(renderer, ev.x, 3.2, ev.z, `+${ev.gold.toLocaleString()} gold`, 'word perfect'); hud.feedText(`Your companion found ${ev.gold.toLocaleString()} gold for you today.`); }
         break;
       case 'chestAppears': // (1.17)
-        if (!ev.ally) hud.hint('A Cursed Wishglass Chest is somewhere on this map (it shows on your minimap). Carry it to a Waystone to open it, but every blow lands harder while you hold it, and any blow knocks it from your hands.', 8);
+        if (!ev.ally) hud.hint('A Cursed Wishglass Chest is on this map: see your minimap. Carry it to a Waystone to open it, but every blow lands harder while you hold it, and any blow knocks it from your hands.', 8);
         break;
       case 'chestTaken':
         sfx.pickup && sfx.pickup(3);
@@ -12881,7 +12948,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         else hud.feedText(`Bought: ${ev.name}.`);
         break;
       case 'breachSet':
-        if (ev.hunt !== undefined && mode !== 'travel') hud.hint(ev.hunt ? 'Hunting Breaches: one opens soon after you arrive on any map out in the world, and again after each ends.' : 'No longer hunting Breaches.', 6);
+        if (ev.hunt !== undefined && mode !== 'travel') hud.hint(ev.hunt ? 'Hunting Breaches: they open wherever you go now. One comes soon after you reach a map out in the world, and again after each ends.' : 'No longer hunting Breaches.', 6);
         break;
       case 'runeTaken': // (gear rework, stage 5)
         if (!ev.ally) { sfx.upgrade(); hud.banner('Rune of Plenty', `+${ev.more}% EXP for ${Math.round(ev.secs / 60)} minutes`); }
@@ -13453,7 +13520,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (!ev.ally) { sfx.ui(); hud.feedText(`Bought a Job Change Token (${ev.cost.toLocaleString()} gold). You have ${ev.have}.`); if (mode === 'talk') renderTalk(); }
         break;
       case 'jobTokenNeed':
-        if (!ev.ally) hud.hint('A job change takes a Job Change Token: your instructor sells them.');
+        if (!ev.ally) hud.hint('You need a Job Change Token. Your instructor sells them.');
         break;
       case 'hidden': // (2.4.2) into the brush, or out of it (or seen striking from it)
         if (!ev.ally) {
@@ -13512,10 +13579,10 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         hud.feedText('The Lucky Star has burned down.');
         break;
       case 'altarLocked':
-        hud.hint(`${ev.name}'s Remnant only answers once you have beaten it three times.`, 4);
+        hud.hint(`Beat ${ev.name} three times first, then its Remnant answers.`, 4);
         break;
       case 'wildsLocked':
-        hud.hint(`${ev.name || 'The Shattered Wilds'} opens once The Unmade has fallen, at the top of the Starfall.`, 5);
+        hud.hint(`Beat The Unmade first, at the top of the Starfall.`, 5);
         break;
       case 'tokens': // (1.46) Wish Tokens earned
         if (!ev.ally) hud.feedText(`+${ev.n} Wish Token${ev.n === 1 ? '' : 's'} (${ev.why === 'level' ? 'a tenth level' : ev.why === 'job' ? 'your Job Advancement' : 'a boss'}): ${ev.total.toLocaleString()} for the Wishing Shop, in the pause menu.`);
@@ -13547,8 +13614,8 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         hud.float(renderer, world.player.x, 2.6, world.player.z, 'Not yet: finish here first', 'word warn'); // (2.32.0) it named Bram; each class has its own teacher now
         break;
       case 'mapLocked':
-        if (ev.lack) hud.hint(`${ev.name}: this hero is not strong enough yet. ${[ev.lack.level ? `Reach level ${ev.lack.level}` : '', ev.lack.cp ? `Combat Power ${ev.lack.cp.toLocaleString()} (you have ${Math.round(ev.lack.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}. Another hero's strength does not carry this one through.`, 7); // (1.45)
-        else hud.hint(ev.level ? `${ev.name}: reach level ${ev.level} first (levels past 100 come from anywhere now).` : `${ev.name}: finish ${ev.quest} first.`, 5);
+        if (ev.lack) hud.hint(`This hero is not strong enough yet. For ${ev.name}: ${[ev.lack.level ? `Reach level ${ev.lack.level}` : '', ev.lack.cp ? `Combat Power ${ev.lack.cp.toLocaleString()} (you have ${Math.round(ev.lack.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}. Another hero's strength does not carry this one through.`, 7); // (1.45)
+        else hud.hint(ev.level ? `${ev.name} needs level ${ev.level}.` : `${ev.name}: finish ${ev.quest} first.`, 5);
         break;
       case 'merchantWait':
         talkNote = `"You've been shopping with my cousin, I can tell." Come back in ${Math.ceil(ev.left / 60)} minute${ev.left > 60 ? 's' : ''}.`;
@@ -13762,7 +13829,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'festLimit':
         sfx.denied();
-        hud.hint(`${ev.name}: you have bought all ${ev.limit} this festival has for this hero. The next event brings more.`, 6);
+        hud.hint(`Sold out: this hero has bought all ${ev.limit}. The next festival brings more ${ev.name}.`, 6);
         break;
       case 'milestone': { // (1.93) every tenth level: its gift, said in the middle of the screen once the level's banner has gone
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
@@ -13816,7 +13883,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'noWeapon': // (1.105.2) a skill pressed with no weapon worn
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         sfx.denied && sfx.denied();
-        hud.hint('No weapon in hand: your skills wait until you wear one (Inventory, Tab). Basic attacks are bare-handed.', 5);
+        hud.hint('Your skills need a weapon. Wear one from the Inventory (Tab).', 5);
         break;
       case 'manaShield': // the mages' shield took part of a blow: the mana bar flashes; said once
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
@@ -13993,7 +14060,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'needStarfire': // (gear rework)
         sfx.denied();
-        hud.hint(`Rolling flames with Starfire takes ${ev.need} (you have ${ev.have}). Starfire comes from Hard bosses and the top shop.`, 7);
+        hud.hint(`That takes ${ev.need} Starfire; you have ${ev.have}. It comes from Hard bosses and the top shop.`, 7);
         break;
       case 'flamed': { // (gear rework) a piece's flames rolled again
         if (ev.ally) break;
@@ -14005,7 +14072,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       }
       case 'needSand':
         sfx.denied();
-        hud.hint(`A reroll of this piece takes ${ev.need} Recasting Sand (you have ${ev.have}). Sand comes from elites, Storied enemies, bosses, danger maps and sealed Breaches.`, 7);
+        hud.hint(`That takes ${ev.need} Recasting Sand; you have ${ev.have}. It comes from elites, Storied enemies, bosses, danger maps and sealed Breaches.`, 7);
         break;
       case 'upgrade':
         sfx.upgrade();
@@ -14107,14 +14174,14 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         // (1.88) walked into somewhere well above you (a danger map, or a road too far along): said once on arriving
         if (world.map && !world.map.safe && world.mode === 'explore' && MAPS[world.map.id] && !MAPS[world.map.id].bossOnly && !(world.worldTier() > 1) && !MAPS[world.map.id].fromTier && !MAPS[world.map.id].lacuna && !MAPS[world.map.id].deep) {
           const over = MAPS[world.map.id].level - world.player.level;
-          if (over > LEVEL_BAND.full) later(1500, () => hud.hint(`${world.map.name} is above you. Its enemies are ${over} or more levels up: they hit much harder, your blows count for less, and they pay less EXP than enemies within ${LEVEL_BAND.full} levels of you. The way back is behind you.`, 10));
+          if (over > LEVEL_BAND.full) later(1500, () => hud.hint(`${world.map.name} is above your level. Its enemies are ${over} or more levels up: they hit much harder, your blows count for less, and they pay less EXP than enemies within ${LEVEL_BAND.full} levels of you. The way back is behind you.`, 10));
         }
         // (2.59.0) into a boss's room short of what it asks: said once as you arrive, with what to do
         if (world.map && MAPS[world.map.id] && MAPS[world.map.id].bossOnly && MAPS[world.map.id].boss) { const n = wallNote(MAPS[world.map.id].boss); if (n) later(2600, () => { if (world && world.map && world.map.id === ev.id) hud.hint(`This will be hard. ${n}`, 9); }); }
         // (2.57.0) a Starlit map: its tutorial the first time; short of what it asks, what that does, every visit
         if (world.map && world.map.starlit) {
           const S = world.starlit(), ask = world.map.starlit, have = starlightOf(world.player);
-          if (!S.met) later(1500, () => hud.hint(`This place asks for ${ask} Starlight, and you have ${have}. Your blows land at ${Math.round(S.dealt * 100)}% and theirs hurt ${Math.round((S.taken - 1) * 100)}% more. At ${S.next}, it eases.`, 10));
+          if (!S.met) later(1500, () => hud.hint(`This place asks for ${ask} Starlight; you have ${have}. Your blows land at ${Math.round(S.dealt * 100)}% and theirs hurt ${Math.round((S.taken - 1) * 100)}% more. At ${S.next}, it eases.`, 10));
           if (!tutSeenSet().has('starlit')) later(4000, () => { if (world && world.map && world.map.starlit) teach('starlit'); });
         }
         // (1.89) a place past The Unmade that is more perilous than anything this hero has beaten yet: said once each visit to the game
@@ -14122,7 +14189,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
           const t = mapTier(world.map.id), T = TIERS[t], id = world.map.id;
           if (T && t > world.heroReach(world.player) && !perilTold.has(id)) {
             perilTold.add(id);
-            later(1500, () => hud.hint(`${world.map.name} is ${tierLabel(t)}: its enemies have ${T.hp}× the health and ${T.dmg}× the damage of the road's at level ${CONFIG.ENDGAME_LEVEL}, and pay ${T.loot}× the loot. It is the same for everyone here.`, 10));
+            later(1500, () => hud.hint(`${world.map.name} is ${tierLabel(t)} now. Its enemies have ${T.hp}× the health and ${T.dmg}× the damage of the road's at level ${CONFIG.ENDGAME_LEVEL}, and pay ${T.loot}× the loot. It is the same for everyone here.`, 10));
           }
         }
         if (world.map && world.map.id === KEEP.map) applyNow({ type: 'keepClock', now: Date.now() }); // (0.81) Faith that came in while away (online, the server's clock)
@@ -14536,7 +14603,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
             gfx.drops++;
             gfx.warm = 3;
             renderer.setQuality(gfx.level); document.body.dataset.gfx = gfx.level; // (1.11.8) the page follows the graphics level (CSS)
-            hud.hint(`Graphics stepped down to ${GFX_NAMES[gfx.level]} for a smoother game (${Math.round(fps)} frames a second). Change it any time in the Menu.`, 6);
+            hud.hint(`Graphics set to ${GFX_NAMES[gfx.level]}, to run smoother. You were at ${Math.round(fps)} frames a second. Change it any time in the Menu.`, 6);
           } else gfx.drops = 3; // fast enough: stop checking
         }
       }

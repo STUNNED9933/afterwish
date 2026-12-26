@@ -792,6 +792,14 @@ export function borrowedTooltip(world, slot, detail = Tooltip.shift) {
 
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
+/** (2.66.0) A tip in two: its line, and the rest. */
+export function hintParts(text) {
+  const m = String(text).match(/^(.{6,}?[.!?:])\s+([A-Z0-9"“].*)$/s);
+  if (!m) return { lead: String(text).trim(), rest: '' };
+  if (m[1].length + m[2].length < 58) return { lead: `${m[1]} ${m[2]}`, rest: '' }; // short enough whole
+  return { lead: m[1].replace(/[.:]$/, ''), rest: m[2] };
+}
+
 export class Hud {
   /**
    * @param {object} tooltip  shared Tooltip
@@ -2946,14 +2954,34 @@ export class Hud {
     if (!el.dataset.endsOn) { el.dataset.endsOn = '1'; el.addEventListener('animationend', (ev) => { if (ev.target === el && !ev.pseudoElement && (ev.animationName === 'banner' || ev.animationName === 'bannerRare')) el.classList.remove('show'); }); }
   }
 
+  /**
+   * A tip over the skills. (2.66.0) Ko Ko, 26 Dec 2026: "this specific rectangle tip with a color strip in the left does not look good to me ... often it is too long and obstructs the
+   * player which can be annoying. try to keep the tips short but concise, with the option to expand if needed (maybe a button)". One short line on a soft shade, no box; if there is
+   * more to say, a small More opens it. The line is the text up to its first full stop (test/hints.test.mjs keeps every one short).
+   */
   hint(text, seconds = 6) {
-    const el = $('hint');
-    // (2.56.0) the first sentence stands out, the rest explains. Ko Ko: "players may not notice them or not care to put in the effort to read them"
-    const cut = String(text).match(/^(.{6,90}?[.!:])\s+([A-Z0-9"“].*)$/s);
+    const el = $('hint'), cut = hintParts(text);
     el.textContent = '';
-    if (cut) { const b = document.createElement('b'); b.textContent = cut[1]; const rest = document.createElement('span'); rest.textContent = cut[2]; el.append(b, rest); } else el.textContent = text;
-    el.classList.remove('hidden');
-    this.hintTimer = seconds;
+    const b = document.createElement('b');
+    b.textContent = cut.lead;
+    el.appendChild(b);
+    if (cut.rest) {
+      const m = document.createElement('button');
+      m.type = 'button'; m.className = 'hint-more'; m.textContent = 'More';
+      const rest = document.createElement('span');
+      rest.textContent = cut.rest;
+      el.append(m, rest);
+    }
+    el.classList.remove('hidden', 'open', 'in');
+    void el.offsetWidth; el.classList.add('in');
+    this.hintTimer = Math.min(seconds, cut.rest ? 7 : 5);
+  }
+  /** More, pressed: the rest of the tip, for as long as it takes to read. */
+  hintOpen() {
+    const el = $('hint'), rest = el.querySelector('span');
+    if (!rest) return;
+    el.classList.add('open');
+    this.hintTimer = 5 + rest.textContent.length / 14;
   }
 
   /**

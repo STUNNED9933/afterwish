@@ -121,7 +121,7 @@ export const TUTORIALS = {
       const n = pingsMade.n, w = pingsMade.wheel;
       return [
         { title: 'Point it out', text: '<b>Your party sees what you ping</b>: a foe, one of you, or a spot on the ground. In a boss\'s room everyone there does.', do: 'Alt + click the ground', until: () => pingsMade.n > n },
-        { title: 'Say more', text: '<b>Hold the click and the wheel opens.</b> Move to one and let go: Danger, Help, Ready and more. A <b>?</b> on a friend stands over their head.', do: 'Hold Alt + click, then pick one', until: () => pingsMade.wheel > w },
+        { title: 'Say more', text: '<b>Hold the click and the wheel opens.</b> Move to one and let go: <b>Burst now</b> counts three for everyone, so you all strike at once.', do: 'Hold Alt + click, then pick one', until: () => pingsMade.wheel > w },
       ];
     },
   },

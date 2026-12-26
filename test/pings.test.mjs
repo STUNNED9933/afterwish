@@ -2,7 +2,7 @@
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { PINGS, PING, PING_WHEEL } from '../src/sim/pings.js';
-import { PING_ICONS } from '../src/ui/pings.js';
+import { PING_ICONS, pingSays } from '../src/ui/pings.js';
 import { FRIEND_CMDS } from '../src/net/cmds.js';
 import { isPublic, eventFor } from '../src/net/sync.js';
 
@@ -21,8 +21,8 @@ const run = (w, secs) => { for (let i = 0; i < Math.round(secs / CONFIG.TICK); i
 const pings = (w) => w.events.filter((e) => e.type === 'ping');
 const say = (w, c) => { w.command(Object.assign({ type: 'ping' }, c)); w.step(CONFIG.TICK); };
 
-ok(PING_WHEEL.length === 8 && PING_WHEEL.every((k, i) => PINGS[k].at === i), 'eight on the wheel, each in its own place');
-ok(Object.keys(PINGS).every((k) => PING_ICONS[k] && PINGS[k].says && /^#[0-9a-f]{6}$/.test(PINGS[k].color)), 'each has a picture, a word and a colour');
+ok(PING_WHEEL.length === 9 && PING_WHEEL.every((k, i) => PINGS[k].at === i), 'eight on the wheel, each in its own place');
+ok(Object.keys(PINGS).every((k) => PING_ICONS[k] && pingSays(k, '') && pingSays(k, 'Rook') && /^#[0-9a-f]{6}$/.test(PINGS[k].color)), 'each has a picture, a line for the chat and a colour' /* (2.66.0) the word went from under the sign to the chat */);
 ok(FRIEND_CMDS.has('ping'), 'a joiner may ping');
 {
   const w = make(3), p = w.heroes[0].player;
@@ -85,6 +85,24 @@ ok(FRIEND_CMDS.has('ping'), 'a joiner may ping');
   const got = (c) => inbox.get(c).filter((m) => m.t === 'snap').flatMap((m) => m.ev || []).filter((e) => e.type === 'ping');
   ok(got('ana').length === 1 && got('ana')[0].from === B && got('ana')[0].h === A, 'on the server a party member gets it, from the one who sent it');
   ok(got('bo').length === 1 && !got('cy').length, 'so does the sender; a stranger in the same town does not');
+}
+{
+  // (2.66.0) Burst now: one count for everyone, and none over another
+  const w = make(3), p = w.heroes[0].player, at = { kind: 'burst', x: p.x, z: p.z };
+  say(w, at);
+  ok(pings(w).length === 3 && pings(w).every((e) => e.count === PING.count), 'a burst counts for everyone there');
+  w.events = []; run(w, 1); w.command({ type: 'ping', pid: 1, ...at }); w.runCommands();
+  ok(pings(w).length === 3 && pings(w).every((e) => !e.count), 'a second one in the middle of it is a sign alone');
+  w.events = []; run(w, PING.again); say(w, at);
+  ok(pings(w).some((e) => e.count === PING.count), 'and after it another may start');
+  // a skill said to the party
+  w.events = []; p.cd.q = 0; say(w, { slot: 'q' });
+  const S = () => w.events.filter((e) => e.type === 'pingSkill');
+  ok(S().length === 3 && S()[0].left === 0 && S()[0].name === w.kit.q.name && !pings(w).length, 'a skill is told to everyone: ready');
+  w.events = []; p.cd.q = 7.4; say(w, { slot: 'q' });
+  ok(S()[0].left === 7 || S()[0].left === 8, 'or how long it has left');
+  w.events = []; for (const slot of ['constructor', '__proto__', 'nope', 42, {}]) say(w, { slot });
+  ok(!S().length, 'and nothing that is not a skill');
 }
 console.log(`pings: ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

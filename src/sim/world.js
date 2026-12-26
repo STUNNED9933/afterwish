@@ -1788,7 +1788,7 @@ export class World {
       else if (c.type === 'useBrew') this.useBrew(c.kind, c.n); // (1.100) an elixir, from Wishbloom
       else if (c.type === 'emberClaim') this.emberClaim(Number(c.at)); // (2.38.0) the Ember Road (sim/emberroad.js)
       else if (c.type === 'emberOpen') this.emberOpen(String(c.id || ''));
-      else if (c.type === 'ping') { if (!this.trial) this.sendPing(c); } // (2.65.0) sim/pings.js: the knocked out may, too
+      else if (c.type === 'ping') { if (!this.trial) { if (c.slot != null) this.sendPingSkill(c); else this.sendPing(c); } } // (2.65.0) sim/pings.js: the knocked out may, too
       else if (c.type === 'emberDrink') this.emberDrink();
       else if (c.type === 'bagExpand') this.bagExpand(c.tab); // (1.99) a Bag Expansion Token spent on a tab
       else if (c.type === 'potionSlot') this.potionSlot(c.id, c.slot); // (1.100) which kind a potion key drinks

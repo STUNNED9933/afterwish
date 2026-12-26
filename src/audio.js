@@ -453,18 +453,46 @@ export class Sfx {
     this.noise(0.08, { vol: 0.25, freq: 2500, type: 'bandpass' });
   }
   /** A shot turned back by ice: a bright ping. */
-  /** (2.65.0) A ping's call: each kind its own two or three notes. `n`: how many of it stand on that target, so a row of "?" climbs. */
+  /**
+   * (2.65.0) A ping's call: each kind has its own few notes, so it is known without looking. (2.66.0) Ko Ko: "currently the ping sound is too mild". Each note is struck now, not
+   * hummed: a click as it lands, a hard metal overtone that dies in a moment, the note and its octave ringing on after, well over the fight. `n`: how many of it stand there
+   * already: each one more is a step higher, so a pile of them climbs. Its own volume is in Settings (`pingVol`).
+   */
   call(kind, n = 1) {
-    const up = Math.pow(2, Math.min(6, Math.max(0, n - 1)) * 2 / 12), T = (f, at, o = {}) => this.tone(f * up, o.dur || 0.16, { type: o.type || 'triangle', vol: o.vol || 0.2, slide: (o.slide || 0) * up, delay: at, wet: 0.25 });
-    if (kind === 'danger') { T(740, 0, { type: 'square', vol: 0.09 }); T(740, 0.14, { type: 'square', vol: 0.09 }); T(554, 0.28, { type: 'square', vol: 0.1, dur: 0.28 }); }
-    else if (kind === 'focus') { T(440, 0, { type: 'sawtooth', vol: 0.1, dur: 0.1 }); T(660, 0.09, { type: 'sawtooth', vol: 0.12, dur: 0.26 }); }
-    else if (kind === 'coming') { T(523, 0); T(659, 0.09); T(784, 0.18, { dur: 0.24 }); }
-    else if (kind === 'ready') { T(784, 0); T(1047, 0.1, { dur: 0.3 }); }
-    else if (kind === 'help') { T(880, 0, { dur: 0.2, slide: 180 }); T(880, 0.2, { dur: 0.3, slide: 240 }); }
-    else if (kind === 'wait') { T(587, 0); T(440, 0.13, { dur: 0.3 }); }
-    else if (kind === 'what') { T(392, 0, { vol: 0.24, dur: 0.12 }); T(494, 0.11, { vol: 0.28, dur: 0.34, slide: 330 }); } // a voice going up at the end
-    else if (kind === 'nice') { T(784, 0); T(988, 0.07); T(1319, 0.14, { dur: 0.4 }); }
-    else { T(988, 0, { dur: 0.12 }); T(1319, 0.08, { dur: 0.3 }); }
+    const PV = this.pingVol ?? 1;
+    if (!(PV > 0) || !this.ctx) return;
+    const now = this.ctx.currentTime, thin = now - (this.callAt ?? -9) < 0.12; // several friends in one breath: the notes alone, so they do not eat the fight's own sounds (budget)
+    this.callAt = now;
+    const up = Math.pow(2, [0, 2, 4, 5, 7, 9, 11, 12][Math.min(7, Math.max(0, n - 1))] / 12);
+    const T = (f, at, { dur = 0.32, vol = 1, hard = 1, slide = 0, wet = 0.22 } = {}) => {
+      const g = f * up, v = vol * PV * 0.68;
+      this.tone(g, dur, { type: 'triangle', vol: 1.05 * v, slide: slide * up, delay: at, attack: 0.002, wet });
+      this.tone(g * 2, dur * 0.6, { type: 'sine', vol: 0.42 * v, slide: slide * up * 2, delay: at, attack: 0.002, wet });
+      if (thin) return;
+      this.noise(0.018, { vol: 0.45 * v * hard, freq: 4200, type: 'bandpass', q: 0.9, delay: at });
+      this.tone(g * 3.01, 0.07, { type: 'square', vol: 0.13 * v * hard, delay: at, attack: 0.001 });
+      this.tone(g * 5.43, 0.045, { type: 'sine', vol: 0.17 * v * hard, delay: at, attack: 0.001 });
+    };
+    if (kind === 'danger') { T(932, 0, { dur: 0.13, hard: 1.6 }); T(932, 0.13, { dur: 0.13, hard: 1.6 }); T(622, 0.26, { dur: 0.45, hard: 1.6, vol: 1.1 }); this.tone(155, 0.4, { type: 'sawtooth', vol: 0.4 * PV, slide: -40, delay: 0.26 }); }
+    else if (kind === 'focus') { T(587, 0, { dur: 0.1, hard: 1.8 }); T(880, 0.09, { dur: 0.4, hard: 1.8, vol: 1.1 }); this.tone(110, 0.25, { type: 'triangle', vol: 0.8 * PV, slide: -45, delay: 0.09 }); }
+    else if (kind === 'coming') { T(659, 0, { dur: 0.14 }); T(831, 0.085, { dur: 0.14 }); T(1109, 0.17, { dur: 0.4 }); }
+    else if (kind === 'ready') { T(880, 0, { dur: 0.16 }); T(1319, 0.1, { dur: 0.5 }); }
+    else if (kind === 'help') { T(1047, 0, { dur: 0.2, slide: 260 }); T(1047, 0.19, { dur: 0.2, slide: 260 }); T(1397, 0.38, { dur: 0.42 }); }
+    else if (kind === 'wait') { T(740, 0, { dur: 0.2 }); T(494, 0.15, { dur: 0.45 }); }
+    else if (kind === 'what') { T(415, 0, { dur: 0.14, vol: 1.1 }); T(554, 0.12, { dur: 0.42, vol: 1.2, slide: 420, hard: 0.7 }); } // a voice going up at the end
+    else if (kind === 'nice') { T(784, 0, { dur: 0.16 }); T(988, 0.065, { dur: 0.16 }); T(1175, 0.13, { dur: 0.18 }); T(1568, 0.2, { dur: 0.6 }); }
+    else { T(1175, 0, { dur: 0.12, hard: 1.3 }); T(1760, 0.075, { dur: 0.48, hard: 1.1 }); }
+  }
+  /** (2.66.0) A Burst's count: a drum and a note that climbs, then the whole chord as it says Now. `k`: 3, 2, 1, 0. */
+  burstBeat(k) {
+    const V = (this.pingVol ?? 1) * 1.7;
+    if (!(V > 0)) return;
+    this.tone(k ? 120 : 82, k ? 0.28 : 0.6, { type: 'sine', vol: 1.5 * V, slide: k ? -60 : -45, attack: 0.002 });
+    this.noise(0.05, { vol: 0.7 * V, freq: 1900, type: 'bandpass', q: 0.7 });
+    if (k) { const f = [784, 659, 523][k - 1] || 523; this.tone(f, 0.3, { type: 'triangle', vol: 0.9 * V, attack: 0.002, wet: 0.25 }); this.tone(f * 2, 0.16, { type: 'sine', vol: 0.4 * V, attack: 0.002 }); return; }
+    for (const f of [523, 784, 1047, 1568]) this.tone(f, 0.95, { type: 'triangle', vol: 0.62 * V, attack: 0.002, wet: 0.45 });
+    this.tone(1047, 0.7, { type: 'sawtooth', vol: 0.16 * V, slide: 1047, wet: 0.4 });
+    this.noise(0.5, { vol: 0.35 * V, freq: 5200, type: 'highpass', slide: -2500, attack: 0.004, wet: 0.4 });
   }
   /** (2.65.0) The last one standing felled the boss. */
   clutch() {

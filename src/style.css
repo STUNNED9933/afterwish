@@ -291,9 +291,18 @@ body.slowmo #slowtint { opacity: 1; }
 }
 #hint {
   position: fixed; bottom: 150px; left: 50%; transform: translateX(-50%); max-width: min(560px, calc(100vw - 32px));
-  padding: 10px 16px; background: rgba(10, 13, 22, 0.9); border: 1px solid var(--line); border-left: 3px solid var(--steel);
-  border-radius: 4px; font-size: 17px; text-align: center; pointer-events: none;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 12px; box-sizing: border-box; width: max-content;
+  padding: 7px 44px; font-size: 17px; line-height: 1.35; text-align: center; pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 2px #000;
 }
+/* (2.66.0) no box and no strip: a shade that fades out to both sides, so it lies on the picture and does not cut a piece out of it */
+#hint::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(90deg, transparent, rgba(7, 9, 16, 0.8) 40px calc(100% - 40px), transparent); }
+#hint.in { animation: hint-in 0.28s ease-out; }
+@keyframes hint-in { from { opacity: 0; } }
+.hint-more { flex: none; margin: 0; padding: 2px 11px 3px; border: 0; border-radius: 99px; background: rgba(255, 233, 184, 0.16); color: #ffe6ae; font: 600 14px/1.35 var(--body); cursor: pointer; }
+.hint-more:hover { background: #ffe0a0; color: #1a1508; text-shadow: none; }
+#hint.open { padding: 13px 20px 14px; }
+#hint.open::before { background: rgba(8, 11, 19, 0.93); border-radius: 12px; box-shadow: 0 8px 26px rgba(0, 0, 0, 0.5); }
+#hint.open .hint-more, #hint:not(.open) span { display: none !important; }
 /* (1.102) above the HUD's bottom shade: under it, the lowest lines were greyed out (that was the dimness in Ko Ko's picture) */
 #feed { position: fixed; right: 16px; bottom: 150px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; z-index: 2; }
 /* (1.97) a long line wraps in its own corner: on one line it ran left across the hint in the middle of the screen */
@@ -6185,8 +6194,8 @@ body.form-on #tutor-held { bottom: 404px; }
 #roost h2, #fishbook h2, #glossary h2 { white-space: nowrap; }
 
 /* (2.56.0) words that matter, made to be noticed */
-#hint b { display: block; color: #fff; font-size: 1.08em; }
-#hint span { display: block; margin-top: 2px; color: #cbd2e2; }
+#hint b { color: #fff; font-weight: 600; }
+#hint span { flex: 0 0 100%; margin-top: 4px; color: #d3d9e6; font-size: 16px; text-wrap: pretty; }
 .live-warn { display: flex; align-items: center; gap: 10px; margin: 2px 0 6px; padding: 9px 14px; border-radius: 8px; background: rgba(220, 70, 60, 0.16); border: 1px solid rgba(255, 120, 105, 0.6); color: #ffd3cc; font-size: 15px; }
 .live-warn b { color: #fff; }
 .live-warn svg { width: 22px; height: 22px; flex: none; fill: none; stroke: #ff8a7a; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -6387,46 +6396,55 @@ body:not([data-mode='play']) #combo-count, body:not([data-mode='play']) #trove-p
 #br-feat { margin: 4px 0; font-size: 14.5px; font-weight: 600; color: #ffe29a; }
 .feat-row { display: flex; align-items: center; gap: 14px; margin: 0 0 12px; padding: 10px 14px; border: 1px solid rgba(242, 200, 96, 0.4); border-radius: 8px; background: rgba(242, 200, 96, 0.08); font-size: 14.5px; } .feat-row b { color: #ffe6b8; } .feat-row span { flex: 1; color: #d5dbe8; } .feat-row em { font-style: normal; color: #97a2ba; }
 
-/* (2.65.0) Pings (ui/pings.js): the marks, and the wheel. Their own layer, so they keep their colour while a knocked-out hero's world is grey */
-#pings { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 56; }
-.ping { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: opacity 0.3s; }
-.ping.out { opacity: 0; }
-.ping .pg-in { position: absolute; left: -24px; bottom: 10px; width: 48px; height: 48px; animation: ping-in 0.34s cubic-bezier(0.2, 1.6, 0.4, 1) both; transform-origin: 50% 120%; }
-.ping .pg-in::before { content: ''; position: absolute; inset: 4px; border-radius: 50% 50% 50% 6px; transform: rotate(-45deg); background: #12151f; border: 3px solid var(--pc); box-shadow: 0 3px 10px rgba(0, 0, 0, 0.6); }
-.ping .pg-in i { position: absolute; inset: 0; display: grid; place-items: center; font-style: normal; }
-.ping svg, .pw-one svg { width: 24px; height: 24px; fill: none; stroke: var(--pc); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.ping svg .f, .pw-one svg .f { fill: var(--pc); stroke: none; }
-.ping .pg-in b, .pw-one i b { font: 700 32px/1 var(--display); color: var(--pc); }
-.ping .pg-who { position: absolute; left: 0; bottom: 64px; transform: translateX(-50%); white-space: nowrap; font: 600 14px/1.2 var(--body); color: #fff; text-shadow: 0 1px 2px #000, 0 0 5px #000; }
+/* (2.65.0) pings (ui/pings.js). (2.66.0) bare signs, no plate and no words; under every bar and window (the layer sits before #world-ui, with no z-index) */
+#pings { position: fixed; inset: 0; pointer-events: none; overflow: hidden; --ps: 64px; }
+body[data-mode="title"] #pings { display: none; }
+.ping { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: opacity 0.3s, scale 0.3s; will-change: transform; }
+.ping.out { opacity: 0; scale: 0.7; }
+.ping .pg-in { position: absolute; left: calc(var(--ps) / -2); bottom: 0; width: var(--ps); height: var(--ps); animation: ping-in 0.42s cubic-bezier(0.2, 1.5, 0.4, 1) both; transform-origin: 50% 100%; rotate: var(--tilt); }
+.ping .pg-in i { position: absolute; inset: 0; animation: ping-bob 1.5s 0.42s ease-in-out infinite; }
+.ping svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ping .u, .ping-line .u, .pw-one .u { fill: #0b0d16; stroke: #0b0d16; stroke-width: 5; stroke-linejoin: round; }
+.ping .c, .ping-line .c, .pw-one .c { fill: var(--pc); }
+.ping .l, .ping-line .l, .pw-one .l { fill: #fff; opacity: 0.38; }
+.ping .line path, .ping-line .line path, .pw-one .line path { fill: none; stroke-width: 8; stroke-linecap: round; }
+.ping .line .u path, .ping-line .line .u path, .pw-one .line .u path { stroke-width: 13.5; }
+.ping .line .c path, .ping-line .line .c path, .pw-one .line .c path { stroke: var(--pc); }
+.ping.k-what .pg-in, .ping.k-nice .pg-in { scale: 1.14; }
 .ping .pg-arrow { display: none; }
-.ping.edge .pg-in { bottom: -24px; }
-.ping.edge .pg-in::before { border-radius: 50%; }
-.ping.edge .pg-who { bottom: 32px; }
-.ping.edge .pg-arrow { display: block; position: absolute; left: -8px; top: -9px; border: 9px solid transparent; border-left: 14px solid var(--pc); border-right: 0; filter: drop-shadow(0 1px 2px #000); }
-/* on a hero, "?" and "Nice" stand alone */
-.ping.loud .pg-in { left: -34px; width: 68px; height: 72px; animation: ping-loud 0.5s cubic-bezier(0.2, 1.7, 0.4, 1) both; transform-origin: 50% 60%; rotate: var(--tilt); }
-.ping.loud .pg-in::before { display: none; }
-.ping.loud .pg-in b { font-size: 78px; -webkit-text-stroke: 7px #17120a; paint-order: stroke fill; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.55)); }
-.ping.loud svg { width: 54px; height: 54px; fill: var(--pc); stroke: #1c0f18; stroke-width: 1.8; filter: drop-shadow(0 4px 3px rgba(0, 0, 0, 0.55)); }
-.ping.loud .pg-who { bottom: -8px; font-size: 13px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; }
-.ping.loud.edge .pg-in { bottom: -34px; }
-@keyframes ping-in { from { transform: scale(0.2); opacity: 0; } 60% { opacity: 1; } to { transform: none; } }
-@keyframes ping-loud { from { transform: translateY(26px) scale(0.1); } 55% { transform: translateY(-10px) scale(1.18); } to { transform: none; } }
+.ping.edge .pg-in { bottom: calc(var(--ps) / -2); scale: 0.72; transform-origin: 50% 50%; rotate: none; }
+.ping.edge .pg-arrow { display: block; position: absolute; left: -8px; top: -10px; border: 10px solid transparent; border-left: 16px solid var(--pc); border-right: 0; filter: drop-shadow(0 0 1.500px #0b0d16) drop-shadow(0 0 1.500px #0b0d16); }
+@keyframes ping-in { 0% { opacity: 0; transform: translateY(-70%) scale(1.5); } 45% { opacity: 1; transform: none; } 62% { transform: scale(1.14, 0.84); } 100% { transform: none; } }
+@keyframes ping-bob { 50% { transform: translateY(-7%); } }
+/* in the chat: its sign, who, and what */
+.ping-line { display: flex; align-items: center; gap: 5px; }
+.ping-line i { width: 17px; height: 17px; flex: none; } .ping-line svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.ping-line b { font-weight: 600; color: #9fd4ff; } .ping-line span { white-space: pre; margin-left: -1px; } .ping-line u { text-decoration: none; font-weight: 600; color: var(--pc); margin-left: -5px; }
+.ping-line .cp-n { font-style: normal; font-weight: 700; color: var(--pc); margin-left: 3px; }
 #ping-wheel { position: fixed; width: 0; height: 0; z-index: 97; pointer-events: none; --hub: #8fd3ff; }
 #ping-wheel::before { content: ''; position: absolute; left: -142px; top: -142px; width: 284px; height: 284px; border-radius: 50%; background: radial-gradient(circle, rgba(12, 15, 24, 0.92) 0 37%, rgba(12, 15, 24, 0.74) 38% 100%); border: 1px solid rgba(233, 211, 161, 0.35); }
 #ping-wheel .pw-hub { position: absolute; left: -50px; top: -50px; width: 100px; height: 100px; border-radius: 50%; display: grid; place-content: center; text-align: center; border: 2px solid var(--hub); }
 #ping-wheel .pw-hub b { font: 600 17px/1.1 var(--body); color: #fff; }
 #ping-wheel .pw-hub small { font: 400 13px/1.15 var(--body); color: #c9cede; max-width: 88px; overflow: hidden; text-overflow: ellipsis; }
-.pw-one { position: absolute; left: -34px; top: -26px; width: 68px; height: 52px; display: grid; justify-items: center; align-content: center; transform: rotate(var(--a)) translateY(-98px) rotate(calc(-1 * var(--a))); opacity: 0.82; }
-.pw-one i { font-style: normal; height: 26px; display: grid; place-items: center; }
+.pw-one { position: absolute; left: -34px; top: -26px; width: 68px; height: 52px; display: grid; justify-items: center; align-content: center; transform: rotate(var(--a)) translateY(-102px) rotate(calc(-1 * var(--a))); opacity: 0.82; }
+.pw-one i { width: 32px; height: 32px; } .pw-one svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .pw-one em { font: 500 13px/1.15 var(--body); font-style: normal; color: #e8e4d8; white-space: nowrap; }
-.pw-one.k-what i { height: 40px; } .pw-one.k-what i b { font-size: 42px; }
 .pw-one.on { opacity: 1; scale: 1.18; }
 .pw-one.on::before { content: ''; position: absolute; inset: -6px -3px; border-radius: 16px; border: 2px solid var(--pc); background: color-mix(in srgb, var(--pc) 20%, transparent); z-index: -1; }
-#clutch { position: fixed; left: 50%; top: 52vh; transform: translateX(-50%); z-index: 57; pointer-events: none; text-align: center; opacity: 0; }
+#clutch { position: fixed; left: 50%; top: 52vh; transform: translateX(-50%); pointer-events: none; text-align: center; opacity: 0; } /* (2.66.0) under the windows, as the pings are */
 #clutch.on { animation: clutch-in 5s ease both; }
 #clutch b { display: block; font: 700 64px/1 var(--display); color: #ffe9b0; text-shadow: 0 0 26px rgba(255, 170, 60, 0.75), 0 3px 8px #000; }
 #clutch span { display: block; margin-top: 6px; font: 500 20px/1.3 var(--body); color: #fff; text-shadow: 0 1px 4px #000; }
+#burst { position: fixed; left: 50%; top: 21vh; width: 190px; margin-left: -95px; height: 150px; display: grid; place-items: center; align-content: center; pointer-events: none; text-align: center; opacity: 0; --pc: #b76bff; }
+#burst.on { opacity: 1; animation: burst-beat 1s ease-out both; }
+#burst.now { animation: burst-now 1.05s ease-out both; }
+#burst i { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0.5; } #burst svg { width: 150px; height: 150px; overflow: visible; }
+#burst .u { fill: #0b0d16; stroke: #0b0d16; stroke-width: 3; stroke-linejoin: round; } #burst .c { fill: var(--pc); } #burst .l { fill: #fff; opacity: 0.35; }
+#burst b { position: relative; font: 700 84px/1 var(--display); color: #fff; text-shadow: 0 0 22px #a24bff, 0 3px 8px #000, 0 0 3px #000; }
+#burst.now b { font-size: 72px; color: #ffe9ff; } #burst.now i { opacity: 0.9; }
+#burst span { position: absolute; top: calc(100% + 2px); white-space: nowrap; font: 600 17px/1.2 var(--body); color: #f0e2ff; text-shadow: 0 1px 4px #000, 0 0 3px #000; }
+@keyframes burst-beat { 0% { transform: scale(1.7); opacity: 0; } 16% { transform: none; opacity: 1; } 80% { opacity: 1; } 100% { transform: scale(0.94); opacity: 0.5; } }
+@keyframes burst-now { 0% { transform: scale(0.6); opacity: 0; } 12% { transform: scale(1.35); opacity: 1; } 55% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1.9); opacity: 0; } }
 #clutch small { display: block; margin-top: 4px; font: 400 15px/1.3 var(--body); color: #d8dbe6; text-shadow: 0 1px 4px #000; }
 @keyframes clutch-in { 0% { opacity: 0; transform: translateX(-50%) scale(1.5); } 7% { opacity: 1; transform: translateX(-50%) scale(1); } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(-50%); } }
-@media (prefers-reduced-motion: reduce) { .ping .pg-in, .ping.loud .pg-in { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ping .pg-in, .ping .pg-in i { animation: none; } }

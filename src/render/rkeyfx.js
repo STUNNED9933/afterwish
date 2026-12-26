@@ -109,8 +109,8 @@ export class RKeyView {
     if (skater) {
       const g = at(skater), P = skater.ride.pts.concat([[g.x, g.z]]).slice(-this.iceN), pos = this.track.geometry.attributes.position, col = this.track.geometry.attributes.color, W = RKEY.ice.width;
       P.forEach(([x, z], i) => {
-        const [ax, az] = P[Math.max(0, i - 1)], [bx, bz] = P[Math.min(P.length - 1, i + 1)], d = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / d, nz = (bx - ax) / d, end = i === 0 ? 0.35 : 1;
-        [-1, -0.55, 0.55, 1].forEach((o, k) => { pos.setXYZ(i * 4 + k, x + nx * o * W * end, 0.07, z + nz * o * W * end); const mid = k === 1 || k === 2; col.setXYZW(i * 4 + k, mid ? 0.72 : 0.95, mid ? 0.9 : 1, 1, mid ? 1 : 0.0); });
+        const [ax, az] = P[Math.max(0, i - 1)], [bx, bz] = P[Math.min(P.length - 1, i + 1)], d = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az) / d, nz = (bx - ax) / d, last = P.length - 1 - i, end = i === 0 ? 0.35 : last === 0 ? 0.3 : last === 1 ? 0.78 : 1, thin = last === 0 ? 0.25 : last === 1 ? 0.75 : 1; // (2.68.1) it runs out to a point under her: it ended in a straight cut
+        [-1, -0.55, 0.55, 1].forEach((o, k) => { pos.setXYZ(i * 4 + k, x + nx * o * W * end, 0.07, z + nz * o * W * end); const mid = k === 1 || k === 2; col.setXYZW(i * 4 + k, mid ? 0.72 : 0.95, mid ? 0.9 : 1, 1, mid ? thin : 0.0); });
       });
       pos.needsUpdate = col.needsUpdate = true; this.track.geometry.setDrawRange(0, Math.max(0, P.length - 1) * 18);
       if (beat) R.burst(g.x, 0.2, g.z, { count: 3, color: 0xeaf8ff, speed: 2.6, up: 2.4, life: 0.4, size: 0.8 });

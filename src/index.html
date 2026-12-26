@@ -110,12 +110,18 @@ window.AW_ART = [{"id": "boss_unmade", "kind": "dark", "title": "The Unmade", "l
     var go = function () { load(next); };
     if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 4000 }); else setTimeout(go, 1500);
   };
+  // (2.68.1) The pictures of the places next to this one, fetched quietly on arriving.
+  window.awNearArt = function (ids) {
+    var go = function () { window.AW_ART.forEach(function (a) { if (a.where && ids.indexOf(a.where) >= 0) load(a); }); };
+    if (window.requestIdleCallback) requestIdleCallback(go, { timeout: 8000 }); else setTimeout(go, 4000);
+  };
   window.awPickArt = function (prefer) {
     var A = window.AW_ART, el = document.getElementById('boot');
     if (!A.length || !el) return;
     // A picture of where you are going, if one is already loaded; else the one prepared for this journey.
     var a = null;
-    if (prefer && Math.random() < 0.5) { var near = A.filter(function (x) { return x.where === prefer && ready[x.id]; }); if (near.length) a = near[Math.floor(Math.random() * near.length)]; }
+    // (2.68.1) Always, where there is one (it was half the time, so the way to Haven could show a desert); fetched ahead by awNearArt.
+    if (prefer) { var near = A.filter(function (x) { return x.where === prefer; }), up = near.filter(function (x) { return ready[x.id]; }); if (up.length) near = up; if (near.length) a = near[Math.floor(Math.random() * near.length)]; }
     if (!a) a = next && byId(next.id) ? next : choose(prefer);
     next = null;
     window.awArtNow = a.id;

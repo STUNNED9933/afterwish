@@ -176,7 +176,7 @@ Ko Ko, 26 December 2026, playing a new hero through. What was asked is quoted wh
 - **The creation page**: `src/ui/pathentry.js` draws each path's entry; `tools/sound/pathpicks.py` mixes its sound (`assets/sfx/pick_*.mp3`).
 - **Go** (`goBlock`, `src/ui/guide.js`): grey, and says why, when a quest is not open or its place is not for the hero yet. It never leads to another quest.
 - **Pools** (`bankBrush`, `src/sim/fishing.js`): a brush on the bank of each, added as the map is built; `map.fishPools` keeps the pools where they were.
-- **Evened again** (`node tools/ledger.mjs --fit`, then `RUNGS=3 SEEDS=5 SECS=240`): every path deals what it did in 2.67.0. A Q's tooltip shows its rhythm (`pace` in `abilityBreakdown`). Vesper's health is 1.5 times what it was; her check is `test/vesper.test.mjs`.
+- **Evened again** (`node tools/ledger.mjs --fit`, then `RUNGS=3 SEEDS=5 SECS=240`): every path deals what it did in 2.67.0. A Q's tooltip shows its rhythm (`pace` in `abilityBreakdown`). Vesper's health is 1.25 times what it was (1.5 in 2.68.0, 1.25 from 2.68.1); her check is `test/vesper.test.mjs`.
 - **Names used as keys**: `sim/pairs.js`, `sim/aim.js` `HAND_AIM` and `sim/evolve.js` know a skill by its name, so a renamed or replaced skill must be put in all three (the Sharpshooter's Pinned was lost for a day in development this way).
 
 ### Finds for your other characters, and killing blows (2.67.0)

@@ -316,7 +316,7 @@ function start(hot = {}) {
     return now.every((P) => P.done);
   };
   const arrive = (title, { min = 500, max = 15000 } = {}) => { // (1.106) longer: a first visit on a slow line loads a lot
-    loading.show(title);
+    loading.show(title, world && world.map ? world.map.id : null); // (2.68.1) signing in too: the place you are in
     // (1.9.21) the scene's shaders too, compiled before it lets go; again once every model is in, for theirs
     let castJob = null, castAt = 0, frameAt = 0, steady = 0, readyAt = 0; // (2.51.3) the rehearsal; and frames in a row that came quickly
     let sceneJob = null, warmedAll = false, drawnOnce = false, quietSig = '', quietAt = performance.now(), quiet = false, redrawAt = 0;
@@ -14279,6 +14279,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
           // (1.8.5) the loading screen first, and only once it is on screen the new map is built behind it (building
           // takes a moment: before, that moment showed the old map frozen)
           const target = world.map, name = target.name;
+          if (window.awNearArt) window.awNearArt((target.portals || []).map((g) => g.to).concat('town')); // (2.68.1) the loading pictures of where the hero can go next
           if (quickArrival(target)) {
             // (1.96) a map this visit has already loaded: its scenery is built now (about a tenth of a second) and
             // shown, with no screen
@@ -14287,7 +14288,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
             if (renderer.fightWarm) renderer.fightWarm(world);
           } else {
             const rest = regionRest(target), region = rest.length ? REGIONS[regionOf(target.id)] : null;
-            loading.show(region ? region.name : name, target.id); // (1.13.5) sometimes a painting of where you are going
+            loading.show(region ? region.name : name, target.id); // (1.13.5) a painting of where you are going, where there is one
             const finish = (others = []) => {
               if (world.map !== target) return; // moved on again meanwhile: that arrival builds its own
               renderer.setMap(target);

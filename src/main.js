@@ -3329,7 +3329,7 @@ if (!open) covers.push(cover(at, true));
   const keepBtn = (label, onClick, { primary = false, disabled = false, quick = false, title = '' } = {}) => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.className = (primary ? 'primary' : 'ghost') + (quick ? '' : ' no-quick') + ' tiny';
+    b.className = (primary ? 'primary is-forge' : 'ghost') + (quick ? '' : ' no-quick') + ' tiny';
     b.textContent = label;
     b.disabled = disabled;
     if (title) b.title = title;

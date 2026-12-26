@@ -41,7 +41,7 @@ function card(list, pic, name, says, cost, why) {
 function button(el, label, why, onClick) {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = why ? 'ghost' : 'primary';
+  b.className = why ? 'ghost' : 'primary is-trade';
   b.textContent = label;
   b.disabled = !!why;
   if (why) b.title = why;

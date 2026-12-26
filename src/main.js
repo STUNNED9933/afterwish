@@ -1,6 +1,5 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
-import { iconSrc } from './ui/phicon.js';
 import { watchBits } from './ui/bits.js'; // (2.62.0) facts in pieces, prices with pictures
 import './ui/toggle.js'; // (2.61.1) first: a class asked for with nothing is off
 import { PartyFrames, partyRows } from './ui/party.js'; // (2.58.0)
@@ -5295,7 +5294,7 @@ if (!open) covers.push(cover(at, true));
   // detailed text now is way too much and almost no readability)". A line each now, with its picture and key; a click on one opens the rest of it, one at a time.
   const perkRow = (o, group = 'perk') => {
     const full = String(o.text || ''), cut = o.short || (full.match(/^.{12,110}?[.:;](?= |$)/) || [full])[0].replace(/[:;]$/, '.'), more = full.length > cut.length + 4;
-    const head = `${o.icon ? `<img src="${iconSrc(esc(o.icon))}" alt="" draggable="false">` : '<i class="jp-dot" aria-hidden="true"></i>'}<span class="jp-name"><b>${esc(o.name)}</b>${o.key ? `<kbd>${esc(o.key)}</kbd>` : ''}</span><span class="jp-line">${esc(cut)}</span>`;
+    const head = `${o.icon ? `<img src="icons/${esc(o.icon)}.webp" alt="" draggable="false">` : '<i class="jp-dot" aria-hidden="true"></i>'}<span class="jp-name"><b>${esc(o.name)}</b>${o.key ? `<kbd>${esc(o.key)}</kbd>` : ''}</span><span class="jp-line">${esc(cut)}</span>`;
     return more ? `<details class="jp" name="${group}"><summary>${head}<u aria-hidden="true"></u></summary><p>${esc(full)}</p></details>` : `<div class="jp">${head}</div>`;
   };
   const jobPerkRow = (k) => perkRow({ name: k.name, key: k.key === 'passive' || k.key === 'Chain' ? 'Passive' : k.key, text: k.text });

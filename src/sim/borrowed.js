@@ -135,7 +135,7 @@ export const BORROWED = {
 // (1.31) The four new subclasses' masteries, placeholders until each has its own: carried on D or F, every hit you
 // deal is 50% harder
 const PLACEHOLDER = { samurai: ['warrior', "Samurai's Edge", 'iai'], grovekeeper: ['archer', 'Sylvan Kinship', 'call_spirit'], leymage: ['mage', 'Ley Attunement', 'ley_circle'], corsair: ['rogue', "Corsair's Luck", 'loaded_dice'] };
-if (CONFIG.MENDER) { BORROWED.mender = Object.fromEntries(Object.entries(BORROWED.mage).map(([s, b]) => [s, { ...b }])); /* (copies: what is done to each below is done once) */ Object.assign(PLACEHOLDER, { whalesinger: ['mender', 'Whale Friend', 'ph_Fluke'], soulstitcher: ['mender', 'Loose Thread', 'ph_Needlework'], dawnwing: ['mender', 'Morning Air', 'ph_Dawn Lance'] }); for (const s of ['pyromancer', 'frostbinder']) if (BORROWED.archer[s]) BORROWED.mender[s] = { ...BORROWED.archer[s] }; }
+if (CONFIG.MENDER) { BORROWED.mender = Object.fromEntries(Object.entries(BORROWED.mage).map(([s, b]) => [s, { ...b }])); /* (copies: what is done to each below is done once) */ Object.assign(PLACEHOLDER, { whalesinger: ['mender', 'Whale Friend', 'md_fluke'], soulstitcher: ['mender', 'Loose Thread', 'md_needlework'], dawnwing: ['mender', 'Morning Air', 'md_dawn_lance'] }); for (const s of ['pyromancer', 'frostbinder']) if (BORROWED.archer[s]) BORROWED.mender[s] = { ...BORROWED.archer[s] }; }
 for (const [spec, [own, name, icon]] of Object.entries(PLACEHOLDER)) {
   for (const host of Object.keys(BORROWED)) {
     if (host === own) continue;

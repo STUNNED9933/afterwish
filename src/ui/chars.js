@@ -1,4 +1,3 @@
-import { iconSrc } from './phicon.js';
 import { flameStep } from './emberroad.js'; // (2.38.0)
 import { ENTRY } from './pathentry.js';
 import { turntable } from './turntable.js';
@@ -133,7 +132,7 @@ export function renderMake(root, opts) {
   const RATES = [['dmg', 'Damage'], ['area', 'Area'], ['def', 'Defence'], ['mob', 'Mobility'], ['diff', 'Difficulty']];
   const bars = R ? RATES.filter(([k]) => R[k] != null).map(([k, l]) => `<div class="cm-rate"><span>${l}</span><i style="--v:${R[k]}" role="img" aria-label="${R[k]} of 5"></i></div>`).join('') : '';
   const kit = S.kit ? ['q', 'w', 'r'].map((k) => S.kit[k]).filter((a) => a && a.name && a.icon) : [];
-  const skills = kit.length ? `<div class="cm-skills"><h3>First skills</h3><div>${kit.map((a) => `<figure title="${esc(a.desc || '')}"><img src="${iconSrc(esc(a.icon))}" alt="" draggable="false"><figcaption>${esc(a.name)}</figcaption></figure>`).join('')}</div></div>` : '';
+  const skills = kit.length ? `<div class="cm-skills"><h3>First skills</h3><div>${kit.map((a) => `<figure title="${esc(a.desc || '')}"><img src="icons/${esc(a.icon)}.webp" alt="" draggable="false"><figcaption>${esc(a.name)}</figcaption></figure>`).join('')}</div></div>` : '';
   const strip = CLASS_ORDER.map((c) => `<div class="cm-group${S.cls === c ? ' on' : ''}"><small>${esc(CLASSES[c].name)}</small>${SPEC_ORDER.filter((s) => SPECS[s].cls === c).map((s) => `<button type="button" class="cm-thumb${s === pick ? ' on' : ''}${opts.taken.has(s) ? ' made' : ''}" data-spec="${s}" data-sfx="none" aria-pressed="${s === pick}" style="--sc:${opts.accents[s] || '#e0b040'}"><img src="portraits/class/${s}.webp" alt="" draggable="false"><b>${esc(SPECS[s].name)}</b>${opts.have && opts.have[s] ? `<em class="${opts.taken.has(s) ? 'full' : 'one'}" title="${opts.taken.has(s) ? 'You have two of these' : 'You have one of these'}">${opts.taken.has(s) ? '2 of 2' : 'Yours'}</em>` : ''}</button>`).join('')}</div>`).join('');
   root.style.setProperty('--sc', acc);
   // (2.50.0) Ko Ko: "the character creation selection is not satisfying to click". A click threw the whole page away and drew it again, so nothing could answer it:

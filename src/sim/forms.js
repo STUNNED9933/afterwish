@@ -144,7 +144,7 @@ export const FORMS = {
     name: 'Reaper', look: 'form_assassin', dur: 12, weapon: 'scythe', basic: { range: 7.5, mult: 1.35, sweep: 2.2 }, // (1.16.23) the scythe reaches as far as Reaping Arc
     blurb: 'After Requiem he comes out of the shadow with a scythe: every blow reaches as far as Reaping Arc (7.5 m) and cuts wide, and half of all he deals is stored on each enemy, to be reaped at once by Final Harvest when the Reaper ends (or sooner, with R).',
     kit: {
-      q: { key: 'Q', name: 'Reaping Arc', type: 'arc', icon: 'reap', fx: 'reap', unlock: 1, cd: 3, range: 7.5, angle: 3.7, twice: 0.2, dmg: ad(3.6, 40, 13),
+      q: { key: 'Q', name: 'Reaping Arc', type: 'arc', icon: 'reaping_arc', fx: 'reap', unlock: 1, cd: 3, range: 7.5, angle: 3.7, twice: 0.2, dmg: ad(3.6, 40, 13),
         desc: 'Sweep the scythe round in a great arc, 7.5 m, then back the other way: two cuts. A kill brings it back at once (Clean Kill).' },
       w: { key: 'W', name: 'Scythe Throw', type: 'boomerang', icon: 'scythe_throw', fx: 'scythe', unlock: 2, cd: 6, range: 20, speed: 34, radius: 2.2, seek: 7, dmg: ad(2.4, 28, 9),
         desc: 'Throw the scythe spinning 20 m at the enemy nearest your cursor (or toward your cursor); it cuts everything on the way out and again on the way back.' },
@@ -160,7 +160,7 @@ export const FORMS = {
     // with him, shadows called behind the enemies nearest him, and a blink that sharpens the next cut
     blurb: 'Out of the Verdict he lands with a katana drawn: Shadow Cut is one straight blow worth five kunai, and every shadow cuts with him; Gathering Dark calls a shadow behind each of the three enemies nearest you; Umbral Blink takes you there in an instant, and your next skill strikes twice as hard.',
     kit: {
-      q: { key: 'Q', name: 'Shadow Cut', type: 'umbralcut', icon: 'shadowstrike', fx: 'umbralcut', unlock: 1, cd: 1.6, range: 13, width: 4.2, seek: 10, shadows: true, dmg: ad(3.0, 35, 12.5), // five of the Kunai Storm's kunai, in two blows; (1.24) longer and wider
+      q: { key: 'Q', name: 'Shadow Cut', type: 'umbralcut', icon: 'shadow_cut', fx: 'umbralcut', unlock: 1, cd: 1.6, range: 13, width: 4.2, seek: 10, shadows: true, dmg: ad(3.0, 35, 12.5), // five of the Kunai Storm's kunai, in two blows; (1.24) longer and wider
         desc: 'Two quick, wide cuts 13 m ahead toward the enemy nearest your cursor, one each way, together worth five kunai; every shadow of yours makes the same cuts at the same enemy (60%).' },
       w: { key: 'W', name: 'Gathering Dark', type: 'umbralshadows', icon: 'gathering_dark', fx: 'umbralshadows', unlock: 2, cd: 7, range: 18, seek: 8, count: 3, behind: 1.3, dmg: () => 0,
         desc: 'Call three shadows out of the dark round the enemy nearest your cursor (18 m): one behind it and one on each side, facing it. They stay as your shadows do and copy your cuts; they cannot be traded places with.' },

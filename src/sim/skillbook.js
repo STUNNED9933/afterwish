@@ -138,7 +138,7 @@ export const BOOK = {
     b1: sig('b1', 'hook', { name: 'Boarding Hook', icon: 'boarding_hook', cd: 9, range: 14,
       rule: 'Luck: a catch brings Loaded Dice back 3 seconds sooner.',
       desc: 'Fire a hook on a rope, 14 m. The first enemy it catches is hit and hauled to your feet, stunned for 0.9 seconds. Something too heavy to haul (a boss) pulls you to it instead.' }),
-    b2: sig('b2', 'chain', { name: 'Chain Shot', recoil: 4.5, icon: 'powder_keg', cd: 13, range: 13,
+    b2: sig('b2', 'chain', { name: 'Chain Shot', recoil: 4.5, icon: 'chain_shot', cd: 13, range: 13,
       rule: 'Luck: a chain that binds brings Loaded Dice back 3 seconds sooner.',
       desc: 'Two balls on a chain, 13 m. The first enemy struck and up to four more within 6 m of it are chained together for 5 seconds and slowed by 30%: of whatever one of them takes, the others each take 35% too. If one of them dies, the rest are dragged down for 1 second.' }),
     b3: sig('b3', 'double', { name: 'Double or Nothing', icon: 'grapeshot', cd: 20, range: 0,

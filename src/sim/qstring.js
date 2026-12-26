@@ -68,7 +68,7 @@ export const QSTR_NAMES = {
 };
 
 /** (2.68.0) Each step's own picture, by what the Q's own is (none of them on another key of the same hero: test/weave.test.mjs). */
-export const QSTR_ICONS = { ...Object.fromEntries(['ph_Fluke', 'ph_Needlework', 'ph_Dawn Lance', 'ph_Peal'].map((n) => [n, [n, `${n} 2`, `${n} 3`]])),  cleave: ['cleave', 'horizon_cut', 'strike'], pierce: ['pierce', 'split_arrow', 'dragons_tooth'], stab: ['stab', 'thousand_cuts', 'shadowstrike'], firebolt: ['firebolt', 'flare', 'cinderfall'], skirmish: ['skirmish', 'gale_rush', 'world_gale'], shadowstrike: ['shadowstrike', 'thousand_cuts', 'twin_fangs'], ley_bolt: ['ley_bolt', 'ley_fracture', 'ley_lance'] };
+export const QSTR_ICONS = { ...Object.fromEntries(['md_fluke', 'md_needlework', 'md_dawn_lance', 'md_peal'].map((n) => [n, [n, `${n}_2`, `${n}_3`]])),  cleave: ['cleave', 'cleave_2', 'cleave_3'], pierce: ['pierce', 'pierce_2', 'pierce_3'], stab: ['stab', 'stab_2', 'stab_3'], firebolt: ['firebolt', 'firebolt_2', 'firebolt_3'], skirmish: ['skirmish', 'skirmish_2', 'skirmish_3'], shadowstrike: ['shadowstrike', 'shadowstrike_2', 'shadowstrike_3'], ley_bolt: ['ley_bolt', 'ley_bolt_2', 'ley_bolt_3'] };
 
 const typeOf = (def) => (def && QSTR_STEPS[def.type] ? def.type : 'line');
 

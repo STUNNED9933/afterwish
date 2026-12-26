@@ -43,37 +43,37 @@ export const MENDER_CLASS = {
   passive: { name: 'Grace', desc: `Your mends go to whoever near you is hurt most. What goes past full health is kept as Grace, up to ${pct(M.grace.max)} of your health, for ${M.grace.keep} seconds: the last ring of your next Peal spends it all, up to ${1 + M.grace.max * M.grace.power} times as hard.` },
   abilities: {
     q: {
-      key: 'Q', name: 'Peal', type: 'peal', icon: 'ph_Peal', unlock: 1, cd: 3, range: M.peal.first.r, radius: M.peal.first.r,
+      key: 'Q', name: 'Peal', type: 'peal', icon: 'md_peal', unlock: 1, cd: 3, range: M.peal.first.r, radius: M.peal.first.r,
       dmg: (s, lvl) => 1.8 * s.ad + 22 + 6 * lvl,
       desc: `Swing the bell: a wave of sound strikes everything before you, up to ${M.peal.first.r} m. The third is a great ring all round you, ${M.peal.last.r} m, that throws enemies back and spends your Grace. Each ring that strikes something mends ${pct(M.peal.mend)}.`,
     },
     z: {
-      name: 'Lantern Seed', type: 'sig', sig: 'lantern', icon: 'ph_Lantern Seed', unlock: 2, cd: 7, range: 12, radius: M.lantern.r, rankOf: 'q',
+      name: 'Lantern Seed', type: 'sig', sig: 'lantern', icon: 'md_lantern_seed', unlock: 2, cd: 7, range: 12, radius: M.lantern.r, rankOf: 'q',
       dmg: (s, lvl) => 1.5 * s.ad + 14 + 5 * lvl,
       desc: `Set a light down where you aim (up to 12 m) for ${M.lantern.secs} seconds. Once a second it strikes everything within ${M.lantern.r} m of it and mends whoever stands in it ${pct(M.lantern.mend)}. You can keep ${M.lantern.most}.`,
     },
     e: {
-      key: 'E', name: 'Lift', type: 'dash', icon: 'ph_Lift', unlock: 3, cd: 6, range: 7.5, minRange: 3, duration: 0.2, width: 2.4,
+      key: 'E', name: 'Lift', type: 'dash', icon: 'md_lift', unlock: 3, cd: 6, range: 7.5, minRange: 3, duration: 0.2, width: 2.4,
       dmg: (s, lvl) => 0.7 * s.ad + 9 + 3.5 * lvl,
       desc: `Glide 7.5 m toward your cursor, striking what you pass. Everyone you pass, enemy or friend, is a mend of ${pct(M.lift.mend)} (up to ${M.lift.most}).`,
     },
     x: {
-      name: 'Farbell', type: 'sig', sig: 'farbell', icon: 'ph_Farbell', unlock: 10, cd: 8, range: 11, radius: M.farbell.r, rankOf: 'e',
+      name: 'Farbell', type: 'sig', sig: 'farbell', icon: 'md_farbell', unlock: 10, cd: 8, range: 11, radius: M.farbell.r, rankOf: 'e',
       dmg: (s, lvl) => 1.5 * s.ad + 16 + 5.5 * lvl,
       desc: `Throw your bell to where you aim (up to 11 m): it rings as it lands, striking everything within ${M.farbell.r} m, and hangs there for ${M.farbell.hang} seconds. Press again and you are where it is: it rings again, harder, stuns, and mends ${pct(M.farbell.mend)}.`,
     },
     w: {
-      key: 'W', name: 'Kindly Light', type: 'sig', sig: 'kindly', icon: 'ph_Kindly Light', unlock: 10, cd: 6, range: 14, width: M.light.width * 2,
+      key: 'W', name: 'Kindly Light', type: 'sig', sig: 'kindly', icon: 'md_kindly_light', unlock: 10, cd: 6, range: 14, width: M.light.width * 2,
       dmg: (s, lvl) => 1.9 * s.ad + 20 + 6.5 * lvl,
       desc: `A beam through everything in a 14 m line. Half a second later it comes home along the same line, striking again, and mends ${pct(M.light.mend)} for each enemy it struck on the way out (up to ${M.light.most}).`,
     },
     c: {
-      name: 'Second Wind', type: 'sig', sig: 'secondwind', icon: 'ph_Second Wind', unlock: 18, cd: 13, range: 0, radius: M.wind.r, rankOf: 'w',
+      name: 'Second Wind', type: 'sig', sig: 'secondwind', icon: 'md_second_wind', unlock: 18, cd: 13, range: 0, radius: M.wind.r, rankOf: 'w',
       dmg: (s, lvl) => 1.3 * s.ad + 20 + 6 * lvl,
       desc: `A burst of air, ${M.wind.r} m round you: enemies are struck and thrown back, and you and every friend near get a halo for ${M.wind.secs} seconds that takes the next ${pct(M.wind.halo)} of their health in blows, and ${pct(M.wind.each)} more for each enemy struck (up to ${pct(M.wind.most)}).`,
     },
     r: {
-      key: 'R', name: 'Evensong', type: 'sig', sig: 'evensong', icon: 'ph_Evensong', unlock: 6, cd: 40, range: 10, radius: M.song.r,
+      key: 'R', name: 'Evensong', type: 'sig', sig: 'evensong', icon: 'md_evensong', unlock: 6, cd: 40, range: 10, radius: M.song.r,
       dmg: (s, lvl) => 4.2 * s.ad + 80 + 19 * lvl,
       desc: `Hang your bell in the air where you aim (up to 10 m). For ${M.song.secs} seconds it tolls once a second: everything within ${M.song.r} m is struck and slowed by ${pct(M.song.slow)}, and everyone hurt within reach of it is mended ${pct(M.song.mend)}.`,
     },

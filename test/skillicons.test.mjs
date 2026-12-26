@@ -13,7 +13,7 @@ for (const s of Object.keys(SPECS)) {
   for (const K of [w.kit, FORMS[s] && FORMS[s].kit]) for (const d of Object.values(K || {})) if (d && d.icon) { if (!at.has(d.icon)) at.set(d.icon, new Set()); at.get(d.icon).add(d.name); }
   const twice = [...at].filter(([, names]) => names.size > 1);
   ok(!twice.length, `${s}: every skill has a picture of its own`, twice.map(([i, n]) => `${i}: ${[...n].join(', ')}`).join('; '));
-  const none = [...at.keys()].filter((i) => !(cls === 'mender' && i.startsWith('ph_')) /* (stand-ins while she is closed: ui/phicon.js) */ && (!PAINTED.has(i) || !fs.existsSync(new URL(`../assets/icons/${i}.webp`, import.meta.url))));
+  const none = [...at.keys()].filter((i) => (!PAINTED.has(i) || !fs.existsSync(new URL(`../assets/icons/${i}.webp`, import.meta.url))));
   ok(!none.length, `${s}: every picture is painted and there`, none.join(', '));
 }
 console.log(`skillicons: ${good} passed, ${bad} failed`);

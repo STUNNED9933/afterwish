@@ -14,10 +14,10 @@ export const LIB = { level: 10, bosses: 5, bossLevel: 180, fragments: 40, cd: 12
 
 /** The ability, by class (what wakes in the weapon is the class's own). */
 export const LIB_SKILLS = {
-  warrior: { name: 'Unending Edge', icon: 'heaven_splitter', text: 'The Eternal blade remembers every cut it was made for: one stroke opens the ground all round you.' },
-  archer: { name: 'Last Light Volley', icon: 'barrage', text: 'The Eternal bow looses once for every star in the sky: arrows fall on everything near you.' },
-  rogue: { name: 'Endless Night', icon: 'eclipse', text: 'The Eternal blades go dark and fall on everything near you at once.' },
-  mage: { name: 'Undying Star', icon: 'meteor', text: 'The Eternal staff calls the star it was cut from: it bursts round you.' },
+  warrior: { name: 'Unending Edge', icon: 'unending_edge', text: 'The Eternal blade remembers every cut it was made for: one stroke opens the ground all round you.' },
+  archer: { name: 'Last Light Volley', icon: 'last_light_volley', text: 'The Eternal bow looses once for every star in the sky: arrows fall on everything near you.' },
+  rogue: { name: 'Endless Night', icon: 'endless_night', text: 'The Eternal blades go dark and fall on everything near you at once.' },
+  mage: { name: 'Undying Star', icon: 'undying_star', text: 'The Eternal staff calls the star it was cut from: it bursts round you.' },
 };
 
 /** A hero's record of the waking: { step: 0 to 3 (3: woken), n: bosses so far }. */

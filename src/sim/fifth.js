@@ -20,7 +20,7 @@ export const FIFTH = {
   bulwark: { name: 'Bastion Unbroken', icon: 'bastion', color: 0xffd870, waves: 2, gap: 0.8, status: 'stun', text: 'Your oath rings out: two walls of gold light crash over every enemy on the map, stunning them.' },
   sharpshooter: { name: 'Ten Thousand Arrows', icon: 'ten_thousand', color: 0xffc23a, waves: 5, gap: 0.3, status: 'mark', text: 'You loose at the sky, and five volleys come down on every enemy on the map, Marking them.' },
   windrunner: { name: 'World Gale', icon: 'gale_crossing', color: 0x9affd8, waves: 5, gap: 0.3, status: null, text: 'A gale crosses the whole map, cutting every enemy five times as it goes.' },
-  assassin: { name: 'Night Without Stars', icon: 'eclipse', color: 0xd080ff, waves: 3, gap: 0.4, status: 'mark', text: 'The light goes out. Three cuts find every enemy on the map in the dark, Marking them.' },
+  assassin: { name: 'Night Without Stars', icon: 'night_without_stars', color: 0xd080ff, waves: 3, gap: 0.4, status: 'mark', text: 'The light goes out. Three cuts find every enemy on the map in the dark, Marking them.' },
   shadowdancer: { name: 'Thousand Shadows', icon: 'kunai_storm', color: 0xff5a6a, waves: 4, gap: 0.35, status: 'mark', text: 'Your shadow splits into a thousand. Four throws of starglass reach every enemy on the map, Marking them.' },
   pyromancer: { name: 'Sunfall', icon: 'sunfall', color: 0xffa030, waves: 3, gap: 0.5, status: 'burn', text: 'You call down the sun: three waves of fire fall on every enemy on the map and leave them burning.' },
   frostbinder: { name: 'Long Winter', icon: 'long_winter', color: 0x9fdcff, waves: 3, gap: 0.5, status: 'frost', text: 'Winter falls on the whole map at once: three waves of ice on every enemy, freezing them deeper.' },

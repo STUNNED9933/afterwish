@@ -64,13 +64,13 @@ export const M_SPECS = {
       apply: (m) => { m.whale = 1; },
     },
     kit: {
-      q: { key: 'Q', name: 'Fluke', type: 'peal', peal: 'whale', icon: 'ph_Fluke', unlock: 1, cd: 2.4, range: MPK.fluke.reach, radius: MPK.fluke.r[0], dmg: ad(1.35, 14, 5),
+      q: { key: 'Q', name: 'Fluke', type: 'peal', peal: 'whale', icon: 'md_fluke', unlock: 1, cd: 2.4, range: MPK.fluke.reach, radius: MPK.fluke.r[0], dmg: ad(1.35, 14, 5),
         desc: `Your whale goes where you point (${MPK.fluke.reach} m) and brings its tail down: everything within ${MPK.fluke.r[0]} m is struck. The third is a great blow, ${MPK.fluke.r[2]} m, that throws enemies back and spends your Grace. The whale stays there for ${WHALE.hold} seconds.` },
-      w: { key: 'W', name: 'Whalesong', type: 'sig', sig: 'whalesong', icon: 'ph_Whalesong', unlock: 2, cd: 9, range: 0, radius: MPK.song.r, dmg: ad(1.8, 20, 7),
+      w: { key: 'W', name: 'Whalesong', type: 'sig', sig: 'whalesong', icon: 'md_whalesong', unlock: 2, cd: 9, range: 0, radius: MPK.song.r, dmg: ad(1.8, 20, 7),
         desc: `You and your whale call together. Enemies within ${MPK.song.r} m of either are struck and slowed by ${pct(MPK.song.slow)} for ${MPK.song.secs} seconds, and whoever is hurt near is mended ${pct(MPK.song.mend)}. Where the two calls meet, enemies fall asleep for ${MPK.song.sleep} seconds (not bosses).` },
-      e: { key: 'E', name: 'Slipstream', type: 'dash', icon: 'ph_Slipstream', unlock: 3, cd: 6, range: 8, minRange: 3, duration: 0.2, width: 2.4, dmg: ad(0.7, 9, 3.5),
+      e: { key: 'E', name: 'Slipstream', type: 'dash', icon: 'md_slipstream', unlock: 3, cd: 6, range: 8, minRange: 3, duration: 0.2, width: 2.4, dmg: ad(0.7, 9, 3.5),
         desc: 'Glide 8 m toward your cursor, striking what you pass. Toward your whale, you are carried all the way to it, up to 16 m.' },
-      r: { key: 'R', name: 'Breach', type: 'transform', icon: 'ph_Breach', unlock: 6, cd: 40, burst: true, burstR: 6, dmg: ad(2.4, 32, 10),
+      r: { key: 'R', name: 'Breach', type: 'transform', icon: 'md_breach', unlock: 6, cd: 40, burst: true, burstR: 6, dmg: ad(2.4, 32, 10),
         desc: 'Your whale comes up through the ground where you stand, striking everything within 6 m, and for 12 seconds it is a giant: every third blow of its own is a breach.' },
     },
     talents: [
@@ -91,13 +91,13 @@ export const M_SPECS = {
       apply: (m) => { m.seam = 1; },
     },
     kit: {
-      q: { key: 'Q', name: 'Needlework', type: 'peal', peal: 'needle', icon: 'ph_Needlework', unlock: 1, cd: 2.2, range: 11, width: 1.3, dmg: ad(1.35, 14, 5),
+      q: { key: 'Q', name: 'Needlework', type: 'peal', peal: 'needle', icon: 'md_needlework', unlock: 1, cd: 2.2, range: 11, width: 1.3, dmg: ad(1.35, 14, 5),
         desc: `Throw the needle ${MPK.needle.len[0]} m: it goes through up to ${MPK.needle.most[0]} enemies and sews them together. The third is a heavy one, ${MPK.needle.len[2]} m, through ${MPK.needle.most[2]}, and spends your Grace.` },
-      w: { key: 'W', name: 'Pull Tight', type: 'sig', sig: 'tight', icon: 'ph_Pull Tight', unlock: 2, cd: 9, range: 0, dmg: ad(1.9, 21, 7),
+      w: { key: 'W', name: 'Pull Tight', type: 'sig', sig: 'tight', icon: 'md_pull_tight', unlock: 2, cd: 9, range: 0, dmg: ad(1.9, 21, 7),
         desc: `Pull the thread: every enemy you have sewn within ${MPK.tight.reach} m is struck and dragged into the middle of them, stunned for ${MPK.tight.stun} seconds. A boss stays where it is, and the rest come to it. With nobody sewn, it sews and strikes the three nearest.` },
-      e: { key: 'E', name: 'Slip Stitch', type: 'dash', icon: 'ph_Slip Stitch', unlock: 3, cd: 6, range: 8, minRange: 3, duration: 0.18, width: 2.4, dmg: ad(0.7, 9, 3.5),
+      e: { key: 'E', name: 'Slip Stitch', type: 'dash', icon: 'md_slip_stitch', unlock: 3, cd: 6, range: 8, minRange: 3, duration: 0.18, width: 2.4, dmg: ad(0.7, 9, 3.5),
         desc: 'Slide 8 m toward your cursor along your own thread, striking and sewing what you pass.' },
-      r: { key: 'R', name: 'The Great Loom', type: 'transform', icon: 'ph_Great Loom', unlock: 6, cd: 40, burst: true, burstR: 7, dmg: ad(2.4, 32, 10),
+      r: { key: 'R', name: 'The Great Loom', type: 'transform', icon: 'md_great_loom', unlock: 6, cd: 40, burst: true, burstR: 7, dmg: ad(2.4, 32, 10),
         desc: 'Threads burst out 7 m all round you, sewing everything they strike, and for 12 seconds you are the Weaver: there is no end to how many you can sew, and each feels half as much again.' },
     },
     talents: [
@@ -118,13 +118,13 @@ export const M_SPECS = {
       apply: (m) => { m.trail = 1; },
     },
     kit: {
-      q: { key: 'Q', name: 'Dawn Lance', type: 'peal', peal: 'lance', icon: 'ph_Dawn Lance', unlock: 1, cd: 2.2, range: MPK.lance.dive, width: MPK.lance.w, dmg: ad(1.45, 15, 5.4),
+      q: { key: 'Q', name: 'Dawn Lance', type: 'peal', peal: 'lance', icon: 'md_dawn_lance', unlock: 1, cd: 2.2, range: MPK.lance.dive, width: MPK.lance.w, dmg: ad(1.45, 15, 5.4),
         desc: `Thrust your spear through what is before you, ${MPK.lance.len} m. The third is a dive: straight through the enemy nearest where you aim (${MPK.lance.dive} m), leaving a road of light behind you, and it spends your Grace.` },
-      w: { key: 'W', name: 'Alight', type: 'leap', icon: 'ph_Alight', fx2: 'alight', unlock: 2, cd: 8, range: 10, radius: MPK.alight.r, duration: 0.42, stun: 0.5, dmg: ad(1.9, 21, 7),
+      w: { key: 'W', name: 'Alight', type: 'leap', icon: 'md_alight', fx2: 'alight', unlock: 2, cd: 8, range: 10, radius: MPK.alight.r, duration: 0.42, stun: 0.5, dmg: ad(1.9, 21, 7),
         desc: `Up on your wings and down on your cursor, up to 10 m away: everything within ${MPK.alight.r} m is struck and stunned for half a second. You leave a road of light under you as you go.` },
-      e: { key: 'E', name: 'Wingbeat', type: 'dash', icon: 'ph_Wingbeat', unlock: 3, cd: 6, range: 8, minRange: 3, duration: 0.16, width: 2.4, dmg: ad(0.7, 9, 3.5),
+      e: { key: 'E', name: 'Wingbeat', type: 'dash', icon: 'md_wingbeat', unlock: 3, cd: 6, range: 8, minRange: 3, duration: 0.16, width: 2.4, dmg: ad(0.7, 9, 3.5),
         desc: 'One beat of your wings, 8 m, striking what you pass and leaving a road of light. Across a road you have already made, it is ready again in half the time.' },
-      r: { key: 'R', name: 'First Light', type: 'transform', icon: 'ph_First Light', unlock: 6, cd: 40, burst: true, burstR: 6, dmg: ad(2.4, 32, 10),
+      r: { key: 'R', name: 'First Light', type: 'transform', icon: 'md_first_light', unlock: 6, cd: 40, burst: true, burstR: 6, dmg: ad(2.4, 32, 10),
         desc: 'Open your wings: everything within 6 m is struck, and for 12 seconds you are the Morning. You fly over anything in your way, and your roads last twice as long.' },
     },
     talents: [
@@ -144,30 +144,30 @@ export const M_FORMS = {
     name: 'The Tide', look: 'form_whalesinger', dur: 12,
     blurb: 'Breach brings the whole of the whale up into the light. For a while it is as large as it ever was, and every third blow of its own is a breach.',
     kit: {
-      q: { key: 'Q', name: 'Great Fluke', type: 'nova2', icon: 'ph_Great Fluke', fx: 'flukefall', unlock: 1, cd: 1.8, radius: 5, at: true, range: 14, whaleTo: true, dmg: ad(2.0, 20, 7), desc: 'The giant\'s tail comes down by your cursor (14 m): everything within 5 m is struck.' },
-      w: { key: 'W', name: 'Undersong', type: 'sig', sig: 'whalesong', icon: 'ph_Undersong', unlock: 2, cd: 7, range: 0, radius: 9, big: true, dmg: ad(3, 32, 11), desc: 'The call of the whole sea, 9 m round you both: struck, slowed, and mended; and asleep where the calls meet.' },
-      e: { key: 'E', name: 'Slipstream', type: 'dash', icon: 'ph_Slipstream', unlock: 3, cd: 4, range: 10, minRange: 3, duration: 0.2, width: 3, dmg: ad(1, 12, 4.5), desc: 'Glide 10 m, or all the way to your whale (16 m).' },
-      r: { key: 'R', name: 'Whalefall', type: 'nova2', icon: 'ph_Whalefall', fx: 'whalefall', unlock: 6, cd: 7, radius: 9, at: true, range: 20, finale: true, finaleMult: 4.5, dmg: ad(9, 100, 30), desc: 'It leaps, out of sight, and comes down by your cursor (20 m): everything within 9 m takes a great deal. It ends the Tide.' },
+      q: { key: 'Q', name: 'Great Fluke', type: 'nova2', icon: 'md_great_fluke', fx: 'flukefall', unlock: 1, cd: 1.8, radius: 5, at: true, range: 14, whaleTo: true, dmg: ad(2.0, 20, 7), desc: 'The giant\'s tail comes down by your cursor (14 m): everything within 5 m is struck.' },
+      w: { key: 'W', name: 'Undersong', type: 'sig', sig: 'whalesong', icon: 'md_undersong', unlock: 2, cd: 7, range: 0, radius: 9, big: true, dmg: ad(3, 32, 11), desc: 'The call of the whole sea, 9 m round you both: struck, slowed, and mended; and asleep where the calls meet.' },
+      e: { key: 'E', name: 'Slipstream', type: 'dash', icon: 'md_slipstream', unlock: 3, cd: 4, range: 10, minRange: 3, duration: 0.2, width: 3, dmg: ad(1, 12, 4.5), desc: 'Glide 10 m, or all the way to your whale (16 m).' },
+      r: { key: 'R', name: 'Whalefall', type: 'nova2', icon: 'md_whalefall', fx: 'whalefall', unlock: 6, cd: 7, radius: 9, at: true, range: 20, finale: true, finaleMult: 4.5, dmg: ad(9, 100, 30), desc: 'It leaps, out of sight, and comes down by your cursor (20 m): everything within 9 m takes a great deal. It ends the Tide.' },
     },
   },
   soulstitcher: {
     name: 'The Weaver', look: 'form_soulstitcher', dur: 12,
     blurb: 'The Great Loom puts every thread in her hands at once: there is no end to how many she can sew, and each feels half as much again of what the others feel.',
     kit: {
-      q: { key: 'Q', name: 'Hundred Needles', type: 'line', icon: 'ph_Hundred Needles', castFx: 'z_stitch', unlock: 1, cd: 1.6, range: 18, width: 3, dmg: ad(1.7, 17, 6), desc: 'A flight of needles through everything in an 18 m line, sewing all of it.' },
-      w: { key: 'W', name: 'Draw In', type: 'sig', sig: 'tight', icon: 'ph_Draw In', unlock: 2, cd: 6, range: 0, dmg: ad(3, 32, 11), desc: 'Pull every thread there is: all of them struck and dragged together.' },
-      e: { key: 'E', name: 'Slip Stitch', type: 'dash', icon: 'ph_Slip Stitch', unlock: 3, cd: 4, range: 10, minRange: 3, duration: 0.18, width: 3, dmg: ad(1, 12, 4.5), desc: 'Slide 10 m, striking and sewing what you pass.' },
-      r: { key: 'R', name: 'Unravel', type: 'nova2', icon: 'ph_Unravel', fx: 'unravel', unlock: 6, cd: 7, radius: 9, at: true, range: 20, finale: true, finaleMult: 4.5, dmg: ad(9, 100, 30), desc: 'Cut the first thread, and everything comes apart: everything within 9 m of your cursor (20 m) takes a great deal. It ends the Weaver.' },
+      q: { key: 'Q', name: 'Hundred Needles', type: 'line', icon: 'md_hundred_needles', castFx: 'z_stitch', unlock: 1, cd: 1.6, range: 18, width: 3, dmg: ad(1.7, 17, 6), desc: 'A flight of needles through everything in an 18 m line, sewing all of it.' },
+      w: { key: 'W', name: 'Draw In', type: 'sig', sig: 'tight', icon: 'md_draw_in', unlock: 2, cd: 6, range: 0, dmg: ad(3, 32, 11), desc: 'Pull every thread there is: all of them struck and dragged together.' },
+      e: { key: 'E', name: 'Slip Stitch', type: 'dash', icon: 'md_slip_stitch', unlock: 3, cd: 4, range: 10, minRange: 3, duration: 0.18, width: 3, dmg: ad(1, 12, 4.5), desc: 'Slide 10 m, striking and sewing what you pass.' },
+      r: { key: 'R', name: 'Unravel', type: 'nova2', icon: 'md_unravel', fx: 'unravel', unlock: 6, cd: 7, radius: 9, at: true, range: 20, finale: true, finaleMult: 4.5, dmg: ad(9, 100, 30), desc: 'Cut the first thread, and everything comes apart: everything within 9 m of your cursor (20 m) takes a great deal. It ends the Weaver.' },
     },
   },
   dawnwing: {
     name: 'The Morning', look: 'form_dawnwing', dur: 12, ms: 0.25,
     blurb: 'First Light opens her wings all the way: she flies over whatever is in her way, and the roads she leaves last twice as long.',
     kit: {
-      q: { key: 'Q', name: 'Sunspear', type: 'line', icon: 'ph_Sunspear', castFx: 'z_sun', unlock: 1, cd: 1.6, range: 20, width: 2.6, dmg: ad(1.7, 17, 6), desc: 'Throw your spear as a ray of the sun through everything in a 20 m line.' },
-      w: { key: 'W', name: 'Alight', type: 'leap', icon: 'ph_Alight', fx2: 'alight', unlock: 2, cd: 5, range: 16, radius: 6, duration: 0.4, stun: 0.6, dmg: ad(3, 32, 11), desc: 'Up, and down on your cursor (16 m): everything within 6 m is struck and stunned.' },
-      e: { key: 'E', name: 'Wingbeat', type: 'dash', icon: 'ph_Wingbeat', unlock: 3, cd: 3, range: 11, minRange: 3, duration: 0.17, width: 3, dmg: ad(1, 12, 4.5), desc: 'A great beat of your wings, 11 m, leaving a road of light.' },
-      r: { key: 'R', name: 'High Morning', type: 'nova2', icon: 'ph_High Morning', fx: 'highmorning', unlock: 6, cd: 7, radius: 9, at: true, range: 20, finale: true, finaleMult: 4.5, dmg: ad(9, 100, 30), desc: 'All the light there is, by your cursor (20 m): everything within 9 m takes a great deal. It ends the Morning.' },
+      q: { key: 'Q', name: 'Sunspear', type: 'line', icon: 'md_sunspear', castFx: 'z_sun', unlock: 1, cd: 1.6, range: 20, width: 2.6, dmg: ad(1.7, 17, 6), desc: 'Throw your spear as a ray of the sun through everything in a 20 m line.' },
+      w: { key: 'W', name: 'Alight', type: 'leap', icon: 'md_alight', fx2: 'alight', unlock: 2, cd: 5, range: 16, radius: 6, duration: 0.4, stun: 0.6, dmg: ad(3, 32, 11), desc: 'Up, and down on your cursor (16 m): everything within 6 m is struck and stunned.' },
+      e: { key: 'E', name: 'Wingbeat', type: 'dash', icon: 'md_wingbeat', unlock: 3, cd: 3, range: 11, minRange: 3, duration: 0.17, width: 3, dmg: ad(1, 12, 4.5), desc: 'A great beat of your wings, 11 m, leaving a road of light.' },
+      r: { key: 'R', name: 'High Morning', type: 'nova2', icon: 'md_high_morning', fx: 'highmorning', unlock: 6, cd: 7, radius: 9, at: true, range: 20, finale: true, finaleMult: 4.5, dmg: ad(9, 100, 30), desc: 'All the light there is, by your cursor (20 m): everything within 9 m takes a great deal. It ends the Morning.' },
     },
   },
 };
@@ -175,16 +175,16 @@ export const M_FORMS = {
 // ------------------------------------------------------------------ the class's keys, path by path (sim/classskills.js), and the book (sim/skillbook.js)
 export const M_CLASS_SKILLS = {
   whalesinger: {
-    z: { name: 'Spout', type: 'sig', sig: 'spout', icon: 'ph_Spout', unlock: 2, cd: 4, range: 12, radius: MPK.spout.r, rankOf: 'q', dmg: ad(1.25, 13, 4.6), desc: `Water bursts up out of the ground where you aim (12 m), throwing everything within ${MPK.spout.r} m into the air. It leaves them Drenched for 8 seconds: your other skills do more to a Drenched enemy.` },
-    x: { name: 'Whale Ride', type: 'sig', sig: 'whaleride', icon: 'ph_Whale Ride', unlock: 10, cd: 10, range: 6, rankOf: 'e', dmg: ad(1.5, 16, 5.5), desc: `Up on its back: for ${MPK.ride.secs} seconds you ride where you steer, over anything, and what you go through is struck and thrown aside. Press again to leap off, and it goes down on whatever is under it.` },
+    z: { name: 'Spout', type: 'sig', sig: 'spout', icon: 'md_spout', unlock: 2, cd: 4, range: 12, radius: MPK.spout.r, rankOf: 'q', dmg: ad(1.25, 13, 4.6), desc: `Water bursts up out of the ground where you aim (12 m), throwing everything within ${MPK.spout.r} m into the air. It leaves them Drenched for 8 seconds: your other skills do more to a Drenched enemy.` },
+    x: { name: 'Whale Ride', type: 'sig', sig: 'whaleride', icon: 'md_whale_ride', unlock: 10, cd: 10, range: 6, rankOf: 'e', dmg: ad(1.5, 16, 5.5), desc: `Up on its back: for ${MPK.ride.secs} seconds you ride where you steer, over anything, and what you go through is struck and thrown aside. Press again to leap off, and it goes down on whatever is under it.` },
   },
   soulstitcher: {
-    z: { name: 'Pin', type: 'sig', sig: 'pin', icon: 'ph_Pin', unlock: 2, cd: 5, range: 12, radius: MPK.pin.r, rankOf: 'q', dmg: ad(1.35, 14, 4.8), desc: `Drive a great pin into the ground where you aim (12 m) for ${MPK.pin.secs} seconds. Everything within ${MPK.pin.r} m is struck once a second, slowed and sewn. Pinned enemies are Basted for 8 seconds: your other skills do more to them.` },
-    x: { name: "Cat's Cradle", type: 'sig', sig: 'cradle', icon: "ph_Cat's Cradle", unlock: 10, cd: 11, range: 11, radius: MPK.cradle.r, rankOf: 'e', dmg: ad(1.6, 17, 5.6), desc: `String a web ${MPK.cradle.r} m wide where you aim: what is inside cannot leave it for ${MPK.cradle.secs} seconds (a boss can), and the threads cut it. Press again to close it: they are pulled to the middle, struck hard and stunned.` },
+    z: { name: 'Pin', type: 'sig', sig: 'pin', icon: 'md_pin', unlock: 2, cd: 5, range: 12, radius: MPK.pin.r, rankOf: 'q', dmg: ad(1.35, 14, 4.8), desc: `Drive a great pin into the ground where you aim (12 m) for ${MPK.pin.secs} seconds. Everything within ${MPK.pin.r} m is struck once a second, slowed and sewn. Pinned enemies are Basted for 8 seconds: your other skills do more to them.` },
+    x: { name: "Cat's Cradle", type: 'sig', sig: 'cradle', icon: "md_cats_cradle", unlock: 10, cd: 11, range: 11, radius: MPK.cradle.r, rankOf: 'e', dmg: ad(1.6, 17, 5.6), desc: `String a web ${MPK.cradle.r} m wide where you aim: what is inside cannot leave it for ${MPK.cradle.secs} seconds (a boss can), and the threads cut it. Press again to close it: they are pulled to the middle, struck hard and stunned.` },
   },
   dawnwing: {
-    z: { name: 'Sunthread', type: 'line', icon: 'ph_Sunthread', castFx: 'z_sun', unlock: 2, cd: 3, range: 12, width: 1.6, rankOf: 'q', dmg: ad(1.1, 11, 4), desc: 'A thin ray of the sun through everything in a 12 m line. It leaves them Dazzled for 8 seconds: your other skills do more to a Dazzled enemy.' },
-    x: { name: 'Snatch', type: 'sig', sig: 'snatch', icon: 'ph_Snatch', unlock: 10, cd: 9, range: MPK.snatch.reach, rankOf: 'e', dmg: ad(1.6, 17, 5.6), desc: `Dive on whoever is nearest where you aim (${MPK.snatch.reach} m) and carry them ${MPK.snatch.carry} m on. An enemy is dropped on the others, ${MPK.snatch.r} m round; a friend is set down safe, with a halo of ${pct(MPK.snatch.halo)} of their health. (A boss is too heavy: you strike it and fly on past.)` },
+    z: { name: 'Sunthread', type: 'line', icon: 'md_sunthread', castFx: 'z_sun', unlock: 2, cd: 3, range: 12, width: 1.6, rankOf: 'q', dmg: ad(1.1, 11, 4), desc: 'A thin ray of the sun through everything in a 12 m line. It leaves them Dazzled for 8 seconds: your other skills do more to a Dazzled enemy.' },
+    x: { name: 'Snatch', type: 'sig', sig: 'snatch', icon: 'md_snatch', unlock: 10, cd: 9, range: MPK.snatch.reach, rankOf: 'e', dmg: ad(1.6, 17, 5.6), desc: `Dive on whoever is nearest where you aim (${MPK.snatch.reach} m) and carry them ${MPK.snatch.carry} m on. An enemy is dropped on the others, ${MPK.snatch.r} m round; a friend is set down safe, with a halo of ${pct(MPK.snatch.halo)} of their health. (A boss is too heavy: you strike it and fly on past.)` },
   },
 };
 // S, the class's Second Wind, reaches further on two of the paths (menderWindFoes)
@@ -193,19 +193,19 @@ M_CLASS_SKILLS.whalesinger.c = wind('It blows from your whale as well.');
 M_CLASS_SKILLS.soulstitcher.c = wind('Every enemy you have sewn is struck too, wherever it is.');
 export const M_BOOK = {
   whalesinger: {
-    b1: book('b1', 'deepcall', { name: 'Deep Call', icon: 'ph_Deep Call', cd: 12, range: 13, radius: MPK.deep.r, desc: `Your whale dives where you point (13 m) and circles there under the ground for ${MPK.deep.secs} seconds: a turning pool ${MPK.deep.r} m wide draws enemies in and strikes them twice a second. Then it comes up through them.` }),
-    b2: book('b2', 'bubble', { name: 'Bubble', icon: 'ph_Bubble', cd: 14, range: 14, desc: `Wrap the friend nearest where you aim in a bubble, or yourself: it takes blows worth ${pct(MPK.bubble.share)} of their health for up to ${MPK.bubble.secs} seconds. When it bursts, whoever is within ${MPK.bubble.r} m of it is struck; with nobody that close, it bursts on the nearest enemy (${MPK.bubble.throw} m). Blowing it sings to your whale: the Echo strikes whoever stands between you.` }),
-    b3: book('b3', 'tide', { name: 'The Swell', icon: 'ph_Swell', cd: 20, range: MPK.tide.len, desc: `A wave ${MPK.tide.w} m wide rolls ${MPK.tide.len} m the way you aim, striking everything it meets and carrying it along (a boss is struck and stands). The whale rides at the front of it.` }),
+    b1: book('b1', 'deepcall', { name: 'Deep Call', icon: 'md_deep_call', cd: 12, range: 13, radius: MPK.deep.r, desc: `Your whale dives where you point (13 m) and circles there under the ground for ${MPK.deep.secs} seconds: a turning pool ${MPK.deep.r} m wide draws enemies in and strikes them twice a second. Then it comes up through them.` }),
+    b2: book('b2', 'bubble', { name: 'Bubble', icon: 'md_bubble', cd: 14, range: 14, desc: `Wrap the friend nearest where you aim in a bubble, or yourself: it takes blows worth ${pct(MPK.bubble.share)} of their health for up to ${MPK.bubble.secs} seconds. When it bursts, whoever is within ${MPK.bubble.r} m of it is struck; with nobody that close, it bursts on the nearest enemy (${MPK.bubble.throw} m). Blowing it sings to your whale: the Echo strikes whoever stands between you.` }),
+    b3: book('b3', 'tide', { name: 'The Swell', icon: 'md_swell', cd: 20, range: MPK.tide.len, desc: `A wave ${MPK.tide.w} m wide rolls ${MPK.tide.len} m the way you aim, striking everything it meets and carrying it along (a boss is struck and stands). The whale rides at the front of it.` }),
   },
   soulstitcher: {
-    b1: book('b1', 'backstitch', { name: 'Backstitch', icon: 'ph_Backstitch', cd: 10, range: 0, desc: `Go back over the seam: every enemy you have sewn takes ${pct(MPK.back.share)} of everything that struck it in the last ${MPK.back.secs} seconds, at once.` }),
-    b2: book('b2', 'patchwork', { name: 'Patchwork', icon: 'ph_Patchwork', cd: 14, range: 0, desc: `Cut every thread of the seam. Each enemy it held is struck, and what it held comes back: you and the friend nearest you get a halo of ${pct(MPK.patch.halo)} of your health for each (up to ${pct(MPK.patch.most)}).` }),
-    b3: book('b3', 'ripper', { name: 'Seam Ripper', icon: 'ph_Seam Ripper', cd: 20, range: MPK.ripper.len, width: MPK.ripper.w, desc: `One long cut, ${MPK.ripper.len} m, through everything in the way. An enemy that is sewn is torn along the seam: ${pct(MPK.ripper.sewn)} more.` }),
+    b1: book('b1', 'backstitch', { name: 'Backstitch', icon: 'md_backstitch', cd: 10, range: 0, desc: `Go back over the seam: every enemy you have sewn takes ${pct(MPK.back.share)} of everything that struck it in the last ${MPK.back.secs} seconds, at once.` }),
+    b2: book('b2', 'patchwork', { name: 'Patchwork', icon: 'md_patchwork', cd: 14, range: 0, desc: `Cut every thread of the seam. Each enemy it held is struck, and what it held comes back: you and the friend nearest you get a halo of ${pct(MPK.patch.halo)} of your health for each (up to ${pct(MPK.patch.most)}).` }),
+    b3: book('b3', 'ripper', { name: 'Seam Ripper', icon: 'md_seam_ripper', cd: 20, range: MPK.ripper.len, width: MPK.ripper.w, desc: `One long cut, ${MPK.ripper.len} m, through everything in the way. An enemy that is sewn is torn along the seam: ${pct(MPK.ripper.sewn)} more.` }),
   },
   dawnwing: {
-    b1: book('b1', 'sunwheel', { name: 'Sunwheel', icon: 'ph_Sunwheel', cd: 12, range: 0, radius: MPK.wheel.r, desc: `Your wings turn round you as you move, for ${MPK.wheel.secs} seconds: everything within ${MPK.wheel.r} m is struck again and again. Each road of light you cross while they turn keeps them turning half a second longer (up to ${MPK.wheel.longest} in all).` }),
-    b2: book('b2', 'larksrise', { name: "Lark's Rise", icon: "ph_Lark's Rise", cd: 13, range: 0, desc: `Every road of light you have on the ground goes up at once, striking everything on it. Each is ${pct(MPK.lark.more)} harder for every other (up to ${MPK.lark.most}). With none, you beat your wings and one bursts under you.` }),
-    b3: book('b3', 'noon', { name: 'Noonfall', icon: 'ph_Noonfall', cd: 20, range: MPK.noon.reach, radius: MPK.noon.r, desc: `Straight up, out of reach, and down like noon where you aim (${MPK.noon.reach} m): everything within ${MPK.noon.r} m is struck hard, and four roads of light run out from where you land.` }),
+    b1: book('b1', 'sunwheel', { name: 'Sunwheel', icon: 'md_sunwheel', cd: 12, range: 0, radius: MPK.wheel.r, desc: `Your wings turn round you as you move, for ${MPK.wheel.secs} seconds: everything within ${MPK.wheel.r} m is struck again and again. Each road of light you cross while they turn keeps them turning half a second longer (up to ${MPK.wheel.longest} in all).` }),
+    b2: book('b2', 'larksrise', { name: "Lark's Rise", icon: "md_larks_rise", cd: 13, range: 0, desc: `Every road of light you have on the ground goes up at once, striking everything on it. Each is ${pct(MPK.lark.more)} harder for every other (up to ${MPK.lark.most}). With none, you beat your wings and one bursts under you.` }),
+    b3: book('b3', 'noon', { name: 'Noonfall', icon: 'md_noonfall', cd: 20, range: MPK.noon.reach, radius: MPK.noon.r, desc: `Straight up, out of reach, and down like noon where you aim (${MPK.noon.reach} m): everything within ${MPK.noon.r} m is struck hard, and four roads of light run out from where you land.` }),
   },
 };
 export const M_LINKS = { whalesinger: [['b1', 'b3']], soulstitcher: [['b1', 'b2']], dawnwing: [['b1', 'b2']] };
@@ -220,41 +220,41 @@ export const M_PR_STRENGTH = { wsHarmony: ['per', 'max'], wsLullaby: ['amp'], ws
 const P = M_PR;
 export const M_PASSIVES = {
   whalesinger: {
-    p1: { name: 'Harmony', icon: 'ph_Harmony', apply: pr('wsHarmony'), desc: `Each enemy the Echo strikes makes your next skill ${pct(P.wsHarmony.per)} harder, up to ${pct(P.wsHarmony.max)}. Keep them between you.` },
-    p2: { name: 'Lullaby', icon: 'ph_Lullaby', apply: pr('wsLullaby'), desc: `An enemy that is slowed or asleep takes ${pct(P.wsLullaby.amp)} more from everything you do.` },
-    p3: { name: 'Old Friend', icon: 'ph_Old Friend', apply: pr('wsFriend'), desc: `Within ${P.wsFriend.reach} m of your whale, every hit you deal is ${pct(P.wsFriend.amp)} harder. Send it ahead, or stay close.` },
+    p1: { name: 'Harmony', icon: 'md_harmony', apply: pr('wsHarmony'), desc: `Each enemy the Echo strikes makes your next skill ${pct(P.wsHarmony.per)} harder, up to ${pct(P.wsHarmony.max)}. Keep them between you.` },
+    p2: { name: 'Lullaby', icon: 'md_lullaby', apply: pr('wsLullaby'), desc: `An enemy that is slowed or asleep takes ${pct(P.wsLullaby.amp)} more from everything you do.` },
+    p3: { name: 'Old Friend', icon: 'md_old_friend', apply: pr('wsFriend'), desc: `Within ${P.wsFriend.reach} m of your whale, every hit you deal is ${pct(P.wsFriend.amp)} harder. Send it ahead, or stay close.` },
   },
   soulstitcher: {
-    p1: { name: 'Tension', icon: 'ph_Tension', apply: pr('ssTension'), desc: `For each enemy you have sewn, every hit you deal is ${pct(P.ssTension.per)} harder, up to ${pct(P.ssTension.max)}. Against a lone boss, it counts as three.` },
-    p2: { name: 'Mending Stitch', icon: 'ph_Mending Stitch', apply: pr('ssMending'), desc: `When a blow runs along the seam, whoever of you is hurt most is mended ${pct(P.ssMending.heal)} (twice a second at most).` },
-    p3: { name: 'Tight Knot', icon: 'ph_Tight Knot', apply: pr('ssKnot'), desc: `A sewn enemy standing within 3 m of another that is sewn, or any boss that is sewn, takes ${pct(P.ssKnot.amp)} more from you. Pull them together.` },
+    p1: { name: 'Tension', icon: 'md_tension', apply: pr('ssTension'), desc: `For each enemy you have sewn, every hit you deal is ${pct(P.ssTension.per)} harder, up to ${pct(P.ssTension.max)}. Against a lone boss, it counts as three.` },
+    p2: { name: 'Mending Stitch', icon: 'md_mending_stitch', apply: pr('ssMending'), desc: `When a blow runs along the seam, whoever of you is hurt most is mended ${pct(P.ssMending.heal)} (twice a second at most).` },
+    p3: { name: 'Tight Knot', icon: 'md_tight_knot', apply: pr('ssKnot'), desc: `A sewn enemy standing within 3 m of another that is sewn, or any boss that is sewn, takes ${pct(P.ssKnot.amp)} more from you. Pull them together.` },
   },
   dawnwing: {
-    p1: { name: 'Updraft', icon: 'ph_Updraft', apply: pr('dwUpdraft'), desc: `For ${P.dwUpdraft.lasts} seconds after a dive, every hit you deal is ${pct(P.dwUpdraft.amp)} harder.` },
-    p2: { name: 'Warm Light', icon: 'ph_Warm Light', apply: pr('dwWarm'), desc: `Standing on a road of your own light, you take ${pct(P.dwWarm.share)} less from every blow, and so do your friends.` },
-    p3: { name: 'Zenith', icon: 'ph_Zenith', apply: pr('dwZenith'), desc: `Your critical hits on an enemy standing on one of your roads deal a further ${pct(P.dwZenith.crit)} damage.` },
+    p1: { name: 'Updraft', icon: 'md_updraft', apply: pr('dwUpdraft'), desc: `For ${P.dwUpdraft.lasts} seconds after a dive, every hit you deal is ${pct(P.dwUpdraft.amp)} harder.` },
+    p2: { name: 'Warm Light', icon: 'md_warm_light', apply: pr('dwWarm'), desc: `Standing on a road of your own light, you take ${pct(P.dwWarm.share)} less from every blow, and so do your friends.` },
+    p3: { name: 'Zenith', icon: 'md_zenith', apply: pr('dwZenith'), desc: `Your critical hits on an enemy standing on one of your roads deal a further ${pct(P.dwZenith.crit)} damage.` },
   },
 };
 
 // ------------------------------------------------------------------ X and C (enlight.js), and the 5th Job (fifth.js)
 export const M_ENL = {
   whalesinger: {
-    en1: X({ kind: 'heldbreath', k: 1, move: 'nova', name: 'Held Breath', icon: 'ph_Held Breath', desc: 'You go under, in a great bubble of still water, and your whale circles it: whoever is hurt within 8 m of you is mended 2% of their health with each wave.', short: 'Untouchable in a bubble, while your whale circles you and each wave mends.' }),
-    en2: C({ kind: 'leviathan', k: 1, move: 'sky', name: 'Leviathan', icon: 'ph_Leviathan', range: 14, radius: MPK.fall.r, desc: `Your whale falls out of the sky where you aim (14 m): everything within ${MPK.fall.r} m is struck and Drenched.`, withX: 'During Held Breath, or within 4 seconds of it: it bounces, and lands a second time for 60%.', short: 'Your whale falls out of the sky where you aim.' }),
+    en1: X({ kind: 'heldbreath', k: 1, move: 'nova', name: 'Held Breath', icon: 'md_held_breath', desc: 'You go under, in a great bubble of still water, and your whale circles it: whoever is hurt within 8 m of you is mended 2% of their health with each wave.', short: 'Untouchable in a bubble, while your whale circles you and each wave mends.' }),
+    en2: C({ kind: 'leviathan', k: 1, move: 'sky', name: 'Leviathan', icon: 'md_leviathan', range: 14, radius: MPK.fall.r, desc: `Your whale falls out of the sky where you aim (14 m): everything within ${MPK.fall.r} m is struck and Drenched.`, withX: 'During Held Breath, or within 4 seconds of it: it bounces, and lands a second time for 60%.', short: 'Your whale falls out of the sky where you aim.' }),
   },
   soulstitcher: {
-    en1: X({ kind: 'cocoon', k: 1, move: 'nova', name: 'Cocoon', icon: 'ph_Cocoon', desc: 'You wrap yourself in your own thread. Each wave sews what it strikes, and as the cocoon opens every sewn enemy is pulled toward you.', short: 'Untouchable in your own thread, sewing everything near you.' }),
-    en2: C({ kind: 'redthread', k: 1, move: 'bolt', name: 'The Red Thread', icon: 'ph_Red Thread', range: 14, radius: 5, desc: 'A red thread finds the strongest enemy near where you aim (14 m) and pulls tight: it and everything within 5 m of it is struck and sewn.', withX: 'During Cocoon, or within 4 seconds of it: every enemy already sewn takes the blow too, for 60%.', short: 'A red thread pulls tight on the strongest enemy near your aim.' }),
+    en1: X({ kind: 'cocoon', k: 1, move: 'nova', name: 'Cocoon', icon: 'md_cocoon', desc: 'You wrap yourself in your own thread. Each wave sews what it strikes, and as the cocoon opens every sewn enemy is pulled toward you.', short: 'Untouchable in your own thread, sewing everything near you.' }),
+    en2: C({ kind: 'redthread', k: 1, move: 'bolt', name: 'The Red Thread', icon: 'md_red_thread', range: 14, radius: 5, desc: 'A red thread finds the strongest enemy near where you aim (14 m) and pulls tight: it and everything within 5 m of it is struck and sewn.', withX: 'During Cocoon, or within 4 seconds of it: every enemy already sewn takes the blow too, for 60%.', short: 'A red thread pulls tight on the strongest enemy near your aim.' }),
   },
   dawnwing: {
-    en1: X({ kind: 'foldedwings', k: 1, move: 'nova', name: 'Folded Wings', icon: 'ph_Folded Wings', desc: 'You fold your wings round you, and light pours off them. As they open, four roads of light run out from you.', short: 'Untouchable in your own wings; as they open, four roads of light run out.' }),
-    en2: C({ kind: 'highnoon', k: 1, move: 'sky', name: 'Pillar of Noon', icon: 'ph_Pillar of Noon', range: 14, radius: 5.5, desc: 'The sun stands straight over where you aim (14 m): a pillar of light strikes everything within 5.5 m and Dazzles it.', withX: 'During Folded Wings, or within 4 seconds of it: a second pillar comes down a moment later for 60%.', short: 'A pillar of light where you aim.' }),
+    en1: X({ kind: 'foldedwings', k: 1, move: 'nova', name: 'Folded Wings', icon: 'md_folded_wings', desc: 'You fold your wings round you, and light pours off them. As they open, four roads of light run out from you.', short: 'Untouchable in your own wings; as they open, four roads of light run out.' }),
+    en2: C({ kind: 'highnoon', k: 1, move: 'sky', name: 'Pillar of Noon', icon: 'md_pillar_of_noon', range: 14, radius: 5.5, desc: 'The sun stands straight over where you aim (14 m): a pillar of light strikes everything within 5.5 m and Dazzles it.', withX: 'During Folded Wings, or within 4 seconds of it: a second pillar comes down a moment later for 60%.', short: 'A pillar of light where you aim.' }),
   },
 };
 export const M_FIFTH = {
-  whalesinger: { name: 'Song of the Deep', icon: 'ph_Song of the Deep', color: 0x6ad8f0, waves: 4, gap: 0.35, status: null, text: 'Every whale there ever was answers yours: four waves of their song roll through every enemy on the map.' },
-  soulstitcher: { name: 'Loose Ends', icon: 'ph_Loose Ends', color: 0xe05a7a, waves: 4, gap: 0.35, status: null, text: 'Every thread in the world is in your hand, and you pull: four times, through every enemy on the map.' },
-  dawnwing: { name: 'A Thousand Mornings', icon: 'ph_Thousand Mornings', color: 0xffd070, waves: 4, gap: 0.35, status: null, text: 'Every morning there has ever been comes up at once: four dawns break over every enemy on the map.' },
+  whalesinger: { name: 'Song of the Deep', icon: 'md_song_of_the_deep', color: 0x6ad8f0, waves: 4, gap: 0.35, status: null, text: 'Every whale there ever was answers yours: four waves of their song roll through every enemy on the map.' },
+  soulstitcher: { name: 'Loose Ends', icon: 'md_loose_ends', color: 0xe05a7a, waves: 4, gap: 0.35, status: null, text: 'Every thread in the world is in your hand, and you pull: four times, through every enemy on the map.' },
+  dawnwing: { name: 'A Thousand Mornings', icon: 'md_thousand_mornings', color: 0xffd070, waves: 4, gap: 0.35, status: null, text: 'Every morning there has ever been comes up at once: four dawns break over every enemy on the map.' },
 };
 export const M_FIFTH_K = { whalesinger: 4, soulstitcher: 4, dawnwing: 4 };
 

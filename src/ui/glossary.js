@@ -13,6 +13,7 @@ import { CLASS_SKILLS, SPEC_CLASS_SKILLS } from '../sim/classskills.js';
 import { REACTIONS } from '../sim/chains.js';
 import { CONFIG } from '../config.js';
 import { SKILL_SHORT } from './skillshort.js';
+import { slotKey } from './skillkeys.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const pc = (x) => `${Math.round(x * 100)}%`;
@@ -58,6 +59,7 @@ const pill = (word, color) => `<i class="gl-pill" style="--c:${color}">${esc(wor
 function fightWords() {
   return [
     item('Parry', 'Press Space as an enemy flashes white: that attack does you no harm. Right on the flash is a perfect parry.', 'A parry wears down a boss\'s guard (the bar under its name); a perfect one twice as fast. With the guard broken, the boss is stunned.'),
+    item('Weave', `Press ${slotKey('e') || 'E'} in the middle of any skill: it goes off at once and you are already moving. The first skill after it needs no wind-up.`, 'It also makes your next Q ready at once. The slower your skills, the more it saves.'),
     item('Red attack', 'Cannot be parried. Walk out of the red area, or dash through it.'),
     item('Amber attack', 'A Dominion, from the bosses of Caelum. Only a perfect parry turns it; a dash slips it.'),
     item('Killing blow', 'Black ground, from bosses on Hard, and in Caelum, the Deep and Lacuna. It takes 90% of your health whatever you wear. A gold one can be parried.'),
@@ -75,6 +77,7 @@ function growWords() {
   return [
     item('Combat Power', 'One number for how strong you are: level, gear and skills together. Bosses and maps say what they ask for.'),
     item('Upgrade (+)', 'The Anvil raises a piece one step at a time. Up to +10 it can never break; past that an Anvil Ward saves it if it would.', 'A piece that does break leaves an Imprint of itself: press it, at the Anvil, onto another piece for the same slot, and that one takes its flames, Bonus Lines, + and stars.'),
+    item('Echo Rift', 'A run ahead of the dark, from the crack in the west of Haven: four stretches, a guardian, and cards for how well you ran. It costs a Starglass Shard.', 'Elites and bosses carry the shards. An S gives yours back.'),
     item('Flames', 'Bonus stats on a piece of gear. Recasting Sand rolls them again; Starfire rolls them better.'),
     item('Bonus Lines', 'Up to three extra stats on a piece. Prisms roll them again.'),
     item('Immortal', 'The best flames a piece can have: six stars. The daily bosses give such pieces, and Crake, in Haven, trades them.'),

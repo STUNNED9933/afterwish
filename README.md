@@ -164,6 +164,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A skill for every path on R, Q's beat, weaving, and the Echo Rift as a run (2.68.0)
+
+Ko Ko, 26 December 2026, playing a new hero through. What was asked is quoted where each thing lives; what a later change must know:
+
+- **The R key** (`src/sim/rkeys.js`, looks `src/render/rkeyfx.js`, aim `src/ui/aim.js`): `RKEY` holds every number. One state on the hero, `p.rk` ({ k, slot, dmg, at, until }), and `p.sigRe.rk` for the second press (`rkAgain`). Riding (`p.ride`, the Bulwark's shield and the Frostbinder's ice) and the Windrunner's `p.kite` move the hero in `stepPlayer` and steer by the `aim` command or a click. The Archers' three are the Tripline with `def.rope`. Learnt on the 2nd Job's tab (`SPEC_CLASS_SKILLS[spec].x`); until then the class's stays. Earthsplitter is gone. `test/rkeys.test.mjs`.
+- **Q's pace** (`src/sim/weave.js`): `Q_PACE` seconds between presses by kit, `Q_WEIGHT` what each press deals for it (fitted with `test/bench-dps.mjs`; an average player's damage is within a few percent of 2.67.0). It was 0.2 to 0.35 s for all. A string's third is three times its first and reaches past it; Falling Slam leaps to its foe (`slamTo`). `QSTR_ICONS`: the key's picture by step. Online the key stayed on the first step: the kit is made again when the server says `qs` changed (`qStringShow`).
+- **Weaving**: E ends a cast at once (the skill goes off), cuts a recovery, lands a leap that has `weave` and readies Q; the first skill after it has no cast time. A press up to 0.4 s early is kept (`p.press`). Event `weave`. `test/weave.test.mjs`.
+- **The Echo Rift** (`src/sim/echorun.js`, `src/render/runfx.js`, `src/ui/echorun.js`; `tools/runfit.mjs`): a delve with `run: true`. The timed rift of 0.26 (its map, clock, guardian and commands) is out of the code. `test/echorun.test.mjs`.
+- **Heads** (`tools/models/kit/hero_own.py`): a scalp of our own under each hairstyle, `HEADS_OPEN` for the ones offered; a hero who wears one no longer offered keeps it.
+- **The creation page**: `src/ui/pathentry.js` draws each path's entry; `tools/sound/pathpicks.py` mixes its sound (`assets/sfx/pick_*.mp3`).
+- **Go** (`goBlock`, `src/ui/guide.js`): grey, and says why, when a quest is not open or its place is not for the hero yet. It never leads to another quest.
+- **Pools** (`bankBrush`, `src/sim/fishing.js`): a brush on the bank of each, added as the map is built; `map.fishPools` keeps the pools where they were.
+
 ### Finds for your other characters, and killing blows (2.67.0)
 
 - **Gear for the account's other characters** (`src/sim/altgear.js`). A boss that pays its pieces (40%), a Storied enemy (12%), an elite (3%) and an ordinary kill (35% as often as field gear)

@@ -64,6 +64,18 @@ export const TUTORIALS = {
       { title: 'Its signature', text: '<b>Twice a fight, each boss does its own thing.</b> The bar under its name says what to do about it.', next: true },
     ],
   },
+  /** (2.68.0) The Echo Rift (sim/echorun.js): played the first time the crack in Haven is opened. */
+  echorift: {
+    name: 'The Echo Rift',
+    about: 'A run through a place that is coming apart, and cards at the end of it.',
+    where: 'the crack in the ring of stones, in the west of Haven',
+    steps: () => [
+      { title: 'Pick a tier', text: '<b>Each tier is a level of its own.</b> Beat one and the next opens.', target: '.rn-tier', next: true },
+      { title: 'Keep moving', text: '<b>The ground goes dark behind you, and the dark hurts.</b> Clear a lane and its gate opens. The line at the top shows you and the dark.', target: '.rn-how', next: true },
+      { title: 'Six cards', text: '<b>Time, glints and falls make your grade</b>, and the grade says how many cards you turn.', target: '.rn-best', next: true },
+      { title: 'What it costs', text: '<b>One Starglass Shard.</b> Elites and bosses carry them, and an S gives it back.', target: '.rn-go', next: true },
+    ],
+  },
   /** (2.16.0) The Echo Gauntlet (sim/gauntlet.js): played the first time its panel opens at the Echo Ring. */
   gauntlet: {
     name: 'The Echo Gauntlet',

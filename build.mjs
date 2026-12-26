@@ -67,7 +67,7 @@ function copyArt() {
   for (const f of readdirSync('assets/art/plaza')) copyFileSync(`assets/art/plaza/${f}`, `dist/art/plaza/${f}`);
   mkdirSync('dist/art/atlas', { recursive: true }); // (2.51.0) the painted maps
   for (const f of readdirSync('assets/art/atlas')) copyFileSync(`assets/art/atlas/${f}`, `dist/art/atlas/${f}`);
-  for (const f of readdirSync('assets/art')) if (f.endsWith('.webp') || f.endsWith('.mp4')) copyFileSync(`assets/art/${f}`, `dist/art/${f}`);
+  for (const f of readdirSync('assets/art')) if (f.endsWith('.webp') || f.endsWith('.mp4') || f.endsWith('.svg')) copyFileSync(`assets/art/${f}`, `dist/art/${f}`);
 }
 
 /** (2.20.1) The trailers and their still pictures for the game's own page: assets/media/*, at media/ (src/pages/site.json `films`). */

@@ -23,13 +23,13 @@ const make = (ready) => {
   s.synth = 0; s.tone = () => { s.synth++; }; s.noise = () => { s.synth++; };
   return s;
 };
-const all = [...PICK_CLIPS], wait = (ms) => new Promise((r) => setTimeout(r, ms)), paths = Object.keys(SPECS);
+const all = [...PICK_CLIPS], wait = (ms) => new Promise((r) => setTimeout(r, ms)), paths = Object.keys(SPECS).filter((p) => SPECS[p].cls !== 'mender'); // (the Mender's have no recordings yet, and she is closed: docs/design/mender.md)
 ok(paths.length === 12 && paths.every((p) => pickOf(p) === `pick_${p}`), 'every path has a recording of its own');
 ok(['warrior', 'archer', 'rogue', 'mage'].every((c) => pickOf(c)), 'and so has a class on its own');
-ok(paths.every((p) => ENTRY[p] && ENTRY[p].secs >= 0.8 && ENTRY[p].secs <= 1.5) && new Set(paths.map((p) => String(ENTRY[p].draw))).size === 12, 'every path has a way onto the page of its own (ui/pathentry.js)');
+const paths2 = Object.keys(SPECS); ok(paths2.every((p) => ENTRY[p] && ENTRY[p].secs >= 0.8 && ENTRY[p].secs <= 1.5) && new Set(paths2.map((p) => String(ENTRY[p].draw))).size === paths2.length, 'every path has a way onto the page of its own (ui/pathentry.js)');
 { // each is drawn from first to last with nothing that is not a number
   const bad = [], g = new Proxy({}, { get: (t, k) => k in t ? t[k] : (...a) => { if (a.some((v) => typeof v === 'number' && !Number.isFinite(v)) || (k === 'arc' && a[2] < 0) || (k === 'ellipse' && (a[2] < 0 || a[3] < 0))) bad.push(`${String(k)}(${a})`); return { addColorStop() {} }; }, set: (t, k, v) => { if (typeof v === 'number' && !Number.isFinite(v)) bad.push(`${String(k)}=${v}`); t[k] = v; return true; } });
-  for (const p of paths) { bad.length = 0; for (let k = 0; k < 1; k += 0.01) ENTRY[p].draw(g, k, { W: 1280, H: 720, x: 883, y: 331, u: 1, c: '#fff', d: '#eee', rnd: (i) => (Math.sin(i * 12.9) * 43758.5) % 1 - Math.floor((Math.sin(i * 12.9) * 43758.5) % 1) }); ok(!bad.length, `${p}: drawn cleanly`, bad.slice(0, 2).join(' ')); }
+  for (const p of paths2) { bad.length = 0; for (let k = 0; k < 1; k += 0.01) ENTRY[p].draw(g, k, { W: 1280, H: 720, x: 883, y: 331, u: 1, c: '#fff', d: '#eee', rnd: (i) => (Math.sin(i * 12.9) * 43758.5) % 1 - Math.floor((Math.sin(i * 12.9) * 43758.5) % 1) }); ok(!bad.length, `${p}: drawn cleanly`, bad.slice(0, 2).join(' ')); }
 }
 {
   const s = make(all);

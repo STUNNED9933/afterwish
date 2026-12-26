@@ -1,3 +1,4 @@
+import { iconSrc } from './phicon.js';
 import { flameStep } from './emberroad.js'; // (2.38.0)
 import { ENTRY } from './pathentry.js';
 import { turntable } from './turntable.js';
@@ -14,7 +15,7 @@ import { SPECS } from '../sim/talents.js';
 import { CHAR_SLOTS, NAME_RX, isClassName } from '../sim/chars.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const CLASS_ORDER = ['warrior', 'archer', 'rogue', 'mage'];
+const CLASS_ORDER = ['warrior', 'archer', 'rogue', 'mage', 'mender'].filter((c) => CLASSES[c]);
 const SPEC_ORDER = CLASS_ORDER.flatMap((c) => Object.keys(SPECS).filter((s) => SPECS[s].cls === c));
 const AP_NAMES = { str: 'STR', dex: 'DEX', int: 'INT', luk: 'LUK' };
 
@@ -132,7 +133,7 @@ export function renderMake(root, opts) {
   const RATES = [['dmg', 'Damage'], ['area', 'Area'], ['def', 'Defence'], ['mob', 'Mobility'], ['diff', 'Difficulty']];
   const bars = R ? RATES.filter(([k]) => R[k] != null).map(([k, l]) => `<div class="cm-rate"><span>${l}</span><i style="--v:${R[k]}" role="img" aria-label="${R[k]} of 5"></i></div>`).join('') : '';
   const kit = S.kit ? ['q', 'w', 'r'].map((k) => S.kit[k]).filter((a) => a && a.name && a.icon) : [];
-  const skills = kit.length ? `<div class="cm-skills"><h3>First skills</h3><div>${kit.map((a) => `<figure title="${esc(a.desc || '')}"><img src="icons/${esc(a.icon)}.webp" alt="" draggable="false"><figcaption>${esc(a.name)}</figcaption></figure>`).join('')}</div></div>` : '';
+  const skills = kit.length ? `<div class="cm-skills"><h3>First skills</h3><div>${kit.map((a) => `<figure title="${esc(a.desc || '')}"><img src="${iconSrc(esc(a.icon))}" alt="" draggable="false"><figcaption>${esc(a.name)}</figcaption></figure>`).join('')}</div></div>` : '';
   const strip = CLASS_ORDER.map((c) => `<div class="cm-group${S.cls === c ? ' on' : ''}"><small>${esc(CLASSES[c].name)}</small>${SPEC_ORDER.filter((s) => SPECS[s].cls === c).map((s) => `<button type="button" class="cm-thumb${s === pick ? ' on' : ''}${opts.taken.has(s) ? ' made' : ''}" data-spec="${s}" data-sfx="none" aria-pressed="${s === pick}" style="--sc:${opts.accents[s] || '#e0b040'}"><img src="portraits/class/${s}.webp" alt="" draggable="false"><b>${esc(SPECS[s].name)}</b>${opts.have && opts.have[s] ? `<em class="${opts.taken.has(s) ? 'full' : 'one'}" title="${opts.taken.has(s) ? 'You have two of these' : 'You have one of these'}">${opts.taken.has(s) ? '2 of 2' : 'Yours'}</em>` : ''}</button>`).join('')}</div>`).join('');
   root.style.setProperty('--sc', acc);
   // (2.50.0) Ko Ko: "the character creation selection is not satisfying to click". A click threw the whole page away and drew it again, so nothing could answer it:
@@ -260,12 +261,12 @@ export function renderMake(root, opts) {
 
 // (2.50.1) Ko Ko, of the path's name written large behind it: "background words also do not look great, but i see the potential with something else there instead maybe a class
 // specific wallpaper". Each path stands in the country that suits it, from the game's own paintings.
-const LAND = { berserker: 'maw', bulwark: 'keep', samurai: 'watchtower', sharpshooter: 'ridge', windrunner: 'skyroad', grovekeeper: 'undergrowth', assassin: 'drowned', shadowdancer: 'palekeep', corsair: 'spire', pyromancer: 'deep_ash', frostbinder: 'frost', leymage: 'sanctum' };
+const LAND = { berserker: 'maw', bulwark: 'keep', samurai: 'watchtower', sharpshooter: 'ridge', windrunner: 'skyroad', grovekeeper: 'undergrowth', assassin: 'drowned', shadowdancer: 'palekeep', corsair: 'spire', pyromancer: 'deep_ash', frostbinder: 'frost', whalesinger: 'drowned', soulstitcher: 'hollow', dawnwing: 'skyroad', leymage: 'sanctum' };
 // (2.50.0) What drifts in each path's air on the creation page: [how it moves, its shape, a second colour]
 const AIR = {
   berserker: ['rise', 'dot', '#ffb070'], bulwark: ['rise', 'dot', '#fff3c8'], samurai: ['fall', 'petal', '#ffd8e4'], sharpshooter: ['rise', 'dot', '#ffd8a0'], windrunner: ['blow', 'streak', '#ffffff'],
   grovekeeper: ['fall', 'leaf', '#d8ffa8'], assassin: ['blow', 'dot', '#6a4aa0'], shadowdancer: ['fall', 'star', '#ffe0ff'], corsair: ['blow', 'dot', '#c8fff0'], pyromancer: ['rise', 'dot', '#ffe08a'],
-  frostbinder: ['fall', 'dot', '#ffffff'], leymage: ['rise', 'star', '#e8d8ff'],
+  frostbinder: ['fall', 'dot', '#ffffff'], whalesinger: ['rise', 'dot', '#d8f8ff'], soulstitcher: ['blow', 'streak', '#ff9ab0'], dawnwing: ['rise', 'dot', '#fff0b8'], leymage: ['rise', 'star', '#e8d8ff'],
 };
 /** The motes: a canvas of its own behind the card; it runs only while the page is up, and sits still for those who ask for less motion. */
 function cmMotes(root) {

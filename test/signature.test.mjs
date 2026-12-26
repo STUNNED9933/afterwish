@@ -2,6 +2,7 @@
 import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
+import { MENDER_SIGS } from '../src/sim/menderkit.js';
 import { BOOK } from '../src/sim/skillbook.js';
 import { SPECS } from '../src/sim/talents.js';
 import { SIG, inLane, curveAt } from '../src/sim/signature.js';
@@ -24,8 +25,8 @@ function setup(spec, spots) {
 // every subclass has one, and its text names what the numbers say
 {
   let n = 0;
-  for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig') { n++; ok((SIG[B[k].sig] || SIG2[B[k].sig]) && typeof B[k].dmg === 'function' && B[k].desc.length > 40, `${spec} ${B[k].name}: a known mechanic with a text`); }
-  ok(n === 36 && Object.keys(BOOK).every((sp) => ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length >= 2) && Object.keys(BOOK).every((sp) => new Set(['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').map((k) => BOOK[sp][k].sig)).size === ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length), 'thirty-six signature skills: every subclass has three, and no bar has two of a kind', String(n) + ' ' + Object.keys(BOOK).filter((sp) => !['b1', 'b2', 'b3'].some((k) => BOOK[sp][k].type === 'sig')).join(','));
+  for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig') { n++; ok((SIG[B[k].sig] || SIG2[B[k].sig] || MENDER_SIGS.has(B[k].sig)) && typeof B[k].dmg === 'function' && B[k].desc.length > 40, `${spec} ${B[k].name}: a known mechanic with a text`); }
+  ok(n === 3 * Object.keys(BOOK).length && Object.keys(BOOK).every((sp) => ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length >= 2) && Object.keys(BOOK).every((sp) => new Set(['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').map((k) => BOOK[sp][k].sig)).size === ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length), 'thirty-six signature skills: every subclass has three, and no bar has two of a kind', String(n) + ' ' + Object.keys(BOOK).filter((sp) => !['b1', 'b2', 'b3'].some((k) => BOOK[sp][k].type === 'sig')).join(','));
   ok(inLane(5, 0.5, 0, 0, 1, 0, 8, 2) && !inLane(5, 1.5, 0, 0, 1, 0, 8, 2) && !inLane(9, 0, 0, 0, 1, 0, 8, 2), 'a lane is a lane');
   const c = { sx: 0, sz: 0, cx: 5, cz: 5, ex: 10, ez: 0 }, mid = curveAt(c, 0.5);
   ok(mid[0] === 5 && mid[1] === 2.5 && curveAt(c, 1)[0] === 10, 'a curve bows through its middle');

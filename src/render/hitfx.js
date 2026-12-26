@@ -42,6 +42,14 @@ const LAND = {
   pyromancer(V, h) { glow(V, h, 0xffb060, 1.1 * h.k); spray(V, h, F.FLAME, 0xffe090, 0xff3008, h.basic ? 3 : 6, { cone: 1.2, speed: 3.5, up: 3.6, size: 1.05 * h.k, size1: 0.2, life: 0.4, drag: 3 }); spray(V, h, F.EMBER, 0xffd070, 0xff4010, h.crit ? 9 : 4, { cone: 1.8, speed: 5, up: 5, life: 0.6 }); },
   // ice: it chips
   frostbinder(V, h) { glow(V, h, 0xd0f0ff, 0.8 * h.k); spray(V, h, F.SHARD, 0xffffff, 0x60b8ff, h.basic ? 4 : 8, { cone: 1.1, speed: 8, up: 3, grav: 9, life: 0.4, spin: 8, size: 0.55 * h.k }); if (h.crit) { spray(V, h, F.SNOW, 0xffffff, 0xa0d8ff, 5, { cone: 3, speed: 2.5, life: 0.8, drag: 2, spin: 3 }); V.ring({ x: h.x, z: h.z, y: 0.1, r0: 0.2, r1: 1.2, color: 0xb0e4ff, dur: 0.25, thick: 0.12 }); } },
+  // a bell struck: warm rings
+  mender(V, h) { glow(V, h, 0xffe8b0, 0.9 * h.k); V.ring({ x: h.x, z: h.z, y: h.y, r0: 0.2, r1: 1.2 * h.k, color: 0xffe0a0, dur: 0.22, thick: 0.12, flat: false }); spray(V, h, F.DOT, 0xfff8e0, 0x6ad0b8, h.basic ? 3 : 6, { cone: 1.6, speed: 4, up: 1.5 }); },
+  // deep water: a drop thrown up, and rings
+  whalesinger(V, h) { glow(V, h, 0xb0f0ff, 0.9 * h.k); V.ring({ x: h.x, z: h.z, y: 0.12, r0: 0.3, r1: 1.7 * h.k, color: 0x8ae8ff, dur: 0.3, thick: 0.1 }); spray(V, h, F.DOT, 0xf0fdff, 0x3aa8e0, h.basic ? 4 : 9, { cone: 1.4, speed: 5, up: 5, grav: 11, life: 0.45, size: 0.5 * h.k }); },
+  // a needle: one stitch through, and thread after it
+  soulstitcher(V, h) { glow(V, h, 0xffb0c0, 0.7 * h.k); cut(V, h, rnd(-0.3, 0.3), 2.6 * h.k, 0.12, 0xffffff, 0xff4a70, 0.22); spray(V, h, F.WISP, 0xffd0da, 0xd02a50, h.basic ? 2 : 5, { cone: 1.2, speed: 4, life: 0.4, drag: 3 }); },
+  // a spear of morning: a bright line and feathers
+  dawnwing(V, h) { glow(V, h, 0xffe6a0, 1.0 * h.k); cut(V, h, 0, 2.4 * h.k, 0.26, 0xffffff, 0xffb830, 0.2); spray(V, h, F.FEATHER, 0xffffff, 0xffd060, h.basic ? 2 : 5, { cone: 1.4, speed: 4, up: 2, life: 0.6, drag: 2.5, spin: 4, size: 0.55 }); },
   // ley light: a ring opening, motes drawn up out of it
   leymage(V, h) { V.ring({ x: h.x, z: h.z, y: h.y, r0: 0.2, r1: 1.3 * h.k, color: 0xc090ff, dur: 0.2, thick: 0.18, flat: false }); glow(V, h, 0xd8b8ff, 0.8 * h.k); spray(V, h, F.DOT, 0xf4e8ff, 0x9050ff, h.basic ? 4 : 8, { cone: 3.1, speed: 3, up: 4.5, life: 0.5, drag: 2, size: 0.4 }); },
 };

@@ -22,6 +22,9 @@ export const ARRIVALS = {
   corsair: { c: 0xffc04a, c2: 0xff5a1a, circle: 'starring', gather: 'coins', land: 'powder', word: 'gold glints gather and a powder flash marks the spot' },
   pyromancer: { c: 0x7ab8ff, c2: 0xff7a2a, circle: 'twirl', gather: 'coldflame', land: 'kindle', word: 'a cold blue flame rises, then catches warm' },
   frostbinder: { c: 0x9fe0ff, c2: 0xeaffff, circle: 'twirl2', gather: 'snow', land: 'ice', word: 'snow spins in and ice bursts up round the blade' },
+  whalesinger: { c: 0x8ae8ff, c2: 0x2a7aa8, circle: 'twirl2', gather: 'motes', land: 'dome', word: 'water gathers out of the air and something great breaks it' },
+  soulstitcher: { c: 0xff8aa4, c2: 0x7a1a34, circle: 'stars5', gather: 'runes', land: 'slashes', word: 'red threads cross, pull tight, and somebody is standing in them' },
+  dawnwing: { c: 0xffe08a, c2: 0xfff8e0, circle: 'starring', gather: 'motes', land: 'dome', word: 'a line of light comes down and opens like wings' },
   leymage: { c: 0xc8a4ff, c2: 0x7a4ae0, circle: 'stars8', gather: 'runes', land: 'sigil', word: 'the ley lines draw a circle and a sigil flares' },
 };
 

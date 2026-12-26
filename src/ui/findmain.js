@@ -5,9 +5,11 @@
 // Each answer gives points to the paths that play that way (written from what each kit does, not from its numbers); the
 // last question weighs each path's Difficulty rating. test/findmain.test.mjs checks that every path is someone's match.
 
+import { CONFIG } from '../config.js';
 /** (1.74.31, moved here from main.js) Six ratings out of five, the same six on every card. Damage is against one strong
  * enemy (a boss), Area against crowds, Control is slowing, holding, pulling and shielding others; more Difficulty, more
  * to master. (2.16.8) The Assassin's Defence 2 → 2.5: Slip, a dash that lets blows pass. */
+const M = (o) => (CONFIG.MENDER ? o : {}); // the Mender's (closed: docs/design/mender.md)
 export const SPEC_RATINGS = {
   berserker: { dmg: 4.5, area: 4.5, def: 3, mob: 3, ctl: 2, diff: 3.5 },
   bulwark: { dmg: 2.5, area: 4, def: 5, mob: 2.5, ctl: 5, diff: 2.5 },
@@ -21,6 +23,7 @@ export const SPEC_RATINGS = {
   pyromancer: { dmg: 3.5, area: 5, def: 2, mob: 3, ctl: 2, diff: 3 },
   frostbinder: { dmg: 3.5, area: 4.5, def: 3, mob: 3, ctl: 5, diff: 3 },
   leymage: { dmg: 4.5, area: 4, def: 2.5, mob: 3, ctl: 2, diff: 3.5 },
+  ...(CONFIG.MENDER ? { whalesinger: { dmg: 3.5, area: 4.5, def: 4, mob: 3.5, ctl: 4, diff: 1.5 }, soulstitcher: { dmg: 4, area: 5, def: 3.5, mob: 3, ctl: 4.5, diff: 2 }, dawnwing: { dmg: 4, area: 3.5, def: 3.5, mob: 5, ctl: 2.5, diff: 2.5 } } : {}),
 };
 
 /**
@@ -45,8 +48,9 @@ export const MAIN_QUESTIONS = [
       { t: 'The fire mage', s: 'Wizards who burn it all down', pts: { pyromancer: 4, leymage: 1.5 } },
       { t: 'The ice mage', s: 'Freeze first, break after', pts: { frostbinder: 4, pyromancer: 0.5, leymage: 1 } },
       { t: 'The arcane mage', s: 'Magic circles, beams, turrets', pts: { leymage: 4, frostbinder: 1, pyromancer: 1 } },
-      { t: 'The summoner', s: 'Pets, minions, druids', pts: { grovekeeper: 4, shadowdancer: 1 } },
-      { t: 'This is my first one', s: 'Welcome', none: true, pts: { grovekeeper: 1, bulwark: 1, corsair: 0.6, pyromancer: 0.6, frostbinder: 0.6 } },
+      { t: 'The summoner', s: 'Pets, minions, druids', pts: { grovekeeper: 4, shadowdancer: 1, ...M({ whalesinger: 2 }) } },
+      ...(CONFIG.MENDER ? [{ t: 'The healer', s: 'Priests, clerics, bards', pts: { whalesinger: 4, soulstitcher: 1.5, dawnwing: 1.5 } }, { t: 'The controller', s: 'Links, curses, puppet strings', pts: { soulstitcher: 4, frostbinder: 0.6 } }, { t: 'The battle angel', s: 'Valkyries, and paladins with wings', pts: { dawnwing: 4, bulwark: 0.6 } }] : []),
+      { t: 'This is my first one', s: 'Welcome', none: true, pts: { grovekeeper: 1, bulwark: 1, corsair: 0.6, pyromancer: 0.6, frostbinder: 0.6, ...M({ whalesinger: 1 }) } },
     ],
   },
   {
@@ -64,7 +68,8 @@ export const MAIN_QUESTIONS = [
       { t: 'I am already behind it', pts: { assassin: 3, shadowdancer: 2.4, windrunner: 1 } },
       { t: 'One more shot. Then I move.', pts: { sharpshooter: 3, corsair: 1.8, windrunner: 2, pyromancer: 1.2, leymage: 1.4 } },
       { t: 'Hit it so hard it forgets what it was doing', pts: { berserker: 3, pyromancer: 1.4, sharpshooter: 1, corsair: 1 } },
-      { t: 'It can try. It is frozen to the floor.', pts: { frostbinder: 3, bulwark: 1, grovekeeper: 1.6 } },
+      { t: 'It can try. It is frozen to the floor.', pts: { frostbinder: 3, bulwark: 1, grovekeeper: 1.6, ...M({ soulstitcher: 1.4 }) } },
+      ...(CONFIG.MENDER ? [{ t: 'Get to whoever it is swinging at', pts: { dawnwing: 3, whalesinger: 1.8, soulstitcher: 1.2, bulwark: 1 } }] : []),
     ],
   },
   {
@@ -75,7 +80,8 @@ export const MAIN_QUESTIONS = [
       { t: 'They reach the line I drew, and stop there', pts: { bulwark: 2.4, leymage: 3, frostbinder: 2 } },
       { t: 'They fall one after another and never see who', pts: { assassin: 3, sharpshooter: 2.2, shadowdancer: 1.6 } },
       { t: 'I run circles round them until there are none', pts: { windrunner: 3, corsair: 1.6, shadowdancer: 1.4 } },
-      { t: 'I have friends of my own on that hill', pts: { grovekeeper: 3, shadowdancer: 1.6 } },
+      { t: 'I have friends of my own on that hill', pts: { grovekeeper: 3, shadowdancer: 1.6, ...M({ whalesinger: 2.4 }) } },
+      ...(CONFIG.MENDER ? [{ t: 'I hit one of them, and all thirty feel it', pts: { soulstitcher: 3, pyromancer: 0.8 } }] : []),
     ],
   },
   {

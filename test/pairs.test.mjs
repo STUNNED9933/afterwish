@@ -7,7 +7,7 @@ import { geared } from './balance.mjs';
 import { PAIRS, MARK } from '../src/sim/pairs.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
-const CLS = { berserker: 'warrior', bulwark: 'warrior', samurai: 'warrior', sharpshooter: 'archer', windrunner: 'archer', grovekeeper: 'archer', assassin: 'rogue', shadowdancer: 'rogue', corsair: 'rogue', pyromancer: 'mage', frostbinder: 'mage', leymage: 'mage' };
+const CLS = { whalesinger: 'mender', soulstitcher: 'mender', dawnwing: 'mender', berserker: 'warrior', bulwark: 'warrior', samurai: 'warrior', sharpshooter: 'archer', windrunner: 'archer', grovekeeper: 'archer', assassin: 'rogue', shadowdancer: 'rogue', corsair: 'rogue', pyromancer: 'mage', frostbinder: 'mage', leymage: 'mage' };
 const steps = (w, n) => { for (let i = 0; i < n; i++) w.step(CONFIG.TICK); };
 const hero = (spec) => {
   const w = new World({ seed: 3, mode: 'explore', cls: CLS[spec], save: geared(CLS[spec], 60, 2) });

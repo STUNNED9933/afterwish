@@ -38,7 +38,7 @@ export const MPK = {
   lance: { len: 4.6, w: 1.9, dive: 8.5, past: 2.4 },
   alight: { r: 4.4 },
   snatch: { reach: 10, carry: 6, r: 3.4, halo: 0.1 },
-  wheel: { secs: 6, r: 3, every: 0.4, share: 0.1, more: 0.5, longest: 9 },
+  wheel: { secs: 6, r: 3.6, every: 0.4, share: 0.1, more: 0.5, longest: 9 },
   lark: { w: 2.8, more: 0.12, most: 6 },
   noon: { up: 0.7, r: 6, reach: 12 },
 };

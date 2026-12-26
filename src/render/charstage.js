@@ -114,7 +114,7 @@ export function createCharStage() {
     return glance;
   }
   // a mage's light, turned over in the palm for a moment
-  const SPARK = { pyromancer: 0xff8a3c, frostbinder: 0x9fe4ff, leymage: 0xb58cff, mage: 0x9fc8ff };
+  const SPARK = { pyromancer: 0xff8a3c, frostbinder: 0x9fe4ff, whalesinger: 0x8ae8ff, soulstitcher: 0xff8aa4, dawnwing: 0xffe08a, mender: 0xffe8b0, leymage: 0xb58cff, mage: 0x9fc8ff };
   let glow = null;
   function spark(f, fx, dt) {
     if (!fx || !(fx.spark > 0.01)) { if (f.fx) f.fx.visible = false; return; }

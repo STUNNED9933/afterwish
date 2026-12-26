@@ -37,7 +37,7 @@ function setup(spec) {
   return { w, p, es, run, cast, evs };
 }
 
-ok(CODEX_ALL === 48, 'four for each of the twelve subclasses', String(CODEX_ALL));
+ok(CODEX_ALL === 4 * Object.keys(SPECS).length, 'four for each of the twelve subclasses', String(CODEX_ALL));
 for (const spec of Object.keys(CODEX_ENTRIES)) {
   const t = setup(spec);
   for (const E of CODEX_ENTRIES[spec]) {

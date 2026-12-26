@@ -31,7 +31,7 @@ const HUE = {
   archer: [0xfff0b0, 0xd0a040], sharpshooter: [0xffc23a, 0xff6a10], windrunner: [0xc8ffe8, 0x40c890],
   rogue: [0xd8c0ff, 0x7a4adf], assassin: [0xc070ff, 0xff2a5a], shadowdancer: [0xd8e4ff, 0x5a4adf],
   mage: [0xbfe6ff, 0x5a8aff], pyromancer: [0xffa040, 0xff2a08], frostbinder: [0xd8f6ff, 0x5ab8ff],
-  samurai: [0xffffff, 0x9ab8ff], grovekeeper: [0xc8ffb0, 0x3a9a4a], leymage: [0xe0d8ff, 0x7a5aff], corsair: [0xffe0a0, 0x5ad8b0], // (1.31)
+  samurai: [0xffffff, 0x9ab8ff], grovekeeper: [0xc8ffb0, 0x3a9a4a], whalesinger: [0xd8f8ff, 0x3aa8d8], soulstitcher: [0xffc0cc, 0xc03058], dawnwing: [0xfff0b8, 0xffa830], mender: [0xfff2d0, 0x5ab8a8], leymage: [0xe0d8ff, 0x7a5aff], corsair: [0xffe0a0, 0x5ad8b0], // (1.31)
 };
 const hueOf = (r, ev) => {
   const spec = ev.ally ? (r.allyViews.get(ev.hero) || {}).spec : r.heroSpec;
@@ -1399,7 +1399,7 @@ function formBurst(r, ev, on) {
   const look = {
     berserker: [0xff3a2a, 0x400000, F.FLAME], bulwark: [0xffe08a, 0xc08020, F.STAR], sharpshooter: [0xffc23a, 0xff6a10, F.STAR], windrunner: [0xc8ffe8, 0x40c890, F.LEAF],
     assassin: [0xc070ff, 0xff2a5a, F.WISP], shadowdancer: [0xd8e4ff, 0x5a4adf, F.STAR], pyromancer: [0xffb040, 0xff2a08, F.FEATHER], frostbinder: [0xeaffff, 0x5ab8ff, F.PETAL],
-    samurai: [0xffe8e8, 0xd83a4a, F.PETAL], grovekeeper: [0xe0ffa0, 0x4a9a3a, F.LEAF], leymage: [0xd8c0ff, 0x7a4ae0, F.RUNE], corsair: [0xb8ffe8, 0x2a9a80, F.WISP], // (2.45.0) the four who came later shared one white burst
+    samurai: [0xffe8e8, 0xd83a4a, F.PETAL], grovekeeper: [0xe0ffa0, 0x4a9a3a, F.LEAF], whalesinger: [0xd8f8ff, 0x3aa8d8, F.DOT], soulstitcher: [0xffc0cc, 0xc03058, F.WISP], dawnwing: [0xfff0b8, 0xffa830, F.FEATHER], leymage: [0xd8c0ff, 0x7a4ae0, F.RUNE], corsair: [0xb8ffe8, 0x2a9a80, F.WISP], // (2.45.0) the four who came later shared one white burst
   }[ev.spec] || [0xffffff, 0x8888ff, F.STAR];
   const [c1, c2, part] = look;
   V.ring({ x, z, r0: 0.5, r1: on ? 6 : 3, color: c1, dur: 0.6, thick: 0.14 });
@@ -1530,7 +1530,7 @@ function jobFx(r, ev) {
  * (1.24) An advanced hero's mark: two motes of its job's colour circling slowly at the shoulders, and for the Bloodsworn
  * while Bloodied, the Blood Moon over its head. Called every frame (formAura).
  */
-const JOB_COLOR = { berserker: 0xff3a2a, bulwark: 0xffd870, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff4a5a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8e8f4, grovekeeper: 0x7ad860, leymage: 0x9a8aff, corsair: 0x5ad8b0 };
+const JOB_COLOR = { berserker: 0xff3a2a, bulwark: 0xffd870, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff4a5a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8e8f4, grovekeeper: 0x7ad860, whalesinger: 0x6ad8f0, soulstitcher: 0xe05a7a, dawnwing: 0xffd070, leymage: 0x9a8aff, corsair: 0x5ad8b0 };
 function jobAura(r, world) {
   const V = r.vfx, p = world.player;
   const spec = p && p.spec && p.job && p.job[p.spec] ? p.spec : null;
@@ -1653,6 +1653,9 @@ export function formAura(r, world, dt) {
       } else V.emit({ ...at, n: 1, frame: F.FLAME, color: 0xffc040, color2: 0xff2a08, size: 0.5, life: 0.5, up: 2 });
       break;
     }
+    case 'whalesinger': V.emit({ ...at, n: 1, frame: F.DOT, color: 0xe8fbff, color2: 0x4ab8e0, size: 0.16, life: 1.3, up: 0.9, speed: 0.4 }); break;
+    case 'soulstitcher': V.emit({ ...at, n: 1, frame: F.WISP, color: 0xffd0d8, color2: 0xd03a5a, size: 0.2, life: 1.2, up: 0.3, speed: 0.6 }); break;
+    case 'dawnwing': V.emit({ ...at, n: 1, frame: F.FEATHER, color: 0xfff8e0, color2: 0xffc050, size: 0.22, life: 1.5, up: -0.2, speed: 0.4, spin: 2 }); break;
     case 'frostbinder': V.emit({ ...at, n: 1, frame: Math.random() < 0.5 ? F.PETAL : F.SNOW, color: 0xf0fbff, color2: 0x9ad8ff, size: 0.16, life: 1.4, up: -0.3, speed: 0.4, spin: 3 }); break;
   }
 }

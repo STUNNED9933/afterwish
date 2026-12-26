@@ -1,5 +1,6 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
+import { iconSrc } from './ui/phicon.js';
 import { watchBits } from './ui/bits.js'; // (2.62.0) facts in pieces, prices with pictures
 import './ui/toggle.js'; // (2.61.1) first: a class asked for with nothing is off
 import { PartyFrames, partyRows } from './ui/party.js'; // (2.58.0)
@@ -595,7 +596,7 @@ function start(hot = {}) {
   // (2.13.4) and across: Ko Ko, "pause menu character portrait for wind runner is wrong": the Windrunner leans in from
   // the left of his painting, so a tall crop down the middle cut his face off
   const PORTRAIT_FOCUS_X = { windrunner: 22, berserker: 42 };
-  const PORTRAIT_FOCUS = { berserker: 12, bulwark: 0, samurai: 0, sharpshooter: 0, windrunner: 15, grovekeeper: 15, assassin: 18, shadowdancer: 12, corsair: 9, pyromancer: 18, frostbinder: 3, leymage: 15 };
+  const PORTRAIT_FOCUS = { berserker: 12, bulwark: 0, samurai: 0, sharpshooter: 0, windrunner: 15, grovekeeper: 15, assassin: 18, shadowdancer: 12, corsair: 9, pyromancer: 18, whalesinger: 0, soulstitcher: 0, dawnwing: 0, frostbinder: 3, leymage: 15 };
   let mode = 'title';
   let rebirthSure = false; // the rebirth button's "Are you sure?" (0.66: reset by setMode and after 6 s)
   let rebirthSureT = 0;
@@ -5014,7 +5015,7 @@ if (!open) covers.push(cover(at, true));
     sfx.ui();
     later(1700, () => playLines([
       // (2.32.0) whoever had the hero this morning; (2.51.0) each path's own teacher (sim/opening.js TRAINERS)
-      ['wren', `There you are, love. ${({ berserker: "Tollan said you'd be along. Said he'd be sending me a bill, as well.", bulwark: "Sir Wilmot sent word ahead of you. Two pages. Lovely hand.", samurai: "Isao told me you'd be down. Well. He nodded.", sharpshooter: "Brenna pointed you out just now. She was pointing at the well, mind.", windrunner: "Dell told me you were coming. Twice. From two different doors.", grovekeeper: "Una said she'd send you down, once she'd finished with the willow.", assassin: "Silas says he's never met you, so I knew you were on your way.", shadowdancer: "Lucan's announced you already. He did a voice.", corsair: "The Captain said you'd be ashore by now.", pyromancer: "Agnes sent you on, did she? I can smell it.", frostbinder: "Sigrun reported you fit. That's the word she used.", leymage: "Isolde says it's four hundred and six steps from her gate. She'll have counted." })[world.player.path || world.player.spec] || "I was told you'd be along."}`],
+      ['wren', `There you are, love. ${({ berserker: "Tollan said you'd be along. Said he'd be sending me a bill, as well.", bulwark: "Sir Wilmot sent word ahead of you. Two pages. Lovely hand.", samurai: "Isao told me you'd be down. Well. He nodded.", sharpshooter: "Brenna pointed you out just now. She was pointing at the well, mind.", windrunner: "Dell told me you were coming. Twice. From two different doors.", grovekeeper: "Una said she'd send you down, once she'd finished with the willow.", assassin: "Silas says he's never met you, so I knew you were on your way.", shadowdancer: "Lucan's announced you already. He did a voice.", corsair: "The Captain said you'd be ashore by now.", pyromancer: "Agnes sent you on, did she? I can smell it.", frostbinder: "Sigrun reported you fit. That's the word she used.", leymage: "Isolde says it's four hundred and six steps from her gate. She'll have counted.", whalesinger: "I heard Morwenna hailing you from here. So did the hens.", soulstitcher: "Dorcas says there's nothing wrong with you. She sounded put out.", dawnwing: "Piers waved you down. Both arms. He does that for everybody." })[world.player.path || world.player.spec] || "I was told you'd be along."}`],
       ['wren', "Come here a moment. There's something I've been meaning to ask you."],
     ]));
     afterMoments = () => { talkTo = 'wren'; talkNote = ''; setMode('talk'); };
@@ -5294,7 +5295,7 @@ if (!open) covers.push(cover(at, true));
   // detailed text now is way too much and almost no readability)". A line each now, with its picture and key; a click on one opens the rest of it, one at a time.
   const perkRow = (o, group = 'perk') => {
     const full = String(o.text || ''), cut = o.short || (full.match(/^.{12,110}?[.:;](?= |$)/) || [full])[0].replace(/[:;]$/, '.'), more = full.length > cut.length + 4;
-    const head = `${o.icon ? `<img src="icons/${esc(o.icon)}.webp" alt="" draggable="false">` : '<i class="jp-dot" aria-hidden="true"></i>'}<span class="jp-name"><b>${esc(o.name)}</b>${o.key ? `<kbd>${esc(o.key)}</kbd>` : ''}</span><span class="jp-line">${esc(cut)}</span>`;
+    const head = `${o.icon ? `<img src="${iconSrc(esc(o.icon))}" alt="" draggable="false">` : '<i class="jp-dot" aria-hidden="true"></i>'}<span class="jp-name"><b>${esc(o.name)}</b>${o.key ? `<kbd>${esc(o.key)}</kbd>` : ''}</span><span class="jp-line">${esc(cut)}</span>`;
     return more ? `<details class="jp" name="${group}"><summary>${head}<u aria-hidden="true"></u></summary><p>${esc(full)}</p></details>` : `<div class="jp">${head}</div>`;
   };
   const jobPerkRow = (k) => perkRow({ name: k.name, key: k.key === 'passive' || k.key === 'Chain' ? 'Passive' : k.key, text: k.text });
@@ -6597,6 +6598,9 @@ if (!open) covers.push(cover(at, true));
     pyromancer: 'Sets the ground alight and keeps everything burning, then becomes the Phoenix.',
     frostbinder: 'Piles frost on enemies and shatters it; later, a sword of ice and a dance.',
     leymage: 'Draws a circle and fights from inside it: there every spell is faster and stronger.',
+    whalesinger: 'A great whale of light fights beside her. Whatever stands between the two of them is struck twice.',
+    soulstitcher: 'Sews enemies together: strike one, and all the others feel it. Then pull the thread.',
+    dawnwing: 'Dives where it is worst, and leaves roads of light that burn enemies and mend friends.',
   };
   // (1.74.29) Ko Ko: "class descriptions need more readability, and an option to view detailed information, with simple
   // version as the default". Simple: the line above, and three plain facts. Details (the button, or Shift held, as on
@@ -6776,7 +6780,7 @@ if (!open) covers.push(cover(at, true));
       + rows;
   }
   /** (1.85) Each subclass's colour on its card (the same as its skills' and its form's light). */
-  const SPEC_ACCENT = { berserker: '#ff5a46', bulwark: '#ffd870', sharpshooter: '#ffc23a', windrunner: '#9affd8', assassin: '#d080ff', shadowdancer: '#ff5a6a', pyromancer: '#ffa030', frostbinder: '#9fdcff', samurai: '#e8e8f4', grovekeeper: '#7ad860', leymage: '#a898ff', corsair: '#5ad8b0' };
+  const SPEC_ACCENT = { berserker: '#ff5a46', bulwark: '#ffd870', sharpshooter: '#ffc23a', windrunner: '#9affd8', assassin: '#d080ff', shadowdancer: '#ff5a6a', pyromancer: '#ffa030', frostbinder: '#9fdcff', samurai: '#e8e8f4', grovekeeper: '#7ad860', whalesinger: '#6ad8f0', soulstitcher: '#ff7a96', dawnwing: '#ffd070', leymage: '#a898ff', corsair: '#5ad8b0' };
   // (gear rework, stage 6) the door stone's two buttons; Esc puts the card away (the boss still waits: walk up to it for Normal)
   // (2.51.3) a boss's door, when today's reward from it has been had: said before going in, not after the fight
   let doorAsk = null;

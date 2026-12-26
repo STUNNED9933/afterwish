@@ -68,7 +68,7 @@ ok(BAR_ROWS[2][1] === 'en1' && BAR_ROWS[2][2] === 'en2', 'and stand on the bar w
   ok(enlightOf(w3.player) === 0, 'never the Second before the First');
 }
 // ---- every subclass's X and C
-const CHAIN = { berserker: 'The tether snaps', bulwark: 'Sunwall tolls', sharpshooter: 'Sky Lance splits', windrunner: 'Eye of Heaven over the road', assassin: 'Shadow Waltz ends on the brand', shadowdancer: 'The puppet steps through', corsair: 'The kraken hurls', leymage: 'The anchor answers', pyromancer: 'Fire Seed erupts', grovekeeper: 'Worldroot draws the seeds', samurai: 'Hundred Blossoms, there and back', frostbinder: 'Mirror Ice shatters' };
+const CHAIN = { whalesinger: 'It bounces', soulstitcher: 'All the others', dawnwing: 'A second noon', berserker: 'The tether snaps', bulwark: 'Sunwall tolls', sharpshooter: 'Sky Lance splits', windrunner: 'Eye of Heaven over the road', assassin: 'Shadow Waltz ends on the brand', shadowdancer: 'The puppet steps through', corsair: 'The kraken hurls', leymage: 'The anchor answers', pyromancer: 'Fire Seed erupts', grovekeeper: 'Worldroot draws the seeds', samurai: 'Hundred Blossoms, there and back', frostbinder: 'Mirror Ice shatters' };
 for (const spec of Object.keys(ENL_SKILLS)) {
   const X = ENL_SKILLS[spec].en1, C = ENL_SKILLS[spec].en2;
   // X alone, then C alone (each strikes)

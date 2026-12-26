@@ -35,6 +35,7 @@ export const TITLES = [
   { id: 'duskwatch', name: 'of the Dusk Watch', how: "Finish the Warrior's own story in Haven, The Dusk Watch", ok: (p) => qDone(p, 'or_w5') },
   { id: 'potfiller', name: 'Pot-Filler', how: "Finish the Archer's own story in Haven, Something for the Pot", ok: (p) => qDone(p, 'or_a5') },
   { id: 'quietfeet', name: 'Quiet Feet', how: "Finish the Rogue's own story in Haven, Quiet Feet", ok: (p) => qDone(p, 'or_r5') },
+  ...(CONFIG.MENDER ? [{ id: 'duskbell', name: 'of the Dusk Bell', how: "Finish the Mender's own story in Haven, The Dusk Bell", ok: (p) => qDone(p, 'or_h5') }] : []),
   { id: 'smallwants', name: 'of Small Wants', how: "Finish the Mage's own story in Haven, Small Wants", ok: (p) => qDone(p, 'or_m5') },
   { id: 'rabbits', name: 'Counter of Rabbits', how: "Find all seven of the snow rabbits Neve didn't build", ok: (p) => ['nr1', 'nr2', 'nr3', 'nr4', 'nr5', 'nr6', 'nr7'].every((k) => (p.signs || []).includes(k)) }, // (2.42.0)
   { id: 'bosshunter', name: 'Boss Hunter', how: 'Beat 10 different bosses in rooms of their own', ok: (p) => bossesBeaten(p) >= 10 }, // (2.20.3)

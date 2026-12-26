@@ -12,21 +12,21 @@ let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const step = (w, n = 1) => { for (let i = 0; i < n; i++) w.step(CONFIG.TICK); };
 
-const CLASSES = ['warrior', 'archer', 'rogue', 'mage'], LETTER = { warrior: 'w', archer: 'a', rogue: 'r', mage: 'm' };
+const CLASSES = ['warrior', 'archer', 'rogue', 'mage', ...(CONFIG.MENDER ? ['mender'] : [])], LETTER = { mender: 'h', warrior: 'w', archer: 'a', rogue: 'r', mage: 'm' };
 const line = (cls) => [1, 2, 3, 4, 5].map((i) => `or_${LETTER[cls]}${i}`);
-const TITLE = { warrior: 'duskwatch', archer: 'potfiller', rogue: 'quietfeet', mage: 'smallwants' };
-const MASTER = { warrior: 'm_warrior', archer: 'm_archer', rogue: 'm_rogue', mage: 'm_mage' };
+const TITLE = { warrior: 'duskwatch', archer: 'potfiller', rogue: 'quietfeet', mage: 'smallwants', mender: 'duskbell' };
+const MASTER = { warrior: 'm_warrior', archer: 'm_archer', rogue: 'm_rogue', mage: 'm_mage', mender: 'm_mender' };
 
 // ---- the shape: five each, in a chain, at levels 1, 3, 5, 7 and 9, each kept to its class
 {
   const all = Object.keys(QUESTS).filter((id) => QUESTS[id].origin);
-  ok(all.length === 20 && CLASSES.every((c) => line(c).every((id) => QUESTS[id] && QUESTS[id].origin === c && QUESTS[id].cls === c)), 'twenty origin quests: five for each class, each kept to its class', String(all.length));
+  ok(all.length === 5 * CLASSES.length && CLASSES.every((c) => line(c).every((id) => QUESTS[id] && QUESTS[id].origin === c && QUESTS[id].cls === c)), 'twenty origin quests: five for each class, each kept to its class', String(all.length));
   ok(CLASSES.every((c) => line(c).map((id) => QUESTS[id].level).join() === '1,3,5,7,9'), 'at levels 1, 3, 5, 7 and 9');
   ok(CLASSES.every((c) => line(c).every((id, i) => (i === 0 ? !QUESTS[id].after : QUESTS[id].after === line(c)[i - 1]))), 'each step follows the one before it');
   ok(all.every((id) => QUESTS[id].cat === 'origin') && QUEST_CATS.origin && QUEST_CATS.origin.name === 'Your Own Story', 'in a category of their own: Your Own Story');
   ok(all.every((id) => questOpensAt(QUESTS[id]) <= QUESTS[id].level && questOpensAt(QUESTS[id]) >= QUESTS[id].level - 1), 'offered no more than a level early');
   ok(all.every((id) => NPCS[QUESTS[id].giver] && !NPCS[QUESTS[id].giver].masterCls && QUESTS[id].giver !== 'wren'), 'given by people of Haven and its road (not Wren: hers is the story everyone shares; not the masters: they come at level 10)');
-  ok(new Set(all.map((id) => QUESTS[id].name)).size === 20 && all.every((id) => Object.values(QUESTS).filter((q) => q.name === QUESTS[id].name).length === 1), 'every name is its own');
+  ok(new Set(all.map((id) => QUESTS[id].name)).size === 5 * CLASSES.length && all.every((id) => Object.values(QUESTS).filter((q) => q.name === QUESTS[id].name).length === 1), 'every name is its own');
 }
 
 // ---- the same goal and the same pay, step for step, in every class
@@ -46,13 +46,13 @@ const MASTER = { warrior: 'm_warrior', archer: 'm_archer', rogue: 'm_rogue', mag
   ok(new Set(paid).size === 1, 'the game pays the four lines the very same at the same level', paid.join(' || '));
   // the third step teaches what that class's First Job tests at level 10
   ok(CLASSES.every((c) => QUESTS[line(c)[2]].twist.kind === QUESTS['job1_' + c].twist.kind), "step 3's twist is the one that class's First Job tests", CLASSES.map((c) => `${QUESTS[line(c)[2]].twist.kind}/${QUESTS['job1_' + c].twist.kind}`).join(' '));
-  ok(CLASSES.every((c) => { const t = QUESTS[line(c)[4]].twist; return t.kind === 'leader' && t.name && t.affix; }) && new Set(CLASSES.map((c) => QUESTS[line(c)[4]].twist.name)).size === 4, 'step 5: a named Husk of its own in each');
+  ok(CLASSES.every((c) => { const t = QUESTS[line(c)[4]].twist; return t.kind === 'leader' && t.name && t.affix; }) && new Set(CLASSES.map((c) => QUESTS[line(c)[4]].twist.name)).size === CLASSES.length, 'step 5: a named Husk of its own in each');
 }
 
 // ---- the fourth step reads a trace of the class's master; the glimmers stand for everyone and name nobody
 {
   const signs = CLASSES.map((c) => QUESTS[line(c)[3]].goal.sign);
-  ok(new Set(signs).size === 4 && signs.every((s) => SIGNS[s] && ['greenwood', 'thistledown'].includes(SIGNS[s].map)), 'four glimmers of their own, on the first two maps', signs.join(' '));
+  ok(new Set(signs).size === CLASSES.length && signs.every((s) => SIGNS[s] && ['greenwood', 'thistledown'].includes(SIGNS[s].map)), 'four glimmers of their own, on the first two maps', signs.join(' '));
   const names = ['Ysolde', 'Kestrel', 'Sable', 'Halvard', 'Maren', 'heir', 'Highness'];
   ok(signs.every((s) => names.every((n) => !SIGNS[s].text.includes(n))), 'no glimmer names a master or gives the story away');
   const text = CLASSES.map((c) => line(c).map((id) => QUESTS[id].offer + QUESTS[id].done).join(' ')).join(' ');

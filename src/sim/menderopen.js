@@ -38,7 +38,6 @@ export function openMender() {
   NOSPEC_POWER.mid[id] = NOSPEC_POWER.mid.mage; NOSPEC_POWER.late[id] = NOSPEC_POWER.late.mage;
   Q_PACE[id] = 0.56; Q_WEIGHT[id] = 1.12;
   QSTR_NAMES[id] = { type: 'peal', names: ['Peal', 'Peal', 'Great Peal'], says: ['a wave of sound before you', 'a second, back across', 'a great ring all round you that throws enemies back and spends your Grace'] };
-  QSTR_ICONS.hallowed_ground = ['hallowed_ground', 'hallowed_ground', 'hallowed_ground'];
   ETERNAL.weapon[id] = 'Everbell';
   CONFIG.START_TOWN[id] = 'town';
 }

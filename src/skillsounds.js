@@ -13,6 +13,7 @@ export const VOICE = {
   warrior: ['h_sword', 'c_steel'], berserker: ['h_axe', 'c_steel'], bulwark: ['h_shield', 'c_steel'], samurai: ['h_katana', 'c_blade'],
   archer: ['h_arrow', 'c_arrow'], sharpshooter: ['h_arrow', 'c_arrow', 0.86], windrunner: ['h_wind', 'c_arrow', 1.1], grovekeeper: ['h_thorn', 'c_arrow', 0.95],
   rogue: ['h_dagger', 'c_blade'], assassin: ['h_dagger', 'c_blade', 0.92], shadowdancer: ['h_star', 'c_blade'], corsair: ['h_shot', 'c_steel', 1.1],
+  mender: ['h_spark', 'c_magic', 0.8], whalesinger: ['h_wind', 'c_magic', 0.7], soulstitcher: ['h_dagger', 'c_magic', 1.25], dawnwing: ['h_star', 'c_magic', 0.9],
   mage: ['h_spark', 'c_magic'], pyromancer: ['h_fire', 'c_magic', 0.85], frostbinder: ['h_ice', 'c_magic', 1.1], leymage: ['h_ley', 'c_magic'],
 };
 /** In a bossing form that takes up another weapon. */
@@ -28,6 +29,14 @@ export const SKILLS = {
   'Fire Bolt': ['s_fire', null, 1.2], 'Frozen Orb': ['s_ice', 's_iceburst', 0.85], Starwake: ['s_blink', null, 1.15], Meteor: ['s_flare', 's_fireburst', 0.75], 'Spark Lance': ['s_ley', null, 1.35], 'Flame Fan': ['s_fire', null, 0.9], 'Threefold Sigil': ['s_ley', 's_leyburst', 0.8],
   // (2.68.0) the R key (sim/rkeys.js)
   Rampage: ['s_dash', 's_groundburst', 0.8], 'Shield Ride': ['s_shieldtoss', 's_ground', 0.8], 'One Breath': ['s_sheath', 's_katana', 0.85], Zipline: ['s_rope', null, 1.05], Kite: ['s_rope', 's_windburst', 1.15], Slingvine: ['s_rope', 's_roots', 0.85], 'Curtain Call': ['s_shadow', 's_shadowburst', 1.1], Skate: ['s_ice', 's_iceburst', 0.95], Orrery: ['s_ley', 's_leyburst', 1.1],
+  // the Mender and her three (made of what there is until they have their own: docs/design/mender.md)
+  Peal: ['s_holy', null, 1.3], 'Lantern Seed': ['s_flare', 's_holy', 1.5], Lift: ['s_wind', null, 1.3], Farbell: ['s_guard', 's_holyburst', 0.7], 'Kindly Light': ['s_holy', 's_holy', 1.6], 'Second Wind': ['s_breath', 's_holy', 0.9], Evensong: ['s_holy', 's_holyburst', 0.65],
+  Fluke: ['s_wind', 's_groundburst', 0.7], Spout: ['s_twister', 's_ground', 0.8], Slipstream: ['s_wind', null, 0.9], 'Whale Ride': ['s_dash', 's_groundburst', 0.65], Whalesong: ['s_roar', 's_holy', 1.6], Breach: ['s_groundburst', 's_ground', 0.7], 'Deep Call': ['s_twister', 's_groundburst', 0.6], Bubble: ['s_breath', 's_iceburst', 1.4], 'The Swell': ['s_windburst', 's_ground', 0.6], 'Held Breath': ['s_breath', null, 0.6], Leviathan: ['s_roar', 's_groundburst', 0.75], 'Song of the Deep': ['s_roar', 's_holyburst', 0.55],
+  'Great Fluke': ['s_wind', 's_groundburst', 0.55], Undersong: ['s_roar', 's_holy', 1.3], Whalefall: ['s_flare', 's_groundburst', 0.5],
+  Needlework: ['s_knife', null, 1.35], Pin: ['s_sheath', 's_ground', 1.2], 'Slip Stitch': ['s_dash', null, 1.5], "Cat's Cradle": ['s_rope', 's_chain', 1.35], 'Pull Tight': ['s_chain', 's_rope', 1.2], 'The Great Loom': ['s_chain', 's_shadowburst', 0.7], Backstitch: ['s_knives', null, 1.4], Patchwork: ['s_leaf', 's_holy', 1.2], 'Seam Ripper': ['s_katana', null, 1.45], Cocoon: ['s_rope', null, 0.65], 'The Red Thread': ['s_sheath', 's_shadowburst', 0.8], 'Loose Ends': ['s_chain', 's_shadowburst', 0.5],
+  'Hundred Needles': ['s_knives', null, 1.15], 'Draw In': ['s_chain', 's_rope', 0.95], Unravel: ['s_shadowburst', 's_groundburst', 1.2],
+  'Dawn Lance': ['s_swing', null, 1.4], Sunthread: ['s_flare', null, 1.35], Wingbeat: ['s_wind', null, 1.45], Snatch: ['s_dash', 's_ground', 1.25], Alight: ['s_windburst', 's_groundburst', 1.25], 'First Light': ['s_holyburst', null, 1.1], Sunwheel: ['s_shieldtoss', null, 1.3], "Lark's Rise": ['s_leaf', 's_holyburst', 1.45], Noonfall: ['s_flare', 's_holyburst', 0.7], 'Folded Wings': ['s_breath', 's_wind', 1.25], 'Pillar of Noon': ['s_holy', 's_holyburst', 0.8], 'A Thousand Mornings': ['s_holyburst', 's_holyburst', 0.6],
+  Sunspear: ['s_flare', null, 1.15], 'High Morning': ['s_holyburst', 's_groundburst', 0.8],
   // Berserker
   Bloodletter: ['s_greatswing', null, 1.05], 'Crimson Oath': ['s_roar', null, 0.9], Rend: ['s_greatswing', null, 1.2], 'Red Road': ['s_dash', 's_ground', 0.7], 'Blood Frenzy': ['s_roar', 's_groundburst', 1.1], 'Send Off': ['s_swing', 's_ground', 0.7], 'Blood Tether': ['s_chain', 's_chain', 0.75], 'Crimson Rush': ['s_roar', 's_groundburst', 0.8], 'Red Horizon': ['s_roar', 's_groundburst', 0.65],
   Hellcleave: ['s_greatswing', null, 0.75], Inferno: ['s_fireburst', null, 0.85], 'Demon Leap': ['s_roar', 's_groundburst', 1.2],

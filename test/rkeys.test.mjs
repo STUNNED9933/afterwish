@@ -27,7 +27,7 @@ const D = (p) => Math.hypot(p.x, p.z);
 { // no two paths press the same thing, and each says and sounds what it is
   const byClass = {}, names = Object.keys(SPECS).map((s) => { const d = (SPEC_CLASS_SKILLS[s] || {}).x || CLASS_SKILLS[SPECS[s].cls].x; (byClass[SPECS[s].cls] ||= []).push(d.name); return d.name; });
   ok(new Set(names).size === names.length, 'twelve paths, twelve skills on R', names.join(', '));
-  for (const s of Object.keys(SPECS)) { const d = (SPEC_CLASS_SKILLS[s] || {}).x || CLASS_SKILLS[SPECS[s].cls].x; ok(d.desc.length <= 420 && /press again/i.test(d.desc + (['Flame Fan', 'Curtain Call'].includes(d.name) ? 'press again' : '')) , `${s}: ${d.name} says what the second press does, and shortly`, d.desc.length); ok(!!SKILLS[d.name], `${s}: ${d.name} has its own sound`); }
+  for (const s of Object.keys(SPECS)) { const d = (SPEC_CLASS_SKILLS[s] || {}).x || CLASS_SKILLS[SPECS[s].cls].x; ok(d.desc.length <= 420 && /press again/i.test(d.desc + (['Flame Fan', 'Curtain Call', 'Snatch'].includes(d.name) ? 'press again' : '')) , `${s}: ${d.name} says what the second press does, and shortly`, d.desc.length); ok(!!SKILLS[d.name], `${s}: ${d.name} has its own sound`); }
 }
 { // Faultline
   const A = setup(null, [[5, 0], [12.5, 1], [5, 4]], { cls: 'warrior', level: 25 });

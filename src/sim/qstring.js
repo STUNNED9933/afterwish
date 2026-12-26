@@ -68,7 +68,7 @@ export const QSTR_NAMES = {
 };
 
 /** (2.68.0) Each step's own picture, by what the Q's own is (none of them on another key of the same hero: test/weave.test.mjs). */
-export const QSTR_ICONS = { cleave: ['cleave', 'horizon_cut', 'strike'], pierce: ['pierce', 'split_arrow', 'dragons_tooth'], stab: ['stab', 'thousand_cuts', 'shadowstrike'], firebolt: ['firebolt', 'flare', 'cinderfall'], skirmish: ['skirmish', 'gale_rush', 'world_gale'], shadowstrike: ['shadowstrike', 'thousand_cuts', 'twin_fangs'], ley_bolt: ['ley_bolt', 'ley_fracture', 'ley_lance'] };
+export const QSTR_ICONS = { ...Object.fromEntries(['ph_Fluke', 'ph_Needlework', 'ph_Dawn Lance', 'ph_Peal'].map((n) => [n, [n, `${n} 2`, `${n} 3`]])),  cleave: ['cleave', 'horizon_cut', 'strike'], pierce: ['pierce', 'split_arrow', 'dragons_tooth'], stab: ['stab', 'thousand_cuts', 'shadowstrike'], firebolt: ['firebolt', 'flare', 'cinderfall'], skirmish: ['skirmish', 'gale_rush', 'world_gale'], shadowstrike: ['shadowstrike', 'thousand_cuts', 'twin_fangs'], ley_bolt: ['ley_bolt', 'ley_fracture', 'ley_lance'] };
 
 const typeOf = (def) => (def && QSTR_STEPS[def.type] ? def.type : 'line');
 

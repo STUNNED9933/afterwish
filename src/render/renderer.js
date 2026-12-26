@@ -60,7 +60,7 @@ keepFirstShaders(THREE); // (2.51.3)
 import { dressHero } from './appearance.js';
 import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, SIG_BEAT, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
-const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, leymage: 0xa890ff, corsair: 0x5ad8b0 };
+const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, whalesinger: 0x6ad8f0, soulstitcher: 0xe05a7a, dawnwing: 0xffd070, leymage: 0xa890ff, corsair: 0x5ad8b0 };
 /** (2.27) How far the camera gives, in metres, the way a heavy blow of yours went, back within a quarter of a second. 0: not at all. For Ko Ko to judge. */
 const CAM_KICK = 0.22;
 /** How long the picture holds on your blows, as a share of what they ask for (hitPause: 2 to 5 pictures). 0: never. */
@@ -71,7 +71,7 @@ const BLOW_DRIVE = 1;
 const SLAIN_FLASH = 1;
 // (2.54.0) what a slain enemy burns away in: whoever felled it
 const slainCol = (hex, k = 1.05) => { const c = new THREE.Color(hex); return { hex, rgb: [c.r * k, c.g * k, c.b * k] }; };
-const SLAIN_COL = Object.fromEntries(Object.entries({ berserker: 0xff5a38, bulwark: 0xffcf6a, samurai: 0xffb0c8, sharpshooter: 0xffb84a, windrunner: 0x86ffd8, grovekeeper: 0x9cf070, assassin: 0xc07aff, shadowdancer: 0xb070ff, corsair: 0x5ae0c0, pyromancer: 0xff8a30, frostbinder: 0x9adcff, leymage: 0xa890ff }).map(([k, h]) => [k, slainCol(h)]));
+const SLAIN_COL = Object.fromEntries(Object.entries({ berserker: 0xff5a38, bulwark: 0xffcf6a, samurai: 0xffb0c8, sharpshooter: 0xffb84a, windrunner: 0x86ffd8, grovekeeper: 0x9cf070, assassin: 0xc07aff, shadowdancer: 0xb070ff, corsair: 0x5ae0c0, pyromancer: 0xff8a30, frostbinder: 0x9adcff, whalesinger: 0x6ad8f0, soulstitcher: 0xff8aa4, dawnwing: 0xffd070, leymage: 0xa890ff }).map(([k, h]) => [k, slainCol(h)]));
 const WHITE_C = new THREE.Color(0xffffff);
 import { propInstances, PROPS, loadProp } from './props.js';
 import { loadProps, SNOW, LITE } from './buildings.js'; // (1.67) the barrel, for the Corsair's casks
@@ -1890,7 +1890,7 @@ export class Renderer {
 
   /** (1.55) A chain reaction's light: rings where it bursts, a small dragon of light to each enemy it leaps to. */
   chainFx(ev) {
-    const TONE = { pyromancer: [0xff8a2a, 0xff3a10], frostbinder: [0x9fe0ff, 0xeaffff], leymage: [0xc8a4ff, 0x7a4ae0], berserker: [0xff4a4a, 0xa01020], windrunner: [0xbfffe6, 0x5ad0b0], samurai: [0xdfe8ff, 0x8fa8ff], bulwark: [0xffe9a8, 0xffb84a], grovekeeper: [0x9fe39a, 0x3fa860], assassin: [0xd8b8ff, 0x6a3ab0], shadowdancer: [0xb9c8ff, 0x5a6aff], corsair: [0xffd98a, 0xff9a3a] }[ev.spec] || [0xffc23a, 0xff7a2a]; // (1.56) each kit's own light
+    const TONE = { pyromancer: [0xff8a2a, 0xff3a10], frostbinder: [0x9fe0ff, 0xeaffff], whalesinger: [0xd0f8ff, 0x3aa8d8], soulstitcher: [0xffb0c0, 0xc03058], dawnwing: [0xfff0b8, 0xffa830], leymage: [0xc8a4ff, 0x7a4ae0], berserker: [0xff4a4a, 0xa01020], windrunner: [0xbfffe6, 0x5ad0b0], samurai: [0xdfe8ff, 0x8fa8ff], bulwark: [0xffe9a8, 0xffb84a], grovekeeper: [0x9fe39a, 0x3fa860], assassin: [0xd8b8ff, 0x6a3ab0], shadowdancer: [0xb9c8ff, 0x5a6aff], corsair: [0xffd98a, 0xff9a3a] }[ev.spec] || [0xffc23a, 0xff7a2a]; // (1.56) each kit's own light
     const V = this.vfx, gold = TONE[0], hot = TONE[1];
     try {
       V.ring({ x: ev.x, z: ev.z, r0: 0.3, r1: ev.radius || 2.2, color: ev.big ? hot : gold, dur: ev.big ? 0.55 : 0.35, thick: ev.big ? 0.16 : 0.1 });

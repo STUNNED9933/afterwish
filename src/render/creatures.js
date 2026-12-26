@@ -226,6 +226,11 @@ export const PEOPLE = {
   tr_corsair: { model: 'r_wayfarer_corsair', height: 1.86, vary: 0x8a6a4a, varyK: 0.3 },
   tr_pyromancer: { model: 'r_elder_pyromancer', height: 1.52 },
   tr_frostbinder: { model: 'r_traveller_mage', height: 1.76, hue: -0.08 },
+  // the Mender's (sim/menderstory.js), in borrowed clothes until they have their own
+  m_mender: { model: 'r_seer', height: 1.7, vary: 0xd8d0b8, varyK: 0.45, hue: 0.3 },
+  tr_whalesinger: { model: 'r_traveller_mage', height: 1.72, vary: 0x3a7a9a, varyK: 0.4 },
+  tr_soulstitcher: { model: 'r_elder_pyromancer', height: 1.66, vary: 0x8a3a4a, varyK: 0.4 },
+  tr_dawnwing: { model: 'r_traveller_warrior', height: 1.9, vary: 0xd8b060, varyK: 0.35, hue: 0.08 },
   tr_leymage: { model: 'r_seer', height: 1.74, vary: 0x5a5a8a, varyK: 0.2 },
   merrow: { model: 'r_elder_pyromancer', height: 1.5, vary: 0x7a3a4a, varyK: 0.2 },
   aldo: { model: 'r_scholar_m', height: 1.8, vary: 0x2a3a5a, varyK: 0.3, hue: -0.108, sat: 0.8 },

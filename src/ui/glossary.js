@@ -17,7 +17,7 @@ import { slotKey } from './skillkeys.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const pc = (x) => `${Math.round(x * 100)}%`;
-const CLASS_ORDER = ['warrior', 'archer', 'rogue', 'mage'];
+const CLASS_ORDER = ['warrior', 'archer', 'rogue', 'mage', 'mender'];
 
 /** The first sentence of a description (a line, for the list). */
 export function firstLine(t) {

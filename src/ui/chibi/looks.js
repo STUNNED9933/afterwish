@@ -201,6 +201,27 @@ export const LOOKS = {
     wear: 'coat', top: '#f2f7ff', topD: '#b8cbe8', trim: '#6aa6e8', shirt: '#2f4f94', shirtD: '#243e78', belt: '#2f4f94', buckle: '#dff2ff', sleeve: '#f2f7ff', sleeveD: '#b8cbe8', cuff: '#6aa6e8', glove: '#dbe8fb', gloveD: '#a9c0e2', pants: '#2f4272', boot: '#3c5a98', bootD: '#2a4274', wc: '#d6f4ff', wd: '#6cc0f4', wg: '#6cc0f4', collar: fur('#ffffff', '#c8d8f0'), cloak: '#7ab4ec', cloakD: '#5288c8',
     hair_: (L, sw) => ({ back: back(L, BACK.spiky), ...FR.tousled, lines: strands(L, 0) }),
   }),
+  // the Mender and her three (stand-ins until they are drawn: docs/design/mender.md)
+  mender: look({
+    name: 'Mender', weapon: 'staff', tone: 'fair', lash: true, hair: '#c89a5a', hairD: '#8a6236', hairL: '#f0cf94', hairB: '#8a6236', hairDD: '#8a6236', brow: '#8a6236', eye: '#3a9a88', eyeD: '#c4b494',
+    wear: 'coat', top: '#f0e6d2', topD: '#c4b494', trim: '#3a9a88', shirt: '#f4ead8', shirtD: '#d8c8ac', belt: '#c4b494', buckle: '#3a9a88', sleeve: '#f0e6d2', sleeveD: '#c4b494', cuff: '#3a9a88', pants: '#6a5648', boot: '#7a5a44', bootD: '#58402f', wg: '#ffe0a0', wgd: '#c4b494',
+    hair_: (L, sw) => ({ back: back(L, longBack(88, sw, 74), 26), ...FR.curtain, lines: strands(L, 1), locks: lock(L, 1, 46, 11, sw) + lock(L, -1, 46, 11, sw) }),
+  }),
+  whalesinger: look({
+    name: 'Whalesinger', weapon: 'staff', tone: 'fair', lash: true, hair: '#dfe8f0', hairD: '#9ab0c4', hairL: '#ffffff', hairB: '#9ab0c4', hairDD: '#9ab0c4', brow: '#9ab0c4', eye: '#3aa8d8', eyeD: '#1c5474',
+    wear: 'coat', top: '#2f7ea8', topD: '#1c5474', trim: '#d8f4ff', shirt: '#f4ead8', shirtD: '#d8c8ac', belt: '#1c5474', buckle: '#d8f4ff', sleeve: '#2f7ea8', sleeveD: '#1c5474', cuff: '#d8f4ff', pants: '#6a5648', boot: '#7a5a44', bootD: '#58402f', wg: '#8ae8ff', wgd: '#1c5474',
+    hair_: (L, sw) => ({ back: back(L, longBack(88, sw, 74), 26), ...FR.curtain, lines: strands(L, 1), locks: lock(L, 1, 46, 11, sw) + lock(L, -1, 46, 11, sw) }),
+  }),
+  soulstitcher: look({
+    name: 'Soulstitcher', weapon: 'staff', tone: 'fair', lash: true, hair: '#5a3a3a', hairD: '#3a2224', hairL: '#a07068', hairB: '#3a2224', hairDD: '#3a2224', brow: '#3a2224', eye: '#d0405e', eyeD: '#74203a',
+    wear: 'coat', top: '#b03a54', topD: '#74203a', trim: '#f4e4d8', shirt: '#f4ead8', shirtD: '#d8c8ac', belt: '#74203a', buckle: '#f4e4d8', sleeve: '#b03a54', sleeveD: '#74203a', cuff: '#f4e4d8', pants: '#6a5648', boot: '#7a5a44', bootD: '#58402f', wg: '#ff8aa4', wgd: '#74203a',
+    hair_: (L, sw) => ({ back: back(L, longBack(88, sw, 74), 26), ...FR.curtain, lines: strands(L, 1), locks: lock(L, 1, 46, 11, sw) + lock(L, -1, 46, 11, sw) }),
+  }),
+  dawnwing: look({
+    name: 'Dawnwing', weapon: 'staff', tone: 'fair', lash: true, hair: '#f4d080', hairD: '#c0903c', hairL: '#fff4cc', hairB: '#c0903c', hairDD: '#c0903c', brow: '#c0903c', eye: '#e09020', eyeD: '#d0b880',
+    wear: 'coat', top: '#f4ecd8', topD: '#d0b880', trim: '#e8a030', shirt: '#f4ead8', shirtD: '#d8c8ac', belt: '#d0b880', buckle: '#e8a030', sleeve: '#f4ecd8', sleeveD: '#d0b880', cuff: '#e8a030', pants: '#6a5648', boot: '#7a5a44', bootD: '#58402f', wg: '#ffe08a', wgd: '#d0b880',
+    hair_: (L, sw) => ({ back: back(L, longBack(88, sw, 74), 26), ...FR.curtain, lines: strands(L, 1), locks: lock(L, 1, 46, 11, sw) + lock(L, -1, 46, 11, sw) }),
+  }),
   // the Ley Mage: a dark plait, a violet stone on her brow
   leymage: look({
     name: 'Ley Mage', weapon: 'staff', tone: 'fair', lash: true, hair: '#5a4678', hairD: '#3c2e56', hairL: '#a184d0', hairB: '#453562', hairDD: '#30244a', brow: '#30244a', eye: '#d07aff', eyeD: '#6a249c',

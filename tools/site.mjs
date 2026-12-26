@@ -431,7 +431,7 @@ ${s.kit.map((k) => skillRow(k, '../')).join('\n')}
   // ---- (2.30.0) the class origins: a page each, told from the quests themselves. Ko Ko: "i want a story wiki for each
   // different class with different starting story quests". What people say is behind a fold, for those who would rather
   // hear it in the game; nothing goes further than the origin does.
-  const ACC = { warrior: '#ff6a4d', archer: '#ffb53a', rogue: '#b48cff', mage: '#6fd0ff' };
+  const ACC = { mender: '#5ab8a8', whalesinger: '#6ad8f0', soulstitcher: '#ff7a96', dawnwing: '#ffd070', warrior: '#ff6a4d', archer: '#ffb53a', rogue: '#b48cff', mage: '#6fd0ff' };
   const who = (id) => `${esc(NPCS[id].name)}${NPCS[id].role ? `, ${esc(NPCS[id].role.split(' · ')[0].replace(/^[A-Z]/, (ch) => ch.toLowerCase()))}` : ''}`;
   const whereIs = (id) => (NPCS[id].map ? MAPS[NPCS[id].map].name : 'Haven');
   const twistSays = (t) => !t ? '' : t.kind === 'parry' ? ` Turn ${t.n === 1 ? 'one of their blows' : `${t.n} of their blows`} aside with a parry.` : t.kind === 'riposte' ? ` Finish ${t.n === 1 ? 'one' : t.n} of them with the answer to a parry.` : t.kind === 'many' ? ` Catch ${t.k} of them with one skill${t.n > 1 ? `, ${t.n} times` : ''}.` : t.kind === 'streak' ? ` Put ${t.k} down in a row, each within ${t.gap} seconds of the last.` : t.kind === 'leader' ? ` Partway through, <b>${esc(t.name)}</b> comes${t.affix && AFFIXES[t.affix] ? ` (${esc(AFFIXES[t.affix].name)}: ${esc(AFFIXES[t.affix].desc.charAt(0).toLowerCase() + AFFIXES[t.affix].desc.slice(1))})` : ''}` : '';

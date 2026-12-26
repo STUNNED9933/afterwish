@@ -53,10 +53,10 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
 }
 { // (2.32.0) every class its own place; (2.51.0) every path its own teacher there, a retired fighter of its own kind (Ko Ko: "maybe a retired knight/ merc (depending on
   // the subclass) would be better"), its own gift, and the same lessons
-  const PLACE = { warrior: 'dusk_gate', archer: 'net_yard', rogue: 'physic_garden', mage: 'roll_yard' }, paths = Object.keys(O.TRAINERS);
-  ok(paths.length === 12 && paths.every((s) => SPECS[s] && NPCS[O.TRAINERS[s]] && /^Retired/.test(NPCS[O.TRAINERS[s]].role)) && new Set(paths.map((s) => NPCS[O.TRAINERS[s]].name)).size === 12, 'twelve paths, twelve retired fighters');
+  const PLACE = { warrior: 'dusk_gate', archer: 'net_yard', rogue: 'physic_garden', mage: 'roll_yard', mender: 'bell_yard' }, paths = Object.keys(O.TRAINERS);
+  ok(paths.length === Object.keys(SPECS).length && paths.every((s) => SPECS[s] && NPCS[O.TRAINERS[s]] && /^Retired/.test(NPCS[O.TRAINERS[s]].role)) && new Set(paths.map((s) => NPCS[O.TRAINERS[s]].name)).size === Object.keys(SPECS).length, 'twelve paths, twelve retired fighters');
   ok(paths.every((s) => existsSync(new URL(`../assets/portraits/${O.TRAINERS[s]}.webp`, import.meta.url)) && PEOPLE_SRC.includes(`  ${O.TRAINERS[s]}: { model:`)), 'each has a face and a body');
-  ok(new Set(paths.map((s) => O.GIFT_NAME[s])).size === 12, 'and something of their own to give');
+  ok(new Set(paths.map((s) => O.GIFT_NAME[s])).size === Object.keys(SPECS).length, 'and something of their own to give');
   for (const spec of paths) {
     const cls = SPECS[spec].cls, map = PLACE[cls], who = O.TRAINERS[spec], gift = O.GIFT_NAME[spec];
     const w = new World({ seed: 11, mode: 'explore', cls, save: { v: 2, level: 1, made: true, path: spec } }), p = w.player;
@@ -75,11 +75,11 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
     const h = O.openingHusk(w); w.hitEnemy(h, 1e6, { source: 'q' }); for (let i = 0; i < 30; i++) w.step(CONFIG.TICK);
     ok(h.dead, `${spec}: the Husk comes and can be beaten`);
   }
-  ok(new Set(Object.values(OPENING_MAP)).size === 4 && Object.values(OPENING_MAP).every((id) => OPENING_PLACES[id] && MAPS[id]) && Object.values(OPENING_MAP).every((id) => NPCS[OPENING_PLACES[id].who].trainer), 'four places, a teacher in each');
+  ok(new Set(Object.values(OPENING_MAP)).size === new Set(Object.values(SPECS).map((S) => S.cls)).size && Object.values(OPENING_MAP).every((id) => OPENING_PLACES[id] && MAPS[id]) && Object.values(OPENING_MAP).every((id) => NPCS[OPENING_PLACES[id].who].trainer), 'four places, a teacher in each');
   ok(MAPS.yard && OPENING_PLACES.yard.who === 'bram', "Bram's Yard is still there, for a hero standing in it");
   // (2.33.0) and each place looks its own: its person's buildings (sim/townprops.js), no two places the same
   const looks = Object.values(OPENING_MAP).map((id) => buildMap(id).obstacles.filter((o) => o.kind === 'house').map((o) => o.building).join('+'));
-  ok(looks.every((l) => l && !/null|undefined/.test(l)) && new Set(looks).size === 4 && !looks.some((l) => /blacksmith/.test(l)), 'each place has its own buildings, and none of them is a forge', looks.join(' | '));
+  ok(looks.every((l) => l && !/null|undefined/.test(l)) && new Set(looks).size === looks.length && !looks.some((l) => /blacksmith/.test(l)), 'each place has its own buildings, and none of them is a forge', looks.join(' | '));
   ok(/barracks/.test(looks[0]) && /church/.test(looks[2]) && buildMap('physic_garden').obstacles.some((o) => o.kind === 'decor' && o.what === 'stall'), 'the watch has its barracks; the Physic Garden its chapel and herb stall');
 }
 { // what it gives, in the real world: once, and only near the start
@@ -175,7 +175,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
 { // (2.50.0) Ko Ko: "too much text": no line of the lessons is longer than a breath, and nobody shares one
   const { readFileSync } = await import('node:fs');
   const src = readFileSync(new URL('../src/ui/opening.js', import.meta.url), 'utf8'), L = src.slice(src.indexOf('const LINES = {'), src.indexOf('\n};\n', src.indexOf('const LINES = {')) + 3);
-  const LINES = new Function(`${L} return LINES;`)(), all = Object.values(LINES).flatMap((T) => Object.values(T).flat());
+  const LINES = new Function('onS', 'M_LINES_OPENING', `${L} return LINES;`)((await import('../src/sim/menderstory.js')).onS, (await import('../src/sim/menderstory.js')).M_LINES_OPENING), all = Object.values(LINES).flatMap((T) => Object.values(T).flat());
   ok(all.every((t) => t.length <= 90), 'no line longer than 90 letters', all.filter((t) => t.length > 90).join(' | '));
   ok(Object.values(LINES).every((T) => Object.keys(T).join() === Object.keys(LINES.bram).join()) && new Set(all).size >= all.length - 1, 'each teacher has every line, in words of their own');
   ok(Object.values(O.TRAINERS).every((t) => LINES[t]), 'and all twelve have theirs');

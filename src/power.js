@@ -20,12 +20,13 @@ const TRAIT = {
   shadowdancer: [1.12, 1.02],
   pyromancer: [1.14, 1.0],
   frostbinder: [1.1, 1.06], // freezes keep enemies off you
-  samurai: [1.14, 1.02], grovekeeper: [1.1, 1.06], leymage: [1.14, 1.0], corsair: [1.12, 1.02], // (1.31)
+  samurai: [1.14, 1.02], grovekeeper: [1.1, 1.06], whalesinger: [1.12, 1.06], soulstitcher: [1.12, 1.04], dawnwing: [1.12, 1.04], 
+  leymage: [1.14, 1.0], corsair: [1.12, 1.02], // (1.31)
 };
 
 // Classes that do most of their damage with abilities rather than basic attacks (the Mage's
 // basic attacks only deal 60%) would look weaker than they play without this.
-const CLASS_MIGHT = { warrior: 1, archer: 1, rogue: 1.05, mage: 1.32 };
+const CLASS_MIGHT = { warrior: 1, archer: 1, rogue: 1.05, mage: 1.32, mender: 1.32 };
 
 /**
  * Ratings without anything temporary (Evasive Roll's burst of speed, Hurricane, Blood Rage's

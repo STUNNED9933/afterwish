@@ -416,7 +416,7 @@ export const menderKitMethods = {
       if (s === 'whalesinger') { const W = this.whaleOf(); W.x = W.hx = t.x; W.z = W.hz = t.z; W.hold = this.time + WHALE.hold; W.under = 0; }
       const push = (d, k, again) => this.delayed.push({ t: d, kind: 'mender', k: 'fall', what: def.enl, pid, dmg: dmg * k, x: r2(t.x), z: r2(t.z), r, again });
       push(0.35, 1, false);
-      if (linked) { if (s === 'soulstitcher') for (const e of this.sewn()) this.delayed.push({ t: 0.5, kind: 'kitHit', id: e.id, dmg: dmg * 0.6, slot: 'en2' }); else push(0.85, 0.6, true); }
+      if (linked) { this.job3Name({ whalesinger: 'It bounces', soulstitcher: 'All the others', dawnwing: 'A second noon' }[s], t.x, t.z, true); if (s === 'soulstitcher') for (const e of this.sewn()) this.delayed.push({ t: 0.5, kind: 'kitHit', id: e.id, dmg: dmg * 0.6, slot: 'en2' }); else push(0.85, 0.6, true); }
       this.emit('sig', { k: 'cast', slot: 'en2', sig: def.enl, x: p.x, z: p.z, tx: r2(t.x), tz: r2(t.z), r, secs: 0.35, linked });
       return true;
     }

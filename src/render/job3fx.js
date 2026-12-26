@@ -241,7 +241,7 @@ export const GUARD_LOOK = {
   berserker: [0xff7a5a, 0x9a0a0a, F.EMBER, 'cut'], bulwark: [0xfff0c0, 0xffb830, F.STAR, 'sun'], samurai: [0xf4f7ff, 0x8a9ac8, F.BLADE, 'cuts'],
   sharpshooter: [0xffe08a, 0xff6a10, F.EMBER, 'ring'], windrunner: [0xd6fff0, 0x5ad0a8, F.FEATHER, 'cut'], grovekeeper: [0xd8ffb0, 0x4a9a3a, F.LEAF, 'thorn'],
   assassin: [0xd8c0ff, 0x5a2a9a, F.SHARD, 'cuts'], shadowdancer: [0xe0c8ff, 0x6a3ac0, F.WISP, 'cut'], corsair: [0xffd890, 0xd05a1a, F.SPARK, 'blast'],
-  pyromancer: [0xffc070, 0xff4a10, F.FLAME, 'blast'], frostbinder: [0xf0fbff, 0x7ac8ff, F.SNOW, 'ice'], leymage: [0xd8d0ff, 0x7a5aff, F.RUNE, 'ring'],
+  pyromancer: [0xffc070, 0xff4a10, F.FLAME, 'blast'], frostbinder: [0xf0fbff, 0x7ac8ff, F.SNOW, 'ice'], whalesinger: [0xe0fbff, 0x4ab8e0, F.DOT, 'ring'], soulstitcher: [0xffd0d8, 0xc03058, F.WISP, 'cut'], dawnwing: [0xfff6d0, 0xffb030, F.FEATHER, 'sun'], leymage: [0xd8d0ff, 0x7a5aff, F.RUNE, 'ring'],
 };
 /** Where the hero an event is about stands, as it moves. */
 const heroOf = (r, ev) => { const a = () => (r.allyAt && ev.hero !== undefined ? r.allyAt(ev.hero) : null); return a() ? () => a() || { x: ev.x, z: ev.z } : () => (r.hero ? r.hero.group.position : { x: ev.x, z: ev.z }); };
@@ -417,7 +417,7 @@ export function enlFx(r, ev) {
 }
 
 // ---------------------------------------------------------------- (1.76) Skill Awakenings (sim/awaken.js)
-const AW_COL = { berserker: [0xff6a5a, 0x8a0a0a, F.EMBER], bulwark: [0xfff6d0, 0xffc040, F.STAR], samurai: [0xf0f4ff, 0x9aa4c0, F.PETAL], sharpshooter: [0xffe08a, 0xff6a10, F.FLAME], windrunner: [0xe8fff6, 0x6affc8, F.FEATHER], grovekeeper: [0xcaffb0, 0x3aa020, F.LEAF], assassin: [0xe0a0ff, 0x4a0a6a, F.SPARK], shadowdancer: [0xe2d2ff, 0x9a6cff, F.STAR] /* (2.42.0) hers is the violet of her shadows; it was red */, corsair: [0xb0ffe0, 0x2a8a6a, F.SPARK], pyromancer: [0xffe08a, 0xff3a08, F.FLAME], frostbinder: [0xffffff, 0x9adfff, F.SNOW], leymage: [0xe0d8ff, 0x7a6aff, F.RUNE] };
+const AW_COL = { whalesinger: [0xe0fbff, 0x4ab8e0, F.DOT], soulstitcher: [0xffd0d8, 0xc03058, F.WISP], dawnwing: [0xfff6d0, 0xffb030, F.FEATHER], berserker: [0xff6a5a, 0x8a0a0a, F.EMBER], bulwark: [0xfff6d0, 0xffc040, F.STAR], samurai: [0xf0f4ff, 0x9aa4c0, F.PETAL], sharpshooter: [0xffe08a, 0xff6a10, F.FLAME], windrunner: [0xe8fff6, 0x6affc8, F.FEATHER], grovekeeper: [0xcaffb0, 0x3aa020, F.LEAF], assassin: [0xe0a0ff, 0x4a0a6a, F.SPARK], shadowdancer: [0xe2d2ff, 0x9a6cff, F.STAR] /* (2.42.0) hers is the violet of her shadows; it was red */, corsair: [0xb0ffe0, 0x2a8a6a, F.SPARK], pyromancer: [0xffe08a, 0xff3a08, F.FLAME], frostbinder: [0xffffff, 0x9adfff, F.SNOW], leymage: [0xe0d8ff, 0x7a6aff, F.RUNE] };
 export function awFx(r, ev) {
   const V = r.vfx, x = ev.x, z = ev.z, [c1, c2, fr] = AW_COL[ev.spec] || [0xd8f4ff, 0x8fe6ff, F.GLOW];
   switch (ev.kind) {

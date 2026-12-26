@@ -21,7 +21,7 @@ const WHOLE = 16; // enemies given the whole strike each wave (the nearest); the
 export const SKY = {
   berserker: [0xff8468, 0.62, 0xff6844, 0.8], bulwark: [0xfff0c0, 1.1, 0xffd870, 1.4], sharpshooter: [0xb8a894, 0.62, 0xffd8b0, 0.7], windrunner: [0xb0ffe8, 0.95, 0xd0fff0, 0.75],
   assassin: [0x3a2870, 0.3, 0x6a50b0, 0.1], shadowdancer: [0x6a3ac0, 0.42, 0xb07ae0, 0.25], pyromancer: [0xff9a5a, 0.95, 0xffa040, 1.7], frostbinder: [0xb8e0ff, 0.95, 0xa8d4ff, 0.65],
-  samurai: [0x8a92b8, 0.5, 0xffffff, 0.45], grovekeeper: [0xc0e8a0, 0.75, 0xe8ffc8, 0.65], leymage: [0x7a5ae0, 0.5, 0xa88aff, 0.35], corsair: [0x4a96a0, 0.55, 0x8ae8d8, 0.5],
+  samurai: [0x8a92b8, 0.5, 0xffffff, 0.45], grovekeeper: [0xc0e8a0, 0.75, 0xe8ffc8, 0.65], whalesinger: [0x5ab8e0, 0.6, 0x9ae8ff, 0.5], soulstitcher: [0xc05070, 0.55, 0xffa0b0, 0.5], dawnwing: [0xffe0a0, 1.1, 0xffd070, 1.6], leymage: [0x7a5ae0, 0.5, 0xa88aff, 0.35], corsair: [0x4a96a0, 0.55, 0x8ae8d8, 0.5],
 };
 const round = (n, f, turn = 0) => { for (let i = 0; i < n; i++) f((i / n) * Math.PI * 2 + turn, i); };
 
@@ -70,6 +70,19 @@ const CALL = {
     round(8, (a, i) => { const b = a + (i % 2 ? 0.12 : -0.12); V.seam({ x0: x + Math.cos(a) * 1.5, z0: z + Math.sin(a) * 1.5, x1: x + Math.cos(b) * 12, z1: z + Math.sin(b) * 12, width: 2, kind: 'rend', color: 0xe8ffb8, color2: 0x4a9a1a, dur: 2.2, draw: 0.35 });
       for (let k = 1; k <= 3; k++) V.later(k * 0.12, () => V.thorns({ x: x + Math.cos(b) * k * 3.6, z: z + Math.sin(b) * k * 3.6, radius: 0.9 + 0.25 * k, n: 4, dur: 1.7 - k * 0.1, big: 0.9 + 0.3 * k })); }, 0.2);
     V.every(1.8, 0.03, () => { const a = Math.random() * 6.283, d = Math.sqrt(Math.random()) * 13; V.emit({ x: x + Math.cos(a) * d, y: 0.3, z: z + Math.sin(a) * d, n: 1, frame: F.LEAF, color: 0xe8ffb8, color2: 0x5aa82a, size: 0.45, life: 1.2, up: 3.5, speed: 1, swirl: 2, cx: x, cz: z, spin: 5 }); });
+  },
+  whalesinger: (r, V, x, z, c) => { // water comes up everywhere, and something very large is under it
+    V.airPool({ x, z, radius: 13, dur: 2.2, color: 0xe8fcff, color2: 0x2a88b8, alpha: 0.5 });
+    round(10, (a, i) => { const d = 4 + (i % 3) * 3.4, tx = x + Math.cos(a) * d, tz = z + Math.sin(a) * d; V.ring({ x: tx, z: tz, r0: 0.3, r1: 3.4, color: 0x9aeaff, dur: 0.5, thick: 0.14 }); V.emit({ x: tx, y: 0.3, z: tz, n: 16, frame: F.DOT, color: 0xffffff, color2: 0x4ab8e8, size: 0.6, life: 0.9, speed: 2.5, up: 13, grav: 16, stretch: 2 }); }, 0.9);
+  },
+  soulstitcher: (r, V, x, z, c) => { // red threads out to the edge of the land, and pulled
+    round(14, (a, i) => { const b = a + (i % 2 ? 0.2 : -0.2); V.slashLine({ x0: x, z0: z, x1: x + Math.cos(b) * 26, z1: z + Math.sin(b) * 26, y: 1.2, width: 0.16, color: 0xffffff, color2: 0xe0406a, dur: 1.5, draw: 0.3 }); }, 0.5);
+    V.later(0.9, () => V.ring({ x, z, r0: 14, r1: 0.5, color: 0xff7a96, dur: 0.5, thick: 0.14 }));
+  },
+  dawnwing: (r, V, x, z, c, dir) => { // the sun comes up behind her
+    V.decal({ x, z, kind: 'sun', size: 22, color: 0xffd070, dur: 1.9, spin: 0.5, alpha: 0.7 });
+    round(12, (a) => V.slashLine({ x0: x + Math.cos(a) * 2, z0: z + Math.sin(a) * 2, x1: x + Math.cos(a) * 17, z1: z + Math.sin(a) * 17, y: 0.4, width: 0.9, color: 0xffffff, color2: 0xffc040, dur: 1.0, draw: 0.25 }), 0.3);
+    V.every(1.6, 0.03, () => V.emit({ x: x + (Math.random() - 0.5) * 24, y: 6, z: z + (Math.random() - 0.5) * 18, n: 1, frame: F.FEATHER, color: 0xffffff, color2: 0xffe090, size: 0.5, life: 1.7, vy: -2.4, speed: 1, spin: 2 }));
   },
   leymage: (r, V, x, z, c) => { // every line under the land breaks open from where she stands
     V.well({ x, z, radius: 4.6, dur: 2.1 });
@@ -164,6 +177,9 @@ const STRIKE = {
     }
     V.emit({ x, y: 0.5, z, n: 12, frame: F.LEAF, color: 0xc8ffa8, color2: c, size: 0.45, life: 0.8, speed: 5, up: 6, drag: 2, grav: 5 });
   },
+  whalesinger: (r, V, x, z, c) => { V.ring({ x, z, r0: 0.4, r1: 3.8, color: c, dur: 0.4, thick: 0.16 }); V.emit({ x, y: 0.3, z, n: 18, frame: F.DOT, color: 0xffffff, color2: 0x3ab0e8, size: 0.55, life: 0.8, speed: 2, up: 13, grav: 15, stretch: 2 }); },
+  soulstitcher: (r, V, x, z, c, o) => { V.slashLine({ x0: o.hx, z0: o.hz, x1: x, z1: z, y: 1.2, width: 0.18, color: 0xffffff, color2: 0xe0406a, dur: 0.4, draw: 0.06 }); V.ring({ x, z, r0: 2.4, r1: 0.3, color: c, dur: 0.24, thick: 0.14 }); },
+  dawnwing: (r, V, x, z, c) => { V.emit({ x, y: 0.3, z, n: 12, frame: F.GLOW, color: 0xffffff, color2: c, size: 1.2, size1: 0.4, life: 0.45, speed: 0.3, up: 18, stretch: 4, spread: 0.5, always: true }); V.emit({ x, y: 1.2, z, n: 7, frame: F.FEATHER, color: 0xffffff, color2: 0xffe090, size: 0.45, life: 0.9, speed: 4, up: 3, drag: 2, spin: 3 }); },
   // Ley Collapse: the line under it folding in on itself
   leymage: (r, V, x, z, c) => {
     V.decal({ x, z, kind: 'rune', size: 4.6, color: c, dur: 0.7, spin: -4, grow: 0.5 });

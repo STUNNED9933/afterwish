@@ -14,7 +14,7 @@ export const M_MAP = {
   },
 };
 export const M_PLACE = { bell_yard: { who: 'tr_whalesinger', bram: [9.2, 4.2], start: [-9.0, -3.4], golem: [1.0, -6.8], husk: [-1.5, 12.2] } };
-export const M_PROPS = { bell_yard: { set: ['church_red', 'home_b_yellow'], props: [['sack', 'crate_open'], ['barrel', 'crate_s']] } };
+export const M_PROPS = { bell_yard: { set: ['church_yellow', 'home_a_blue'], props: [['sack', 'crate_open'], ['barrel', 'crate_s']] } };
 
 export const M_NPCS = (at) => ({
   tr_whalesinger: {

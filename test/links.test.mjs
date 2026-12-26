@@ -9,7 +9,7 @@ import { geared } from './balance.mjs';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 
-ok(LINK_IDS.length === 12 && LINK_IDS.every((id) => SPECS[id] && LINKS[id].cls === SPECS[id].cls), 'a link for each of the twelve subclasses, each of its own class');
+ok(LINK_IDS.length === Object.keys(SPECS).length && LINK_IDS.every((id) => SPECS[id] && LINKS[id].cls === SPECS[id].cls), 'a link for each of the twelve subclasses, each of its own class');
 ok(LINK_SLOTS === 12, 'twelve slots, as MapleStory has');
 ok(linkLevel(59) === 0 && linkLevel(60) === 1 && linkLevel(100) === 2 && linkLevel(199) === 2 && linkLevel(200) === 3, 'link levels at 60, 100 and 200');
 ok(LINKS.sharpshooter.fx[0][0] === 'crit' && LINKS.sharpshooter.fx[0][1][2] === 15 && LINKS.grovekeeper.fx[0][0] === 'exp', "MapleStory's kind of strength: 15% crit chance at level 3; one for EXP");

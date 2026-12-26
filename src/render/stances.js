@@ -99,6 +99,24 @@ export const STANCES = {
     main: { plant: [0.105, 0.120], dir: [-0.02, 1, 0.03], hand: 0.575 }, rElbow: [-0.35, -0.75, 0.6],
     lh: [0.165, 0.640, -0.105], lElbow: [-0.35, -0.85, -0.45], lHand: { along: [0.86, 0.22, 0.05], palm: [-0.18, 0.95, 0.1] }, lShape: 'cast',
     enter: { lh: [0.11, 0.78, -0.10], nod: -16 }, acts: ['spark', 'look', 'neck'] },
+  // the bell-staff planted beside her, easy on both feet, listening
+  mender: { ...ON_R, yaw: 7, twist: -3, head: 4, tilt: 4, nod: -4,
+    main: { plant: [0.078, 0.172], dir: [0.02, 1, 0.04], hand: 0.60 }, rElbow: [-0.3, -0.8, 0.55], ...HIP_HAND_L,
+    enter: { twist: 12, nod: -12, hip: [0.01, -0.03, 0.02] }, acts: ['spark', 'look', 'shoulders'] },
+  // a palm held low and open for something that swims up to it
+  whalesinger: { ...ON_L, yaw: -9, twist: 6, bend: -3, head: 6, tilt: 6, nod: -7,
+    main: { plant: [0.070, 0.168], dir: [0.02, 1, 0.05], hand: 0.600 }, rElbow: [-0.3, -0.75, 0.65],
+    lh: [0.175, 0.590, -0.160], lElbow: [-0.35, -0.85, -0.45], lHand: { along: [0.88, -0.04, -0.30], palm: [-0.02, 1, 0.08] }, lShape: 'cast',
+    enter: { lh: [0.12, 0.74, -0.17], nod: -12 }, acts: ['spark', 'look', 'neck'] },
+  // upright and still, a thread held up to the light to be looked along
+  soulstitcher: { hip: [-0.004, -0.007, 0.014], roll: -2, bend: 2, yaw: -6, twist: 4, lean: 1, head: 9, tilt: -4, nod: -7, lf: [0.034, -0.052], rf: [-0.008, 0.048], lfYaw: 18, rfYaw: 12,
+    main: { plant: [0.082, 0.168], dir: [0, 1, 0.02], hand: 0.60 }, rElbow: [-0.3, -0.8, 0.5],
+    lh: [0.150, 0.720, -0.120], lElbow: [-0.35, -0.95, -0.4], lHand: { along: [0.70, 0.55, 0.05], palm: [-0.4, 0.8, 0.2] }, lShape: 'cast',
+    enter: { lh: [0.10, 0.80, -0.14], twist: 10 }, acts: ['spark', 'neck', 'look'] },
+  // weight forward, half gone already
+  dawnwing: { ...ON_R, yaw: 12, twist: -7, bend: 3, lean: 3, head: -7, nod: -1,
+    main: { plant: [0.088, 0.175], dir: [0.06, 1, 0.06], hand: 0.62 }, rElbow: [-0.25, -0.85, 0.5], ...HIP_HAND_L,
+    enter: { hip: [0.02, -0.04, 0.02], twist: 22 }, acts: ['look', 'shoulders', 'neck'] },
   // nothing in hand
   bare_f: { ...ON_R, yaw: 8, twist: -4, head: -5, nod: -3, ...HIP_HAND_L, rh: [0.025, 0.447, 0.142], acts: ['shoulders', 'neck', 'look'] },
   bare_m: { ...ON_L, yaw: -7, twist: 4, head: 4, nod: -5, lh: [0.03, 0.445, -0.135], rh: [0.02, 0.447, 0.140], acts: ['shoulders', 'neck', 'fist', 'look'] },

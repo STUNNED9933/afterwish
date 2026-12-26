@@ -101,4 +101,23 @@ export const ENTRY = {
     for (let i = 0; i < 12; i++) { const o = part(q, i / 14, i / 14 + 0.14), an = i * TAU / 12; if (!o) continue; g.save(); g.rotate(an); g.translate(R * 0.93, 0); g.globalAlpha = a * o; g.lineWidth = 2 * u; g.beginPath(); const m = Math.floor(rnd(i) * 3); g.moveTo(-6 * u, -6 * u); g.lineTo(6 * u, m ? -6 * u : 6 * u); if (m) g.lineTo(m > 1 ? 6 * u : -6 * u, 6 * u); g.moveTo(-6 * u, 6 * u); g.lineTo(0, 0); g.stroke(); g.restore(); } g.restore();
     if (wake > 0) { glowAt(g, x, cy, R * 1.25, c, (1 - part(k, 0.6, 1)) * 0.55 * wake); ring(g, x, cy, R * (1 + 0.6 * out(part(k, 0.55, 1))), 3 * u, d, 1 - part(k, 0.55, 0.95)); }
   } },
+  // water rises through the painting, and the flukes of something great go down in it
+  whalesinger: { secs: 1.5, draw(g, k, { x, y, u, c, d, W, H, rnd }) {
+    const a = fade(k, 0.62), rise = out(part(k, 0, 0.45)), lv = y + H * 0.42 - rise * H * 0.30; lit(g, c, 14 * u);
+    for (let j = 0; j < 3; j++) { g.globalAlpha = a * (0.8 - j * 0.22); g.strokeStyle = j ? c : d; g.lineWidth = (5 - j) * u; g.beginPath(); for (let i = 0; i <= 40; i++) { const px = x + (i / 40 - 0.5) * 900 * u, py = lv + j * 26 * u + Math.sin(i * 0.5 + k * 9 + j) * 9 * u; if (i) g.lineTo(px, py); else g.moveTo(px, py); } g.stroke(); }
+    const up = Math.sin(part(k, 0.1, 0.85) * Math.PI), fy = lv + 60 * u - up * 250 * u, sp = 150 * u; if (up > 0.02) { g.globalAlpha = a * 0.9; g.fillStyle = c; g.beginPath(); g.moveTo(x - 14 * u, lv + 30 * u); g.quadraticCurveTo(x - 10 * u, fy + 60 * u, x - 20 * u, fy + 30 * u); g.quadraticCurveTo(x - sp * 0.6, fy + 26 * u, x - sp, fy - 30 * u); g.quadraticCurveTo(x - sp * 0.5, fy - 34 * u, x, fy); g.quadraticCurveTo(x + sp * 0.5, fy - 34 * u, x + sp, fy - 30 * u); g.quadraticCurveTo(x + sp * 0.6, fy + 26 * u, x + 20 * u, fy + 30 * u); g.quadraticCurveTo(x + 10 * u, fy + 60 * u, x + 14 * u, lv + 30 * u); g.closePath(); g.fill(); }
+    for (let i = 0; i < 30; i++) { const t = part(k, 0.12 + rnd(i) * 0.25, 0.9); if (t <= 0 || t >= 1) continue; g.globalAlpha = (1 - t) * a; g.fillStyle = d; g.beginPath(); g.arc(x + (rnd(i + 40) - 0.5) * 380 * u * (0.4 + t), lv - Math.sin(t * Math.PI) * (90 + rnd(i + 80) * 190) * u, (1.6 + rnd(i + 9) * 3) * u, 0, TAU); g.fill(); }
+  } },
+  // red threads shot across from edge to edge, crossing on them, and pulled tight
+  soulstitcher: { secs: 1.2, draw(g, k, { x, y, u, c, d, W, H, rnd }) {
+    const a = fade(k, 0.6), tight = out(part(k, 0.42, 0.56)), go = part(k, 0, 0.36); lit(g, c, 10 * u); g.lineCap = 'round';
+    for (let i = 0; i < 11; i++) { const t = out(part(go, i / 16, i / 16 + 0.36)), an = i * 2.399 + 0.4, R = 560 * u, off = (rnd(i) - 0.5) * 260 * u * (1 - tight), x0 = x + Math.cos(an) * R, y0 = y + Math.sin(an) * R * 0.8, x1 = x - Math.cos(an) * R, y1 = y - Math.sin(an) * R * 0.8, mx = x + Math.sin(an) * off, my = y - Math.cos(an) * off; if (t <= 0) continue; g.globalAlpha = a; g.strokeStyle = i % 3 ? c : d; g.lineWidth = (2.4 + (i % 2)) * u; g.beginPath(); for (let j = 0; j <= 24 * t; j++) { const q = j / 24, px = (1 - q) * (1 - q) * x0 + 2 * q * (1 - q) * mx + q * q * x1, py = (1 - q) * (1 - q) * y0 + 2 * q * (1 - q) * my + q * q * y1; if (j) g.lineTo(px, py); else g.moveTo(px, py); } g.stroke(); }
+    const b = part(k, 0.5, 1); if (b > 0) { glowAt(g, x, y, 260 * u, c, (1 - b) * 0.6); ring(g, x, y, (30 + 330 * out(b)) * u, 3 * u, d, 1 - b); }
+  } },
+  // the sun behind them, and wings opened across it
+  dawnwing: { secs: 1.25, draw(g, k, { x, y, u, c, d, H, rnd }) {
+    const a = fade(k, 0.62), open = out(part(k, 0.06, 0.42)), cy = y - 40 * u; glowAt(g, x, cy, (200 + 260 * open) * u, c, 0.55 * a); lit(g, c, 16 * u);
+    for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const t = out(part(open, i * 0.06, 0.5 + i * 0.055)), an = -0.2 - i * 0.17, L = (150 + 235 * Math.sin((i + 2) / 10 * Math.PI)) * u * t; if (t <= 0) continue; const ex = x + s * (30 * u + Math.cos(an + 0.35) * L), ey = cy + 60 * u + Math.sin(an + 0.05) * L * 0.95; cut(g, x + s * 26 * u, cy + 50 * u, ex, ey, (17 - i * 0.7) * u, -s * 36 * u, 0, 1, i % 2 ? d : c, a * 0.9); }
+    for (let i = 0; i < 16; i++) { const t = part(k, 0.3 + rnd(i) * 0.2, 1); if (t > 0) { g.globalAlpha = (1 - t) * 0.9; g.fillStyle = d; g.save(); g.translate(x + (rnd(i + 20) - 0.5) * 620 * u, cy - 90 * u + t * 260 * u + rnd(i + 60) * 60 * u); g.rotate(rnd(i) * 6 + t * 3); g.beginPath(); g.ellipse(0, 0, 9 * u, 2.6 * u, 0, 0, TAU); g.fill(); g.restore(); } }
+  } },
 };

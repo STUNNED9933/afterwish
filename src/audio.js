@@ -28,7 +28,7 @@ export const BOSS_SOUND = {
 };
 
 // (2.68.0) One recording for each path, a small scene of its own (tools/sound/pathpicks.py). A class on its own sounds as its first path.
-const PICK_PATHS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 'windrunner', 'grovekeeper', 'assassin', 'shadowdancer', 'corsair', 'pyromancer', 'frostbinder', 'leymage'];
+const PICK_PATHS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 'windrunner', 'grovekeeper', 'assassin', 'shadowdancer', 'corsair', 'pyromancer', 'frostbinder', 'leymage']; // (the Mender's three have none yet: pickOf says null)
 const PICK_CLASS = { warrior: 'berserker', archer: 'sharpshooter', rogue: 'assassin', mage: 'pyromancer' };
 export const pickOf = (id) => { const p = PICK_CLASS[id] || id; return PICK_PATHS.includes(p) ? `pick_${p}` : null; };
 export const PICK_CLIPS = PICK_PATHS.map((p) => `pick_${p}`);

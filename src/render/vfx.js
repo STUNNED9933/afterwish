@@ -42,8 +42,8 @@ export const F = { GLOW: 0, SPARK: 1, SMOKE: 2, FLAME: 3, SNOW: 4, FEATHER: 5, P
 /** (1.74.31) Each kit's own wake, when the stroke is known to be theirs (the renderer says whose event it is drawing). */
 export const SPEC_WAKE = {
   berserker: 'rend', bulwark: 'sun', samurai: 'steel', sharpshooter: 'flame', windrunner: 'gale', grovekeeper: 'leaf',
-  assassin: 'ink', shadowdancer: 'star', corsair: 'powder', pyromancer: 'flame', frostbinder: 'frost', leymage: 'rune',
-  warrior: 'steel', archer: 'gale', rogue: 'ink', mage: 'rune',
+  assassin: 'ink', shadowdancer: 'star', corsair: 'powder', pyromancer: 'flame', frostbinder: 'frost', whalesinger: 'frost', soulstitcher: 'rend', dawnwing: 'sun', leymage: 'rune',
+  warrior: 'steel', archer: 'gale', rogue: 'ink', mage: 'rune', mender: 'sun',
 };
 /** (1.74.31) The wake a stroke of this colour leaves (VFX.wake): by its hue, or steel for white and grey. */
 export function wakeStyle(color) {

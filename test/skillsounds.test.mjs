@@ -20,7 +20,7 @@ for (const spec of Object.keys(SPECS)) {
   }
   ok(VOICE[spec] && VOICE[spec].slice(0, 2).every(there), `${spec}: its weapon has a voice`);
 }
-ok(new Set(Object.keys(SPECS).map((s) => VOICE[s].join())).size === 12, 'twelve paths, twelve voices');
+ok(new Set(Object.keys(SPECS).map((s) => VOICE[s].join())).size === Object.keys(SPECS).length, 'twelve paths, twelve voices');
 for (const [n, S] of Object.entries(SKILLS)) for (const c of S.slice(0, 2)) if (c) ok(there(c), `${n}: ${c} is there`);
 for (const v of Object.values(FORM_VOICE)) ok(v.slice(0, 2).every(there), `a form's voice: ${v}`);
 for (const [k, [c, n]] of Object.entries(STRUCK)) ok(fs.existsSync(new URL(`../assets/sfx/${c}${n}.mp3`, import.meta.url)), `struck ${k}: ${c}`);

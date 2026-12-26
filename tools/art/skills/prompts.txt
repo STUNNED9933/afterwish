@@ -1,0 +1,48 @@
+corsair_q_flintlock_shot|A flintlock pistol held in a gloved fist firing at the viewer's left, a huge orange muzzle flash, a round lead ball leaving a bright streak, white gunsmoke, dark teal background.
+corsair_w_loaded_dice|Two big ivory dice thrown hard and tumbling through the air in golden fire, a flintlock pistol's muzzle behind them catching the glow, dark green background.
+corsair_e_grapple_hook|An iron grapnel with three curved claws biting into dark armour, a taut rope streaking from it to a cutlass blade swinging in along the rope, sparks, teal light.
+corsair_r_ghost_tide|A ghost ship made of glowing teal mist crashing over a wave toward the viewer, a row of its cannons firing orange flashes, black sky.
+corsair_z_quick_draw|Extreme close-up of a flintlock pistol fired from the hip beside a leather holster, one long blazing line of light passing through three dark silhouettes, orange muzzle flash.
+corsair_x_pickpocket|Extreme close-up of a gloved thief's hand sweeping a curved dagger from behind in a bright violet crescent slash, its other hand snatching a glowing sword out of an armoured fist.
+corsair_c_shadow_swap|A thrown dagger buried in the ground, violet smoke bursting up from it in the shape of a hooded pirate, a second fading shadow far behind, a line of violet light between the two.
+corsair_b1_boarding_hook|A black iron grapnel with four curved claws on a thick taut rope hooked round an armoured monster's chest, yanking it off its feet toward the viewer, orange sparks, dark sea behind.
+corsair_b2_chain_shot|Two heavy black iron cannonballs joined by a taut iron chain, spinning toward the viewer, orange fire streaming off each ball, sparks, teal sea mist.
+corsair_b3_double_or_nothing|Two crossed flintlock pistols firing at once, twin orange muzzle flashes, one glowing golden die spinning in the air between them, dark background.
+corsair_p1_loaded|A gloved hand ramming a glowing golden lead ball into the open breech of a flintlock pistol, sparks of gold, dark background.
+corsair_p2_loaded_barrels|Four pistol barrels seen from the front in a fan, golden fire burning deep inside each barrel, dark background.
+corsair_p3_gamblers_nerve|A cutlass driven through a playing card with a skull on it into a wooden table, golden coins jumping, candle light.
+corsair_en1_powder_keg|A wooden powder keg with a hissing lit fuse, its iron hoops bursting apart in a ball of orange fire at the moment it explodes, planks flying.
+corsair_en2_krakens_call|A giant dark red kraken tentacle with pale suckers erupting from broken ground, wrapped round an armoured knight and slamming him down, teal glow, spray.
+corsair_fifth_last_broadside|The side of a great warship with three rows of cannons all firing at once, a wall of orange flashes and smoke, night sea.
+corsair_form_q_fan_the_hammer|A gloved palm slapping back the hammer of a ghostly teal flintlock pistol, five bright bullets fanning out from the barrel, smoke.
+corsair_form_w_broadside|Six burning cannonballs falling in a row from the upper left, the nearest one huge, exploding on impact into the ground, orange and teal.
+corsair_form_r_fire_all_cannons|A giant black cannon mouth pointed straight at the viewer at the moment it fires, a blast of orange fire filling the picture, smaller cannons firing behind it.
+samurai_q_iai_slash|A katana cutting across in one white-hot horizontal slash, a crimson samurai blurred by speed behind the blade, a dark enemy cut in two, red sparks.
+samurai_w_crescent_moon|A katana at the end of a swing throwing a huge crescent blade of white moonlight toward the viewer, crimson mist, dark night.
+samurai_e_swift_step|A samurai in a straw sandal lunging forward low to the ground, katana trailing a long line of white light behind him, crimson streaks of speed.
+samurai_r_way_of_the_sword|A katana held upright in two armoured hands before a huge blood-red sun, the blade blazing white, cherry petals blown past.
+samurai_z_flash_draw|Extreme close-up of a thumb pushing a katana out of its red scabbard, a blinding thin line of white light flashing out of the gap.
+samurai_x_one_breath|A katana thrusting straight through the centre of a closing ring of crimson light, the ring shattering at the blade, dark background.
+samurai_c_flail_swing|A samurai's armoured hand swinging a dark monster by a heavy iron chain in a circle, crimson arc of motion, dust.
+samurai_b1_waiting_blade|A short katana stabbed into cracked stone, crimson light pouring out of the cracks, a straight trail of white light leading to it through the air.
+samurai_b2_quiet_sheath|Two hands sliding a katana home into its red scabbard, behind it crossing crimson cuts splitting open across an armoured body, petals.
+samurai_b3_hundred_moons|A whirl of many white crescent blade cuts crossing each other round a dark enemy, a katana flashing through the middle, crimson night.
+samurai_p1_stillness|A katana lying perfectly still on black water, a single drop of blood falling from its tip, a red moon reflected.
+samurai_p2_flowing_water|A katana swinging in an S-curve, a ribbon of blue-white water following its blade, dark background.
+samurai_p3_one_cut|A katana cutting a falling leaf cleanly in two, a thin white line through the air, crimson background.
+samurai_en1_mirror_stance|A samurai's katana held crosswise as a guard, turning away three glowing red arrows that fly back the way they came, white sparks where they strike.
+samurai_en2_hundred_blossoms|A katana sweeping through the air, its white slash breaking apart into hundreds of glowing pink cherry petals that cut a dark enemy.
+samurai_fifth_horizon_cut|A katana slash of white light so wide that it cuts the red setting sun and the whole horizon in two, dark sea.
+samurai_form_q_thousand_cuts|Five crossing white sword slashes meeting in one burst of light on a dark armoured enemy, a katana at the lower left.
+samurai_form_w_field_of_blades|Many katana blades bursting up out of cracked ground under a dark monster, crimson light from below.
+samurai_form_r_heaven_splitter|A colossal white blade of light coming straight down from the clouds and splitting the earth, a small samurai with a katana below it.
+mender_q_peal|A bronze hand bell on a wooden staff swung hard, a bright golden shock wave of sound bursting from its mouth and knocking a dark monster back.
+mender_w_lantern_seed|A brass lantern planted on the ground blazing with warm golden light, a ring of light burning dark clawed hands that reach for it.
+mender_e_lift|A bell-staff trailing a long ribbon of golden light as a white-robed healer glides past, white feathers in the air, dark background.
+mender_r_farbell|A big bronze bell flying through the air on a trail of golden light and smashing into the ground, a shock wave spreading round it.
+mender_a_kindly_light|A thick beam of white-gold light shooting from the bell at the head of a staff straight through a dark monster, amber background.
+mender_s_second_wind|A white-robed healer slamming the foot of a bell-staff down, a dome of wind and golden light bursting outward and throwing dark monsters back.
+mender_t_evensong|A gigantic golden bell hanging in the night sky, striking, rings of golden light crashing down on dark monsters below.
+whale_q_fluke|The enormous glowing tail of a whale made of pale blue light slamming down on dark monsters, a crown of spray bursting up on both sides.
+whale_ride|A white-robed healer riding on the back of a great whale made of pale blue light, charging at the viewer through dark monsters, spray.
+whale_t_breach|A gigantic whale made of glowing blue light bursting up out of cracked ground, dark monsters thrown into the air, spray and stones.

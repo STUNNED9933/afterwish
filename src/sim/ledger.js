@@ -31,21 +31,21 @@ export const LEDGER_NOISY = { sharpshooter: 0.35, corsair: 0.3, shadowdancer: 0.
 export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 'windrunner', 'grovekeeper', 'assassin', 'shadowdancer', 'corsair', 'pyromancer', 'frostbinder', 'leymage', ...(CONFIG.MENDER ? MENDER_SPECS : [])];
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
-  berserker: [0.449, 0.608, 0.747, 0.726, 0.675, 0.641],
-  bulwark: [0.426, 0.781, 0.954, 0.959, 0.927, 1.056],
-  samurai: [0.622, 0.794, 0.792, 0.664, 0.58, 0.51],
-  sharpshooter: [0.672, 0.656, 0.775, 0.866, 0.55, 0.63],
-  windrunner: [0.611, 0.519, 0.928, 1.445, 1.055, 0.755],
-  grovekeeper: [1.368, 1.983, 2.157, 2.228, 1.532, 1.24],
-  assassin: [0.242, 0.305, 0.298, 0.254, 0.26, 0.209],
-  shadowdancer: [0.098, 0.194, 0.348, 0.293, 0.192, 0.145],
-  corsair: [1.656, 1.973, 2.169, 1.741, 1.652, 1.341],
-  pyromancer: [0.479, 0.632, 0.766, 0.821, 0.944, 0.964],
-  frostbinder: [1.099, 0.867, 0.863, 0.736, 0.821, 0.782],
-  leymage: [0.294, 0.356, 0.4, 0.392, 0.494, 0.399],
-  whalesinger: [1.487, 1.144, 1.484, 1.985, 2.227, 1.29],
-  soulstitcher: [0.718, 0.573, 0.85, 1.226, 1.161, 0.895],
-  dawnwing: [1.092, 0.738, 0.953, 1.221, 1.417, 1.044],
+  berserker: [0.449, 0.616, 0.749, 0.711, 0.658, 0.637],
+  bulwark: [0.425, 0.78, 0.959, 0.929, 0.927, 1.056],
+  samurai: [0.612, 0.78, 0.793, 0.633, 0.551, 0.615],
+  sharpshooter: [0.618, 0.581, 0.768, 0.851, 0.597, 0.686],
+  windrunner: [0.608, 0.513, 0.925, 1.426, 1.035, 0.743],
+  grovekeeper: [1.354, 1.937, 2.133, 2.366, 1.604, 1.233],
+  assassin: [0.241, 0.303, 0.289, 0.258, 0.239, 0.212],
+  shadowdancer: [0.098, 0.201, 0.355, 0.3, 0.192, 0.146],
+  corsair: [1.587, 1.947, 1.895, 1.639, 1.468, 1.281],
+  pyromancer: [0.472, 0.623, 0.787, 0.765, 0.952, 0.893],
+  frostbinder: [1.06, 0.834, 0.898, 0.748, 0.848, 0.711],
+  leymage: [0.249, 0.356, 0.4, 0.415, 0.496, 0.385],
+  whalesinger: [1.498, 1.18, 1.496, 2.021, 2.266, 1.272],
+  soulstitcher: [0.567, 0.478, 0.698, 1.093, 1.07, 0.816],
+  dawnwing: [0.757, 0.735, 0.944, 1.231, 1.299, 0.978],
 };
 // @ledger-end
 

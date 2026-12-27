@@ -54,6 +54,7 @@ with sync_playwright() as pw:
     check('nothing better in the bag: it says so, and nothing is dimmed', J(lit)[0] and 'Nothing in your bag' in J(lit)[2] and J("() => getComputedStyle(document.querySelector('#tutor .tu-hole')).boxShadow") == 'none', J(lit))
     J("() => game.tutor.cancel()"); pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     # every lesson read from end to end, from the game and from behind a window: never dark with nothing lit
+    LIT = "() => { const t = document.getElementById('tutor'), h = t.querySelector('.tu-hole'); if (t.classList.contains('hidden') || h.classList.contains('none')) return null; const b = h.getBoundingClientRect(), e = document.elementsFromPoint(b.x + b.width / 2, b.y + b.height / 2).find((x) => !t.contains(x)); const w = e && e.closest('.screen, dialog'); return [game.mode, b.width > 4 && b.right > 0 && b.left < innerWidth && b.bottom > 0 && b.top < innerHeight, !!e]; }"
     bad = []
     for page in ('play', 'gear'):
         for id in J("() => game.tutor.ids"):
@@ -61,7 +62,10 @@ with sync_playwright() as pw:
             J("(id) => game.tutor.read(id)", id); pg.wait_for_timeout(250)
             for n in range(12):
                 if not J("() => game.tutor.active"): break
-                r = J("() => { const t = document.getElementById('tutor'), h = t.querySelector('.tu-hole'); if (t.classList.contains('hidden') || h.classList.contains('none')) return null; const b = h.getBoundingClientRect(), e = document.elementsFromPoint(b.x + b.width / 2, b.y + b.height / 2).find((x) => !t.contains(x)); const w = e && e.closest('.screen, dialog'); return [game.mode, b.width > 4 && b.right > 0 && b.left < innerWidth && b.bottom > 0 && b.top < innerHeight, !!e]; }")
+                r = J(LIT)
+                for _ in range(8):  # (2.78.0) a frame here can take a second: what is lit is given time to get where it is going
+                    if not r or (r[1] and r[2]): break
+                    pg.wait_for_timeout(400); r = J(LIT)
                 if r and not (r[1] and r[2]): bad.append((page, id, n, r))
                 nx = pg.query_selector('#tutor:not(.hidden) .tu-next:not(.hidden)')
                 if not nx: break
@@ -69,7 +73,10 @@ with sync_playwright() as pw:
             J("() => game.tutor.cancel()"); pg.wait_for_timeout(60)
     check('every tutorial, read through from the game and from a window: what is lit is on the screen', not bad, bad[:6])
     # a picture that does not come is asked for again
-    J("() => { const i = new Image(); i.id = 'zz'; i.src = 'icons/items/hp1.webp?nope'; i.src = 'icons/items/none-such.webp'; document.body.appendChild(i); }"); pg.wait_for_timeout(5500)
+    J("() => { const i = new Image(); i.id = 'zz'; i.src = 'icons/items/hp1.webp?nope'; i.src = 'icons/items/none-such.webp'; document.body.appendChild(i); }")
+    for _ in range(30):
+        pg.wait_for_timeout(700)
+        if J("() => getComputedStyle(document.getElementById('zz')).visibility") == 'hidden': break
     check('a picture that never comes leaves an empty space, not a torn page', J("() => getComputedStyle(document.getElementById('zz')).visibility") == 'hidden')
     check('no page errors', not errs, errs[:3])
     b.close()

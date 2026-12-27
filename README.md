@@ -164,8 +164,9 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
-### Small things, put right (2.77.1)
+### Talking like people (2.77.1)
 
+- Ko Ko took one of my lines and changed it until it sounded human. What he changed is written down in `docs/design/characters.md`, and the opening, Haven and every quest to level 30 were written again by it. The Path Quests and the lands past 30 are still to do.
 - The look window (`<dialog class="wardrobe">`) keeps the keyboard: after a click on the hero in it, Esc went to the game behind and opened its menu. Found by the crawler.
 - One crystal geometry for every glimmer (`buildGlimmer`): 3 to 6 were left on the graphics card for each map walked into.
 - What floats under the minimap is set again in the same frame a window closes. A goal's star has a style of its own.

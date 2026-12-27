@@ -1,11 +1,12 @@
 [
  {
   "version": "2.77.1",
-  "title": "Small things, put right",
+  "title": "Talking like people",
   "items": [
    "Esc always closes the Appearance window, wherever you last clicked in it.",
    "Closing a window no longer makes your quest list jump.",
    "Long sessions stay lighter: every map you walked into used to leave a little behind in memory.",
+   "The first thirty levels talk more like people: the teachers, all of Haven, and everyone on the early roads.",
    "The Mender's own quests have new words too."
   ]
  },

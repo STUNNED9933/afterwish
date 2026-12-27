@@ -555,11 +555,11 @@ Object.assign(NPCS, {
   m_warrior: {
     name: 'Dame Ysolde', role: 'Master of Arms', at: MASTER_AT, masterCls: 'warrior',
     look: { robe: 0xe8e2d4, trim: 0xc8a050, hair: 0xd8d0c0, scale: 1.06 },
-    greet: "You hold your weapon a little high. Did anyone ever tell you? It means you're expecting to protect somebody. That is a good habit, and I won't correct it.\n\nI trained the Queen's guard before the star fell. What do you need?",
+    greet: "You carry your weapon a little high, did anyone ever tell you that? It means you're already expecting to protect somebody. It's a good habit and I'm not going to correct it.\n\nI trained the Queen's guard before the star fell. Now, what can I do for you?",
     choose: "So you are the one Elder Wren keeps talking about. Stand where I can see you, please.\n\nThere are three paths for a warrior. A Berserker hits harder the more they are hurt. A Bulwark protects everyone behind them. A Samurai wins with one perfect cut. None of them is better than the others. Choose the one you would still want on a bad day.\n\nBefore you choose, look into the well. The water shows people who they will become. Most of us only see ourselves, a little older. They say you will see somebody different on every path. Don't be frightened by it. Whoever you see, it is still you.", // (1.31.2) before you have a subclass (A Path of Your Own); (1.33) the well: why a path may change your face
     early: "Not yet, but you are close. I can see it in the way you stand. When you reach level 200 and take your fifth job, come back to me.",
     active: "You need a Nightmare that is at least three ranks too hard for you. You will know it when you are in it. Remember to breathe.",
-    after: "You've earned that, so stand up straight. Now go and find somebody who needs your help.",
+    after: "You've earned that, so stand up straight and be proud of it. And then go and find somebody who needs your help.",
     trials: {
       berserker: {
         offer: "Go into the Nightmare and choose a fight that is at least three ranks too hard for you, and win it. It doesn't have to be pretty.\n\nYour anger will try to take over. Let it help you, but don't let it decide anything.",
@@ -578,11 +578,11 @@ Object.assign(NPCS, {
   m_archer: {
     name: 'Kestrel Vane', role: 'Master of the Bow', at: MASTER_AT, masterCls: 'archer',
     look: { robe: 0x7a2418, trim: 0xe0b040, hair: 0x8a8a8a, scale: 1.0 },
-    greet: "I was watching you from the roof, I hope you don't mind. You blink just before you let go of the string. Everybody does. I'll teach you when to do it.\n\nWhat do you need?",
+    greet: "I was watching you from the roof just now, I hope you don't mind. You blink right before you let go of the string. Everybody does it, don't worry. I'm just going to teach you when.\n\nWhat do you need?",
     choose: "Wren said you'd come. Show me how you draw. ...Good. That's steady. That's the hardest part, and you've already got it.\n\nThere are three paths for an archer. A Sharpshooter ends a fight from very far away. A Windrunner never stands still. A Grovekeeper never fights alone. Take your time about it.\n\nLook into the well before you choose. It's an old custom here. The water shows you who you'd become on each path. It showed me with grey hair, and it was right. They say you'll see three strangers. Pick the one you'd trust.", // (1.31.2) before you have a subclass (A Path of Your Own); (1.33) the well: why a path may change your face
     early: "Be patient. When you reach level 200 and take your fifth job, it'll come to you. You won't have to look for me. I'll be on the roof.",
     active: "At least three ranks above your own. And look up after you let go of the last arrow. You'll see why.",
-    after: "You're still blinking. I'm glad. It means you're still being careful.",
+    after: "You're still blinking, and I'm actually glad. It means you're still being careful.",
     trials: {
       sharpshooter: {
         offer: "Go into the Nightmare and choose a fight that is at least three ranks too hard for you, and bring it down.\n\nDon't hurry the shot. Your dragon will wait for you. Don't let it be the other way round.",
@@ -602,11 +602,11 @@ Object.assign(NPCS, {
   m_rogue: {
     name: 'Sable', role: 'Master of Blades', at: MASTER_AT, masterCls: 'rogue',
     look: { robe: 0x1c1418, trim: 0xb02a3a, hair: 0x2a1a20, scale: 1.0 },
-    greet: "You didn't hear me come in, did you? Don't feel bad. Nobody does.\n\nI taught thieves for a living until the Queen caught me, and then I taught for her. What do you need?",
+    greet: "You didn't hear me come in, did you? Don't feel bad about it, nobody ever does.\n\nI taught thieves for a living until the Queen caught me, and then I taught them for her. So what do you need?",
     choose: "You walked in quietly. Most people who come to see me don't think of that.\n\nThere are three paths for a rogue. An Assassin finishes one enemy before anyone notices. A Shadowdancer fights beside their own shadows. A Corsair trusts their luck, and usually they're right to. Pick the one that makes you smile.\n\nHave a look in the well first. It shows people who they'll become. For most of us it's the same face, only more tired. I've heard yours is different: three faces, and none of them the one you came in with. I'd like to know what that means. I expect you would, too.", // (1.31.2) before you have a subclass (A Path of Your Own); (1.33) the well: why a path may change your face
     early: "Soon. When you reach level 200 and take your fifth job, it'll find you. You won't see me, but I'll be about.",
     active: "At least three ranks above your own. Take your time in there. There's no prize for being quick.",
-    after: "You're still alive, and so am I. That's a good day in our line of work.",
+    after: "You're still alive and so am I, and in our line of work that's a really good day.",
     trials: {
       assassin: {
         offer: "Go into the Nightmare and choose a fight that is at least three ranks too hard for you, and bring it down.\n\nIt'll be watching for one blade. So use two.",
@@ -625,11 +625,11 @@ Object.assign(NPCS, {
   m_mage: {
     name: 'Halvard of the White Pass', role: 'Master of the Arts', at: MASTER_AT, masterCls: 'mage',
     look: { robe: 0x6a8aaa, trim: 0xe8f6ff, hair: 0xe8eef4, scale: 1.08 },
-    greet: "People think that fire, frost and the lines under the earth are three different kinds of magic. They're not. They're three different kinds of people.\n\nSit down, please. Tell me about yourself.",
+    greet: "People always think fire and frost and the lines under the earth are three kinds of magic. They're not at all. They're three kinds of people.\n\nDo sit down, please, and tell me about yourself.",
     choose: "Ah, it's you. Sit down, if you like. I don't feel the cold any more, but you might.\n\nThere are three paths for a mage. A Pyromancer burns everything quickly. A Frostbinder makes the enemy wait. A Ley Mage understands the ground they stand on, and uses it. None of these is wrong. Choose the one you would be happy to practise every single morning.\n\nLook into the well before you choose. It shows a person who they will become. For most people it is their own face, older. For you, it will be three people you have never met. I don't know why. I would be careful whom you told.", // (1.31.2) before you have a subclass (A Path of Your Own); (1.33) the well: why a path may change your face
     early: "Not yet. It will come when you reach level 200 and take your fifth job. I can wait. I'm very good at waiting.",
     active: "At least three ranks above your own. Do not hurry. The ones who hurry are the ones who don't come back.",
-    after: "Good. Now go and practise. This is where the long part begins.",
+    after: "Very good. Now go and practise, because this is where the long part begins.",
     trials: {
       pyromancer: {
         offer: "Go into the Nightmare and choose a fight that is at least three ranks too hard for you, and burn it down. Take your time. A good fire is never in a hurry.",
@@ -1374,8 +1374,8 @@ export const QUESTS = {
   },
   or_a4: {
     giver: 'th_wenna', cls: 'archer', origin: 'archer', level: 7, after: 'or_a3', name: 'The High Branch', goal: { sign: 'thistle_oak' },
-    offer: "So it was you! Hobb told me. All these years I've been thanking the weather.\n\nI need your help with something else. Somebody's been up in the lookout oak, in the middle of the meadow. The bees went quiet for a whole afternoon, and they only do that when a stranger's standing very still. Would you climb up and see what's there?",
-    done: "There's an arrow in my oak tree? Higher than the ladder goes?\n\nIt has black feathers, so it isn't one of Hobb's, and it isn't one of yours. Whoever it was can shoot. And I think they wanted it to be found by somebody who climbs.",
+    offer: "So it was YOU! Hobb told me. All these years I've been thanking the weather for it.\n\nI could do with your help again, actually. Somebody's been up in the lookout oak in the middle of the meadow. The bees went quiet for a whole afternoon, and they only ever do that when there's a stranger standing really still. Would you climb up and see what's there?",
+    done: "There's an arrow stuck in my oak? And it's higher up than the ladder even goes?\n\nBlack feathers, so it's not one of Hobb's and it's definitely not one of yours. Whoever it was can really shoot. And I think they wanted it found by somebody who climbs.",
     reward: { exp: 0.4, gold: 60, tickets: 1 },
   },
   or_a5: {
@@ -1603,26 +1603,26 @@ export const QUESTS = {
   // set in the Fen first: the test bots, an average player's hands, died there with three skills.)
   job1_warrior: {
     giver: 'm_warrior', cls: 'warrior', level: 10, minLevel: 10, first: true, name: 'The First Job: Warrior', goal: { kill: 12, map: 'greenwood' }, twist: {"kind": "parry", "n": 3},
-    offer: "So you are the one Elder Wren keeps talking about. Stand where I can see you, please.\n\nYou know three attacks, and you're braver than is good for you. I can teach you more. But I don't teach anyone until I've seen whether they stand their ground.\n\nDefeat twelve creatures on the Greenwood Trail with what you know now, and block three of their blows. Then come back to me.",
-    done: "You defeated twelve, and you walked back without a limp. Good.\n\nYou are a Warrior now, and these four skills are yours. Practise all of them. You don't want to be wondering which one does what in the middle of a fight.",
+    offer: "So you're the one Elder Wren never stops talking about. Stand over here where I can see you, please.\n\nYou know three attacks and you're a good deal braver than you should be. I can teach you more, but I don't teach anybody until I've seen whether they'll stand their ground.\n\nSo go and defeat twelve on the Greenwood Trail with what you've got, block three of their blows, and then come back to me.",
+    done: "You beat all twelve and you walked back here without even a limp. I'm impressed.\n\nYou're a Warrior now, and these four skills are yours. Please practise every one of them, because you really don't want to be wondering which is which in the middle of a fight.",
     reward: { exp: 0.5, gold: 80, job1: true },
   },
   job1_archer: {
     giver: 'm_archer', cls: 'archer', level: 10, minLevel: 10, first: true, name: 'The First Job: Archer', goal: { kill: 12, map: 'greenwood' }, twist: {"kind": "streak", "k": 3, "gap": 8},
-    offer: "Wren said you'd come. Show me how you draw. ...That's steady. Good.\n\nYou've got three shots you can trust. I can teach you the rest, but first I'd like to see you shoot at something that bites back.\n\nGo to the Greenwood Trail and take down twelve. Get three of them one after another, without stopping. Then come back here.",
-    done: "Twelve. I counted them from the roof.\n\nYou're an Archer now, and these four skills are yours. Don't thank me yet. Go and find out what they do.",
+    offer: "Wren said you'd turn up. Go on, show me how you draw. ...Oh, that's nice and steady. Good.\n\nYou've got three shots you can trust and I can teach you the rest, but I'd like to see you shoot at something that bites back first.\n\nGo to the Greenwood Trail and take down twelve, and get three of those one right after the other without stopping. Then come and find me.",
+    done: "Twelve! I counted them from the roof.\n\nYou're an Archer now and these four skills are all yours. Don't thank me yet, go and find out what they do first.",
     reward: { exp: 0.5, gold: 80, job1: true },
   },
   job1_rogue: {
     giver: 'm_rogue', cls: 'rogue', level: 10, minLevel: 10, first: true, name: 'The First Job: Rogue', goal: { kill: 12, map: 'greenwood' }, twist: {"kind": "riposte", "n": 2},
-    offer: "You walked in quietly. Most people don't think of that.\n\nYou know three tricks, and that's a start. I could teach you four more. But I'd like to see how you work before I do.\n\nGo to the Greenwood Trail and take down twelve. Block their attacks, and finish two of them by hitting back straight away. You won't see me, but I'll be watching.",
-    done: "Twelve, and nobody saw you leave town. Nobody except me.\n\nYou're a Rogue now. Here are four new tricks. The last one's my favourite. I think you'll like it, too.",
+    offer: "You came in quietly. You'd be amazed how many people don't even think of that.\n\nSo you know three tricks and that's a start. I could teach you four more, but I want to see how you work first.\n\nGo to the Greenwood Trail and take down twelve. Block when they go for you, and finish two of them by hitting straight back. You won't see me, but I'll be watching.",
+    done: "Twelve of them, and nobody even saw you leave town. Well, nobody except me.\n\nYou're a Rogue now, so here are your four new tricks. The last one's my favourite, and I've got a feeling you're going to like it too.",
     reward: { exp: 0.5, gold: 80, job1: true },
   },
   job1_mage: {
     giver: 'm_mage', cls: 'mage', level: 10, minLevel: 10, first: true, name: 'The First Job: Mage', goal: { kill: 12, map: 'greenwood' }, twist: {"kind": "parry", "n": 2}, // (the test bot could not gather three for one skill on the Trail: a parry, as every class can)
-    offer: "Ah. Please sit down, if you'd like to.\n\nYou know three spells, and you use them the way a child uses a hammer. I don't mean that unkindly. Everybody starts that way.\n\nDefeat twelve creatures on the Greenwood Trail with what you know now. Block two of their attacks, instead of running away from them. Then come and see me.",
-    done: "You defeated twelve, and you still have all of your fingers. Good.\n\nYou are a Mage now, and these four spells are yours. They aren't stronger than the ones you had. They do different things. Try each of them, and you'll see what I mean.",
+    offer: "Ah, hello. Do sit down, if you'd like to.\n\nYou know three spells and you use them the way a small child uses a hammer. I don't mean that unkindly at all, everybody starts out that way.\n\nGo and defeat twelve on the Greenwood Trail with what you know now, and block two of their attacks when you'd normally run away. Then come back and see me.",
+    done: "You defeated twelve of them and you've still got all of your fingers! Very good.\n\nYou're a Mage now, and these four spells are yours. They aren't any stronger than the ones you had, they just do different things. Try each of them and you'll soon see what I mean.",
     reward: { exp: 0.5, gold: 80, job1: true },
   },
   // (1.98) The Second Job's trial. The doc of 12 December: "Each advancement is a visit to a master, a short trial, and
@@ -1631,9 +1631,9 @@ export const QUESTS = {
   job2_warrior: {
     giver: 'm_warrior', cls: 'warrior', level: 30, minLevel: 30, second: true, name: 'The Second Job: Warrior', goal: { kill: 8, map: 'keep' },
     twist: { kind: 'leader', trial: true, name: 'The Gate-Sergeant', type: 'knight', affix: 'shielded', level: 30, hp: 12, scale: 1.5, at: 1 },
-    offer: "You look like somebody who is ready to choose a path. I think so too. But first I need to know that you won't give way when it matters.\n\nThere is a sergeant on the wall of the Keep. He trained its soldiers, and he is still training them. He doesn't know that it's over. If you defeat eight of them, he'll come down to see who did it.\n\nHe has the best guard of any soldier I ever commanded. Break it. Then come back, and we'll talk about your path.",
+    offer: "You look like somebody who's ready to choose a path, and I think you are too. But I need to know that you won't give way when it really matters.\n\nThere's a sergeant on the wall of the Keep. He trained all the soldiers up there and he's still training them, because nobody's ever told him that it's over. If you defeat eight of them, he'll come down to see who did it.\n\nHe's got the best guard of any soldier I ever commanded, so break it. Then come back here and we'll talk about your path.",
     waiting: "The sergeant is not yet relieved. Eight of his ranks on the Warden's Keep, and then the man himself. Turn one of his blows aside and his guard breaks: he taught that lesson to every recruit, and never learned it.",
-    done: "So he can finally stop. Thank you. He was a good man, and I ought to have gone myself.\n\nYou've earned your choice. There are three paths, and none of them is wrong. Have a look, and take your time.",
+    done: "So he can finally stop. Thank you. He was a good man, and I really ought to have gone up there myself.\n\nYou've earned your choice. There are three paths and there isn't a wrong one, so have a good look and take your time.",
     reward: { exp: 0.5, gold: 300, job2: true },
   },
   job2_archer: {
@@ -1642,25 +1642,25 @@ export const QUESTS = {
     // is now a test of the new job of about half a minute (test/trials-duel.mjs): health cut by half or more, its blows its
     // kind's own, and no Swift (it closed on an archer faster than she could step back, and wound up faster than she could read)
     twist: { kind: 'leader', trial: true, name: 'Old Quickfoot', type: 'stalker', level: 30, hp: 14, scale: 1.5, at: 1 },
-    offer: "You've come to choose your path. Not yet. There's something I'd like you to do first.\n\nThere's a creature that runs along the walls of the Keep. The soldiers used to call it Old Quickfoot. I shot at it three times, years ago, and I missed three times. Please don't tell anybody that.\n\nTake down eight of the creatures in the Keep, and it'll come to see what's going on. Don't blink.",
+    offer: "You've come to choose your path, haven't you? Not just yet. There's something I'd like you to do first.\n\nThere's this creature that runs along the walls of the Keep, and the soldiers used to call it Old Quickfoot. I shot at it three times, years ago, and I missed it three times. Please don't tell anybody that.\n\nTake down eight of the others and it'll come along to see what's going on. And don't blink!",
     waiting: "Still running, is it? Eight on t'Warden's Keep first, then Quickfoot comes looking. It's faster than owt you've met. Loose where it's going, not where it is.",
-    done: "You got it? In one go? My three arrows are still stuck in that wall somewhere.\n\nWell. You've earned your choice. There are three ways an archer can go from here. Have a look.",
+    done: "You got it? In one go? My three arrows are still stuck in that wall somewhere, you know.\n\nWell, you've definitely earned your choice. There are three ways an archer can go from here, so have a look.",
     reward: { exp: 0.5, gold: 300, job2: true },
   },
   job2_rogue: {
     giver: 'm_rogue', cls: 'rogue', level: 30, minLevel: 30, second: true, name: 'The Second Job: Rogue', goal: { kill: 8, map: 'keep' },
     twist: { kind: 'leader', trial: true, name: 'The Bailiff', type: 'brute', affix: 'vampiric', level: 30, hp: 8, scale: 1.5, at: 1 },
-    offer: "You'd like to choose your path. Everybody does, at about this point.\n\nThere's one job to do first. There's a huge creature in the Keep that the soldiers called the Bailiff, because it always caught people. It caught me once, when I was young. Nobody else ever has.\n\nTake down eight of the others, and it'll come looking for you. Every time it hits you, it gets its strength back. So don't let it hit you.",
+    offer: "So you'd like to choose your path. Everybody does, right about now.\n\nThere's one job to do first. There's a huge great thing in the Keep that the soldiers used to call the Bailiff, because it always caught people in the end. It even caught me once, when I was young, and nobody else has ever managed that.\n\nTake down eight of the others and it'll come looking for you. Every time it hits you it gets its strength back, so don't let it hit you.",
     waiting: "The Bailiff's still collecting. Eight on the Warden's Keep and it comes for you. It mends itself on every hit it lands. So it lands none. Simple.",
-    done: "Then it's settled. I've been waiting to pay that debt for twenty years.\n\nYou've earned your choice. There are three paths. Pick the one that makes you smile.",
+    done: "Then that's settled. I've been waiting twenty years to pay that one back.\n\nYou've earned your choice. There are three paths, so pick whichever one makes you smile.",
     reward: { exp: 0.5, gold: 300, job2: true },
   },
   job2_mage: {
     giver: 'm_mage', cls: 'mage', level: 30, minLevel: 30, second: true, name: 'The Second Job: Mage', goal: { kill: 8, map: 'keep' },
     twist: { kind: 'leader', trial: true, name: 'The Glass Sentry', type: 'spitter', affix: 'reflective', level: 30, hp: 35, scale: 1.5, at: 1 },
-    offer: "You have come to ask me which path is yours. Please sit down. We'll come to it.\n\nA long time ago, a student of mine put a guard on the wall of the Keep, and he built a mirror into it. Most attacks bounce straight off it and hit whoever made them. My student is gone, but the guard is still there, and it's still hurting people.\n\nDefeat eight of the creatures in the Keep, and it will notice you. Hit it with two spells, and the mirror will crack. After that, it's quite ordinary.",
+    offer: "You've come to ask me which path is yours, haven't you? Please, sit down. We'll get to that.\n\nA long time ago a student of mine put a guard on the wall of the Keep, and he was terribly clever about it and built a mirror into it. Most attacks bounce straight off and hit whoever made them. He's gone now, but the guard's still up there and it's still hurting people.\n\nDefeat eight of the creatures in the Keep and it'll notice you. Hit it with two spells and the mirror cracks, and after that it's really quite ordinary.",
     waiting: "The sentry still stands. Eight on the Warden's Keep, and it will look your way. A plain blow comes back at you from its mirror. Two workings crack it. You know which you are fond of; use them.",
-    done: "It's gone? Good. I should have taken it down myself, years ago. He was very proud of it, and I didn't have the heart.\n\nYou've earned your choice. There are three paths, and none of them is wrong. Have a look.",
+    done: "It's gone? Oh, good. I should've taken it down myself years ago, but he was so proud of it that I just didn't have the heart.\n\nYou've earned your choice. There are three paths and there isn't a wrong one among them, so have a look.",
     reward: { exp: 0.5, gold: 300, job2: true },
   },
   // (1.98) The Third Job's trial, in Gloomcap's town: Hush sends the hero into the Hollow. Passed (with level 60 and the
@@ -2090,20 +2090,20 @@ export const QUESTS = {
   },
   th_hives: {
     giver: 'th_wenna', level: 6, name: 'Spit on the Hives', goal: { kill: 10, enemy: 'spitter', map: 'thistledown' }, twist: {"kind": "parry", "n": 3},
-    offer: "It's the spitters. They sit on top of the hives and spit, and it makes the bees furious. If you get rid of ten of them, I think the east hives will calm down.\n\nThey jump forward just before they spit. Block three of those jumps, and the rest will lose their nerve. And don't stand downwind.",
-    done: "Listen. Can you hear the difference? They've stopped being angry. Thank you. I mean it.",
+    offer: "It's those spitters! They sit right on top of my hives and spit, and it makes the bees absolutely furious. If you get rid of ten of them then I think the east hives might finally calm down.\n\nThey jump forward just before they do it, so block three of those and the rest will lose their nerve. And whatever you do, don't stand downwind.",
+    done: "Listen, can you hear the difference? They've stopped being angry. Thank you, I really mean that.",
     reward: { exp: 1.0, gold: 70 },
   },
   th_comb: {
     giver: 'th_wenna', level: 8, after: 'th_hives', name: 'Stolen Comb', goal: { gather: 6, item: 'Honeycomb', enemy: 'stalker', map: 'thistledown', chance: 0.5 },
-    offer: "Now the stalkers have found the honeycomb. They tear it out of the hives and run off with it.\n\nPlease get me back six good pieces. I'd rather not have any that have been chewed.",
-    done: "Six! There's a bit of fluff on that one, but I'll wash it. Here, these were my mother's boots. She'd want somebody to walk in them, not leave them in a chest.",
+    offer: "Now the stalkers have found the honeycomb! They rip it right out of the hives and run off with it.\n\nCould you please get me six good pieces back? Ones that haven't been chewed, if you can possibly help it.",
+    done: "Six! There's a bit of fluff on that one but I'll give it a wash. Here, these were my mother's boots, and she'd much rather somebody was walking in them than have them sat in a chest.",
     reward: { exp: 1.0, gold: 60, item: 2, slot: 'boots' },
   },
   th_wrecker: {
     giver: 'th_wenna', level: 11, after: 'th_comb', name: 'The Hive-Wrecker', goal: { kill: 12, enemy: 'grunt', map: 'thistledown' }, twist: {"kind": "leader", "name": "The Hive-Wrecker", "affix": "shielded"},
-    offer: "There's one great big creature that pushes my hives over just to watch them fall. Clear out twelve of them, and make sure he's one of them. Then I'll have my meadow back.",
-    done: "Is he gone? Are you sure? I'll sleep tonight, for the first time in two weeks. Take a jar of honey, and some coin. The honey's for eating, mind. Don't sell it.",
+    offer: "There's one great big thing up there that pushes my hives over just so it can watch them fall! Clear out twelve of them for me and make sure he's one of them, and then maybe I'll get my meadow back.",
+    done: "He's gone? Are you completely sure? I'm going to sleep tonight for the first time in two weeks. Take a jar of honey, and take some coin as well. The honey's for eating, mind, so don't you dare sell it.",
     reward: { exp: 1.2, gold: 120 },
   },
   fn_reeds: {

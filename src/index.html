@@ -193,7 +193,7 @@ window.awPickArt();
 <div id="combo" class="hidden" aria-hidden="true"><b>0</b><span>HITS</span><i></i></div>
 <div id="feed" aria-live="polite"></div>
 <div id="prompt" class="hidden"></div>
-<div id="hidden-chip" aria-live="polite">Hidden in the brush</div>
+<div id="hidden-chip" aria-live="polite">Hidden. Nothing out there remembers looking for you.</div>
 <div id="lvl-flash" aria-hidden="true"></div>
 <aside id="quest-track" class="hidden" aria-label="Quests"></aside>
 <button id="guide-switch" type="button" class="hidden" aria-pressed="true"></button>
@@ -961,6 +961,11 @@ window.awPickArt();
       <input type="range" id="music-volume" min="0" max="100" step="5" value="25">
     </div>
     <div class="setting">
+      <label class="setting-label" for="hit-volume">Hits and monsters</label>
+      <input type="range" id="hit-volume" min="0" max="100" step="5" value="80">
+      <span class="setting-desc">Your blows landing and monsters falling. However many you strike at once, it never gets louder than one good hit.</span>
+    </div>
+    <div class="setting">
       <label class="setting-label" for="ping-volume">Ping volume</label>
       <input type="range" id="ping-volume" min="0" max="150" step="5" value="100">
     </div>
@@ -1018,6 +1023,11 @@ window.awPickArt();
       <label class="setting-label" for="tut-skip-seen">Skip tutorials I've seen</label>
       <input type="checkbox" id="tut-skip-seen" checked>
       <span class="setting-desc">A tutorial you have finished or skipped on any of your characters is not shown again. Turn this off to see them again. <button type="button" id="btn-tut-reset" class="link-btn">Forget which I've seen</button></span>
+    </div>
+    <div class="setting row">
+      <label class="setting-label" for="cancel-timing">Show cancel timing</label>
+      <input type="checkbox" id="cancel-timing">
+      <span class="setting-desc">A bar under your hero: when each blow lands, when to press the next one, and how early or late you were. Good for practice.</span>
     </div>
     <div class="setting row">
       <label class="setting-label" for="quest-trail">Guiding line</label>

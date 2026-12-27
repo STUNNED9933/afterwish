@@ -366,6 +366,7 @@ export function buildBiome(map, { quality, mats, fishing = [] }) {
 
   // (2.4.2) Brush (sim/maps.js BRUSH): a thicket of this land's own bushes, chest high, that a hero walks into and hides in.
   // A land with no bushes of its own gets a dry one.
+  const blooms = []; // (2.72.0) the flowers a hidewish wears
   map.obstacles.forEach((o, i) => {
     if (o.kind !== 'brush') return;
     const L = listsAt(o.x, o.z);
@@ -379,8 +380,12 @@ export function buildBiome(map, { quality, mats, fishing = [] }) {
       const f = Math.sqrt((k + 0.5) / N), a = k * 2.39996 + br() * 0.5, rr = f * (o.r - 0.35);
       const sc = (2.3 - f * 0.6) * (0.85 + br() * 0.3);
       place(own ? { ...sp, opts: { ...sp.opts, seed: (sp.opts.seed || 1) + (k % 3) } } : sp, o.x + Math.cos(a) * rr, 0, o.z + Math.sin(a) * rr, br() * 6.28, sc * 1.15, sc, sc * 1.15, (1.1 - 0.5 * f * f) * (0.62 + br() * 0.5)); // (2.51.2) each its own shade, darker toward the rim: seen from above it was one flat disc of straw
+      // (2.72.0) pale eyes of flowers over it, and here and there a strip of cloth somebody tied on: a thicket like this hides you because someone once wished not to be found (story: ui/lore.js)
+      if (k % 2 === 0) blooms.push({ x: o.x + Math.cos(a) * rr * 1.02, z: o.z + Math.sin(a) * rr * 1.02, y: sc * HIDE_TOP * (1 - 0.1 * f), s: 0.55 + br() * 0.4, a: br() * 6.28, t: (br() - 0.5) * 0.7, tag: k % 12 === 0 });
     }
   });
+
+  if (blooms.length) group.add(hidewishBlooms(blooms));
 
   // Pools: water, ice, glowing spore-water or holes into the stars. Not solid: shallow.
   const pools = [];
@@ -501,6 +506,32 @@ export function buildBiome(map, { quality, mats, fishing = [] }) {
   }
   group.userData.kit = !!mats.kit;
   return { group, pools, field, look };
+}
+
+const HIDE_TOP = 1.02;
+/** (2.72.0) What marks a hidewish out from any other bush, near or far: small flowers with a light of their own, shut like eyes, and wish-strips tied among them. One mesh to a land. */
+export const HIDEWISH = { value: 0 }; // 0 to 1: how open they are (somebody is hidden: renderer.js)
+let hideMat = null;
+function hidewishBlooms(list) {
+  const pos = [], col = [], idx = [], tri = (pts, c0, c1) => { const n = pos.length / 3; pts.forEach((p, i) => { pos.push(...p); const c = i === 0 ? c0 : c1; col.push(...c); }); for (let i = 1; i < pts.length - 1; i++) idx.push(n, n + i, n + i + 1); };
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2, d = 0.34, r = 0.13, c = Math.cos(a), s = Math.sin(a); tri([[0, 0, 0], [c * d * 0.6 - s * r, 0.1, s * d * 0.6 + c * r], [c * d, 0.05, s * d], [c * d * 0.6 + s * r, 0.1, s * d * 0.6 - c * r]], [1.0, 0.9, 0.5], i % 2 ? [0.3, 0.72, 0.95] : [0.5, 0.56, 0.98]); }
+  const flower = new THREE.BufferGeometry(); flower.setAttribute('position', new THREE.Float32BufferAttribute(pos.slice(), 3)); flower.setAttribute('color', new THREE.Float32BufferAttribute(col.slice(), 3)); flower.setIndex(idx.slice());
+  pos.length = col.length = idx.length = 0;
+  for (let i = 0; i < 5; i++) { const y0 = -i * 0.17, y1 = y0 - 0.17, z0 = Math.sin(i * 1.1) * 0.09, z1 = Math.sin((i + 1) * 1.1) * 0.09, w = 0.055; tri([[-w, y0, z0], [w, y0, z0], [w, y1, z1], [-w, y1, z1]], [0.93, 0.88, 0.76], i === 4 ? [0.75, 0.62, 0.42] : [0.96, 0.92, 0.82]); }
+  const strip = new THREE.BufferGeometry(); strip.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); strip.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); strip.setIndex(idx);
+  if (!hideMat) {
+    hideMat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    hideMat.onBeforeCompile = (sh) => { sh.uniforms.uOpen = HIDEWISH; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uOpen;').replace('#include <opaque_fragment>', 'outgoingLight *= 0.34 + 0.16 * uOpen;\n#include <opaque_fragment>'); };
+    hideMat.customProgramCacheKey = () => 'awHidewish';
+  }
+  const g = new THREE.Group(), O = new THREE.Object3D();
+  for (const [geo, L, up] of [[flower, list, 0.05], [strip, list.filter((b) => b.tag), -0.02]]) {
+    if (!L.length) continue;
+    const m = new THREE.InstancedMesh(geo, hideMat, L.length);
+    L.forEach((b, i) => { O.position.set(b.x, b.y + up, b.z); O.rotation.set(geo === strip ? 0 : b.t, b.a, geo === strip ? b.t * 0.4 : b.t * 0.6); O.scale.setScalar(geo === strip ? 1.1 : b.s); O.updateMatrix(); m.setMatrixAt(i, O.matrix); });
+    m.computeBoundingSphere(); g.add(m);
+  }
+  return g;
 }
 
 /** The radius of a pool at angle a (an irregular, wobbly blob). */

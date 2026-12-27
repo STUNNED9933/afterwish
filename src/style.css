@@ -6713,3 +6713,20 @@ body[data-mode="pause"] #opening .op-tip, body[data-mode="pause"] #opening .op-n
 .float.dmg.skin-sakura > span { color: #ffb8d4; text-shadow: 0 2px 0 #7a1440; } .float.dmg.crit.skin-sakura > span { color: #ff5f9c; }
 .float.dmg.skin-neon > span { color: #ff6fd2; text-shadow: 0 0 8px #ff2fb0, 0 2px 0 #12041e; } .float.dmg.crit.skin-neon > span { color: #ffe600; }
 .float.dmg.skin-molten > span { color: #ffd257; text-shadow: 0 2px 0 #231a16; } .float.dmg.crit.skin-molten > span { color: #fff; text-shadow: 0 0 8px #ff8a00, 0 2px 0 #231a16; }
+#dmg-lines { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 5; } /* (2.72.0) ui/dmglines.js */
+/* (2.72.0) the timing of a cancel, under the hero (ui/cancelbar.js) */
+#cancel-bar { position: fixed; left: 0; top: 0; width: 220px; z-index: 12; pointer-events: none; font-family: inherit; }
+#cancel-bar .cb-track { position: relative; height: 12px; border-radius: 6px; background: rgba(12, 16, 26, 0.78); box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.28); overflow: hidden; }
+#cancel-bar .cb-track > i { position: absolute; top: 0; bottom: 0; left: 0; width: 0; }
+#cancel-bar .cb-wind { background: rgba(120, 146, 190, 0.45); }
+#cancel-bar .cb-win { background: #d9a441; }
+#cancel-bar .cb-fill { background: rgba(255, 255, 255, 0.32); border-right: 2px solid #fff; box-sizing: border-box; }
+#cancel-bar .cb-fill.in { background: rgba(255, 246, 214, 0.55); }
+#cancel-bar .cb-track > .cb-line { left: 74px; width: 3px; background: #fff; }
+#cancel-bar .cb-track > .cb-mark { width: 4px; margin-left: -2px; opacity: 0; }
+#cancel-bar .cb-track > .cb-mark.on { opacity: 1; }
+#cancel-bar .cb-mark.clean { background: #43f08c; box-shadow: 0 0 8px #43f08c; } #cancel-bar .cb-mark.late { background: #b9c3d6; } #cancel-bar .cb-mark.early { background: #ff6a5c; box-shadow: 0 0 6px #ff6a5c; }
+#cancel-bar .cb-say { margin-top: 5px; text-align: center; font-weight: 800; font-size: 15px; line-height: 18px; min-height: 18px; color: transparent; text-shadow: 0 1px 2px #000, 0 0 5px rgba(0, 0, 0, 0.8); }
+#cancel-bar .cb-say.clean { color: #7dffb2; } #cancel-bar .cb-say.late { color: #dbe3f2; } #cancel-bar .cb-say.early { color: #ff9b8f; } #cancel-bar .cb-say:not(.clean):not(.late):not(.early) { visibility: hidden; }
+#cancel-bar .cb-say.pop { animation: cbpop 0.18s ease-out; } @keyframes cbpop { 0% { transform: scale(1.25); } 100% { transform: none; } }
+#cancel-bar .cb-run { text-align: center; font-size: 13px; font-weight: 700; color: #ffdf94; text-shadow: 0 1px 2px #000; }

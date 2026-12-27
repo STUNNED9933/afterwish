@@ -4,6 +4,8 @@ import { Sampler } from './music/samples.js';
 import { guardOf, resetGuard, guardPoisoned } from './audio-guard.js';
 
 import { VOICE, FORM_VOICE, STRUCK, soundOf, takesOf } from './skillsounds.js'; // (2.38.0) each weapon's and each skill's own
+import { HitMix, HIT_CEILING } from './hitmix.js'; // (2.72.0)
+import { styleTable } from './hitstyle.js'; // (2.72.0)
 import { VOICE_SETS as VOICE_N } from './deathvoice.js'; // (2.14.0) how many takes each cry has
 const AMB_VOL = { forest: 0.26, cave: 0.32, sea: 0.3, wind: 0.24, rain: 0.28 }; // (2.14.15) each bed's level under the music
 
@@ -36,6 +38,8 @@ export class Sfx {
   constructor() {
     this.ctx = null;
     this.volume = 0.6;
+    this.hitVol = 0.8; // (2.72.0) Settings: Hits and monsters
+    this.mix = new HitMix();
     this.muted = false;
   }
 
@@ -56,15 +60,15 @@ export class Sfx {
     }
     return !!c.buf;
   }
-  clip(name, { vol = 0.6, rate = 1, delay = 0, wet = 0, dur = 0, keep = null } = {}) {
-    if (!this.clipReady(name) || !this.budget()) return false;
+  clip(name, { vol = 0.6, rate = 1, delay = 0, wet = 0, dur = 0, keep = null, hit = false } = {}) {
+    if (!this.clipReady(name) || (!hit && !this.budget())) return false;
     try {
       const src = this.ctx.createBufferSource(), gain = this.ctx.createGain();
       src.buffer = this.clips.get(name).buf;
       src.playbackRate.value = rate;
       gain.gain.value = vol;
       if (dur > 0) { const t = this.ctx.currentTime + delay; gain.gain.setValueAtTime(vol, t + dur * 0.6); gain.gain.linearRampToValueAtTime(0, t + dur); } // (2.14.7) just the start of it
-      src.connect(gain).connect(this.master);
+      src.connect(gain).connect(hit && this.hitBus ? this.hitBus : this.master);
       if (wet && this.verbIn) { const send = this.ctx.createGain(); send.gain.value = wet; gain.connect(send).connect(this.verbIn); }
       src.start(this.ctx.currentTime + delay);
       if (dur > 0) src.stop(this.ctx.currentTime + delay + dur + 0.02); // (2.14.24) after start: stop() before start() throws, and a clip cut short (the coins, the hurt cries) never sounded
@@ -82,6 +86,7 @@ export class Sfx {
         this.ctx = new AC();
         this.master = this.ctx.createGain();
         this.wireOut(guardOf(this.ctx));
+        this.wireHits(guardOf(this.ctx)); // (2.72.0)
         // (0.93) a hall's reverb for the big sounds: a decaying stereo noise tail (made here, no file)
         try {
           const sr = this.ctx.sampleRate, len = Math.floor(sr * 2.4);
@@ -99,7 +104,7 @@ export class Sfx {
         }
         this.applyVolume();
         this.sampler = new Sampler(this.ctx); // (1.2)
-        for (const set in VOICE_N) for (let k = 1; k <= VOICE_N[set]; k++) this.clipReady(`die_${set}${k}`); // (2.14.0) the cries, ready before the first kill
+        for (const set in VOICE_N) for (let k = 1; k <= VOICE_N[set]; k++) { this.clipReady(`die_${set}${k}`); this.clipReady(`dd_${set}${k}`); } // (2.14.0) the cries, ready before the first kill
         for (let k = 1; k <= 3; k++) { this.clipReady(`hit_thud${k}`); this.clipReady(`hit_body${k}`); } this.clipReady('parry_clang1'); this.clipReady('parry_clang2');
         for (const k of [0, 2, 4, 5, 7, 9]) this.clipReady(`step${k}`); // (2.14.0) the hero's footsteps
         for (const k of ['whoosh_swing', 'whoosh_swing2', 'whoosh_swing3', 'slam_rock', 'knifeSlice', 'knifeSlice2']) this.clipReady(k); // (2.14.3); (2.14.27) the kunai's slice
@@ -112,6 +117,7 @@ export class Sfx {
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     } catch (err) {
+      this.why = String((err && err.stack) || err);
       this.ctx = null; // no audio available; the game plays silently
     }
   }
@@ -123,11 +129,25 @@ export class Sfx {
     try {
       const lim = (this.lim = this.ctx.createDynamicsCompressor());
       lim.threshold.value = -18; lim.knee.value = 6; lim.ratio.value = 12; lim.attack.value = 0.002; lim.release.value = 0.25; // (1.4.3) firmer
-      this.master.connect(lim).connect(guard);
+        this.master.connect(lim).connect(guard);
     } catch {
       this.lim = null;
       this.master.connect(guard);
     }
+  }
+  /**
+   * (2.72.0) What is struck and what falls goes out on a line of its own (hitmix.js): a fast limiter, a hard ceiling, then its own slider. It does not pass through the effects' volume: at the slider most
+   * people have, every blow in the game was 29 dB down and Ko Ko took it that there were none ("the game has no hit sounds nor monster dying sounds").
+   */
+  wireHits(guard) {
+    try { for (const n of this.hitNodes || []) n.disconnect(); } catch {}
+    const c = this.ctx, bus = (this.hitBus = c.createGain()), pre = c.createGain(), lim = c.createDynamicsCompressor(), clip = c.createWaveShaper(), out = (this.hitOut = c.createGain());
+    lim.threshold.value = -9; lim.knee.value = 4; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.09;
+    pre.gain.value = 0.62; // (the browser's limiter makes up what it takes away: this much less goes in)
+    const n = 2048, curve = new Float32Array(n), C = HIT_CEILING; for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; curve[i] = C * Math.tanh(x / C); }
+    clip.curve = curve;
+    bus.connect(pre).connect(lim).connect(clip).connect(out).connect(guard); this.hitNodes = [bus, pre, lim, clip, out];
+    this.applyVolume();
   }
   wireVerb() {
     if (!this.verbIn || !this.irBuf) return;
@@ -145,6 +165,7 @@ export class Sfx {
     if (!force && !guardPoisoned(c)) return false;
     const g = resetGuard(c); // (the music's and Lacuna's outputs reconnect themselves: onGuardReset)
     this.wireOut(g);
+    this.wireHits(g);
     this.wireVerb();
     this.healed = (this.healed || 0) + 1;
     return true;
@@ -160,6 +181,7 @@ export class Sfx {
     // (2.4.1) Ko Ko: "the music to click sound ratio is not right, music is too soft, the click sound hurts when volume is
     // increase to hear music well". Every effect sits 4 dB lower under the music now (0.5 was 0.32), and the click lower again.
     if (this.master) this.master.gain.value = this.muted ? 0 : this.volume * 0.32;
+    if (this.hitOut) this.hitOut.gain.value = this.muted ? 0 : (this.hitVol ?? 0.8) * Math.min(1, this.volume * 12); // (its own slider; all the way down on Sound volume is still silence)
   }
   setVolume(v) {
     this.volume = v;
@@ -252,6 +274,7 @@ export class Sfx {
     if (key === this.voiceKey || !this.ctx) return;
     this.voiceKey = key;
     const V = (form && FORM_VOICE[form]) || VOICE[spec] || VOICE[cls] || [], want = new Set();
+    for (const st of new Set(Object.values(styleTable(spec, cls)))) for (let i = 1; i <= 3; i++) want.add(`hb_${st}${i}`); for (let i = 1; i <= 3; i++) want.add('hb_crit' + i); // (2.72.0) how each of the hero's skills strikes
     if (V[0]) for (let i = 1; i <= 3; i++) want.add(V[0] + i); if (V[1]) for (let i = 1; i <= 2; i++) want.add(V[1] + i);
     for (const n of names) for (const b of [false, true]) { const S = soundOf(n, b); if (S) for (let i = 1; i <= takesOf(S.clip); i++) want.add(S.clip + i); }
     let i = 0; for (const n of want) setTimeout(() => this.clipReady(n), 60 * i++);
@@ -271,7 +294,7 @@ export class Sfx {
     return this.clip(k, { vol, rate: rate * (0.94 + Math.random() * 0.12), wet, delay });
   }
   /** (2.68.0) Woven (sim/weave.js): a short bright sweep and two soft notes, quiet enough to hear forty times a fight. */
-  weave() { this.whoosh(1.5, 0.16); this.note('harp', 74, { vol: 0.16, dur: 0.25, wet: 0.2 }); this.note('harp', 81, { vol: 0.13, dur: 0.3, delay: 0.045, wet: 0.2 }); }
+  weave(k = 1) { this.whoosh(1.5, 0.16 * k); this.note('harp', 74, { vol: 0.16 * k, dur: 0.25, wet: 0.2 }); this.note('harp', 81, { vol: 0.13 * k, dur: 0.3, delay: 0.045, wet: 0.2 }); }
   swing() {
     // (2.14.3) a recorded swoosh (CC0, artisticdude's RPG Sound Pack) with the synth's sweep under it, quieter
     const k = ['whoosh_swing', 'whoosh_swing2', 'whoosh_swing3'][Math.floor(Math.random() * 3)];
@@ -283,6 +306,19 @@ export class Sfx {
     this.noise(0.24, { vol: 0.07, freq: 3200, type: 'bandpass', slide: -1400, q: 3, delay: 0.24 });
     if (!this.note('woodblock', 84, { vol: 0.12, delay: 0.47 })) this.noise(0.04, { vol: 0.1, freq: 3000, type: 'bandpass', q: 4, delay: 0.47 });
     this.tone(2640, 0.09, { type: 'triangle', vol: 0.035, delay: 0.475 });
+  }
+  /**
+   * (2.72.0) One line of a blow: the sound of how it strikes (hitstyle.js, assets/sfx/hb_*: tools/sfx/hits.py), a crit's weight over it, and what was struck answering. i of n: later lines a little higher,
+   * the last one full. How many may sound at once, and how loud together: hitmix.js.
+   */
+  strike(style, { crit = false, i = 0, n = 1, struck = null, soft = 1 } = {}) {
+    if (!this.ctx) return;
+    const last = i === n - 1, g = this.mix.hit(this.ctx.currentTime, last && (crit || n > 3));
+    if (!g) return;
+    const k = this.takeN = ((this.takeN || 0) + 1 + (Math.random() < 0.3 ? 1 : 0)) % 3, r = (0.96 + Math.random() * 0.08) * (1 + Math.min(0.12, i * 0.014)) * (last && n > 2 ? 0.93 : 1), v = g * soft * (last ? 1 : 0.78);
+    if (!this.clip(`hb_${style}${k + 1}`, { vol: v * 0.8, rate: r, hit: true })) { for (let q = 1; q <= 3; q++) this.clipReady(`hb_${style}${q}`); return this.hit(crit, null, struck); }
+    if (crit && last) this.clip(`hb_crit${1 + Math.floor(Math.random() * 3)}`, { vol: v * 0.5, rate: r, hit: true });
+    const T = last && STRUCK[struck]; if (T) this.clip(`${T[0]}${1 + Math.floor(Math.random() * T[1])}`, { vol: v * T[2] * 1.8, rate: T[3] * r, hit: true });
   }
   hit(crit, school, struck = null) {
     // (2.15.4) Ko Ko: "Hit sounds could be more satisfying. now it just sounds like a broom brush ... More unique hit sounds
@@ -771,7 +807,10 @@ export class Sfx {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
     if (boss) { if (now - (this.bossDiedAt ?? -9) < 1.5) return; this.bossDiedAt = now; }
-    else { if (now - (this.diedAt ?? -9) < 0.08 || now - (this.bossDiedAt ?? -9) < 0.6) return; this.diedAt = now; }
+    else if (now - (this.bossDiedAt ?? -9) < 0.6) return;
+    const g = boss ? 1 : this.mix.fall(now); // (2.72.0) each fall in a crowd quieter than the last, and five at the most (hitmix.js)
+    if (!g) return;
+    this.diedAt = now;
     // (2.14.0) its own cry (src/deathvoice.js): a recorded voice for its kind, quieter further off, and never the same
     // take twice running. Ko Ko: "monsters also lack a death sound for immersion ... think maplestory mob death sounds".
     let cried = false;
@@ -782,10 +821,10 @@ export class Sfx {
       if (n > 1 && k === this.voiceLast[voice.set]) k = (k % n) + 1;
       this.voiceLast[voice.set] = k;
       const fade = Math.max(0.35, 1 - Math.max(0, far - 8) / 30);
-      cried = this.clip(`die_${voice.set}${k}`, { vol: (boss ? 0.75 : 0.5) * fade, rate: voice.rate * (0.94 + Math.random() * 0.12), wet: boss ? 0.35 : 0.12 });
+      cried = this.clip(`dd_${voice.set}${k}`, { vol: (boss ? 1 : 0.85) * fade * g, rate: Math.max(0.6, voice.rate) * (0.96 + Math.random() * 0.08), wet: boss ? 0.35 : 0.08, hit: true }); // (2.72.0) the cry, the body going down and what it leaves (tools/sfx/hits.py)
     }
     if (boss && this.note('taiko', 36, { vol: 0.7, wet: 0.5 })) { this.noise(0.9, { vol: 0.35, freq: 1400, slide: -1200 }); this.note('bells', 52, { delay: 0.3, dur: 4, vol: 0.4 }); return; }
-    this.tone(boss ? 110 : 170, boss ? 1.0 : 0.25, { type: 'sawtooth', vol: (boss ? 0.3 : 0.12) * (cried ? 0.5 : 1), slide: boss ? -80 : -110 });
+    if (!cried || boss) this.tone(boss ? 110 : 170, boss ? 1.0 : 0.25, { type: 'sawtooth', vol: (boss ? 0.3 : 0.12) * (cried ? 0.5 : 1), slide: boss ? -80 : -110 });
     if (boss) this.noise(0.9, { vol: 0.4, freq: 1400, slide: -1200 });
   }
   /**
@@ -829,7 +868,7 @@ export class Sfx {
     if (this.hurtOf.size > 200) this.hurtOf.clear();
     this.hurtAt = now;
     const k = 1 + Math.floor(Math.random() * VOICE_N[voice.set]);
-    this.clip(`die_${voice.set}${k}`, { vol: 0.16, rate: voice.rate * (1.18 + Math.random() * 0.1), dur: 0.16 });
+    this.clip(`die_${voice.set}${k}`, { vol: 0.26, rate: voice.rate * (1.18 + Math.random() * 0.1), dur: 0.16, hit: true });
   }
   /** (2.14.20) Through a portal or the Waygate: a slow rush and a bright chime, as MapleStory's portal sound. */
   portal() {

@@ -123,3 +123,20 @@ export function drawNumber(text, { skin = 'classic', kind = 'phys', crit = false
   if (crit) cv.style.transform = 'skewX(-8deg)';
   return cv;
 }
+
+/** (2.72.0) The same number painted straight onto a canvas, its middle at x, y and `px` high (ui/dmglines.js): no element, no copy. Returns its width. */
+export function paintNumber(g, text, x, y, px, { skin = 'classic', kind = 'phys', crit = false } = {}) {
+  if (!numbersReady()) return 0;
+  const A = atlas(skin, kind, crit), S = NUM_STYLES[skin] || NUM_STYLES.classic, k = px / A.h, overlap = A.pad * 2 - A.size * (crit ? 0.1 : 0.07), lead = crit ? A.size * 0.62 : 0;
+  let W = lead, n = 0;
+  for (const ch of text) if (A.at[ch]) { W += A.at[ch][1] - overlap; n++; }
+  if (!n) return 0;
+  W += overlap;
+  let at = x - (W * k) / 2;
+  if (crit) { // the burst, kept as a picture (a gradient and a path for every line of a dozen was most of the cost)
+    if (!A.burst) { const c = document.createElement('canvas'), s = Math.ceil(A.size * 1.1); c.width = c.height = s; burst(c.getContext('2d'), s / 2, s / 2, A.size * 0.5, S); A.burst = c; }
+    const s = A.burst.width * k; g.drawImage(A.burst, at + A.size * 0.42 * k - s / 2, y - s / 2, s, s); at += lead * k;
+  }
+  for (const ch of text) { const c = A.at[ch]; if (!c) continue; g.drawImage(A.canvas, c[0], 0, c[1], A.h, at, y - (A.h * k) / 2, c[1] * k, px); at += (c[1] - overlap) * k; }
+  return W * k;
+}

@@ -12,6 +12,7 @@ import { NPCS } from '../sim/story.js';
 import { PAIRS } from '../sim/pairs.js';
 import { slotKey } from './skillkeys.js';
 import { weavesMade } from './woven.js'; // (2.68.0)
+import { cancels } from './cancelbar.js'; // (2.72.0)
 
 const kbd = (k) => `<kbd>${k}</kbd>`;
 /** (2.6.3) Whether a window (or a part of one) is on screen now. */
@@ -40,11 +41,12 @@ const RKEY_TEACH = {
 export const TUTORIALS = {
   /** (2.15.2) The brush: played the first time you step into it. Ko Ko: "a brush tutorial". */
   brush: {
-    name: 'Hiding in the brush',
-    about: 'Thickets out on the roads hide you from enemies until you strike.',
+    name: 'Hidewish',
+    about: 'Thickets with pale flowers. Stand in one and whatever was after you forgets why.',
     steps: () => [
-      { title: 'Hidden', text: '<b>Enemies cannot see you in here.</b> The ones already chasing lose your trail.', next: true },
-      { title: 'Strike from it', text: '<b>Your first blow from the brush is free.</b> Attacking gives you away for a moment. Bosses are not fooled.', next: true },
+      { title: 'Hidewish', text: '<b>This is hidewish, and nothing can find you in it.</b> It grows where somebody once wished hard not to be found. Whoever is after you forgets what they were looking for.', next: true },
+      { title: 'They will look for you', text: '<b>They search where they saw you last, then wander home.</b> The ring on the ground is how far it hides you.', next: true },
+      { title: 'Strike from it', text: '<b>Your first blow from inside is free.</b> It gives you away for a moment: the eye over you opens. A boss has too much wish in it to forget.', next: true },
     ],
   },
   /** (2.47.0) What some monsters leave behind (sim/lastbreath.js): played when Mabry Reed's quest is taken. */
@@ -441,7 +443,7 @@ export const TUTORIALS = {
         void w;
       };
       return [
-        { target: null, title: 'To the water', text: () => (pools().length ? 'You walk into the brush on the bank and cast from there: <b>nothing sees you in it</b>. Nothing to press yet.' : 'There is no water on this map. Follow the <b>glowing arrows</b> to the nearest pool (the Greenwood Trail has several). At the bank, you cast by yourself.'), until: () => !!p().fishing, each: go },
+        { target: null, title: 'To the water', text: () => (pools().length ? 'You walk into the hidewish on the bank and cast from there: <b>nothing sees you in it</b>. Nothing to press yet.' : 'There is no water on this map. Follow the <b>glowing arrows</b> to the nearest pool (the Greenwood Trail has several). At the bank, you cast by yourself.'), until: () => !!p().fishing, each: go },
         { target: () => document.querySelector('#fish-hud:not(:empty)'), title: 'Now you', text: '<b>When a fish bites, a bar appears.</b> A bigger fish fights back once or twice more.', do: `${kbd('Space')} or ${kbd('Right-click')} as the marker crosses the bright part`, until: () => caught() > caught0, each: go, lost: { target: null, text: () => (p().fishing ? 'Watch the float. It dips when something bites.' : 'It got away. The line goes back in by itself: wait for the next bite.') } },
         { target: null, title: 'Your first catch', text: '<b>Every fish pays gold, and rarer ones more.</b> The first of each kind goes in your Fishing journal, with a small reward. To fish again, right-click any pool.', next: true },
       ];
@@ -572,16 +574,24 @@ export const TUTORIALS = {
       { target: '.slot[data-slot="q"]', title: 'A string of three', text: '<b>Q is three presses, and the third is a finisher.</b> Press again within 2.5 seconds to go on. The pips on the key turn gold when the finisher is next.', next: true },
     ],
   },
-  weave: { // (2.68.0) sim/weave.js: played after the first whole string
-    name: 'Weaving',
-    about: 'E cuts any skill short, and the skill after an E goes off at once.',
+  // (2.72.0) sim/cancel.js, with its timing drawn under the hero (ui/cancelbar.js). Ko Ko: "i want the timing to be precise, just like in league ... update the tutorial". It was "Weaving" (2.68.0),
+  // which taught E alone; E is its last step now. Each step counts only presses that were on the beat.
+  cancel: {
+    name: 'Animation cancelling',
+    about: 'Cut the end off every blow with a well timed press.',
     where: 'the skill bar',
     soft: true,
     steps: () => {
-      const n = weavesMade.n, o = weavesMade.out;
+      const C = cancels, q = kbd(slotKey('q').toUpperCase()), e = kbd(slotKey('e').toUpperCase()), at = { ...C.by }, n = (k) => (C.by[k] || 0) - (at[k] || 0), weaves = weavesMade.n;
+      const left = (k, of) => `${Math.min(of, n(k))} of ${of}`;
+      let run0 = null;
       return [
-        { target: () => document.querySelector('.slot[data-slot="e"]'), title: 'E cuts it short', text: `<b>Press ${kbd(slotKey('e').toUpperCase())} in the middle of a skill.</b> The skill still lands, and you are already moving. The slower your skills, the more it saves.`, do: `Press ${kbd(slotKey('q').toUpperCase())}, then ${kbd(slotKey('e').toUpperCase())} at once`, until: () => weavesMade.n > n },
-        { target: () => document.querySelector('.slot[data-slot="q"]'), title: 'And straight out of it', text: `<b>The first skill after ${kbd(slotKey('e').toUpperCase())} needs no wind-up.</b> Press it while you are still moving.`, do: `Press ${kbd(slotKey('e').toUpperCase())}, then any skill`, until: () => weavesMade.out > o },
+        { title: 'Every blow has a tail', text: 'The bar under you is one blow. <b>It lands on the white line.</b> What comes after is only your hero putting the weapon away. Do something else in the <b>gold</b>, and that part is skipped.', next: true },
+        { title: 'Attack, then Q', text: () => `Right-click an enemy. <b>Press ${q} just after the blow lands.</b> Too early and the attack is lost. Press once: mashing spoils it.`, do: () => `Attack, ${q} in the gold: ${left('aa>q', 3)}`, until: () => n('aa>q') >= 3 },
+        { title: 'Q, then attack', text: () => `Now the other way. <b>As ${q} lands, right-click the enemy again.</b> Your next attack starts at once instead of waiting its turn.`, do: () => `${q}, right-click in the gold: ${left('skill>aa', 3)}`, until: () => n('skill>aa') >= 3 },
+        { title: 'Keep it going', text: () => `Attack, ${q}, attack, ${q}. <b>Each one as the last one lands.</b> It works with every skill, and a step away after an attack costs you nothing.`, do: () => `Four clean in a row: ${Math.min(4, run0 == null ? 0 : C.run)} of 4`, until: () => { if (run0 == null) { run0 = 1; C.run = 0; } return C.run >= 4; } },
+        { target: () => document.querySelector('.slot[data-slot="e"]'), title: 'E needs no timing', text: `<b>${e} cuts anything short, at any moment</b>, even a skill you are still casting: it lands, and you are gone. It costs you the dash.`, do: `Press a skill, then ${e} straight away`, until: () => weavesMade.n > weaves },
+        { title: 'Want to practise?', text: 'Settings, <b>Show cancel timing</b> keeps the bar on. The Practice Yard on the title screen has dummies that do not mind.', next: true },
       ];
     },
   },

@@ -2376,10 +2376,10 @@ export class Hud {
   }
 
   /** (2.68.0) Woven (sim/weave.js): the cast bar snaps to its end, and the two keys flash. */
-  weave(slot) {
+  weave(slot, one = false) { // (2.72.0) one: the key that cut, alone
     const el = this.castEl;
     if (el && this.castOn) { replay(el, 'woven'); }
-    for (const k of [slot, 'e']) { const s = this.slots[k]; if (!s || !s.el) continue; replay(s.el, 'wove'); }
+    for (const k of one ? [slot] : [slot, 'e']) { const s = this.slots[k]; if (!s || !s.el) continue; replay(s.el, 'wove'); }
   }
 
   /** "G  Talk to Elder Wren" while someone or something is in reach. */

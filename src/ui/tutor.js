@@ -171,6 +171,7 @@ export function createTutor(env) {
     if (el && !lost) run.seen = run.everSeen = true;
     run.el = el;
     if (lost || S.lost || typeof S.text === 'function') setText(S, lost && !run.read);
+    if (typeof S.do === 'function') { const h = `<span>${S.do()}</span>`; if (run.doing !== h) { run.doing = h; doing.innerHTML = h; } } // (2.72.0) a count that moves
     const pad = S.pad ?? 8, vw = innerWidth, vh = innerHeight;
     if (el) {
       // out of sight in a window that scrolls: brought into view, once a step

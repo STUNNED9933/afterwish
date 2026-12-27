@@ -19,7 +19,7 @@ import { buildVillager, VILLAGER_KINDS } from './keepmodels.js'; // (0.81.1)
 import { benchSpots, villagerRole, stepVillager, heroDay } from './village.js'; // (0.91)
 import { buildHero, buildEnemy, buildNpc, buildSign, buildGlimmer, buildBoard, buildAnvil, buildAltar } from './models.js';
 import { creatureSpec, loadCreature, loadPerson, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
-import { MAPS, OPENING_PLACES } from '../sim/maps.js';
+import { MAPS, OPENING_PLACES, BRUSH } from '../sim/maps.js';
 import { SIG, BIND as SIG_BIND } from '../sim/signature.js'; // (1.36); (2.34.0) and Undertow's growth, for the ring that shows its reach
 import { sigShotView, sigShotStep, sigEvent, sigAim, sigMarks } from './sigfx.js'; // (1.36) how the signature skills look
 import { dancerFx } from './dancerfx.js'; // (2.42.0)
@@ -44,7 +44,7 @@ export function rankTrailLook(R) {
   return { head: c.map((v) => Math.min(1, v * 1.25)), tail: c.map((v) => v * 0.95), width: 0.26, life: 0.65, mote: [R.color, 0xffffff], every: 0.1, rest: 2 };
 }
 import { NPCS, SIGNS } from '../sim/story.js';
-import { buildBiome, biomeMaterials, lookOf, BIOMES, poolRadius, poolKind, SEE } from './biomes.js';
+import { buildBiome, biomeMaterials, lookOf, BIOMES, poolRadius, poolKind, SEE, HIDEWISH } from './biomes.js';
 import { QUALITY, GROUND, MOODS, THEME_MOOD, groundMaterial, groundMask, buildRain, pebbleGeometry, tuftGeometry, swayMaterial, scatterSpots, buildMotes, buildButterflies, addRim, GLOW_T, LIFT_K } from './environment.js';
 import { PostFX } from './postfx.js';
 import { eternalForm } from '../sim/eternal.js';
@@ -56,6 +56,8 @@ import { SPECS } from '../sim/talents.js';
 import { CLASSES } from '../sim/classes.js';
 import { setWarmer } from './rigged.js';
 import { makeWarmer, compileSafe, keepFirstShaders } from './warm.js';
+import { readyGhost, ghostLook } from './ghost.js'; // (2.72.0)
+import { hideEye, hideRing, lostMark } from './hidemark.js'; // (2.72.0)
 keepFirstShaders(THREE); // (2.51.3)
 import { dressHero } from './appearance.js';
 import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, SIG_BEAT, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
@@ -85,7 +87,7 @@ import { STANCES as KIN_STANCES } from '../sim/kin.js'; // (1.84) the Wishkin's 
 import { buildPet } from './pets.js';
 import { stickerCanvas } from '../ui/stickers.js';
 import { isChibi, chibiLook, chibiPicture, CHIBI_SIZE } from '../ui/chibi/index.js'; // (23 Dec) the moving ones
-import { landBlow } from './hitfx.js';
+import { landBlow, landLine } from './hitfx.js';
 import { bossBlow, bossGather, STUFF } from './bossfx.js'; // (2.39.0) the bosses' dances
 import { SOFT } from './vfx.js'; // (2.38.0)
 import { RunView } from './runfx.js'; // (2.68.0)
@@ -2559,43 +2561,63 @@ export class Renderer {
     // icon is fine, and eyes open when player is spotted). Hard to tell that the player is translucent, was thinking it
     // could be more obvious like in league". A small eye over the name: closed while hidden, open (amber) when the brush
     // has given you away; hidden, the hero is drawn faint and cool-tinted, over the leaves.
+    // (2.72.0) Ko Ko: "Hiding in the bush always causes my screen to freeze", "the hiding icon needs improvement, and also better indicators": render/ghost.js (nothing is rebuilt as you go in), an eye
+    // drawn as a thing of the thicket's own, and its edge lit on the ground while you are in it, so you can see where the hiding ends.
+    this.hidT = (this.hidT || 0) + dt;
+    if (this.hidT > 0.5 && this.brushNear && !this.hidK) { this.hidT = 0; readyGhost(h.group, this.warm); if (!this.hidEyes) this.hideMarks(); }
     const k0 = this.hidK || 0, k = (this.hidK = Math.max(0, Math.min(1, k0 + (on ? dt : -dt) * 5)));
-    if (k > 0 || k0 > 0) {
-      const a = 1 - 0.68 * k;
-      h.group.traverse((o) => {
-        if (!o.isMesh || !o.material) return;
-        for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-          if (!m.userData.hidKeep) m.userData.hidKeep = { t: m.transparent, o: m.opacity, d: m.depthWrite, dt: m.depthTest, ro: o.renderOrder, e: m.emissive ? m.emissive.getHex() : null };
-          const K = m.userData.hidKeep;
-          if (k === 0) { m.transparent = K.t; m.opacity = K.o; m.depthWrite = K.d; m.depthTest = K.dt; o.renderOrder = K.ro || 0; if (m.emissive && K.e != null) m.emissive.setHex(K.e); delete m.userData.hidKeep; }
-          else {
-            m.transparent = true; m.opacity = K.o * a; m.depthWrite = K.d && k < 0.5; m.depthTest = K.dt && k < 0.5; o.renderOrder = k < 0.5 ? K.ro || 0 : 900; // seen through the leaves, as a ghost
-            if (m.emissive && K.e != null) m.emissive.setRGB(0.05 * k, 0.16 * k, 0.22 * k); // a cool tint: plainly not as you were
-          }
-          m.needsUpdate = m.needsUpdate || k === 0 || k0 === 0;
-        }
-      });
-    }
+    if (k > 0 || k0 > 0) ghostLook(h.group, k, this.time);
     const show = on || spotted;
-    if (!this.hidEyes) {
-      const draw = (open) => {
-        const c = document.createElement('canvas'); c.width = c.height = 64;
-        const g = c.getContext('2d');
-        g.lineCap = 'round'; g.lineJoin = 'round';
-        g.fillStyle = 'rgba(8, 12, 20, 0.7)'; g.beginPath(); g.arc(32, 32, 28, 0, Math.PI * 2); g.fill();
-        g.strokeStyle = open ? '#ffb24a' : '#d8f4ff'; g.fillStyle = g.strokeStyle; g.lineWidth = 5;
-        if (open) { g.beginPath(); g.moveTo(10, 32); g.quadraticCurveTo(32, 12, 54, 32); g.quadraticCurveTo(32, 52, 10, 32); g.stroke(); g.beginPath(); g.arc(32, 32, 7, 0, Math.PI * 2); g.fill(); }
-        else { g.beginPath(); g.moveTo(11, 28); g.quadraticCurveTo(32, 48, 53, 28); g.stroke(); g.lineWidth = 4; for (const [x0, x1, y0] of [[19, 15, 36], [32, 32, 40], [45, 49, 36]]) { g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y0 + 8); g.stroke(); } }
-        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthTest: false, depthWrite: false }));
-        sp.renderOrder = 999; sp.scale.set(0.62, 0.62, 1); sp.visible = false; this.scene.add(sp);
-        return sp;
-      };
-      this.hidEyes = { shut: draw(false), open: draw(true) };
-    }
-    const E = this.hidEyes, by = y + 4.35 + Math.sin(this.time * 2.5) * 0.04;
+    if (!this.hidEyes) this.hideMarks();
+    const E = this.hidEyes, by = y + 4.5 + Math.sin(this.time * 2.5) * 0.05;
     E.shut.visible = on; E.open.visible = !on && spotted;
-    for (const sp of [E.shut, E.open]) if (sp.visible) { sp.position.set(x, by, z); sp.material.opacity = on ? Math.max(0.3, k) : 1; }
+    for (const sp of [E.shut, E.open]) if (sp.visible) { sp.position.set(x, by, z); sp.material.opacity = on ? Math.max(0.3, k) : 1; const z1 = 1.25 * (on ? 0.9 + 0.1 * k : 1 + 0.08 * Math.sin(this.time * 14)); sp.scale.set(z1, z1, 1); }
     if (!show) { E.shut.visible = E.open.visible = false; }
+    const at = this.brushOn; // (the thicket stood in: syncHero says which)
+    if (at) { E.ring.position.set(at.x, heightAt(at.x, at.z) + 0.12, at.z); const d = (at.r - BRUSH.inside) * 2 * 1.16; E.ring.scale.set(d, d, 1); }
+    E.ring.visible = k > 0.01 || (spotted && !!at);
+    E.ring.material.color.setHex(spotted ? 0xffa040 : 0x8fe8ff); E.ring.material.opacity = (spotted ? 0.55 : 0.8 * k) * (0.85 + 0.15 * Math.sin(this.time * 2)); E.ring.rotation.z = this.time * 0.12;
+    HIDEWISH.value = k;
+  }
+  /** (2.72.0) The eye, the lit edge and the marks over searchers: drawn and sent to the graphics card on arriving in a land with a hidewish, not in the frame you step into one. */
+  hideMarks() {
+    const sprite = (open) => {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: hideEye(open), transparent: true, depthTest: false, depthWrite: false }));
+      sp.renderOrder = 999; sp.scale.set(1.25, 1.25, 1); sp.visible = false; this.scene.add(sp);
+      return sp;
+    };
+    const ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: hideRing(), transparent: true, opacity: 0, depthTest: false, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+    ring.rotation.x = -Math.PI / 2; ring.renderOrder = 58; ring.visible = false; this.scene.add(ring);
+    this.hidEyes = { shut: sprite(false), open: sprite(true), ring };
+    this.lostPool = this.lostPool || { all: [], tex: [lostMark(false), lostMark(true)] };
+    for (const t of [this.hidEyes.shut.material.map, this.hidEyes.open.material.map, this.hidEyes.ring.material.map, ...this.lostPool.tex]) this.renderer.initTexture(t);
+  }
+  /** (2.72.0) One line of your blow landing: the way that skill strikes (hitfx.js STYLE), in your path's colours. A pack struck together shares the room: the first few whole, the rest a spark. */
+  strikeLine(ev, style, i, n) {
+    if (!this.vfx) return;
+    const L = this.lineLog || (this.lineLog = []), now = this.time; while (L.length && now - L[0] > 0.1) L.shift();
+    if (L.length >= 7) return;
+    const p = this.lastHero || { x: ev.x - 1, z: ev.z }, dir = Math.atan2(ev.z - p.z, ev.x - p.x); L.push(now);
+    landLine(this.vfx, this.heroPath, this.heroClass, style, { x: ev.x, y: 1.15, z: ev.z, dir, crit: !!ev.crit, heavy: !!ev.heavy, basic: !!ev.basic, room: L.length < 4 }, i, n);
+  }
+  /** (2.72.0) The marks over enemies looking for somebody a hidewish has hidden. */
+  lostMarks(dt) {
+    const M = this.lostOver;
+    if (!M || (!M.size && !this.lostPool)) return;
+    const P = this.lostPool = this.lostPool || { all: [], tex: [lostMark(false), lostMark(true)] };
+    let n = 0;
+    for (const [id, L] of M) {
+      L.t += dt; L.left -= dt;
+      const v = this.views.get(id), vg = v && v.model && v.model.group;
+      if (L.left <= 0 || !vg || !vg.visible) { if (L.left <= 0 || !v) M.delete(id); continue; }
+      const sp = P.all[n] || (P.all[n] = this.scene.add(new THREE.Sprite(new THREE.SpriteMaterial({ map: P.tex[0], transparent: true, depthTest: false, depthWrite: false }))) && this.scene.children[this.scene.children.length - 1]);
+      n++;
+      sp.material.map = P.tex[L.found ? 1 : 0]; sp.renderOrder = 998; sp.visible = true;
+      const pop = Math.min(1, L.t / 0.16), s = 1.15 * (pop < 1 ? pop * (1.6 - 0.6 * pop) : 1);
+      sp.position.set(vg.position.x + (L.found ? 0 : Math.sin(L.t * 3) * 0.12), vg.position.y + (v.height || (v.def && v.def.height) || 2) + 1.15 + Math.abs(Math.sin(L.t * 4)) * 0.12, vg.position.z);
+      sp.scale.set(s, s, 1); sp.material.rotation = L.found ? 0 : Math.sin(L.t * 3) * 0.18; sp.material.opacity = Math.min(1, L.left * 4);
+    }
+    for (let i = n; i < P.all.length; i++) P.all[i].visible = false;
   }
 
 
@@ -4344,6 +4366,7 @@ export class Renderer {
   /** (1.74.31) whose event this is, so a stroke drawn for it leaves that kit's own wake (vfx.js SPEC_WAKE); one drawn
    *  later, out of the event, or for an enemy, goes by its colour */
   onEvent(ev, world) {
+    if (ev.type === 'searching') { (this.lostOver = this.lostOver || new Map()).set(ev.id, { left: ev.found ? 0.9 : ev.secs, t: 0, found: !!ev.found }); } // (2.72.0) a mark over one that has lost you (or found you again)
     if (!this.vfx) return this.drawEvent(ev, world);
     let who = ev.spec || null;
     if (!who && world && world.player && !ev.enemy && !/^(boss|trial|mirror|remnant|doom|breach|thief|enemy|spawn|death|seraph|asker|lacuna|stolen|feint|meteor|wall|cage)/.test(ev.type || '')) {
@@ -5012,7 +5035,7 @@ export class Renderer {
           if (!ev.dot && this.vfx) {
             // (a pack struck together: the first few blows of each moment flash; the rest keep their sparks. Ten stars
             // on ten enemies at once was one white blot.)
-            if (hitRoom) {
+            if (hitRoom && ev.ally) { // (your own: strikeLine, line by line)
               hitLog.push(hitNow);
               // (2.38.0) and each path's blow in its own way (hitfx.js), thrown on from where it came
               const from = ev.ally ? this.allyAt(ev.hero) : p, dir = from ? Math.atan2(ev.z - from.z, ev.x - from.x) : 0, F0 = p.form && p.form.id;
@@ -6203,6 +6226,12 @@ export class Renderer {
     if (p.ride && p.ride.k === 'shield') y += 0.16; else if (p.ride && p.ride.k === 'whale') y += 0.95; // (2.68.0) on her shield; on her whale
     if (!p.leap) y -= this.wade('me', x, z, dt, !!p.moving); // (1.9.22) into the water, not on it
     g.position.set(x, y, z);
+    { // (2.72.0) a thicket on this land: the look for it is made ready; and which one he stands in
+      if (this.brushOf !== world.obstacles) { this.brushOf = world.obstacles; this.brushNear = (world.obstacles || []).some((o) => o.kind === 'brush'); }
+      const at = this.brushNear && world.brushAt ? world.brushAt(p.x, p.z) : null; if (at) this.brushOn = at;
+    }
+    this.lastHero = p; this.heroPath = p.spec; this.heroClass = world.cls; // (2.72.0) strikeLine
+    this.lostMarks(dt);
     this.hiddenLook(h, !!p.hidden && !p.dead, x, y, z, dt, !p.hidden && !p.dead && p.revealT > 0 && !!(world.brushAt && world.brushAt(p.x, p.z))); // (2.15.2) hidden in the brush: see-through, an eye over you; (2.15.4) open when spotted
     // (1.19) a full set of Eternal gear: an Eternal trail at the hero's feet (no longer a whole new model)
     // (1.21) your rank's trail, worn (or tried on), comes before the Eternal's

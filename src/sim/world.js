@@ -9,6 +9,7 @@
 // from a network connection instead of the local mouse and keyboard, and the
 // same World can run on a server.
 import { weaveMethods } from './weave.js'; // (2.68.0) Q's pace, and E cutting a cast short
+import { cancelMethods, CANCEL } from './cancel.js'; // (2.72.0) animation cancelling, timed
 import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
 import { archerKitMethods } from './archerkit.js'; // (2.7.1) Tripline and Bank Shot
 import { evolveMethods } from './evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
@@ -2058,6 +2059,7 @@ export class World {
           const r = dHypot(c.x, c.z);
           const max = this.radius - p.radius;
           const k = r > max ? max / r : 1;
+          this.cancelTry('move'); // (2.72.0)
           this.breakWindup();
           // (1.85) a click on a house, a well or a rock: the free spot nearest it (on your side of it if that is as near),
           // not a spot inside it to walk round and round for
@@ -2076,6 +2078,7 @@ export class World {
           const k = r > max ? max / r : 1;
           const at = this.obstacles.length ? this.freeNear(c.x * k, c.z * k, p.radius, p.x, p.z) : { x: c.x * k, z: c.z * k }; // (1.85)
           const am = { x: at.x, z: at.z, near: c.near === 'hero' ? 'hero' : 'cursor' };
+          if (this.attackMoveTarget(am, true)) this.cancelTry('aa'); // (2.72.0) sim/cancel.js
           this.breakWindup();
           p.targetId = null;
           p.bestLeft = null;
@@ -2097,6 +2100,7 @@ export class World {
           break;
         case 'attack':
           if (this.enemyById(c.id)) {
+            this.cancelTry('aa'); // (2.72.0)
             p.targetId = c.id;
             p.moveTarget = null;
             p.attackMove = null;
@@ -2111,6 +2115,8 @@ export class World {
           p.attackMove = null;
           break;
         case 'cast':
+          if (!Number.isFinite(c.x) || !Number.isFinite(c.z)) { c.x = p.x + dCos(p.facing || 0) * 3; c.z = p.z + dSin(p.facing || 0) * 3; } // (2.72.0) aimed nowhere: ahead (the soak: a cast with no spot put the hero nowhere at all)
+          if (this.cancelFit(c.slot)) this.cancelTry(c.slot); // (2.72.0) on the beat: the wind-down of what just landed is cut (sim/cancel.js)
           if (!this.pressKeep(c)) this.castPress(c); // (2.68.0) sim/weave.js
           break;
         case 'aim':
@@ -2127,6 +2133,7 @@ export class World {
             this.endHold(true);
           } else if (p.sigWalk) this.sigSurface(c.slot); // (2.34.0) Undertow: letting go of its key surfaces
           break;
+        case 'cancelWatch': p.cancelWatch = !!c.on || undefined; break; // (2.72.0) the timing shown (the tutorial, and the setting): early and late presses are told too
         case 'walkPace':
           this.player.walkPace = !!c.on; // (0.94) walk at an even pace (whatever your gear), or run
           this.emit('walkPace', { on: this.player.walkPace });
@@ -3830,7 +3837,7 @@ export class World {
     if (this.cls === 'mender' && p.spec && (this.castSeq || 0) > seq) this.menderPathCast(slot, x, z, ax0, az0); // sim/menderkit.js
     if (slot === 'q' && (this.castSeq || 0) > seq) { p.qAt = this.time; if (!this.recasting) p.cd.q = Math.min(p.cd.q, this.qPace()); }
     if (qn && (this.castSeq || 0) > seq) this.qStringAfter(qn, x, z); // (2.7.0) on to the next step, or the wait
-    if (mine && (this.castSeq || 0) > seq) this.weaveAfter(slot); // (2.68.0)
+    if (mine && (this.castSeq || 0) > seq) { this.weaveAfter(slot); if (slot !== 'e' && !this.sigEchoing) this.blowLanded(slot, slot === 'q' ? this.qPace() : CANCEL.down); } // (2.68.0) (2.72.0)
     if (j3 && (this.castSeq || 0) > seq) this.job3Cast(slot, x, z, j3); // (1.74.38) Job Advancement v3 (sim/jobs3.js)
     if (p.enlPuppet && slot !== 'en1' && (this.castSeq || 0) > seq && !this.recasting && !this.sigEchoing && !this.verdictCast) this.enlPuppetAnswer(); // (1.75) Shadow Puppet
     if ((this.castSeq || 0) > seq && (slot === 'q' || slot === 'w' || slot === 'e')) this.awakenCast(slot, x, z, { x: ax0, z: az0 }); // (1.76) Skill Awakenings
@@ -5689,8 +5696,9 @@ export class World {
             if (p.atkWind <= 0) {
               p.atkWind = 0;
               this.basicAttack(target);
+              this.blowLanded('aa', p.attackCd); // (2.72.0) sim/cancel.js
             }
-          } else if (p.attackCd <= 0) {
+          } else if (p.attackCd <= 0 && !(p.press && !p.press.c.hold && (p.cd[p.press.c.slot] || 0) < 0.16)) { // (2.72.0) a skill kept and about to go off is not run over by the next swing
             const period = 1 / p.stats.as;
             const quick = p.quickShots > 0; // Skirmish Step: straight off the string
             p.atkWind = quick ? 0.05 : this.basicRange() < 5 ? Math.min(period * 0.3, 0.15) : period * 0.3; // (1.31.2) a melee swing lands quick (at most 0.15 s)
@@ -15865,7 +15873,7 @@ export class World {
       }
       if (!opts.basic && opts.source && dmg > 0 && !opts.echo) this.mendHit(opts.source);
     }
-    this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit, stunned, school: opts.raw ? 'true' : atkKey(this.cls) === 'sp' ? 'magic' : undefined /* (2.13.1) its colour: physical, magic or true */, far, basic: !!opts.basic, dot: !!opts.dot, heavy: opts.heavy || (opts.source === 'q' && this.qHeavyUntil > this.time) ? true : undefined /* (2.7.0) a finisher: a deeper hitstop */, burn: opts.burn ? Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)) : undefined }); // (1.23) burn: how full the burn is (0..1)
+    this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit, stunned, school: opts.raw ? 'true' : atkKey(this.cls) === 'sp' ? 'magic' : undefined /* (2.13.1) its colour: physical, magic or true */, far, basic: !!opts.basic, src: opts.basic ? undefined : opts.of || opts.source || undefined, qn: opts.source === 'q' && this.player && this.player.qs ? this.player.qs.n || undefined : undefined /* (2.72.0) hitstyle.js */, dot: !!opts.dot, heavy: opts.heavy || (opts.source === 'q' && this.qHeavyUntil > this.time) ? true : undefined /* (2.7.0) a finisher: a deeper hitstop */, burn: opts.burn ? Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)) : undefined }); // (1.23) burn: how full the burn is (0..1)
     if ((enlightOf(p) > 0 || this.practice || e.enlTether || e.enlBrand || e.enlSeed) && !opts.dot && dmg > 0) this.enlOnHit(e, dmg, opts); // (1.75) X's and C's marks
     if (p.twMany && !opts.dot) this.twistHit(e, opts); // (1.80) a quest's "catch K with one skill"
     if (p.spec && !opts.dot && dmg > 0) this.awakenHit(e, dmg, opts); // (1.76) Skill Awakenings: the feats, and the awakened
@@ -17556,6 +17564,38 @@ inTown() {
     return Math.min(dh, dist(e.x, e.z, e.fightX, e.fightZ));
   }
 
+  /**
+   * (2.72.0) Whoever it chased has gone into a hidewish. Ko Ko, 27 December 2026: "the way the monsters just leave immediately after going in a bush is unnatural. They should look confused for a bit then
+   * leave." It goes to where it last saw them, stops short of the leaves, looks about, tries the other side, and only then gives up and walks home. It does not know what it is looking for any more: that is
+   * what the thicket does (it hides you because someone once wished hard not to be found), so a clever enemy is fooled like any other. Seen again meanwhile (a strike gives you away), it is on you at once.
+   */
+  searchStart(e, p) {
+    const b = this.brushAt(p.x, p.z), a = dAtan2(e.z - p.z, e.x - p.x), r = (b ? b.r : 2) + 0.7 + (e.radius || 0.5), cx = b ? b.x : p.x, cz = b ? b.z : p.z;
+    const turn = (e.id % 2 ? 1 : -1) * (0.7 + (e.id % 5) * 0.16);
+    e.returning = false;
+    e.search = { t: 0, dur: 3.4 + (e.id % 4) * 0.35, cx, cz, at: [[cx + dCos(a) * r, cz + dSin(a) * r], [cx + dCos(a + turn) * r, cz + dSin(a + turn) * r]], i: 0, look: 0, f: e.facing };
+    this.emit('searching', { id: e.id, secs: e.search.dur, x: e.x, z: e.z });
+  }
+  /** One step of it (true: still at it, or it has them again). */
+  searchStep(e, p, dt) {
+    const S = e.search;
+    S.t += dt;
+    if (!p.dead && !p.hidden && !(p.tutorT > 0) && !this.inTown(p) && dist(p.x, p.z, e.x, e.z) < CONFIG.AGGRO_RANGE * 1.15) { e.search = null; e.aggro = true; this.emit('searching', { id: e.id, found: true, x: e.x, z: e.z }); return true; }
+    if (S.t > S.dur || dist(e.x, e.z, e.home.x, e.home.z) > CONFIG.LEASH_RANGE * 1.2) { e.search = null; e.returning = true; return false; }
+    if (S.look > 0) { // standing: a look one way, then the other
+      S.look -= dt;
+      const k = 1.1 - Math.max(0, S.look), sway = k < 0.45 ? k / 0.45 : k < 0.85 ? 1 - ((k - 0.45) / 0.4) * 2 : -1;
+      e.facing = S.f + sway * 0.9;
+      if (S.look <= 0) S.i = Math.min(1, S.i + 1), S.look = 0;
+      return true;
+    }
+    const [tx, tz] = S.at[S.i], d = dist(tx, tz, e.x, e.z);
+    if (d < 0.35 || S.walked > 1.5) { S.look = 1.1; S.walked = 0; S.f = dAtan2(S.cz - e.z, S.cx - e.x); return true; }
+    const sp = Math.min(d, e.def.speed * (S.i ? 0.45 : 0.75) * dt);
+    e.x += ((tx - e.x) / d) * sp; e.z += ((tz - e.z) / d) * sp; S.walked = (S.walked || 0) + dt;
+    e.facing = dAtan2(tz - e.z, tx - e.x); e.moving = true;
+    return true;
+  }
   stepLeash(e, d, dt) {
     const p = this.player;
     const dh = dist(e.x, e.z, e.home.x, e.home.z);
@@ -17565,9 +17605,13 @@ inTown() {
     const fought = boss && this.time - (e.hitAt ?? -99) < 6; // (0.74) not leashed while it is being fought
     const dl = this.leashDist(e, dh); // (1.13.3) from its attacker while fought
     if (e.aggro && (p.dead || this.inTown(p) || (p.hidden && !boss) || (p.tutorT > 0 && !boss) || (!fought && dl > (boss ? CONFIG.LEASH_RANGE_BOSS : CONFIG.LEASH_RANGE)) || e.patience <= 0)) {
+      const lost = e.aggro && p.hidden && !p.dead && !boss && e.patience > 0 && !(p.tutorT > 0) && !this.inTown(p);
       e.aggro = false;
       e.returning = true;
+      if (lost) this.searchStart(e, p); // (2.72.0)
     }
+    if (e.search && e.aggro) e.search = null; // (struck meanwhile)
+    if (e.search && this.searchStep(e, p, dt)) return !!e.aggro;
     if (e.returning && dh < 3) e.patience = 1;
     if (!e.aggro && !e.returning && !p.dead && !p.hidden && !(p.tutorT > 0) && d < CONFIG.AGGRO_RANGE && !this.inTown(p)) e.aggro = true; // (2.4.2) one hidden in the brush is not noticed
     if (e.aggro) return true;
@@ -18223,6 +18267,7 @@ Object.assign(World.prototype, job3Methods); // (1.74.38) sim/jobs3.js
 Object.assign(World.prototype, enlightMethods); // (1.75) sim/enlight.js
 Object.assign(World.prototype, awakenMethods); // (1.76) sim/awaken.js
 Object.assign(World.prototype, weaveMethods); // (2.68.0) sim/weave.js
+Object.assign(World.prototype, cancelMethods); // (2.72.0) sim/cancel.js
 Object.assign(World.prototype, qStringMethods); // (2.7.0) sim/qstring.js
 Object.assign(World.prototype, archerKitMethods); // (2.7.1) sim/archerkit.js
 Object.assign(World.prototype, evolveMethods); // (2.8.0) sim/evolve.js

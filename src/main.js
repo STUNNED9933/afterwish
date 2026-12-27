@@ -136,6 +136,9 @@ import { clearAllOffline, listSaveKeys, loadSave, storeSave as storeSaveNow, cle
 import { gearBench, cubeBench } from './ui/trader.js'; // (2.56.0)
 import { makeShop } from './ui/counter.js'; // (2.62.0) the shop window
 import { weavesMade } from './ui/woven.js'; // (2.68.0)
+import { createDmgLines } from './ui/dmglines.js'; // (2.72.0)
+import { hitStyle, linesOf, splitLines, LineShare, HIT_KEYS } from './hitstyle.js'; // (2.72.0)
+import { createCancelBar, noteCancel } from './ui/cancelbar.js'; // (2.72.0)
 import { PingLayer, PingWheel, pingsMade, pingSays, PING_ICONS } from './ui/pings.js'; import { PINGS } from './sim/pings.js'; // (2.65.0)
 import { featCard, featRow } from './ui/featcard.js'; // (2.64.0) the Feat of the Month
 import { FEAT, RANKS as FEAT_RANKS, featOf, monthOf, monthName } from './sim/feats.js';
@@ -447,6 +450,7 @@ function start(hot = {}) {
   settings.parryPreset = CONFIG.DEFAULT_PARRY_PRESET; // (0.61) Standard for everyone
   sfx.setVolume(settings.volume);
   sfx.pingVol = settings.pingVolume ?? 1; // (2.66.0)
+  sfx.hitVol = settings.hitVolume ?? 0.8; // (2.72.0)
   sfx.setMuted(settings.muted);
   const voice = new Voice(); // (0.99) the game's people, out loud
   voice.volume = settings.voiceVolume ?? 0.8;
@@ -11031,6 +11035,9 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     storeSettings(settings);
   });
   $('volume').addEventListener('change', () => sfx.parry(false));
+  $('hit-volume').value = Math.round((settings.hitVolume ?? 0.8) * 100); // (2.72.0)
+  $('hit-volume').addEventListener('input', (e) => { settings.hitVolume = sfx.hitVol = e.target.value / 100; sfx.applyVolume(); storeSettings(settings); });
+  $('hit-volume').addEventListener('change', () => sfx.strike('slam', { crit: true }));
   $('ping-volume').value = Math.round((settings.pingVolume ?? 1) * 100); // (2.66.0)
   $('ping-volume').addEventListener('input', (e) => { settings.pingVolume = sfx.pingVol = e.target.value / 100; storeSettings(settings); });
   $('ping-volume').addEventListener('change', () => sfx.call('look'));
@@ -11209,6 +11216,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       $(id).addEventListener('change', (e) => { settings[`drink${k}`] = e.target.checked; settings.autoPot = settings.drinkHp || settings.drinkMp; settings.autoPotAsked = true; storeSettings(settings); });
       $(`${id}-at`).addEventListener('change', (e) => { settings[`drink${k}At`] = Number(e.target.value); if (!settings[`drink${k}`]) $(id).click(); storeSettings(settings); });
     }
+    const cbx = $('cancel-timing'); // (2.72.0)
+    if (cbx) { cbx.checked = !!settings.cancelBar; cbx.addEventListener('change', () => { settings.cancelBar = cbx.checked; storeSettings(settings); }); }
     const qtr = $('quest-trail'); // (1.26)
     if (qtr) {
       qtr.checked = settings.questTrail !== false;
@@ -11418,6 +11427,29 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   }
   for (const b of document.querySelectorAll('#asker-offer button')) b.addEventListener('click', () => answerAsker(b.dataset.pick));
 
+  // (2.72.0) A blow of yours in lines (hitstyle.js, ui/dmglines.js): the numbers one after another over what you struck, and with each its sound and its mark on the body.
+  let dmgLines = null;
+  const lineShare = new LineShare();
+  function strikeShown(ev) {
+    if (!dmgLines) dmgLines = createDmgLines(hud.worldUi || document.body);
+    const p = world.player, src = ev.src || 'basic', known = HIT_KEYS.includes(src) || src === 'q', style = hitStyle(p.form && p.form.id === 'shadowdancer' ? 'samurai' : p.spec, world.cls, known ? src : 'basic', ev.qn);
+    const n = ev.basic || !known ? 1 : lineShare.take(src, ev.id, linesOf(src, world.kit && world.kit[src], ev.qn)), show = showNumber(ev);
+    const parts = splitLines(ev.amount, n), foe = world.enemies.find((x) => x.id === ev.id), struck = foe ? deathVoice(foe.type, foe.def).set : null, tall = foe && foe.def ? Math.min(3.4, (foe.def.height || 2) * 0.8 + 0.7) : 2.3;
+    const at = { x: ev.x, z: ev.z }, where = () => { if (foe && !foe.dead) { at.x = foe.x; at.z = foe.z; } return at; };
+    dmgLines.add({ id: ev.id, x: ev.x, y: tall, z: ev.z, texts: parts.map((v) => (show ? shortNum(v) : '')), gap: n > 1 ? Math.max(0.034, Math.min(0.07, 0.42 / n)) : 0, px: (ev.crit ? 56 : 46) * (ev.amount >= 1e5 ? 1.08 : 1) * (n > 7 ? 0.92 : 1), skin: p.dmgSkin || 'classic', kind: ev.school || 'phys', crit: !!ev.crit, at: where,
+      onLine: (i, of) => { sfx.strike(style, { crit: !!ev.crit, i, n: of, struck }); renderer.strikeLine({ ...ev, x: where().x, z: where().z }, style, i, of); } });
+    return true;
+  }
+  // (2.72.0) the timing of a cancel under the hero (ui/cancelbar.js): while its tutorial plays, or for good in Settings. The world is asked to tell early and late presses too.
+  const cancelBar = createCancelBar();
+  let cancelAsked = null, cancelAskAt = 0;
+  function cancelFrame(dt) {
+    const p = world && world.player, want = !!p && !p.dead && mode === 'play' && (!!settings.cancelBar || tutor.active === 'cancel');
+    if (want !== cancelBar.on) cancelBar.set(want);
+    const told = want || !!settings.cancelBar || tutor.active === 'cancel', t = performance.now();
+    if (p && (cancelAsked !== told || (told && t > cancelAskAt))) { cancelAsked = told; cancelAskAt = t + 4000; world.command({ type: 'cancelWatch', on: told }); }
+    if (want) cancelBar.tick(dt, renderer.project(p.x, -0.2, p.z + 1.1));
+  }
   function handleEvent(ev) {
     if (opening.active) opening.event(ev); // (1.73)
     renderer.onEvent(ev, world);
@@ -11629,13 +11661,14 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'damage':
         if (ev.who === 'enemy') {
           if (!ev.dot && !ev.ally && !ev.troop && settings.showCombo !== false) comboHit(false); // (1.14) the combo counter
-          if (!ev.dot) { const he = world.enemies.find((x) => x.id === ev.id); sfx.hit(ev.crit, ev.school, he ? deathVoice(he.type, he.def).set : null); } // (2.38.0) and what was struck
+          const mineHit = !ev.dot && ev.burn == null && !ev.ally && !ev.troop && strikeShown(ev); // (2.72.0) your own blows: in lines, each with its sound and its mark
+          if (!ev.dot && !mineHit) { const he = world.enemies.find((x) => x.id === ev.id), A = ev.ally && world.allies ? world.allies().find((x) => x.pid === ev.hero) : null; sfx.strike(hitStyle(A && A.spec, A && A.cls, ev.src, ev.qn), { crit: ev.crit, struck: he ? deathVoice(he.type, he.def).set : null, soft: 0.4 }); } // (2.38.0) and what was struck
           if (!ev.dot && !ev.ally && !ev.troop) { const fe = world.enemies.find((x) => x.id === ev.id); if (fe && !fe.dead) sfx.hurtCry(ev.id, deathVoice(fe.type, fe.def)); } // (2.14.7) its own hurt sound
           // (1.23) a burn's tick: a fire number, bigger and hotter the fuller the burn (tiers 1 to 4, 'blaze' at the cap)
           const burnCls = ev.burn != null ? ` burn burn${1 + Math.min(3, Math.floor(ev.burn * 4))}${ev.burn >= 0.999 ? ' blaze' : ''}` : '';
           // (2.12.4) your own hits in your damage skin (sim/dmgskins.js), stacked per enemy; a friend's in the default
           const skin = ev.ally || ev.troop ? 'classic' : (world.player && world.player.dmgSkin) || 'classic';
-          if (showNumber(ev)) hud.float(renderer, ev.x, 2.3 + (ev.burn || 0) * 0.8, ev.z, (ev.burn != null ? '🔥' : '') + shortNum(ev.amount), (ev.crit ? 'crit' : ev.dot && !burnCls ? 'dot' : '') + burnCls + (ev.far ? ' far' : '') + (ev.amount >= 1e5 ? ' huge' : '') + (burnCls || ev.dot ? '' : ` dmg skin-${skin} k-${ev.school || 'phys'}`) + (ev.heavy ? ' heavy' : ''), ev.dot || burnCls ? null : ev.id);
+          if (!mineHit && showNumber(ev)) hud.float(renderer, ev.x, 2.3 + (ev.burn || 0) * 0.8, ev.z, (ev.burn != null ? '🔥' : '') + shortNum(ev.amount), (ev.crit ? 'crit' : ev.dot && !burnCls ? 'dot' : '') + burnCls + (ev.far ? ' far' : '') + (ev.amount >= 1e5 ? ' huge' : '') + (burnCls || ev.dot ? '' : ` dmg skin-${skin} k-${ev.school || 'phys'}`) + (ev.heavy ? ' heavy' : ''), ev.dot || burnCls ? null : ev.id);
         } else {
           if (autoWalk && !ev.ally) { autoWalk.struck = (autoWalk.struck || 0) + 1; const P = world.player; if (autoWalk.struck >= 3 || (P && P.hp < P.stats.maxHp * 0.6)) stopAutoWalk('The walk stopped: you are under attack.'); } // (2.14.6; 2.14.18: a graze on the way does not stop it, a fight does)
           sfx.hurt();
@@ -11837,7 +11870,14 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'qStep': // (2.7.0) Q's string (sim/qstring.js): taught the first time it is pressed
         if (!ev.ally && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(600, () => { if (mode === 'play') teach('qstring'); });
-        if (!ev.ally && ev.n === 3 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.abilityUnlocked('e')) later(900, () => { if (mode === 'play') teach('weave'); });
+        if (!ev.ally && ev.n === 3 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.abilityUnlocked('e')) later(900, () => { if (mode === 'play') teach('cancel'); });
+        break;
+      case 'swing': case 'castStart': case 'blow': case 'cancel': // (2.72.0) sim/cancel.js
+        if (ev.ally || (net && ev.hero !== undefined && ev.hero !== net.pid)) { if (ev.type !== 'swing') break; } else {
+          if (ev.type === 'cancel') { noteCancel(ev); if (ev.grade === 'clean' && (ev.saved >= 0.03 || cancelBar.on)) { sfx.weave(cancelBar.on ? 1 : 0.5); if (ev.to !== 'aa' && ev.to !== 'move') hud.weave(ev.to, true); renderer.afterimage(ev.x, ev.z, true); } else if (ev.grade === 'early' && cancelBar.on) sfx.denied(); }
+          cancelBar.event(ev);
+        }
+        if (ev.type === 'swing') sfx.swing();
         break;
       case 'weave': // (2.68.0) E cut a skill short, or the skill straight after one (sim/weave.js)
         if (ev.ally || (net && ev.hero !== undefined && ev.hero !== net.pid)) break;
@@ -11940,9 +11980,6 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         sfx.slam();
         sfx.iceWall(); // (0.72) and the ice in it
         break;
-      case 'swing':
-        sfx.swing();
-        break;
       // (2.38.0) X, C and the 5th Job's skill: they had no sound at all (going off, it is their 'cast'; here, as they land)
       case 'enlFx': {
         if (net && ev.hero !== undefined && ev.hero !== net.pid) break;
@@ -11953,6 +11990,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'fifthCall': if (!(net && ev.hero !== undefined && ev.hero !== net.pid)) sfx.named(ev.name, { vol: 0.62, wet: 0.45 }); break;
       case 'fifthWave': if (!(net && ev.hero !== undefined && ev.hero !== net.pid)) sfx.named((world.kit.fifth || {}).name, { burst: true, vol: 0.55, wet: 0.45 }); break;
       case 'cast':
+        if (!ev.ally && ev.slot) lineShare.cast(ev.slot); // (2.72.0)
         if (ev.lunge && !ev.ally && !tutSeenSet().has('lunge') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(400, () => { if (mode === 'play') teach('lunge'); }); // (2.15.5) the Q lunge, the first time
         if (ev.fx === 'wyrmshot') {
           sfx.dragonScream(ev.k || 0, !!ev.perfect); // (1.16.18) Dragonsight's great shot
@@ -14864,6 +14902,8 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
     if (!MENU_SCREENS.has(mode) && !rehearsing) renderer.render(world, alpha, dt); // (2.3.1) nothing behind the menus
     const tDraw1 = performance.now();
     hud.update(world, renderer, dt);
+    cancelFrame(dt); // (2.72.0)
+    if (dmgLines) dmgLines.tick(dt, (x, y, z) => renderer.project(x, y, z)); // (2.72.0)
     runUi.frame(renderer);
     if (pings) pings.update(world, renderer, dt, net ? net.pid : 0); // (2.65.0)
     partyDraw();

@@ -59,7 +59,8 @@ const pill = (word, color) => `<i class="gl-pill" style="--c:${color}">${esc(wor
 function fightWords() {
   return [
     item('Parry', 'Press Space as an enemy flashes white: that attack does you no harm. Right on the flash is a perfect parry.', 'A parry wears down a boss\'s guard (the bar under its name); a perfect one twice as fast. With the guard broken, the boss is stunned.'),
-    item('Weave', `Press ${slotKey('e') || 'E'} in the middle of any skill: it goes off at once and you are already moving. The first skill after it needs no wind-up.`, 'It also makes your next Q ready at once. The slower your skills, the more it saves.'),
+    item('Animation cancel', `Do something else just after a blow lands and the rest of its swing is skipped. Attack, then ${slotKey('q') || 'Q'}: it is ready at once. A skill, then attack: the next swing starts at once.`, 'Too early loses the attack, mashing spoils it, too late saves nothing. Settings can show you the timing.'),
+    item('E cuts it short', `Press ${slotKey('e') || 'E'} in the middle of any skill: it goes off at once and you are already moving. The first skill after it needs no wind-up.`, 'It also makes your next Q ready at once. The slower your skills, the more it saves.'),
     item('Red attack', 'Cannot be parried. Walk out of the red area, or dash through it.'),
     item('Amber attack', 'A Dominion, from the bosses of Caelum. Only a perfect parry turns it; a dash slips it.'),
     item('Killing blow', 'Black ground, from bosses on Hard, and in Caelum, the Deep and Lacuna. It takes 90% of your health whatever you wear. A gold one can be parried.'),

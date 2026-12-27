@@ -74,7 +74,9 @@ try:
         check(pg.evaluate("() => game.net && game.net.channel") == 2, 'in the channel chosen', pg.evaluate("() => game.net && game.net.channel"))
         check(pg.evaluate("() => game.world.player.charName") == 'Tester', 'as the character made, by its name')
         shot(pg, '3-in-haven')
-        pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
+        for _ in range(8):  # (Wren's scene may be on: Esc ends it, then her window, then opens the menu)
+            if pg.evaluate("() => game.mode") == 'pause': break
+            pg.keyboard.press('Escape'); pg.wait_for_timeout(700)
         check(pg.evaluate("() => game.mode") == 'pause' and pg.is_visible('#btn-channel') and '2' in pg.text_content('#btn-channel'), 'the menu has Change channel, saying which one you are in', pg.text_content('#btn-channel'))
         pg.click('#btn-channel'); pg.wait_for_timeout(800)
         check(pg.evaluate("() => game.mode") == 'channels' and pg.is_disabled('#channel-list .cn-ch[data-ch="2"]'), 'it lists the channels, yours marked')

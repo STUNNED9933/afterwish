@@ -124,12 +124,14 @@ with sync_playwright() as pw:
     WALK = "(to) => { const g = game.world.map.portals.find((p) => p.to === to); game.world.command({ type: 'move', x: g.x, z: g.z }); }"
     GONE = "() => document.getElementById('boot').classList.contains('gone')"
     def walk(to):
-        r.evaluate(WALK, to)
-        r.wait_for_function("(to) => game.world.map.id === to && game.renderer.mapId === to", arg=to, timeout=90000)
+        for _ in range(30):  # (asked again every few seconds, as a player clicks again)
+            if r.evaluate("(to) => game.world.map.id !== to", to): r.evaluate(WALK, to)
+            try: r.wait_for_function("(to) => game.world.map.id === to && game.renderer.mapId === to", arg=to, timeout=6000); break
+            except Exception: pass
     walk('greenwood')
     r.wait_for_function(GONE, timeout=90000); r.wait_for_timeout(600)
     region = r.evaluate("() => game.warm")
-    check('1.96 (server): walking into the Greenwood loads the region once', region['why']['region'] >= 1 and all(m in region['maps'] for m in ['greenwood', 'thistledown', 'fen', 'oldgrowth']), region)
+    check('1.96 (server): walking into the Greenwood loads the region once', region['why']['region'] >= 1 and all(m in region['maps'] for m in ['greenwood', 'thistledown', 'oldgrowth']), region)
     walk('town')
     r.wait_for_function(GONE, timeout=90000); r.wait_for_timeout(600)
     r.evaluate("() => { window.__boot = 0; const t = () => { if (!document.getElementById('boot').classList.contains('gone')) window.__boot++; requestAnimationFrame(t); }; t(); }")

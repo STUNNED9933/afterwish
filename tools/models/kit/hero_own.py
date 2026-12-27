@@ -36,6 +36,12 @@ HEADS = {
  'm7': H('m', 'warrior_p', ((-52, 140), (25, 140)), (14, 5.4, 5.2, 7.0), 37, 73, 93, 152, 196, 'dark', (.36, .27), hairlow=90),
  'm8': H('m', 'rogue_p', ((-53, 155), (22, 155)), (14.5, 5.6, 5.2, 7.0), 52, 90, 112, 169, 192, 'dark', (.32, .23), hairlow=112, clear=40, soft=.65, solid=1, tone=(.24, .40)),
  'm9': H('m', 'spec_assassin', ((-38, 162), (28, 162)), (14.5, 5.6, 5.2, 7.0), 48, 90, 115, 173, 216, 'dark', (.40, .30), hairlow=118),
+ # (2.77.0) five more made as heads, from the pictures Ko Ko was shown on 27 Dec 2026 (Man A3, B3, C1, D1, Woman A1)
+ 'f13': H('f', 'hero_hime', ((-42.5, 174), (41, 174)), (19, 7.0, 7.4, 9.0), 47, 92, 116, 197, 245, 'dark', (.40, .30), hairlow=-330, tail=-30, sides=1, up=0, fine=1, lash=(1.7, 14)),
+ 'm10': H('m', 'hero_fringe', ((-40, 167.5), (41, 167.5)), (19.5, 6.6, 6.8, 8.2), 23, 79, 107, 188, 248, 'dark', (.40, .30), hairlow=40, sides=1, up=0, fine=1),
+ 'm11': H('m', 'hero_wolf', ((-36, 171), (42, 171)), (17.5, 5.6, 6.6, 7.7), 34, 84, 109, 188, 240, 'grey', (.20, .10), hairlow=-330, tail=-30, sides=1, up=0, fine=1),
+ 'm12': H('m', 'hero_tail', ((-37.5, 149), (36, 149)), (17, 5.2, 5.6, 7.4), 18, 66, 91, 167, 215, 'dark', (.40, .30), hairlow=-330, tail=-30, sides=1, up=0, fine=1),
+ 'm13': H('m', 'hero_swept', ((-35, 167.5), (42.5, 167.5)), (17.8, 6.0, 6.6, 7.8), 20, 76, 105, 188, 252, 'dark', (.36, .26), hairlow=110, up=0, fine=1),
 }
 FACE, PX = 1024, 5.6      # the face's own sheet, and its pixels a millimetre (seen from the front)
 def lin(c): return (np.asarray(c, float)/255)**2.2

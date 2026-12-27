@@ -472,7 +472,7 @@ export const FAR = {
         reward: { exp: 0.3, gold: 9500, item: 5, dust: 8 } },
       ir_vein: { giver: 'ls_peck', from: 130, after: 'ir_rails', name: 'The Glittering Vein', goal: { kill: 15, map: 'glittervein' }, twist: { kind: 'streak', k: 4, gap: 8 },
         offer: "One of the seams has started to glow, and nobody will go near it. The things that live in the rock are coming out: crawlers with ore on their backs, and bats that scream like a saw.\n\nClear fifteen of them for me, and be quick about it. If you slow down, more come out of the walls.",
-        done: "The vein's still glowing. But it's quiet.\n\nI've worked a lot of seams. I\'ve never seen one dream before. Here.",
+        done: "It's still glowing, but at least it's quiet.\n\nI've worked a great many seams, and I'd swear that one was dreaming. Don't repeat that to Greta. Here's your money.",
         reward: { exp: 0.3, gold: 10000, item: 5, dust: 8 } },
       ir_star: { giver: 'ls_greta', from: 134, after: 'ir_vein', name: 'The Old Star', goal: { reach: 'oldstar' },
         offer: "I think all our trouble comes from that black stone. Peck has a theory about it, and I've been telling him not to be daft.\n\nPlease go down to the Old Star and look at it properly. Then come back and tell me whether I owe him an apology.",

@@ -46,12 +46,12 @@ try {
   };
   await page.waitForTimeout(1500);
   const wide=(box.height-48)*256/312, clip={x:box.x+(box.width-wide)/2,y:box.y+6,width:wide,height:box.height-48};
-  for(let i=0;i<6;i++){ await click('[data-preset="'+i+'"]'); await wait(); await take('assets/portraits/avatar-'+i+'.webp',256,312,clip); }
+  for(let i=0;i<8;i++){ if(process.env.ONLY&&!process.env.ONLY.split(',').includes('p'+i)) continue; await click('[data-preset="'+i+'"]'); await wait(); await take('assets/portraits/avatar-'+i+'.webp',256,312,clip); }
   // the heads, each on its own body
   const hw=(box.height-60)*252/300, hc={x:box.x+(box.width-hw)/2,y:box.y+8,width:hw,height:box.height-60};
   for(const [body,preset] of [['f',4],['m',3]]){
     await click('[data-tab="0"]'); await click('[data-preset="'+preset+'"]'); await click('[data-tab="1"]'); await click('[data-part="body"][data-value="'+body+'"]'); await click('[data-tab="2"]');
-    for(let n=1;n<=(body==='f'?12:9);n++){ if(process.env.ONLY&&!process.env.ONLY.split(',').includes(body+n)) continue; await page.evaluate(n=>document.querySelector('[data-part="style"][data-value="'+n+'"]').click(),n); await page.waitForTimeout(1500); await take('assets/portraits/head-'+body+n+'.webp',252,300,hc); }
+    for(let n=1;n<=13;n++){ if(process.env.ONLY&&!process.env.ONLY.split(',').includes(body+n)) continue; await page.evaluate(n=>document.querySelector('[data-part="style"][data-value="'+n+'"]').click(),n); await page.waitForTimeout(1500); await take('assets/portraits/head-'+body+n+'.webp',252,300,hc); }
   }
   if (errors.length) throw Error(errors[0]);
 } finally {await browser.close()}

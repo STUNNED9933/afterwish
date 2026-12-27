@@ -9,14 +9,14 @@ export const DYES = {
 export const SLIDERS = ['height', 'build', 'waist', 'jaw', 'eyeSize', 'eyeGap', 'brow', 'nose', 'mouth', 'ears'];
 // (24 Dec, 2.36.0) Each number is a head: a face with its own hair, nine for each body. The numbers are those the nine loose hairstyles had, so every saved look still loads.
 export const HEADS = {
-  f: ['Tousled', 'High tail', 'Silken bob', 'Soft waves', 'Swept tail', 'Long and pinned', 'Woven braids', 'Side sweep', 'Braided crown', 'Sea fringe', 'Pinned bun', 'Dawn braid'],
-  m: ['Layered', 'Long tail', 'Silver crop', 'Shaggy', 'Short and neat', 'Curls', 'Windswept', 'Heavy fringe', 'Parted'],
+  f: ['Tousled', 'High tail', 'Silken bob', 'Soft waves', 'Swept tail', 'Long and pinned', 'Woven braids', 'Side sweep', 'Braided crown', 'Sea fringe', 'Pinned bun', 'Dawn braid', 'Long and straight'],
+  m: ['Layered', 'Long tail', 'Silver crop', 'Shaggy', 'Short and neat', 'Curls', 'Windswept', 'Heavy fringe', 'Parted', 'Soft fringe', 'Long layers', 'Topknot', 'Swept back'], // (2.77.0) the last four, and her thirteenth: heads made as heads, which Ko Ko picked
 };
 export const STYLES = HEADS.f;
 /** (2.68.0) The heads offered. Ko Ko, 26 Dec 2026: "fix them, or at least remove the ones that are not worth the effort so the game can look presentable first". A hero who has one of the others keeps it. */
-export const HEADS_OPEN = { f: [2, 3, 6, 9, 10, 11, 12], m: [1, 4, 7, 9] }; // (2.74.0) fewer again: "fix some head too that are off". Beside the three new ones these were the ones that held up
+export const HEADS_OPEN = { f: [2, 3, 6, 9, 10, 11, 12, 13], m: [1, 4, 7, 9, 10, 11, 12, 13] }; // (2.74.0) fewer again: "fix some head too that are off". Beside the three new ones these were the ones that held up
 /** The nearest one offered, for a body it is not offered on. */
-const NEAR = { f: { 1: 3, 4: 2, 5: 2, 7: 9, 8: 12 }, m: { 2: 1, 3: 4, 5: 7, 6: 9, 8: 1, 10: 1, 11: 4, 12: 7 } };
+const NEAR = { f: { 1: 3, 4: 2, 5: 2, 7: 9, 8: 12 }, m: { 2: 1, 3: 4, 5: 7, 6: 9, 8: 1 } };
 export const headFor = (body, n) => (HEADS_OPEN[body].includes(n) ? n : NEAR[body][n] || HEADS_OPEN[body][0]);
 const base = { body: 'f', hair: 5, skin: 2, cloth: 1, eyes: 1, style: 1,
   ...Object.fromEntries(SLIDERS.map(k => [k, 50])) };
@@ -32,11 +32,13 @@ const FIRST_LOOKS = [
 /** The starting looks offered. (2.74.0) Ko Ko, 27 Dec: "I would like the characters to mainly be asian white skin": fair ones, on the newest heads; every other colour is a click away. */
 export const PRESETS = [
   ['Moonlit', { ...base, style: 10, eyes: 5, skin: 7, jaw: 42, cloth: 4 }],
-  ['Ember', { ...base, body: 'm', style: 7, hair: 3, eyes: 4, skin: 1, cloth: 2, build: 66, jaw: 60 }],
+  ['Ember', { ...base, body: 'm', style: 13, hair: 2, eyes: 3, skin: 1, cloth: 2, build: 66, jaw: 60 }],
   ['Willow', { ...base, style: 12, hair: 2, cloth: 3, eyes: 2, skin: 7, height: 60 }],
-  ['Dusk', { ...base, body: 'm', style: 1, hair: 1, cloth: 7, eyes: 6, skin: 7, height: 66 }],
+  ['Dusk', { ...base, body: 'm', style: 10, hair: 1, cloth: 7, eyes: 3, skin: 7, height: 66 }],
   ['Marigold', { ...base, style: 11, hair: 4, cloth: 5, eyes: 9, skin: 7, height: 38 }],
-  ['Frost', { ...base, body: 'm', style: 4, hair: 5, skin: 7, cloth: 1, build: 74, jaw: 58, eyes: 8 }],
+  ['Frost', { ...base, body: 'm', style: 11, hair: 5, skin: 7, cloth: 1, build: 60, jaw: 54, eyes: 8 }],
+  ['Lacquer', { ...base, style: 13, hair: 1, cloth: 2, eyes: 3, skin: 7, height: 52 }],
+  ['Heron', { ...base, body: 'm', style: 12, hair: 1, cloth: 6, eyes: 3, skin: 1, height: 64 }],
 ];
 // Saves from before appearance choices keep a class-appropriate frame. Once
 // confirmed, every choice is explicit so job advancement cannot change it.

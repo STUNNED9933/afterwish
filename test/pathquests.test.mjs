@@ -38,6 +38,10 @@ ok(QUEST_CATS.path && Math.max(...Object.values(QUESTS).filter((q) => q.cat === 
   w.questEvent('kill', { type: 'knight', def: {}, id: 901 }); ok(!(st.t > 0) && st.n === 1, 'felled any other way: a kill, not the trick');
   const e = { type: 'knight', def: {}, id: 902 }; w.twistHit(e, { source: 'x' }); w.questEvent('kill', e); ok(st.t === 1 && st.n === 2, 'felled with the skill: both', JSON.stringify(st));
 }
+{ // (2.73.0) while the story waits on a level, the tracker points at the path's own quest first
+  const { idlePick } = await import('../src/ui/guide.js'); const sv = geared('warrior', 7, 1); sv.path = 'berserker'; const w = new World({ mode: 'explore', cls: 'warrior', seed: 3, save: sv }); w.player.spec = null; w.player.path = 'berserker';
+  ok(idlePick(w) === 'pq_berserker_1', 'a Path Quest is the first thing suggested while the story waits', idlePick(w));
+}
 console.log(`pathquests: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
 void CONFIG;

@@ -396,7 +396,7 @@ export function nextMain(world) {
   return wait;
 }
 
-const IDLE_CATS = new Set(['side', 'story', 'feature', 'special']);
+const IDLE_CATS = new Set(['path', 'side', 'story', 'feature', 'special']);
 
 /**
  * (1.29) Something to do while the main story waits on a level: the side quest nearest the hero's level (one in hand
@@ -416,7 +416,7 @@ export function idlePick(world, skip = []) {
     if ((q.level || 1) > p.level + 2) continue;
     const wants = questWants(world, id);
     if (!wants || !wants.length || notReadyWhy(world, id)) continue;
-    const score = -Math.abs(p.level - (q.level || 1)) + (have ? 10.5 : 0); // one already started counts for ten levels
+    const score = -Math.abs(p.level - (q.level || 1)) + (have ? 10.5 : 0) + (q.cat === 'path' ? 10.2 : 0); // one already started counts for ten levels; (2.73.0) and a Path Quest nearly as much: it pays the most EXP
     if (score > bestScore) { best = id; bestScore = score; }
   }
   return best;

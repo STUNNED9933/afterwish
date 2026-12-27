@@ -13,7 +13,8 @@ const FS = `uniform sampler2D uMap; uniform float uIn, uOut, uA, uGlow, uWay, uS
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2)) + uSeed) * 43758.5); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 void main() { vec4 t = texture2D(uMap, vUv); vec2 c = vUv - 0.5; float w = uWay < 0.5 ? 0.0 : uWay < 1.5 ? vUv.x : uWay < 2.5 ? vUv.y : uWay < 3.5 ? fract(atan(c.y, c.x) / 6.28318 + 0.5) : uWay < 4.5 ? length(c) * 1.6 : 1.0 - vUv.y;
   float on = uWay < 0.5 ? 1.0 : smoothstep(w - 0.12, w, uIn * 1.14), lum = dot(t.rgb, vec3(0.4, 0.4, 0.2)) * t.a, noise = n(vUv * 7.0) * 0.6 + n(vUv * 17.0) * 0.4, gone = uOut <= 0.0 ? 1.0 : smoothstep(uOut * 1.35 - 0.3, uOut * 1.35, noise * 0.55 + lum * 0.75), edge = uOut <= 0.0 ? 0.0 : (1.0 - gone) * gone * 2.0;
-  float a = t.a * on * gone * uA; vec3 col = (t.rgb * uTint + vec3(1.0, 0.75, 0.35) * edge * 0.8) * a * uGlow; gl_FragColor = vec4(col, a * 0.8); }`;
+  if (uWay > 3.5 && uWay < 4.5) gone *= smoothstep(uOut * 0.95 - 0.35, uOut * 0.95, w + noise * 0.25); // (a burst opens from the middle: whoever is under it is seen again at once)
+  float a = t.a * on * gone * uA; vec3 col = (t.rgb * uTint * mix(0.92, 0.66, smoothstep(0.55, 0.98, lum)) + vec3(1.0, 0.75, 0.35) * edge * 0.8) * a * uGlow; gl_FragColor = vec4(col, a * 0.8); }`;
 const WAY = { none: 0, along: 1, up: 2, round: 3, out: 4, down: 5 };
 export function paintMat(name, { way = 'none', tint = 0xffffff, glow = 1.15 } = {}) {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,

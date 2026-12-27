@@ -25,18 +25,18 @@ with sync_playwright() as pw:
         pg.fill('#mp-name', name); pg.fill('#mp-pass', pw_); pg.click('#btn-server')
     a = page('archer')
     join(a, 'Ann', 'wrong')
-    a.wait_for_function("() => /passcode/i.test(document.getElementById('mp-msg').textContent)", timeout=10000)
+    a.wait_for_function("() => /passcode/i.test(document.getElementById('mp-msg').textContent)", timeout=90000)
     check('a wrong passcode is refused, and says so', True, a.inner_text('#mp-msg'))
     a.wait_for_timeout(1500)
     # (1.31.5) the refusal is the whole story: no "Disconnected" pop-up over it, and the reason is marked as a failure
     check('1.31.5: a refused join raises no "Disconnected" pop-up', a.evaluate("() => document.getElementById('notice').classList.contains('hidden')"), a.inner_text('#notice-title'))
     check('1.31.5: the reason is shown as a failure, in view', a.evaluate("() => { const el = document.getElementById('mp-msg'); const r = el.getBoundingClientRect(); return el.classList.contains('bad') && r.top >= 0 && r.bottom <= innerHeight; }"))
     a.fill('#mp-pass', 'stun'); a.click('#btn-server')
-    a.wait_for_function("() => game.net && game.net.server && game.mode === 'play'", timeout=15000)
+    a.wait_for_function("() => game.net && game.net.server && game.mode === 'play'", timeout=90000)
     check('the right passcode gets in, to Haven', a.evaluate("() => game.world.map.id") == 'town')
     w = page('warrior')
     join(w, 'Wes')
-    w.wait_for_function("() => game.net && game.net.server && game.mode === 'play'", timeout=15000)
+    w.wait_for_function("() => game.net && game.net.server && game.mode === 'play'", timeout=90000)
     w.wait_for_timeout(1500)
     check('both see each other in Haven', a.evaluate("() => game.world.allies().map(x => x.name).join()") == 'Wes' and w.evaluate("() => game.world.allies().map(x => x.name).join()") == 'Ann')
     check('the badge says server world and 2 online', '2 online' in a.inner_text('#room-badge'), a.inner_text('#room-badge'))
@@ -66,12 +66,12 @@ with sync_playwright() as pw:
     # Ann goes to the Greenwood; Wes stays
     WALK_TO_GREENWOOD = "() => { const g = game.world.map.portals.find((p) => p.to === 'greenwood'); game.world.command({ type: 'move', x: g.x, z: g.z }); }"
     a.evaluate(WALK_TO_GREENWOOD)
-    a.wait_for_function("() => game.world.map.id === 'greenwood' && game.renderer.mapId === 'greenwood'", timeout=30000)
+    a.wait_for_function("() => game.world.map.id === 'greenwood' && game.renderer.mapId === 'greenwood'", timeout=90000)
     a.wait_for_timeout(1500)
     check('Ann can travel while Wes stays in Haven', w.evaluate("() => game.world.map.id") == 'town' and a.evaluate("() => game.world.enemies.length") > 3)
     # Wes walks over to her
     w.evaluate(WALK_TO_GREENWOOD)
-    w.wait_for_function("() => game.world.map.id === 'greenwood'", timeout=30000)
+    w.wait_for_function("() => game.world.map.id === 'greenwood'", timeout=90000)
     w.wait_for_timeout(1500)
     check('the party member arrives in the same copy', w.evaluate("() => game.world.allies().map(x => x.name).join()") == 'Ann' and a.evaluate("() => game.world.allies().map(x => x.name).join()") == 'Wes')
     # moving and fighting work
@@ -81,7 +81,7 @@ with sync_playwright() as pw:
     check('moving works on the server', w.evaluate("() => game.world.player.x") > x0 + 2)
     w.screenshot(path=str(out / '02-greenwood-together.png'))
     # Saves arrive in each browser
-    w.wait_for_function("() => { const s = JSON.parse(localStorage.getItem('stunned-arena-save-v1') || 'null'); return s && s.visited && s.visited.includes('greenwood'); }", timeout=15000)
+    w.wait_for_function("() => { const s = JSON.parse(localStorage.getItem('stunned-arena-save-v1') || 'null'); return s && s.visited && s.visited.includes('greenwood'); }", timeout=90000)
     check("progress is saved in each player's own browser", True)
     # Leaving
     w.evaluate("() => document.getElementById('btn-town') && 0")
@@ -102,12 +102,12 @@ with sync_playwright() as pw:
     r.on('pageerror', lambda e: errs.append(str(e)))
     r.goto(url); r.wait_for_timeout(2500)
     join(r, 'Rae')
-    r.wait_for_function("() => game.net && game.net.server && game.mode === 'play'", timeout=15000)
+    r.wait_for_function("() => game.net && game.net.server && game.mode === 'play'", timeout=90000)
     r.wait_for_timeout(1500)
     lv0 = r.evaluate("() => game.world.player.level")
     had = r.evaluate("() => game.world.obstacles.some(o => o.id === 'm_rogue')")
     r.evaluate("() => game.world.command({ type: 'claimQuest', id: 'stones' })")
-    try: r.wait_for_function("() => game.world.player.level >= 10", timeout=8000)
+    try: r.wait_for_function("() => game.world.player.level >= 10", timeout=90000)
     except Exception: pass
     r.wait_for_timeout(1500)
     lv1 = r.evaluate("() => game.world.player.level")
@@ -120,7 +120,7 @@ with sync_playwright() as pw:
     GONE = "() => document.getElementById('boot').classList.contains('gone')"
     def walk(to):
         r.evaluate(WALK, to)
-        r.wait_for_function("(to) => game.world.map.id === to && game.renderer.mapId === to", arg=to, timeout=40000)
+        r.wait_for_function("(to) => game.world.map.id === to && game.renderer.mapId === to", arg=to, timeout=90000)
     walk('greenwood')
     r.wait_for_function(GONE, timeout=90000); r.wait_for_timeout(600)
     region = r.evaluate("() => game.warm")

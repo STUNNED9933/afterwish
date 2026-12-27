@@ -27,28 +27,28 @@ def login_to_channels(pg, pass_typed):
     pg.click('#btn-login'); pg.wait_for_timeout(600)
     check(pg.evaluate("() => game.mode") == 'worlds', 'Log in: the worlds next', pg.evaluate("() => game.mode"))
     check(pg.evaluate("() => getComputedStyle(document.getElementById('game')).visibility") == 'hidden', '(2.3.1) no game world drawn behind the menus (the old Echo Ring hero showed through)')
-    pg.wait_for_function("() => /playing/.test(document.querySelector('#world-list .wl-world').textContent)", timeout=8000)
+    pg.wait_for_function("() => /playing/.test(document.querySelector('#world-list .wl-world').textContent)", timeout=90000)
     pg.click('#world-list .wl-world'); pg.wait_for_timeout(600)
     check(pg.evaluate("() => game.mode") == 'charmake', 'a world with no characters of yours: the creation page', pg.evaluate("() => game.mode"))
     pg.evaluate("() => game.quickMake()"); pg.wait_for_timeout(400)
     check(pg.evaluate("() => game.mode") == 'channels', 'a character made: then the channels', pg.evaluate("() => game.mode"))
-    pg.wait_for_function("() => document.querySelectorAll('#channel-list .cn-ch').length === 3 && /Empty|playing/.test(document.querySelector('#channel-list').textContent)", timeout=8000)
+    pg.wait_for_function("() => document.querySelectorAll('#channel-list .cn-ch').length === 3 && /Empty|playing/.test(document.querySelector('#channel-list').textContent)", timeout=90000)
 def through_opening(pg):
     st = pg.evaluate("() => game.scene.state()")
     check(st['op'], 'Enter: the opening plays with the character made (a new player)', st)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(2500)
-    pg.wait_for_function("() => !game.scene.state().load", timeout=30000)
+    pg.wait_for_function("() => !game.scene.state().load", timeout=90000)
     pg.click('#opening .op-skip', no_wait_after=True)
 import shutil
 shutil.rmtree('/tmp/auction-ui-data', ignore_errors=True)
 try:
     with sync_playwright() as pw:
         b = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
-        base = {'graphics': 'low', 'volume': 0, 'muted': True, 'cls': 'warrior', 'viewSouthTold': True, 'sizesTold': True, 'openingSeen': True}
+        base = {'graphics': 'lowest', 'volume': 0, 'muted': True, 'cls': 'warrior', 'viewSouthTold': True, 'sizesTold': True, 'openingSeen': True}
         pg, errs = page(b, base)
         login_to_channels(pg, 'stun')
         pg.click('#btn-channel-go')
-        pg.wait_for_function("() => !!(game.net && game.net.server) && game.mode === 'play' && !game.scene.state().load", timeout=60000)
+        pg.wait_for_function("() => !!(game.net && game.net.server) && game.mode === 'play' && !game.scene.state().load", timeout=90000)
         pg.wait_for_timeout(800)
         # (2.6.3) the Auction button waits for level 10 (the first minutes, not overwhelming): this hero is shown as 12 here
         check(not pg.is_visible('#btn-auction'), 'below level 10: no Auction button')

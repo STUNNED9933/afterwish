@@ -287,6 +287,8 @@ function start(hot = {}) {
     'Forgotten how something works? Every tutorial is in Help, the ? key.',
     'Text too small, or too big? Settings, then Display.',
   ]);
+  // (2.77.0) while the loading screen is up nothing behind it answers the keys that open windows: Esc opened the pause menu, or Tab the bag, unseen, and the player came in to a stopped game (test/scenes.py)
+  window.addEventListener('keydown', (e) => { if (loading.open && document.body.dataset.mode === 'play' && !e.ctrlKey && !e.metaKey && !/^F\d/.test(e.key) && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) { e.stopPropagation(); if (e.key === 'Tab' || e.key === 'Escape' || e.key === ' ') e.preventDefault(); } }, true);
   // (2.51.3) Ko Ko: "when the map is first loaded, it shows an empty screen for a split second. should be loaded from the initial loading". The world's picture and this
   // region's come in behind the loading screen; the rest follow quietly, a second apart, once the hero is in.
   const atlasPics = new Map();

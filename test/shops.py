@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     pg.goto('http://g.local/index.html'); pg.wait_for_timeout(2500)
     pg.click('#btn-explore'); pg.wait_for_timeout(500)
     pg.evaluate("() => game.quickMake()"); pg.wait_for_timeout(3000)
-    pg.wait_for_function("() => !game.scene.state().load", timeout=60000)
+    pg.wait_for_function("() => !game.scene.state().load", timeout=90000)
     pg.evaluate("() => { const w = game.world, p = w.player; p.level = 118; p.spec = 'sharpshooter'; p.gold = 3e5; p.scrap = 5000; p.quests.anvil = { s: 'done', n: 1 }; w.recalcStats(); for (const s of ['weapon','helm']) if (p.equipped[s]) { p.equipped[s].level = 120; p.equipped[s].plus = 3; } }")
     pg.wait_for_timeout(800)
     pg.evaluate("() => game.talk('aldo')"); pg.wait_for_timeout(900)

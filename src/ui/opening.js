@@ -508,6 +508,7 @@ export function createOpening(env) {
   skipBtn.addEventListener('click', () => finish(true));
   window.addEventListener('keydown', (e) => {
     if (!active || coldAt < 0 || coldAt >= COLD.length) return;
+    if (!D && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return; } // (2.77.0) the dream is still loading: Esc opened the pause menu behind the loading screen, and the dream began under it
     if (D) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dreamEnd(); } return; } // (2.73.0) in the dream every other key is the hero's
   }, true);
 

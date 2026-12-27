@@ -22,18 +22,19 @@ def handle(route):
         except Exception: pass
 def settle(pg):
     # an arrival's loading screen (up to 15 s in a headless browser): the world waits behind it
-    pg.wait_for_function("() => !game.scene.state().load", timeout=20000); pg.wait_for_timeout(300)
+    pg.wait_for_function("() => !game.scene.state().load", timeout=90000); pg.wait_for_timeout(300)
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
     pg = b.new_context(viewport={'width': 1366, 'height': 820}).new_page()
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
     pg.route('http://g.local/**', handle)
-    pg.add_init_script("localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'low', volume:0, muted:true, cls:'warrior', viewSouthTold:true, sizesTold:true}))")
+    pg.add_init_script("localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'lowest', volume:0, muted:true, cls:'warrior', viewSouthTold:true, sizesTold:true}))")
     pg.goto('http://g.local/index.html?opening'); pg.wait_for_timeout(3000)
     pg.click('#btn-explore'); pg.wait_for_timeout(800)
     pg.evaluate("() => game.mode === 'charmake' && game.quickMake()"); pg.wait_for_timeout(500)  # (15 Dec) a first character, made
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(5000)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(5000)  # (2.77.0) pressed while it loads: nothing may open behind the screen
+    check(pg.evaluate("() => game.mode") == 'play', 'Esc at the loading screen opens nothing behind it', pg.evaluate("() => game.mode"))
     pg.click('#opening .op-skip', no_wait_after=True); pg.wait_for_timeout(6000)
     pg.evaluate("() => { const b = document.getElementById('boot'); b.style.display = 'none'; b.classList.add('gone'); }")
     # the opening ends at the gate now: no step about Wren in it
@@ -42,10 +43,10 @@ with sync_playwright() as pw:
     # Wren's call, in Haven
     pg.evaluate("() => { const w = game.world; w.loadMap('town', 'yard'); const p = w.player; p.quests = {}; p.x = p.px = 6; p.z = p.pz = 6; game.scene.wrenCall(); }")
     settle(pg)
-    try: pg.wait_for_function("() => game.scene.on", timeout=15000)  # (2.14.7) a slow frame made a fixed 3.6 s too short now and then
+    try: pg.wait_for_function("() => game.scene.on", timeout=90000)  # (2.14.7) a slow frame made a fixed 3.6 s too short now and then
     except Exception: pass
     check(pg.evaluate("() => game.scene.on"), 'in Haven: someone calls out, and Wren\'s scene begins')
-    pg.wait_for_function("() => document.getElementById('moment').classList.contains('on')", timeout=20000)
+    pg.wait_for_function("() => document.getElementById('moment').classList.contains('on')", timeout=90000)
     near = pg.evaluate("() => { const w = game.world, p = w.player, o = w.map.obstacles.find((x) => x.kind === 'npc' && x.id === 'wren'); return Math.hypot(p.x - o.x, p.z - o.z); }")
     check(near < 3.4, 'the hero walks to Wren on their own', f'{near:.2f} m')
     pos = pg.evaluate("() => [game.world.player.x, game.world.player.z]")

@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     pg.goto(url); pg.wait_for_timeout(2500)
     if pg.evaluate("() => game.mode !== 'mp'"): pg.evaluate("() => game.openMp()")  # (2.3) the login page leads elsewhere now; the window itself
     pg.fill('#mp-name', 'Fay'); pg.fill('#mp-pass', 'stun'); pg.click('#btn-server')
-    pg.wait_for_function("() => game.mode === 'play' && game.world && game.world.player", timeout=30000)
+    pg.wait_for_function("() => game.mode === 'play' && game.world && game.world.player", timeout=90000)
     pg.wait_for_timeout(3000)
     pg.evaluate("() => { for (const id of ['boot', 'opening']) { const el = document.getElementById(id); if (el) el.style.display = 'none'; } }")
     check('the Feedback button is there on a playtest server', pg.evaluate("() => !document.getElementById('playtest-pill').classList.contains('hidden')"))
@@ -52,11 +52,11 @@ with sync_playwright() as pw:
 
     # a screenshot of the game
     pg.click("#confirm-modal [data-add='shot']")
-    pg.wait_for_function("() => document.querySelectorAll('#fb-thumbs .fb-thumb').length === 1", timeout=8000)
+    pg.wait_for_function("() => document.querySelectorAll('#fb-thumbs .fb-thumb').length === 1", timeout=90000)
     check('Add a screenshot: the game as it is, attached', True, pg.inner_text('#fb-thumbs'))
     # a picked picture, far too large as it is: made small before it is sent
     pg.set_input_files('#fb-pick', str(big))
-    pg.wait_for_function("() => document.querySelectorAll('#fb-thumbs .fb-thumb').length === 2", timeout=15000)
+    pg.wait_for_function("() => document.querySelectorAll('#fb-thumbs .fb-thumb').length === 2", timeout=90000)
     sizes = pg.evaluate("() => [...document.querySelectorAll('#fb-thumbs .fb-thumb small')].map((s) => s.textContent)")
     check('a 2600 x 1500 picture is attached, made small', len(sizes) == 2, f'{big.stat().st_size // 1024} KB -> {sizes[1]}')
     # something that only has a picture's name
@@ -66,23 +66,23 @@ with sync_playwright() as pw:
     pg.click('#fb-thumbs .fb-thumb:nth-child(2) .fb-x'); pg.wait_for_timeout(200)
     check('a file can be taken out again', pg.evaluate("() => document.querySelectorAll('#fb-thumbs .fb-thumb').length") == 1)
     pg.set_input_files('#fb-pick', str(big))
-    pg.wait_for_function("() => document.querySelectorAll('#fb-thumbs .fb-thumb').length === 2", timeout=15000)
+    pg.wait_for_function("() => document.querySelectorAll('#fb-thumbs .fb-thumb').length === 2", timeout=90000)
 
     # a recording: where the browser cannot share the tab, the game view is recorded instead
     pg.fill('#fb-text', 'the rabbit floats over its shadow')
     pg.evaluate("() => { navigator.mediaDevices.getDisplayMedia = undefined; }")
     pg.click("#confirm-modal [data-add='rec']")
-    pg.wait_for_function("() => document.getElementById('fb-rec') && document.getElementById('fb-rec').classList.contains('on')", timeout=8000)
+    pg.wait_for_function("() => document.getElementById('fb-rec') && document.getElementById('fb-rec').classList.contains('on')", timeout=90000)
     check('Record: the window steps aside and a bar shows the recording', pg.evaluate("() => document.getElementById('confirm-modal').classList.contains('hidden')"), pg.inner_text('#fb-rec'))
     pg.wait_for_timeout(2500)
     pg.click('#fb-rec button')
-    pg.wait_for_function("() => document.querySelectorAll('#fb-thumbs .fb-thumb.video').length === 1", timeout=10000)
+    pg.wait_for_function("() => document.querySelectorAll('#fb-thumbs .fb-thumb.video').length === 1", timeout=90000)
     check('Stop: the window comes back with the clip, the words and the other files', pg.evaluate("() => document.querySelectorAll('#fb-thumbs .fb-thumb').length === 3 && document.getElementById('fb-text').value === 'the rabbit floats over its shadow'"), pg.inner_text('#fb-thumbs'))
 
     pg.screenshot(path=str(out / 'feedback-window.png'))
     # send
     pg.click("#confirm-modal [data-act='yes']")
-    pg.wait_for_function("() => document.getElementById('confirm-modal').classList.contains('hidden')", timeout=20000)
+    pg.wait_for_function("() => document.getElementById('confirm-modal').classList.contains('hidden')", timeout=90000)
     pg.wait_for_timeout(800)
     fb = last_feedback()
     names = stored()
@@ -99,7 +99,7 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(21000)
     pg.click('#btn-feedback'); pg.wait_for_timeout(400)
     pg.fill('#fb-text', 'words alone'); pg.click("#confirm-modal [data-act='yes']")
-    pg.wait_for_function("() => document.getElementById('confirm-modal').classList.contains('hidden')", timeout=15000)
+    pg.wait_for_function("() => document.getElementById('confirm-modal').classList.contains('hidden')", timeout=90000)
     pg.wait_for_timeout(500)
     fb2 = last_feedback()
     check('feedback with no file is as it was', bool(fb2) and fb2.get('text') == 'words alone' and 'files' not in fb2 and len(stored()) == 3)

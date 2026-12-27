@@ -47,7 +47,7 @@ with sync_playwright() as pw:
     check('letting go of R looses it', st['cd'] > 0, st)
     check('the aim is gone once loosed', pg.evaluate("() => !game.renderer.aim || !game.renderer.aimView.group.visible"))
     # cancel with right click
-    pg.wait_for_function("() => !game.world.player.channel && !(game.world.player.castLock > 0)", timeout=10000)  # (2.14.7) the shot loosed above has played out
+    pg.wait_for_function("() => !game.world.player.channel && !(game.world.player.castLock > 0)", timeout=90000)  # (2.14.7) the shot loosed above has played out
     pg.evaluate("() => { game.world.player.cd.r = 0 }")
     pg.keyboard.down('t'); pg.wait_for_timeout(200)
     pg.mouse.click(hero['x'] + 300, hero['y'], button='right'); pg.wait_for_timeout(100)

@@ -26,7 +26,7 @@ with sync_playwright() as pw:
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
     pg.route('http://g.local/**', handle)
-    pg.add_init_script("localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'low', volume:0, muted:true, cls:'warrior', viewSouthTold:true, sizesTold:true, openingSeen:true}))")
+    pg.add_init_script("localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'lowest', volume:0, muted:true, cls:'warrior', viewSouthTold:true, sizesTold:true, openingSeen:true}))")
     pg.goto('http://g.local/index.html'); pg.wait_for_timeout(3000)
     pg.click('#btn-explore'); pg.wait_for_timeout(800)
     check(pg.evaluate("() => game.mode") == 'charmake', 'no characters yet: Play opens the creation page', pg.evaluate("() => game.mode"))

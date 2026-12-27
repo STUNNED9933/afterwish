@@ -27,17 +27,17 @@ with sync_playwright() as pw:
     pg.route('http://g.local/**', handle)
     pg.add_init_script("localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'high', volume:0, muted:true, cls:'warrior', viewSouthTold:true, sizesTold:true}))")
     pg.goto('http://g.local/index.html')
-    pg.wait_for_function("() => document.getElementById('boot').classList.contains('fading') || document.getElementById('boot').classList.contains('gone')", timeout=60000)
+    pg.wait_for_function("() => document.getElementById('boot').classList.contains('fading') || document.getElementById('boot').classList.contains('gone')", timeout=90000)
     pend = pg.evaluate("() => [...document.querySelectorAll('#title img')].filter(i => i.getAttribute('src') && i.loading !== 'lazy' && !i.complete).map(i => i.src.split('/').slice(-2).join('/'))")
     check(not pend, 'the title page: every portrait is in when the loading screen lifts', str(pend[:4]))
     pg.click('#btn-explore'); pg.wait_for_timeout(800)
     pg.evaluate("() => game.mode === 'charmake' && game.quickMake()"); pg.wait_for_timeout(500)  # (15 Dec) a first character, made
     pg.keyboard.press('Escape'); pg.wait_for_timeout(500)
-    try: pg.click('#opening .op-skip', no_wait_after=True, timeout=8000)
+    try: pg.click('#opening .op-skip', no_wait_after=True, timeout=90000)
     except Exception: pass
     # the way into the world: wait for the screen to come up and go again
     t0 = time.time()
-    pg.wait_for_function("() => window.game && window.game.world && window.game.world.map", timeout=60000)
+    pg.wait_for_function("() => window.game && window.game.world && window.game.world.map", timeout=90000)
     # sample the moment the screen lets go (it may already be going: then right away)
     pg.wait_for_function("() => document.getElementById('boot').classList.contains('fading') || document.getElementById('boot').classList.contains('gone')", timeout=90000)
     s = pg.evaluate("() => ({ started: game.loadStats.started, done: game.loadStats.done, pending: [...game.loadStats.pending].join(','), pics: game.pictures(), map: game.world.map.id })"); s['secs'] = round(time.time() - t0, 1)

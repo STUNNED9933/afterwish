@@ -7,6 +7,8 @@
 // server/src/world-do.js feeds it connections and messages, and test/shards.test.mjs drives it in Node.
 // Each copy is an ordinary World (the same rules as single player); a hero who leaves one is moved
 // to another by goMap's travelHook, carried across in their save.
+import { BUG_MARKS } from '../sim/petals.js'; // (2.71.0)
+import { dmgSkinOwned } from '../sim/dmgskins.js';
 import { monthOf } from '../sim/feats.js'; // (2.64.0)
 import { cleanStash } from '../sim/gearsources.js'; // (gear rework, stage 4)
 import { primordialsOf, emberOf, NM_CHAMPIONS, NIGHTMARE_TIER } from '../sim/endgame.js';
@@ -200,6 +202,9 @@ export class ServerWorld {
     else if (msg.t === 'weekly') this.weekly(pl, msg.token);
     else if (msg.t === 'feedback') this.feedback(pl, msg);
     else if (msg.t === 'feedbackTicket') this.feedbackTicket(pl); // (1.103)
+    else if (msg.t === 'petals') this.petalsTell(pl); // (2.71.0) the wallet and your bug reports
+    else if (msg.t === 'petalBuy') this.petalBuy(pl, msg.id);
+    else if (msg.t === 'bugs' || msg.t === 'bugMark') this.bugDesk(pl, msg); // the owner only
     else if (msg.t === 'auction') this.auctionOp(pl, msg); // (2.5.3) the Auction House
     else if (msg.t === 'expedition') this.expeditionOp(pl, msg); // (2.6.1) Expeditions
     else if (msg.t === 'rename') this.rename(pl, msg.name); // (15 Dec) the Name Change Token, at the Registrar
@@ -234,7 +239,55 @@ export class ServerWorld {
     // (1.103) the files sent with it: only those that came in on this player's own ticket
     const files = this.onFiles && Array.isArray(msg.files) ? this.onFiles(this.uploadKey(pl), msg.files.filter((x) => typeof x === 'string').slice(0, 4)) : [];
     if (this.onLog) this.onLog('feedback', { at: new Date(now).toISOString(), acct: pl.accountId || null, name: pl.name, cls, kind, text, map: w ? w.map.id : null, level: p ? p.level : null, hp: p ? Math.round((p.hp / p.stats.maxHp) * 100) : null, ...ctx, ...(files.length ? { files } : {}) });
-    tell({ ok: true });
+    // (2.71.0) a bug report has a number, and can earn Moonpetals (sim/petals.js; bugMark)
+    const bug = kind === 'bug' && pl.accountId && this.accounts && this.accounts.bugAdd ? this.accounts.bugAdd({ acct: pl.accountId, name: pl.name, text, map: w ? w.map.id : null, level: p ? p.level : null, cls, files: files.length }) : 0;
+    tell({ ok: true, bug: bug || undefined });
+  }
+
+  // ------------------------------------------------------------- Moonpetals and bug reports (2.71.0)
+  /** What the account bought and earned, on the hero that plays: from the account, never a save's word. */
+  petalsOn(pl) {
+    if (!pl.accountId || !this.accounts || !this.accounts.petalsOf) return;
+    const { p } = this.heroOf(pl);
+    if (!p) return;
+    const W = this.accounts.petalsOf(pl.accountId);
+    p.bought = W.own; p.bugCatcher = W.bugs > 0;
+    if (p.dmgSkin && !dmgSkinOwned(p, p.dmgSkin)) p.dmgSkin = undefined;
+  }
+  petalsTell(pl, more = {}) {
+    if (!pl.accountId || !this.accounts || !this.accounts.petalsOf) return this.send(pl.conn, { t: 'petals', off: true });
+    const W = this.accounts.petalsOf(pl.accountId);
+    this.send(pl.conn, { t: 'petals', n: W.free + W.paid, own: W.own, log: W.log.slice(-8).reverse().map((l) => ({ at: l.at, n: l.n, why: l.why })), reports: this.accounts.bugsOf(pl.accountId), ...more });
+  }
+  petalBuy(pl, id) {
+    if (!pl.accountId || !this.accounts || !this.accounts.petalsBuy || typeof id !== 'string') return;
+    const r = this.accounts.petalsBuy(pl.accountId, id.slice(0, 40));
+    if (r.ok) {
+      this.petalsOn(pl);
+      if (this.onLog) this.onLog('petals', { at: new Date().toISOString(), acct: pl.accountId, n: -r.item.price, why: r.item.id });
+    }
+    this.petalsTell(pl, r.ok ? { got: r.item.id } : { why: r.why });
+  }
+  /** What became of this player's bug reports since they were last here (told once). */
+  bugsTell(pl) {
+    if (!pl.accountId || !this.accounts || !this.accounts.bugNews) return;
+    const news = this.accounts.bugNews(pl.accountId);
+    if (news.length) { this.petalsOn(pl); this.petalsTell(pl, { news }); }
+  }
+  /** The owner's desk: the reports, and what each is worth. */
+  bugDesk(pl, msg) {
+    if (!pl.accountId || !this.admins.has(String(pl.accountId)) || !this.accounts || !this.accounts.bugPage) return;
+    let said = '';
+    if (msg.t === 'bugMark') {
+      const r = this.accounts.bugMark(msg.id, String(msg.as || ''));
+      if (!r.ok) said = r.why;
+      else {
+        if (r.paid && this.onLog) this.onLog('petals', { at: new Date().toISOString(), acct: r.acct, n: r.paid, why: `bug:${r.id}:${r.as}` });
+        for (const o of this.players.values()) if (o.accountId === r.acct) this.bugsTell(o);
+        said = `#${r.id}: ${BUG_MARKS[r.as].name}.${r.paid ? ` ${r.paid} Moonpetals paid.` : ''}`;
+      }
+    }
+    this.send(pl.conn, { t: 'bugs', ...this.accounts.bugPage(msg.as === 'read' || msg.list === 'read' ? 'read' : 'open', msg.page), said });
   }
 
   /** (1.86) A player's hero as it stands: its copy's world, its player and its class. */
@@ -377,7 +430,7 @@ export class ServerWorld {
     let charKey = keyOk(hello.char) ? hello.char : CLASSES[hello.cls] ? hello.cls : 'warrior';
     const cls = clsOfKey(charKey);
     pl.charKey = charKey;
-    this.send(conn, { t: 'welcome', pid, code: this.name, server: true, online: !!acct, alone: pl.alone, playtest: this.playtest || undefined, channel: channel || undefined, channels: this.channels }); // (1.86) playtest: the Feedback button shows
+    this.send(conn, { t: 'welcome', pid, code: this.name, server: true, online: !!acct, alone: pl.alone, playtest: this.playtest || undefined, owner: (acct && this.admins.has(String(acct.id))) || undefined, channel: channel || undefined, channels: this.channels }); // (1.86) playtest: the Feedback button shows
     let save = hello.save && typeof hello.save === 'object' && !hello.save.testHero ? hello.save : null; // (1.105) a test hero (ui/tester.js) is never taken
     let gold = hello.gold, tickets = hello.tickets;
     let echo = null; // (1.5) an account's Lacuna echo
@@ -438,6 +491,7 @@ export class ServerWorld {
     try {
       const w = pl.copy && pl.copy.world, h = w && w.heroByPid(pl.pid), p = h ? (h === w.cur ? w.player : h.player) : null;
       if (p && this.playtest && !p.tester) p.tester = true;
+      this.petalsOn(pl); this.bugsTell(pl); // (2.71.0)
       pl.log = { start: Date.now(), lvl0: p ? p.level : 1, maps: new Set([w ? w.map.id : 'town']), deaths: {}, quests: [], bosses: [] };
     } catch { pl.log = null; }
   }

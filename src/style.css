@@ -4782,6 +4782,10 @@ body.is-down #world-ui { filter: grayscale(1); }
 .login-box h2 { text-align: center; font-size: 34px; }
 .login-box .login-sub { text-align: center; }
 #login-acct .acct-row { justify-content: center; }
+/* (2.71.0) "or", between the ways to sign in */
+.acct-or { display: flex; align-items: center; gap: 12px; margin: 12px 0; color: #b9c4d8; font-size: 15px; line-height: 1; }
+.acct-or.hidden { display: none; }
+.acct-or::before, .acct-or::after { content: ''; flex: 1; height: 1px; background: rgba(200, 212, 235, 0.28); }
 #login-acct #acct-out .acct-row { flex-direction: column; align-items: stretch; gap: 10px; }
 #login-acct .acct-google { display: flex; justify-content: center; min-height: 40px; }
 #login-acct .acct-discord { width: 100%; height: 40px; justify-content: center; border-radius: 4px; }
@@ -6670,3 +6674,38 @@ body[data-mode="pause"] #opening .op-tip, body[data-mode="pause"] #opening .op-n
 .slot .grace-ring { position: absolute; inset: -5px; border-radius: 14px; padding: 4px; pointer-events: none; z-index: 3; opacity: 0; transition: opacity 0.2s; background: conic-gradient(#ffd56a calc(var(--g, 0) * 360deg), rgba(255, 230, 160, 0.16) 0); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
 .slot .grace-ring.on { opacity: 1; }
 .slot .grace-ring.full { background: #fff1b8; filter: drop-shadow(0 0 7px #ffc83a); }
+
+/* (2.71.0) Moonpetals (ui/petals.js), bug reports and the owner's desk */
+.petal-ico { width: 20px; height: 20px; vertical-align: -4px; margin-right: 4px; filter: drop-shadow(0 0 4px rgba(180, 200, 255, 0.55)); }
+.petal-ico.big { width: 46px; height: 46px; margin: 0; }
+.petal-ico.tiny { width: 13px; height: 13px; vertical-align: -2px; margin: 0 1px 0 2px; }
+.petal-head { display: grid; grid-template-columns: 1fr auto; gap: 12px 20px; align-items: center; padding: 14px 16px; margin-bottom: 10px; border: 1px solid rgba(170, 190, 255, 0.35); border-radius: 8px; background: linear-gradient(100deg, rgba(90, 105, 190, 0.32), rgba(40, 48, 90, 0.2)); }
+.petal-have { display: flex; align-items: center; gap: 12px; }
+.petal-have b { display: block; font-size: 24px; line-height: 1.1; color: #f2f5ff; }
+.petal-have span { color: #c3cdea; font-size: 13px; }
+.petal-how { grid-row: 2; grid-column: 1 / -1; display: flex; flex-direction: column; gap: 3px; font-size: 14px; color: #d3daee; }
+.petal-price { color: #eaf0ff; font-weight: 700; font-size: 17px; margin-right: 8px; white-space: nowrap; }
+.petal-price.short { color: #aab4cf; }
+.cash-skin .cash-act { display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; }
+.fb-reward { display: flex; gap: 8px; align-items: flex-start; margin: 10px 0 0; padding: 9px 12px; border-radius: 6px; background: rgba(110, 128, 220, 0.18); font-size: 14px; line-height: 1.4; }
+.fb-reward .petal-ico { flex: none; }
+.fb-mine { margin-top: 8px; font-size: 14px; }
+.fb-mine summary { cursor: pointer; }
+.fb-r { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.fb-r span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fb-r i { font-style: normal; color: #b9c4d8; }
+.fb-r.small i, .fb-r.real i, .fb-r.serious i, .fb-r.critical i { color: #9fe6b0; }
+.bd-tabs { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+.bd-tabs span { margin-left: auto; color: #9fe6b0; font-size: 14px; }
+.bd-row { padding: 12px 14px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 8px; background: rgba(255, 255, 255, 0.04); }
+.bd-top { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: #aab4c8; }
+.bd-top b { color: #fff; } .bd-top i { font-style: normal; color: #9fe6b0; margin-left: auto; }
+.bd-row p { margin: 8px 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.bd-marks { display: flex; flex-wrap: wrap; gap: 6px; }
+.bd-pages { display: flex; justify-content: center; align-items: center; gap: 14px; }
+@media (max-width: 720px) { .petal-head { grid-template-columns: 1fr; } }
+/* the petal skins, until the drawn numbers' faces have loaded */
+.float.dmg.skin-moon > span { color: #e6efff; text-shadow: 0 0 8px #8fb4ff, 0 2px 0 #1a2a5c; } .float.dmg.crit.skin-moon > span { color: #fff; }
+.float.dmg.skin-sakura > span { color: #ffb8d4; text-shadow: 0 2px 0 #7a1440; } .float.dmg.crit.skin-sakura > span { color: #ff5f9c; }
+.float.dmg.skin-neon > span { color: #ff6fd2; text-shadow: 0 0 8px #ff2fb0, 0 2px 0 #12041e; } .float.dmg.crit.skin-neon > span { color: #ffe600; }
+.float.dmg.skin-molten > span { color: #ffd257; text-shadow: 0 2px 0 #231a16; } .float.dmg.crit.skin-molten > span { color: #fff; text-shadow: 0 0 8px #ff8a00, 0 2px 0 #231a16; }

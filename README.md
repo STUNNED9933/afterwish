@@ -164,6 +164,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Bugs pay, and Moonpetals (2.71.0)
+
+Ko Ko (27 December): an "OR" between Google and Steam on the login page; "give the players re-assurance why hackers won't be able to find their IP address"; real-money gold trading not policed "as long as it does not become too excessive"; "rewards for players who find bugs"; "premium currency".
+
+- **Login:** "or" between the ways to sign in.
+- **IP addresses:** the privacy page says why the game gives nobody an address. It is true by construction: the old peer-to-peer rooms (unused since the server world) and their library are removed, and `test/petals.test.mjs` fails if peer-to-peer code or a logged address comes back.
+- **Rules page:** trading gold or items for real money is at the players' own risk; the owner steps in when it is a business, uses bots or stolen accounts, or cheats someone. Accounts are never sold.
+- **Bug reports** are numbered (`bugs.json` on the server). The owner marks them in the game (**Bug reports**, beside Send feedback): small 50, real 150, serious 400, critical 1,000, known, not a bug. The player is paid and told at once or at the next visit. Bug reports sent earlier were taken in once.
+- **Moonpetals** (`src/sim/petals.js`, docs/design/petals.md): one wallet per account, kept by the server only; four damage skins to begin with. Nobody can buy petals yet: that is Ko Ko's decision.
+
 ### A picture for every skill (2.70.0)
 
 Ko Ko (26 December): "the icons should have a weapon to show how the skill does dmg", and that he likes the three samples. Every skill, passive and form of the twelve paths has a new picture, 330 in all with the closed Mender's. They were painted on his own PC with Z-Image-Turbo in ComfyUI from one description each (`tools/art/skills/prompts.txt`), and `map.json`, `picks.json` and `install.py` in the same folder say which painting is which icon and put them in. Skills that borrowed another's icon have their own now, and so have the second and third blows of each main attack. The Mender and her three paths are built and closed (docs/design/mender.md).

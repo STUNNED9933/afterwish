@@ -72,11 +72,13 @@ const AUTH = { googleId: process.env.GOOGLE_CLIENT_ID || '', discordId: process.
 const accountsOn = !!(AUTH.googleId || (AUTH.discordId && AUTH.discordSecret));
 const STATE_DIR = process.env.STATE_DIRECTORY || process.env.DATA_DIR || new URL('./data', import.meta.url).pathname;
 const accounts = accountsOn ? new AccountStore(STATE_DIR) : null;
+// (2.71.0) bug reports sent before they had numbers: taken in once, so those players can be rewarded too
+if (accounts && !accounts.bugs.imported) { try { const f = path.join(STATE_DIR, 'feedback.jsonl'); accounts.bugsImport(fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : ''); } catch (err) { console.error('old bug reports not read', err && err.message); } }
 // (1.86) the playtest log: a line a feedback, a line a visit (appended; never read back by the server)
 const logTo = (kind, data) => {
   try {
     fs.mkdirSync(STATE_DIR, { recursive: true });
-    fs.appendFile(path.join(STATE_DIR, kind === 'feedback' ? 'feedback.jsonl' : 'sessions.jsonl'), JSON.stringify(data) + '\n', () => {});
+    fs.appendFile(path.join(STATE_DIR, kind === 'feedback' ? 'feedback.jsonl' : kind === 'petals' ? 'petals.jsonl' : 'sessions.jsonl'), JSON.stringify(data) + '\n', () => {});
   } catch (err) {
     console.error('playtest log failed', err && err.message);
   }

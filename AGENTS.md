@@ -23,7 +23,7 @@ own. Never copy MapleStory's (or anyone's) names, art, music or sounds.
    one). The server backs up its data before every update (`game-server/deploy/backup.sh`); never weaken that.
 3. **Secrets never go in the repo or the chat**: API keys, tokens, passwords, SSH keys, the server's passcode. Ko Ko
    adds keys as GitHub secrets himself.
-4. **No power for money, no real money in chance systems.** Cubes, flames and the like are earned in play, never sold.
+4. **No power for money, no real money in chance systems.** Cubes, flames and the like are earned in play, never sold. Moonpetals (the premium currency) buy looks only: docs/design/petals.md.
 5. **Original work only.** Downloads only if CC0 or CC-BY, credited in `ASSETS.md` and the Credits. Heroes are adults;
    nothing explicit.
 6. **Ko Ko decides**: new systems, selling anything, going public, trading, anything that resets players, spending

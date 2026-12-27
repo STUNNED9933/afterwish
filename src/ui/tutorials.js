@@ -557,7 +557,8 @@ export const TUTORIALS = {
     where: 'Cash Shop',
     soft: true,
     steps: () => [
-      { target: '#cashshop .cash-intro', title: 'The Cash Shop', text: '<b>Looks and conveniences, never power.</b> Nothing can be bought yet: what is listed is free for now.', next: true },
+      { target: '#cashshop .cash-intro', title: 'The Cash Shop', text: '<b>Looks and conveniences, never power.</b> Nothing here costs real money.', next: true },
+      { target: '#cashshop .petal-head', title: 'Moonpetals', text: '<b>Some looks cost Moonpetals.</b> You earn them by reporting a bug nobody has found yet. All your heroes share them.', next: true },
       { target: '#cashshop .cash-item[data-cash="appearanceVoucher"]', title: 'Appearance Voucher', text: '<b>Changes your hero\'s hair, face, body or colours, once.</b> Only a confirmed change uses it. It waits in the Use tab of your bag.', next: true },
     ],
   },

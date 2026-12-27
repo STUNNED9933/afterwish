@@ -19,6 +19,10 @@ export const NUM_STYLES = {
   ink: { phys: ['#3a332c', '#0d0a08'], magic: ['#3a2c55', '#120a20'], true: ['#5a2030', '#1a0508'], crit: ['#e8262a', '#8a0a10'], edge: '#f7f0e2', inner: '#3a332c', burst: ['#e8262a', '#f7f0e2'], italic: true },
   candy: { phys: ['#ffd3ea', '#ff7cbc'], magic: ['#d9fff2', '#5fe0b8'], true: ['#fff9c8', '#ffd84a'], crit: ['#ffffff', '#ff5fa8'], edge: '#ffffff', inner: '#ffeef7', burst: ['#ff8fc8', '#fff4a8'], edge2: '#c2467e' },
   star: { phys: ['#fff0b0', '#d6a0ff'], magic: ['#e6f0ff', '#8a6cff'], true: ['#ffffff', '#ffb6f0'], crit: ['#fff6b0', '#ffb000'], edge: '#2a0f4a', inner: '#f0e2ff', burst: ['#a46cff', '#fff3a0'], glow: 'rgba(180,130,255,0.8)' },
+  moon: { phys: ['#ffffff', '#b9d4ff'], magic: ['#f4f0ff', '#a9a4ff'], true: ['#ffffff', '#ffe6f4'], crit: ['#ffffff', '#9fd0ff'], edge: '#1a2a5c', inner: '#f4f9ff', burst: ['#6f9dff', '#ffffff'], glow: 'rgba(170,200,255,0.95)', mark: 'moon' },
+  sakura: { phys: ['#ffffff', '#ff9ec4'], magic: ['#fdf0ff', '#d58cff'], true: ['#ffffff', '#ffd9a8'], crit: ['#fff3f8', '#ff4f8f'], edge: '#7a1440', inner: '#fff2f7', burst: ['#ff8fb8', '#ffe3ee'], glow: 'rgba(255,150,190,0.7)', mark: 'petal' },
+  neon: { phys: ['#ffd9f4', '#ff3fc0'], magic: ['#d6fbff', '#19d8ff'], true: ['#ffffff', '#c9ff4a'], crit: ['#ffffe0', '#ffe600'], edge: '#12041e', inner: '#ffffff', burst: ['#ff2fb0', '#23e0ff'], glow: 'rgba(255,60,200,1)' },
+  molten: { phys: ['#fff6c0', '#e79a12'], magic: ['#ffe9d0', '#d8662a'], true: ['#ffffff', '#ffd76a'], crit: ['#ffffff', '#ff8a00'], edge: '#231a16', inner: '#ffe9a0', burst: ['#ff7a00', '#fff2b0'], glow: 'rgba(255,170,40,0.95)', mark: 'crown' },
   pixel: { phys: ['#b9ff9a', '#2bd84a'], magic: ['#9ad8ff', '#2b7cff'], true: ['#ffffff', '#ff8af0'], crit: ['#ffff8a', '#ffb000'], edge: '#062a0a', inner: '#e8ffe0', burst: ['#ffe600', '#ffffff'], blocky: true },
 };
 
@@ -72,8 +76,21 @@ function atlas(skin, kind, crit) {
   return A;
 }
 
+/** (2.71.0) The crit's shape on the petal skins: a full moon, five blossom petals, or a crown. */
+function mark(g, cx, cy, r, S) {
+  g.save();
+  const gr = g.createRadialGradient(cx, cy, r * 0.1, cx, cy, r);
+  gr.addColorStop(0, S.burst[1]); gr.addColorStop(0.75, S.burst[0]); gr.addColorStop(1, S.burst[0]);
+  g.fillStyle = gr; g.strokeStyle = S.edge; g.lineWidth = r * 0.09; g.lineJoin = 'round';
+  if (S.mark === 'moon') { g.shadowColor = S.glow; g.shadowBlur = r * 0.4; g.beginPath(); g.arc(cx, cy, r * 0.82, 0, Math.PI * 2); g.fill(); g.shadowBlur = 0; g.globalAlpha = 0.18; g.fillStyle = S.edge; for (const [x, y, q] of [[-0.3, -0.2, 0.17], [0.25, 0.1, 0.12], [-0.05, 0.4, 0.14]]) { g.beginPath(); g.arc(cx + x * r, cy + y * r, q * r, 0, Math.PI * 2); g.fill(); } }
+  else if (S.mark === 'petal') for (let i = 0; i < 5; i++) { g.save(); g.translate(cx, cy); g.rotate((i / 5) * Math.PI * 2); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-r * 0.55, -r * 0.35, -r * 0.35, -r * 0.95, -r * 0.08, -r * 0.92); g.lineTo(0, -r * 0.78); g.lineTo(r * 0.08, -r * 0.92); g.bezierCurveTo(r * 0.35, -r * 0.95, r * 0.55, -r * 0.35, 0, 0); g.closePath(); g.fill(); g.stroke(); g.restore(); }
+  else { g.beginPath(); g.moveTo(cx - r * 0.85, cy + r * 0.6); [[-0.95, -0.45], [-0.45, 0.05], [0, -0.85], [0.45, 0.05], [0.95, -0.45], [0.85, 0.6]].forEach(([x, y]) => g.lineTo(cx + x * r, cy + y * r)); g.closePath(); g.fill(); g.stroke(); }
+  g.restore();
+}
+
 /** A crit's burst: a spiky star behind the first digits. */
 function burst(g, cx, cy, r, S) {
+  if (S.mark) return mark(g, cx, cy, r, S); // (2.71.0) a shape of its own
   const n = 12;
   g.save();
   const gr = g.createRadialGradient(cx, cy, r * 0.1, cx, cy, r);

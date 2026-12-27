@@ -178,7 +178,7 @@ import { EMOTE_BY_ID, STICKER_BY_ID, STICKER_OF_BOSS, STICKER_TIME, STICKER_GAP,
 import { practiceMethods } from './practice.js'; // (1.74.23) the Practice Yard
 import { realmMethods, realmState } from './realm.js'; // (2.12.0) the Test Realm
 import { gearWorthMethods } from './gearworth.js'; // (2.12.2) upgrades by real power
-import { dmgSkinOf, cleanDmgSkin } from './dmgskins.js'; // (2.12.4) damage skins
+import { dmgSkinOf, cleanDmgSkin, dmgSkinOwned } from './dmgskins.js'; // (2.12.4) damage skins
 import { juggleMethods, unliftable } from './juggle.js'; // (2.13.0) launch and juggle
 import { lungeMethods } from './lunge.js'; // (2.15.5) a melee Q lunges at a foe just out of reach
 import { bossingMethods, LIVES, cleanBossBest, BOSS_TUNE, BOSS_DOOR } from './bossing.js';
@@ -1035,6 +1035,7 @@ export class World {
       cachePity: Object.assign({}, save?.cachePity), // (1.28) openings since the last piece of each cache's floor
       struck: Math.max(0, Math.floor(Number(save?.struck) || 0)), struckDry: Math.max(0, Math.floor(Number(save?.struckDry) || 0)), // (1.32) Wishstruck finds, and kills since the last
       tester: !!save?.tester, // (1.86) played in the first playtest: its title
+      bugCatcher: !!save?.bugCatcher, bought: Array.isArray(save?.bought) ? save.bought.filter((x) => typeof x === 'string').slice(0, 400) : [], // (2.71.0) from the account, set by the server at every join (net/shards.js petalsOn)
       bagLegacy: Math.max(0, Math.floor(Number(save?.bagLegacy) || 0)), // (level 200) Deep Pockets' slots, kept
       v200: true,
       beyondShards: rv.beyondShards, // ...and the next Beyond point
@@ -1621,7 +1622,7 @@ export class World {
       skillShards: p.skillShards || 0,
       cacheTokens: p.cacheTokens || 0,
       cachePity: p.cachePity || {},
-      struck: p.struck || 0, struckDry: p.struckDry || 0, tester: p.tester || undefined, // (1.86)
+      struck: p.struck || 0, struckDry: p.struckDry || 0, tester: p.tester || undefined, bugCatcher: p.bugCatcher || undefined, bought: p.bought && p.bought.length ? p.bought : undefined, // (1.86) (2.71.0)
       beyondShards: p.beyondShards || 0,
       rankV: 3, // (1.28) five ranks a skill; (skills rework) every skill its own
       subSpent: p.subSpent || 0, // (skills rework) subclass points spent on the signatures and X and C
@@ -1969,7 +1970,7 @@ export class World {
       if (c.type === 'dmgSkin') {
         // (2.12.4) a damage skin from the Cash Shop (free for now): worn at once; 'classic' is the default
         const S = dmgSkinOf(c.id);
-        if (!S || !S.free) continue;
+        if (!S || !dmgSkinOwned(p, S.id)) continue; // (2.71.0) free, or bought with Moonpetals by this account
         p.dmgSkin = cleanDmgSkin(S.id);
         this.emit('dmgSkin', { id: S.id });
         continue;

@@ -199,7 +199,7 @@ window.awPickArt();
 <button id="guide-switch" type="button" class="hidden" aria-pressed="true"></button>
 <div id="miracles" class="hidden" aria-label="Your words to the heroes"></div>
 <div id="room-badge" class="hidden"></div>
-<div id="playtest-pill" class="hidden"><span>Playtest</span><button type="button" id="btn-feedback" title="Tell us what you think: a bug, something confusing, an idea, or something you loved">Send feedback</button></div>
+<div id="playtest-pill" class="hidden"><span>Playtest</span><button type="button" id="btn-feedback" title="Tell us what you think: a bug, something confusing, an idea, or something you loved">Send feedback</button><button type="button" id="btn-bugdesk" class="hidden" title="Only you see this: read the bug reports and reward them">Bug reports</button></div>
 <div id="gear-toast" aria-live="polite"></div>
 <div id="ring-bank" class="hidden" role="group" aria-label="Take the spoils home or push on">
   <span id="ring-bank-text"></span>
@@ -1122,6 +1122,7 @@ window.awPickArt();
         <!-- (2.6.8) Steam first: the main way in; Google and Discord for those who played on the website -->
         <div id="acct-linkweb" class="acct-code hidden"><p class="acct-who">Linking Steam</p><p class="setting-desc" id="acct-linkweb-desc">Sign in with the Google or Discord account you played on. Its heroes will then open from Steam.</p></div>
         <button type="button" id="btn-acct-steam" class="acct-steam acct-steam-main hidden">Sign in with Steam</button>
+        <div id="acct-or" class="acct-or hidden" aria-hidden="true"><span>or</span></div>
         <p class="setting-desc acct-web-note" id="acct-web-note">Played on the website before? Use the account you played with:</p>
         <div class="acct-row"><div id="acct-google" class="acct-google"></div><button type="button" id="btn-acct-discord" class="acct-discord"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.3 4.4A19.6 19.6 0 0 0 15.4 3l-.6 1.3a18.2 18.2 0 0 0-5.6 0L8.6 3a19.6 19.6 0 0 0-4.9 1.5C.6 9.1-.3 13.6.1 18.1a19.8 19.8 0 0 0 6 3l1.3-2a12.8 12.8 0 0 1-2-1l.5-.4a14.1 14.1 0 0 0 12.2 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.7 19.7 0 0 0 6-3c.5-5.2-.8-9.7-3.6-13.7ZM8.3 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm7.4 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"/></svg>Sign in with Discord</button></div>
         <div id="acct-fresh" class="acct-fresh hidden">
@@ -1282,8 +1283,16 @@ window.awPickArt();
 <section id="cashshop" class="screen hidden">
   <div class="menu-card cash-card">
     <div class="card-head"><h2>Cash Shop</h2><button type="button" id="btn-cashshop-close" class="ghost">Close <kbd>Esc</kbd></button></div>
-    <p class="setting-desc cash-intro">Looks and conveniences, never power. Nothing here can be bought yet: what is listed is free for now.</p>
+    <p class="setting-desc cash-intro">Looks and conveniences, never power. Nothing here costs real money.</p>
     <div id="cashshop-body"></div>
+  </div>
+</section>
+<!-- (2.71.0) the owner's desk: bug reports, and what each is worth (ui/petals.js) -->
+<section id="bugdesk" class="screen hidden">
+  <div class="menu-card cash-card">
+    <div class="card-head"><h2>Bug reports</h2><button type="button" id="btn-bugdesk-close" class="ghost">Close <kbd>Esc</kbd></button></div>
+    <p class="setting-desc">Mark each one and the player is paid and told at once, or at their next visit. Only the first report of a bug earns: mark the others Known.</p>
+    <div id="bugdesk-body"></div>
   </div>
 </section>
 <!-- (2.62.0) a shop: its goods on the left, yours on the right (ui/shop.js) -->

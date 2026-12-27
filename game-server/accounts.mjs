@@ -20,6 +20,7 @@ import { useAdd, useCount } from '../src/sim/consumables.js';
 import { gearLook, shownAppearance } from '../src/sim/appearance.js';
 import { NAME_RX, spacelessName, nameKey, isClassName, CHAR_SLOTS_MAX } from '../src/sim/chars.js'; // (15 Dec) every character's name its own
 import { STASH_SIZE } from '../src/sim/gearsources.js'; // (2.15.7) a merge's storage
+import { cleanPetals, petalsIn, petalItem, BUG_MARKS, bugPaid } from '../src/sim/petals.js'; // (2.71.0) Moonpetals, and bug reports
 
 const BOARD_CLASSES = ['warrior', 'archer', 'mage', 'rogue'];
 
@@ -79,6 +80,11 @@ export class AccountStore {
     this.bonds = data.bonds && typeof data.bonds === 'object' ? data.bonds : {};
     let bonded = 0;
     for (const a of Object.values(this.accounts)) if (a.steam && !a.retired) for (const w of WEB) if (a[w] && this.bond(w, a[w], a.steam)) bonded++;
+    // (2.71.0) bug reports, each with a number, how it was marked and what it paid (bugs.json, beside the accounts)
+    this.bugFile = path.join(dir, 'bugs.json');
+    this.bugs = { v: 1, next: 1, list: [] };
+    try { if (fs.existsSync(this.bugFile)) this.bugs = JSON.parse(fs.readFileSync(this.bugFile, 'utf8')); } catch (err) { console.error('bugs file unreadable: kept aside', err && err.message); try { fs.copyFileSync(this.bugFile, `${this.bugFile}.bad-${Date.now()}`); } catch { /* nothing more to do */ } }
+    if (!Array.isArray(this.bugs.list)) this.bugs = { v: 1, next: 1, list: [] };
     this.chars = new Map(); // account id -> { cls: save } (loaded when first needed)
     this.names = null; // (15 Dec) every character's name (nameIndex), built when first needed
     this.dirty = new Set(); // 'accounts' and/or account ids whose characters changed
@@ -231,6 +237,14 @@ export class AccountStore {
     A.wallet = { gold: (wa.gold || 0) + (wb.gold || 0), tickets: (wa.tickets || 0) + (wb.tickets || 0), rebirths: Math.max(wa.rebirths || 0, wb.rebirths || 0) };
     // the Wishing Shop: tokens and pulls added, prizes, dragons and collections together (the best of each)
     if (B.shop) A.shop = mergeShop(A.shop, B.shop);
+    // (2.71.0) Moonpetals and what they bought: together; and the reports it sent are now this account's
+    if (B.petals) {
+      const x = cleanPetals(A.petals), y = cleanPetals(B.petals);
+      A.petals = cleanPetals({ free: x.free + y.free, paid: x.paid + y.paid, own: [...x.own, ...y.own], log: [...x.log, ...y.log].sort((p, q) => p.at - q.at), bugs: x.bugs + y.bugs });
+      B.petalsMoved = B.petals; delete B.petals;
+    }
+    if (B.bugNews) { A.bugNews = [...(A.bugNews || []), ...B.bugNews].slice(-20); delete B.bugNews; }
+    for (const r of this.bugs.list) if (r.acct === B.id) { r.acct = A.id; this.touch('bugs'); }
     // storage: both; what does not fit waits (stashMore) and comes in as room is made (stashOf)
     const items = [...((A.stash && A.stash.items) || []), ...((B.stash && B.stash.items) || [])];
     A.stash = { ...(A.stash || {}), items: items.slice(0, STASH_SIZE) };
@@ -702,6 +716,97 @@ export class AccountStore {
     this.touch('accounts');
   }
 
+  // --------------------------------------------------------------- Moonpetals (2.71.0; src/sim/petals.js)
+  /** The account's wallet: { free, paid, own, log, bugs }. An account from before has none: it starts empty. */
+  petalsOf(accountId) {
+    const a = this.accounts[accountId];
+    return cleanPetals(a && a.petals);
+  }
+  /** Petals come in. `ref`: what they are for; the same ref never pays twice more than its `upTo` (a report marked up pays the difference). Returns how many came. */
+  petalsAdd(accountId, n, why, ref = '', { paid = false } = {}) {
+    const a = this.accounts[accountId];
+    n = Math.floor(Number(n) || 0);
+    if (!a || a.retired || n <= 0) return 0;
+    const w = this.petalsOf(accountId);
+    w[paid ? 'paid' : 'free'] += n;
+    w.log.push({ at: this.now(), n, why: String(why).slice(0, 80), ref: String(ref).slice(0, 60), paid: paid || undefined });
+    a.petals = cleanPetals(w);
+    this.touch('accounts');
+    return n;
+  }
+  /** Buy a look: earned petals go first. { ok, why?, item?, left? } */
+  petalsBuy(accountId, id) {
+    const a = this.accounts[accountId], item = petalItem(id);
+    if (!a || !item) return { ok: false, why: 'That is not for sale.' };
+    const w = this.petalsOf(accountId);
+    if (w.own.includes(item.id)) return { ok: false, why: 'You own it already.' };
+    if (petalsIn(w) < item.price) return { ok: false, why: `That costs ${item.price} Moonpetals. You have ${petalsIn(w)}.` };
+    const free = Math.min(w.free, item.price);
+    w.free -= free; w.paid -= item.price - free; w.own.push(item.id);
+    w.log.push({ at: this.now(), n: -item.price, why: item.name, ref: item.id });
+    a.petals = cleanPetals(w);
+    this.touch('accounts');
+    return { ok: true, item, left: petalsIn(w) };
+  }
+
+  // --------------------------------------------------------------- bug reports (2.71.0)
+  /** A report is kept and numbered. Returns its number. */
+  bugAdd({ acct, name = '', text = '', map = null, level = null, cls = null, files = 0, at = this.now() }) {
+    const B = this.bugs, id = B.next++;
+    B.list.push({ id, at, acct: acct || null, name: String(name).slice(0, 24), text: String(text).slice(0, 600), map, level, cls, files: files || undefined, as: 'open' });
+    // the oldest that were read go once there are very many; one still waiting is never dropped
+    if (B.list.length > 6000) { const i = B.list.findIndex((r) => r.as !== 'open'); if (i >= 0) B.list.splice(i, 1); }
+    this.touch('bugs');
+    return id;
+  }
+  /** An account's own reports, newest first. */
+  bugsOf(accountId, n = 12) {
+    return this.bugs.list.filter((r) => r.acct === accountId).slice(-n).reverse().map((r) => ({ id: r.id, at: r.at, text: r.text.slice(0, 120), as: r.as, paid: r.paid || 0 }));
+  }
+  /** For the owner: a page of reports (`as`: 'open' or 'read'), the oldest waiting first, the last read first. */
+  bugPage(as = 'open', page = 0, per = 12) {
+    const all = as === 'open' ? this.bugs.list.filter((r) => r.as === 'open') : this.bugs.list.filter((r) => r.as !== 'open').sort((x, y) => (y.readAt || 0) - (x.readAt || 0));
+    const pages = Math.max(1, Math.ceil(all.length / per)), pg = Math.max(0, Math.min(pages - 1, Math.floor(Number(page) || 0)));
+    return { as: as === 'open' ? 'open' : 'read', page: pg, pages, of: all.length, open: this.bugs.list.reduce((c, r) => c + (r.as === 'open' ? 1 : 0), 0), rows: all.slice(pg * per, pg * per + per).map((r) => ({ ...r, noAcct: !this.accounts[r.acct] || undefined, acct: undefined })) };
+  }
+  /** The owner marks a report. It pays what the mark is worth; marked up later it pays the difference, marked down nothing is taken back. */
+  bugMark(id, as) {
+    const r = this.bugs.list.find((x) => x.id === Number(id));
+    if (!r || !Object.hasOwn(BUG_MARKS, as) || as === 'open') return { ok: false, why: 'No such report.' };
+    const a = r.acct && this.accounts[r.acct], more = Math.max(0, bugPaid(as) - (r.paid || 0));
+    const first = !!a && bugPaid(as) > 0 && !r.counted;
+    r.as = as; r.readAt = this.now();
+    let paid = 0;
+    if (a && more) { paid = this.petalsAdd(r.acct, more, `Bug report #${r.id}`, `bug:${r.id}`); r.paid = (r.paid || 0) + paid; }
+    if (first) { r.counted = true; const w = this.petalsOf(r.acct); w.bugs += 1; a.petals = cleanPetals(w); this.touch('accounts'); }
+    this.touch('bugs');
+    // kept until the player has seen it (shards.js tells them now, or at their next visit)
+    if (a) { a.bugNews = [...(a.bugNews || []).filter((x) => x.id !== r.id), { id: r.id, as, paid }].slice(-20); this.touch('accounts'); }
+    return { ok: true, acct: r.acct, id: r.id, as, paid };
+  }
+  /** What a player has not been told yet about their reports (told once). */
+  bugNews(accountId) {
+    const a = this.accounts[accountId];
+    if (!a || !a.bugNews || !a.bugNews.length) return [];
+    const L = a.bugNews; delete a.bugNews; this.touch('accounts');
+    return L;
+  }
+  /** Reports sent before they were numbered (feedback.jsonl), taken in once, so those who sent them can be rewarded too. */
+  bugsImport(text) {
+    if (this.bugs.imported || this.bugs.list.length) return 0;
+    let n = 0;
+    for (const line of String(text || '').split('\n')) {
+      if (!line.trim()) continue;
+      let f; try { f = JSON.parse(line); } catch { continue; }
+      if (!f || f.kind !== 'bug' || !f.acct) continue;
+      this.bugAdd({ acct: f.acct, name: f.name, text: f.text, map: f.map || null, level: f.level || null, cls: f.cls || null, files: (f.files || []).length, at: Date.parse(f.at) || this.now() });
+      n++;
+    }
+    this.bugs.imported = this.now();
+    this.touch('bugs');
+    return n;
+  }
+
   /** (gear rework, stage 4) The account's storage: pieces any of its heroes can put in and take out. */
   stashOf(accountId) {
     const a = this.accounts[accountId];
@@ -891,6 +996,7 @@ export class AccountStore {
     this.timer = null;
     for (const what of this.dirty) {
       if (what === 'accounts') write(path.join(this.dir, 'accounts.json'), { v: 1, accounts: this.accounts, sessions: this.sessions, bots: this.bots, botsV: BOTS_VERSION, boardV: this.boardSeason, bonds: this.bonds });
+      else if (what === 'bugs') write(this.bugFile, this.bugs); // (2.71.0)
       else if (this.chars.has(what)) write(path.join(this.dir, 'chars', `${what}.json`), this.chars.get(what));
     }
     this.dirty.clear();

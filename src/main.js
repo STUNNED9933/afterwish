@@ -61,6 +61,8 @@ import { roadReady } from './sim/emberroad.js';
 import { stashBetter } from './sim/altgear.js'; // (2.67.0)
 import { GIFTS } from './sim/echorun.js'; // (2.68.0)
 import { CASH_SHOP } from './sim/cashshop.js'; // (2.6.5)
+import { petalHead, petalPrice, reportsHtml, newsText, deskHtml } from './ui/petals.js'; // (2.71.0) Moonpetals and bug reports
+import { petalItem } from './sim/petals.js';
 import { DMG_SKINS } from './sim/dmgskins.js'; // (2.12.4) damage skins
 import { drawNumber, numbersReady } from './ui/dmgnum.js'; // (2.13.1) drawn damage numbers
 import { USE, sizeFor, BAG, BREW_IDS, HP_SIZES, MP_SIZES, potionPrice, useCount, useRoom, useSlots, useSays } from './sim/consumables.js';
@@ -1655,7 +1657,7 @@ function start(hot = {}) {
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';
     // Drop keyboard focus from buttons so Space parries instead of re-clicking one.
     if (mode === 'play' && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
-    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'counter', 'auction', 'cashshop', 'expedition', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake', 'worlds', 'channels']) $(id).classList.toggle('hidden', mode !== id);
+    for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'counter', 'auction', 'cashshop', 'bugdesk', 'expedition', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake', 'worlds', 'channels']) $(id).classList.toggle('hidden', mode !== id);
     if (mode === 'talk' && next !== was) { const T = $('talk'); T.scrollTop = 0; T.firstElementChild.scrollTop = 0; } // (2.59.0) whoever you talk to, from the top (it kept how far down the last one was read)
     if (mode === 'chars') renderChars(); // (15 Dec)
     else charStage.stop(); // (2.3)
@@ -1692,7 +1694,8 @@ function start(hot = {}) {
     if (mode === 'anvil') renderAnvil(); // (2.5.2)
     if (mode === 'counter') { shopWin.render(); if (CONFIG.SYSTEM_TUTORIALS) later(200, () => { if (mode === 'counter') teach('counter'); }); } // (2.62.0)
     if (mode === 'auction') auctionOpen(); // (2.5.3)
-    if (mode === 'cashshop') { renderCashShop(); if (CONFIG.SYSTEM_TUTORIALS) later(200, () => { if (mode === 'cashshop') teach('cashshop'); }); } // (2.6.5)
+    if (mode === 'bugdesk') { bugDesk = null; renderBugDesk(); if (net && net.server) net.room.send({ t: 'bugs', list: 'open' }); } // (2.71.0)
+    if (mode === 'cashshop') { if (net && net.server) net.room.send({ t: 'petals' }); renderCashShop(); if (CONFIG.SYSTEM_TUTORIALS) later(200, () => { if (mode === 'cashshop') teach('cashshop'); }); } // (2.6.5)
     if (mode === 'expedition') expedOpen(); // (2.6.1)
     if (mode === 'casebook') openCasebook();
     if (mode === 'festival') renderFestival();
@@ -6893,6 +6896,7 @@ if (!open) covers.push(cover(at, true));
     else if (net) for (const f of net.room.friends.values()) ping = Math.max(ping, f.rtt || 0);
     const players = net && net.server ? (net.roster ? net.roster.players.length : 1) : net && net.role === 'host' ? world.heroes.length : world.allies().length + 1;
     hud.setRoom(net ? { code: net.code, players, host: net.role === 'host', server: !!net.server, alone: !!net.alone, ping: Math.round(ping), relay } : null);
+    $('btn-bugdesk').classList.toggle('hidden', !(net && net.owner)); // (2.71.0) the owner's desk of bug reports
     $('playtest-pill').classList.toggle('hidden', !(net && net.server && net.playtest)); // (1.86) on a playtest server: Send feedback
   }
   // (15 Dec) Ko Ko: "players may feel a little confused after this sudden pop up after naming their wishkin, could you
@@ -7076,7 +7080,7 @@ if (!open) covers.push(cover(at, true));
     world.step = () => {};
     world.cur.name = name;
     world.alliesList = [];
-    net = { role: 'client', room, pid: welcome.pid, code, server: !!welcome.server, online: !!welcome.online, alone: !!welcome.alone, playtest: !!welcome.playtest, channel: welcome.channel || 0, channels: welcome.channels || 0, base: Online.baseOf(target), url: target, pass: extra.pass, roster: null, snapAt: performance.now(), snapGap: 50, queue: [], nextAt: 0, lastTick: null, gapTicks: 3, intent: null, lagEst: 0.2, jitter: 0, ping: 0, dry: true };
+    net = { role: 'client', room, pid: welcome.pid, code, server: !!welcome.server, online: !!welcome.online, alone: !!welcome.alone, playtest: !!welcome.playtest, owner: !!welcome.owner, channel: welcome.channel || 0, channels: welcome.channels || 0, base: Online.baseOf(target), url: target, pass: extra.pass, roster: null, snapAt: performance.now(), snapGap: 50, queue: [], nextAt: 0, lastTick: null, gapTicks: 3, intent: null, lagEst: 0.2, jitter: 0, ping: 0, dry: true };
     if (welcome.playtest) setTimeout(() => hud.feedText('Welcome to the playtest. The Playtester title is yours to wear (Emotes, then Titles). Send feedback is at the top left.'), 4000); // (1.86)
     if (welcome.server && typeof target === 'string' && /^wss?:/.test(target)) {
       // (1.9.23) the ping as League shows it: the network alone, measured off the page (net/probe.js)
@@ -7251,9 +7255,11 @@ if (!open) covers.push(cover(at, true));
     }
     if (msg.t === 'worldEvent') return void eventCall(msg); // (1.87) a wild dragon or a Breach on a road you could walk
     if (msg.t === 'feedbackTicket') { if (fbTicketWait) { const r = fbTicketWait; fbTicketWait = null; r(msg); } return; } // (1.103) a ticket to send files by
+    if (msg.t === 'petals') return void onPetals(msg); // (2.71.0)
+    if (msg.t === 'bugs') { bugDesk = msg; if (mode === 'bugdesk') renderBugDesk(); return; }
     if (msg.t === 'feedback') { // (1.86) the server's answer to the Feedback button
       if (msg.ok) {
-        hud.feedText('Feedback sent. Thank you: every one is read.');
+        hud.feedText(msg.bug ? `Bug report #${msg.bug} is in. If it is confirmed, your Moonpetals come by themselves.` : 'Feedback sent. Thank you: every one is read.');
         if (fbState && fbState.missed) hud.feedText(fbState.missed); // (1.103) the words went; a file did not
         if (fbState) for (const f of fbState.files || []) URL.revokeObjectURL(f.url);
         fbState = null;
@@ -7824,11 +7830,12 @@ if (!open) covers.push(cover(at, true));
     if (!DESKTOP && !acct.webOrder) {
       acct.webOrder = true;
       const row = $('acct-google').parentElement, note = $('acct-web-note'), st = $('btn-acct-steam');
-      st.before(row); st.before(note);
+      st.before(row); st.before($('acct-or')); st.before(note); // (2.71.0) Ko Ko: "There should an \"OR\" between google and steam login"
       st.classList.remove('acct-steam-main');
       note.textContent = 'Play from Steam as well? Sign in with it and your heroes are the same in both:';
     }
     $('acct-web-note').classList.toggle('hidden', !acct.cfg.steam || DESKTOP || !!acct.linkCode);
+    $('acct-or').classList.toggle('hidden', DESKTOP || !acct.cfg.steam || !!acct.linkCode || !(acct.cfg.google || acct.cfg.discord));
     $('acct-google').classList.toggle('hidden', DESKTOP);
     if (DESKTOP) $('btn-acct-discord').classList.add('hidden');
     $('acct-fresh').classList.toggle('hidden', inn || !acct.fresh);
@@ -8654,12 +8661,13 @@ if (!open) covers.push(cover(at, true));
   function openFeedback(keep = null) {
     if (!net || !net.server) return;
     const S = keep || { kind: 'bug', text: '', files: [] };
+    if (!keep) net.room.send({ t: 'petals' }); // (2.71.0)
     fbState = S;
     confirmModal({
       title: 'Send feedback',
       html: `<p class="fb-lead">What happened, or what would make it better? Where you are and your level are sent with it.</p><div class="fb-kinds" role="radiogroup" aria-label="What kind">${FEEDBACK_KINDS.map(([k, l]) => `<button type="button" class="fb-kind${k === S.kind ? ' on' : ''}" role="radio" aria-checked="${k === S.kind}" data-kind="${k}">${l}</button>`).join('')}</div><textarea id="fb-text" maxlength="1200" rows="5" placeholder="A few words is plenty."></textarea>`
         + `<div class="fb-files"><div id="fb-thumbs" class="fb-thumbs"></div><div class="fb-add"><button type="button" class="ghost tiny" data-add="shot">Add a screenshot of the game</button><button type="button" class="ghost tiny" data-add="file">Add a picture or clip</button><button type="button" class="ghost tiny" data-add="rec">Record ${FB_FILES.secs} seconds</button><input type="file" id="fb-pick" accept="image/png,image/jpeg,image/webp,video/webm,video/mp4" multiple hidden></div>`
-        + `<p class="fb-note">You can also paste a screenshot here (Ctrl+V). Up to ${FB_FILES.max} files; only the game's maker sees them.</p></div><div id="fb-say" class="fb-say" role="status"></div>`,
+        + `<p class="fb-note">You can also paste a screenshot here (Ctrl+V). Up to ${FB_FILES.max} files; only the game's maker sees them.</p></div><div id="fb-mine">${reportsHtml(petals)}</div><div id="fb-say" class="fb-say" role="status"></div>`,
       ok: 'Send',
       arm: 300,
       onOk: () => {},
@@ -9186,7 +9194,7 @@ if (!open) covers.push(cover(at, true));
       if (mode === 'trial') return trialHome(); // (1.9.23)
       if (mode === 'play') setMode('pause');
       else if (mode === 'pause' && pauseIn === 'settings') pauseView('main'); // (1.9.50) Esc from Settings: back to the menu
-      else if (['pause', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'counter', 'auction', 'cashshop', 'expedition', 'casebook', 'talents', 'festival'].includes(mode)) setMode('play');
+      else if (['pause', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'counter', 'auction', 'cashshop', 'bugdesk', 'expedition', 'casebook', 'talents', 'festival'].includes(mode)) setMode('play');
       else if (mode === 'transfer' || mode === 'mp') setMode('title');
       else if (mode === 'gear') setMode(gearReturn);
     },
@@ -10081,10 +10089,32 @@ if (!open) covers.push(cover(at, true));
   $('btn-cashshop').addEventListener('click', () => actions.toggleCashShop());
   $('btn-cashshop-close').addEventListener('click', () => { if (mode === 'cashshop') setMode('play'); });
   inventory.cosUi.cashShop = () => actions.toggleCashShop();
+  // (2.71.0) Moonpetals (sim/petals.js): the server's last word on the wallet and your bug reports; and the owner's desk of reports
+  let petals = null, bugDesk = null;
+  function onPetals(msg) {
+    petals = msg.off ? { off: true } : { n: msg.n || 0, own: msg.own || [], log: msg.log || [], reports: msg.reports || [] };
+    if (msg.got) { const it = petalItem(msg.got); sfx.upgrade(); if (it) { hud.feedText(`${it.name} is yours.`); if (it.kind === 'skin') applyNow({ type: 'dmgSkin', id: it.ref }); } }
+    if (msg.why) { sfx.denied(); hud.feedText(msg.why); }
+    for (const x of msg.news || []) { hud.feedText(newsText(x)); if (x.paid) sfx.upgrade(); }
+    if (mode === 'cashshop') renderCashShop();
+    const el = $('fb-mine'); if (el) el.innerHTML = reportsHtml(petals);
+  }
+  function renderBugDesk() { $('bugdesk-body').innerHTML = deskHtml(bugDesk); }
+  $('btn-bugdesk').addEventListener('click', () => { if (mode === 'play') { setMode('bugdesk'); sfx.ui(); } else if (mode === 'bugdesk') setMode('play'); });
+  $('btn-bugdesk-close').addEventListener('click', () => { if (mode === 'bugdesk') setMode('play'); });
+  $('bugdesk-body').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b || !net || !net.server) return;
+    const list = (bugDesk && bugDesk.as) || 'open', page = (bugDesk && bugDesk.page) || 0;
+    if (b.dataset.mark) net.room.send({ t: 'bugMark', id: Number(b.dataset.id), as: b.dataset.mark, list, page });
+    else if (b.dataset.list) net.room.send({ t: 'bugs', list: b.dataset.list });
+    else if (b.dataset.page) net.room.send({ t: 'bugs', list, page: Number(b.dataset.page) });
+    sfx.ui();
+  });
   function renderCashShop() {
     const p = world && world.player;
     if (!p) return;
-    $('cashshop-body').innerHTML = CASH_SHOP.map((item) => {
+    $('cashshop-body').innerHTML = petalHead(petals) + CASH_SHOP.map((item) => {
       const U = USE[item.id], have = useCount(p, item.id);
       const act = world.trial ? '<span class="cash-note">Not during a trial</span>'
         : have ? `<button type="button" class="primary" data-cash-use="${item.id}">Change my look</button>`
@@ -10116,13 +10146,20 @@ if (!open) covers.push(cover(at, true));
       ${DMG_SKINS.map((S) => `<div class="cash-skin${S.id === mine ? ' on' : ''}">
         <div class="sk-demo" data-demo="${S.id}"><div class="float dmg skin-${S.id}"><span>12,480</span></div><div class="float dmg crit skin-${S.id}"><span>38,906</span></div></div>
         <div class="sk-text"><b>${esc(S.name)}</b><span>${esc(S.blurb)}</span></div>
-        <div class="cash-act">${S.id === mine ? '<span class="cash-note">Wearing</span>' : `<span class="cash-price"><b>Free</b><small>for now</small></span> <button type="button" class="primary" data-skin="${S.id}">Use</button>`}</div>
+        <div class="cash-act">${S.id === mine ? '<span class="cash-note">Wearing</span>' : S.petals && !(petals && petals.own && petals.own.includes('skin:' + S.id)) ? petalPrice(petals, S) : `<span class="cash-price"><b>${S.petals ? 'Yours' : 'Free'}</b>${S.petals ? '' : '<small>for now</small>'}</span> <button type="button" class="primary" data-skin="${S.id}">Use</button>`}</div>
       </div>`).join('')}</div>`;
   }
   $('cashshop-body').addEventListener('click', (e) => {
     const b = e.target.closest('button');
     if (!b || !world || !world.player) return;
     if (b.dataset.cashGet) { applyNow({ type: 'cashClaim', id: b.dataset.cashGet }); sfx.ui(); return; }
+    if (b.hasAttribute('data-petal-report')) { setMode('play'); later(50, () => openFeedback()); return; } // (2.71.0)
+    if (b.dataset.petalBuy) {
+      const it = petalItem(b.dataset.petalBuy);
+      if (!it || !net || !net.server) return;
+      confirmModal({ title: `Buy ${it.name}?`, html: `<p>${it.price} Moonpetals. It is yours for good, on every hero of this account.</p>`, ok: 'Buy', onOk: () => net && net.server && net.room.send({ t: 'petalBuy', id: it.id }) });
+      return;
+    }
     if (b.dataset.skin) { applyNow({ type: 'dmgSkin', id: b.dataset.skin }); sfx.ui(); return; } // (2.12.4)
     if (b.dataset.cashUse) { setMode('play'); later(50, () => inventory.cosUi.customize()); }
   });

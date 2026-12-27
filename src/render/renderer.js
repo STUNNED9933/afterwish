@@ -18,6 +18,7 @@ import { RARITIES } from '../sim/items.js';
 import { buildVillager, VILLAGER_KINDS } from './keepmodels.js'; // (0.81.1)
 import { benchSpots, villagerRole, stepVillager, heroDay } from './village.js'; // (0.91)
 import { buildHero, buildEnemy, buildNpc, buildSign, buildGlimmer, buildBoard, buildAnvil, buildAltar } from './models.js';
+import { makeActor } from './acting.js'; // (2.77.2)
 import { creatureSpec, loadCreature, loadPerson, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
 import { MAPS, OPENING_PLACES, BRUSH } from '../sim/maps.js';
 import { SIG, BIND as SIG_BIND } from '../sim/signature.js'; // (1.36); (2.34.0) and Undertow's growth, for the ring that shows its reach
@@ -102,6 +103,7 @@ import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird o
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
 import { createTroveFx } from './trovefx.js'; // (1.74)
 import { SIGIL_COL } from './sigfx.js'; // (2.11.0)
+const SIGIL_FX = { [SIGIL_COL.fire]: { f: VF.FLAME, s: 1, up: 2.4 }, [SIGIL_COL.ice]: { f: VF.SHARD, s: 0.55, up: 1.6 }, [SIGIL_COL.ley]: { f: VF.STAR, s: 0.5, up: 1.8 }, [SIGIL_COL.arcane]: { f: VF.STAR, s: 0.5, up: 1.8 } }; // (2.77.2) what each element's edges throw off
 import { installTerrain, shapeTerrain, heightAt, heightAround, groundGeometry, setHills, hillsOn, heightTex, T_HALF, T_SIZE, anchorLift } from './terrain.js'; // (1.8) hills, drawn only
 installTerrain();
 // (1.53) The game's own effect shaders (a warning on the ground, an arc, a shockwave, a trail) are compiled once a
@@ -5630,16 +5632,26 @@ export class Renderer {
       if (S) { const c = SIGIL_COL[S.el] || SIGIL_COL.arcane; for (const q of S.pts) stones.push([q[0], q[1], c]); if (S.pts.length === 2) lines.push([S.pts[0], S.pts[1], c, 1]); }
       if (W) { const c = SIGIL_COL[W.el] || SIGIL_COL.arcane, left = world.time != null ? Math.max(0, Math.min(1, (W.until - world.time) / 1.5)) : 1; const [A, B, C] = W.pts; for (const q of W.pts) stones.push([q[0], q[1], c]); for (const [u, v] of [[A, B], [B, C], [C, A]]) lines.push([u, v, c, left]); }
     }
-    this.sigilStones = this.sigilStones || []; this.sigilLines = this.sigilLines || [];
-    while (this.sigilStones.length < stones.length) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.28), new THREE.MeshBasicMaterial({ color: 0xffffff })); m.frustumCulled = false; this.scene.add(m); this.sigilStones.push(m); }
-    while (this.sigilLines.length < lines.length) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0, 0.5), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending })); m.frustumCulled = false; this.scene.add(m); this.sigilLines.push(m); }
-    this.sigilStones.forEach((m, i) => { const g = stones[i]; m.visible = !!g; if (!g) return; m.position.set(g[0], 0.55 + 0.1 * Math.sin(this.time * 3 + i), g[1]); m.rotation.y = this.time * 1.5 + i; m.material.color.setHex(g[2]); });
-    this.sigilLines.forEach((m, i) => {
-      const g = lines[i]; m.visible = !!g; if (!g) return;
-      const [u, v, c, left] = g, L = Math.hypot(v[0] - u[0], v[1] - u[1]);
-      m.position.set(u[0], 0.08, u[1]); m.rotation.set(0, Math.atan2(v[0] - u[0], v[1] - u[1]), 0);
-      m.scale.set(0.5 + 0.1 * Math.sin(this.time * 10 + i), 1, Math.max(0.01, L)); m.material.color.setHex(c); m.material.opacity = 0.35 + 0.5 * left;
-    });
+    // (2.77.2) painted seals at the corners and edges that burn like what they are made of (they were a white eight-sided stone and flat white bars: Ko Ko's picture of 28 December)
+    const V = this.vfx; if (!V) return;
+    const ST = this.sigilSt || (this.sigilSt = { seals: new Map(), edges: new Map(), at: this.time }), dt = Math.min(0.1, Math.max(0, this.time - ST.at)); ST.at = this.time;
+    const keyOf = (...q) => q.map((n) => (typeof n === 'number' ? n.toFixed(2) : n)).join();
+    const now = new Set();
+    for (const [x, z, c] of stones) {
+      const k = 's' + keyOf(x, z); now.add(k);
+      if (!ST.seals.has(k)) { const y = V.h ? V.h(x, z) : 0; ST.seals.set(k, V.decal({ x, z, kind: 'sigil', size: 2.7, color: c, dur: 9999, spin: 1.3, alpha: 0.95 })); V.emit({ x, y: y + 0.2, z, n: 8, frame: SIGIL_FX[c] ? SIGIL_FX[c].f : 0, color: 0xffffff, color2: c, size: 0.5, size1: 0.1, life: 0.5, up: 3, speed: 1.6, grav: -1 }); }
+      if (Math.random() < dt * 9) V.emit({ x: x + (Math.random() - 0.5) * 0.9, y: 0.15, z: z + (Math.random() - 0.5) * 0.9, n: 1, frame: SIGIL_FX[c] ? SIGIL_FX[c].f : 0, color: 0xffffff, color2: c, size: 0.32, size1: 0.05, life: 0.9, up: 1.6, speed: 0.2, grav: -0.8 });
+    }
+    for (const [u, v, c, left] of lines) {
+      const k = 'l' + keyOf(u[0], u[1], v[0], v[1]); now.add(k);
+      const L = Math.hypot(v[0] - u[0], v[1] - u[1]) || 0.01; let R = ST.edges.get(k);
+      if (!R) { const n = Math.max(3, Math.min(24, Math.ceil(L * 1.5))); R = { r: V.ribbon({ n, width: 0.42, color: 0xffffff, color2: c, alpha: 1, flat: true, taper: false }), t: 0 }; for (let i = n - 1; i >= 0; i--) { const q = i / (n - 1), x = u[0] + (v[0] - u[0]) * q, z = u[1] + (v[1] - u[1]) * q; R.r.push(x, (V.h ? V.h(x, z) : 0) + 0.1, z); } ST.edges.set(k, R); }
+      R.t += dt; R.r.mat.uniforms.uA.value = (0.35 + 0.75 * left) * Math.min(1, R.t * 6); R.r.draw(this.time);
+      const hot = lines.length >= 3, F0 = SIGIL_FX[c] || { f: 0, s: 0.6, up: 1.6 };
+      for (let i = L * (hot ? 5 : 1.5) * dt * (V.quality ?? 1); i > Math.random(); i--) { const q = Math.random(); V.emit({ x: u[0] + (v[0] - u[0]) * q, y: 0.2, z: u[1] + (v[1] - u[1]) * q, n: 1, frame: F0.f, color: 0xffffff, color2: c, size: F0.s * (hot ? 1 : 0.6), size1: 0.08, life: 0.6, up: F0.up, speed: 0.3, grav: -1 }); }
+    }
+    for (const [k, d] of ST.seals) if (!now.has(k)) { d.end(); ST.seals.delete(k); }
+    for (const [k, R] of ST.edges) if (!now.has(k)) { R.r.dispose(); ST.edges.delete(k); }
   }
 
   /** (2.10.0) Shadow Swap's dagger (sim/roguekit.js, player.dagger): a small violet blade standing where it stuck, over its enemy's head or in the ground. */
@@ -6837,6 +6849,24 @@ export class Renderer {
     }
   }
 
+  /**
+   * (2.77.2) A scene's direction for one person: { do: an act of render/acting.js, turn: 'you' | 'away' | 'rest' | an angle, carry: a weapon's
+   * class, or null to put it down }. actEnd: the scene is over, and they go back to standing about.
+   */
+  act(id, how = {}) {
+    const n = (this.people || []).find((q) => q.id === id);
+    if (!n || !n.rig) return false;
+    if (!n.actor) n.actor = makeActor(n.npc, n.rig);
+    n.scene = { turn: how.turn || (n.scene && !n.scene.over ? n.scene.turn : 'you') };
+    n.actor.play(how.do || 'listen');
+    if (how.carry !== undefined) {
+      n.actor.carry(null);
+      if (how.carry) loadWeapon(how.carry.split(':')[0], 1, how.carry.split(':')[1] || null).then((w) => { if (!w || !n.scene || n.scene.over) return; const g = new THREE.Group(); w.rotation.z = -Math.PI / 2; g.add(w); g.scale.setScalar(how.size || 1); n.actor.carry(g); });
+    }
+    return true;
+  }
+  actEnd() { for (const n of this.people || []) if (n.scene) { n.scene.over = true; n.scene.turn = 'rest'; n.actor.rest(); n.actor.carry(null); } this.sceneView = null; }
+
   syncPeople(world, dt) {
     if (!this.people || !this.people.length) return;
     const p = world.player;
@@ -6848,6 +6878,13 @@ export class Renderer {
     for (const n of this.people) {
       if (!n.rig) continue;
       let gesture = null;
+      if (n.scene) { // (2.77.2) in a scene (render/acting.js): turned where it says, doing what it says
+        const T = n.scene.turn, want = T === 'away' ? Math.atan2(n.x - p.x, n.z - p.z) + 0.5 : T === 'rest' ? n.rest : typeof T === 'number' ? T : Math.atan2(p.x - n.x, p.z - n.z), d = Math.atan2(Math.sin(want - n.npc.rotation.y), Math.cos(want - n.npc.rotation.y));
+        n.npc.rotation.y += d * Math.min(1, dt * 4); n.off = true; n.greeted = 20;
+        n.rig.update(dt, {}); n.actor.tick(dt);
+        if (n.scene.over && n.actor.done) n.scene = null;
+        continue;
+      }
       const near = Math.hypot(p.x - n.x, p.z - n.z) < 4.5;
       if (n.answer && (n.answer.in -= dt) <= 0) { gesture = n.answer.how; n.turned = 4; n.greeted = 20; n.answer = null; n.rig.update(dt, { gesture }); continue; }
       if (n.turned > 0 || n.off) { // turned to you while they answer, and back again
@@ -8200,11 +8237,16 @@ export class Renderer {
     const tz = this.camTarget.z + (cn ? cn.oz : 0);
     this.frameK += ((this.frameHero ? 1 : 0) - this.frameK) * Math.min(1, (this.lastDt || 0.016) * 5); // (1.10)
     this.dreamK = (this.dreamK || 0) + ((this.dreamNear || 0) - (this.dreamK || 0)) * Math.min(1, (this.lastDt || 0.016) * 1.2); // (2.73.0) the opening's dream: in close, then slowly out as the star comes down
+    // (2.77.2) an acted scene: in close and lower, on a point between the two who talk (main.js nextMoment)
+    const V = this.sceneView, SN = this.sceneNow || (this.sceneNow = { k: 0, x: 0, z: 0, zoom: 1, low: 0, y: 0 }), sk = 1 - Math.exp(-2.6 * (this.lastDt || 0.016));
+    if (V) { if (SN.k < 0.01) { SN.x = V.x; SN.z = V.z; } SN.x += (V.x - SN.x) * sk; SN.z += (V.z - SN.z) * sk; SN.zoom += (V.zoom - SN.zoom) * sk; SN.low += (V.low - SN.low) * sk; SN.y += ((V.y || 0) - SN.y) * sk; }
+    SN.k += ((V ? 1 : 0) - SN.k) * sk; if (!V && SN.k < 0.003) { SN.k = 0; SN.zoom = 1; SN.low = 0; }
     const zoom = this.zoom * (1 - 0.42 * this.frameK) * (1 - this.dreamK) * (cn ? cn.zoom : 1);
     const cy = this.camTarget.y || 0; // (1.8)
     this.southPeekNow = lerp(this.southPeekNow || 0, this.southPeek || 0, 1 - Math.exp(-8 * (this.lastDt || 0.016))); // (Ctrl with the mouse at the bottom edge: a longer look south)
     const south = ((this.southLead || 0) + this.southPeekNow) * zoom; // (1.52) the hero stands above the middle of the screen: more of the south shows over the skill bar
     const top = { x: tx + ox, y: this.camOffset.y * zoom + cy, z: tz + this.camOffset.z * zoom + oz + south, lx: tx + ox, ly: 0.8 + cy, lz: tz + oz + south };
+    if (SN.k > 0) { const f = SN.k, z = SN.zoom, m = (u, w) => u + (w - u) * f; top.x = m(top.x, SN.x + ox); top.y = m(top.y, this.camOffset.y * z * (1 - SN.low) + cy + SN.y); top.z = m(top.z, SN.z + this.camOffset.z * z * (1 + SN.low * 0.35)); top.lx = m(top.lx, SN.x + ox); top.ly = m(top.ly, SN.y + cy); top.lz = m(top.lz, SN.z); }
     this.camera.position.set(top.x, top.y, top.z);
     this.camera.lookAt(top.lx, top.ly, top.lz);
     // (1.10) the Cosmetics tab: the view slides so the hero stands in the open left half, beside the gear window

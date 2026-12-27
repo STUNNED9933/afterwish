@@ -346,6 +346,8 @@ function nmLive(save) {
   return !!CONFIG.NIGHTMARE_ON && nmOpen(save);
 }
 
+/** (2.77.2) A hero's own things with a place on the map (Threefold Sigil's corners and walls, a snare, a thrown dagger, traps). */
+const LEFT_BEHIND = ['sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ley2', 'enlAnchor', 'ride', 'rk', 'kite', 'sigHeavy'];
 /** (1.10) The four skills threads are woven on. */
 const SLOT4 = new Set(['q', 'w', 'e', 'r']);
 /** (1.27.1) Skills an Echo augment may simply cast again (they hit and are done); the rest echo as a falling star. */
@@ -16977,6 +16979,7 @@ inTown() {
       q.dash = null;
       q.leap = null;
       q.atkWind = 0;
+      for (const k of LEFT_BEHIND) if (q[k]) q[k] = null; // (2.77.2) what was set down on the ground of the last map stays there
       if (i) this.pushOut(q, q.radius);
       // (1.8.5) toggles left on stay on (they used to go off with every new map)
       this.portalT = 0;

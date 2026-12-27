@@ -188,8 +188,10 @@ export function receiveSnapshot(world, snap) {
   if (snap._got) return !snap._bad;
   snap._got = true;
   const c = world.netCache || (world.netCache = { fixed: new Map(), items: new Map(), rows: new Map(), me: {}, n: 0, seq: null });
+  let gone = null;
   if (snap.full) {
     c.rows = new Map();
+    gone = Object.keys(c.me); // (2.77.2) what the server said of you before and does not say now is over: Threefold Sigil's triangle stayed on the screen, on every map, until it was cast again
     c.me = {};
   } else if (c.seq == null || snap.seq !== c.seq + 1) {
     snap._bad = true; // an update went missing: this one cannot be pieced together
@@ -212,6 +214,7 @@ export function receiveSnapshot(world, snap) {
   }).filter(Boolean);
   c.rows = rows;
   c.me = { ...c.me, ...(snap.me || {}) };
+  if (gone) for (const k of gone) if (!(k in c.me)) c.me[k] = null;
   snap.me = c.me;
   for (const row of snap.fixed || []) c.fixed.set(row[0], { row, seen: c.n });
   for (const e of snap.enemies || []) {

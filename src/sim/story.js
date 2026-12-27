@@ -973,6 +973,16 @@ export const STORY_SO_FAR = [
 export const MOMENTS = {
   // (1.49) Ko Ko: "Why was saying no to the primordials so difficult, make it more emotional. Why was breaking the sand of
   // significance, add some impact." Two moments, where each thing happens.
+  // (2.77.2) The first scene that is acted (render/acting.js): each line may say what the speaker does ({ do, turn, carry }), where the view
+  // goes (view: 'close' on them, 'two' both, 'hands'), and whether the picture goes dark for it (dark).
+  'edric:ready': [
+    ['bram', "That's my work on the hilt. And that's his blue. You really found him.", { do: 'hold', carry: 'warrior:edric', view: 'hands' }],
+    ['bram', "If they got you up there you wouldn't have died, you know. You would've got back up and not known your own name, the same as him.", { do: 'lean', carry: null, view: 'close' }],
+    ['bram', "You knew that and you still went, for somebody you never even met. I tried twice, and I turned round both times.", { do: 'down', turn: 'away', view: 'two' }],
+    ['', "He takes the sword over to the forge. He works until it's dark, and he won't let anybody help.", { dark: true, sound: 'forge' }],
+    ['bram', "This was his, and I've made it over so that it fits your hands. And I'm not taking a single coin from you, so don't even try.", { do: 'show', carry: '@hero', turn: 'you', view: 'two' }],
+    ['bram', "Wear a bit of the blue as well. He'd like to know that somebody was still on watch.", { do: 'nod', carry: null, view: 'close' }],
+  ],
   'deep6q:ready': [
     ['', 'The Stillness does not fall. It sits down, the way it asked you to, and looks up at you.'],
     ['', '"Thou couldst have had it," it says. "No more mornings in Haven. None would have blamed thee; that would have been seen to. None would have remembered to."'],
@@ -1860,7 +1870,7 @@ export const QUESTS = {
   edric: {
     giver: 'bram', level: 45, after: 'knights', name: "Edric's Colours", side: true, goal: { kill: 1, enemy: 'edric', map: 'keep' },
     offer: "I told you a lie. I said I didn't want to know about Edric. I've changed my mind.\n\nThere's one knight in the Keep who's still standing watch, with blue trim on his shoulder. He won't have moved from his post in nineteen years. He always hated being sent home early.\n\nPlease find him, and bring back his colours and his sword. I made that sword for him.",
-    done: "That's my work on the hilt. And that's his blue. You really found him.\n\nIf they got you up there you wouldn't have died, you know. You would've got back up and not known your own name, the same as him. You knew that and you still went, for somebody you never even met. I tried twice and I turned round both times.\n\nI'm not taking a single coin from you. This was his sword, and I've made it over so that it fits your hands. And I want you to wear a piece of the blue. He'd like to know that somebody was still on watch.",
+    done: "Well, go on, try it. How's the weight? I put a bit more in the handle than I usually would, because you hit things harder than he ever did.\n\n...Thank you. I mean it. I don't think I said it properly before.",
     reward: { exp: 1, gold: 900, scrap: 120, unique: { warrior: 'edric', archer: 'edric', rogue: 'edric', mage: 'edric', mender: 'edric' }, keepsake: 'bluetrim' }, // (0.53) the ring for everyone, in its own slot
   },
 

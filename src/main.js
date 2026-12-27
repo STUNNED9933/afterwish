@@ -731,7 +731,7 @@ function start(hot = {}) {
     { const sw = $('guide-switch'), r = sw && !sw.classList.contains('hidden') ? sw.getBoundingClientRect() : null; if (r && r.width) { const top = Math.round(r.top) + 'px', right = Math.round(innerWidth - r.left + 6) + 'px'; if (walkEl.style.top !== top) walkEl.style.top = top; if (walkEl.style.right !== right) walkEl.style.right = right; } } // beside the guide's line
     const txt = autoWalk ? 'Stop walking' : 'Walk there';
     if (walkEl.textContent !== txt) walkEl.textContent = txt;
-    walkEl.title = autoWalk ? 'Stop the walk (Esc does too)' : 'Walk the guide line for me: to the next place, through portals and the Waygate, and talk to whoever is at the end';
+    walkEl.title = autoWalk ? 'Stop the walk (Esc or two quick right-clicks do too)' : 'Walk the guide line for me: to the next place, through portals and the Waygate, and talk to whoever is at the end';
   }
   /**
    * (2.52.0) Take me there. Ko Ko, 25 Dec 2026: "when following the guide, sometimes it brings you to the waygate, but it doesn't tell you where to go. would be better if
@@ -966,7 +966,7 @@ function start(hot = {}) {
     if (name == null) { if (guideEl) guideEl.classList.add('hidden'); return; }
     if (!guideEl) { guideEl = document.createElement('div'); guideEl.id = 'guide-walk'; guideEl.className = 'hidden'; document.body.appendChild(guideEl); }
     const dk = dashKey(); // (2.55.0) Ko Ko: "players should be able to use their dash skills to speed up the walking time, and have a tip to tell them they can exit the auto pathing"
-    const text = `<b>Walking you to ${name || 'them'}</b><span><span class="k">Esc</span> stop walking${dk ? ` · <span class="k">${esc(dk)}</span> dash` : ''}</span>`;
+    const text = `<b>Walking you to ${name || 'them'}</b><span><span class="k">Esc</span> or right-click twice: stop${dk ? ` · <span class="k">${esc(dk)}</span> dash` : ''}</span>`;
     if (guideEl.dataset.t !== text) { guideEl.innerHTML = text; guideEl.dataset.t = text; }
     guideEl.classList.remove('hidden');
   }
@@ -985,12 +985,26 @@ function start(hot = {}) {
     return true;
   }
   // Esc during a guided walk hands the hero back (and closes nothing else)
-  window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || ((!guideWalk || !guideWalkOn()) && !autoWalk)) return;
-    e.preventDefault(); e.stopImmediatePropagation();
+  const walking = () => !!autoWalk || !!(guideWalk && guideWalkOn());
+  function endWalk() {
     if (autoWalk) { placeSeek = null; stopAutoWalk(); return; }
     guideWalk = null; pendingTalk = null; guideBanner(null);
     if (world) world.command({ type: 'stop' });
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !walking()) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    endWalk();
+  }, true);
+  // (2.77.2) Ko Ko: "players should also be able to exit the auto walk perhaps by click right-click 2 times in quick succession (if they are not aware of the esc button, but not too
+  // easily so players don't accidentally exit)". The first click lights the banner that says how; a second one close behind takes over, and is itself the first order: the hero goes there.
+  let walkClickAt = -1e9;
+  window.addEventListener('pointerdown', (e) => {
+    if (e.button !== 2 || !walking() || mode !== 'play' || !e.target || e.target.id !== 'game') return;
+    const now = performance.now();
+    if (now - walkClickAt < 450 && now - walkClickAt > 40) { walkClickAt = -1e9; endWalk(); return; }
+    walkClickAt = now;
+    if (guideEl) { guideEl.classList.remove('told'); void guideEl.offsetWidth; guideEl.classList.add('told'); }
   }, true);
   const guideWalkOn = () => {
     if (!guideWalk) return false;
@@ -1162,6 +1176,14 @@ function start(hot = {}) {
     el.classList.toggle('hidden', !bossHeld.length);
     el.innerHTML = bossHeld.filter((id) => TUTORIALS[id]).map((id) => `<div class="tb-row"><span>Tutorial ready: <b>${esc(TUTORIALS[id].name)}</b>. It waits for you.</span><button type="button" class="primary" data-tstart="${id}">Start</button><button type="button" class="link-btn" data-tlater="${id}">Skip</button></div>`).join('');
   }
+  // (2.77.2) A picture that did not arrive (a new version going up as the page asked for it, a dropped connection) is asked for again, twice, and then leaves an empty space:
+  // never the browser's torn-page sign. Ko Ko saw his Appearance Voucher as one.
+  addEventListener('error', (e) => {
+    const im = e.target; if (!im || im.tagName !== 'IMG' || !im.src || /^(data|blob):/.test(im.src)) return;
+    const n = Number(im.dataset.again || 0); if (n >= 2) { im.style.visibility = 'hidden'; return; }
+    im.dataset.again = n + 1; const src = im.src.replace(/[?&]again=\d/, '');
+    setTimeout(() => { if (im.isConnected) im.src = src + (src.includes('?') ? '&' : '?') + 'again=' + (n + 1); }, 700 + n * 2500);
+  }, true);
   const tutor = createTutor({
     onStart: (id, r) => { provStart(id, r); document.body.classList.add('tut-on'); }, // (2.15.0) and the hints and toasts hush while it plays
     onStop: () => { provStop(); document.body.classList.remove('tut-on'); },
@@ -1181,6 +1203,7 @@ function start(hot = {}) {
       if (pg.mode !== mode && !MENU_SCREENS.has(pg.mode) && pg.mode !== 'pause') setMode(pg.mode);
       if (pg.tab) setTimeout(() => { const t = document.querySelector(pg.tab); if (t && !t.disabled && t.getAttribute('aria-selected') !== 'true') t.click(); }, 0);
     },
+    windowOpen: () => mode !== 'play', // (2.77.2)
     paused: () => loading.open || !!(world && world.player && world.player.dead) /* (2.56.0) it lay over the Knocked out card and its button */ || MENU_SCREENS.has(mode) || mode === 'pause' || sceneOn || opening.active || !!(document.getElementById('job-card-pop') && !document.getElementById('job-card-pop').classList.contains('hidden')), // (2.6.3) a job's card first
   });
   /** (2.4) A system's own quest: taking it starts that system's guide. */
@@ -1196,6 +1219,11 @@ function start(hot = {}) {
     // (2.50.0) Ko Ko: "divine providence triggers during tutorial which makes the player stuck and can't move": stepping into a bush in the Physic Garden
     // started the brush's lesson. Its card waits while the opening plays, but the stillness it asks for had already begun, with nothing to press. It comes later.
     if (opening.active) return false;
+    if (!force && !now && mode === 'play' && lessonsOn && !holdNow) { // (2.77.2) out in the world a lesson waits for a pause (lessonDueTick): it never cuts in on a walk, a fight or a press
+      if (tutSeenSet().has(id) && settings.tutSkipSeen !== false) return false;
+      if (tutor.active !== id && !lessonDue.some((l) => l.id === id)) lessonDue.push({ id, at: performance.now() });
+      return true;
+    }
     if (!force && id !== 'kindled' && roadOpen()) toggleRoad(false);
     if (tutReplay.has(id)) { tutReplay.delete(id); force = true; }
     if (!force && T.was && tutSeenSet().has(T.was) && settings.tutSkipSeen !== false) return false; // (2.15.4) seen as part of the old two-in-one
@@ -1300,6 +1328,37 @@ function start(hot = {}) {
    * minute after the last tutorial, or the opening, ended.
    */
   let lessonAt = 0;
+  /**
+   * (2.77.2) Ko Ko: "these tutorials seem to happen randomly, could be timed better". They came at the first half second with nothing close, a minute after the last one: often in the
+   * middle of walking somewhere, or as something was being clicked. Now a lesson comes where there is a pause already: just after a window closes (a quest handed in, a job taken), or
+   * once the player has stood still and pressed nothing for four seconds. And a new job's skill points are taught with the job itself, not a minute later (jobCard).
+   */
+  let pressedAt = 0, windowShutAt = -1e9, wasWindow = false;
+  for (const ev of ['pointerdown', 'keydown', 'wheel']) addEventListener(ev, () => { pressedAt = performance.now(); }, { capture: true, passive: true });
+  /**
+   * (2.77.2) The lessons that are waiting. Ko Ko, twice: "entering a bush still triggered a freeze frame as the tutorial loads". The hidewish's lesson holds the hero still while it is
+   * read, and it began half a second after the first leaf, in the middle of a walk: that was the freeze. Now it, and every other lesson something in the world sets off (a first
+   * combo, a first sigil), waits until the hero has stopped of their own accord; one that is about where they stand waits until they stop there.
+   */
+  const lessonDue = []; let holdNow = false, dueAt = 0;
+  const LESSON_HERE = { brush: (p) => !!p.hidden, starlit: () => !!(world.map && world.map.starlit), fishing: () => true };
+  function lessonDueTick(now) {
+    if (!lessonDue.length || now < dueAt) return;
+    dueAt = now + 250;
+    for (let i = lessonDue.length - 1; i >= 0; i--) if (now - lessonDue[i].at > 180000 || tutSeenSet().has(lessonDue[i].id)) lessonDue.splice(i, 1);
+    const p = world && world.player;
+    if (!p || p.dead || mode !== 'play' || autoWalk || (guideWalk && guideWalkOn()) || sceneOn || tutor.active || cardQ.length || (loading && loading.open) || p.moveTarget || p.targetId || p.casting || p.hold || p.dash || p.leap || now - pressedAt < 1300 || now - lastTutEnd < 6000) return;
+    const quiet = !world.enemies.some((e) => !e.dead && !e.ally && Math.hypot(e.x - p.x, e.z - p.z) < 9);
+    const i = lessonDue.findIndex((l) => { const H = LESSON_HERE[l.id]; return H ? H(p) : quiet; });
+    if (i < 0) return;
+    const [l] = lessonDue.splice(i, 1); holdNow = true; try { teach(l.id); } finally { holdNow = false; }
+  }
+  function lessonPause(p, now) {
+    const win = mode !== 'play'; if (wasWindow && !win) windowShutAt = now; wasWindow = win;
+    if (win) return false;
+    if (now - windowShutAt > 500 && now - windowShutAt < 4000) return !p.moveTarget && !p.targetId;
+    return now - pressedAt > 4000 && !p.moveTarget && !p.targetId && !p.casting;
+  }
   // (as the opening: the automated playtests test the game behind the lessons, so they wait unless the address asks, ?lessons)
   const lessonsOn = !(typeof navigator !== 'undefined' && navigator.webdriver && !/[?&]lessons\b/.test(location.search));
   /**
@@ -1342,14 +1401,16 @@ function start(hot = {}) {
   }
   function lessonTick() {
     const now = performance.now();
+    lessonDueTick(now);
     if (now < lessonAt || !CONFIG.SYSTEM_TUTORIALS || !lessonsOn || document.querySelector('[data-esc]:not(.hidden)')) return; // (2.61.1) nor over an open page
     lessonAt = now + 500;
     if (!world || !world.player || world.mode !== 'explore' || world.trial || tutor.active || opening.active || sceneOn || (loading && loading.open) || openingPreview) return;
-    const p = world.player;
+    const p = world.player, pause = lessonPause(p, now);
     if (mode === 'talk' && !Object.keys(p.quests || {}).length && [...document.querySelectorAll('#talk-quests button')].some((b) => /accept/i.test(b.textContent) && !b.disabled)) { teach('quests'); return; }
     if (autoWalk || !$('boss-result').classList.contains('hidden') || !$('ko-recap').classList.contains('hidden')) return; // (2.61.1) nor on the way somewhere, nor over a boss's result card (it opened on the Warden's fall)
-    if (mode !== 'play' || settings.wrenCall || ($('job-card-pop') && !$('job-card-pop').classList.contains('hidden')) || now - lastTutEnd < 60000 || p.dead || p.hp < p.stats.maxHp * 0.6) return;
+    if (mode !== 'play' || cardQ.length || settings.wrenCall || ($('job-card-pop') && !$('job-card-pop').classList.contains('hidden')) || now - lastTutEnd < 60000 || p.dead || p.hp < p.stats.maxHp * 0.6) return;
     if (world.enemies.some((e) => !e.dead && !e.ally && Math.hypot(e.x - p.x, e.z - p.z) < 11)) return; // (a calm moment: nothing close)
+    if (!pause) return; // (2.77.2)
     const tutSeen = tutSeenSet();
     // (2.61.0) the Ember Road's, once the first quest is in hand: it lay over Elder Wren's first words, and a hero who had watched the opening never saw it
     if (Object.keys(p.quests || {}).length && !tutSeen.has('kindled') && !$('ember-btn').classList.contains('hidden') && $('ember-btn').offsetParent && /[1-9]/.test($('ember-btn').textContent)) { teach('kindled'); return; }
@@ -5125,7 +5186,21 @@ if (!open) covers.push(cover(at, true));
     const there = Math.hypot(p.x - sceneWait.x, p.z - sceneWait.z) <= 3.2;
     if (there || sceneWait.t > sceneWait.cap) { sceneWait = null; if (there) world.command({ type: 'stop' }); nextMoment(); }
   }
+  /** (2.77.2) A line's direction: what the speaker does, and where the view goes (render/acting.js; story.js MOMENTS). */
+  let sceneLast = null;
+  function direct(who, how) {
+    const calm = settings.bossCine === 'calm', spot = npcSpot(who || sceneLast), p = world.player;
+    document.body.classList.add('acted');
+    document.body.classList.toggle('acted-dark', !!how.dark);
+    if (how.sound === 'forge') for (let i = 0; i < 5; i++) later(500 + i * 620 + (i % 2) * 90, () => { if (sceneOn) { sfx.tone(1900 - i * 40, 0.16, { type: 'triangle', vol: 0.1, slide: -300 }); sfx.tone(640, 0.07, { type: 'square', vol: 0.05, slide: -200 }); } });
+    if (who) { sceneLast = who; if (how.do) renderer.act(who, { do: how.do, turn: how.turn, ...(how.carry === undefined ? {} : { carry: how.carry === '@hero' ? world.cls + (world.cls === 'warrior' ? ':edric' : ':immortal') : how.carry }) }); }
+    if (spot && !calm && how.view) {
+      const mx = (spot.x + p.x) / 2, mz = (spot.z + p.z) / 2;
+      renderer.sceneView = how.view === 'two' ? { x: mx, z: mz, zoom: 0.36, low: 0.45, y: 0.95 } : { x: spot.x, z: spot.z, zoom: how.view === 'hands' ? 0.2 : 0.24, low: 0.5, y: how.view === 'hands' ? 1.15 : 1.3 };
+    }
+  }
   function endScene() {
+    document.body.classList.remove('acted', 'acted-dark'); sceneLast = null; renderer.actEnd(); // (2.77.2)
     sceneOn = false; sceneWait = null;
     document.body.classList.remove('in-scene');
     world.command({ type: 'scene', on: false });
@@ -5142,7 +5217,8 @@ if (!open) covers.push(cover(at, true));
       if (afterMoments) { const f = afterMoments; afterMoments = null; later(300, f); } // (1.13.8) e.g. a quest's "Done" after its scene
       return;
     }
-    const [who, text] = line;
+    const [who, text, how] = line;
+    if (how && sceneOn) direct(who, how); // (2.77.2)
     const n = who ? NPCS[who] : null;
     el.classList.toggle('narration', !n);
     $('moment-name').textContent = n ? n.name : '';
@@ -5151,7 +5227,7 @@ if (!open) covers.push(cover(at, true));
     $('moment-face').style.visibility = n && PORTRAITS.has(who) ? '' : 'hidden';
     el.classList.add('on');
     popFresh(el); // (1.73) each line stays its first second (a click meant for the fight does not skip it)
-    if (n && npcSpot(who)) hud.say(renderer, npcSpot(who), n.name, text.length > 90 ? text.slice(0, 88) + '…' : text, 3.5); // (14 Dec) over their head too
+    if (n && npcSpot(who) && !how) hud.say(renderer, npcSpot(who), n.name, text.length > 90 ? text.slice(0, 88) + '…' : text, 3.5); // (14 Dec) over their head too
     // (14 Dec) a line waits to be read: no timer (the scene holds the hero still until the last one)
     if (sceneOn) world.command({ type: 'scene', on: true }); // (and the world keeps the scene on while it is read)
     else if (scenePassive) momentT = setTimeout(nextMoment, 3200 + text.length * 45);
@@ -6377,7 +6453,25 @@ if (!open) covers.push(cover(at, true));
    * on them. Ko Ko: "make sure ... getting job advancements is rewarding". It was a banner of a few seconds, the same as a
    * level-up's; the 4th Job (level 100) had none at all.
    */
-  function jobCard(eyebrow, title, sub, tab, cp0, only) {
+  /**
+   * (2.77.2) One dialog at a time. Ko Ko: "after job advancing, there is an overlapping dialog. please ensure there is never any overlapping dialog ... open 1 dialog after
+   * the other is closed (starting with the top most)". What waits here comes up, in order, once no window, scene, lesson or other card is on the screen.
+   */
+  const cardQ = []; let cardT = null;
+  const dialogUp = () => mode !== 'play' || sceneOn || !!momentT || tutor.active || !!document.querySelector('[data-esc]:not(.hidden), dialog[open], #job-card-pop.on, #rare.on, #fish-card.on, .modal:not(.hidden)') || (loading && loading.open);
+  function whenClear(fn) {
+    cardQ.push(fn);
+    if (cardT) return;
+    let clear = 0;
+    cardT = setInterval(() => {
+      if (!world || dialogUp()) { clear = 0; return; }
+      if (++clear < 2) return; // (two looks running: not in the gap between one window and the next)
+      const f = cardQ.shift(); clear = 0; if (f) f();
+      if (!cardQ.length) { clearInterval(cardT); cardT = null; }
+    }, 200);
+  }
+  function jobCard(...a) { whenClear(() => showJobCard(...a)); }
+  function showJobCard(eyebrow, title, sub, tab, cp0, only) {
     try {
       const cp1 = hud.cpShown, gain = cp0 > 0 && cp1 > cp0 ? `<p class="jc-cp">Power ${cp0.toLocaleString()} → <b>${cp1.toLocaleString()}</b> (+${Math.round((cp1 / cp0 - 1) * 100)}%)</p>` : '';
       const tree = world.tree && world.tree();
@@ -6388,7 +6482,7 @@ if (!open) covers.push(cover(at, true));
       el.innerHTML = `<div class="jc-card" role="dialog" aria-label="${esc(title)}"><small>${esc(eyebrow)}</small><h2>${esc(title)}</h2><p>${esc(sub)}</p>${gain}${list.length ? `<div class="jc-skills">${list.map((x) => `<span><b>${esc(x.name)}</b>${x.key ? `<kbd>${esc(x.key.toUpperCase())}</kbd>` : ''}</span>`).join('')}</div>` : ''}${pts > 0 ? `<p class="jc-pts">${pts} skill point${pts === 1 ? '' : 's'} to spend: <b>Skills</b> (L)</p>` : ''}<div class="jc-foot">${pts > 0 ? '<button type="button" class="primary jc-open">Open Skills</button>' : ''}<button type="button" class="ghost jc-ok">Got it</button></div></div>`;
       el.classList.remove('hidden', 'out'); void el.offsetWidth; el.classList.add('on');
       const close = () => { el.classList.add('hidden'); el.classList.remove('on'); clearTimeout(el._t); lastTutEnd = performance.now(); }; // (the next lesson waits a minute after it)
-      el.querySelector('.jc-ok').addEventListener('click', close);
+      el.querySelector('.jc-ok').addEventListener('click', () => { close(); if (pts > 0 && !tutSeenSet().has('skills')) later(500, () => { if (mode === 'play' && !tutor.active) teach('skills'); }); }); // (2.77.2) with the job, not a minute later
       const op = el.querySelector('.jc-open');
       if (op) op.addEventListener('click', () => { close(); if (mode === 'play') { talentsView = 'skills'; setMode('talents'); later(300, () => teach('skills')); } }); // (its lesson, now that the window is open)
       clearTimeout(el._t); el._t = setTimeout(close, 15000);
@@ -13897,7 +13991,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'hidden': // (2.4.2) into the brush, or out of it (or seen striking from it)
         if (!ev.ally) {
           sfx.noise(0.32, { vol: 0.07, freq: 2600, type: 'bandpass', slide: -900, q: 1.2 }); // a rustle of leaves
-          if (ev.on && !tutSeenSet().has('brush') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(500, () => { if (mode === 'play' && world && world.player && world.player.hidden) teach('brush'); }); // (2.15.2) a tutorial now (was a hint once)
+          if (ev.on && !tutSeenSet().has('brush') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(500, () => { if (mode === 'play' && world && world.player && world.player.hidden) teach('brush'); }); /* (2.77.2) once they stop in it */ // (2.15.2) a tutorial now (was a hint once)
         }
         break;
       case 'linkFull': // (14 Dec) Link Skills
@@ -15186,7 +15280,8 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
     openMp: () => openMp(), // (2.3) for tests: the online window itself (the server's own checks join through it)
     get charStage() { return charStage; }, // (tests)
     get tutor() { return { active: tutor.active, step: tutor.step, held: tutor.held, ids: Object.keys(TUTORIALS), read: tutorialRead, tryIt: tutorialDo, tries: Object.keys(TUT_AT), skip: () => tutor.skip(), cancel: () => tutor.cancel() }; }, // (2.4) for tests: the guide playing, and its step
-    teach: (id, force) => teach(id, force), // (2.4) for tests
+    teach: (id, force) => teach(id, force, true), // (2.4) for tests
+    get lessonsDue() { return lessonDue.map((l) => l.id); },
     get stage() { return charStage.state(); }, // (2.3) for tests: the select screen's models
     stageBone: (key, name) => charStage.bone(key, name), // (15 Dec) for tests: a bone's turn, to catch a twitch
     stageSlow: (v) => { charStage.slow = v; }, // (2.4) for tests: the select screen in slow motion

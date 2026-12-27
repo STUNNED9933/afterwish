@@ -520,10 +520,14 @@ export const TUTORIALS = {
       const worn = () => JSON.stringify(Object.values(p().equipped || {}).map((it) => (it ? it.id : 0)));
       const w0 = worn();
       const up = () => { const a = document.querySelector('#bag .arrow'); return a ? a.closest('.cell, button, span') || a : null; };
-      const invOpen = () => mode() === 'gear';
+      const invOpen = () => mode() === 'gear', shown = (q) => { const e = document.querySelector(q); return !!e && e.getBoundingClientRect().width > 0; };
+      const onItems = () => shown('#tab-gear.on'), onBag = () => shown('#bagtab-gear.on');
       return [
         { target: () => (invOpen() ? null : document.getElementById('btn-gear')), title: 'Something better', text: '<b>Enemies drop gear.</b> The number on the Inventory button counts pieces better than yours.', do: `Open it: ${kbd('Tab')}`, until: invOpen },
-        { target: up, title: 'The ▲', skipIf: () => invOpen() && !up(), text: '<b>▲ marks a piece better than the one you wear.</b> Point at it to compare.', do: 'Click it to wear it', until: () => worn() !== w0, lost: { target: () => document.getElementById('btn-gear'), text: `Open the Inventory again (${kbd('Tab')}).` } },
+{ target: up, title: 'The ▲', skipIf: () => invOpen() && onBag() && !up(), text: '<b>▲ marks a piece better than the one you wear.</b> Point at it to compare.', do: 'Click it to wear it', until: () => worn() !== w0,
+          // (2.77.2) what to press from where they are: the Inventory shut, on another of its pages, or with nothing better in it
+          lost: { target: () => (!invOpen() ? document.getElementById('btn-gear') : !onItems() ? document.getElementById('tab-gear') : !onBag() ? document.getElementById('bagtab-gear') : null),
+            text: () => (!invOpen() ? `Open the Inventory (${kbd('Tab')}).` : !onItems() ? 'Your gear is under Items.' : !onBag() ? 'Your gear is on this tab.' : '<b>Nothing in your bag beats what you wear right now.</b> When something does, it has a ▲ on it, and a click puts it on.') } },
         { target: null, title: 'Worn', text: `<b>What you took off is in the bag.</b> Scrap what you will not use: the anvil turns scrap into +1s. ${kbd('Tab')} closes the Inventory.`, next: true },
       ];
     },

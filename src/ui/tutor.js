@@ -38,6 +38,18 @@ export function createTutor(env) {
   let run = null; // { id, steps, i, done }
   const queue = [];
 
+  /**
+   * (2.77.2) Behind another window, so not to be lit: Ko Ko's "Better gear" told him to open the Inventory again while it was open, and ringed the Inventory
+   * button through it ("please try not to leave players in the dark ... with the incorrect things to press circled").
+   */
+  function covered(el, r) {
+    const x = Math.min(innerWidth - 2, Math.max(1, r.left + r.width / 2)), y = Math.min(innerHeight - 2, Math.max(1, r.top + r.height / 2));
+    if (r.right < 0 || r.bottom < 0 || r.left > innerWidth || r.top > innerHeight) return false; // (off the screen: it is scrolled to)
+    const top = document.elementsFromPoint(x, y).find((e) => !root.contains(e) && !chip.contains(e));
+    if (!top || el.contains(top) || top.contains(el)) return false;
+    const win = top.closest('section.screen, dialog, [role="dialog"], .menu-card, #inventory');
+    return !!win && !win.contains(el);
+  }
   function find(t) {
     if (!t) return null;
     const el = typeof t === 'function' ? t() : document.querySelector(t);
@@ -52,6 +64,7 @@ export function createTutor(env) {
     // the step's `lost` (or its own target function) says what to do first. Ko Ko: "make sure every button they
     // recommend to click is clickable"
     if (el.disabled || (el.closest && el.closest('[disabled], .shut, .locked'))) return null;
+    if (covered(el, r)) return null;
     return el;
   }
   function show(i, back = false) {
@@ -193,7 +206,7 @@ export function createTutor(env) {
   function place() {
     const S = run.steps[run.i];
     let el = find(S.target), lost = false;
-    if (!el && S.lost) { const alt = find(S.lost.target); if (alt || !S.target || run.seen) { el = alt; lost = true; } }
+    if (!el && S.lost) { const alt = find(S.lost.target); if (alt || !S.target || run.seen || typeof S.lost.text === 'function') { el = alt; lost = true; } }
     if (el && !lost) { run.seen = run.everSeen = true; run.inWin = !!(el.closest && el.closest('section, dialog, [role="dialog"]')); }
     run.el = el;
     if (lost || S.lost || typeof S.text === 'function') setText(S, lost && !run.read);
@@ -241,6 +254,8 @@ export function createTutor(env) {
     } else run.goneAt = 0;
     if (!reread && S.skipIf && S.skipIf()) return advance(); // (2.6.3) already done another way: on to the next step // (2.6.3) a window's tour, and the window closed: it ends (Tutorials, in Help, plays it again)
     if (!reread && S.until && S.until()) return advance();
+    // (2.77.2) being read (from the Tutorials page, or gone back to) and done all the same: on it goes. It stayed on "Open it: Tab" with the Inventory open.
+    if (reread && S.until) { const now = !!S.until(); if (run.untilAt !== run.i) { run.untilAt = run.i; run.untilWas = now; } else if (now && !run.untilWas) return advance(); }
     // (2.56.0) never a page with no way on: with nothing lit for five seconds, or forty at the same thing, Next is there. (Played again from the Tutorials page, a lesson can ask for what
     // is already done or cannot be: a quest to take with none on offer, a better piece with none in the bag.)
     if (!reread) {
@@ -249,6 +264,11 @@ export function createTutor(env) {
       if (run.el) run.bareSince = now;
       if ((now - run.bareSince > 5000 && !S.each) || now - run.since > 40000) root.querySelector('.tu-next').classList.remove('hidden');
     }
+    // (2.77.2) Ko Ko: "tutorial open while in well stone tab, so can't press L or open skills tab with mouse (need to close with esc first)". A step about something on the
+    // screen itself waits, out of sight, while any window is open, and is back when it closes.
+    const at = find(S.target) || (S.lost ? find(S.lost.target) : null);
+    const away = !!at && !!env.windowOpen && env.windowOpen() && !!at.closest('#hud, #quest-track, #minimap, #skillbar, #kin-chip, #rank-panel, #guide-switch, #fish-hud, #combo-count');
+    root.classList.toggle('hidden', away); if (away) { run.since = performance.now(); return; }
     if (S.each && !run.read && (run.eachAt = (run.eachAt || 0) + 1) % 20 === 1) S.each(); // (2.6.3) a third of a second: e.g. walk on once a new map is in
     place();
   }

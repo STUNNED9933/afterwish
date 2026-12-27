@@ -1181,7 +1181,7 @@ const BOSS_MORE = {
   circlekeeper: { intro: 'Step into the circle. It wants to see you too.', half: "Don't look up." },
   ashmother: { intro: 'In the middle of the den, the largest grey shape lifts her head.', half: 'She shakes the ash from her coat and comes on.' },
   ondra: { intro: "So you're the one. Stand up straight. Let me look at you.", half: 'Better than I was told. Not enough.' },
-  lookback: { intro: 'You came to look. It was already looking.', half: 'It leans closer.' },
+  lookback: { intro: 'You came to look. Every one of its faces was already looking.', half: 'It leans closer. All of it.' },
   seneschal: { intro: 'The court is not receiving. Kindly leave the way you came.', half: 'You will track thread through the whole hall.' },
   regent: { intro: "Come to see the queen? Look, then. Don't laugh.", half: "I said don't laugh." },
   clockless: { intro: 'Its hands are still. Then they find you.', half: 'It skips a second, and is closer.' },

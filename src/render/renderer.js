@@ -21,7 +21,7 @@ import { buildVillager, VILLAGER_KINDS } from './keepmodels.js'; // (0.81.1)
 import { benchSpots, villagerRole, stepVillager, heroDay } from './village.js'; // (0.91)
 import { buildHero, buildEnemy, buildNpc, buildSign, buildGlimmer, buildBoard, buildAnvil, buildAltar } from './models.js';
 import { makeActor } from './acting.js'; // (2.77.2)
-import { creatureSpec, loadCreature, loadPerson, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
+import { creatureSpec, reflect, loadCreature, loadPerson, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
 import { MAPS, OPENING_PLACES, BRUSH } from '../sim/maps.js';
 import { SIG, BIND as SIG_BIND } from '../sim/signature.js'; // (1.36); (2.34.0) and Undertow's growth, for the ring that shows its reach
 import { sigShotView, sigShotStep, sigEvent, sigAim, sigMarks } from './sigfx.js'; // (1.36) how the signature skills look
@@ -6474,6 +6474,7 @@ export class Renderer {
         v.boss = !!e.def.boss; // (2.14.0) a boss is not thrown about
         this.scene.add(v.model.group);
         this.views.set(e.id, v);
+        if (e.type === 'far_otherself') reflect(world.cls, world.player && world.player.spec); // (2.77.5) whoever looks at it sees their own
         this.upgradeCreature(v, creatureSpec(e.type, e));
       }
       const { group, parts, mats } = v.model;

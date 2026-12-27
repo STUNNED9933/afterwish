@@ -101,7 +101,7 @@ const CALL = {
 export function fifthCall(r, V, ev, at) {
   const spec = ev.spec, c = spec === 'shadowdancer' ? 0xb07cff : ev.color || 0xffd24a, x = at.x, z = at.z, dir = Math.PI / 2 - (at.rot || 0);
   if (r.skyTurn && SKY[spec]) r.skyTurn(SKY[spec], 2.4, ev.ally ? 0.45 : 1);
-  V.ring({ x, z, r0: 0.6, r1: 12, color: c, dur: 0.45, thick: 0.12 });
+  if (!PAINTED5.has(spec)) V.ring({ x, z, r0: 0.6, r1: 12, color: c, dur: 0.45, thick: 0.12 });
   V.ring({ x, z, r0: 2, r1: 64, color: c, dur: 1.15, thick: 0.1 }); // the wave that crosses the field
   V.emit({ x, y: 0.4, z, n: 14, frame: F.GLOW, color: c, size: 1, size1: 0.3, life: 0.8, speed: 0.5, up: 24, stretch: 5, spread: 0.4, alpha: 0.6, always: true }); // the column of light
   V.emit({ x, y: 1.4, z, n: 40, frame: F.SPARK, color: 0xffffff, color2: c, size: 0.45, life: 0.8, speed: 13, up: 7, stretch: 2.6, drag: 3, always: true });
@@ -110,7 +110,8 @@ export function fifthCall(r, V, ev, at) {
 }
 
 // what every struck enemy shows, whole strike or not: a white flash, sparks in the skill's colour, a ring on the ground
-function struck(V, x, z, c, big) {
+function struck(V, x, z, c, big, painted = false) {
+  if (painted) { V.emit({ x, y: 1.1, z, n: big ? 8 : 5, frame: F.SPARK, color: 0xffffff, color2: c, size: 0.34, life: 0.38, speed: 10, up: 4, stretch: 3, drag: 4, always: !big }); if (!big) V.ring({ x, z, r0: 0.3, r1: 2.3, color: c, dur: 0.3, thick: 0.09 }); return; } // (2.78.0) the painted blow is the light: no white star over it
   V.emit({ x, y: 1.1, z, n: 1, frame: F.GLOW, color: c, size: big ? 1.3 : 1, size1: big ? 2.2 : 1.7, life: 0.14, alpha: 0.5, always: true });
   V.emit({ x, y: 1.1, z, n: 1, frame: F.STAR, color: 0xffffff, color2: c, size: big ? 1.3 : 1, size1: 0.3, life: 0.2, spin: 6, alpha: 0.9, always: true });
   V.emit({ x, y: 1.1, z, n: big ? 18 : 9, frame: F.SPARK, color: 0xffffff, color2: c, size: 0.4, life: 0.42, speed: 10, up: 4, stretch: 3, drag: 4, always: !big });
@@ -200,7 +201,7 @@ export function fifthWave(r, V, ev, roots = null) {
   V.ring({ x: hx, z: hz, r0: 1, r1: 52, color: c, dur: 0.8, thick: 0.08 });
   pts.forEach((p, i) => {
     const land = () => {
-      struck(V, p.x, p.z, c, i < whole);
+      struck(V, p.x, p.z, c, i < whole, PAINTED5.has(ev.spec));
       if (i < whole) { if (PAINTED5.has(ev.spec)) paintedStrike(V, ev.spec, p.x, p.z, ev.n || 0); else if (strike) strike(r, V, p.x, p.z, c, { hx, hz, n: ev.n || 0, roots }); }
     };
     const wait = Math.min(0.4, p.d / 80); // as the wave reaches it

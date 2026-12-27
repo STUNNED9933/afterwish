@@ -10,6 +10,7 @@ import { DANCES } from '../sim/bossdances.js';
 import { BITE, BOSS_CLIPS, clipTime, lendBoss } from './bossclips.js'; // (2.39.0)
 import { FAR_CREATURES } from './farlook.js'; // (level 200)
 import { DEEP } from '../sim/endgame.js';
+import { SPECS } from '../sim/talents.js';
 import * as THREE from 'three';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { RIGGED, loadRigged, loadWeapon } from './rigged.js';
@@ -96,14 +97,15 @@ export const CREATURES = {
   thrall: { model: 'e_husk', height: 1.9, tint: 0x6a5e58 },
   acolyte: { model: 'e_shaman', height: 2.2, tint: 0x4a3a62 },
   breachcaptain: { model: 'e_crusher', height: 3.3, tint: 0x5a4a40 }, // (1.9.1)
-  breachlord: { model: 'l_vesper', height: 2.5, tint: 0x4a3a30, glow: [0.3, 0.12, 0.02], kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', grasp: 'cast', lunge: 'cast', leap: 'cast', lattice: 'cast', cohort: 'cast' } }, // (1.9.11)
+  breachlord: { model: 'bk_breachlord', height: 3.6, kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', grasp: 'cast', lunge: 'cast', leap: 'cast', lattice: 'cast', cohort: 'cast' } }, // (1.9.11)
   vesper: { model: 'l_vesper', height: 2.15, kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', grasp: 'cast', lunge: 'cast', leap: 'cast', tear: 'cast', pack: 'cast' } },
-  cairnlord: { model: 'e_golem', height: 4.6, tint: 0x6f8060 },
-  circlekeeper: { model: 'e_shaman', height: 3.6, tint: 0x3a2a52, glow: [0.3, 0.12, 0.04] },
+  // (2.77.5) bodies of their own, made out of the ones we have (tools/models/kitbash.mjs). Ko Ko: "make sure all bosses have a different models and especially unique silhouettes"
+  cairnlord: { model: 'bk_cairnlord', height: 5.6 },
+  circlekeeper: { model: 'bk_circlekeeper', height: 5.2 },
   // (1.8) Beyond's bosses
-  ashmother: { model: 'e_wolf', height: 3.4, beast: true, tint: 0x3a3432, dark: 0.75, glow: [0.36, 0.11, 0.015] },
-  ondra: { model: 'l_vesper', height: 2.3, tint: 0x7a3038, glow: [0.24, 0.08, 0.02], kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', grasp: 'cast', lunge: 'cast', leap: 'cast', lattice: 'cast', cohort: 'cast' } },
-  lookback: { model: 'b_stillness', height: 5.2, tint: 0x4a2a6a, glow: [0.22, 0.1, 0.36] },
+  ashmother: { model: 'bk_ashmother', height: 3.6, beast: true },
+  ondra: { model: 'bk_ondra', height: 3.9, kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', grasp: 'cast', lunge: 'cast', leap: 'cast', lattice: 'cast', cohort: 'cast' } },
+  lookback: { model: 'bk_lookback', height: 7.4 },
   // (1.10) Act II: the Pale Keep's court in white thread, the Unbound's Spindle Knights, the Drowned Archive's ink
   unwoven: { model: 'e_glassbound', height: 2.2, tint: 0xe8e0f4, glow: [0.2, 0.14, 0.32] },
   courtier: { model: 'p_wishling', height: 1.1, float: 0.9, tint: 0xe0d0ff, glow: [0.24, 0.18, 0.4] },
@@ -111,7 +113,7 @@ export const CREATURES = {
   inkwraith: { model: 'e_wraith', height: 2.6, tint: 0x1a3a40, glow: [0.02, 0.24, 0.22] },
   clerk: { model: 'e_husk', height: 2.0, tint: 0x3a5a60, glow: [0.02, 0.1, 0.1] },
   // the Seneschal: Votum's steward in white thread (the Herald was Maren's chamberlain: the same court)
-  seneschal: { model: 'b_herald', height: 3.3, tint: 0xece4f6, glow: [0.26, 0.16, 0.44], kinds: { whoasks: 'cast', unravel: 'cast', doors: 'cast', court: 'bow' } },
+  seneschal: { model: 'bk_seneschal', height: 4.9, kinds: { whoasks: 'cast', unravel: 'cast', doors: 'cast', court: 'bow' } },
   // Maelis, the Regent of Ash: her own model (Tripo run 46752137537, Vesper's clips copied onto her rig)
   regent: { model: 'l_maelis', height: 2.25, glow: [0.12, 0.05, 0.01], kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', due: 'cast', leash: 'cast', unspun: 'cast', fivefold: 'cast', ashfall: 'cast', knights: 'cast', lunge: 'cast', leap: 'cast' } },
   // (1.11) Act III: the Seam. Votum's court held still, its sentinels, the Clockless, and Maelis with the stolen thread
@@ -292,7 +294,7 @@ export const PEOPLE = {
 // The models that ship (assets/models/<id>.glb). A type whose model is not here yet keeps its
 // hand-built body, without asking the server for a file that is not there.
 Object.assign(CREATURES, FAR_CREATURES); // (level 200) the Far Lands' people (farlook.js)
-export const SHIPPED = new Set(['n_neve', 'p_mira', 'p_liesl', 'p_ysolde', 'p_hobb', 'p_wenna', 'p_ide', 'p_kesh', 'p_ilka', 'p_sabine', 'p_corra', 'p_daro', 'r_marigold_ilse', 'r_marigold_juni', 'r_marigold_rowan', 'r_seer', 'r_gate_guard', 'r_elder_assassin', 'r_elder_berserker', 'r_elder_pyromancer', 'r_hooded_agent', 'r_scholar_f', 'r_scholar_m', 'r_traveller_archer', 'r_traveller_mage', 'r_traveller_rogue', 'r_traveller_warrior', 'r_wayfarer_corsair', 'r_wayfarer_grovekeeper', 'r_wayfarer_samurai', 'b_lantern', 'b_grindstone', 'b_hollowmaw', 'b_sablewing', 'b_hollowcrown', 'n_hs_tove', 'n_la_wend', 'n_lr_mirren', 'n_sg_dalia', 'n_cw_bran', 'n_cw_odo', 'n_hs_arne', 'n_la_corin', 'n_sg_nilo', 'n_wb_corrin', 'n_wb_tam', 'n_cw_hesta', 'n_cw_marta', 'n_hs_ingrid', 'n_hs_sunna', 'n_la_ansel', 'n_la_ilse', 'n_sg_sefa', 'n_wb_brisa', 'n_lr_osk', 'n_lr_pell', 'n_sg_tavi', 'n_wb_marlo', 'n_lr_hush', 'b_warden', 'b_mycelord', 'b_unmade', 'b_herald', 'b_asker', 'n_wren', 'n_bram', 'n_odile', 'n_pip', 'e_husk', 'e_knight', 'e_wraith', 'e_golem', 'e_imp', 'e_shaman', 'e_sporecap', 'e_crusher', 'e_spitter', 'e_courtguard', 'e_glassbound', 'e_wolf', 'e_stalker', 'e_scarab', 'e_wishthief', 'e_oathshade', 'e_heraldguard', 'e_edric', 'p_wishling', 'p_wishstar', 'n_lark', 'n_tomas', 'n_merchant', 'b_cinder', 'b_undertow', 'b_rootmother', 'b_choir', 'b_stillness', 'e_ashwalker', 'e_unnamed', 'e_rootbound', 'e_echo', 'e_hush', 'e_answered', 'e_cantor', 'e_thurifer', 'e_colossus', 'e_veiled', 'p_wishmote', 'b_ianitor', 'b_arbiter', 'b_desiderium', 'b_fiat', 't_thief', 't_cinderling', 't_veilbearer', 't_gatebreaker', 't_tidecaller', 't_mourner', 'v_farmer_m', 'v_farmer_f', 'v_elder_m', 'v_elder_f', 'v_miner_m', 'v_child', 'e_thornhog', 'l_vesper', 'l_rowan', 'l_ilse', 'l_juni', 'l_sorrel', 'l_odile', 'l_wren', 'l_dace', 'l_thessaly', 'l_maelis', 'b_clockless', 'e_hourglass', 'b_orison', 'b_weight', 'n_master_warrior', 'n_master_archer', 'n_master_rogue', 'n_master_mage']); // (1.10) Maelis; (1.11) the Clockless, the Hourglass Sentinel
+export const SHIPPED = new Set(['bk_lookback', 'bk_cairnlord', 'bk_circlekeeper', 'bk_ashmother', 'bk_ondra', 'bk_breachlord', 'bk_seneschal', 'bk_lampcalls', 'bk_heartwood', 'bk_namecaller', 'bk_stareater', 'bk_aurel', 'bk_stairwarden', 'bk_oldwant', 'n_neve', 'p_mira', 'p_liesl', 'p_ysolde', 'p_hobb', 'p_wenna', 'p_ide', 'p_kesh', 'p_ilka', 'p_sabine', 'p_corra', 'p_daro', 'r_marigold_ilse', 'r_marigold_juni', 'r_marigold_rowan', 'r_seer', 'r_gate_guard', 'r_elder_assassin', 'r_elder_berserker', 'r_elder_pyromancer', 'r_hooded_agent', 'r_scholar_f', 'r_scholar_m', 'r_traveller_archer', 'r_traveller_mage', 'r_traveller_rogue', 'r_traveller_warrior', 'r_wayfarer_corsair', 'r_wayfarer_grovekeeper', 'r_wayfarer_samurai', 'b_lantern', 'b_grindstone', 'b_hollowmaw', 'b_sablewing', 'b_hollowcrown', 'n_hs_tove', 'n_la_wend', 'n_lr_mirren', 'n_sg_dalia', 'n_cw_bran', 'n_cw_odo', 'n_hs_arne', 'n_la_corin', 'n_sg_nilo', 'n_wb_corrin', 'n_wb_tam', 'n_cw_hesta', 'n_cw_marta', 'n_hs_ingrid', 'n_hs_sunna', 'n_la_ansel', 'n_la_ilse', 'n_sg_sefa', 'n_wb_brisa', 'n_lr_osk', 'n_lr_pell', 'n_sg_tavi', 'n_wb_marlo', 'n_lr_hush', 'b_warden', 'b_mycelord', 'b_unmade', 'b_herald', 'b_asker', 'n_wren', 'n_bram', 'n_odile', 'n_pip', 'e_husk', 'e_knight', 'e_wraith', 'e_golem', 'e_imp', 'e_shaman', 'e_sporecap', 'e_crusher', 'e_spitter', 'e_courtguard', 'e_glassbound', 'e_wolf', 'e_stalker', 'e_scarab', 'e_wishthief', 'e_oathshade', 'e_heraldguard', 'e_edric', 'p_wishling', 'p_wishstar', 'n_lark', 'n_tomas', 'n_merchant', 'b_cinder', 'b_undertow', 'b_rootmother', 'b_choir', 'b_stillness', 'e_ashwalker', 'e_unnamed', 'e_rootbound', 'e_echo', 'e_hush', 'e_answered', 'e_cantor', 'e_thurifer', 'e_colossus', 'e_veiled', 'p_wishmote', 'b_ianitor', 'b_arbiter', 'b_desiderium', 'b_fiat', 't_thief', 't_cinderling', 't_veilbearer', 't_gatebreaker', 't_tidecaller', 't_mourner', 'v_farmer_m', 'v_farmer_f', 'v_elder_m', 'v_elder_f', 'v_miner_m', 'v_child', 'e_thornhog', 'l_vesper', 'l_rowan', 'l_ilse', 'l_juni', 'l_sorrel', 'l_odile', 'l_wren', 'l_dace', 'l_thessaly', 'l_maelis', 'b_clockless', 'e_hourglass', 'b_orison', 'b_weight', 'n_master_warrior', 'n_master_archer', 'n_master_rogue', 'n_master_mage']); // (1.10) Maelis; (1.11) the Clockless, the Hourglass Sentinel
 for (const t of [CREATURES, PEOPLE]) for (const k in t) if (!SHIPPED.has(t[k].model)) delete t[k];
 /** (0.88) The villagers' models (the keep's walkers). */
 export const VILLAGER_PEOPLE = Object.keys(PEOPLE).filter((k) => k.startsWith('v_'));
@@ -342,9 +344,17 @@ export function attackKind(type, atk) {
   return 'slash';
 }
 
+/**
+ * (2.77.5) "The One You Did Not Become. Your reflection, walking." It was the Herald in pale blue. It is the hero looking at it now, as the path they did not take, at the height of its power, in the
+ * glass of the lake. Each player of a party sees their own. (renderer.js sets it from the hero played.)
+ */
+export const REFLECTION = { model: null, height: 3.9, tint: 0xbcd4ff, glow: [0.1, 0.16, 0.3] };
+export function reflect(cls, spec) { const all = Object.keys(SPECS).filter((s) => SPECS[s].cls === cls && RIGGED['hero_form_' + s]), i = all.indexOf(spec), other = all[(i + 1) % Math.max(1, all.length)]; REFLECTION.model = other && other !== spec ? 'hero_form_' + other : 'hero_' + cls; return REFLECTION.model; }
+
 const DEEP_OWN = new Set(['ashwalker', 'unnamed', 'rootbound', 'echo', 'hush']); // the Deep's own enemies keep their colours
 export function creatureSpec(type, e = null) {
   // New Game+ (0.45): the Unmade wears your old hero's face, huge and gone violet
+  if (type === 'far_otherself' && REFLECTION.model) return REFLECTION; // (2.77.5) The One You Did Not Become
   if (e && e.oldCls) return { model: 'hero_' + e.oldCls, height: 4.0, tint: 0x8a6ad8 };
   if (e && e.named && CREATURES[e.named]) return CREATURES[e.named]; // (0.53) Edric has his own body
   const c0 = CREATURES[type] || null, c = c0 && !c0.dances && DANCES[type] ? (CREATURES[type] = { ...c0, dances: true }) : c0; // (2.39.0) it will need the heroes' moves

@@ -122,14 +122,15 @@ export const FAR_CREATURES = {
   marrowwight: { model: 'e_hush', height: 2.3, tint: 0xe8e0d0 },
   carrion: { model: 'e_wraith', height: 1.5, tint: 0x2a2420, float: 0.7 },
   // the bosses
-  far_lampcalls: { model: 'b_undertow', height: 4.6, tint: 0x8ac0d0, glow: [0.3, 0.26, 0.1] },
-  far_heartwood: { model: 'b_rootmother', height: 5.2, tint: 0xd88a2a, glow: [0.3, 0.16, 0.02] },
-  far_namecaller: { model: 'b_stillness', height: 4.8, tint: 0x8a9aa0, glow: [0.1, 0.24, 0.18] },
-  far_stareater: { model: 'b_cinder', height: 4.8, tint: 0x2a2a34, glow: [0.34, 0.14, 0.02] },
-  far_otherself: { model: 'b_herald', height: 4.0, tint: 0xc8d8f8, glow: [0.12, 0.18, 0.3] },
-  far_aurel: { model: 'b_hollowcrown', height: 5.0, tint: 0xffd24a, glow: [0.34, 0.26, 0.04] },
-  far_stairwarden: { model: 'b_warden', height: 4.2, tint: 0xb83a2a, weapon: { cls: 'warrior', size: 2.5 } },
-  far_oldwant: { model: 'e_colossus', height: 5.8, tint: 0xe8dcc0, glow: [0.24, 0.06, 0.04] },
+  // (2.77.5) bodies of their own (tools/models/kitbash.mjs); they were eight of the main road's bosses in other colours
+  far_lampcalls: { model: 'bk_lampcalls', height: 5.8 },
+  far_heartwood: { model: 'bk_heartwood', height: 7.4 },
+  far_namecaller: { model: 'bk_namecaller', height: 5.4 },
+  far_stareater: { model: 'bk_stareater', height: 5.2 },
+  far_otherself: { model: 'b_herald', height: 4.0, tint: 0xc8d8f8, glow: [0.12, 0.18, 0.3] }, // (the hero's other path: creatures.js REFLECTION)
+  far_aurel: { model: 'bk_aurel', height: 5.8 },
+  far_stairwarden: { model: 'bk_stairwarden', height: 6.2 },
+  far_oldwant: { model: 'bk_oldwant', height: 6.2 },
 };
 
 // (2.57.0) What is underfoot. The eight had no ground of their own since they were made: every one of them stood on the Greenwood's grass, in its daylight.

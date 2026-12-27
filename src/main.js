@@ -1292,6 +1292,7 @@ function start(hot = {}) {
     jobadv: { want: () => ({ map: 'town', npc: Object.keys(NPCS).find((k) => NPCS[k].masterCls === world.cls) }), name: 'your instructor' },
     stats: { play: true }, skills: { play: true }, keep: { want: () => ({ map: KEEP.map }), name: 'the Wishkeep' },
     cubes: { open: () => { openBag('potential'); } }, flames: { open: () => { openBag('gear'); const b = document.querySelector('#equipped .eq-row .ench-btn:not(.lock-btn)'); if (b) b.click(); } },
+    resonance: { open: () => { talentsView = 'char'; setMode('talents'); renderTalents(); const e = document.querySelector('#ap-panel .sg-win'); if (e) e.scrollIntoView({ block: 'center' }); }, tour: 'sigils' }, // (2.78.0)
     links: { open: () => openLinks() }, hyper: { open: () => openHyper() }, expedition: { open: () => setMode('expedition') }, cashshop: { open: () => setMode('cashshop') },
     pings: { play: true }, safekey: { play: true }, holdkey: { play: true }, feat: { play: true }, counter: { want: () => ({ map: 'town', npc: 'merrow' }), name: "Merrow's shop" }, // (2.64.1)
   };
@@ -1311,7 +1312,7 @@ function start(hot = {}) {
     if (tutor.active) tutor.skip(); // (one being read is put down)
     if (A.lesson) { if (mode !== 'play') setMode('play'); openLesson(); return; }
     if (A.play) { if (mode !== 'play') setMode('play'); later(250, () => teach(id, true)); return; }
-    if (A.open) { if (T.where) tutReplay.add(id); A.open(); later(400, () => { if (tutor.active !== id) teach(id, true); }); return; }
+    if (A.open) { const at = A.tour || id; if (T.where) tutReplay.add(at); A.open(); later(400, () => { if (tutor.active !== at) teach(at, true); }); return; } // (tour: the page about that window)
     const want = A.want();
     if (!want.npc && want.map === (world.map && world.map.id)) { if (mode !== 'play') setMode('play'); later(250, () => teach(id, true)); return; }
     goPlace(want, A.name, () => teach(id, true));
@@ -13269,7 +13270,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'resonanceShort': {
         const sc = emberScale(ev.have, ev.need);
-        hud.banner(`${ev.name} asks for ${ev.need} Resonance`, `You have ${ev.have}. ${sc.one ? 'Below half of it, every blow you land is 1.' : `Your blows land at ${Math.round(sc.dealt * 100)}%, and theirs hit harder.`} Your Sigils give it: their daily missions, down in the Deep and up here.`);
+        hud.banner(`${ev.name} asks for ${ev.need} Resonance`, `You have ${ev.have}. ${sc.one ? 'Below half of it, every blow you land is 1.' : `Your blows land at ${Math.round(sc.dealt * 100)}%, and theirs hit harder.`} Your Sigils give it: their daily missions, down in the Deep and up here.`); if (CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonance'));
         break;
       }
       case 'sealed':
@@ -14099,7 +14100,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (!ev.ally) { sfx.upgrade(); hud.feedText(`Made a ${ev.name}.`); refreshMenus(); }
         break;
       case 'sigilFound': // (14 Dec) Sigils
-        if (!ev.ally) { sfx.levelUp(); hud.banner(ev.name, `Found. Each day, defeat ${SIGIL_DAILY.kills} enemies here and it grows: more Resonance, a little main stat. See it in Stats (L).`); }
+        if (!ev.ally) { sfx.levelUp(); hud.banner(ev.name, 'Found. It gives you Resonance.'); if (CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonance')); } // (2.78.0) the lesson says the rest
         break;
       case 'sigilDaily':
         if (!ev.ally) { sfx.upgrade(); hud.banner(`${ev.name}${ev.up ? `: level ${ev.lv}` : ''}`, `Today's mission done: +${ev.gain} growth. Resonance ${ev.res}.`); }
@@ -14861,8 +14862,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
           const D = DEEP.depths[(world.map && world.map.deep) || world.depthNow()];
           if (D) {
             const ember = world.ember();
-            const sc = emberScale(ember, D.ember);
-            hintOnce('deepEmber', `Depth ${D.numeral} asks for ${D.ember} Resonance; you have ${ember}. ${sc.one ? 'Below half of what it asks, nothing here can be hurt by you yet.' : sc.dealt < 1 ? `Short of it, your blows land at ${Math.round(sc.dealt * 100)}% and you take more.` : 'You have enough: you fight here at full strength.'} Your Sigils give it: finish the daily missions of each area to grow them.`, 14);
+if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonance')); // (2.78.0) a lesson with this Depth's numbers, where a line of small print was
           }
         }
         if (world.map.safe && world.player.level < 12 && useCount(world.player, 'appearanceVoucher')) hintOnce('lookGift', 'An Appearance Voucher is in your bag, under Use. Double-click it to change your look, whenever you like.', 10); // (2.69.0)

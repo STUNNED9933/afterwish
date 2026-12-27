@@ -38,6 +38,7 @@ const RKEY_TEACH = {
   Orrery: '<b>Stay close and the stars do the work.</b> Press again to drop them where you point.',
 };
 
+import { SIGIL_DAILY, DEPTH_RES, caelumNeed } from '../sim/sigils.js'; import { CAELUM } from '../sim/endgame.js'; // (2.78.0)
 export const TUTORIALS = {
   /** (2.15.2) The brush: played the first time you step into it. Ko Ko: "a brush tutorial". */
   brush: {
@@ -401,6 +402,22 @@ export const TUTORIALS = {
    * (2.21.0) The Spirit Realm (sim/spirit.js). Started by Elder Wren's "The Sleeping Blade" (level 30): the button, the
    * depths, what a clear pays, and drawing the blade. Skippable, and remembered, as every guide is.
    */
+  // (2.78.0) sim/sigils.js. Ko Ko: "Please also ensure the sigil system is explained to players". There was a page about the window, which nobody opened, and a banner. This one is played where it matters:
+  // the first time a land asks for Resonance, with that land's own numbers.
+  resonance: {
+    about: 'What the Depths and Caelum ask for, and where it comes from.',
+    name: 'Resonance',
+    where: 'the Depths and Caelum',
+    steps: ({ world }) => {
+      const w = world(), M = (w && w.map) || {}, D = M.deep && DEPTH_RES[M.deep], C = CAELUM.maps && CAELUM.maps[M.id], ask = D || (C ? caelumNeed(C.animus) : 0), have = w && w.ember ? w.ember() : 0, line = () => document.getElementById('wave-sub');
+      const now = !ask ? '' : have >= ask ? ' You have enough: you fight at full strength.' : have * 2 < ask ? ' Below half of it, so every blow you land is 1.' : ' You are short of it, so your blows land weaker and theirs hurt more.';
+      return [
+        { target: ask ? line : null, title: 'This place asks for Resonance', text: ask ? `<b>It asks for ${ask}, and you have ${have}.</b>${now}` : '<b>The Depths and Caelum each ask for some.</b> Below half of it, every blow you land is 1.', next: true },
+        { target: null, title: 'It comes from Sigils', text: '<b>Every such land has one Sigil, and you find it by walking in.</b> All of yours count together, wherever you are.', next: true },
+        { target: null, title: 'Grow them a little each day', text: `<b>Beat ${SIGIL_DAILY.kills} enemies in a land and its Sigil grows</b>, once a day. An easier land\'s Sigil counts just as much.`, next: true, go: 'Show my Sigils' },
+      ];
+    },
+  },
   starlit: { // (2.57.0) sim/starlit.js
     about: 'Starlight, and the maps that ask for it.',
     name: 'Starlit maps',

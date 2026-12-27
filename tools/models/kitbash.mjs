@@ -87,6 +87,7 @@ const normals = (P) => { const n = P.pos.map(() => [0, 0, 0]); for (let i = 0; i
 export class Kit {
   constructor(B) { this.B = B; this.keepIdx = [...B.idx]; this.parts = []; this.dyed = null; this.bones = B.bones; }
   bend(f) { this.B = { ...this.B, pos: this.B.pos.map((p, i) => f([...p], this.B.top[i], i)) }; return this; }
+  /** (raw: a picture of its own in place of the dyed one) */
   drop(gone) { const g = this.B.pos.map((p, i) => gone(p, this.B.top[i], i)); this.keepIdx = this.keepIdx.flatMap((_, i, a) => (i % 3 ? [] : g[a[i]] && g[a[i + 1]] && g[a[i + 2]] ? [] : [a[i], a[i + 1], a[i + 2]])); return this; }
   dye(o) { this.dyed = o; return this; }
   /** bone: the one it hangs on (or follow: true: the bones its corners had in the body it came from; or skin: (p) => [[bone, share], ...]). */
@@ -98,19 +99,22 @@ export class Kit {
     prim.setAttribute('POSITION', acc(order.map((i) => B.pos[i]), 'VEC3', Float32Array)).setAttribute('NORMAL', acc(order.map((i) => nn[i]), 'VEC3', Float32Array)).setAttribute('TEXCOORD_0', acc(order.map((i) => B.uv[i]), 'VEC2', Float32Array)).setAttribute('JOINTS_0', acc(order.map((i) => B.J[i]), 'VEC4', Uint16Array)).setAttribute('WEIGHTS_0', acc(order.map((i) => B.W[i]), 'VEC4', Float32Array));
     for (const s of prim.listSemantics()) if (!['POSITION', 'NORMAL', 'TEXCOORD_0', 'JOINTS_0', 'WEIGHTS_0'].includes(s)) prim.setAttribute(s, null);
     prim.setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(this.keepIdx.map((i) => map.get(i)))).setBuffer(buf));
-    if (mat) mat.setNormalTexture(null); if (this.dyed && B.tex) mat.getBaseColorTexture().setImage(await dye(B.tex, this.dyed)).setMimeType('image/webp');
-    const mats = new Map(); let n = 0;
-    for (const { P, o } of this.parts) {
-      const use = [...new Set(P.idx)], m2 = new Map(use.map((i, k) => [i, k])), nr = P.nor || normals(P), J = [], W = []; const at = (b) => { const k = names.indexOf(b); if (k < 0) throw new Error(`${name}: no bone ${b}`); return k; };
-      for (const i of use) { let s = o.skin ? o.skin(P.pos[i], i) : o.follow ? P.W[i].map((w, q) => [P.names[P.J[i][q]], w]).filter(([b, w]) => w > 0 && names.includes(b)) : [[o.bone, 1]]; if (!s.length) s = [[o.bone || 'Spine02', 1]]; s = s.slice(0, 4); const t = s.reduce((a, [, w]) => a + w, 0) || 1; const j = [0, 0, 0, 0], w = [0, 0, 0, 0]; s.forEach(([b, x], q) => { j[q] = at(b); w[q] = x / t; }); J.push(j); W.push(w); }
-      const key = o.key || `${n++}`; let M = mats.get(key);
-      if (!M) { const img = o.tex || (P.tex ? await dye(P.tex, o.dye || { size: 512 }) : await flat(...(o.color || [128, 128, 128]))); const T = doc.createTexture(key).setImage(new Uint8Array(img)).setMimeType(o.tex || !P.tex ? sniff(img) : 'image/webp'); M = doc.createMaterial(`kit_${key}`).setBaseColorTexture(T).setRoughnessFactor(o.rough ?? 0.85).setMetallicFactor(o.metal ?? 0).setDoubleSided(true); if (o.glow) M.setEmissiveFactor(o.glow).setEmissiveTexture(o.glowMap === false ? null : T); mats.set(key, M); }
-      const q = doc.createPrimitive().setMaterial(M).setAttribute('POSITION', acc(use.map((i) => P.pos[i]), 'VEC3', Float32Array)).setAttribute('NORMAL', acc(use.map((i) => nr[i]), 'VEC3', Float32Array)).setAttribute('TEXCOORD_0', acc(use.map((i) => P.uv[i]), 'VEC2', Float32Array)).setAttribute('JOINTS_0', acc(J, 'VEC4', Uint16Array)).setAttribute('WEIGHTS_0', acc(W, 'VEC4', Float32Array)).setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(P.idx.map((i) => m2.get(i)))).setBuffer(buf));
-      mesh.addPrimitive(q);
+    if (!this.keepIdx.length) mesh.removePrimitive(prim); // (nothing of the old body is left)
+    if (mat) mat.setNormalTexture(null); if (this.raw) mat.getBaseColorTexture().setImage(new Uint8Array(this.raw)).setMimeType('image/webp'); else if (this.dyed && B.tex) mat.getBaseColorTexture().setImage(await dye(B.tex, this.dyed)).setMimeType('image/webp');
+    const groups = new Map(); let n = 0; const at = (b) => { const k = names.indexOf(b); if (k < 0) throw new Error(`${name}: no bone ${b}`); return k; };
+    for (const { P, o } of this.parts) { // (everything of one material is one piece to draw)
+      const use = [...new Set(P.idx)], m2 = new Map(use.map((i, k) => [i, k])), nr = P.nor || normals(P), key = o.key || `${n++}`, G = groups.get(key) || { o, P, pos: [], nor: [], uv: [], J: [], W: [], idx: [] }; groups.set(key, G); const base = G.pos.length;
+      for (const i of use) { let s = o.skin ? o.skin(P.pos[i], i) : o.follow ? P.W[i].map((w, q) => [P.names[P.J[i][q]], w]).filter(([b, w]) => w > 0 && names.includes(b)) : [[o.bone, 1]]; if (!s.length) s = [[o.bone || 'Spine02', 1]]; s = s.slice(0, 4); const t = s.reduce((a, [, w]) => a + w, 0) || 1, j = [0, 0, 0, 0], w = [0, 0, 0, 0]; s.forEach(([b, x], q) => { j[q] = at(b); w[q] = x / t; }); G.J.push(j); G.W.push(w); G.pos.push(P.pos[i]); G.nor.push(nr[i]); G.uv.push(P.uv[i]); }
+      for (const i of P.idx) G.idx.push(base + m2.get(i));
     }
+    for (const [key, { o, P, pos, nor, uv, J, W, idx }] of groups) {
+      const img = o.tex || (P.tex ? await dye(P.tex, o.dye || { size: 512 }) : await flat(...(o.color || [128, 128, 128]))), T = doc.createTexture(key).setImage(new Uint8Array(img)).setMimeType(sniff(img)), M = doc.createMaterial(`kit_${key}`).setBaseColorTexture(T).setRoughnessFactor(o.rough ?? 0.85).setMetallicFactor(o.metal ?? 0).setDoubleSided(true); if (o.glow) M.setEmissiveFactor(o.glow).setEmissiveTexture(T);
+      mesh.addPrimitive(doc.createPrimitive().setMaterial(M).setAttribute('POSITION', acc(pos, 'VEC3', Float32Array)).setAttribute('NORMAL', acc(nor, 'VEC3', Float32Array)).setAttribute('TEXCOORD_0', acc(uv, 'VEC2', Float32Array)).setAttribute('JOINTS_0', acc(J, 'VEC4', Uint16Array)).setAttribute('WEIGHTS_0', acc(W, 'VEC4', Float32Array)).setIndices(doc.createAccessor().setType('SCALAR').setArray(new Uint32Array(idx)).setBuffer(buf)));
+    }
+    const ys = [...(this.keepIdx.length ? order.map((i) => B.pos[i][1]) : []), ...[...groups.values()].flatMap((G) => G.pos.map((p) => p[1]))], tall = ys.reduce((a, b) => Math.max(a, b), -9) - ys.reduce((a, b) => Math.min(a, b), 9);
     await doc.transform(prune({ keepAttributes: false }), dedup(), textureCompress({ encoder: sharp, targetFormat: 'webp', quality: 82, resize: [1024, 1024] }), meshopt({ encoder: MeshoptEncoder, level: 'high' }));
     fs.mkdirSync(outdir, { recursive: true }); await io.write(`${outdir}/${name}.glb`, doc); cache.delete(B.name); // (the opened body was changed: open it again for the next)
-    const kb = Math.round(fs.statSync(`${outdir}/${name}.glb`).size / 1024); console.log(name, kb + ' KB'); return kb;
+    const kb = Math.round(fs.statSync(`${outdir}/${name}.glb`).size / 1024); console.log(name, kb + ' KB', 'stands', (tall / 2).toFixed(2), 'times as tall as the body in it'); return kb;
   }
 }
 const sniff = (b) => (b[0] === 0x89 ? 'image/png' : b[0] === 0xff ? 'image/jpeg' : 'image/webp');

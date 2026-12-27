@@ -97,7 +97,7 @@ console.log('Appearance, save migration, rebirth, stat isolation and party equip
 readAvatars(Uint8Array.from(fs.readFileSync(new URL('../assets/models/avatars.bin', import.meta.url))).buffer);
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 // (24 Dec, 2.36.0) nine heads for each body, a face and its hair in one, each in a file of its own
-for (const b of ['f', 'm']) for (let i = 1; i <= 9; i++) { const f = fs.readFileSync(new URL(`../assets/models/heads/${b}${i}.bin`, import.meta.url)); assert.ok(f.length < 460e3, `head ${b}${i} is ${f.length} bytes`); readHead(b + i, Uint8Array.from(f).buffer); assert.ok(fs.existsSync(new URL(`../assets/portraits/head-${b}${i}.webp`, import.meta.url))); }
+for (const b of ['f', 'm']) for (const i of HEADS_OPEN[b]) { const f = fs.readFileSync(new URL(`../assets/models/heads/${b}${i}.bin`, import.meta.url)); assert.ok(f.length < 1100e3 /* (2.77.2) heads made as heads, with their own fine picture: about a megabyte, fetched only when somebody near wears it */, `head ${b}${i} is ${f.length} bytes`); readHead(b + i, Uint8Array.from(f).buffer); assert.ok(fs.existsSync(new URL(`../assets/portraits/head-${b}${i}.webp`, import.meta.url))); }
 assert.ok(/dist\/models\/heads/.test(fs.readFileSync(new URL('../build.mjs', import.meta.url), 'utf8')), 'the build carries the heads');
 const rigs = Object.keys(RIGGED).filter(id => /^hero_(warrior$|rogue$|archer$|mage$|keep_|spec_)/.test(id));
 assert.ok(rigs.length >= 24);

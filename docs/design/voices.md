@@ -8,13 +8,8 @@ AI ... too AI generated and inhuman."
 
 ## How people talk (everyone)
 
-- Talk to the listener, or about the thing in front of you. Fewer lines that start with "I"; fewer chains of
-  "I did, I felt, I know". People drop the subject when it is obvious ("Forge is hot." "Came in last night.").
-- No neat closing line that sums up the feeling ("Some things you keep."). Stop when the point is made.
-- One concrete detail beats a general one (the biscuit is squashed; the scarf is wound twice).
-- Contractions, half-sentences, a question back. Short lines stay short.
-- Narration (lines with no speaker) is not in dialect. Speech inside narration takes its speaker's voice.
-- No new story, no spoilers: the voice changes, the facts do not.
+(2.77.0) Replaced: see `characters.md`. The rules that stood here asked for dropped subjects and half-sentences, and made everyone sound like one tired telegram. The dialects below still hold, lightly: a word
+or two and a rhythm. No line may need reading twice.
 
 ## Votum (Chapter 1)
 

@@ -608,22 +608,22 @@ export const SETTLERS = {
   ysolde: {
     tier: 1, name: 'Old Ysolde', role: 'The Teller',
     look: { robe: 0x5a4a6a, trim: 0xe8dcc8, hair: 0xe8e4dc, scale: 0.92 },
-    greet: '"Sit by the fire, love. Everyone who comes here wants the story, and the telling\'s mine. Correct me if you like. Won\'t listen, mind."',
+    greet: "\"Sit by the fire, love. Everyone who comes here wants to hear the story, and I'm the one who tells it. You can correct me if I get it wrong. I probably won't listen.\"",
   },
   maren: {
     tier: 1, name: 'Mira', role: 'Lampwright', // (1.7) was Maren: the Queen's name is hers alone
     look: { robe: 0x8a5a2a, trim: 0xffd08a, hair: 0x3a2418, scale: 1 },
-    greet: '"The Unmade took my wish for light. Daft thing to lose. So the lamps get made by hand now, the slow way. Work better, an\' all."',
+    greet: "\"I used to have a wish for light, and The Unmade took it. So I make my lamps by hand now. They take longer, but they work better.\"",
   },
   bastian: {
     tier: 1, name: 'Bastian', role: 'Smith, once a gate guard',
     look: { robe: 0x4a5a6a, trim: 0xb8b8c0, hair: 0x6a5a48, scale: 1.12 },
-    greet: '"Twenty years on a gate, and nobody ever came through it. Now somebody comes every night. So I keep the forge hot. What d\'you need?"',
+    greet: "\"I stood on a gate for twenty years, and nobody ever came through it. Now somebody comes every night, so I keep the forge hot. What do you need?\"",
   },
   liesl: {
     tier: 2, name: 'Liesl', role: 'Gardener and brewer',
     look: { robe: 0x4a7a4a, trim: 0xe8e0b0, hair: 0xc89048, scale: 0.96 },
-    greet: '"Things grow here. Proper, mind. Slow, and then they die, and then summat else comes up. Forgot how much I\'d missed that."',
+    greet: "\"Things grow here properly. They grow slowly, and then they die, and then something else comes up. I'd forgotten how much I missed that.\"",
   },
   corwin: {
     tier: 2, name: 'Corwin', role: 'Wants to be you',
@@ -633,7 +633,7 @@ export const SETTLERS = {
   hesper: {
     tier: 3, name: 'Hesper', role: 'A reformed Wishthief',
     look: { robe: 0x2a2a3a, trim: 0xffd27a, hair: 0x1a1a22, scale: 0.98 },
-    greet: '"Used to steal wishes for a living. Caught me nine times, you did. Tenth time you let me go, so I followed you home. Not sorry."',
+    greet: "\"I used to steal people's wishes for a living. You caught me nine times. The tenth time you let me go, so I followed you home. I'm not sorry.\"",
   },
 };
 export const SETTLER_IDS = Object.keys(SETTLERS);

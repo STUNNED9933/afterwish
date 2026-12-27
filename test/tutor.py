@@ -45,7 +45,9 @@ with sync_playwright() as pw:
     st = pg.evaluate("() => [game.tutor.step, game.world.player.equipped.weapon.plus, game.world.questState('anvil')]")
     check(st == [2, 1, 'ready'], 'clicking it does it: +1, the quest ready, the guide on one step (not two)', st)
     check('+1 / 5' in pg.inner_text('#anvil [data-cap="weapon"]'), 'the piece shows how far it can go', pg.inner_text('#anvil [data-cap="weapon"]'))
-    pg.click('#tutor .tu-next'); pg.wait_for_timeout(400); pg.click('#tutor .tu-next'); pg.wait_for_timeout(400)
+    for _ in range(6):  # (its last pages, however many there are)
+        if pg.evaluate("() => game.tutor.active") is None: break
+        pg.click('#tutor .tu-next'); pg.wait_for_timeout(500)
     check(pg.evaluate("() => game.tutor.active") is None and pg.evaluate("() => JSON.parse(localStorage.getItem('stunned-arena-settings-v1')).tutSeen.includes('anvil')"), 'done: gone, and remembered as seen')
     pg.keyboard.press('Escape'); pg.wait_for_timeout(800)
     check('anvil' in (pg.evaluate("() => game.world.player.tut") or []), '...on the hero too (so the account knows, on any computer)')

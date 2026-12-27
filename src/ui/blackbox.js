@@ -18,9 +18,16 @@ export function crashWords(n) {
   const when = n.lost ? 'when the graphics card stopped answering' : n.loading ? `while loading${n.place ? ` ${n.place}` : ''}` : n.mode === 'title' ? 'on the title page' : `while playing${where}`;
   return { when, line: `closed ${when} · ${n.v || '?'} · ${n.gpu || '?'} · graphics ${n.gfx || '?'} · ${n.size || '?'} · open ${Math.round(n.up / 60)} min · maps ${n.maps || 0} · pictures ${n.pics || 0} models ${n.meshes || 0} shaders ${n.progs || 0}${mb ? ` · about ${mb} MB` : ''}${n.heap ? ` · memory ${n.heap} MB` : ''}${n.lost ? ' · context lost' : ''}` };
 }
+/** (2.77.0) Is the page that left this note still open, in another tab? Each page holds a lock of its own name for as long as it lives; the browser lets go of it however the page ends. Ko Ko's own machine said
+ * "The game closed by itself" about a tab that was open beside it. */
+export async function stillOpen(note, locks = typeof navigator !== 'undefined' && navigator.locks) {
+  if (!note || !note.id || !locks || !locks.query) return false;
+  try { return ((await locks.query()).held || []).some((l) => l.name === 'aw-page-' + note.id); } catch { return false; }
+}
 export function makeBlackbox({ facts, clock = () => Date.now() }) {
-  const note = read(), crash = lastCrash(note, clock(), typeof document !== 'undefined' && document.wasDiscarded), born = clock(); let extra = {}, at = 0;
-  const put = (more) => { extra = { ...extra, ...more }; write({ ...facts(), ...extra, at: clock(), up: Math.round((clock() - born) / 1000), closed: false }); at = clock(); };
+  const note = read(), crash = lastCrash(note, clock(), typeof document !== 'undefined' && document.wasDiscarded), born = clock(), id = born.toString(36) + Math.random().toString(36).slice(2, 7); let extra = {}, at = 0;
+  try { if (typeof navigator !== 'undefined' && navigator.locks) navigator.locks.request('aw-page-' + id, () => new Promise(() => {})).catch(() => {}); } catch { /* an older browser: no lock, no harm */ }
+  const put = (more) => { extra = { ...extra, ...more }; write({ ...facts(), ...extra, id, at: clock(), up: Math.round((clock() - born) / 1000), closed: false }); at = clock(); };
   put({});
   const close = () => write({ ...(read() || {}), closed: true });
   if (typeof window !== 'undefined') { window.addEventListener('pagehide', close); window.addEventListener('beforeunload', close); window.addEventListener('pageshow', (e) => { if (e.persisted) put({}); }); }

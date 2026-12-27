@@ -146,7 +146,7 @@ import { FEAT, RANKS as FEAT_RANKS, featOf, monthOf, monthName } from './sim/fea
 import { practiceSave, practiceBosses } from './sim/practice.js'; // (1.74.23) the Practice Yard
 import { SKILL_SHORT } from './ui/skillshort.js'; // (2.68.0)
 import { goodImg, goodOf } from './ui/goods.js'; // (2.52.0) a picture for every thing
-import { makeBlackbox, crashWords } from './ui/blackbox.js'; // (2.74.0)
+import { makeBlackbox, crashWords, stillOpen } from './ui/blackbox.js'; // (2.74.0)
 import { rehearse, rehearsalKey } from './ui/rehearse.js'; // (2.51.3) every skill shown once behind the loading screen
 import { realmHero, realmGear } from './sim/realmhero.js'; // (2.12.0) the Test Realm
 import { SPEC_RATINGS as MAIN_RATINGS, MAIN_QUESTIONS, findMain } from './ui/findmain.js'; // (2.16.8) Find your main
@@ -15208,7 +15208,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       if (Date.now() - last > 120000) setTimeout(go, 4000); // (by itself once; a second time within two minutes it waits to be asked)
     });
     window.addEventListener('pagehide', () => { pageGoing = true; });
-    if (blackbox.crash) crashCard(blackbox.crash);
+    if (blackbox.crash) stillOpen(blackbox.crash).then((open) => { if (!open) crashCard(blackbox.crash); }); // (2.77.0) not for a tab that is open beside this one
   }
   window.awBootReady?.();
   requestAnimationFrame(frame);

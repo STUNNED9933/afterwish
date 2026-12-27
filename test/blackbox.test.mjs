@@ -1,10 +1,11 @@
 // (2.74.0) The note a crash leaves behind (ui/blackbox.js), and models leaving the graphics card (render/rigged.js trimModels).
-import { lastCrash, crashWords, makeBlackbox } from '../src/ui/blackbox.js';
+import { lastCrash, crashWords, makeBlackbox, stillOpen } from '../src/ui/blackbox.js';
 let pass = 0, fail = 0; const ok = (c, n, x = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + n + '  ' + x); } };
 const now = 1e12, n = { v: '2.74.0', at: now - 60000, up: 400, mode: 'play', loading: false, place: 'Haven', gfx: 'high', gpu: 'X', size: '2560x1300', pics: 300, meshes: 500, progs: 130 };
 ok(lastCrash(n, now) === n, 'a note never closed is a crash'); ok(!lastCrash({ ...n, closed: true }, now), 'one that was closed is not'); ok(!lastCrash(null, now) && !lastCrash({}, now), 'and nor is nothing');
 ok(!lastCrash(n, now + 3 * 864e5), 'one of days ago is let be'); ok(!lastCrash(n, now, true), 'a tab the browser put to sleep is no crash'); ok(!lastCrash({ ...n, up: 2 }, now), 'nor a page left in its first seconds');
 ok(/while playing in Haven/.test(crashWords(n).when) && /while loading Haven/.test(crashWords({ ...n, loading: true }).when) && /title page/.test(crashWords({ ...n, mode: 'title' }).when) && /graphics card/.test(crashWords({ ...n, lost: true }).when), 'it says where'); ok(crashWords(n).line.length < 400 && !/undefined|NaN/.test(crashWords({ up: 9, at: 1 }).line), 'in one line');
+{ const L = { query: async () => ({ held: [{ name: 'aw-page-abc' }] }) }; ok(await stillOpen({ id: 'abc' }, L) && !(await stillOpen({ id: 'xyz' }, L)) && !(await stillOpen({ up: 9 }, L)) && !(await stillOpen({ id: 'abc' }, null)), '(2.77.0) a tab still open beside this one has not crashed'); }
 { const S = {}; globalThis.localStorage = { getItem: (k) => S[k] ?? null, setItem: (k, v) => { S[k] = v; } }; const H = {}; globalThis.window = { addEventListener: (k, f) => { (H[k] ||= []).push(f); } }; globalThis.document = { wasDiscarded: false }; let t = now;
   const mk = () => makeBlackbox({ facts: () => ({ v: '1', mode: 'play', place: 'Fen' }), clock: () => t }); const a = mk(); ok(!a.crash, 'the first visit has none'); t += 60000; a.tick(); const b = mk(); ok(b.crash && b.crash.place === 'Fen' && b.crash.up === 60, 'cut off: the next one knows', JSON.stringify(b.crash)); t += 30000; b.tick(); H.pagehide.at(-1)(); ok(!mk().crash, 'left as one leaves: nothing'); }
 { globalThis.self = globalThis; const { trimModels, loadedModels } = await import('../src/render/rigged.js'); const THREE = await import('three');

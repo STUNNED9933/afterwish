@@ -111,6 +111,7 @@ import { keyOk, clsOfKey, NAME_RX, isClassName } from './chars.js'; // (15 Dec) 
 import { resonance, sigilsStat, animusOf, caelumNeed, sigilOfMap, growSigil, cleanSigils, sigilHeadStart, SIGILS, SIGIL_DAILY } from './sigils.js'; // (14 Dec) Sigils: Resonance, in Ember's and Animus's place
 import { linksAvailable, applyLinks, cleanLinks, cleanSlotted, LINK_SLOTS, LINKS } from './links.js'; // (14 Dec) Link Skills, in Mastery's place
 import { cleanCommand } from './cmdguard.js';
+import { mendSave } from './mendsave.js';
 import { fillSlots } from './eternal.js'; // (level 200) levelEternal
 import { ETERNAL, rollEternal, eternalMods, cleanEternals, feed as feedEternalXp, feedValue, xpToMax, remakeEternal, OTHER_SHARE, eternalForm } from './eternal.js';
 const MOD_BASE = defaultMods(); // (0.65) each modifier's starting value, for applyPotent
@@ -907,6 +908,7 @@ export class World {
   // Player
   // =========================================================================
   makePlayer(save) {
+    if (save && !this.trial) { const gone = mendSave(save); if (gone.length && typeof console !== 'undefined') console.warn('this save had broken parts, left out:', gone.slice(0, 12).join(', ')); } // (2.77.1) sim/mendsave.js
     // (level 200) a save from before levels 101 to 200: converted once (sim/convert200.js): Wishborne and Beyond levels
     // become real levels, rebirth's perks go, the Starborn Legacy is paid
     if (save && typeof save === 'object' && !save.v200 && !this.trial) convertSave(save);

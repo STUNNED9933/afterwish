@@ -296,24 +296,26 @@ function start(hot = {}) {
   };
   let atlasRest = 0;
   // (2.51.3) the rehearsal (ui/rehearse.js): once for each set of skills a visit, the main loop's own drawing held off meanwhile
-  let rehearsing = false;
+  let rehearsing = false, dreamDue = null;
   const rehearsed = new Set();
   function startRehearsal() {
     const job = { done: true }, W = world;
     if (globalThis.__noWarm || !W || !W.player || W.mode !== 'explore' || W.trial || (softGPU && !globalThis.__rehearse) || !W.map || MAPS[W.map.id] && MAPS[W.map.id].hall) return job;
-    const key = rehearsalKey(W);
+    const dream = dreamDue === W; dreamDue = null; // (2.74.0) the opening: what is shown is the dream's hero, with all they will have in it, on its floor, among its enemies. Ko Ko: "tutorial is also very laggy at the start"
+    const key = (dream ? 'dream|' : '') + rehearsalKey(W);
     if (!key || rehearsed.has(key)) return job;
     rehearsed.add(key);
     let save = null;
-    try { save = W.toSave(); } catch { return job; }
-    job.done = false; rehearsing = true;
+    try { save = dream ? practiceSave({ cls: W.cls, appearance: W.player.appearance }, W.cls, W.player.path || W.player.spec || specsFor(W.cls)[0]) : W.toSave(); } catch { return job; }
+    job.done = false; rehearsing = true; if (dream) renderer.setEnvironment('arena');
     const p = W.player, shake = renderer.shake;
     rehearse({
       save, cls: W.cls, map: W.map.id, at: { x: p.x, z: p.z }, wear: { appearance: p.appearance, equipped: p.equipped },
-      draw: (w, dt) => renderer.render(w, 1, dt), event: (ev, w) => renderer.onEvent(ev, w), wait: nextFrame, late: () => renderer.renderer.awLate || 0, going: () => world === W && (loading.open || !!globalThis.__rehearse), budget: globalThis.__rehearse || 9000,
+      draw: (w, dt) => renderer.render(w, 1, dt), event: (ev, w) => renderer.onEvent(ev, w), wait: nextFrame, late: () => renderer.renderer.awLate || 0, going: () => world === W && (loading.open || !!globalThis.__rehearse), budget: globalThis.__rehearse || 9000, ...(dream ? { slots: ['q', 'w', 'e', 'r'], form: false, foes: ['grunt', 'brute'] } : {}),
     }).catch((err) => console.warn('rehearsal', err)).then((n) => {
       job.shown = n; window.game.rehearsed = n; // (for the checks)
       rehearsing = false; renderer.shake = shake || 0;
+      if (dream) { try { renderer.setEnvironment('explore'); } catch (err) { console.warn('rehearsal', err); } }
       try { renderer.pinPrograms(); renderer.reset(); } catch (err) { console.warn('rehearsal', err); } // (pinned first: a program nothing holds is thrown away, and made again in the fight)
       job.done = true;
     });
@@ -1358,6 +1360,7 @@ function start(hot = {}) {
     openingWorld(world);
     renderer.setMap(world.map);
     resetViews();
+    dreamDue = world;
     renderer.preloadDream(world.cls, world.player.path || world.player.spec || specsFor(world.cls)[0]); // (2.73.0) the dream comes five seconds in: nobody in it may be missing
     sfx.unlock();
     { const here = world.map; arrive(here.name).then(() => { if (world.map === here) warmMaps.add(here.id); }); } // (2.69.0) its own loading screen, as everywhere else
@@ -11390,7 +11393,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
 
   window.addEventListener('resize', () => renderer.resize());
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && mode === 'play') setMode('pause');
+    if (document.hidden && mode === 'play' && !opening.active) setMode('pause'); // (2.74.0) not in the opening: nothing runs behind a hidden page anyway, and its pause menu is not shown there, so it stood still with nothing said
     music.setPaused(document.hidden);
   });
   window.addEventListener('pagehide', () => {

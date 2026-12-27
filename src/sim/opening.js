@@ -89,9 +89,9 @@ export function openingWorld(w) {
 }
 
 /** (2.73.0) The dream's crowd: a ring of Husks closing in, then more of them and two of the big ones. They fall to whatever a grown hero of any path does to them. */
-export function dreamFoes(w, wave) {
+export function dreamFoes(w, wave, from = 0, to = Infinity) { // (2.74.0) from, to: a few of them at a time (each is a body to build)
   const p = w.player, n = wave ? 16 : 11;
-  for (let i = 0; i < n; i++) {
+  for (let i = from; i < Math.min(n, to); i++) {
     const a = (i / n) * 6.28318 + (wave ? 0.2 : 0.55), r = (wave ? 9.5 : 7.5) + (i % 3) * 1.3, big = wave && i % 8 === 0, at = w.clampToArena(p.x + dCos(a) * r, p.z + dSin(a) * r, 1);
     const e = w.spawnEnemy(big ? 'brute' : 'grunt', { x: at.x, z: at.z, level: 30 });
     if (!e) continue;

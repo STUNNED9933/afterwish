@@ -19,7 +19,7 @@ export const rehearsalKey = (world) => {
  * Play it. save: this hero's; draw(world, dt): draw a frame of it; event(ev, world): show one thing that happened; wait(): the next frame;
  * going(): false to stop where it is. Resolves to the number of skills shown.
  */
-export async function rehearse({ save, cls, map, at, wear, draw, event, wait, going, late = () => 0, budget = 9000 }) {
+export async function rehearse({ save, cls, map, at, wear, draw, event, wait, going, late = () => 0, budget = 9000, slots = SLOTS, form = true, foes = null }) {
   const t0 = performance.now();
   // (2.69.0) a shader is got ready off to the side now, so what is on screen is held, and drawn again, until nothing in it is waiting for one
   const settle = async (ms) => { const t = performance.now(); while (late() > 0 && going() && performance.now() - t < ms) { await wait(); draw(w, 0); } };
@@ -53,10 +53,12 @@ export async function rehearse({ save, cls, map, at, wear, draw, event, wait, go
     w.command({ type: 'attack', id: foe().id });
     for (const n of [6, 12, 20]) { step(n); draw(w, n / 60); await settle(1200); await wait(); }
     w.command({ type: 'parry' }); step(3); draw(w, 0.05); await wait();
-    for (const s of SLOTS) if (s !== 'r') await show(s);
+    if (foes) { for (const k of foes) { const e = w.spawnEnemy(k, { x: p.x + 3, z: p.z + 2, level: Math.max(1, p.level) }); if (e) { e.maxHp = e.hp = 1e12; e.state = 'chase'; } } step(6); for (let i = 0; i < 3; i++) { draw(w, 0.05); await settle(2500); await wait(); } } // (2.74.0) who else will be there
+    for (const s of slots) if (s !== 'r') await show(s);
     await show('r');
     step(60); draw(w, 0.2); await wait();
     // the other form (T), a few frames for its body to come, then its own skills
+    if (!form) return shown;
     if (p.spec && !p.form && typeof w.enterForm === 'function') { try { w.enterForm(p.spec); } catch { /* no form yet */ } }
     if (p.form) { for (let i = 0; i < 4; i++) { step(4); draw(w, 4 / 60); await wait(); } for (const s of FORM_SLOTS) await show(s); }
   } catch (err) { console.warn('rehearsal', err); }

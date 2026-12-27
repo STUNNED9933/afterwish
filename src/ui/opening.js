@@ -455,6 +455,7 @@ export function createOpening(env) {
     line.textContent = S.line; line.classList.remove('on'); void line.offsetWidth; line.classList.add('on');
   }
   // --- (2.73.0) the dream ------------------------------------------------------------------------------------------
+  const bring = (wave) => { if (D) { D.wave = wave; D.came = 0; D.bring = wave ? 16 : 11; } }; // (2.74.0) two a frame
   let D = null; // { at: which beat, t: seconds in it, q, r: presses, foes }
   const dsay = (text) => { dline.textContent = text; dline.classList.remove('on'); void dline.offsetWidth; if (text) dline.classList.add('on'); };
   function dreamStart() {
@@ -463,7 +464,7 @@ export function createOpening(env) {
     show(cold, false); show(dreamEl, true); dreamEl.className = 'op-dream in';
     document.body.classList.add('op-dreaming');
     D = { at: 'fight', t: 0, q: 0, r: false, told: '' };
-    dsay(DREAM.start); O.dreamFoes(w, 0);
+    dsay(DREAM.start); bring(0);
   }
   /** The star has fallen (or it was skipped): white, then black, then the paintings go on. */
   function dreamEnd(now = false) {
@@ -476,16 +477,17 @@ export function createOpening(env) {
   function dreamTick(dt) {
     const w = env.world(), K = env.keys(), p = w && w.player;
     if (!w || !p) return dreamEnd();
+    if (D.came < D.bring) { O.dreamFoes(w, D.wave, D.came, D.came + 2); D.came += 2; }
     D.t += dt; p.hp = p.stats.maxHp; p.mp = p.stats.maxMp || p.mp;
     const left = w.enemies.filter((e) => !e.dead).length, tell = (key, text) => { if (D.told !== key) { D.told = key; hint(text); } };
     if (D.at === 'fight') {
       if (D.t > 1.6 && D.q < 3) tell('q', `Press ${k(K.q)}. Again. Again.`);
-      if (D.q >= 3 || D.t > 11) { D.at = 'all'; D.t = 0; dsay(DREAM.mid); p.cd.r = 0; O.dreamFoes(w, 0); } // (more of them, close in, for what comes next)
+      if (D.q >= 3 || D.t > 11) { D.at = 'all'; D.t = 0; dsay(DREAM.mid); p.cd.r = 0; bring(0); } // (more of them, close in, for what comes next)
     } else if (D.at === 'all') {
       if (D.t > 1.1 && !D.r) tell('r', `Now ${k(K.r)}.`);
       if (D.r || D.t > 8) { D.at = 'more'; D.t = 0; hint(''); }
     } else if (D.at === 'more') {
-      if (D.t > 1.6 && !D.more) { D.more = true; O.dreamFoes(w, 1); tell('any', `All of them: ${k(K.q)} ${k(K.w)} ${k(K.e)} ${k(K.r)}`); for (const s of ['w', 'e', 'r']) p.cd[s] = 0; }
+      if (D.t > 1.6 && !D.more) { D.more = true; bring(1); tell('any', `All of them: ${k(K.q)} ${k(K.w)} ${k(K.e)} ${k(K.r)}`); for (const s of ['w', 'e', 'r']) p.cd[s] = 0; }
       if (D.t > 14 || (D.more && D.t > 3 && left === 0)) { D.at = 'star'; D.t = 0; hint(''); dsay(DREAM.star); dreamEl.classList.add('falls'); if (env.dreamFar) env.dreamFar(); dreamEl.querySelector('.op-star').classList.add('fall'); }
     } else if (D.at === 'star') {
       if (D.t > 3.1 && !D.white) { D.white = true; dreamEl.classList.add('white'); }

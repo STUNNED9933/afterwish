@@ -4281,6 +4281,17 @@
    ],
    "prompt": "The same woman as in the reference picture, with exactly the same face, fair skin, eyes, expression, hair colours, straight bangs and white streak, redrawn as a clean 3D game character head concept. Only her head and bare neck, ending in a clean cut at the base of the neck like a sculpted bust: no shoulders, no clothes, no collar, no earrings. All of her long wavy hair hangs straight down behind her neck, nothing lies in front of her neck; only the bangs and two short locks beside the cheeks frame the face. Perfectly front view, head upright, mouth closed, eyes open. Flat even studio light with no shadows, a plain light-grey background. Attractive semi-realistic anime face with clear nose, lips and eyelids. Nothing floating, no text.",
    "note": "(27 Dec 2026) the Mender's own heads. Ko Ko: 'use tripo purely for generation of body parts, not for a full model generation that is fixed'. A head only (no rig), for hero_own.py to set on the shared body"
+  },
+  "mh_whalesinger": {
+   "prompt": "head of a woman with long teal hair and bangs",
+   "fromImage": "tools/models/concepts/head_whalesinger.jpg",
+   "faceLimit": 20000,
+   "params": {
+    "texture_quality": "detailed"
+   },
+   "rig": false,
+   "gender": "f",
+   "note": "(27 Dec 2026) a head only, for tools/models/kit/hero_own.py"
   }
  }
 }

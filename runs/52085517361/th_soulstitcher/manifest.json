@@ -1,0 +1,29 @@
+{
+  "id": "th_soulstitcher",
+  "prompt": "The same woman as in the reference picture, with exactly the same face, fair skin, eyes, expression and hair colour, redrawn as a clean 3D game character head concept. Only her head and bare neck, ending in a clean cut at the base of the neck like a sculpted bust: no shoulders, no clothes, no collar, no earrings. Her dark crimson hair stays pinned up in the same high bun with the three long steel needles through it, fully inside the picture, with two thin loose locks beside the cheeks; nothing hangs behind her neck. Perfectly front view, head upright, mouth closed, eyes open. Flat even studio light with no shadows, a plain light-grey background. Attractive semi-realistic anime face with clear nose, lips and eyelids, bare smooth neck. Nothing floating, no text.",
+  "creditsBefore": 1020,
+  "steps": {
+    "image": {
+      "task": "3b1f072f-9976-485d-8b13-202c969e0bc6",
+      "result": {
+        "task_id": "3b1f072f-9976-485d-8b13-202c969e0bc6",
+        "type": "generate_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/th_soulstitcher/image/tripo-out/tools-models-concepts-face-souls-3b1f072f",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/th_soulstitcher/image/tripo-out/tools-models-concepts-face-souls-3b1f072f/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1010,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/tools-models-concepts-face-souls-3b1f072f/generated_image.png",
+    "image/tripo-out/tools-models-concepts-face-souls-3b1f072f/preview.png",
+    "image/tripo-out/tools-models-concepts-face-souls-3b1f072f/task.json"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "id": "th_dawnwing",
+  "prompt": "The same woman as in the reference picture, with exactly the same face, fair skin, eyes, expression and hair colour, redrawn as a clean 3D game character head concept. Only her head and bare neck, ending in a clean cut at the base of the neck like a sculpted bust: no shoulders, no clothes, no collar, no earrings. Her pale gold hair keeps the same loose swept bangs and short choppy layers around the face, and is gathered at the back into one long braid that hangs straight down behind her neck, not over the shoulder; nothing lies in front of her neck. Perfectly front view, head upright, mouth closed, eyes open. Flat even studio light with no shadows, a plain light-grey background. Attractive semi-realistic anime face with clear nose, lips and eyelids, bare smooth neck. Nothing floating, no text.",
+  "creditsBefore": 1010,
+  "steps": {
+    "image": {
+      "task": "6c1ae1b0-ad6e-46f6-b124-d2003c2e5dc1",
+      "result": {
+        "task_id": "6c1ae1b0-ad6e-46f6-b124-d2003c2e5dc1",
+        "type": "generate_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/th_dawnwing/image/tripo-out/tools-models-concepts-face-dawnw-6c1ae1b0",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/th_dawnwing/image/tripo-out/tools-models-concepts-face-dawnw-6c1ae1b0/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 1000,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/tools-models-concepts-face-dawnw-6c1ae1b0/generated_image.png",
+    "image/tripo-out/tools-models-concepts-face-dawnw-6c1ae1b0/preview.png",
+    "image/tripo-out/tools-models-concepts-face-dawnw-6c1ae1b0/task.json"
+  ]
+}

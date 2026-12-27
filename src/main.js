@@ -84,7 +84,7 @@ import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { LINKS, LINK_IDS, LINK_SLOTS, LINK_LEVELS, linksOfSave, linkText } from './sim/links.js'; // (14 Dec)
 import { CHAR_SLOTS, NAME_RX, isClassName, clsOfKey, keyOk, pathOf, pathTaken, keyForNew, newCharSave, burnAllowance, lightFlame } from './sim/chars.js'; // (15 Dec) characters
 import { openWardrobe } from './ui/wardrobe.js';
-import { gearLook } from './sim/appearance.js';
+import { startLook, gearLook } from './sim/appearance.js';
 import { renderSelect, renderMake } from './ui/chars.js'; // (15 Dec) character select and creation
 import { neveIn, neveOut } from './render/neve.js'; // (2.55.0) Neve beside the What's new page
 import { createCharStage, STAGE } from './render/charstage.js'; // (2.3) the characters' models on the select screen
@@ -182,6 +182,7 @@ import { openingWorld, TRAINERS } from './sim/opening.js';
 import { replay } from './ui/replay.js';
 import { makeSteady } from './ui/steady.js';
 import { gpuKind, gpuSay, autoStart } from './ui/gpu.js'; // (2.74.0)
+import { flagHome, guideFits, guideAfter, openGpuGuide } from './ui/gpuguide.js'; // (2.74.0)
 import { makeBossCine } from './ui/bosscine.js'; // (1.83) boss fights, more like a film
 import { makeRankings } from './ui/rankings.js'; // (2.20.0) the Rankings
 import { STANCES as KIN_STANCES } from './sim/kin.js'; // (1.84) the Wishkin's stance colours
@@ -527,9 +528,12 @@ function start(hot = {}) {
     w.classList.remove('hidden');
   }
 
-  { // (2.74.0) in the settings, for whoever looks: what is drawing the game, and on a laptop with a second, stronger chip, how to use that one. Never asked of anyone: Automatic makes the small one do
-    const el = $('graphics-chip'), small = ['weak', 'built-in'].includes(gpuKind(gpuIs));
-    if (gpuIs && gpuKind(gpuIs) !== 'soft') { el.textContent = `Drawn by: ${gpuSay(gpuIs)}.${small && !DESKTOP ? ' If this computer also has an NVIDIA or AMD card, Windows Settings, System, Display, Graphics can give your browser that one.' : ''}`; el.classList.remove('hidden'); }
+  { // (2.74.0) What is drawing the game: said in the settings, and to a laptop whose browser has only the small chip, an offer to use the gaming card (ui/gpuguide.js). Automatic makes the small one do, so it is only an offer
+    const el = $('graphics-chip'), home = DESKTOP ? '' : flagHome(navigator.userAgent, ((navigator.userAgentData && navigator.userAgentData.brands) || []).map((b) => b.brand).concat(navigator.brave ? ['Brave'] : [])), offer = $('gpu-offer'), fits = guideFits(gpuIs, home), was = guideAfter(settings.gpuAsked, gpuIs);
+    const guide = () => { sfx.ui && sfx.ui(); openGpuGuide({ gpu: gpuIs, home, sound: () => sfx.ui && sfx.ui(), onCopied: () => { settings.gpuAsked = { gpu: gpuIs, t: Date.now() }; storeSettings(settings); } }); };
+    if (gpuIs && gpuKind(gpuIs) !== 'soft') { el.textContent = `Drawn by: ${gpuSay(gpuIs)}. `; el.classList.remove('hidden'); if (fits) { const b = document.createElement('button'); b.type = 'button'; b.className = 'link-btn'; b.textContent = 'Use my gaming card instead'; b.addEventListener('click', guide); el.append(b); } }
+    if (was === 'worked') { offer.textContent = `It worked: ${gpuSay(gpuIs)} is drawing the game now.`; offer.className = 'said'; } else if (fits && was === 'same') { offer.textContent = 'Still the small chip. This computer may have only that one, and the game is set up for it.'; offer.className = 'said same'; } else if (fits) { offer.textContent = 'Gaming laptop? Get the best graphics'; offer.className = ''; offer.addEventListener('click', guide); }
+    if (was) { delete settings.gpuAsked; storeSettings(settings); }
   }
   // One character per class, used in both exploration and the arena.
   if (!CLASSES[settings.cls]) settings.cls = 'warrior';
@@ -9644,7 +9648,7 @@ if (!open) covers.push(cover(at, true));
     const look = makeAppearance; // (2.69.0) what they chose, if they stopped to: worn in the opening, and there to start from once they sign in
     if (!holdSaves([sp, clsOfKey(sp)])) return; // (2.74.0) a hero of their own already in this browser: set aside first, given back at the gate
     settings.trying = sp;
-    storeSave(newCharSave(sp, 'You', null, look), sp);
+    storeSave(newCharSave(sp, 'You', null, look || startLook(clsOfKey(sp), sp)), sp);
     settings.cls = clsOfKey(sp);
     settings.char = sp;
     storeSettings(settings);

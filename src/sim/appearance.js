@@ -14,13 +14,14 @@ export const HEADS = {
 };
 export const STYLES = HEADS.f;
 /** (2.68.0) The heads offered. Ko Ko, 26 Dec 2026: "fix them, or at least remove the ones that are not worth the effort so the game can look presentable first". A hero who has one of the others keeps it. */
-export const HEADS_OPEN = { f: [2, 3, 5, 6, 8, 9, 10, 11, 12], m: [1, 2, 4, 6, 7, 8, 9] };
+export const HEADS_OPEN = { f: [2, 3, 6, 9, 10, 11, 12], m: [1, 4, 7, 9] }; // (2.74.0) fewer again: "fix some head too that are off". Beside the three new ones these were the ones that held up
 /** The nearest one offered, for a body it is not offered on. */
-const NEAR = { f: { 1: 3, 4: 8, 7: 9 }, m: { 3: 4, 5: 7, 10: 2, 11: 1, 12: 7 } };
+const NEAR = { f: { 1: 3, 4: 2, 5: 2, 7: 9, 8: 12 }, m: { 2: 1, 3: 4, 5: 7, 6: 9, 8: 1, 10: 1, 11: 4, 12: 7 } };
 export const headFor = (body, n) => (HEADS_OPEN[body].includes(n) ? n : NEAR[body][n] || HEADS_OPEN[body][0]);
 const base = { body: 'f', hair: 5, skin: 2, cloth: 1, eyes: 1, style: 1,
   ...Object.fromEntries(SLIDERS.map(k => [k, 50])) };
-export const PRESETS = [
+// (2.74.0) The looks heroes from before appearance choices are shown in: kept exactly as they were, whatever the starting looks below become.
+const FIRST_LOOKS = [
   ['Moonlit', { ...base, style: 3, eyes: 5, jaw: 42, cloth: 4 }],
   ['Ember', { ...base, body: 'm', style: 7, hair: 3, eyes: 4, skin: 3, cloth: 2, build: 66, jaw: 60 }],
   ['Willow', { ...base, style: 9, hair: 2, cloth: 3, eyes: 2, skin: 2, height: 60 }],
@@ -28,10 +29,25 @@ export const PRESETS = [
   ['Marigold', { ...base, style: 6, hair: 4, cloth: 5, eyes: 1, skin: 1, height: 38 }],
   ['Frost', { ...base, body: 'm', style: 4, hair: 5, skin: 1, cloth: 1, build: 74, jaw: 58, eyes: 2 }],
 ];
+/** The starting looks offered. (2.74.0) Ko Ko, 27 Dec: "I would like the characters to mainly be asian white skin": fair ones, on the newest heads; every other colour is a click away. */
+export const PRESETS = [
+  ['Moonlit', { ...base, style: 10, eyes: 5, skin: 7, jaw: 42, cloth: 4 }],
+  ['Ember', { ...base, body: 'm', style: 7, hair: 3, eyes: 4, skin: 1, cloth: 2, build: 66, jaw: 60 }],
+  ['Willow', { ...base, style: 12, hair: 2, cloth: 3, eyes: 2, skin: 7, height: 60 }],
+  ['Dusk', { ...base, body: 'm', style: 1, hair: 1, cloth: 7, eyes: 6, skin: 7, height: 66 }],
+  ['Marigold', { ...base, style: 11, hair: 4, cloth: 5, eyes: 9, skin: 7, height: 38 }],
+  ['Frost', { ...base, body: 'm', style: 4, hair: 5, skin: 7, cloth: 1, build: 74, jaw: 58, eyes: 8 }],
+];
 // Saves from before appearance choices keep a class-appropriate frame. Once
 // confirmed, every choice is explicit so job advancement cannot change it.
 const defaults = { warrior: 1, mage: 0, archer: 2, rogue: 3 };
-export const fullLook = (a, cls) => ({ ...(PRESETS[defaults[cls]]?.[1] || base), ...a });
+export const fullLook = (a, cls) => ({ ...(FIRST_LOOKS[defaults[cls]]?.[1] || base), ...a });
+
+/** (2.74.0) How a hero somebody has not dressed yet looks: a starting look of their class's own, and each of the Mender's three as her portrait has her. */
+const PATH_LOOKS = {
+  whalesinger: { ...base, style: 10, hair: 7, skin: 7, eyes: 8, cloth: 1 }, soulstitcher: { ...base, style: 11, hair: 8, skin: 7, eyes: 4, cloth: 7 }, dawnwing: { ...base, style: 12, hair: 4, skin: 7, eyes: 9, cloth: 6 },
+};
+export const startLook = (cls, path = null) => ({ ...(PATH_LOOKS[path] || PRESETS[defaults[cls] ?? 0][1]) });
 
 export function appearanceOf(raw) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;

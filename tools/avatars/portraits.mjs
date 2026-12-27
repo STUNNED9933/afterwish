@@ -51,7 +51,7 @@ try {
   const hw=(box.height-60)*252/300, hc={x:box.x+(box.width-hw)/2,y:box.y+8,width:hw,height:box.height-60};
   for(const [body,preset] of [['f',4],['m',3]]){
     await click('[data-tab="0"]'); await click('[data-preset="'+preset+'"]'); await click('[data-tab="1"]'); await click('[data-part="body"][data-value="'+body+'"]'); await click('[data-tab="2"]');
-    for(let n=1;n<=9;n++){ await page.evaluate(n=>document.querySelector('[data-part="style"][data-value="'+n+'"]').click(),n); await page.waitForTimeout(1500); await take('assets/portraits/head-'+body+n+'.webp',252,300,hc); }
+    for(let n=1;n<=(body==='f'?12:9);n++){ if(process.env.ONLY&&!process.env.ONLY.split(',').includes(body+n)) continue; await page.evaluate(n=>document.querySelector('[data-part="style"][data-value="'+n+'"]').click(),n); await page.waitForTimeout(1500); await take('assets/portraits/head-'+body+n+'.webp',252,300,hc); }
   }
   if (errors.length) throw Error(errors[0]);
 } finally {await browser.close()}

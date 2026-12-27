@@ -1,5 +1,5 @@
 import { turntable } from './turntable.js';
-import { appearanceOf, changedAppearance, DYES, gearLook, fullLook, PRESETS, HEADS, HEADS_OPEN, headFor } from '../sim/appearance.js';
+import { appearanceOf, changedAppearance, DYES, gearLook, fullLook, PRESETS, startLook, HEADS, HEADS_OPEN, headFor } from '../sim/appearance.js';
 import { useCount } from '../sim/consumables.js';
 
 const names = {
@@ -14,7 +14,7 @@ const fields = { height: 'Height', build: 'Build', waist: 'Waist', jaw: 'Jaw wid
 const sliders = keys => keys.map(k => `<label class="wd-slider">${fields[k]}<input type="range" min="0" max="100" data-slider="${k}"><output></output></label>`).join('');
 const buttons = (key, entries) => entries.map(([value, name]) => `<button type="button" data-part="${key}" data-value="${value}">${name}</button>`).join('');
 const dyes = Object.keys(DYES).map(part => `<fieldset><legend>${labels[part]} <span data-name="${part}"></span></legend>
-  <div class="wd-row">${DYES[part].slice(1).map((hex, i) => `<button type="button" class="wd-swatch" data-part="${part}" data-value="${i+1}" title="${names[part][i]}" aria-label="${labels[part]} · ${names[part][i]}" style="--dye:${hex}"></button>`).join('')}</div></fieldset>`).join('');
+  <div class="wd-row">${DYES[part].slice(1).map((hex, i) => [hex, i]).sort((a, b) => (part === 'skin' ? (b[1] === 6) - (a[1] === 6) : 0)).map(([hex, i]) => `<button type="button" class="wd-swatch" data-part="${part}" data-value="${i+1}" title="${names[part][i]}" aria-label="${labels[part]} · ${names[part][i]}" style="--dye:${hex}"></button>`).join('')}</div></fieldset>`).join('');
 
 // Creation owns the name form until the player returns to class selection.
 // Outside creation only the simulation may commit a change and spend a voucher.
@@ -25,7 +25,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
   dialog.setAttribute('aria-label','Character appearance');
   const gear = gearLook(player.equipped);
   if (creation && !gear[4]) gear[4] = 32; // the weapon of the path they are making, plain as the first one is
-  const initial = creation && !player.appearance ? PRESETS[0][1] : fullLook(appearanceOf(player.appearance), cls);
+  const initial = creation && !player.appearance ? startLook(cls, creation.path) : fullLook(appearanceOf(player.appearance), cls);
   let choices = { ...initial }, turn = -.12, zoom = 0, naming = false, ready = false;
   // (2.66.0) Ko Ko, 26 Dec 2026: "just like the emotes the poses are quite bad right now": the path's own stance, weapon in hand, to begin with, then the emotes
   const gestures = [['Ready','ready'],['At ease',null],['Wave','posed:wave'],['Bow','posed:bow'],['Proud','posed:proud'],['Laugh','posed:laugh'],['Angry','posed:angry'],['Dance','posed:dance'],['Spin','posed:dance2'],['Clap','posed:clap']];

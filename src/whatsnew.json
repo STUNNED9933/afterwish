@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.74.0",
+  "title": "Easier on your computer",
+  "items": [
+   "Fixed: a first visit could freeze the browser or show an empty grey land. It loads ahead now and starts only once everything is there.",
+   "Laptops start on graphics their chip can handle. Got a gaming laptop? The first page shows how to use its full power.",
+   "The opening begins in the fight itself. No more still pictures, and its tips follow what is really in front of you.",
+   "The class page: a painted strike for every path, and new sounds when you choose one.",
+   "Three new heads, fair starting looks and new colours. You can also play before signing in, however often you have been here."
+  ]
+ },
+ {
   "version": "2.73.0",
   "title": "Where your power comes from",
   "items": [

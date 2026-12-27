@@ -164,6 +164,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The first visit, and laptops with two graphics chips (2.74.0)
+
+Ko Ko's laptop (an RTX 3060 with an Intel UHD chip beside it) showed a grey land with four lamps on it and had to have its browser closed. Two causes, both ours:
+
+- **Shaders.** About ninety are made by the graphics driver the first time a browser meets them, and only then. The work began when Start was pressed, the loading screen gave up after fifteen seconds, and whatever had no shader yet was left out of the picture. Now: `warmEarly` (main.js) builds the first land unseen on the title page and makes its shaders there; `arrive` holds the loading screen (`hold`, ui/loading.js) until they are done, two minutes at most, and says what it is waiting for. Automatic no longer takes a whole level off in play (`renderer.easeQuality`): without shadows and the last pass every shader is another one. The rest waits for the next loading screen (`settle`).
+- **The chip.** A browser on such a laptop draws with the small chip, and Automatic began on High for every card. `ui/gpu.js` reads the card's name and begins where it belongs, and remembers for three days what ran well. A web page cannot choose the chip, so `ui/gpuguide.js` offers three pictures and one switch (`chrome://flags/#force-high-performance-gpu`), and says afterwards whether it worked. The desktop app asks for the strong card itself (`desktop/main.cjs`).
+
+Graphics memory is handed back when a land is left (`trimGpu`), a lost graphics card reloads the page by itself, and a crash is remembered and offered to be sent (`ui/blackbox.js`).
+
+Also: the opening has no still pages (it begins in the dream, and wakes to the teacher already talking, a `wake` line each); its hints read the fight. Playing first is offered to anyone signed out; heroes of their own in the browser are set aside and given back (`holdSaves`, save.js; test/playfirst.test.mjs). A tutorial page that is only to be read stays up when a talk opens over it (`stay`, ui/tutor.js). The class page's effects are paintings (`assets/art/fx`, ui/pathentry.js) and its sounds were made again (tools/sound/pathpicks.py). Heads f10 to f12; the starting looks are fair, and heroes who never chose a look keep the one they had (`FIRST_LOOKS`, sim/appearance.js).
+
 ### Where your power comes from (2.73.0)
 
 - **Path Quests** (`src/sim/pathquests.js`): four for each of the fifteen paths, at levels 6, 16, 30 and 46, from the retired hand who taught its first lessons, who has a chair by the square in Haven (`PQ_AT`; each player sees their own). The same goals and pay for every path (`PQ.exp`, about a level and a half each); what differs is the telling and the trick asked for. They say what the power is, whose it was first, and who it went wrong for. The Mender's are written and closed with her.

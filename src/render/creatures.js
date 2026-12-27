@@ -100,10 +100,10 @@ export const CREATURES = {
   breachlord: { model: 'bk_breachlord', height: 3.6, kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', grasp: 'cast', lunge: 'cast', leap: 'cast', lattice: 'cast', cohort: 'cast' } }, // (1.9.11)
   vesper: { model: 'l_vesper', height: 2.15, kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', grasp: 'cast', lunge: 'cast', leap: 'cast', tear: 'cast', pack: 'cast' } },
   // (2.77.5) bodies of their own, made out of the ones we have (tools/models/kitbash.mjs). Ko Ko: "make sure all bosses have a different models and especially unique silhouettes"
-  cairnlord: { model: 'bk_cairnlord', height: 5.6 },
+  cairnlord: { model: 'bk_cairnlord', height: 5.2 },
   circlekeeper: { model: 'bk_circlekeeper', height: 5.2 },
   // (1.8) Beyond's bosses
-  ashmother: { model: 'bk_ashmother', height: 3.6, beast: true },
+  ashmother: { model: 'bk_ashmother', height: 4.4, beast: true },
   ondra: { model: 'bk_ondra', height: 3.9, kinds: { combo1: 'cast', combo2: 'cast', combo3: 'cast', slam: 'cast', grasp: 'cast', lunge: 'cast', leap: 'cast', lattice: 'cast', cohort: 'cast' } },
   lookback: { model: 'bk_lookback', height: 7.4 },
   // (1.10) Act II: the Pale Keep's court in white thread, the Unbound's Spindle Knights, the Drowned Archive's ink

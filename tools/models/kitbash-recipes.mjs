@@ -4,6 +4,15 @@ const arc = (a, b, c, d, n, r0, r1, bow = 1) => Array.from({ length: n + 1 }, (_
 /** A turned shape: [height, radius] pairs, about y. */
 const lathe = (prof, seg = 28, P = [0, 0, 1, 1]) => { const o = { pos: [], uv: [], idx: [] }; prof.forEach(([y, r], j) => { for (let i = 0; i <= seg; i++) { const a = (i / seg) * Math.PI * 2; o.pos.push([Math.cos(a) * r, y, Math.sin(a) * r]); o.uv.push([P[0] + (P[2] - P[0]) * Math.abs(((i / seg) * 4) % 2 - 1), P[1] + (P[3] - P[1]) * (j / (prof.length - 1))]); } }); for (let j = 0; j < prof.length - 1; j++) for (let i = 0; i < seg; i++) { const a = j * (seg + 1) + i, b = a + seg + 1; o.idx.push(a, a + 1, b, b, a + 1, b + 1); } return o; };
 
+/**
+ * Skinning of our own, for a body whose own rig came out wrong (a foot above its knee, a robe that bends like legs): each corner goes with the bones it is nearest to. segs: [bone, from, to] in the body
+ * whose bones they are; hard: how sharply one bone takes over from the next (stone: high, cloth: low).
+ */
+function nearest(b, segs, hard = 6) {
+  const S = segs.map(([bone, f, t, w = 1]) => [bone, typeof f === 'string' ? b[f] : f, typeof t === 'string' ? b[t] : t, w]);
+  return (p) => { const o = new Map(); for (const [bone, a, c, w] of S) { const d = c.map((v, i) => v - a[i]), L = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1e-9, t = Math.max(0, Math.min(1, (d[0] * (p[0] - a[0]) + d[1] * (p[1] - a[1]) + d[2] * (p[2] - a[2])) / L)), r = Math.hypot(p[0] - a[0] - d[0] * t, p[1] - a[1] - d[1] * t, p[2] - a[2] - d[2] * t) * w; const v = 1 / (r + 0.02) ** hard; o.set(bone, Math.max(o.get(bone) || 0, v)); } const L = [...o].sort((x, y) => y[1] - x[1]).slice(0, 4), m = L[0][1]; return L.filter(([, v]) => v > m * 0.04); };
+}
+const RAW = (n) => new URL(`./raw/${n}.glb`, import.meta.url).pathname;
 export const RECIPES = {
   // What Looks Back. "Something vast looks at you." Not one hood but five, on necks as long as a person, and an eye in each: whatever way you go, one of them has turned.
   async lookback(out) {
@@ -27,16 +36,12 @@ export const RECIPES = {
     const e0 = [0.17, 0.7, -0.02]; K.hang(put(ball(0.085, { seg: 12, sq: [0.8, 1.15, 1] }), { at: e0 }), { bone: 'Head', key: 'eye', tex: eye, glow: [0.95, 0.8, 1], rough: 0.3 }); K.hang(put(ball(0.045, { seg: 10, sq: [0.7, 1.5, 0.55] }), { at: [e0[0] + 0.045, e0[1], e0[2]] }), { bone: 'Head', key: 'iris', tex: iris });
     return K.save('bk_lookback', out);
   },
-  // The Walking Cairn. No man of stone: the stones themselves, stacked and walking, with nothing where a face would be.
+  // The Walking Cairn. "Ash packed into the gaps between its stones, like mortar. Somebody built that thing." (A body of its own: roster.json bk2_cairn, 65 credits; its rig had its feet above its knees,
+  // so it is hung on the golem's bones, and walks as it does.)
   async cairnlord(out) {
-    const B = await open('e_golem'), K = new Kit(B), R = rnd(77), b = B.bones, tex = await dye((await open('e_crusher')).tex, { tint: [0.6, 0.64, 0.58], k: 0.75, bright: 1.35, size: 512 }), moss = await dye((await open('e_elder_treant')).tex, { size: 512, bright: 0.85 });
-    K.drop(() => true); const st = (at, r, sq, bone, seed, turn = [0, 0, 0]) => { const u = R() * 0.5, v = R() * 0.5; K.hang(put(ball(r, { rough: 0.62, seed, sq, seg: 11, patch: [u, v, u + 0.3, v + 0.3] }), { at, turn }), { bone, key: 'stone', tex, rough: 0.95 }); };
-    // the trunk: flat stones, each a little askew of the one below, and nothing on top but the smallest
-    [[-0.34, 0.34, 'Hip', 0.4], [-0.12, 0.5, 'Hip', 0.36], [0.1, 0.42, 'Waist', 0.36], [0.3, 0.56, 'Spine01', 0.32], [0.52, 0.72, 'Spine02', 0.3], [0.74, 0.5, 'Spine02', 0.34], [0.94, 0.38, 'NeckTwist01', 0.34], [1.1, 0.26, 'Head', 0.4], [1.24, 0.17, 'Head', 0.5], [1.35, 0.1, 'Head', 0.7]].forEach(([y, r, bone, h], i) => st([0.08 + (R() - 0.5) * 0.14, y, (R() - 0.5) * 0.12], r, [0.85, h, 1.05], bone, 10 + i, [(R() - 0.5) * 14, R() * 90, (R() - 0.5) * 14]));
-    for (const s of ['L', 'R']) { const o = s === 'R' ? 0.16 : -0.16, g = (n) => b[`${s}_${n}`], mid = (p, q, t) => p.map((v, k) => v + (q[k] - v) * t), out1 = (p, k = 1) => [p[0], p[1], p[2] + o * k];
-      st(mid(g('Thigh'), g('Calf'), 0.35), 0.23, [0.95, 1, 0.9], `${s}_Thigh`, 31); st(mid(g('Calf'), g('Foot'), 0.3), 0.2, [0.95, 1.05, 0.95], `${s}_Calf`, 33); st(V3(g('Foot'), [0.08, -0.03, 0]), 0.25, [1.3, 0.55, 1], `${s}_Foot`, 35);
-      st(out1(V3(g('Upperarm'), [0, 0.1, 0]), 0.9), 0.29, [0.95, 0.8, 1], `${s}_Upperarm`, 41); st(out1(mid(g('Upperarm'), g('Forearm'), 0.75), 1.3), 0.17, [1, 1.15, 1], `${s}_Upperarm`, 43); st(out1(mid(g('Forearm'), g('Hand'), 0.45), 1.5), 0.24, [0.95, 1.2, 0.95], `${s}_Forearm`, 45); st(out1(V3(g('Hand'), [0.02, -0.12, 0]), 1.6), 0.31, [1, 0.85, 0.95], `${s}_Hand`, 47); }
-    const canopy = cut(await open('e_elder_treant'), (p) => p[1] > 0.5); for (const [at, size] of [[[-0.02, 0.66, 0.1], [0.5, 0.2, 0.5]], [[0.04, 0.88, -0.05], [0.3, 0.14, 0.3]]]) K.hang(put(canopy, { from: [0, 0.6, 0], at, size }), { bone: 'Spine02', key: 'moss', tex: moss });
+    const B = await open('e_golem'), K = new Kit(B), b = B.bones, N = await open(RAW('cairn')), arm = (s, o) => [[`${s}_Upperarm`, `${s}_Upperarm`, `${s}_Forearm`], [`${s}_Forearm`, `${s}_Forearm`, `${s}_Hand`], [`${s}_Hand`, `${s}_Hand`, V3(b[`${s}_Hand`], [0, -0.3, 0])]], leg = (s) => [[`${s}_Thigh`, `${s}_Thigh`, `${s}_Calf`], [`${s}_Calf`, `${s}_Calf`, `${s}_Foot`], [`${s}_Foot`, `${s}_Foot`, V3(b[`${s}_Foot`], [0.25, -0.02, 0])]];
+    K.drop(() => true); const M = put(N, { from: [0.02, 0, -0.01], at: [0.1, -1, -0.02], size: [2, 2, 2] });
+    K.hang(M, { key: 'stone', rough: 0.95, tex: await dye(N.tex, { size: 1024, bright: 1.05 }), skin: nearest(b, [['Hip', 'Hip', 'Waist'], ['Spine01', 'Waist', 'Spine02'], ['Spine02', 'Spine02', 'NeckTwist01', 0.8], ['Head', 'Head', V3(b.Head, [0, 0.4, 0]), 1.1], ...arm('L'), ...arm('R'), ...leg('L'), ...leg('R')], 9) });
     return K.save('bk_cairnlord', out);
   },
   // The Light That Calls. A drowned lady with a wreck's ribs grown up her back, and the lamp that ships steered by hung out in front of her on a long stalk.
@@ -58,16 +63,13 @@ export const RECIPES = {
     const R = rnd(12); for (let i = 0; i < 15; i++) { const y = -0.5 + (i / 15) * 1.0, a = (R() - 0.5) * 1.7, r = 0.33; K.hang(put(shard(0.2 + R() * 0.26, 0.05 + R() * 0.03, { seed: i + 2 }), { at: [0.12 + Math.cos(a) * r, y, Math.sin(a) * r * 1.2], turn: [0, (-a * 180) / Math.PI, -70 + R() * 30] }), { bone: y > 0.1 ? 'Spine02' : 'Waist', key: 'amber', tex: amber, glow: [0.95, 0.56, 0.12], rough: 0.2 }); }
     return K.save('bk_heartwood', out);
   },
-  // The One Who Calls Your Name. A bent thing in rags, and where its head was, a bell, mouth toward you.
+  // The One Who Calls Your Name. The widow wished to hear him once more, and the moor has been trying everybody's voices ever since: it wears the faces they came out of, her crown, and the old king's
+  // calling horn. (A body of its own: roster.json bk2_namecaller, 65 credits; hung on the Stillness's bones, so the robe hangs and the horn stays straight.)
   async far_namecaller(out) {
-    const B = await open('e_wraith'), K = new Kit(B), b = B.bones, bronze = await dye((await open('b_warden')).tex, { tint: [0.5, 0.62, 0.52], k: 0.7, bright: 1.35, size: 512 }), rope = await flat(120, 108, 84), dark = await flat(10, 14, 14), voice = await flat(200, 255, 226), wood = await dye((await open('b_rootmother')).tex, { tint: [0.4, 0.44, 0.42], k: 0.8, size: 512 }), H = b.Head;
-    K.dye({ tint: [0.5, 0.58, 0.58], k: 0.5, bright: 1.25 }).drop((p, n) => p[1] > H[1] - 0.1 && /Head|Neck/.test(n)); const patch = [0.35, 0.35, 0.5, 0.5];
-    const bell = [[0.46, 0.05], [0.44, 0.13], [0.36, 0.2], [0.2, 0.25], [0.0, 0.3], [-0.16, 0.38], [-0.26, 0.5], [-0.29, 0.54], [-0.27, 0.49], [-0.1, 0.32], [0.1, 0.21], [0.3, 0.13]], at = [H[0] + 0.26, H[1] + 0.3, H[2]], turn = [0, 0, 66], S = { bone: 'Head' };
-    K.hang(put(lathe(bell, 30, patch), { at, turn, size: 0.95 }), { ...S, key: 'bronze', tex: bronze, metal: 0.35, rough: 0.5 }); K.hang(put(lathe([[0.3, 0.001], [0.3, 0.13]], 20), { at, turn, size: 0.95 }), { ...S, key: 'dark', tex: dark }); K.hang(put(join(put(ball(0.11, { seg: 12 }), { at: [0, -0.2, 0] }), tube([[0, -0.2, 0, 0.03], [0, 0.3, 0, 0.03]], { sides: 6 })), { at, turn, size: 0.95 }), { ...S, key: 'voice', tex: voice, glow: [0.55, 0.95, 0.75], rough: 0.3 });
-    K.hang(tube(arc([0.05, 0.35, 0], [-0.32, 0.75, 0], [-0.2, 1.25, 0], [at[0] - 0.42, at[1] + 0.2, 0], 12, 0.13, 0.08), { sides: 8, patch, rough: 0.25, wraps: 4 }), { skin: (p) => [['Spine02', 0.4], ['Head', 0.6]], key: 'cloth', tex: await dye(B.tex, { tint: [0.5, 0.58, 0.58], k: 0.5, bright: 1.1, size: 512 }) });
-    // a yoke of dead branches across the shoulders, and a small bell for every name it has said
-    for (const s of [1, -1]) { K.hang(tube(arc([-0.1, 0.5, 0], [-0.15, 0.85, 0.4 * s], [-0.05, 0.75, 0.9 * s], [-0.1, 1.2, 1.25 * s], 12, 0.06, 0.012), { sides: 7, patch, rough: 0.4, seed: 6, wraps: 4 }), { bone: 'Spine02', key: 'wood', tex: wood }); K.hang(tube(arc([-0.09, 0.74, 0.55 * s], [0, 0.9, 0.7 * s], [0.1, 1.05, 0.75 * s], [0.12, 1.35, 0.7 * s], 8, 0.035, 0.008), { sides: 6, patch, rough: 0.4, seed: 9 }), { bone: 'Spine02', key: 'wood', tex: wood });
-      [[0.45, 0.68, 0.5], [0.68, 0.74, 0.72], [0.9, 0.78, 0.45], [1.1, 0.95, 0.62]].forEach(([z, y, L], i) => { K.hang(tube([[-0.08, y, z * s, 0.008], [-0.08, y - L, z * s, 0.008]], { sides: 4 }), { bone: 'Spine02', key: 'rope', tex: rope }); K.hang(put(lathe(bell, 14, patch), { at: [-0.08, y - L - 0.07, z * s], size: 0.2 + (i % 2) * 0.05 }), { bone: 'Spine02', key: 'bronze', tex: bronze, metal: 0.35, rough: 0.5 }); }); }
+    const B = await open('b_stillness'), K = new Kit(B), b = B.bones, N = await open(RAW('namecaller')), h0 = N.bones.R_Hand, M = put(N, { from: [0.02, 0, -0.02], at: [0.12, -1, -0.01], size: 2 }), hand = put({ pos: [h0], uv: [[0, 0]], idx: [] }, { from: [0.02, 0, -0.02], at: [0.12, -1, -0.01], size: 2 }).pos[0];
+    const body = nearest(b, [['Hip', [0.15, -1, 0], 'Hip', 0.8], ['Waist', 'Hip', 'Spine01', 0.9], ['Spine02', 'Spine01', 'NeckTwist01', 0.85], ['Head', 'NeckTwist01', V3(b.Head, [0, 0.45, 0])], ['L_Upperarm', 'L_Upperarm', 'L_Forearm', 1.25], ['L_Forearm', 'L_Forearm', 'L_Hand', 1.1], ['L_Hand', 'L_Hand', V3(b.L_Hand, [0.05, -0.2, 0])], ['R_Upperarm', 'R_Upperarm', 'R_Forearm', 1.25], ['R_Forearm', 'R_Forearm', 'R_Hand', 1.1], ['R_Hand', 'R_Hand', hand, 1.1]], 4);
+const held = (p) => { const x = (p[0] - 0.12) / 2 + 0.02, y = (p[1] + 1) / 2, z = (p[2] + 0.01) / 2 - 0.02; return (Math.abs(x - 0.142) < 0.027 && Math.abs(z - 0.17 - 0.06 * y) < 0.028 && y < 0.82) || (y > 0.75 && z > 0.215); }; // (the staff, and the horn on it)
+    K.drop(() => true); K.hang(M, { key: 'caller', rough: 0.9, tex: await dye(N.tex, { size: 1024, bright: 1.12 }), skin: (p) => (held(p) ? [['R_Hand', 1]] : body(p)) });
     return K.save('bk_namecaller', out);
   },
   // The Star-Eater. Black as the shaft it was dug out of, with stars it has not finished yet, and the mouth is where its belly was.
@@ -150,12 +152,16 @@ export const RECIPES = {
     for (const z of [0.07, -0.07]) K.hang(put(ball(0.024, { seg: 6 }), { at: [b.Head[0] + 0.17, b.Head[1] + 0.12, b.Head[2] + z] }), { bone: 'Head', key: 'hot', tex: hot, glow: [1, 0.45, 0.14] });
     return K.save('bk_breachlord', out);
   },
-  // The Ash Mother. Every arrow they put in her, burnt down to the shaft, and her litter's embers under the skin.
+  // The Ash Mother. "The first wolf they put the ash in, grown huge on it. Every grey wolf is her litter." (A body of its own: roster.json bk2_ashmother, 65 credits. It came standing at an angle, on bones of
+  // its own number: it is turned, drawn onto the wolf's joints and hung on the wolf's bones, so it runs, bites and falls as her litter does.)
   async ashmother(out) {
-    const B = await open('e_wolf'), K = new Kit(B), R = rnd(31), char = await dye((await open('b_cinder')).tex, { size: 512, bright: 1.05 }), ember = await flat(255, 110, 30); K.dye({ tint: [0.36, 0.32, 0.31], k: 0.8, bright: 0.72 }); const bone = (x) => { let best = null, d = 9; for (const n of ['tripo::Spine_0', 'tripo::Spine_1', 'tripo::Spine_2', 'tripo::Spine_3', 'tripo::Head_0', 'tripo::Tail_1']) if (B.bones[n] && Math.abs(B.bones[n][0] - x) < d) { d = Math.abs(B.bones[n][0] - x); best = n; } return best; };
-    const topAt = (x, z) => Math.max(-1, ...B.pos.filter((p) => Math.abs(p[0] - x) < 0.05 && Math.abs(p[2] - z) < 0.05).map((p) => p[1]));
-    K.bend((p) => { const f = Math.max(0, Math.min(1, (p[0] + 0.15) / 0.6)); return [p[0], p[1] * (1 + 0.1 * f), p[2] * (1.12 + 0.42 * f)]; });
-    for (let i = 0; i < 62; i++) { const x = -0.62 + R() * 1.12, z = (R() - 0.5) * 0.34, y = topAt(x, z * 0.7); if (y < 0) continue; const front = Math.max(0, x + 0.3), L = 0.28 + 0.62 * front + R() * 0.22; K.hang(put(shard(L, 0.022 + 0.02 * front, { sides: 4, seed: i + 2, patch: [0.3, 0.3, 0.5, 0.5] }), { at: [x, y * (1 + 0.1 * front) - 0.05, z * 1.3], turn: [z * 210, 0, 42 + R() * 24] }), { bone: bone(x), key: 'char', tex: char }); if (i % 4 === 0) K.hang(put(ball(0.015, { seg: 6 }), { at: [x - Math.sin(0.95) * L, y * (1 + 0.1 * front) - 0.05 + Math.cos(0.95) * L, z * 1.3 + z * 1.2 * L] }), { bone: bone(x), key: 'ember', tex: ember, glow: [1, 0.42, 0.1] }); }
+    const B = await open('e_wolf'), K = new Kit(B), b = B.bones, N = await open(RAW('ashmother')), T = (n) => `tripo::${n}`, turn = { from: [0, 0, 0], at: [-0.02, -0.73, 0], size: 2.05, turn: [0, -49, 0] }, M = put(N, turn);
+    const at = (n) => put({ pos: [N.bones[n]], uv: [[0, 0]], idx: [] }, turn).pos[0], pairs = [['Spine_0', 'Spine_0'], ['Spine_1', 'Spine_2'], ['Head_0', 'Head_0'], ['Head_2', 'Head_3'], ['0_Right_Limb_0', '0_Right_Limb_0'], ['0_Right_Limb_1', '0_Right_Limb_1'], ['0_Right_Limb_2', '0_Right_Limb_2'], ['0_Right_Limb_3', '0_Right_Limb_3'], ['0_Left_Limb_0', '0_Left_Limb_1'], ['0_Left_Limb_1', '0_Left_Limb_2'], ['0_Left_Limb_2', '0_Left_Limb_3'], ...[0, 1, 2, 3].flatMap((i) => [[`1_Left_Limb_${i}`, `1_Left_Limb_${i}`], [`1_Right_Limb_${i}`, `1_Right_Limb_${i}`]]), ['Tail_0', 'Tail_0']].map(([a, c]) => [at(T(a)), b[T(c)]]); pairs.push([at('bone_13'), b[T('0_Left_Limb_0')]]);
+    if (process.env.SHOW) for (const [a, c] of pairs) console.log(a.map((v) => v.toFixed(2)).join(','), '->', c.map((v) => v.toFixed(2)).join(','));
+    M.pos = M.pos.map((p) => { let w = 0.6, d = [0, 0, 0]; for (const [a, c] of pairs) { const r = 1 / ((p[0] - a[0]) ** 2 + (p[1] - a[1]) ** 2 + (p[2] - a[2]) ** 2 + 0.006); w += r; for (let k = 0; k < 3; k++) d[k] += r * (c[k] - a[k]); } return p.map((v, k) => v + (k === 2 ? 0.8 : 1) * d[k] / w); }); M.nor = null;
+    const limb = (n, z) => [0, 1, 2].map((i) => [T(`${n}_Limb_${i}`), T(`${n}_Limb_${i}`), T(`${n}_Limb_${i + 1}`)]).concat([[T(`${n}_Limb_3`), T(`${n}_Limb_3`), V3(b[T(`${n}_Limb_3`)], [0.14, -0.04, 0])]]);
+    K.drop(() => true); K.hang(M, { key: 'ash', rough: 0.95, tex: await dye(N.tex, { size: 1024, bright: 1.15 }), skin: nearest(b, [[T('Spine_0'), T('Tail_0'), T('Spine_0'), 0.8], [T('Spine_1'), T('Spine_0'), T('Spine_2'), 0.75], [T('Spine_3'), T('Spine_2'), T('Head_0'), 0.7], [T('Head_0'), T('Head_0'), T('Head_1'), 0.9], [T('Head_2'), T('Head_1'), V3(b[T('Head_3')], [0.25, -0.05, 0]), 0.9], ...limb('0_Left'), ...limb('0_Right'), ...limb('1_Left'), ...limb('1_Right'), [T('Tail_0'), T('Tail_0'), T('Tail_1')], [T('Tail_2'), T('Tail_1'), V3(b[T('Tail_2')], [-0.2, -0.2, 0])]], 5) });
+    const ember = await emberOf(N.tex, 1024); K.parts[K.parts.length - 1].o.glow = [1, 1, 1]; K.parts[K.parts.length - 1].o.glowTex = ember;
     return K.save('bk_ashmother', out);
   },
 };
@@ -176,3 +182,6 @@ async function stars(buf, size) { const { default: sharp } = await import('sharp
 
 /** A roof beam: half its length, how wide, how thick, how far its ends turn up. */
 function sweep(L, w, h, up, P, n = 14) { const o = { pos: [], uv: [], idx: [] }; for (let i = 0; i <= n; i++) { const t = (i / n) * 2 - 1, y = t * t * t * t * up + t * t * up * 0.35, z = t * L; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [-1, -1]]) { o.pos.push([(a * w) / 2, y + (b * h) / 2, z]); o.uv.push([P[0] + (P[2] - P[0]) * (a > 0 ? 1 : 0), P[1] + (P[3] - P[1]) * Math.abs(t)]); } } for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const a = i * 5 + k, b = a + 5; o.idx.push(a, a + 1, b, b, a + 1, b + 1); } const e = n * 5; o.idx.push(0, 2, 1, 0, 3, 2, e, e + 1, e + 2, e, e + 2, e + 3); return o; }
+
+/** What of a picture is on fire (its orange), alone on black: the light a body gives of itself. */
+async function emberOf(buf, size) { const { default: sharp } = await import('sharp'), { data, info } = await sharp(buf).resize(size, size, { fit: 'fill' }).removeAlpha().raw().toBuffer({ resolveWithObject: true }); for (let i = 0; i < data.length; i += 3) { const r = data[i], g = data[i + 1], b = data[i + 2], hot = Math.max(0, Math.min(1, (r - 150) / 70)) * Math.max(0, Math.min(1, (r - b - 90) / 60)); data[i] = r * hot; data[i + 1] = g * hot * 0.9; data[i + 2] = b * hot * 0.5; } return sharp(data, { raw: { width: info.width, height: info.height, channels: 3 } }).webp({ quality: 80 }).toBuffer(); }

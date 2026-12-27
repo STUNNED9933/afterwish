@@ -10,6 +10,7 @@
 // spires and roots, its meteors; nothing drawn new.
 import { F } from './vfx.js';
 import { shipFires } from './ghostship.js'; // (2.49.0)
+import { paintedCall, paintedStrike, PAINTED5 } from './fifthpaint.js'; // (2.77.5) painted, each its own
 
 const WHOLE = 16; // enemies given the whole strike each wave (the nearest); the rest: a flash, sparks and a ring
 
@@ -104,7 +105,7 @@ export function fifthCall(r, V, ev, at) {
   V.ring({ x, z, r0: 2, r1: 64, color: c, dur: 1.15, thick: 0.1 }); // the wave that crosses the field
   V.emit({ x, y: 0.4, z, n: 14, frame: F.GLOW, color: c, size: 1, size1: 0.3, life: 0.8, speed: 0.5, up: 24, stretch: 5, spread: 0.4, alpha: 0.6, always: true }); // the column of light
   V.emit({ x, y: 1.4, z, n: 40, frame: F.SPARK, color: 0xffffff, color2: c, size: 0.45, life: 0.8, speed: 13, up: 7, stretch: 2.6, drag: 3, always: true });
-  if (CALL[spec]) CALL[spec](r, V, x, z, c, dir, ev);
+  if (!paintedCall(r, V, spec, x, z, dir) && CALL[spec]) CALL[spec](r, V, x, z, c, dir, ev); // (2.77.5)
   r.shake = Math.max(r.shake || 0, 0.55);
 }
 
@@ -200,7 +201,7 @@ export function fifthWave(r, V, ev, roots = null) {
   pts.forEach((p, i) => {
     const land = () => {
       struck(V, p.x, p.z, c, i < whole);
-      if (i < whole && strike) strike(r, V, p.x, p.z, c, { hx, hz, n: ev.n || 0, roots });
+      if (i < whole) { if (PAINTED5.has(ev.spec)) paintedStrike(V, ev.spec, p.x, p.z, ev.n || 0); else if (strike) strike(r, V, p.x, p.z, c, { hx, hz, n: ev.n || 0, roots }); }
     };
     const wait = Math.min(0.4, p.d / 80); // as the wave reaches it
     if (wait > 0.02) V.later(wait, land); else land();

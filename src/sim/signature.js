@@ -174,7 +174,7 @@ export const sigMethods = {
     for (const e of this.enemies) { if (e.dead || e.state === 'spawn' || e.ally) continue; const x = e.x - p.x, z = e.z - p.z, along = x * c + z * s; if (along < 0 || Math.abs(z * c - x * s) > width / 2 + e.radius) continue; far = Math.min(far, along - e.radius - p.radius - 0.4); }
     if (far < 0.4) return;
     const to = this.clampToArena(p.x + c * far, p.z + s * far, p.radius);
-    p.dash = { t: 0, dur: Math.max(0.08, far / 30), sx: p.x, sz: p.z, ex: to.x, ez: to.z, hit: new Set(), dmg: 0, refunded: true, slot: 'recoil', width: 0 }; p.moveTarget = null;
+    p.dash = { t: 0, dur: Math.max(0.08, far / 30), sx: p.x, sz: p.z, ex: to.x, ez: to.z, hit: new Set(), dmg: 0, refunded: true, slot: 'recoil', width: 0, stride: true }; p.moveTarget = null;
   },
   sigRecoil(a, metres, slot, sig) {
     const p = this.player, to = this.clampToArena(p.x - dCos(a) * metres, p.z - dSin(a) * metres, p.radius);

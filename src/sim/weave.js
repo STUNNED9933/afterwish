@@ -32,6 +32,7 @@ export const weaveMethods = {
       slot = C.slot; saved = C.t; C.t = 0;
       try { this.castTick(p, 0); } finally { this.castPaid = was.paid; this.aimedId = was.aim; }
     } else if (p.leap && (p.leap.qFin || p.leap.weave)) { slot = p.leap.slot; saved = Math.max(0, p.leap.dur - p.leap.t); this.leapLand(p.leap); }
+    if (p.dash && p.dash.stride) p.dash = null; // (2.77.4) the step a swing takes forward (signature.js strideIn) is not in the way of an E
     if (p.castLock > 0.05 && this.weaveFree() && p.recSlot && p.recSlot !== 'e' && this.time - p.recAt < 1) { slot = slot || p.recSlot; saved += p.castLock; p.castLock = 0; }
     if (slot) p.wove = { slot, saved, at: this.time }; // (2.77.1: it was called p.woven, which is where the Loom keeps what you have woven: one E in the middle of a skill took every thread off, and the save kept it so)
   },

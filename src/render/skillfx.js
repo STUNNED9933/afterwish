@@ -8,6 +8,8 @@ import { groveThorn } from './greatgrove.js'; // (2.45.0)
 import { F } from './vfx.js';
 import { gust, burstOfAir } from './windfx.js';
 import { stillStrike } from './stillfx.js'; // (2.54.0) Dimension Step's still point
+import { FLARE } from '../sim/opening.js';
+import { warmFifth } from './fifthpaint.js';
 import { fifthCall, fifthWave } from './fifthfx.js'; // (2.21.0) the 5th Job skills, seen
 import { job3Fx, enlFx, boundFx, awFx, codexFx, riposteFx, momentumFx, kinFx } from './job3fx.js'; // (1.74.38); (1.75) enlFx
 import { kitSpecies, kitTexture } from './naturekit.js'; // (1.74.5) the Grovekeeper's roots
@@ -999,7 +1001,7 @@ export function skillEvent(r, ev, world) {
       return true;
     }
     case 'openingLit': { // the little light, filling
-      const p = world.player;
+      const p = world.player; warmFifth(FLARE[world.cls] || FLARE.warrior); // (2.77.5) what it is about to do, painted
       V.every(5, 0.09, () => V.emit({ x: p.x + (Math.random() - 0.5) * 7, y: 0.3 + Math.random() * 2, z: p.z + (Math.random() - 0.5) * 7, n: 1, frame: F.GLOW, color: 0xfff6d0, color2: 0xffd070, size: 0.5, size1: 0.1, life: 0.8, speed: 0.4, up: 3, always: true }));
       V.decal({ x: p.x, z: p.z, kind: 'sun', size: 5, color: 0xffe8a0, dur: 3, spin: 1.2 });
       return true;

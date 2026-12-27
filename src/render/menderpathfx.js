@@ -5,6 +5,8 @@ import { makeWhale, dropWhale } from './whale.js';
 import { heightAt } from './terrain.js'; // (what is drawn by a shader of its own is not lifted over the hills by itself)
 import { MPK } from '../sim/menderpaths.js';
 import { sprite, paintMat, Wings, paint, DAWN } from './paintfx.js'; // (2.77.5)
+/** A flat thing laid over the hills: its corners moved to the ground under them. */
+function drape(geo, m, up) { const g = geo.clone(), P = g.attributes.position, v = new THREE.Vector3(); m.updateMatrix(); for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(m.matrix); P.setY(i, (heightAt(v.x, v.z) + up - m.position.y) / m.scale.y); } g.userData.keep = false; m.geometry = g; return m; }
 
 const TAU = Math.PI * 2, SEA = 0x6adcff, FOAM = 0xe8fcff, DEEP = 0x1a78b8, RED = 0xff3a62, SILK = 0xffd6de, WINE = 0x9a1838, SUN = 0xffc648, DAY = 0xfff4cc, EMBER = 0xff8a20;
 export const PATH_SIGS = new Set(['rainsong', 'redstring', 'mantle', 'fluke', 'whalesong', 'spout', 'whaleride', 'deepcall', 'bubble', 'tide', 'needle', 'tight', 'pin', 'cradle', 'backstitch', 'patchwork', 'ripper', 'lance', 'snatch', 'sunflash', 'sunwheel', 'larksrise', 'noon', 'heldbreath', 'cocoon', 'foldedwings', 'leviathan', 'redthread', 'highnoon']);

@@ -33,6 +33,18 @@ const NO_CAST = new Set(['dash', 'blinkTo', 'leystep', 'leap', 'iaidash', 'trans
 // (1.73) the kinds that strike one enemy they must find first (strikeTargetFor looks as their own code does)
 const NEEDS_FOE = new Set(['strike', 'barrage', 'ricochet', 'blink', 'requiem', 'verdict', 'shot', 'gaze']);
 const SIG_CAST = new Set(['tripline', 'bank', 'flail', 'swap', 'sigil' /* (2.7.1, 2.9.0, 2.10.0; not Pickpocket: a slip past an enemy's blow must be at once): the short wind-up, and its pay, of the line, cone and ring skills they replaced */, 'skyfall', 'gather', 'bounce', 'totem', 'lifegift', 'uproot', 'hush', 'xmark', 'crescent', 'eclipse', 'chain', 'hook', 'mine', 'backdraft', 'freeze', 'brand', 'circle2', 'tether', 'lane', 'gyre']);
+/**
+ * (2.78.0) Ko Ko, 28 December 2026: "I also feel attacks should not have delayed damage from the instant the skill is cast. Players will know that they successfully hit by the hit effects and dmg number
+ * popping up." These were waited for twice: the cast, and then again while the thing they called fell (a rain of arrows, a glacier, a pillar), up to a second in all. What falls now starts falling while
+ * the hero is still casting, so the blow lands as the cast would have ended. How long each takes to fall, measured (seconds). Skills that travel, or are drawn back on purpose, are not here.
+ */
+export const FALLS = {
+  berserker: { fifth: 0.4 }, bulwark: { b2: 0.4, fifth: 0.4 }, samurai: { en1: 0.2, fifth: 0.4 },
+  sharpshooter: { b2: 0.3, fifth: 0.4 }, windrunner: { b2: 0.2, b3: 0.25, fifth: 0.4 }, grovekeeper: { b1: 0.25, b3: 0.3, fifth: 0.4 },
+  assassin: { b3: 0.45, fifth: 0.4 }, shadowdancer: { b2: 0.23, b3: 0.17, fifth: 0.4 }, corsair: { fifth: 0.4 },
+  pyromancer: { b1: 0.33, b2: 0.33, en2: 0.38, fifth: 0.4 }, frostbinder: { b2: 0.33, en2: 0.38, fifth: 0.4 }, leymage: { r: 0.25, b1: 0.33, en1: 0.2, en2: 0.38, fifth: 0.4 },
+  whalesinger: { en1: 0.2, en2: 0.13, fifth: 0.4 }, soulstitcher: { en1: 0.2, en2: 0.35, fifth: 0.4 }, dawnwing: { en1: 0.2, en2: 0.35, fifth: 0.4 },
+};
 /** Seconds to cast a skill of this damage (as a multiple of attack damage) and cooldown. */
 export function castSeconds(ratio, cd) {
   if (!(ratio > 0) || !(cd > 0)) return 0;
@@ -90,9 +102,10 @@ export const castMethods = {
     if (this.foeMissing(slot, def, x, z)) return false; // (1.73) and so does every other skill that needs an enemy (castAbility says so at once)
     const a = dAtan2(z - p.z, x - p.x);
     if (Number.isFinite(a) && dHypot(x - p.x, z - p.z) > 0.05) p.facing = a;
-    p.casting = { slot, x, z, t, total: t, aimId: this.aimedId != null ? this.aimedId : null, caught: [], paid: !!this.castPaid || undefined }; // (1.100) paid: the player's own cast (it costs mana when it goes off) // (1.73) the enemy it aimed itself at; (1.74.17) everyone who stands in it
+    const rest = Math.min((FALLS[p.spec] && FALLS[p.spec][slot]) || 0, t - 0.1), go = t - rest; // (2.78.0) it goes off this much sooner, and the hero is as long about it as before
+    p.casting = { slot, x, z, t: go, total: go, rest, aimId: this.aimedId != null ? this.aimedId : null, caught: [], paid: !!this.castPaid || undefined }; // (1.100) paid: the player's own cast (it costs mana when it goes off) // (1.73) the enemy it aimed itself at; (1.74.17) everyone who stands in it
     p.moveTarget = null; p.castLock = t;
-    this.emit('castStart', { slot, secs: t, x: p.x, z: p.z, tx: x, tz: z, name: this.kit[slot].name });
+    this.emit('castStart', { slot, secs: go, x: p.x, z: p.z, tx: x, tz: z, name: this.kit[slot].name });
     return true;
   },
   /** Each step: the cast runs down; done, the skill goes off where it was aimed. Being held (a hero's stun) or a death breaks it (no cooldown: it was never cast). */
@@ -109,6 +122,7 @@ export const castMethods = {
     this.castCaught = C.caught && C.caught.length ? new Set(C.caught) : null; // (1.74.17) they are hit wherever they went
     this.castPaid = !!C.paid; // (1.100)
     try { this.castAbility(C.slot, x, z); } finally { this.castNow = false; this.castCaught = null; this.castPaid = false; }
+    if (C.rest > 0 && !p.dash && !p.leap && !p.dead) p.castLock = Math.max(p.castLock || 0, C.rest);
   },
   /**
    * (1.74.17) Ko Ko, 11 December 2026: "make sure it add hit correction for bulwark's q (like the sharpshooter ultimate

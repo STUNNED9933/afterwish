@@ -74,7 +74,7 @@ const CALL = {
   // the ground flowers in ice
   frostbinder(r, V, x, z) { across(V, 'frostbinder', x, z, { w: 25, h: 25, y: 0.14, way: 'out', draw: 0.5, dur: 2.5, out: 0.7, alpha: 0.85, glow: 0.85, order: 3 }); V.later(0.3, () => kick(r, 0.6)); land(V, 'frostbinder', x, z, { n: 20, over: 1.0 }); },
   // everything holds its breath: one line, then the other
-  samurai(r, V, x, z, dir) { for (const [t, tilt] of [[0.1, 0.1], [0.8, -0.14]]) V.later(t, () => { across(V, 'samurai', x + Math.cos(dir) * 2.5, z + Math.sin(dir) * 2.5, { w: 40, h: 13, y: 1.0, dir: dir + Math.PI / 2 + tilt, way: 'along', draw: 0.07, dur: 0.9, out: 0.3, glow: 1.15, order: 9 }); kick(r, 0.75); });
+  samurai(r, V, x, z, dir) { for (const [t, tilt] of [[0.1, 0.1], [0.8, -0.14]]) V.later(t, () => { across(V, 'samurai', x + Math.cos(dir) * 2.5, z + Math.sin(dir) * 2.5, { w: 52, h: 4.8, y: 1.0, dir: dir + Math.PI / 2 + tilt, way: 'along', draw: 0.07, dur: 0.9, out: 0.3, glow: 1.15, order: 9 }); kick(r, 0.75); });
     V.later(0.9, () => V.every(1.3, 0.03, () => V.emit({ x: x + (R() - 0.5) * 26, y: 5, z: z + (R() - 0.5) * 20, n: 1, frame: F.PETAL, color: 0xffe0ea, color2: 0xffffff, size: 0.42, life: 1.6, vy: -2.6, vx: -2, speed: 1, spin: 4 }))); },
   // the old one gets up out of the ground behind her and lifts its head
   grovekeeper(r, V, x, z) { behind(V, 'grovekeeper', x, z, { w: 16, h: 16, back: 5, rise: [-7, 0], draw: 0.6, dur: 2.2, out: 0.68, alpha: 0.92 }); V.later(0.3, () => kick(r, 0.6)); land(V, 'grovekeeper', x, z, { n: 20, over: 1.2 }); },

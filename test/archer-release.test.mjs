@@ -1,4 +1,5 @@
 // Deadeye must leave as soon as its visible draw completes, even with cast times enabled.
+import './helpers/atnothing.mjs';
 import './helpers/legacy-skills.mjs';
 import assert from 'node:assert/strict';
 import { World } from '../src/sim/world.js';

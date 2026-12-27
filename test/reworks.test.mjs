@@ -1,4 +1,5 @@
 // (1.67) Blood Debt, Afterimage, Powder Casks (sim/reworks.js).
+import './helpers/atnothing.mjs';
 import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';

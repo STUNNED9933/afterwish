@@ -225,7 +225,7 @@ export function itemTooltip(item, compareTo, worked = null) {
     if (compareTo.effect && compareTo.effect !== item.effect) diff += `<div class="minus">Loses ${effectFor(compareTo.effect, compareTo.cls || gearClassNow(), gearSpecNow()).name}</div>`;
     const dp = Math.round(itemScore(item, gearClassNow(), gearSpecNow()) - itemScore(compareTo, gearClassNow(), gearSpecNow()));
     const cpL = cpLine(item);
-    html += `<div class="tt-diff"><b>Compared with what you are wearing</b>${diff || '<div>No change</div>'}${cpL ? cpL : `<div class="${dp >= 0 ? 'plus' : 'minus'}">${dp >= 0 ? '+' : ''}${dp} gear score</div>`}</div>`; // (2.12.2) Combat Power decides (the arrow follows it); the gear score only where it cannot be worked out
+    html += `<div class="tt-diff"><b>Compared with yours</b>${diff || '<div>No change</div>'}${cpL ? cpL : `<div class="${dp >= 0 ? 'plus' : 'minus'}">${dp >= 0 ? '+' : ''}${dp} gear score</div>`}</div>`; // (2.12.2) Combat Power decides (the arrow follows it); the gear score only where it cannot be worked out
     if (outworkedProbe && outworkedProbe(item)) html += '<div class="tt-worked"><b>The one you wear will pass it.</b> It is of a higher level and has not been worked yet: at the Anvil it becomes the better one, so "Equip every upgrade" leaves it on.</div>';
     // (2.24.1) what the Anvil would make of it: said in the piece's own tooltip, where the comparison just called it weaker
     if (worked) {

@@ -8,7 +8,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[2] / 'dist'
 A = sys.argv[1:]; opt = lambda n, d: A[A.index(n) + 1] if n in A else d
 OUT = pathlib.Path(A[0] if A and not A[0].startswith('--') else '/tmp/windows'); OUT.mkdir(parents=True, exist_ok=True)
 LEVELS = [int(x) for x in opt('--levels', '6,34,72,118,210').split(',')]; SIZES = [tuple(map(int, s.split('x'))) for s in opt('--sizes', '1920x1080,1280x720,1024x640').split(',')]
-MODES = opt('--only', 'gear,talents,journal,guide,travel,expedition,cashshop,augment,anvil,casebook,auction,trial,mp,pause,watch,bugdesk').split(',')
+# (not here: augment and trial ask for a choice, mp and watch are the old arena's and cannot be reached from the world)
+MODES = opt('--only', 'gear,talents,journal,guide,travel,expedition,cashshop,anvil,casebook,auction,pause,bugdesk').split(',')
 WHO = [('warrior', 'berserker'), ('mage', 'frostbinder'), ('archer', 'windrunner'), ('rogue', 'corsair'), ('warrior', 'samurai')]
 def handle(route):
     p = urllib.parse.urlparse(route.request.url).path.lstrip('/') or 'index.html'

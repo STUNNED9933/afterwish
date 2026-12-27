@@ -28,6 +28,7 @@ const hit0 = World.prototype.hitEnemy;
 World.prototype.hitEnemy = function (e, base, opts = {}) {
   if (!LOG || !e || !e.def || !e.def.boss) return hit0.call(this, e, base, opts);
   const before = e.hp, frame = { inner: 0 };
+  const F = opts.source === 'r' && this.player.finaleHit, end = F && this.time <= F.until ? F.mult : 1; // (2.78.0) a form's finale is meant to be many times the blow it is made of (forms.js FINALE): on a Broken boss, a critical one read as a fault
   STACK.push(frame);
   let r;
   try { r = hit0.call(this, e, base, opts); } finally { STACK.pop(); }
@@ -37,7 +38,7 @@ World.prototype.hitEnemy = function (e, base, opts = {}) {
   if (dmg !== 0 || !Number.isFinite(e.hp)) {
     const k = opts.dot ? 'over time' : opts.basic ? 'basic' : opts.source || 'other';
     (LOG.by[k] = LOG.by[k] || []).push(dmg);
-    if (base > 0 && dmg > 0 && e.hp > 0) (LOG.ratio[k] = LOG.ratio[k] || []).push(dmg / base); // (a killing blow is cut short: no ratio)
+    if (base > 0 && dmg > 0 && e.hp > 0) (LOG.ratio[k] = LOG.ratio[k] || []).push(dmg / base / end); // (a killing blow is cut short: no ratio)
     if (!Number.isFinite(dmg) || dmg < -1 || !Number.isFinite(e.hp) || base < 0) LOG.bad.push(`${k}: ${dmg} (hp ${e.hp})`);
     LOG.maxHp = Math.max(LOG.maxHp, e.maxHp || 0);
   }

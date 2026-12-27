@@ -1618,7 +1618,7 @@ export class World {
       bossDps: Math.round(p.bossDps || 0),
       odds: p.odds && Object.keys(p.odds.n).length ? p.odds : undefined, // (2.60.0)
       wishglass: p.wishglass || undefined, cubes: p.cubes, sealed: p.sealed && Object.keys(p.sealed).length ? p.sealed : undefined, starseal: p.starseal || undefined, nmWager: p.nmWager || undefined, // (1.17)
-      bonds: Object.keys(p.bonds || {}).length ? p.bonds : undefined, bondGift: p.bondGift || undefined, // (1.18)
+      bonds: Object.values(p.bonds || {}).some((b) => b && (b.x > 0 || b.n)) ? p.bonds : undefined, bondGift: p.bondGift || undefined, // (1.18)
       rankTrail: p.rankTrail || undefined, // (1.21)
       looksSeen: p.looksSeen && p.looksSeen.length ? p.looksSeen : undefined, // (1.21.3)
       tut: p.tut && p.tut.length ? p.tut : undefined, angler: p.angler || undefined, // (2.4)
@@ -2136,7 +2136,7 @@ export class World {
           break;
         case 'cast':
           if (!Number.isFinite(c.x) || !Number.isFinite(c.z)) { c.x = p.x + dCos(p.facing || 0) * 3; c.z = p.z + dSin(p.facing || 0) * 3; } // (2.72.0) aimed nowhere: ahead (the soak: a cast with no spot put the hero nowhere at all)
-          if (this.cancelFit(c.slot)) this.cancelTry(c.slot); // (2.72.0) on the beat: the wind-down of what just landed is cut (sim/cancel.js)
+          if (this.cancelFit(c.slot) && !this.pureIdle(c.slot, true)) this.cancelTry(c.slot); // (2.72.0) on the beat: the wind-down of what just landed is cut (sim/cancel.js)
           if (!this.pressKeep(c)) this.castPress(c); // (2.68.0) sim/weave.js
           break;
         case 'aim':

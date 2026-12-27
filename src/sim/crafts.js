@@ -148,8 +148,8 @@ export const craftMethods = {
   },
   /** (2.77.4) A Quick Glass turned over an order: it is done now. The keep's first is free (its tutorial). `i`: which of the trade's orders. */
   keepHurry(craft, i) {
-    const p = this.player, k = p.keep, C = k.crafts && k.crafts[craft], o = C && C.orders[i | 0];
-    if (!this.inKeep() || !k.last || !o || o.until <= k.last) return;
+    const p = this.player, k = p.keep, C = k && k.crafts && k.crafts[craft], o = C && C.orders[i | 0];
+    if (!k || !this.inKeep() || !k.last || !o || o.until <= k.last) return;
     if (k.hurried) { if (useCount(p, 'quickglass') < 1) return this.emit('keepShort', { what: 'glass', name: 'Quick Glass', need: 1, have: 0 }); useTake(p, 'quickglass', 1); } else k.hurried = 1;
     o.until = k.last; this.emit('craftHurried', { id: o.id, craft });
   },

@@ -28,14 +28,14 @@ const NEEDS = { Backstitch: 'sewn' }; // (it goes back over what is sewn, and do
 
 export const pureMethods = {
   /** (castAbility, the player's own press) Nobody to hurt with it: it is not cast, and nothing is spent. */
-  pureIdle(slot) {
+  pureIdle(slot, quiet = false) { // `quiet`: only asked (a cancel is not given for a skill that will not go: world.js)
     const p = this.player, def = this.kit[slot];
     if (!def || slot === 'q' || !PURE[def.name] || this.trial || p.dead || p.cd[slot] > 0 || !this.abilityUnlocked(slot) || p.hold || this.charging) return false;
     if ((p.sigRe && p.sigRe.slot === slot) || p.sigDouble || this.projectiles.some((pr) => pr.kind === 'orb' && !pr.dead && pr.pid === this.cur.pid && def.type === 'orb')) return false; // (a second press of what is already out)
-    if (NEEDS[def.name] === 'sewn' && this.sewn) { if (this.sewn().length) return false; this.emit('noTarget', { slot, x: p.x, z: p.z, why: 'sewn' }); return true; }
+    if (NEEDS[def.name] === 'sewn' && this.sewn) { if (this.sewn().length) return false; if (!quiet) this.emit('noTarget', { slot, x: p.x, z: p.z, why: 'sewn' }); return true; }
     const R = REACH[def.name] || Math.max(6, (def.range || 0) * (this.mods[slot + 'Range'] || 1) + (def.radius || 0)) + 3;
     if (this.enemies.some((e) => !e.dead && !e.ally && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) - (e.radius || 0) <= R)) return false;
-    this.emit('noTarget', { slot, x: p.x, z: p.z });
+    if (!quiet) this.emit('noTarget', { slot, x: p.x, z: p.z });
     return true;
   },
   /** (castAbility, as it goes) watched until it hurts somebody. True when it is. */

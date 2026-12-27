@@ -7648,7 +7648,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { geared: gv } = await import('./balance.mjs');
   const save = gv('warrior', 100, 6); save.worldTier = 5; save.tierMax = Math.max(save.tierMax || 1, 5); save.tierMax = 5;
   const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save });
-  w.loadMap('sickroom', 'town');
+  w.loadMap('fen', 'greenwood'); // (2.77.4: it was the Mycelord's own room, and nothing opens in a boss's room now)
   const p = w.player;
   const ev = w.startEvent('breach');
   ev.twists = ['volatile'];

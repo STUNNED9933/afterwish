@@ -18,7 +18,7 @@ function make(spec, lv = 60) {
   const at = { x: e.x, z: e.z }, evs = [];
   const step = (secs, until) => { for (let i = 0; i < Math.round(secs / T); i++) { e.x = e.px = at.x; e.z = e.pz = at.z; p.hp = p.stats.maxHp; w.step(T); for (const v of w.events) evs.push(v); w.events.length = 0; if (until && until()) return true; } return !until; };
   w.command({ type: 'cancelWatch', on: true }); w.command({ type: 'attack', id: e.id });
-  return { w, p, e, evs, step, q: () => w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }), hit: () => w.command({ type: 'attack', id: e.id }), last: (t) => evs.filter((v) => v.type === t).pop() };
+  return { w, p, e, at, evs, step, q: () => w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }), hit: () => w.command({ type: 'attack', id: e.id }), last: (t) => evs.filter((v) => v.type === t).pop() };
 }
 ok(FRIEND_CMDS.has('cancelWatch'), 'online too');
 for (const spec of ['berserker', 'samurai', 'windrunner', 'frostbinder']) {
@@ -62,9 +62,14 @@ for (const spec of ['berserker', 'samurai', 'windrunner', 'frostbinder']) {
     ok(need >= 0.3 && on < 0.1, `${spec}: on the beat, no cast time`, `${need} ${on}`); ok(late >= need - 0.05, `${spec}: late, all of it`, `${need} ${late}`);
   }
 }
-{ // (2.76.0) the timing alone: nobody hit, nobody even there. Ko Ko: "in league it never had anything to do with whether the skill hits an enemy or not, just the timing alone and skill combination was what mattered"
-  for (const spec of ['berserker', 'frostbinder', 'sharpshooter', 'samurai']) { const g = make(spec); g.p.autoAttack = false; g.p.targetId = null; g.w.enemies.length = 0; for (const k in g.p.cd) g.p.cd[k] = 0; g.step(0.4); g.w.command({ type: 'cast', slot: 'q', x: g.p.x + 4, z: g.p.z }); g.step(0.06); g.w.command({ type: 'cast', slot: 'z', x: g.p.x + 4, z: g.p.z }); g.step(0.1);
-    ok(g.last('cancel') && g.last('cancel').grade === 'clean' && g.last('blow').k === 'z', `${spec}: with nobody there at all`, JSON.stringify(g.last('cancel'))); }
+{ // (2.76.0) the timing alone: nobody hit. (2.77.4: it was "nobody even there"; a skill that only hurts does not go off with nobody in reach now, and gives no cancel either.) Ko Ko: "in league it never had anything to do with whether the skill hits an enemy or not, just the timing alone and skill combination was what mattered"
+  for (const spec of ['berserker', 'frostbinder', 'sharpshooter', 'samurai']) for (const near of [true, false]) {
+    const g = make(spec); g.p.autoAttack = false; g.p.targetId = null; g.w.enemies.length = 0; for (const k in g.p.cd) g.p.cd[k] = 0; g.step(0.4);
+    if (near) { g.w.enemies.push(g.e); g.at.x = g.p.x - 5.5; g.at.z = g.p.z; g.step(0.02); } // (behind the hero, out of the way of both)
+    g.evs.length = 0; g.w.command({ type: 'cast', slot: 'q', x: g.p.x + 4, z: g.p.z }); g.step(0.06); g.w.command({ type: 'cast', slot: 'z', x: g.p.x + 4, z: g.p.z }); g.step(0.1);
+    if (near) ok(g.last('cancel') && g.last('cancel').grade === 'clean' && g.last('blow').k === 'z', `${spec}: with nobody hit at all`, JSON.stringify(g.evs.map((v) => [v.type, v.slot || v.k, v.why, v.grade])).slice(0, 700));
+    else ok(!g.evs.some((v) => v.type === 'cancel' && v.to === 'z') && g.evs.some((v) => v.type === 'noTarget'), `${spec}: with nobody there it does not go off, and Q is not cut short for it`, JSON.stringify(g.last('cancel')));
+  }
 }
 { // hands that never cancel lose nothing by it, and hands that always do gain what a good weapon's roll would, not a second hero
   const run = (spec, on) => { const g = make(spec, 60); g.p.stats.as = 1.4; let acted = null; const w0 = CANCEL.window; if (on === 'off') CANCEL.window = -1;

@@ -15,7 +15,7 @@ for (let seed = 1; seed <= (long ? 200 : 26); seed++) {
 let sd = 11; const r = () => ((sd = (sd * 1664525 + 1013904223) >>> 0) / 4294967296), pick = (a) => a[Math.floor(r() * a.length)];
 const KEYS = ['q', 'w', 'e', 'r', 'z', 'x', 'c', 'd', 'f', 'a', 's', 'b1', 'b2', 'b3', 'en1', 'en2', 't', 'fifth', 'lib'];
 // what a fight may change: what it pays, what it counts
-const PAID = /^(exp|level|gold|scrap|dust|tickets|keys|dps|bossDps|festival|misc|use|bank|codex|thieves|bag|streak|skillPoints|ap|hyper|milestones|fish|tut|struckDry|struck|skillShards|cacheTokens|eternalEssence|visited|quests|merchantCd|merchantId|bossKills|fieldKills|fieldWait|feat|skein|threads\.[4-9]|threadN)\b/;
+const PAID = /^(exp|expBank|level|gold|scrap|dust|tickets|keys|dps|bossDps|festival|misc|use|bank|codex|thieves|bag|streak|skillPoints|ap|hyper|milestones|fish|tut|struckDry|struck|skillShards|cacheTokens|eternalEssence|visited|quests|merchantCd|merchantId|bossKills|fieldKills|fieldWait|feat|skein|threads\.[4-9]|threadN)\b/;
 for (const lv of long ? [12, 31, 45, 75, 100, 200] : [45, 200]) for (const [spec, S] of Object.entries(SPECS)) {
   if (!CLASSES[S.cls]) continue;
   const s = geared(S.cls, lv, 5); s.threads = [1, 2, 3, 4].map((i) => rollThread(r, i, { floor: 3 })); s.threadN = 4; s.woven = { q: [1], w: [2], e: [3], r: [4] };

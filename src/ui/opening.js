@@ -486,7 +486,7 @@ export function createOpening(env) {
       if (D.r || D.t > 8) { D.at = 'more'; D.t = 0; hint(''); }
     } else if (D.at === 'more') {
       if (D.t > 1.6 && !D.more) { D.more = true; O.dreamFoes(w, 1); tell('any', `All of them: ${k(K.q)} ${k(K.w)} ${k(K.e)} ${k(K.r)}`); for (const s of ['w', 'e', 'r']) p.cd[s] = 0; }
-      if (D.t > 14 || (D.more && D.t > 3 && left === 0)) { D.at = 'star'; D.t = 0; hint(''); dsay(DREAM.star); dreamEl.classList.add('falls'); dreamEl.querySelector('.op-star').classList.add('fall'); }
+      if (D.t > 14 || (D.more && D.t > 3 && left === 0)) { D.at = 'star'; D.t = 0; hint(''); dsay(DREAM.star); dreamEl.classList.add('falls'); if (env.dreamFar) env.dreamFar(); dreamEl.querySelector('.op-star').classList.add('fall'); }
     } else if (D.at === 'star') {
       if (D.t > 3.1 && !D.white) { D.white = true; dreamEl.classList.add('white'); }
       if (D.t > 4.0 && !D.hit) { D.hit = true; for (const e of w.enemies) e.gone = e.dead = true; dsay(''); }

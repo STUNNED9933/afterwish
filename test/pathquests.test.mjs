@@ -38,6 +38,10 @@ ok(QUEST_CATS.path && Math.max(...Object.values(QUESTS).filter((q) => q.cat === 
   w.questEvent('kill', { type: 'knight', def: {}, id: 901 }); ok(!(st.t > 0) && st.n === 1, 'felled any other way: a kill, not the trick');
   const e = { type: 'knight', def: {}, id: 902 }; w.twistHit(e, { source: 'x' }); w.questEvent('kill', e); ok(st.t === 1 && st.n === 2, 'felled with the skill: both', JSON.stringify(st));
 }
+{ // one taken on a path since left can still be handed in
+  const sv = geared('warrior', 35, 1); sv.spec = 'samurai'; const w = new World({ mode: 'explore', cls: 'warrior', seed: 3, save: sv }), p = w.player; p.spec = 'samurai'; p.quests.pq_berserker_1 = { s: 'ready', n: 8 }; const L = w.storyObjects('town', w.map, w.heroes[0]).filter((o) => /^tr_/.test(o.id)).map((o) => o.id);
+  ok(L.length === 2 && L[0] === 'tr_samurai' && L[1] === 'tr_berserker', 'both teachers are there', L.join(' '));
+}
 { // (2.73.0) while the story waits on a level, the tracker points at the path's own quest first
   const { idlePick } = await import('../src/ui/guide.js'); const sv = geared('warrior', 7, 1); sv.path = 'berserker'; const w = new World({ mode: 'explore', cls: 'warrior', seed: 3, save: sv }); w.player.spec = null; w.player.path = 'berserker';
   ok(idlePick(w) === 'pq_berserker_1', 'a Path Quest is the first thing suggested while the story waits', idlePick(w));

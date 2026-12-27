@@ -8167,7 +8167,8 @@ export class Renderer {
     const tx = this.camTarget.x + (cn ? cn.ox : 0);
     const tz = this.camTarget.z + (cn ? cn.oz : 0);
     this.frameK += ((this.frameHero ? 1 : 0) - this.frameK) * Math.min(1, (this.lastDt || 0.016) * 5); // (1.10)
-    const zoom = this.zoom * (1 - 0.42 * this.frameK) * (cn ? cn.zoom : 1);
+    this.dreamK = (this.dreamK || 0) + ((this.dreamNear || 0) - (this.dreamK || 0)) * Math.min(1, (this.lastDt || 0.016) * 1.2); // (2.73.0) the opening's dream: in close, then slowly out as the star comes down
+    const zoom = this.zoom * (1 - 0.42 * this.frameK) * (1 - this.dreamK) * (cn ? cn.zoom : 1);
     const cy = this.camTarget.y || 0; // (1.8)
     this.southPeekNow = lerp(this.southPeekNow || 0, this.southPeek || 0, 1 - Math.exp(-8 * (this.lastDt || 0.016))); // (Ctrl with the mouse at the bottom edge: a longer look south)
     const south = ((this.southLead || 0) + this.southPeekNow) * zoom; // (1.52) the hero stands above the middle of the screen: more of the south shows over the skill bar

@@ -18,6 +18,7 @@ for (const id of Object.keys(QUESTS)) {
   const q = QUESTS[id]; if (!q.goal || GONE(q)) continue;
   const cls = Object.keys(SPEC).find((c) => id.endsWith('_' + c)) || (q.cls && [].concat(q.cls)[0]) || 'warrior', level = Math.max(5, Math.min(200, (q.level || 1) + 6));
   const w = new World({ seed: 3, mode: 'explore', cls, save: realmHero({ cls, spec: SPEC[cls], level, gear: 'typical', story: 'done' }) }), p = w.player;
+  if (q.path) { if (p.spec) p.spec = q.path; p.path = q.path; } // (2.73.0) a Path Quest: on that path
   for (const state of ['active', 'ready']) for (const start of ['town', (NPCS[q.giver] && NPCS[q.giver].map) || 'town']) {
     if (!MAPS[start] || (state === 'active' && q.goal.reach === start)) continue; // (to reach where you stand is done already)
     w.loadMap(start, 'town'); w.step(CONFIG.TICK); p.quests[id] = { s: state, n: 0 }; p.visited = ['town', start]; p.hp = p.stats.maxHp;

@@ -12924,8 +12924,9 @@ export class World {
     }
     if (mapId === 'town') {
       { // (2.73.0) whoever taught this hero's path has a chair by the square (sim/pathquests.js): each player sees their own
-        const tid = 'tr_' + (p.spec || p.path || '');
-        if (NPCS[tid]) out.push({ kind: 'npc', shape: 'circle', id: tid, name: NPCS[tid].name, x: PQ_AT[0], z: PQ_AT[1], r: 0.55, soft: true });
+        const own = 'tr_' + (p.spec || p.path || ''), here = NPCS[own] ? [own] : [];
+        for (const qid in p.quests || {}) { const g = qid.startsWith('pq_') && p.quests[qid].s !== 'done' && QUESTS[qid] && QUESTS[qid].giver; if (g && !here.includes(g)) here.push(g); } // (one taken on a path since left: its teacher waits for it too)
+        here.forEach((tid, i) => out.push({ kind: 'npc', shape: 'circle', id: tid, name: NPCS[tid].name, x: PQ_AT[0] - i * 1.7, z: PQ_AT[1] + i * 0.5, r: 0.55, soft: true }));
       }
       if (st('scarf2') === 'done') out.push({ kind: 'decor', what: 'lantern', shape: 'circle', id: 'lantern', x: 3.4, z: 6.6, r: 0.3, soft: true });
       if (st('edric') === 'done') out.push({ kind: 'decor', what: 'banner', shape: 'circle', id: 'banner', x: NPCS.bram.at[0] + 1.8, z: NPCS.bram.at[1] - 1.6, r: 0.3, soft: true });

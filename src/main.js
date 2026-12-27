@@ -1035,6 +1035,7 @@ function start(hot = {}) {
     world: () => world,
     mode: () => mode,
     dream: (on) => dreamWorld(on), // (2.73.0)
+    dreamFar: () => { renderer.dreamNear = -0.18; },
     keys: () => ({ q: (skillKeys(settings.skillKeys).q || 'Q'), w: skillKeys(settings.skillKeys).w || 'W', e: skillKeys(settings.skillKeys).e || 'E', r: skillKeys(settings.skillKeys).r || 'R', potion: '1', parry: 'Space' }),
     setLead: (pt) => { renderer.petLead = pt; },
     send: (cmd) => world.command(cmd),
@@ -1337,9 +1338,11 @@ function start(hot = {}) {
       try { world = makeWorld({ save: { ...practiceSave({ cls, appearance: look }, cls, spec), appearance: look }, cls, mode: 'arena', practice: true }); } catch (err) { console.error(err); world = dreamKept.world; practiceOn = false; dreamKept = null; return null; }
       world.manaCost = () => 0; world.practice.god = true;
       renderer.setEnvironment('arena'); resetViews();
+      renderer.dreamNear = renderer.dreamK = 0.3;
       return world;
     }
     if (!dreamKept) return null;
+    renderer.dreamNear = renderer.dreamK = 0;
     const was = JSON.parse(dreamKept.account); for (const key of Object.keys(account)) delete account[key]; Object.assign(account, was);
     world = dreamKept.world; dreamKept = null; practiceOn = false;
     renderer.setMap(world.map); resetViews();

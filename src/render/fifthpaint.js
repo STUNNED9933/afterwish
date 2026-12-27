@@ -89,7 +89,7 @@ const CALL = {
   // one needle, and every thread on the land pulled from it
   soulstitcher(r, V, x, z) { behind(V, 'soulstitcher', x, z, { w: 12, h: 12, back: 3.5, rise: [14, 0], fall: true, draw: 0.28, dur: 1.9, out: 0.62 }); V.later(0.28, () => kick(r, 0.8)); land(V, 'soulstitcher', x, z, { n: 18, over: 1.2, at: 0.35 }); },
   // the dawn itself stands up behind her: two wings and a spear between them, and the light comes down over the land
-  dawnwing(r, V, x, z) { behind(V, 'dawnwing', x, z, { w: 16, h: 14, back: 4, way: 'up', draw: 0.35, dur: 1.9, out: 0.62, glow: 1, grow: [0.86, 1.08] }); V.later(0.3, () => kick(r, 0.8)); land(V, 'dawnwing', x, z, { n: 24, over: 1.3, at: 0.35 }); },
+  dawnwing(r, V, x, z) { behind(V, 'dawnwing', x, z, { w: 13.6, h: 11.9, back: 3.4, way: 'up', draw: 0.35, dur: 1.9, out: 0.62, glow: 1, grow: [0.86, 1.08] }); V.later(0.3, () => kick(r, 0.8)); land(V, 'dawnwing', x, z, { n: 24, over: 1.3, at: 0.35 }); },
 };
 /** The skill is called. False: nothing painted for this subclass (fifthfx.js draws it as it did). */
 export function paintedCall(r, V, spec, x, z, dir) { if (!CALL[spec]) return false; CALL[spec](r, V, x, z, dir); return true; }

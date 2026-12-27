@@ -645,6 +645,11 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
     case 'tight': case 'backstitch': case 'patchwork': { let n = 0; for (const e of foes) if (p && p.sewIds && p.sewIds.includes(e.id)) { n++; ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xff7a96); const d = Math.atan2(e.z - hz, e.x - hx); band(hx, hz, d, Math.hypot(e.x - hx, e.z - hz), 0.12, 0.8, 0xff9ab0); } if (!n) ring(hx, hz, 8, 0.5, 0xff7a96); break; }
     case 'snatch': { ring(hx, hz, range, 0.3, 0xffe08a); let t = null, best = 1e9; for (const e of foes) { if (Math.hypot(e.x - hx, e.z - hz) - (e.radius || 0.6) > range) continue; const d = Math.hypot(e.x - gx, e.z - gz) - (e.radius || 0.6); if (d < best) { best = d; t = e; } } const L = t ? Math.hypot(t.x - hx, t.z - hz) + MPK.snatch.carry : 8, d = t ? Math.atan2(t.z - hz, t.x - hx) : dir; lane(hx, hz, d, L, 2, 0xffe08a); if (t) ring(t.x, t.z, (t.radius || 0.6) + 0.35, 1, 0xffffff); ring(hx + Math.cos(d) * L, hz + Math.sin(d) * L, MPK.snatch.r, 0.8, 0xffe08a); break; }
     case 'sunwheel': ring(hx, hz, MPK.wheel.r, 0.9, 0xffe08a); disc(hx, hz, MPK.wheel.r, 0.12, 0xffe08a); break;
+    case 'rainsong': case 'redstring': case 'mantle': { // (2.77.4) whom it reaches, and what it strikes near her
+      const c = def.sig === 'rainsong' ? 0x8ae8ff : def.sig === 'redstring' ? 0xff7a96 : 0xffe08a; ring(hx, hz, def.radius || 14, 0.9, c); disc(hx, hz, 7, 0.14, c); ring(hx, hz, 7, 0.4, c);
+      for (const q of world.allies ? world.allies() : []) if (!q.dead && Math.hypot(q.x - hx, q.z - hz) <= (def.radius || 14)) ring(q.x, q.z, 0.9, 1, 0xffffff);
+      break;
+    }
     case 'secondwind': ring(hx, hz, def.radius || 5, 0.9, 0xfff0c0); disc(hx, hz, def.radius || 5, 0.12, 0xfff0c0); break;
     case 'larksrise': { const L = (p && p.roads) || []; for (const q of L) band(q.a[0], q.a[1], Math.atan2(q.b[1] - q.a[1], q.b[0] - q.a[0]), Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]), MPK.lark.w, 0.7, 0xffe08a); if (!L.length) ring(hx, hz, 4, 0.8, 0xffe08a); break; }
     case 'skyfall':

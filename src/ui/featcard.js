@@ -15,7 +15,7 @@ export function featCard(p, now = Date.now(), board = null, me = '') {
   const list = (board || []).slice(0, 5).map((b, i) => `<li${b.name && b.name === me ? ' class="me"' : ''}><i>${i + 1}</i><b>${esc(b.name || 'A hero')}</b><span>${esc(SPECS[b.spec] ? SPECS[b.spec].name : '')}</span><em>${esc(f.unit(b.score))}</em></li>`).join('');
   return `<section class="feat-card"><header><div><small>${monthName(m)}'s feat</small><h4>${esc(f.name)}</h4></div><span class="ft-left">${days > 0 ? `${days} day${days === 1 ? '' : 's'} left` : 'Ends today'}</span></header>
     <p>${esc(f.says)}</p>${open ? `<p class="ft-mine">${score != null ? `Your best: <b>${esc(f.unit(score))}</b>` : 'You have no score yet.'}</p>` : `<p class="ft-mine">Opens at level ${FEAT.from}.</p>`}
-    <ul class="ft-ranks">${rows}</ul>${f.id === 'echo' ? '' : `<p class="ft-note">Any boss in a room of its own counts, up to ${FEAT.under} levels below you. The rewards are looks only.</p>`}
+    <ul class="ft-ranks">${rows}</ul>${f.id === 'echo' ? '' : `<p class="ft-note">The Echo Gauntlet has the same six bosses for everyone each week, at your own level. It is at the Echo Ring in Haven. The rewards are looks only.</p>`}
     ${list ? `<h5>Best on the server</h5><ol class="ft-board">${list}</ol>` : ''}</section>`;
 }
 /** The same in one line, where there is no room for the card (the Boss Hall). */
@@ -30,5 +30,6 @@ export function featLine(r) {
   if (!r) return '';
   const f = Object.assign({ id: r.id }, featOf(monthOf(Date.now())));
   if (f.id !== r.id) return '';
+  if (r.sofar) return `${f.name}: ${f.unit(r.score)} so far, ${r.sofar} of 6 floors`;
   return `${f.name}: ${f.unit(r.score)}${r.nb ? (r.rank ? `, ${RANKS[r.rank]}` : ', your best yet') : ` (best ${f.unit(r.best)})`}`;
 }

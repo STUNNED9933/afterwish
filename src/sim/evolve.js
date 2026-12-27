@@ -97,10 +97,10 @@ export const OPTS = {
       ],
     },
     c: {
-      skill: 'Second Wind',
+      skill: 'Second Wind', skills: ['Second Wind', 'Rainsong', 'Red String', 'Under My Wing'], // (2.77.4) each path's own S
       tiers: [
-        [{ id: 'still', name: 'Still Air', text: 'What it strikes is slowed by half for 2.5 seconds: thrown back, and slow to return.', behaviour: ['slows what it throws'] }],
-        [{ id: 'twice', name: 'Third Wind', text: 'A moment later it blows again, wherever you are by then, for half.', behaviour: ['blows twice'] }],
+        [{ id: 'still', name: 'Still Air', text: 'What it strikes is slowed by half for 2.5 seconds.', behaviour: ['slows what it strikes'] }],
+        [{ id: 'twice', name: 'And Again', text: 'A moment later it strikes once more, wherever you are by then, for half.', behaviour: ['strikes twice'] }],
       ],
     },
   } } : {}),
@@ -132,7 +132,7 @@ const opt = (cls, slot, id) => { for (const tier of OPTS[cls][slot].tiers) for (
 export const JOB_UPGRADES = {
   ...(CONFIG.MENDER ? { mender: {
     x: { skill: 'Farbell', skills: ['Farbell', 'Whale Ride', "Cat's Cradle", 'Snatch'], steps: [opt('mender', 'x', 'haven'), opt('mender', 'x', 'ring'), null] },
-    c: { skill: 'Second Wind', steps: [opt('mender', 'c', 'still'), opt('mender', 'c', 'twice'), null] },
+    c: { skill: 'Second Wind', skills: ['Second Wind', 'Rainsong', 'Red String', 'Under My Wing'], steps: [opt('mender', 'c', 'still'), opt('mender', 'c', 'twice'), null] },
   } } : {}),
   // (2.13.0) the Warrior's: the R key (sim/rkeys.js) erupts twice, then launches (the juggle, sim/juggle.js); Flail Swing gathers,
   // then its throw lands as a blow of its own

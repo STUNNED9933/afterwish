@@ -836,7 +836,7 @@ export class World {
         walk: !!p.walkPace, // (0.95) walking: their model walks
         form: p.form ? p.form.id : undefined, hide: p.hideT > 0 || undefined, // (1.14) their form, and if they are in the shadow
         dash: p.dash ? r2n(p.dash.dur) : 0, leap: p.leap ? r2n(p.leap.dur) : 0, spin: !!p.spin, parry: p.parryT > 0, as: r2n(p.stats.as), spec: p.spec || null, 
-        whale: p.whale ? { x: p.whale.x, z: p.whale.z, a: p.whale.a, under: p.whale.under } : undefined, sewIds: p.sewIds || undefined, wheel: p.sunwheel ? 1 : undefined, bubble: p.bubble ? 1 : undefined, ridden: p.ride && p.ride.k === 'whale' ? 1 : undefined, // (the Mender's paths: render/menderpathfx.js)
+        whale: p.whale ? { x: p.whale.x, z: p.whale.z, a: p.whale.a, under: p.whale.under } : undefined, sewIds: p.sewIds || undefined, wheel: p.sunwheel ? 1 : undefined, bubble: p.bubble ? 1 : undefined, rain: p.rain ? 1 : undefined, mantle: p.mantle ? 1 : undefined, red: p.redT > this.time ? p.redBy : undefined, ridden: p.ride && p.ride.k === 'whale' ? 1 : undefined, // (the Mender's paths: render/menderpathfx.js)
         shade: p.shadeAt || null, clones: p.fireClones && p.fireClones.length ? p.fireClones : null, rime: p.rimeT > 0 ? p.rimeR : 0, // (0.81.3)
         kx: p.kinX != null ? r2n(p.kinX) : undefined, kz: p.kinX != null ? r2n(p.kinZ) : undefined, // (1.83) where their Guarding Wishkin stands
         kst: (p.wishkin && p.kin && p.kin.stance) || undefined, // (1.84) and its stance, shown on it
@@ -15608,6 +15608,7 @@ export class World {
         far = bonus >= 0.25;
       }
       if (this.mods.lowHpDmg > 0 && p.hp < p.stats.maxHp * 0.5) dmg *= 1 + this.mods.lowHpDmg;
+      if (p.redT > this.time) dmg *= 1 + (p.redMore || 0); // (2.77.4) a Soulstitcher's red string (sim/menderkit.js)
       if (p.burstT > this.time && !opts.basic) dmg *= 1 + (p.burstMore || 0); // (skills rework) the 2-minute burst (sim/rotation.js BURST)
       if (this.mods.formDmg > 0 && p.form) dmg *= 1 + this.mods.formDmg; // (1.14.2) the talents' form damage
       // (level 200) MapleStory's: Damage% and Boss Damage% add up, then the enemy's Defence, less your Ignore Defence
@@ -15843,6 +15844,7 @@ export class World {
     if (dmg > 0 && opts.source && p.spec && REACTIONS[p.spec]) this.chainStruck(e, dmg, opts); // (1.55) a skill striking a primed enemy sets off its reaction
     if (dmg > 0 && this.mods.pRule) this.passiveStruck(e, dmg, opts); // (1.58)
     if (dmg > 0 && this.mods.pr) this.prStruck(e, dmg, opts); // (1.62)
+    if (dmg > 0 && p.redT > this.time) this.stringStruck(e, dmg, opts);
     if (dmg > 0 && isMenderPath(p.spec)) this.menderStruck(e, dmg, opts); // sim/menderkit.js
     if (dmg > 0 && (p.sigTrance || (opts.source && (p.afterimage || p.spec === 'corsair')))) this.reworkStruck(e, dmg, opts); // (1.67); (1.69) and a blow landed in a Blood Frenzy
     if (!opts.dot && !opts.sigPet && !opts.sigEcho) p.lastHitId = e.id; // (1.39) whom you struck last: the Circling Wyrm goes to it

@@ -27,7 +27,9 @@ export const MPK = {
   bubble: { share: 0.14, secs: 6, r: 4, burst: 1, throw: 14 },
   tide: { len: 16, w: 7, speed: 13, push: 1 },
   fall: { r: 6, delay: 0.5 },
+  rain: { reach: 14, r: 7, secs: 6, first: 0.04, mend: 0.018, shove: 12 },
   // Soulstitcher
+  string: { reach: 14, r: 7, secs: 8, more: 0.2, share: 0.1, icd: 0.15 },
   needle: { len: [11, 11, 14], w: [1.3, 1.3, 2.4], most: [3, 3, 6] },
   run: { reach: 26, most: 10, wind: 0.1, gap: 0.075, first: 0.62, more: 0.08, lone: 0.55 }, // the third Q along the seam
   pin: { secs: 5, r: 3.2, every: 1, share: 0.3, slow: 0.35 },
@@ -37,6 +39,7 @@ export const MPK = {
   patch: { halo: 0.035, most: 0.2, secs: 6 },
   ripper: { len: 15, w: 2.4, sewn: 0.8 },
   // Dawnwing
+  mantle: { reach: 14, near: 7, share: 0.15, secs: 6, r: 4, burst: 0.7 },
   lance: { len: 4.6, w: 1.9, dive: 8.5, past: 2.4 },
   alight: { r: 4.4 },
   snatch: { reach: 10, carry: 6, r: 3.4, halo: 0.1 },
@@ -189,9 +192,12 @@ export const M_CLASS_SKILLS = {
   },
 };
 // S, the class's Second Wind, reaches further on two of the paths (menderWindFoes)
-const wind = (more) => ({ ...MENDER_CLASS.abilities.c, desc: `${MENDER_CLASS.abilities.c.desc} ${more}` });
-M_CLASS_SKILLS.whalesinger.c = wind('It blows from your whale as well.');
-M_CLASS_SKILLS.soulstitcher.c = wind('Every enemy you have sewn is struck too, wherever it is.');
+// (2.77.4) Her S, each path's own. Ko Ko, 28 December 2026: "I think this is a mistake as the s skill is a huge opportunity to show off the difference in personality between the 3 menders. also the basic s is too low
+// range and basic to be exciting": the Whalesinger mends, the Soulstitcher lends her strength, the Dawnwing keeps the blow off. All three reach a friend well across a boss's room.
+const own = (o) => ({ ...MENDER_CLASS.abilities.c, ...o });
+M_CLASS_SKILLS.whalesinger.c = own({ name: 'Rainsong', sig: 'rainsong', cd: 16, radius: MPK.rain.reach, desc: `Your whale sings, and it rains on you and every friend within ${MPK.rain.reach} m: ${pct(MPK.rain.first)} of their health at once, and ${pct(MPK.rain.mend)} more every second for ${MPK.rain.secs} seconds, wherever they go. Enemies within ${MPK.rain.r} m of you or your whale are struck and washed back.` });
+M_CLASS_SKILLS.soulstitcher.c = own({ name: 'Red String', sig: 'redstring', cd: 18, radius: MPK.string.reach, desc: `Tie a red string from your wrist to every friend within ${MPK.string.reach} m. For ${MPK.string.secs} seconds all of you deal ${pct(MPK.string.more)} more damage, and what your friends do to a sewn enemy runs along the seam as well. As it pulls tight, every sewn enemy is struck, and so is everything within ${MPK.string.r} m of you.` });
+M_CLASS_SKILLS.dawnwing.c = own({ name: 'Under My Wing', sig: 'mantle', cd: 16, radius: MPK.mantle.reach, desc: `A wing of light folds round you and every friend within ${MPK.mantle.reach} m, and shakes off whatever slowed or held them. It takes blows worth ${pct(MPK.mantle.share)} of their health, for up to ${MPK.mantle.secs} seconds. When it opens again it bursts, striking everything within ${MPK.mantle.r} m of them. Enemies near you are struck at once.` });
 export const M_BOOK = {
   whalesinger: {
     b1: book('b1', 'deepcall', { name: 'Deep Call', icon: 'md_deep_call', cd: 12, range: 13, radius: MPK.deep.r, desc: `Your whale dives where you point (13 m) and circles there under the ground for ${MPK.deep.secs} seconds: a turning pool ${MPK.deep.r} m wide draws enemies in and strikes them twice a second. Then it comes up through them.` }),
@@ -309,11 +315,11 @@ const by = (n) => ({
 });
 export const M_REACTIONS = {
   whalesinger: { primer: 'Drenched', primerSlot: 'z', when: 'a Drenched enemy', mark: { slot: 'z', lasts: 8, show: true }, primed: marked('whalesinger'),
-    by: by(['Spray', 'the tail throws the water on', 'Carrying Song', 'the song carries through the water', 'Wash', 'the water comes with you', 'Squall', 'the wind takes the water with it', 'Bow Wave', 'the water parts round it', 'Whirl', 'the pool reaches out', 'Burst', 'the bubble bursts wide', 'Backwash', 'the swell breaks on it', 'High Water', 'everything comes up at once']) },
+    by: by(['Spray', 'the tail throws the water on', 'Carrying Song', 'the song carries through the water', 'Wash', 'the water comes with you', 'Squall', 'the rain comes in sideways', 'Bow Wave', 'the water parts round it', 'Whirl', 'the pool reaches out', 'Burst', 'the bubble bursts wide', 'Backwash', 'the swell breaks on it', 'High Water', 'everything comes up at once']) },
   soulstitcher: { primer: 'Basted', primerSlot: 'z', when: 'a Basted enemy', mark: { slot: 'z', lasts: 8, show: true }, primed: marked('soulstitcher'),
-    by: by(['Loose Thread', 'the needle carries the thread on', 'Gather', 'the cloth bunches round it', 'Trailing End', 'your thread whips round it', 'Billow', 'the wind fills the cloth', 'Tangle', 'the web catches more', 'Over and Under', 'the stitch goes round again', 'Frayed Edge', 'the cut ends lash out', 'Rent', 'the tear runs on', 'Whole Bolt', 'the whole cloth comes with it']) },
+    by: by(['Loose Thread', 'the needle carries the thread on', 'Gather', 'the cloth bunches round it', 'Trailing End', 'your thread whips round it', 'Fray', 'the string throws off loose ends', 'Tangle', 'the web catches more', 'Over and Under', 'the stitch goes round again', 'Frayed Edge', 'the cut ends lash out', 'Rent', 'the tear runs on', 'Whole Bolt', 'the whole cloth comes with it']) },
   dawnwing: { primer: 'Dazzled', primerSlot: 'z', when: 'a Dazzled enemy', mark: { slot: 'z', lasts: 8, show: true }, primed: marked('dawnwing'),
-    by: by(['Glint', 'the light glances on', 'Bright Landing', 'the light bursts from under you', 'Wingtip', 'your wing catches the light', 'Sundog', 'the wind scatters the light', 'Flash', 'the light goes with you', 'Halo', 'the wheel throws its light', 'Dawn Chorus', 'the roads answer each other', 'Heat', 'the ground gives back the light', 'Whole Day', 'the whole day comes at once']) },
+    by: by(['Glint', 'the light glances on', 'Bright Landing', 'the light bursts from under you', 'Wingtip', 'your wing catches the light', 'Sundog', 'the feathers scatter the light', 'Flash', 'the light goes with you', 'Halo', 'the wheel throws its light', 'Dawn Chorus', 'the roads answer each other', 'Heat', 'the ground gives back the light', 'Whole Day', 'the whole day comes at once']) },
 };
 export const M_ENL_BY = {
   whalesinger: { en1: { name: 'Ripple', share: 0.3, leap: { most: 3, reach: 8 }, remark: true, text: 'the still water ripples: up to 3 other enemies within 8 m take 30% of the hit and are Drenched.' }, en2: { name: 'Landfall', share: 0.6, radius: 6, spare: true, remark: true, text: 'it lands in deep water: every other enemy within 6 m takes 60% of the hit and is Drenched.' } },
@@ -333,9 +339,9 @@ const follow = (n) => ({
   e: { after: 'r', name: n[18], refund: 3, text: `${n[19]} comes back 3 seconds sooner.` },
 });
 export const M_FOLLOWS = {
-  whalesinger: follow(['Out of the Wake', 'the spout out of a Slipstream', 'Falling Water', 'the tail after the spout', 'Running Start', 'the ride after the tail', 'Fresh Wind', 'the wind after the ride', 'Clear Air', 'the song after the wind', 'Called Down', 'the dive after the song', 'Rising', 'the bubble after the dive', 'With the Tide', 'the swell after the bubble', 'Crest', 'the Breach called on the swell', 'Following Sea', 'the glide after the Breach']),
-  soulstitcher: follow(['Threaded', 'the pin out of a Slip Stitch', 'Through the Eye', 'the needle after the pin', 'Strung', 'the web after the needle', 'Shaken Out', 'the wind after the web', 'Slack Taken Up', 'the pull after the wind', 'Double Back', 'the stitch after the pull', 'Bite the Thread', 'the cut after the stitch', 'Along the Fold', 'the tear after the cut', 'Full Bolt', 'the Loom called on the tear', 'New Thread', 'the slide after the Loom']),
-  dawnwing: follow(['On the Wing', 'the ray out of a Wingbeat', 'Down the Ray', 'the lance after the ray', 'Stoop', 'the snatch after the lance', 'Downdraught', 'the wind after the snatch', 'Thermal', 'the landing after the wind', 'Wide Turn', 'the wheel after the landing', 'Whole Flight', 'the rise after the wheel', 'Top of the Sky', 'the fall after the rise', 'Break of Day', 'the First Light called as you fall', 'Morning Air', 'the beat after First Light']),
+  whalesinger: follow(['Out of the Wake', 'the spout out of a Slipstream', 'Falling Water', 'the tail after the spout', 'Running Start', 'the ride after the tail', 'Fresh Rain', 'the rain after the ride', 'Clear Air', 'the song after the rain', 'Called Down', 'the dive after the song', 'Rising', 'the bubble after the dive', 'With the Tide', 'the swell after the bubble', 'Crest', 'the Breach called on the swell', 'Following Sea', 'the glide after the Breach']),
+  soulstitcher: follow(['Threaded', 'the pin out of a Slip Stitch', 'Through the Eye', 'the needle after the pin', 'Strung', 'the web after the needle', 'Tied On', 'the string after the web', 'Slack Taken Up', 'the pull after the string', 'Double Back', 'the stitch after the pull', 'Bite the Thread', 'the cut after the stitch', 'Along the Fold', 'the tear after the cut', 'Full Bolt', 'the Loom called on the tear', 'New Thread', 'the slide after the Loom']),
+  dawnwing: follow(['On the Wing', 'the ray out of a Wingbeat', 'Down the Ray', 'the lance after the ray', 'Stoop', 'the snatch after the lance', 'Folded Close', 'the wing after the snatch', 'Thermal', 'the landing after the wing', 'Wide Turn', 'the wheel after the landing', 'Whole Flight', 'the rise after the wheel', 'Top of the Sky', 'the fall after the rise', 'Break of Day', 'the First Light called as you fall', 'Morning Air', 'the beat after First Light']),
 };
 export const M_PAIRS = {
   whalesinger: { from: ['z', 'Spout'], to: ['b1', 'Deep Call'], name: 'Maelstrom', mark: 'Drenched Through', colour: 0x7ae0ff, more: 0.4, stun: 0.8, burst: { share: 0.4, radius: 4 }, text: 'Spout drenches what it strikes; Deep Call on one of them holds it for 0.8 seconds, strikes 40% harder and bursts into everything within 4 m.' },

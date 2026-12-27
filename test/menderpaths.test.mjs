@@ -80,7 +80,12 @@ for (const s of MENDER_SPECS) { // every key of every path goes off, strikes som
 for (const s of MENDER_SPECS) { // what the 2nd and 3rd Jobs add to R and S (sim/evolve.js)
   const A = setup(s, [[4, 0], [5, 1]], { level: 120 }); ok(A.as(() => A.w.evoOn('x', 'haven') && A.w.evoOn('x', 'ring') && A.w.evoOn('c', 'still') && A.w.evoOn('c', 'twice')), `${s}: all four are on at 120`);
   A.press('x', 6, 0); A.run(0.5); A.press('x', 6, 0); A.run(0.3); ok(A.p.halo > 0, `${s}: where R ends, a halo`); A.run(0.9); ok(A.all.some((e) => e.type === 'sig' && e.sig === 'farbell' && e.k === 'land'), `${s}: and the place is struck again`);
-  const B = setup(s, [[2, 0]], { level: 120 }); B.press('c', 0, 0); B.run(0.1); ok(B.foes[0].slowT > 0, `${s}: Second Wind slows`); B.run(1); ok(B.sig('secondwind', 'cast').length === 2, `${s}: and blows again`);
+  const B = setup(s, [[2, 0]], { level: 120 }); B.press('c', 0, 0); B.run(0.1); ok(B.foes[0].slowT > 0, `${s}: S slows, in time`); B.run(1); ok(B.sig({ whalesinger: 'rainsong', soulstitcher: 'redstring', dawnwing: 'mantle' }[s], 'cast').length === 2, `${s}: and strikes again`);
+}
+{ // (2.77.4) S, each path's own
+  const A = setup('whalesinger', [[3, 0]]); A.p.hp = A.p.stats.maxHp * 0.3; A.press('c', 0, 0); A.run(0.1); const h0 = A.p.hp / A.p.stats.maxHp; ok(h0 > 0.33 && A.took(A.foes[0]) > 0, 'Rainsong mends at once, and strikes what is near', h0); A.run(5.5); ok(A.p.hp / A.p.stats.maxHp > h0 + 0.07, 'and goes on mending', A.p.hp / A.p.stats.maxHp); A.run(1); ok(!A.p.rain, 'until the rain stops');
+  const B = setup('soulstitcher', [[3, 0]]); B.p.stats.crit = 0; B.press('z', 3, 0); B.run(0.05); B.run(6); const b0 = B.took(B.foes[0]); B.press('c', 0, 0); B.run(0.1); ok(B.p.redT > 0 && B.p.redMore === 0.2 && B.took(B.foes[0]) > b0, 'Red String: all tied to it hit a fifth harder'); B.run(8.2); ok(!(B.p.redT > 0), 'for eight seconds');
+  const C = setup('dawnwing', [[3, 0]]); C.p.slowT = 5; C.p.slow = 0.5; C.press('c', 0, 0); C.run(0.1); const c0 = C.took(C.foes[0]); ok(C.p.halo > C.p.stats.maxHp * 0.14 && !(C.p.slowT > 0), 'Under My Wing: a wing that takes the blows, and no slow left'); C.run(6.2); ok(!(C.p.halo > 0) && C.took(C.foes[0]) > c0 && C.sig('mantle', 'pop').length === 1, 'and it bursts as it opens');
 }
 for (const s of MENDER_SPECS) { // the same fight twice is the same fight
   const go = () => { const A = setup(s, [[4, 0], [5, 2], [8, -2]], { level: 120 }); for (const k of ['q', 'w', 'z', 'q', 'x', 'b1', 'e', 'q', 'b3', 'r', 'q', 'w', 'en1']) { A.press(k, 6, 0); A.run(0.5); } return A.foes.map((e) => e.hp.toFixed(3) + e.x.toFixed(4)).join() + A.p.x.toFixed(4); }; ok(go() === go(), `${s}: deterministic`);

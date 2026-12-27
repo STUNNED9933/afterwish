@@ -149,6 +149,7 @@ import { ENTRY } from './ui/pathentry.js';
 import { goodImg, goodOf } from './ui/goods.js'; // (2.52.0) a picture for every thing
 import { makeBlackbox, crashWords, stillOpen } from './ui/blackbox.js'; // (2.74.0)
 import { rehearse, rehearsalKey } from './ui/rehearse.js'; // (2.51.3) every skill shown once behind the loading screen
+import { dressSettings } from './ui/settingslook.js'; // (2.77.4)
 import { realmHero, realmGear } from './sim/realmhero.js'; // (2.12.0) the Test Realm
 import { SPEC_RATINGS as MAIN_RATINGS, MAIN_QUESTIONS, findMain } from './ui/findmain.js'; // (2.16.8) Find your main
 import { TRY_NEW, realmSetupHtml, realmPowerHtml, markRealmTried } from './ui/realm.js';
@@ -9103,14 +9104,14 @@ if (!open) covers.push(cover(at, true));
     });
     top.appendChild(bar);
     show(0);
-    return { show };
+    return { show, look: dressSettings(card) }; // (2.77.4) ui/settingslook.js
   })();
   function pauseView(v) {
     pauseIn = v;
     document.querySelector('#pause .pause-main').classList.toggle('hidden', v !== 'main');
     const st = document.querySelector('#pause .pause-settings');
     st.classList.toggle('hidden', v !== 'settings');
-    if (v === 'settings') { psTabs.show(); renderAimSkills(); }
+    if (v === 'settings') { psTabs.show(); renderAimSkills(); if (psTabs.look) psTabs.look(); }
   }
 
   /** (1.9.23) Help: every key in one place, for keys nobody would guess (X, M, G, O...). Opened with ? or its button. */

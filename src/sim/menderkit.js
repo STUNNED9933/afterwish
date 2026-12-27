@@ -18,7 +18,7 @@ const PET = (slot) => ({ source: slot, sigPet: true, canCrit: false });
 const ECHO = (slot) => ({ source: slot, chainEcho: true, canCrit: false });
 
 /** The path's own kinds of signature skill (signature.js castSig1 sends them here). */
-export const MENDER_SIGS = new Set(['whalesong', 'spout', 'whaleride', 'deepcall', 'bubble', 'tide', 'tight', 'pin', 'cradle', 'backstitch', 'patchwork', 'ripper', 'snatch', 'sunwheel', 'larksrise', 'noon']);
+export const MENDER_SIGS = new Set(['rainsong', 'redstring', 'mantle', 'whalesong', 'spout', 'whaleride', 'deepcall', 'bubble', 'tide', 'tight', 'pin', 'cradle', 'backstitch', 'patchwork', 'ripper', 'snatch', 'sunwheel', 'larksrise', 'noon']);
 export const isMenderPath = (spec) => CONFIG.MENDER && MENDER_SPECS.includes(spec);
 
 export const menderKitMethods = {
@@ -32,6 +32,9 @@ export const menderKitMethods = {
     if (p.cradle) this.cradleStep(dt);
     if (p.bubble && (p.dead || this.time > p.bubble.until || !(p.halo > 0))) this.bubbleBurst();
     if (p.updraftT > 0) p.updraftT = Math.max(0, p.updraftT - dt);
+    if (p.rain) this.rainStep();
+    if (p.mantle && (p.dead || this.time > p.mantle.until || !(p.halo > 0))) this.mantleBurst();
+    if (p.redT > 0 && (p.dead || p.redT <= this.time)) { p.redT = 0; p.redBy = null; }
   },
   /** (castAbility, once a skill has gone off) `pre`: where she stood. */
   menderPathCast(slot, x, z, x0, z0) {
@@ -145,6 +148,8 @@ export const menderKitMethods = {
       for (const e of foes) this.hitEnemy(e, dmg * (this.isSewn(e) ? 1 + S.sewn : 1), { source: slot, heavy: true });
       say('cast', { len: S.len, width: S.w, n: foes.length });
     }
+    // (2.77.4) her S, each path's own
+    else if (sig === 'rainsong' || sig === 'redstring' || sig === 'mantle') this.pathGift(slot, sig, dmg, say);
     // ---------------------------------------------------------------- Dawnwing
     else if (sig === 'snatch') this.snatch(slot, x, z, a, dmg, say);
     else if (sig === 'sunwheel') { p.sunwheel = { until: this.time + MPK.wheel.secs, end: this.time + MPK.wheel.longest, next: 0, dmg, slot, seen: {} }; say('cast', { secs: MPK.wheel.secs, r: MPK.wheel.r }); }
@@ -170,9 +175,42 @@ export const menderKitMethods = {
     if (this.evoOn(slot, 'haven')) for (const h of this.menderNear(x, z, 6)) { const q = h.player, to = p.stats.maxHp * 0.05; if ((q.halo || 0) < to) { q.halo = q.haloMax = to; q.haloUntil = this.time + 5; } }
     if (this.evoOn(slot, 'ring')) this.delayed.push({ t: 0.6, kind: 'mender', k: 'ring', pid: this.cur.pid, slot, dmg: dmg * 0.5, x: r2(x), z: r2(z) });
   },
+  /** (2.77.4) S: what each path gives everybody near, and the enemies near her struck as she gives it. */
+  pathGift(slot, sig, dmg, say) {
+    const p = this.player, pid = this.cur.pid, S = sig === 'rainsong' ? MPK.rain : sig === 'redstring' ? MPK.string : MPK.mantle, r = S.near || S.r, W = p.whale, t = this.time;
+    const to = this.menderNear(p.x, p.z, S.reach), foes = this.sigRingFoes(p.x, p.z, r), also = sig === 'rainsong' && W && !(W.under > t) ? this.sigRingFoes(W.x, W.z, r) : sig === 'redstring' ? this.sewn() : [];
+    for (const e of also) if (!foes.includes(e)) foes.push(e);
+    for (const h of to) {
+      const q = h.player;
+      if (sig === 'rainsong') { this.mendHero(h, S.first); q.rain = { until: t + S.secs + 0.05, next: t + 1, pid }; }
+      else if (sig === 'redstring') { q.redT = t + S.secs; q.redMore = S.more; q.redBy = pid; }
+      else { q.slowT = 0; q.slow = 0; q.rootT = 0; q.halo = Math.max(q.halo || 0, q.stats.maxHp * S.share); q.haloMax = q.halo; q.haloUntil = t + S.secs; q.mantle = { pid, slot, dmg: dmg * S.burst, until: t + S.secs - 0.05 }; }
+    }
+    for (const e of foes) { this.hitEnemy(e, dmg, { source: slot }); if (sig === 'rainsong' && dist(e.x, e.z, p.x, p.z) <= r + e.radius) this.menderShove(e, p.x, p.z, S.shove); }
+    say('cast', { r: S.reach, n: foes.length, secs: S.secs, to: to.map((h) => h.pid), at: to.map((h) => [r2(h.player.x), r2(h.player.z)]), pts: this.menderPts(foes) }); this.menderWindEnd(slot, foes, dmg);
+  },
+  /** (each hero it rains on) once a second, for whoever sang it. */
+  rainStep() {
+    const q = this.player, R = q.rain, me = this.cur; if (q.dead || this.time > R.until) { q.rain = null; return; }
+    if (this.time < R.next) return; R.next += 1;
+    const by = this.heroes.find((h) => h.pid === R.pid) || me; this.as(by, () => this.mendHero(me, MPK.rain.mend));
+  },
+  /** The wing opens again: spent, or its time up. */
+  mantleBurst() {
+    const q = this.player, B = q.mantle, S = MPK.mantle; q.mantle = null; if (this.time > B.until && q.halo > 0) q.halo = 0;
+    const by = this.heroes.find((h) => h.pid === B.pid), x = q.x, z = q.z; if (!by || q.dead) return;
+    this.as(by, () => { const foes = this.sigRingFoes(x, z, S.r); for (const e of foes) this.hitEnemy(e, B.dmg, { source: B.slot }); this.emit('sig', { k: 'pop', slot: B.slot, sig: 'mantle', x: r2(x), z: r2(z), r: S.r, n: foes.length }); });
+  },
+  /** (hitEnemy) a friend on her string has struck somebody sewn: the seam carries it, as a blow of hers. */
+  stringStruck(e, dmg, opts) {
+    const q = this.player, S = MPK.string; if (opts.chainEcho || opts.dot || q.redBy === this.cur.pid || !(e.sewT > this.time) || e.sewPid !== q.redBy || (q.redAt || 0) > this.time) return;
+    const by = this.heroes.find((h) => h.pid === q.redBy); if (!by) return; q.redAt = this.time + S.icd;
+    this.as(by, () => { for (const o of this.sewn()) if (o !== e && dist(o.x, o.z, e.x, e.z) <= SEAM.reach) this.hitEnemy(o, dmg * S.share, ECHO('c')); });
+  },
   /** Whom Second Wind reaches: all round her; for a Whalesinger all round her whale too, and for a Soulstitcher whoever is sewn. */
+  windR() { const s = this.player.spec; return s === 'whalesinger' ? MPK.rain.r : s === 'soulstitcher' ? MPK.string.r : s === 'dawnwing' ? MPK.mantle.near : MENDER.wind.r; },
   menderWindFoes() {
-    const p = this.player, r = MENDER.wind.r, near = this.sigRingFoes(p.x, p.z, r), W = p.whale, more = p.spec === 'whalesinger' && W && !(W.under > this.time) ? this.sigRingFoes(W.x, W.z, r) : p.spec === 'soulstitcher' ? this.sewn() : [];
+    const p = this.player, r = this.windR(), near = this.sigRingFoes(p.x, p.z, r), W = p.whale, more = p.spec === 'whalesinger' && W && !(W.under > this.time) ? this.sigRingFoes(W.x, W.z, r) : p.spec === 'soulstitcher' ? this.sewn() : [];
     return near.concat(more.filter((e) => !near.includes(e)));
   },
   menderWindEnd(slot, foes, dmg) {
@@ -186,7 +224,7 @@ export const menderKitMethods = {
     const p = this.player, pid = this.cur.pid;
     if (d.k === 'sing') { if (!p.dead) this.whaleSing(d.slot, d.dmg, d.r, null); }
     else if (d.k === 'ring') { const foes = this.sigRingFoes(d.x, d.z, 4); for (const e of foes) this.hitEnemy(e, d.dmg, { source: d.slot }); this.emit('sig', { k: 'land', slot: d.slot, sig: 'farbell', x: d.x, z: d.z, r: 4, n: foes.length }); }
-    else if (d.k === 'wind') { if (p.dead) return; const foes = this.menderWindFoes(); for (const e of foes) { this.hitEnemy(e, d.dmg, { source: d.slot }); if (!e.dead && dist(e.x, e.z, p.x, p.z) <= MENDER.wind.r + e.radius) this.menderShove(e, p.x, p.z, MENDER.wind.knock); } this.emit('sig', { k: 'cast', slot: d.slot, sig: 'secondwind', x: p.x, z: p.z, r: MENDER.wind.r, n: foes.length, again: true }); }
+    else if (d.k === 'wind') { if (p.dead) return; const foes = this.menderWindFoes(); for (const e of foes) { this.hitEnemy(e, d.dmg, { source: d.slot }); if (!e.dead && dist(e.x, e.z, p.x, p.z) <= MENDER.wind.r + e.radius) this.menderShove(e, p.x, p.z, MENDER.wind.knock); } this.emit('sig', { k: 'cast', slot: d.slot, sig: (this.kit.c && this.kit.c.sig) || 'secondwind', x: p.x, z: p.z, r: this.windR(), at: [], pts: this.menderPts(foes), n: foes.length, again: true }); }
     else if (d.k === 'spout') {
       const foes = this.sigRingFoes(d.x, d.z, MPK.spout.r);
       for (const e of foes) { this.hitEnemy(e, d.dmg, { source: d.slot }); if (!e.dead && !fixed(e)) this.launch(e, MPK.spout.air); }

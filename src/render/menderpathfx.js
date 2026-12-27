@@ -7,7 +7,7 @@ import { heightAt } from './terrain.js'; // (what is drawn by a shader of its ow
 import { TRAIL, MPK } from '../sim/menderpaths.js';
 
 const TAU = Math.PI * 2, SEA = 0x6adcff, FOAM = 0xe8fcff, DEEP = 0x1a78b8, RED = 0xff3a62, SILK = 0xffd6de, WINE = 0x9a1838, SUN = 0xffc648, DAY = 0xfff4cc, EMBER = 0xff8a20;
-export const PATH_SIGS = new Set(['fluke', 'whalesong', 'spout', 'whaleride', 'deepcall', 'bubble', 'tide', 'needle', 'tight', 'pin', 'cradle', 'backstitch', 'patchwork', 'ripper', 'lance', 'snatch', 'sunwheel', 'larksrise', 'noon', 'heldbreath', 'cocoon', 'foldedwings', 'leviathan', 'redthread', 'highnoon']);
+export const PATH_SIGS = new Set(['rainsong', 'redstring', 'mantle', 'fluke', 'whalesong', 'spout', 'whaleride', 'deepcall', 'bubble', 'tide', 'needle', 'tight', 'pin', 'cradle', 'backstitch', 'patchwork', 'ripper', 'lance', 'snatch', 'sunwheel', 'larksrise', 'noon', 'heldbreath', 'cocoon', 'foldedwings', 'leviathan', 'redthread', 'highnoon']);
 const add = (o) => ({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, ...o });
 
 // ---------------------------------------------------------------- small things to draw with
@@ -105,9 +105,9 @@ export class MenderPathView {
   road(ev) { const m = roadMesh(ev); this.R.scene.add(m); this.roads.push({ m, t: 0, secs: ev.secs, pid: ev.pid, x: ev.x, z: ev.z, tx: ev.tx, tz: ev.tz }); }
   update(world, dt) {
     const R = this.R, me = world.player, allies = world.allies ? world.allies() : [], pid = world.cur ? world.cur.pid : 0, who = [];
-    if (me) who.push({ pid, p: me, x: R.hero ? R.hero.group.position.x : me.x, z: R.hero ? R.hero.group.position.z : me.z, whale: me.whale, big: me.form && me.form.id === 'whalesinger', ids: me.sewIds, ride: me.ride && me.ride.k === 'whale', wheel: me.sunwheel, web: me.cradle, bubble: me.bubble && me.halo > 0, form: me.form && me.form.id, dead: me.dead });
-    for (const a of allies) if (a.whale || a.sewIds || a.wheel || a.bubble || a.form === 'dawnwing') who.push({ pid: a.pid, x: a.x, z: a.z, whale: a.whale, big: a.form === 'whalesinger', ids: a.sewIds, ride: a.ridden, wheel: a.wheel, bubble: a.bubble, form: a.form, dead: a.dead });
-    if (!who.some((h) => h.whale || h.ids || h.wheel || h.web || h.bubble || h.form === 'dawnwing') && !this.whales.size && !this.roads.length && !this.webs.size && !this.bubbles.size) { if (this.seam) this.seam.m.visible = false; return; }
+    if (me) who.push({ pid, p: me, x: R.hero ? R.hero.group.position.x : me.x, z: R.hero ? R.hero.group.position.z : me.z, whale: me.whale, big: me.form && me.form.id === 'whalesinger', ids: me.sewIds, ride: me.ride && me.ride.k === 'whale', wheel: me.sunwheel, web: me.cradle, bubble: me.bubble && me.halo > 0, rain: me.rain, mantle: me.mantle, red: me.redT > world.time ? me.redBy : null, form: me.form && me.form.id, dead: me.dead });
+    for (const a of allies) if (a.whale || a.sewIds || a.wheel || a.bubble || a.rain || a.mantle || a.red != null || a.form === 'dawnwing') who.push({ pid: a.pid, x: a.x, z: a.z, whale: a.whale, big: a.form === 'whalesinger', ids: a.sewIds, ride: a.ridden, wheel: a.wheel, bubble: a.bubble, rain: a.rain, mantle: a.mantle, red: a.red ?? null, form: a.form, dead: a.dead });
+    if (!who.some((h) => h.whale || h.ids || h.wheel || h.web || h.bubble || h.rain || h.mantle || h.red != null || h.form === 'dawnwing') && !this.whales.size && !this.roads.length && !this.webs.size && !this.bubbles.size) { if (this.seam) this.seam.m.visible = false; return; }
     this.beat -= dt; const beat = this.beat <= 0; if (beat) this.beat = 0.05;
     // the whales
     const seen = new Set();
@@ -126,13 +126,15 @@ export class MenderPathView {
     }
     for (const [id, g] of this.whales) if (!seen.has(id)) { dropWhale(g); this.whales.delete(id); }
     // the seam
-    if (who.some((h) => h.ids)) {
+    if (who.some((h) => h.ids || (h.red != null && h.red !== h.pid))) {
       const S = this.seam || (this.seam = new Seam(R)), cam = R.camera.position; S.begin(R.time);
       for (const h of who) if (h.ids && !h.dead) {
         const P = h.ids.map((id) => world.enemies.find((e) => e.id === id)).filter((e) => e && !e.dead).map((e) => { const v = R.views.get(e.id), g = v && v.model && v.model.group; return [g ? g.position.x : e.x, 0.75 + 0.55 * Math.min(3, e.radius || 0.5) + heightAt(e.x, e.z), g ? g.position.z : e.z]; });
         let at = [h.x, 1.15 + heightAt(h.x, h.z), h.z]; const left = P.slice(); let first = true; // (from her hand to the nearest, and on from each to the nearest left)
         while (left.length) { let b = 0, best = 1e9; left.forEach((q, i) => { const d = Math.hypot(q[0] - at[0], q[2] - at[2]); if (d < best) { best = d; b = i; } }); const q = left.splice(b, 1)[0]; if (best < 26) S.link(at, q, cam, first ? 0.10 : 0.19); at = q; first = false; }
       }
+      // (2.77.4) her red string, from her wrist to each friend's
+      for (const h of who) if (h.red != null && h.red !== h.pid && !h.dead) { const o = who.find((q) => q.pid === h.red); if (o) S.link([o.x, 1.2 + heightAt(o.x, o.z), o.z], [h.x, 1.2 + heightAt(h.x, h.z), h.z], cam, 0.15); }
       S.end();
     } else if (this.seam) this.seam.m.visible = false;
     // the roads
@@ -143,6 +145,11 @@ export class MenderPathView {
     }
     // the web, the bubble, the wings that turn
     for (const h of who) {
+      if (h.dead) { /* nothing on the fallen */ } else {
+        if (h.rain && beat) for (let i = 0; i < 3; i++) { const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * 1.7, x = h.x + Math.cos(a) * d, z = h.z + Math.sin(a) * d; R.vfx.emit({ x, y: 4.6 + Math.random(), z, n: 1, frame: F.DOT, color: 0xffffff, color2: SEA, size: 0.26, size1: 0.12, life: 0.34, up: -14, speed: 0.1, stretch: 3.4, alpha: 0.9 }); if (i === 0) R.vfx.ring({ x, z, y: 0.08, r0: 0.05, r1: 0.5, color: FOAM, dur: 0.3, thick: 0.12 }); }
+        if (h.red != null && beat && Math.random() < 0.6) { const a = R.time * 5 + h.pid, x = h.x + Math.cos(a) * 0.75, z = h.z + Math.sin(a) * 0.75; R.vfx.emit({ x, y: 0.5 + 0.9 * (0.5 + 0.5 * Math.sin(R.time * 3)), z, n: 1, frame: F.WISP, color: SILK, color2: RED, size: 0.34, life: 0.45, up: 1.2, speed: 0.3 }); }
+        if (h.mantle && beat) { const s = R.time * 2.2; for (const o of [0, Math.PI]) { R.vfx.arc({ x: h.x, z: h.z, y: 1.0 + 0.25 * Math.sin(R.time * 4 + o), dir: s + o, range: 1.35, angle: 2.4, color: 0xffffff, color2: SUN, dur: 0.2, width: 0.42, tail: 0.8, tilt: o ? 0.3 : -0.3 }); } if (Math.random() < 0.4) R.vfx.emit({ x: h.x + (Math.random() - 0.5) * 2, y: 1.9, z: h.z + (Math.random() - 0.5) * 2, n: 1, frame: F.FEATHER, color: 0xffffff, color2: SUN, size: 0.34, life: 0.9, up: -0.4, speed: 0.4, spin: 3 }); }
+      }
       const W = h.web; let g = this.webs.get(h.pid);
       if (W) { if (!g) { g = new THREE.Group(); const G = geos(), a = new THREE.LineSegments(G.web, new THREE.LineBasicMaterial(add({ color: 0xff8aa2, opacity: 0.95 }))), b = new THREE.LineSegments(G.web, new THREE.LineBasicMaterial(add({ color: RED, opacity: 0.55 }))); b.position.y = 0.28; b.scale.setScalar(0.985); g.add(a, b); g.userData.t = 0; R.scene.add(g); this.webs.set(h.pid, g); } g.userData.t += dt; const k = Math.min(1, g.userData.t / 0.22); g.position.set(W.x, 0.14, W.z); g.scale.set(W.r * k, 1, W.r * k); g.rotation.y = 0.12 * Math.sin(R.time * 2.2); if (beat) { const a = Math.random() * TAU; R.vfx.emit({ x: W.x + Math.cos(a) * W.r, y: 0.3, z: W.z + Math.sin(a) * W.r, n: 1, frame: F.WISP, color: SILK, color2: RED, size: 0.4, life: 0.5, up: 1.2 }); } }
       else if (g) { R.scene.remove(g); g.children.forEach((c) => c.material.dispose()); this.webs.delete(h.pid); }
@@ -189,6 +196,10 @@ export function menderPathSig(R, ev) {
   const V = R.vfx, k = ev.k, s = ev.sig, shake = (v) => { if (!ev.ally) R.shake = Math.max(R.shake || 0, v); }, c = Math.cos(ev.dir || 0), n = Math.sin(ev.dir || 0);
   const dome = (col, col2, frame) => { V.emit({ x: ev.x, y: 1, z: ev.z, n: 26, frame, color: 0xffffff, color2: col, size: 0.5, life: 0.7, speed: 5, up: 3, drag: 3, spin: 3 }); V.ring({ x: ev.x, z: ev.z, r0: 0.5, r1: 4, color: col2, dur: 0.4, thick: 0.12 }); };
   switch (s) {
+    // (2.77.4) S, each path's own
+    case 'rainsong': { const g = whaleOf(R, ev); if (g) { g.userData.glow = 2; if (!ev.again) g.userData.jump = 0.1; } splash(R, ev.x, ev.z, 5.5, ev.again ? 0.6 : 1.1); for (let i = 0; i < 3 && !ev.again; i++) R.later(i * 0.12, () => V.ring({ x: ev.x, z: ev.z, y: 0.2, r0: 1, r1: ev.r * (1 - i * 0.12), color: i % 2 ? SEA : FOAM, dur: 0.7, thick: 0.035 })); for (const [x, z] of ev.at || []) V.emit({ x, y: 4.5, z, n: 16, frame: F.DOT, color: 0xffffff, color2: SEA, size: 0.34, life: 0.36, up: -13, speed: 0.3, stretch: 3, spread: 1.4 }); shake(0.16); break; }
+    case 'redstring': { for (const [x, z] of ev.at || []) { if (Math.hypot(x - ev.x, z - ev.z) > 0.6) thread(V, ev.x, ev.z, x, z, { w: 0.24, dur: 0.6, draw: 0.12 }); V.ring({ x, z, y: 0.5, r0: 1.7, r1: 0.6, color: RED, dur: 0.35, thick: 0.16 }); V.emit({ x, y: 1.1, z, n: 10, frame: F.WISP, color: SILK, color2: RED, size: 0.44, life: 0.6, speed: 2.6, up: 3 }); } for (const [x, z] of ev.pts || []) { thread(V, ev.x, ev.z, x, z, { w: 0.14, dur: 0.35 }); stitch(V, x, z, 0.8); } shake(0.16); break; }
+    case 'mantle': if (k === 'pop') { feathers(V, ev.x, ev.z, 14, 1.2, 1.2); V.ring({ x: ev.x, z: ev.z, y: 0.5, r0: 0.8, r1: ev.r, color: DAY, dur: 0.32, thick: 0.16 }); shake(0.12); } else { for (const [x, z] of ev.at || []) { feathers(V, x, z, 9, 1.3, 2); V.ring({ x, z, y: 0.6, r0: 2.4, r1: 1, color: SUN, dur: 0.35, thick: 0.18 }); if (Math.hypot(x - ev.x, z - ev.z) > 0.6) V.wake({ x0: ev.x, z0: ev.z, x1: x, z1: z, y: 1.2, width: 0.9, color: 0xffffff, color2: SUN, dur: 0.4, draw: 0.12 }); } dawn(R, ev.x, ev.z, 7, 1); shake(0.16); } break;
     // ------------------------------------------------ Whalesinger
     case 'fluke': { waterTo(R, ev, ev.x, ev.z, ev.pts, k === 'great' ? 1.35 : 1); const g = whaleOf(R, ev); if (g) { g.userData.slap = 0; g.userData.glow = 0.7; } splash(R, ev.x, ev.z, ev.r, k === 'great' ? 1.5 : 0.9); if (k === 'great') { V.impact({ x: ev.x, z: ev.z, radius: ev.r * 0.7, color: SEA, color2: DEEP, kind: 'crack' }); shake(0.3); } else shake(0.1); break; }
     case 'whalesong': for (const [x, z] of [[ev.x, ev.z], [ev.wx, ev.wz]]) for (let i = 0; i < 4; i++) R.later(i * 0.1, () => V.ring({ x, z, y: 0.15 + i * 0.05, r0: 0.6, r1: ev.r * (1 - i * 0.13), color: i % 2 ? SEA : FOAM, dur: 0.6, thick: 0.055 })); { const g = whaleOf(R, ev); if (g) g.userData.glow = 1.6; } if (ev.asleep) R.later(0.2, () => V.emit({ x: (ev.x + ev.wx) / 2, y: 1.8, z: (ev.z + ev.wz) / 2, n: 14, frame: F.NOTE ?? F.STAR, color: 0xffffff, color2: 0xa0c8ff, size: 0.5, life: 1.2, speed: 1.4, up: 1.4, spread: 1.8 })); break;

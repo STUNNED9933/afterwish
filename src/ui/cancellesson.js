@@ -38,7 +38,7 @@ export function createCancelLesson({ skillOf, world, leave, keepBar, barKept, so
     if (!P) {
       const a = plain ? plain.took : 0, b = best ? best.took : 0;
       el.innerHTML = `<div class="cl-in"><h2><span>${a.toFixed(1)} s</span><i></i><b>${b.toFixed(1)} s</b></h2>${graph()}<p>The same two skills${b > 0 && a / b >= 1.5 ? `, about ${Math.round(a / b)} times as fast` : ''}. <b>Any skill can hide inside another.</b> Slow ones gain the most.</p>
-        <label class="cl-keep"><input type="checkbox"${barKept() ? ' checked' : ''}> Show the timing bar while I play</label><div class="cl-end"><button type="button" class="ghost" data-more>Again</button><button type="button" class="primary" data-done>Done</button></div></div>`;
+        <label class="cl-keep"><input type="checkbox"${barKept() ? ' checked' : ''}> Show the timing bar while I play</label><p class="cl-where">Switch it on or off later: <kbd>Esc</kbd>, Settings, <b>Combat</b>.</p><div class="cl-end"><button type="button" class="ghost" data-more>Again</button><button type="button" class="primary" data-done>Done</button></div></div>`;
       q('.cl-keep input').addEventListener('change', (e) => keepBar(e.target.checked)); q('[data-more]').addEventListener('click', () => go(1)); q('[data-done]').addEventListener('click', () => leave());
       return;
     }

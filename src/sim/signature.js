@@ -420,6 +420,7 @@ export const sigMethods = {
         this.sigShot({ sig: def.sig, fx: def.sig === 'hook' ? 'hook' : 'chainshot', slot, dmg, vx: cos * S.speed, vz: sin * S.speed, left: range, radius: S.radius });
         say('cast', { len: range });
         break;
+      case 'rainsong': case 'redstring': case 'mantle':
       case 'whalesong': case 'spout': case 'whaleride': case 'deepcall': case 'bubble': case 'tide': case 'tight': case 'pin': case 'cradle': case 'backstitch': case 'patchwork': case 'ripper':
       case 'snatch': case 'sunwheel': case 'larksrise': case 'noon': this.castMenderPath(slot, def, x, z, a, dmg, range, ax, az, say); break; // sim/menderkit.js
       case 'lantern': case 'farbell': case 'kindly': case 'secondwind': case 'evensong': this.castMender(slot, def, x, z, a, dmg, range, ax, az, say); break; // sim/mender.js
@@ -596,7 +597,7 @@ export const sigMethods = {
   /** Each step, for the hero: the walk under the ground runs out. */
   stepSigHero(p, dt) {
     if (p.halo > 0 || p.grace > 0) this.menderTick(dt); // sim/mender.js
-    if (this.cls === 'mender' || p.bubble) this.menderPathTick(dt); // sim/menderkit.js
+    if (this.cls === 'mender' || p.bubble || p.rain || p.mantle || p.redT > 0) this.menderPathTick(dt); // sim/menderkit.js
     if (this.sigThrown && this.sigThrown.length) this.stepSigThrown(dt);
     if (this.sigPulled && this.sigPulled.length) this.stepSigPulled(dt);
     if (p.sigCarry) this.stepSigCarry(p);

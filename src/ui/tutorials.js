@@ -552,7 +552,7 @@ export const TUTORIALS = {
     where: 'Guide',
     soft: true,
     steps: () => [
-      { target: () => document.querySelector('#btn-guide'), title: 'Something new each month', text: '<b>Every month asks for one feat</b>, and you do it on the hero you already play. The first of the month brings another.', do: 'Open the Guide', click: true, until: () => !!document.querySelector('#guide:not(.hidden) .feat-card') },
+      { target: () => document.querySelector('#btn-guide'), title: 'Something new each month', text: '<b>Every month asks for one feat in the Echo Gauntlet</b>, on the hero you already play. The first of the month brings another.', do: 'Open the Guide', click: true, until: () => !!document.querySelector('#guide:not(.hidden) .feat-card') },
       { target: () => document.querySelector('#guide .ft-ranks'), title: 'Three ranks', text: '<b>Bronze and Gold give a title, Silver a weapon glow only that month has.</b> They are looks: a month missed costs you no strength.', next: true },
     ],
   },

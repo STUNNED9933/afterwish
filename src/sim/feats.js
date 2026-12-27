@@ -6,20 +6,22 @@
 //   what they give         a look, and nothing else: no attack, no health (shop.js LOOK_STATS), so a month missed leaves nobody behind
 //   the board              each account's best of the month, on the server (accounts.mjs featTop)
 //
-// A boss counts when it is fought in its own room and stands no more than FEAT.under levels below the hero. The clock is read here as the Boss Hall reads its day.
+// (2.77.4) It is done in the Echo Gauntlet. Ko Ko, 28 December 2026: "the this month feat is weird and easily abused if it is any boss in a room that counts (players will simply go to the easiest one, and we
+// can't approve all the bosses)". The Gauntlet's six are the week's, the same for everyone, each at the hero's own level and fitted to it, so there is no easy one to go to. A score from before (`v` 1, made on any
+// boss) is put away; a rank won with it is kept. The clock is read here as the Boss Hall reads its day.
 import { stream } from './gauntlet.js';
 import { MONTHS, MONTH_GLOWS } from './monthnames.js';
 export { MONTHS, MONTH_GLOWS };
 
-export const FEAT = { from: 60, under: 10, early: 120 };
+export const FEAT = { from: 60, early: 120, v: 2 };
 export const RANKS = ['', 'Bronze', 'Silver', 'Gold'];
 /** What a month can ask. `better`: 'low' or 'high'. `ranks`: the score for Bronze, Silver and Gold. `unit`: how a score is said. */
 export const FEATS = {
-  light: { name: 'Light Feet', better: 'low', ranks: [15, 8, 3], says: 'Beat a boss while taking as few blows as you can.', unit: (n) => `${n} blow${n === 1 ? '' : 's'} taken`, goal: (n) => `${n} blows or fewer in one fight` },
-  steel: { name: 'Steel Answer', better: 'high', ranks: [6, 10, 15], says: 'Parry a boss as often as you can in the first two minutes of a fight, then beat it.', unit: (n) => `${n} parr${n === 1 ? 'y' : 'ies'}`, goal: (n) => `${n} parries in one fight` },
-  dry: { name: 'Dry Throat', better: 'high', ranks: [3, 10, 20], says: 'Beat bosses without drinking a health potion.', unit: (n) => `${n} boss${n === 1 ? '' : 'es'}`, goal: (n) => `${n} bosses` },
-  clean: { name: 'Clean Hands', better: 'high', ranks: [3, 10, 20], says: 'Beat bosses with grade S.', unit: (n) => `${n} boss${n === 1 ? '' : 'es'}`, goal: (n) => `${n} bosses at grade S` },
-  streak: { name: 'Still Standing', better: 'high', ranks: [4, 10, 20], says: 'Beat bosses one after another without being knocked out by one.', unit: (n) => `${n} in a row`, goal: (n) => `${n} in a row` },
+  light: { name: 'Light Feet', better: 'low', ranks: [60, 30, 12], says: 'Clear all six floors of the Echo Gauntlet, taking as few blows as you can on the way.', unit: (n) => `${n} blow${n === 1 ? '' : 's'} taken`, goal: (n) => `${n} blows or fewer in one full run` },
+  steel: { name: 'Steel Answer', better: 'high', ranks: [25, 45, 70], says: 'Parry the bosses of the Echo Gauntlet as often as you can in one run. Only the first two minutes of each fight count.', unit: (n) => `${n} parr${n === 1 ? 'y' : 'ies'}`, goal: (n) => `${n} parries in one run` },
+  dry: { name: 'Dry Throat', better: 'high', ranks: [2, 4, 6], says: 'Go up the Echo Gauntlet without drinking a health potion.', unit: (n) => `${n} floor${n === 1 ? '' : 's'}`, goal: (n) => `${n} floors in one run, before the first potion` },
+  clean: { name: 'Clean Hands', better: 'high', ranks: [2, 4, 6], says: 'Beat the bosses of the Echo Gauntlet with grade S.', unit: (n) => `${n} at grade S`, goal: (n) => `${n} floors at grade S in one run` },
+  streak: { name: 'Still Standing', better: 'high', ranks: [6, 12, 24], says: 'Beat the bosses of the Echo Gauntlet one after another without being knocked out. The row goes on from run to run.', unit: (n) => `${n} in a row`, goal: (n) => `${n} in a row` },
   echo: { name: 'Down and Down', better: 'high', ranks: [6, 18, 36], says: 'Climb the Echo Gauntlet. Every floor of the depth you reach counts, and six for each depth above it.', unit: (n) => `depth ${Math.floor((n - 1) / 6) + 1}, floor ${((n - 1) % 6) + 1}`, goal: (n) => `all six floors at depth ${n / 6}` },
 };
 export const FEAT_IDS = Object.keys(FEATS);
@@ -50,7 +52,7 @@ export function featRank(id, score) {
 
 /** A hero's record, as saved: { month, score, run, at } of the month, and `won`: the best rank in each feat, ever. */
 export function cleanFeat(raw) {
-  const n = (v, hi) => Math.max(0, Math.min(hi, Math.floor(Number(v) || 0))), out = { month: n(raw && raw.month, 1e6), score: raw && raw.score != null && Number.isFinite(Number(raw.score)) ? n(raw.score, 1e5) : null, run: n(raw && raw.run, 1e5), won: {} };
+  const n = (v, hi) => Math.max(0, Math.min(hi, Math.floor(Number(v) || 0))), now = !!raw && raw.v === FEAT.v, out = { v: FEAT.v, month: n(raw && raw.month, 1e6), score: now && raw.score != null && Number.isFinite(Number(raw.score)) ? n(raw.score, 1e5) : null, run: n(now && raw.run, 1e5), won: {} };
   for (const id of FEAT_IDS) { const r = n(raw && raw.won && raw.won[id], 3); if (r) out.won[id] = r; }
   return out;
 }
@@ -60,18 +62,19 @@ export const featMethods = {
   /** This hero's record, turned over to the month it is now. */
   featNow() {
     const p = this.player, m = this.featMonth();
-    if (!p.feat || p.feat.month !== m) p.feat = Object.assign(cleanFeat(p.feat), { month: m, score: null, run: 0 });
+    if (!p.feat || p.feat.month !== m || p.feat.v !== FEAT.v) p.feat = Object.assign(cleanFeat(p.feat), { v: FEAT.v, month: m, score: null, run: 0 });
     return p.feat;
   },
-  /** A boss fell in its own room: `F`, the fight's record (bossing.js bossResult), and its grade. */
+  /** A floor of the Gauntlet fell: `F`, the fight's record (bossing.js bossResult), and its grade. The run's own count (p.gFeat) starts with the run. */
   featBoss(e, F, grade, room) {
     const p = this.player;
-    if (this.trial || this.practice || p.level < FEAT.from || !room || (e.level || 1) < p.level - FEAT.under) return null;
-    const R = this.featNow(), f = featOf(R.month);
-    if (f.id === 'light') return this.featScore(f, F.hits);
-    if (f.id === 'steel') return this.featScore(f, F.early || 0);
-    if (f.id === 'dry') return F.pots ? null : this.featScore(f, (R.score || 0) + 1);
-    if (f.id === 'clean') return grade === 'S' ? this.featScore(f, (R.score || 0) + 1) : null;
+    if (this.trial || this.practice || p.level < FEAT.from || !room || !e.gauntlet || !p.gEnter || p.gEnter.world || (this.gRun && this.gRun.world)) return null;
+    const R = this.featNow(), f = featOf(R.month), G = p.gFeat && p.gFeat.of === p.gEnter ? p.gFeat : (p.gFeat = { of: p.gEnter, n: 0, hits: 0, early: 0, dry: 0, wet: false, s: 0 });
+    G.n++; G.hits += F.hits || 0; G.early += F.early || 0; if (F.pots) G.wet = true; else if (!G.wet) G.dry++; if (grade === 'S') G.s++;
+    if (f.id === 'light') return { id: f.id, score: G.hits, best: R.score, rank: featRank(f.id, R.score), nb: false, sofar: G.n }; // (it counts when all six are down: featGauntlet)
+    if (f.id === 'steel') return this.featScore(f, G.early);
+    if (f.id === 'dry') return G.dry ? this.featScore(f, G.dry) : null;
+    if (f.id === 'clean') return G.s ? this.featScore(f, G.s) : null;
     if (f.id === 'streak') { R.run = F.downs ? 1 : R.run + 1; return this.featScore(f, R.run); }
     return null;
   },
@@ -79,7 +82,8 @@ export const featMethods = {
   featGauntlet(depth, floors) {
     const p = this.player;
     if (p.level < FEAT.from || !(floors > 0)) return;
-    const f = featOf(this.featNow().month);
+    const f = featOf(this.featNow().month), G = p.gFeat;
+    if (f.id === 'light' && G && G.of === p.gEnter && G.n >= 6 && floors >= 6) this.featScore(f, G.hits);
     if (f.id === 'echo') this.featScore(f, (depth - 1) * 6 + floors);
   },
   /** Knocked out by a boss in its room: the row is over. */

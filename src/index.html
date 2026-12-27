@@ -1028,11 +1028,6 @@ window.awPickArt();
       <span class="setting-desc">A tutorial you have finished or skipped on any of your characters is not shown again. Turn this off to see them again. <button type="button" id="btn-tut-reset" class="link-btn">Forget which I've seen</button></span>
     </div>
     <div class="setting row">
-      <label class="setting-label" for="cancel-timing">Show cancel timing</label>
-      <input type="checkbox" id="cancel-timing">
-      <span class="setting-desc">A bar under your hero. It turns gold when it is time to press the next skill, and green when you got it. <button type="button" class="link-btn" id="btn-cancel-lesson">Take the lesson</button></span>
-    </div>
-    <div class="setting row">
       <label class="setting-label" for="quest-trail">Guiding line</label>
       <input type="checkbox" id="quest-trail" checked>
       <span class="setting-desc">Soft lights on the ground showing the way to your quest: the first one in Focus, or click any quest in the list to follow that one instead.</span>
@@ -1048,8 +1043,13 @@ window.awPickArt();
       <input type="checkbox" id="auto-attack" checked>
       <span class="setting-desc">Off: you only attack what you click or attack-move onto, and stop when it falls. For enemies that punish every hit.</span>
     </div>
+    <div class="setting row">
+      <label class="setting-label" for="cancel-timing">Animation cancelling bar</label>
+      <input type="checkbox" id="cancel-timing">
+      <span class="setting-desc">A bar under your hero. It turns gold when it is time to press the next skill, and green when you got it. <button type="button" class="link-btn" id="btn-cancel-lesson">Take the lesson</button></span>
+    </div>
     <div class="setting">
-      <div class="setting-label">Attack-move (<kbd>Shift</kbd> + click) goes for the enemy</div>
+      <div class="setting-label">Attack-move goes for</div>
       <div id="am-near" class="segmented" role="group" aria-label="Attack-move target">
         <button type="button" data-key="hero">Nearest to me</button>
         <button type="button" data-key="cursor">Nearest to my cursor</button>

@@ -36,6 +36,7 @@
 
 /** People in Haven. `at` is where they stand; `look` is how they are drawn. */
 import { onS, M_NPCS, M_QUESTS, M_SIGNS, M_ORIGIN, M_WAITING } from './menderstory.js';
+import { pathQuests } from './pathquests.js'; // (2.73.0)
 import { SETTLERS } from './wishkeep.js';
 import { CONFIG } from '../config.js';
 import { JOBS, TRIAL } from './jobs.js'; // (1.24)
@@ -2563,6 +2564,7 @@ Object.assign(ORIGINS, onS(M_ORIGIN));
 export const QUEST_CATS = {
   main: { name: 'Main Story', icon: '✦', note: 'Follow these to see what happens next, and to reach new places.' },
   origin: { name: 'Your Own Story', icon: '❦', note: 'What you did in Haven before the road, and why you fight the way you do. Different for each class.' }, // (2.30.0)
+  path: { name: 'Path Quest', icon: '⟡', note: 'Where your path’s power comes from, told by whoever taught you. Each is worth about a level and a half.' }, // (2.73.0)
   feature: { name: 'New Content', icon: '✚', note: 'Unlocks something new (a mode, a place, a system). Worth doing once.' },
   story: { name: 'Side Story', icon: '❖', note: 'Someone\'s own story, often with a choice. For the telling, and good rewards.' },
   side: { name: 'Side Quest', icon: '!', note: 'Experience and rewards. Safe to skip.' },
@@ -2582,6 +2584,7 @@ export const JOB1_WAITING = {
 export function questCat(q) {
   if (!q) return 'side';
   if (q.repeat) return 'repeat';
+  if (q.path) return 'path'; // (2.73.0) sim/pathquests.js
   if (q.origin) return 'origin'; // (2.30.0) a class's own first story
   if (q.job) return 'job'; // (1.24)
   if (q.first) return 'main'; // (1.91) the First Job's test: the trail leads to it
@@ -2595,6 +2598,7 @@ export function questCat(q) {
   if (q.id === 'scarf') return 'story';
   return 'side';
 }
+{ const P = pathQuests(); for (const id in P) QUESTS[id] = { ...P[id], id }; } // (2.73.0) four for each path
 for (const id in QUESTS) QUESTS[id].cat = questCat(QUESTS[id]);
 export const QUEST_IDS = Object.keys(QUESTS);
 

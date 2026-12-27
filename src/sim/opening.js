@@ -88,6 +88,18 @@ export function openingWorld(w) {
   return w;
 }
 
+/** (2.73.0) The dream's crowd: a ring of Husks closing in, then more of them and two of the big ones. They fall to whatever a grown hero of any path does to them. */
+export function dreamFoes(w, wave) {
+  const p = w.player, n = wave ? 16 : 11;
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * 6.28318 + (wave ? 0.2 : 0.55), r = (wave ? 9.5 : 7.5) + (i % 3) * 1.3, big = wave && i % 8 === 0, at = w.clampToArena(p.x + dCos(a) * r, p.z + dSin(a) * r, 1);
+    const e = w.spawnEnemy(big ? 'brute' : 'grunt', { x: at.x, z: at.z, level: 30 });
+    if (!e) continue;
+    e.x = e.px = at.x; e.z = e.pz = at.z; e.home = null; e.noLoot = true; e.aggro = true;
+    e.hp = e.maxHp = Math.max(1, Math.round((p.stats.ad || 100) * (big ? 9 : 3.2)));
+  }
+}
+
 /** Bram's first weapon for this class: a Fine weapon a little better than the training one, by his name. */
 export function giftWeapon(cls, rng = null, path = null) {
   let k = 0.37;

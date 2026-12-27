@@ -7,6 +7,7 @@
 //   riposte  finish N of them with the parry's riposte
 //   many     catch K of them with one skill, N times
 //   streak   K in a row, each within `gap` seconds of the last
+//   skill    finish N of them with one named skill (2.73.0, sim/pathquests.js: a path's own)
 //   breath   N of them brought down by another's last breath (2.47.0, sim/lastbreath.js)
 // (1.98) A job trial's foe is a leader with more to it: `type` (its kind, whatever lives on the map), `level` (its own,
 // not the top of the map's), `hp` and `scale` (in place of a leader's), and `trial: true` so the page can say so.
@@ -67,6 +68,7 @@ export function twistStep(world, id, q, st) {
   switch (t.kind) {
     case 'parry': return { text: 'Parry their blows', n, need, done, note: or };
     case 'riposte': return { text: "Finish them with the parry's riposte", n, need, done, note: or };
+    case 'skill': { const d = world.kit && world.kit[t.slot]; return { text: `Bring them down with ${d ? d.name : 'your new skill'}`, n, need, done, note: or }; } // (2.73.0)
     case 'breath': return { text: `Let their bursts bring down ${t.n} more`, n, need, done, note: done ? '' : or || 'a fallen one bursts and hurts those beside it' }; // (2.47.0)
     case 'many': return { text: `Catch ${t.k} at once with one skill`, n, need, done, note: done ? '' : or || `${times(t.n)} in all` };
     case 'streak': return { text: `Defeat ${t.k} in a row`, n: Math.min(n, need), need, done, note: done ? '' : or || `each within ${t.gap || TWIST.gap} s of the last; your best so far counts` };
@@ -146,6 +148,7 @@ export const twistMixin = {
       }
     }
     if (t.kind === 'leader' && e.qLead === id) this.twistGain(id, q, st, 1);
+    else if (t.kind === 'skill' && e.twSrc && e.twSrc[t.slot] > this.time - 3) this.twistGain(id, q, st, 1); // (2.73.0) struck by it in its last three seconds
     else if (t.kind === 'breath' && e.byBreath) this.twistGain(id, q, st, 1); // (2.47.0)
     else if (t.kind === 'thief' && e.qThief === id) this.twistGain(id, q, st, 1);
     else if (t.kind === 'streak') {
@@ -167,6 +170,7 @@ export const twistMixin = {
   /** (hitEnemy) a skill's hit: once K that count are caught by one cast, it counts once. */
   twistHit(e, opts) {
     const p = this.player;
+    if (p.twSkill && opts.source === p.twSkill) (e.twSrc || (e.twSrc = {}))[opts.source] = this.time;
     if (!p.twMany || !SKILL.has(opts.source)) return;
     const seq = this.castSeq || 0;
     if (!p.twCast || p.twCast.seq !== seq) p.twCast = { seq, ids: new Set(), counted: new Set() };
@@ -184,14 +188,16 @@ export const twistMixin = {
     p.twT = (p.twT || 0) - dt;
     if (p.twT > 0) return;
     p.twT = 1;
-    let many = false;
+    let many = false, skill = null;
     for (const id in p.quests) {
       const st = p.quests[id], q = QUESTS[id];
       if (!q || !q.twist || st.s !== 'active' || twistDone(q, st)) continue;
       if (q.twist.kind === 'many') many = true;
+      if (q.twist.kind === 'skill') skill = q.twist.slot; // (2.73.0)
       if (q.twist.kind === 'leader' || q.twist.kind === 'thief') this.twistBring(id, q, st);
     }
     p.twMany = many;
+    p.twSkill = skill;
   },
   /** Where this quest's leader or thief may come: out in the world, on a map where its kind lives. */
   twistWhere(q) {

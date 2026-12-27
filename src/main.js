@@ -1034,7 +1034,8 @@ function start(hot = {}) {
   const opening = createOpening({
     world: () => world,
     mode: () => mode,
-    keys: () => ({ q: (skillKeys(settings.skillKeys).q || 'Q'), potion: '1', parry: 'Space' }),
+    dream: (on) => dreamWorld(on), // (2.73.0)
+    keys: () => ({ q: (skillKeys(settings.skillKeys).q || 'Q'), w: skillKeys(settings.skillKeys).w || 'W', e: skillKeys(settings.skillKeys).e || 'E', r: skillKeys(settings.skillKeys).r || 'R', potion: '1', parry: 'Space' }),
     setLead: (pt) => { renderer.petLead = pt; },
     send: (cmd) => world.command(cmd),
     online: () => openingNext !== 'offline',
@@ -1322,6 +1323,27 @@ function start(hot = {}) {
     entering = true;
     loading.show(title, prefer);
     requestAnimationFrame(() => requestAnimationFrame(() => { entering = false; try { work(); } catch (err) { console.error(err); loading.hide(); } }));
+  }
+  /**
+   * (2.73.0) The dream the opening begins with (ui/opening.js): a world of its own, as the Practice Yard's is (nothing in it is kept: practiceOn), with this hero grown, every skill of the path learnt. The
+   * opening's own world waits meanwhile, and is put back when the star lands. True: the dream; false: back.
+   */
+  let dreamKept = null;
+  function dreamWorld(on) {
+    if (on) {
+      const cls = world.cls, spec = world.player.path || world.player.spec || specsFor(cls)[0], look = world.player.appearance;
+      dreamKept = { world, account: JSON.stringify(account) };
+      practiceOn = true;
+      try { world = makeWorld({ save: { ...practiceSave({ cls, appearance: look }, cls, spec), appearance: look }, cls, mode: 'arena', practice: true }); } catch (err) { console.error(err); world = dreamKept.world; practiceOn = false; dreamKept = null; return null; }
+      world.manaCost = () => 0; world.practice.god = true;
+      renderer.setEnvironment('arena'); resetViews();
+      return world;
+    }
+    if (!dreamKept) return null;
+    const was = JSON.parse(dreamKept.account); for (const key of Object.keys(account)) delete account[key]; Object.assign(account, was);
+    world = dreamKept.world; dreamKept = null; practiceOn = false;
+    renderer.setMap(world.map); resetViews();
+    return world;
   }
   const startOpening = (next) => enterBehind('Into the world', null, () => openingNew(next));
   function openingNew(next) {
@@ -5939,7 +5961,7 @@ if (!open) covers.push(cover(at, true));
       if (q.after && world.questState(q.after) !== 'done') continue;
       if (!world.questOpen(id) && p.level < questOpensAt(q) && (!next || questOpensAt(q) < questOpensAt(next))) next = q; // (2.60.1) the soonest, as the tracker and the Guide say: it named level 30's while one opened at 28 // (2.56.0) only one that waits for a level: it could read "at level 0"
     }
-    const order = ['main', 'job', 'special', 'feature', 'origin', 'story', 'side', 'repeat']; // (1.20) Special Quests next to the story
+    const order = ['main', 'job', 'path', 'special', 'feature', 'origin', 'story', 'side', 'repeat']; // (1.20) Special Quests next to the story
     const where = (q) => { const t = world.questTaker(q.giver); return `${NPCS[t].name}, ${townOf(t)}`; };
     // (2.52.0) side quests far under your level are put away (a hero of 118 was shown forty of them): the button brings them back
     const old = (q) => ['side', 'story', 'repeat'].includes(q.cat) && p.level - (q.level || 1) > 20;

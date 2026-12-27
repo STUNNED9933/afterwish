@@ -20,16 +20,16 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
     if (!t) return true;
     if (t.kind === 'leader') return !t.name || (t.affix && !AFFIXES[t.affix]);
     if (t.kind === 'thief') return !t.name;
-    if (t.kind === 'parry' || t.kind === 'riposte') return !(t.n >= 1);
+    if (t.kind === 'parry' || t.kind === 'riposte' || t.kind === 'skill' /* (2.73.0) */) return !(t.n >= 1);
     if (t.kind === 'many') return !(t.n >= 1 && t.k >= 2);
     if (t.kind === 'streak') return !(t.k >= 2);
     if (t.kind === 'breath') return !(t.n >= 1 && BREATHS[q.goal.enemy] && BREATHS[q.goal.enemy][0] === 'burst'); // (2.47.0) only of a kind that bursts
     return true;
   }).map(([id]) => id);
-  ok(kills.length === 152 + (CONFIG.MENDER ? 5 : 0) /* the Mender's (closed) */ /* (2.57.0) and Bram's, on the Starlit maps */ /* (2.47.0) and Mabry Reed's second, which shows the last breaths */ /* (2.42.0) and Neve's lamps */ /* (2.30.0) and the class origins' twelve (three kill quests in each of the four lines); it was 137: */ /* (2.14.2) and the Deep's seven; (1.91) with the four First Job tests; (1.92) and the towns' thirteen; (1.98) and the five job trials; (level 200) and the Far Lands' thirty-two; (2.4) and the roads' twenty-three hunts; (2.14.0) and the Boss Hall roads' twelve */ && bad.length === 0, 'every kill quest has a twist, written out in full', `${kills.length} quests; ${bad.join(', ')}`);
+  ok(kills.length === 152 + 48 /* (2.73.0) four for each path */ + (CONFIG.MENDER ? 5 + 12 : 0) /* the Mender's (closed) */ /* (2.57.0) and Bram's, on the Starlit maps */ /* (2.47.0) and Mabry Reed's second, which shows the last breaths */ /* (2.42.0) and Neve's lamps */ /* (2.30.0) and the class origins' twelve (three kill quests in each of the four lines); it was 137: */ /* (2.14.2) and the Deep's seven; (1.91) with the four First Job tests; (1.92) and the towns' thirteen; (1.98) and the five job trials; (level 200) and the Far Lands' thirty-two; (2.4) and the roads' twenty-three hunts; (2.14.0) and the Boss Hall roads' twelve */ && bad.length === 0, 'every kill quest has a twist, written out in full', `${kills.length} quests; ${bad.join(', ')}`);
   ok(kills.every(([, q]) => q.goal.kill <= 15), 'and no kill quest asks for more than 15 now', kills.filter(([, q]) => q.goal.kill > 15).map(([id]) => id).join(', '));
   const kinds = new Set(kills.map(([, q]) => q.twist.kind));
-  ok(['leader', 'thief', 'parry', 'riposte', 'many', 'streak', 'breath'].every((k) => kinds.has(k)), 'all seven kinds are used');
+  ok(['leader', 'thief', 'parry', 'riposte', 'many', 'streak', 'breath', 'skill'].every((k) => kinds.has(k)), 'all eight kinds are used');
   // a riposte needs blows that can be parried at close quarters; a parry needs blows that can be parried at all
   const melee = (t) => (ENEMIES[t].attacks || []).some((a) => a.parryable !== false && !a.proj && !/shot/.test(a.shape || ''));
   const parryable = (t) => (ENEMIES[t].attacks || []).some((a) => a.parryable !== false);

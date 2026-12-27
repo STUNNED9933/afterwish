@@ -2105,7 +2105,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       press(); press();
       check('Headwind (2.37): its first two shots strike and move nobody', foe.hp < 1e9 && Math.abs(foe.x - f0) < 0.3 && Math.abs(p2.x - x0) < 0.3, `${(foe.x - f0).toFixed(2)} / ${(p2.x - x0).toFixed(2)}`);
       press();
-      check('Headwind (1.53): the third shoves the enemy back and kicks the hero the other way', foe.x > f0 + 1.5 && p2.x < x0 - 2, `${(foe.x - f0).toFixed(2)} / ${(p2.x - x0).toFixed(2)}`);
+      check('Headwind (1.53): the third shoves the enemy back; (2.72.0) and leaves the hero where he stands (Ko Ko: "q skills should not have a knock back")', foe.x > f0 + 1.5 && Math.abs(p2.x - x0) < 0.3, `${(foe.x - f0).toFixed(2)} / ${(p2.x - x0).toFixed(2)}`);
     }
     const e = dummy(w, 7);
     w.command({ type: 'attack', id: e.id }); w.runCommands();

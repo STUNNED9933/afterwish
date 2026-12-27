@@ -160,6 +160,7 @@ function migrateBuilds(saved) {
   for (const spec in saved || {}) if (Array.isArray(saved[spec])) out[spec] = saved[spec].map((id) => RENAMED_TALENTS[id] || id);
   return out;
 }
+import { PQ_AT } from './pathquests.js'; // (2.73.0)
 import { QUESTS, QUEST_IDS, SIGNS, NPCS, BOSS_LOOT, BOSS_LINES, BOSS_NARRATED, LACUNA_MIGHT, LACUNA_MIGHT_BASE, questOpensAt } from './story.js';
 import { rollTearwoven, unLifesteal, unLifestealImprint } from './items.js';
 const unLifestealAll = (store) => { for (const k in store) unLifesteal(store[k]); return store; }; // (1.104)
@@ -7787,6 +7788,7 @@ export class World {
     }
     if (id === 'path' && this.player.spec) return false; // (1.31.2) past it already; (1.91) that is: a subclass chosen (The Locked Gate no longer comes after it)
     if (q.cls && q.cls !== this.cls) return false; // (1.91) another class's instructor's
+    if (q.path && q.path !== (this.player.spec || this.player.path)) return false; // (2.73.0) another path's (sim/pathquests.js)
     if (q.goal && q.goal.job && this.player.job1) return false; // (1.91) Someone by the Well: not for a hero who has the First Job already
     if (q.first && this.player.job1) return false; // (1.91) the First Job is taken once
     if (q.second && (this.player.job2 || this.player.spec || !this.player.job1)) return false; // (1.98) the Second Job's trial: once, after the First, before a subclass
@@ -8005,7 +8007,7 @@ export class World {
 
   /** (0.53) The story's own quests (Elder Wren's) start from nothing; side quests can use banked kills. */
   isSideQuest(q) {
-    return q.giver !== 'wren' && !q.ch2; // (1.7) Chapter 2's story starts from nothing too
+    return q.giver !== 'wren' && !q.ch2 && !q.path; // (1.7) Chapter 2's story starts from nothing too
   }
 
   /** What a quest pays, with the numbers worked out for its level. */
@@ -12921,6 +12923,10 @@ export class World {
       }
     }
     if (mapId === 'town') {
+      { // (2.73.0) whoever taught this hero's path has a chair by the square (sim/pathquests.js): each player sees their own
+        const tid = 'tr_' + (p.spec || p.path || '');
+        if (NPCS[tid]) out.push({ kind: 'npc', shape: 'circle', id: tid, name: NPCS[tid].name, x: PQ_AT[0], z: PQ_AT[1], r: 0.55, soft: true });
+      }
       if (st('scarf2') === 'done') out.push({ kind: 'decor', what: 'lantern', shape: 'circle', id: 'lantern', x: 3.4, z: 6.6, r: 0.3, soft: true });
       if (st('edric') === 'done') out.push({ kind: 'decor', what: 'banner', shape: 'circle', id: 'banner', x: NPCS.bram.at[0] + 1.8, z: NPCS.bram.at[1] - 1.6, r: 0.3, soft: true });
       // (1.9.24) the herb stall is Haven's own now (maps.js), solid, for everyone
@@ -15875,7 +15881,7 @@ export class World {
     }
     this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit, stunned, school: opts.raw ? 'true' : atkKey(this.cls) === 'sp' ? 'magic' : undefined /* (2.13.1) its colour: physical, magic or true */, far, basic: !!opts.basic, src: opts.basic ? undefined : opts.of || opts.source || undefined, qn: opts.source === 'q' && this.player && this.kit && this.kit.q && this.kit.q.qStep ? this.player.qHitN : undefined /* (2.72.0) hitstyle.js */, dot: !!opts.dot, heavy: opts.heavy || (opts.source === 'q' && this.qHeavyUntil > this.time) ? true : undefined /* (2.7.0) a finisher: a deeper hitstop */, burn: opts.burn ? Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)) : undefined }); // (1.23) burn: how full the burn is (0..1)
     if ((enlightOf(p) > 0 || this.practice || e.enlTether || e.enlBrand || e.enlSeed) && !opts.dot && dmg > 0) this.enlOnHit(e, dmg, opts); // (1.75) X's and C's marks
-    if (p.twMany && !opts.dot) this.twistHit(e, opts); // (1.80) a quest's "catch K with one skill"
+    if ((p.twMany || p.twSkill) && !opts.dot) this.twistHit(e, opts); // (1.80) a quest's "catch K with one skill"
     if (p.spec && !opts.dot && dmg > 0) this.awakenHit(e, dmg, opts); // (1.76) Skill Awakenings: the feats, and the awakened
     if (this.mods.job && !opts.job && !opts.dot && dmg > 0) this.jobOnHit(e, dmg, opts); // (1.24) the advanced subclasses' own
     if (!opts.dot && dmg > 0 && e.hp > 0 && this.mods.pot && this.mods.pot.star > 0 && opts.source !== 'potential' && !opts.echo) {

@@ -13,18 +13,15 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 /** The cold open: four paintings and a line each (faceless: whose wish it was, and who ran, the story tells later). */
 export const COLD = [
-  { art: 'land_asterfell', line: 'This was Votum, where anything wanted hard enough came true.' },
-  { art: 'land_sanctum', line: 'One night a star fell on the mountain, and someone made a wish on it.', star: true },
-  { art: 'dark_husks_hr', line: 'By morning nothing on the mountain could die. Whatever falls there gets back up.' },
-  // (1.74.27) Ko Ko: "the opening scene that talked about someoen coming down the mountain but telling no one was weak and
-  // confusing": the place, plainly, and no riddle
-  { art: 'land_haven_frost_hr', line: 'Below it, the village of Haven carried on as best it could.' },
-  // (1.79.1) Ko Ko: "Nineteen years later in the opening scene seems random": a number nothing before it explains.
-  // (1.79.2) Ko Ko: the next try "lacks mystery to arouse player's curiosity".
-  // (1.81.2) ...and the city waiting for your name was "weird city i am not too familiar with": "just keep it simple
-  // like uncovering the mystery of this world or finding where the world has gone"
-  { line: 'Nobody remembers where the rest of the world went. Someone has to find out.', end: true },
+  { art: 'land_asterfell', line: 'This was Votum, where anything wanted hard enough came true.', secs: 4.8 },
+  // (2.73.0) Ko Ko: "can we improve the opening now?" It was half a minute of paintings with the last of them a black page, and the first thing a new player pressed was a walk to a teacher. The hands are on
+  // the hero within five seconds now: the night the star fell, dreamed, with everything their path will ever do in them, and it ends in the star. What it was is not said.
+  { dream: true },
+  { art: 'dark_husks_hr', line: 'By morning nothing on the mountain could die. Whatever falls there gets back up.', secs: 4.8 },
+  { art: 'land_haven_frost_hr', line: 'You woke up here, at the bottom of it. Nobody in Haven remembers where the rest of the world went.', secs: 5.6 },
 ];
+/** (2.73.0) The dream, beat by beat: what is said over it. */
+export const DREAM = { start: 'You know this dream.', mid: 'The mountain. The night the star fell.', star: 'You never see who made the wish.', wake: 'You wake up.' };
 const SLIDE = 5.6; // seconds a painting stays (a click or Space goes on sooner)
 const WHO = {
   bram: { name: 'Bram', face: 'portraits/bram.webp' }, wren: { name: 'Elder Wren', face: 'portraits/wren.webp' },
@@ -240,6 +237,7 @@ export function createOpening(env) {
   root.id = 'opening';
   root.innerHTML = `
     <div class="op-cold hidden"><div class="op-paint"></div><div class="op-paint op-next"></div><i class="op-star"></i><p class="op-line"></p><button type="button" class="op-cold-skip">Skip <kbd>Esc</kbd></button></div>
+    <div class="op-dream hidden"><i class="op-star"></i><p class="op-dline"></p><b class="op-white"></b></div>
     <div class="op-say hidden"><img alt="" draggable="false"><div><b></b><span></span></div></div>
     <div class="op-tip hidden"><span class="op-n"></span><span class="op-do"></span></div>
     <form class="op-name hidden"><p>It has followed you about since you were small, and it has never done that before. You never even gave it a name.</p><label>What do you call it?<input maxlength="16" placeholder="Wishkin" autocomplete="off" spellcheck="false"></label><button type="submit" class="primary">Name it</button></form>
@@ -247,7 +245,7 @@ export function createOpening(env) {
     <p class="op-note hidden">This first part is played on your own. Past the gate is Haven, where you meet everyone else playing.</p>`;
   document.body.appendChild(root);
   const $ = (s) => root.querySelector(s);
-  const cold = $('.op-cold'), say = $('.op-say'), tip = $('.op-tip'), nameBox = $('.op-name'), skipBtn = $('.op-skip'), note = $('.op-note');
+  const cold = $('.op-cold'), say = $('.op-say'), tip = $('.op-tip'), nameBox = $('.op-name'), dreamEl = $('.op-dream'), dline = $('.op-dline'), skipBtn = $('.op-skip'), note = $('.op-note');
 
   let active = false, step = -1, t = 0, d = {}, coldAt = -1, coldT = 0, sayT = 0;
   // (1.74.29) Ko Ko: "the text where the player is complimented gets scrolled way too fast to read": a line now stays up
@@ -428,6 +426,7 @@ export function createOpening(env) {
   }
   function finish(skipped) {
     if (!active) return;
+    dreamEnd(true); // (2.73.0)
     active = false;
     for (const el of [cold, say, tip, nameBox, skipBtn, note]) show(el, false);
     sayQ = []; sayT = 0; pend = false;
@@ -444,7 +443,9 @@ export function createOpening(env) {
   function slide(i) {
     coldAt = i; coldT = 0;
     if (i >= COLD.length) { show(cold, false); go(0); return; }
-    const S = COLD[i], front = paints[i % 2], back = paints[(i + 1) % 2];
+    const S = COLD[i];
+    if (S.dream) return dreamStart(); // (2.73.0)
+    const front = paints[i % 2], back = paints[(i + 1) % 2];
     front.style.backgroundImage = S.art ? `url(art/${S.art}.webp)` : 'none';
     front.classList.remove('on'); void front.offsetWidth; front.classList.add('on');
     back.classList.remove('on');
@@ -453,12 +454,53 @@ export function createOpening(env) {
     const line = cold.querySelector('.op-line');
     line.textContent = S.line; line.classList.remove('on'); void line.offsetWidth; line.classList.add('on');
   }
-  const coldNext = () => { if (coldAt >= 0 && coldAt < COLD.length) slide(coldAt + 1); };
+  // --- (2.73.0) the dream ------------------------------------------------------------------------------------------
+  let D = null; // { at: which beat, t: seconds in it, q, r: presses, foes }
+  const dsay = (text) => { dline.textContent = text; dline.classList.remove('on'); void dline.offsetWidth; if (text) dline.classList.add('on'); };
+  function dreamStart() {
+    const w = env.dream && env.dream(true);
+    if (!w) return slide(coldAt + 1); // (nothing to dream in: on)
+    show(cold, false); show(dreamEl, true); dreamEl.className = 'op-dream in';
+    document.body.classList.add('op-dreaming');
+    D = { at: 'fight', t: 0, q: 0, r: false, told: '' };
+    dsay(DREAM.start); O.dreamFoes(w, 0);
+  }
+  /** The star has fallen (or it was skipped): white, then black, then the paintings go on. */
+  function dreamEnd(now = false) {
+    if (!D) return;
+    D = null; hint(''); dsay('');
+    document.body.classList.remove('op-dreaming'); show(dreamEl, false);
+    env.dream(false);
+    if (!now) { show(cold, true); slide(coldAt + 1); }
+  }
+  function dreamTick(dt) {
+    const w = env.world(), K = env.keys(), p = w && w.player;
+    if (!w || !p) return dreamEnd();
+    D.t += dt; p.hp = p.stats.maxHp; p.mp = p.stats.maxMp || p.mp;
+    const left = w.enemies.filter((e) => !e.dead).length, tell = (key, text) => { if (D.told !== key) { D.told = key; hint(text); } };
+    if (D.at === 'fight') {
+      if (D.t > 1.6 && D.q < 3) tell('q', `Press ${k(K.q)}. Again. Again.`);
+      if (D.q >= 3 || D.t > 11) { D.at = 'all'; D.t = 0; dsay(DREAM.mid); p.cd.r = 0; }
+    } else if (D.at === 'all') {
+      if (D.t > 0.5 && !D.r) tell('r', `Now ${k(K.r)}.`);
+      if (D.r || D.t > 8) { D.at = 'more'; D.t = 0; hint(''); }
+    } else if (D.at === 'more') {
+      if (D.t > 1.6 && !D.more) { D.more = true; O.dreamFoes(w, 1); tell('any', `All of them: ${k(K.q)} ${k(K.w)} ${k(K.e)} ${k(K.r)}`); for (const s of ['w', 'e', 'r']) p.cd[s] = 0; }
+      if (D.t > 14 || (D.more && D.t > 3 && left === 0)) { D.at = 'star'; D.t = 0; hint(''); dsay(DREAM.star); dreamEl.classList.add('falls'); dreamEl.querySelector('.op-star').classList.add('fall'); }
+    } else if (D.at === 'star') {
+      if (D.t > 3.1 && !D.white) { D.white = true; dreamEl.classList.add('white'); }
+      if (D.t > 4.0 && !D.hit) { D.hit = true; for (const e of w.enemies) e.gone = e.dead = true; dsay(''); }
+      if (D.t > 4.7 && !D.dark) { D.dark = true; dreamEl.classList.add('dark'); dsay(DREAM.wake); }
+      if (D.t > 7) dreamEnd();
+    }
+  }
+  const coldNext = () => { if (!D && coldAt >= 0 && coldAt < COLD.length) slide(coldAt + 1); };
   cold.addEventListener('click', (e) => { if (!e.target.closest('.op-cold-skip')) coldNext(); });
-  cold.querySelector('.op-cold-skip').addEventListener('click', () => slide(COLD.length));
+  cold.querySelector('.op-cold-skip').addEventListener('click', () => { slide(COLD.length); });
   skipBtn.addEventListener('click', () => finish(true));
   window.addEventListener('keydown', (e) => {
     if (!active || coldAt < 0 || coldAt >= COLD.length) return;
+    if (D) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dreamEnd(); } return; } // (2.73.0) in the dream every other key is the hero's
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); slide(COLD.length); }
     else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); coldNext(); }
   }, true);
@@ -476,6 +518,7 @@ export function createOpening(env) {
      */
     cancel() {
       if (!active) return;
+      dreamEnd(true); // (2.73.0)
       active = false;
       for (const el of [cold, say, tip, nameBox, skipBtn, note]) show(el, false);
       sayQ = []; sayT = 0; pend = false; coldAt = -1;
@@ -497,12 +540,13 @@ export function createOpening(env) {
         if (sayQ.length && sayAt >= sayRead) put(...sayQ.shift());
         else if ((sayT -= dt) <= 0) show(say, false);
       }
-      if (inCold) { if ((coldT += dt) > SLIDE) coldNext(); return; }
+      if (inCold) { if (D) return void dreamTick(dt); if ((coldT += dt) > ((COLD[coldAt] && COLD[coldAt].secs) || SLIDE)) coldNext(); return; }
       const S = STEPS[step], w = env.world();
       if (S && w && S.tick && S.tick(w, dt)) go(step + 1);
     },
     /** Each of the world's events. */
     event(ev) {
+      if (active && D && ev.type === 'cast' && !ev.ally) { if (ev.slot === 'q') D.q++; if (ev.slot === 'r') D.r = true; } // (2.73.0)
       if (!active || coldAt < COLD.length || pend) return;
       const S = STEPS[step], w = env.world();
       if (S && w && S.event && S.event(ev, w)) go(step + 1);

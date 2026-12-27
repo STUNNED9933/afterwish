@@ -663,7 +663,7 @@ export const TUTORIALS = {
     ],
   },
   whale: { // sim/menderkit.js: the first Fluke
-    cls: 'mender',
+    cls: 'mender', spec: 'whalesinger',
     name: 'The Whale',
     about: 'Where it goes, and why.',
     where: 'the skill bar',
@@ -673,7 +673,7 @@ export const TUTORIALS = {
     ],
   },
   whaleecho: { // what the whale and every other skill do together: a lesson of its own (AGENTS.md)
-    cls: 'mender',
+    cls: 'mender', spec: 'whalesinger',
     name: 'Between you and the whale',
     about: 'Why it matters which side of an enemy your whale is on.',
     where: 'the skill bar',
@@ -683,7 +683,7 @@ export const TUTORIALS = {
     ],
   },
   seam: { // the first thread between two
-    cls: 'mender',
+    cls: 'mender', spec: 'soulstitcher',
     name: 'The Seam',
     about: 'Strike one, and the rest feel it.',
     where: 'the skill bar',
@@ -693,7 +693,7 @@ export const TUTORIALS = {
     ],
   },
   pulltight: { // the first Pull Tight
-    cls: 'mender',
+    cls: 'mender', spec: 'soulstitcher',
     name: 'Pull Tight',
     about: 'Every sewn enemy, dragged into one place.',
     where: 'the skill bar',
@@ -703,7 +703,7 @@ export const TUTORIALS = {
     ],
   },
   roads: { // the first road of light
-    cls: 'mender',
+    cls: 'mender', spec: 'dawnwing',
     name: 'The Trail',
     about: 'What a dive leaves behind it.',
     where: 'the skill bar',

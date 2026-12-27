@@ -2394,7 +2394,7 @@ body.tags-bossing .ally-tag.mine { display: none; }
 .ebar { height: 8px; border: 1px solid rgba(255, 235, 220, 0.55); border-radius: 3px; background: rgba(12, 6, 8, 0.85); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.85), 0 2px 6px rgba(0, 0, 0, 0.55); }
 .ebar.boss { height: 11px; }
 .ebar .fill { position: relative; z-index: 2; background: linear-gradient(180deg, #ff8a7a 0%, #ff3d3d 45%, #c8162a 100%); }
-.ebar .trail { position: absolute; left: 0; top: 0; z-index: 1; height: 100%; width: 100%; transform-origin: left; background: rgba(255, 244, 220, 0.9); transition: transform 0.45s ease-in 0.28s; pointer-events: none; }
+.ebar .trail { position: absolute; left: 0; top: 0; z-index: 1; height: 100%; width: 100%; transform-origin: left; background: rgba(255, 244, 220, 0.9); pointer-events: none; }
 .ebar .ticks { position: absolute; inset: 0; z-index: 3; pointer-events: none; background: linear-gradient(90deg, transparent calc(25% - 1px), rgba(0, 0, 0, 0.55) calc(25% - 1px), rgba(0, 0, 0, 0.55) 25%, transparent 25%, transparent calc(50% - 1px), rgba(0, 0, 0, 0.55) calc(50% - 1px), rgba(0, 0, 0, 0.55) 50%, transparent 50%, transparent calc(75% - 1px), rgba(0, 0, 0, 0.55) calc(75% - 1px), rgba(0, 0, 0, 0.55) 75%, transparent 75%); }
 .ebar .shieldfill { z-index: 4; }
 .ebar .pct { position: absolute; left: 100%; top: 50%; transform: translateY(-50%); margin-left: 5px; z-index: 5; font: 700 12.5px var(--body); color: #fff2ea; text-shadow: 0 1px 2px #000, 0 0 4px #000; white-space: nowrap; pointer-events: none; }
@@ -6958,3 +6958,9 @@ body:has(#realm-bar:not(.hidden)) .screen:not(.hidden) { padding-top: 66px; } bo
 body:has(.screen:not(.hidden)) #realm-note { display: none; }
 .order:has(.order-quick) { grid-template-columns: 38px minmax(0, 1fr) auto; }
 .order .order-quick { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; } .order .order-quick img { width: 24px; height: 24px; } .order .order-quick small { opacity: 0.75; }
+
+#tutor-held.in-fight { display: none; }
+/* (2.77.4) points waiting to be spent: the Skills button, and the tab they are spent in */
+:is(#btn-talents, .sk-view, .st-hyper).wants { border-color: #f0c465; color: #ffe9b8; box-shadow: 0 0 0 1px rgba(240, 196, 101, 0.55), 0 0 14px rgba(255, 205, 110, 0.6), inset 0 0 12px rgba(255, 205, 110, 0.22); }
+@media (prefers-reduced-motion: no-preference) { :is(#btn-talents, .sk-view, .st-hyper).wants { animation: wants-glow 1.7s ease-in-out infinite alternate; } }
+@keyframes wants-glow { from { box-shadow: 0 0 0 1px rgba(240, 196, 101, 0.35), 0 0 6px rgba(255, 205, 110, 0.3), inset 0 0 6px rgba(255, 205, 110, 0.1); } to { box-shadow: 0 0 0 1px rgba(255, 221, 150, 0.95), 0 0 20px rgba(255, 205, 110, 0.85), inset 0 0 14px rgba(255, 205, 110, 0.32); } }

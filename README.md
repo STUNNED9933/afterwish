@@ -164,6 +164,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Bosses bite, and runes with a gift (2.77.4)
+
+- **Boss blows** (`sim/bossing.js` BITE, `bossBite`): measured with `node tools/bossbite.mjs`, an ordinary boss blow took 1 to 4% of a hero's health from level 100 up. It takes at least a share now, by its wind-up and the boss's level (about 10 to 20%; a third more on Hard). Armour does not soften that floor; damage reduction does.
+- **Thirty minutes in every boss's room** (`roomClock`), under its health, as in the Boss Hall. No runes, hunts or merchants in a boss's room.
+- **Runes** (`sim/runes.js`, `render/runefx.js`): stood in, still, for 2.5 s; double EXP for five minutes everywhere, and one of five powers for a minute, on that map only and never on a boss; ten minutes before another answers. Save field `runeWait`.
+- **Boss health bar**: the gold chunk drains by the clock, blows or none.
+- **Lessons are a path's** (`tutorials.js` `spec`, main.js `lessonMine`): asked again before one plays, and a change of hero or path clears the wait. `test/lessonwords.test.mjs` reads every lesson of every path.
+- **EXP past the cap** is banked (`p.expBank`) and pays out when the cap rises. **Damage skills** that strike nobody are given back (`sim/puredmg.js`).
+- **The Wishkeep's lesson** warns first, cannot be thrown away, and ends in a Night called; hidden ways (`sim/ways.js`); the Quick Glass. `test/keeptut.py` plays it.
+- **Settings** in icons (`ui/settingslook.js`); **the month's feat** is won in the Echo Gauntlet (`sim/feats.js` v2).
+- The Skills button and its tabs glow while there is something to spend.
+
 ### What you see is what you hit (2.77.3)
 
 Ko Ko's test of the Whalesinger, 28 December, and the same faults looked for in every other class.

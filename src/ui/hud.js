@@ -1,3 +1,4 @@
+import { RUNES } from '../sim/runes.js'; // (2.77.4)
 import { MENDER } from '../sim/mender.js';
 import { featLine } from './featcard.js'; // (2.64.0)
 import { stillPoints, stepModeOf } from '../sim/stillpoint.js'; // (2.54.0)
@@ -1454,7 +1455,7 @@ export class Hud {
         warnEv = hv.t < 5;
         et = `Breach level ${hv.lv}: ${Math.floor((hv.seal || 0) * 100)}% cut down${hv.captain === 1 ? (hv.lv % 10 === 0 ? ' · the Warlord' : ' · the Captain') : ''} · ${Math.ceil(hv.t)} s · ${holdV}`;
       }
-    } else if (hv && hv.kind === 'rune') et = `A rune: touch it for twice the EXP (${Math.ceil(hv.t)} s)`; // (gear rework, stage 5)
+    } else if (hv && hv.kind === 'rune') { const RN = RUNES[hv.rune] || { name: 'A rune' }, w8 = world.player.runeWait || 0; et = hv.k > 0 ? `${RN.name}: hold still` : w8 > 0 ? `${RN.name}: none will answer you for ${Math.ceil(w8 / 60)} min` : `${RN.name}: stand in its ring and hold still (${Math.ceil(hv.t)} s)`; } // (gear rework, stage 5)
     else if (hv && hv.kind === 'hunt') {
       if (hv.state === 'waiting') et = `A Bounty Hunt portal: step into it to start (${Math.ceil(hv.t)} s)`;
       else { warnEv = hv.t < 5; et = `Bounty Hunt: ${Math.floor((hv.seal || 0) * 100)}% cut down · ${Math.ceil(hv.t)} s · ${holdV}`; }
@@ -1468,7 +1469,8 @@ export class Hud {
     }
     if (world.mode === 'explore' && !et && !(world.player.runeLeft > 0) && !(world.player.emberLeft > 0) && world.player.luckLeft > 0) et = `Lucky Star: half again as many drops, ${Math.floor(world.player.luckLeft / 60)}:${String(Math.floor(world.player.luckLeft % 60)).padStart(2, '0')}`; // (2.53.0)
     if (world.mode === 'explore' && !et && !(world.player.runeLeft > 0) && world.player.emberLeft > 0) et = `Ember Draught: 50% more EXP, ${Math.floor(world.player.emberLeft / 60)}:${String(Math.floor(world.player.emberLeft % 60)).padStart(2, '0')}`; // (2.38.0)
-    if (world.mode === 'explore' && !et && world.player.runeLeft > 0) et = `Rune of Plenty: twice the EXP · ${Math.floor(world.player.runeLeft / 60)}:${String(Math.floor(world.player.runeLeft % 60)).padStart(2, '0')}`; // (gear rework, stage 5)
+    if (world.mode === 'explore' && !et && world.player.rune && RUNES[world.player.rune.k]) { const U = world.player.rune; et = `${RUNES[U.k].name} · ${Math.ceil(U.t)} s · on this map only`; } // (2.77.4)
+    if (world.mode === 'explore' && !et && world.player.runeLeft > 0) et = `Twice the EXP · ${Math.floor(world.player.runeLeft / 60)}:${String(Math.floor(world.player.runeLeft % 60)).padStart(2, '0')}`; // (gear rework, stage 5)
     if (world.mode === 'explore' && world.merchant && !et) et = `A travelling merchant is here for ${Math.ceil(world.merchant.left / 60)} more minute${world.merchant.left > 60 ? 's' : ''}`;
     // (2.21.0) a Spirit Realm run: its clock, in the line everyone in the run reads (and red in its last minute)
     const realmRun = world.mode === 'explore' && world.delve && world.delve.realm && world.map && world.map.id === 'delve' ? world.delve : null;
@@ -1574,22 +1576,23 @@ export class Hud {
       // (2.16.8) satisfying to watch: a chunk of what you just took trails behind the fill and drains after it; a big
       // blow flashes the bar; how much is left, in numbers
       const gk = `${boss.id}:${bars > 1 ? this.lastBars : ph}`, now = performance.now();
-      const G = this.ghost && this.ghost.k === gk ? this.ghost : (this.ghost = { k: gk, v: frac, at: now, last: frac });
+      const G = this.ghost && this.ghost.k === gk ? this.ghost : (this.ghost = { k: gk, v: frac, at: 0, last: frac, f: now });
       if (frac < G.last - 0.012) {
         const bar = $('boss-bar');
         replay(bar, 'hit');
         clearTimeout(this.hitT); this.hitT = setTimeout(() => bar.classList.remove('hit'), 160);
       }
-      if (frac < G.last) G.at = now; // (it waits while the blows keep coming)
-      if (frac > G.v) G.v = frac;
-      else if (now - G.at > 420) G.v = Math.max(frac, G.v - Math.max(0.004, (G.v - frac) * 0.12));
+      // (2.77.4) Ko Ko: "the gold bar ... does not catch up to it's hp fast enough, and just hangs there for too long": it waited while blows kept coming, and they never stop.
+      // Now a chunk shows for an eighth of a second and then runs down, blows or none, by the clock and not by the frame.
+      const gdt = Math.min(0.1, (now - G.f) / 1000); G.f = now;
+      if (frac >= G.v - 0.001) { G.v = frac; G.at = 0; } else { if (!G.at) G.at = now; if (now - G.at > 125) G.v = Math.max(frac, G.v - Math.max(gdt * 0.12, (G.v - frac) * (1 - Math.exp(-gdt * 11)))); }
       G.last = frac;
       $('boss-ghost').style.transform = `scaleX(${G.v})`;
       const pct = `${Math.max(0, Math.ceil(frac * 100 - 1e-9))}%`;
       if (pct !== this.lastPct) { this.lastPct = pct; $('boss-pct').textContent = pct; }
       $('boss-fill').style.transform = `scaleX(${frac})`;
       { // (skills rework) a Boss Hall fight's thirty minutes, running down (sim/bosshall.js BOSS_TIME)
-        const run = world.player.hallRun, M = world.map && MAPS[world.map.id], on = !!(run && run.until > 0 && M && M.hall === run.id);
+        const M = world.map && MAPS[world.map.id], own = M && !M.hall ? world.player.roomRun : null /* (2.77.4) any boss's own room */, run = own || world.player.hallRun, on = !!(run && run.until > 0 && M && (own ? own.map === world.map.id : M.hall === run.id));
         const left = on ? Math.max(0, Math.ceil(run.until - world.time)) : 0, txt = on ? `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : '';
         if (txt !== this.lastClock) {
           this.lastClock = txt;
@@ -1922,10 +1925,8 @@ export class Hud {
       if (bar.hp !== e.hp) {
         const k = Math.max(0, e.hp / e.maxHp);
         bar.fill.style.transform = `scaleX(${k})`;
-        // the trail follows after a beat when hurt; at once when healed
-        if (e.hp > bar.hp) bar.trail.style.transition = 'none';
-        else bar.trail.style.transition = '';
-        bar.trail.style.transform = `scaleX(${k})`;
+        if (!(bar.tv > k)) { bar.tv = k; bar.tAt = 0; bar.trail.style.transform = `scaleX(${k})`; } // at once when healed; when hurt, after a beat (below)
+        bar.k = k;
         bar.hp = e.hp;
         const showPct = e.elite || e.rare || e.def.boss || (world.worldTier && world.worldTier() === NIGHTMARE_TIER_HUD);
         const pct = showPct ? `${k >= 0.995 ? 100 : k > 0 && k < 0.01 ? '<1' : Math.floor(k * 100)}%` : '';
@@ -1933,6 +1934,11 @@ export class Hud {
           bar.pct = pct;
           bar.pctEl.textContent = pct;
         }
+      }
+      if (bar.tv > bar.k) { // (2.77.4) by the clock: as a CSS transition with a delay, every new blow began the delay again and the trail hung there
+        const tn = performance.now(); if (!bar.tAt) { bar.tAt = bar.tF = tn; }
+        const td = Math.min(0.1, (tn - bar.tF) / 1000); bar.tF = tn;
+        if (tn - bar.tAt > 125) { bar.tv = Math.max(bar.k, bar.tv - Math.max(td * 0.15, (bar.tv - bar.k) * (1 - Math.exp(-td * 11)))); bar.trail.style.transform = `scaleX(${bar.tv})`; if (bar.tv <= bar.k) bar.tAt = 0; }
       }
       const sh = e.shield > 0 && e.maxShield ? e.shield / e.maxShield : 0;
       if (sh !== bar.shield) {

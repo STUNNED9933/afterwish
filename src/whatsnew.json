@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.77.4",
+  "title": "Bosses bite, and runes with a gift",
+  "items": [
+   "From level 40, a boss's blow takes a real share of your health, and every boss's own room shows its 30 minutes running down.",
+   "Runes: stand in the ring and hold still. You get double EXP, and a power while you stay on that map: storms, poison, beams, might or haste.",
+   "At level 200 your EXP is kept for the day the cap rises. A damage skill with nobody in reach is given back.",
+   "The Wishkeep tells you before you go in how long its lesson is, ends it with your first Night, and has hidden ways across the grass.",
+   "Settings have icons and clear choices. Skills and Stats glow while you have points to spend. The month's feat is won in the Echo Gauntlet."
+  ]
+ },
+ {
   "version": "2.77.3",
   "title": "What you see is what you hit",
   "items": [

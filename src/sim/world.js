@@ -186,7 +186,8 @@ import { juggleMethods, unliftable } from './juggle.js'; // (2.13.0) launch and 
 import { wayMethods } from './ways.js'; // (2.77.4)
 import { pureMethods } from './puredmg.js'; // (2.77.3) skills that only hurt are not spent on nobody
 import { lungeMethods } from './lunge.js'; // (2.15.5) a melee Q lunges at a foe just out of reach
-import { bossingMethods, LIVES, cleanBossBest, BOSS_TUNE, BOSS_DOOR } from './bossing.js';
+import { runeMethods, RUNE_IDS, RUNE } from './runes.js'; // (2.77.4)
+import { bossingMethods, bossBite, BITE, LIVES, cleanBossBest, BOSS_TUNE, BOSS_DOOR } from './bossing.js';
 import { emberMethods, cleanEmber, burnExtra, DRAUGHT } from './emberroad.js'; // (2.38.0) the Ember Road
 import { danceMethods, dancesOf, SHARED } from './dance.js'; // (2.39.0) the bosses' own dances
 import { kindledMethods } from './kindled.js'; // (2.16.8) Burning heroes' Kindled gear
@@ -979,6 +980,7 @@ export class World {
       bossKills: Object.assign({}, save?.bossKills), // boss type -> times beaten out in the world
       tiersOpen: save && save.tiersOpen && typeof save.tiersOpen === 'object' ? Object.assign({}, save.tiersOpen) : tiersFromKills(save?.bossKills), // (gear rework, stage 4) the tiers this hero may craft
       bossDay: save && save.bossDay && typeof save.bossDay === 'object' ? { day: save.bossDay.day | 0, got: Object.assign({}, save.bossDay.got), week: save.bossDay.week | 0, hard: Object.assign({}, save.bossDay.hard), hd: Object.assign({}, save.bossDay.hd) } : null, // (stage 4) the bosses that have paid their gear today (stage 6: and on Hard this week)
+      runeWait: Math.max(0, Math.min(RUNE.wait, Number(save && save.runeWait) || 0)), // (2.77.4)
       runeLeft: Math.max(0, Math.min(EVENTS.rune.secs, Number(save && save.runeLeft) || 0)), // (stage 5)
       lib: cleanLib(save && save.lib), // (stage 7)
       stash: cleanStash(null), // (stage 4) the account's storage (main.js and the server hand it in, like the shop)
@@ -1103,6 +1105,7 @@ export class World {
       feat: save && save.feat ? cleanFeat(save.feat) : null, // (2.64.0) the Feat of the Month
       gauntlet: save && save.gauntlet ? cleanGauntlet(save.gauntlet) : null, // (2.16.0) the Echo Gauntlet
       worldBoss: save && save.worldBoss ? cleanWorldBoss(save.worldBoss) : null, // (2.20.0) the World Boss: this week's points, strikes and chests
+      roomRun: null, // (2.77.4) the time left in a boss's own room: { map, until } (sim/bossing.js roomClock)
       hallRun: null, // (level 200) the boss this hero went in for: { id, diff }
       testHero: !!save?.testHero, // (1.105)
       // (1.24) Job Advancement: the subclasses this hero has advanced in, and the Wishborne EXP banked at the cap
@@ -1592,6 +1595,7 @@ export class World {
       signs: p.signs,
       bossKills: p.bossKills,
       tiersOpen: p.tiersOpen || {}, bossDay: p.bossDay || null, // (gear rework, stage 4)
+      runeWait: p.runeWait > 0 ? Math.round(p.runeWait) : 0, // (2.77.4) until another rune will answer
       runeLeft: p.runeLeft > 0 ? Math.round(p.runeLeft) : 0, // (stage 5) a rune's EXP buff, carried from map to map
       lib: cleanLib(p.lib), // (stage 7) the Eternal weapon's waking
       enlight: p.enlight || undefined, // (1.75) (2.5.2: what was earned, kept as it was)
@@ -5504,6 +5508,8 @@ export class World {
     if (p.luckLeft > 0) this.luckTick(dt); // (2.53.0)
     if (p.emberLeft > 0) this.emberTick(dt); // (2.38.0) an Ember Draught runs down
     if (p.runeLeft > 0) p.runeLeft = Math.max(0, p.runeLeft - dt); // (stage 5) the rune's buff runs down
+    if (p.runeWait > 0) p.runeWait = Math.max(0, p.runeWait - dt); // (2.77.4)
+    if (p.rune) this.runePower(dt);
     if (p.chillT > 0) p.chillT -= dt;
     if (p.gustT > 0) p.gustT -= dt;
     if (p.woundT > 0) p.woundT -= dt; // (1.10.3)
@@ -6075,6 +6081,7 @@ export class World {
       if (blowPct > 0) dealt += blowPct * p.stats.maxHp * Math.max(1, 1 - m.dmgTaken);
       dealt = Math.min(dealt, B.cap * p.stats.maxHp);
     }
+    else if (from && from.def.boss && !this.trial) dealt = Math.max(dealt, bossBite(from, blowPct) * p.stats.maxHp * Math.max(BITE.soft, 1 - m.dmgTaken)); // (2.77.4) a boss's blow is always felt
     if (killing > 0) { // (2.67.0) a Hard boss's killing blow (sim/dance.js KILLING): this much of your health, whatever you wear
       dealt = killing * p.stats.maxHp;
       this.emit('killingHit', { x: p.x, z: p.z, hero: this.cur.pid });
@@ -9648,7 +9655,7 @@ export class World {
       const a = rng() * TAU, d = from + rng() * (to - from);
       const c = this.clampToArena(lead.x + dCos(a) * d, lead.z + dSin(a) * d, 4);
       const probe = { x: c.x, z: c.z };
-      if (this.pushOut(probe, 2)) continue;
+      if (this.pushOut(probe, 2) || (this.brushAt && this.brushAt(c.x, c.z))) continue; // (2.77.4) nor in hidewish: nobody would see it
       if (this.map.portals.some((g) => dist(g.x, g.z, c.x, c.z) < 8)) continue;
       return c;
     }
@@ -9689,7 +9696,7 @@ export class World {
       this.happening = { kind, x: c.x, z: c.z, r: M.r, state: 'falling', t: M.warn, ids: [], left: 0 };
       this.falls.push({ x: c.x, z: c.z, r: M.hit, t: 0, dur: M.warn, dmg: 40 * enemyScale(Math.max(1, this.map.level || 1)).dmg * M.impact, level: this.map.level || 1, srcId: null, tele: null });
     } else if (kind === 'rune') {
-      this.happening = { kind, x: c.x, z: c.z, r: EVENTS.rune.r, state: 'waiting', t: EVENTS.rune.life }; // (stage 5)
+      this.happening = { kind, x: c.x, z: c.z, r: EVENTS.rune.r, state: 'waiting', t: EVENTS.rune.life, rune: RUNE_IDS[Math.floor(rng() * RUNE_IDS.length)], k: 0 }; // (stage 5); (2.77.4) which one
     } else if (kind === 'hunt') {
       this.happening = { kind, x: c.x, z: c.z, r: EVENTS.hunt.r, state: 'waiting', t: EVENTS.hunt.life, wave: 0 }; // (stage 5)
     } else {
@@ -9738,7 +9745,7 @@ export class World {
   }
 
   stepEvents(dt) {
-    if (this.mode !== 'explore' || this.trial || !this.map || this.map.safe || this.instanced()) return;
+    if (this.mode !== 'explore' || this.trial || !this.map || this.map.safe || this.instanced() || (MAPS[this.map.id] && MAPS[this.map.id].bossOnly) /* (2.77.4) a boss's room is for the boss */) return;
     const ev = this.happening;
     if (!ev) {
       // (1.9.1) hunting Breaches: one opens soon after you arrive, and again a little after each ends. (1.9.27) No
@@ -9759,7 +9766,7 @@ export class World {
         const r = this.streamRng('eventRoll', this.surpriseN++);
         if (r() < (this.map.wilds ? WILDS.eventChance : this.worldTier() >= 2 ? EVENTS.chanceEnd : EVENTS.chance)) { // (1.9.27) more often in the endgame
           const k = r();
-          this.startEvent(this.breachHere() && k < EVENTS.odds.breach ? 'breach' : k < EVENTS.odds.breach + EVENTS.odds.rune ? 'rune' : 'hunt'); // (gear rework, stage 5) runes and Bounty Hunts in place of meteors and shrines; Breaches still, where they can open
+          this.startEvent(this.breachHere() && k < EVENTS.odds.breach ? 'breach' : k < EVENTS.odds.breach + EVENTS.odds.rune && this.heroes.some((h) => !(h.player.runeWait > 0)) ? 'rune' : 'hunt'); // (gear rework, stage 5) runes and Bounty Hunts in place of meteors and shrines; Breaches still, where they can open
         }
       }
       return;
@@ -9767,14 +9774,7 @@ export class World {
     const near = (rad) => this.heroes.filter((h) => !h.player.dead && dist(h.player.x, h.player.z, ev.x, ev.z) <= rad);
     if (ev.kind === 'breach') return this.stepBreach(ev, dt, near);
     if (ev.kind === 'rune') {
-      // (gear rework, stage 5) a rune: touched, everyone near gets the EXP buff; left alone, it fades
-      ev.t -= dt;
-      const by = near(ev.r);
-      if (by.length) {
-        const R = EVENTS.rune;
-        for (const h of near(R.share)) this.as(h, (p) => { p.runeLeft = R.secs; this.emit('runeTaken', { secs: R.secs, more: Math.round(R.exp * 100), hero: h.pid, x: ev.x, z: ev.z }); });
-        this.happening = null;
-      } else if (ev.t <= 0) { this.emit('eventFail', { kind: 'rune', faded: true }); this.happening = null; }
+      this.stepRune(ev, dt, near); // (2.77.4) sim/runes.js
       return;
     }
     if (ev.kind === 'hunt') {
@@ -10118,7 +10118,7 @@ export class World {
 
   /** The travelling merchant: arrives on a map now and then and stays a few minutes. */
   spawnMerchant() {
-    if (this.mode !== 'explore' || this.trial || this.map.safe || this.instanced() || !this.map.portals || !this.map.portals.length) return null;
+    if (this.mode !== 'explore' || this.trial || this.map.safe || this.instanced() || !this.map.portals || !this.map.portals.length || (MAPS[this.map.id] && MAPS[this.map.id].bossOnly) /* (2.77.4) nobody sets up a stall in a boss's room */) return null;
     if (calm('merchant', this.map)) return null; // (2.17.0)
     const rng = this.streamRng('merchant', this.surpriseN++);
     const c = this.spotAway(rng, 9, 14);
@@ -15542,6 +15542,7 @@ export class World {
       }
     }
     if (e.leyMarkT > this.time && e.leyMarkPid === this.cur.pid && opts.source && opts.source !== LEY_MARK.slot && !opts.dot && !opts.chainEcho) dmg *= 1 + LEY_MARK.amp; // (1.57) the Ley Mark: her other skills strike it harder
+    if (p.rune && base > 0) dmg *= this.runeBlow(e); // (2.77.4)
     if (this.mods.pRule && base > 0) dmg *= this.passiveBefore(e, opts); // (1.58) a passive with a rule of its own
     if (this.cls === 'mender' && base > 0) dmg *= this.menderBefore(e, opts); // sim/menderkit.js
     if (this.mods.pr && base > 0) dmg *= this.prBefore(e, opts); // (1.62) and the other twenty-four
@@ -17987,7 +17988,7 @@ inTown() {
     this.runCommands();
     if (this.map && MAPS[this.map.id] && MAPS[this.map.id].hall) this.hallTick(); // (level 200) the Boss Hall: its boss at the difficulty chosen
     if (this.map && this.map.id === 'gauntlet') this.gauntletTick(dt); // (2.16.0) the Echo Gauntlet (sim/gauntlet.js)
-    else if (this.map && MAPS[this.map.id] && MAPS[this.map.id].bossOnly && this.mode === 'explore' && !this.trial) this.lairTick(); // (gear rework, stage 6) Normal or Hard
+    else if (this.map && MAPS[this.map.id] && MAPS[this.map.id].bossOnly && this.mode === 'explore' && !this.trial) { this.lairTick(); this.roomClock(); } // (gear rework, stage 6) Normal or Hard
     // (0.61.2) an enemy's wind-up warning goes with it, however it went (killed mid-charge, despawned)
     if (this.telegraphs.length && this.telegraphs.some((t) => t.foe)) {
       this.telegraphs = this.telegraphs.filter((t) => {
@@ -18297,6 +18298,7 @@ Object.assign(World.prototype, wayMethods);
 Object.assign(World.prototype, pureMethods);
 Object.assign(World.prototype, lungeMethods); // (2.15.5) sim/lunge.js
 Object.assign(World.prototype, bossingMethods); // (2.16.0) sim/bossing.js
+Object.assign(World.prototype, runeMethods); // (2.77.4) sim/runes.js
 Object.assign(World.prototype, footMethods); // (2.55.0) sim/footpath.js: the way a hero walks
 Object.assign(World.prototype, breakMethods); // (2.54.0) sim/classskills.js BREAK
 Object.assign(World.prototype, stillMethods); // (2.54.0) sim/stillpoint.js

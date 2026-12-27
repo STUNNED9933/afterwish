@@ -5,6 +5,7 @@ import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { MAPS } from '../src/sim/maps.js';
 import { EVENTS } from '../src/sim/surprises.js';
+import { RUNE, RUNES, RUNE_IDS } from '../src/sim/runes.js';
 import { expToNext } from '../src/sim/defs.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
@@ -22,8 +23,10 @@ const field = (level = 40) => { const w = new World({ seed: 8, mode: 'explore', 
   ok(ev && ev.kind === 'rune', 'a rune appears');
   const e0 = p.exp; w.gainExp(1000); const plain = p.exp - e0;
   p.x = ev.x; p.z = ev.z;
-  const evs = run(w, 0.1);
-  ok(evs.some((e) => e.type === 'runeTaken') && !w.happening && p.runeLeft > EVENTS.rune.secs - 1, 'touched: the buff, and the rune is gone', String(p.runeLeft));
+  // (2.77.4) Ko Ko: "The runes also should take time to channel so players don't pick it up by mistake": it was touched and taken; now it is stood in, still, for RUNE.hold
+  ok(!run(w, 0.5).some((e) => e.type === 'runeTaken') && w.happening, 'walked across, it is not taken');
+  const evs = run(w, RUNE.hold);
+  ok(evs.some((e) => e.type === 'runeTaken') && !w.happening && p.runeLeft > EVENTS.rune.secs - 1, 'held still in: the buff, and the rune is gone', String(p.runeLeft));
   const e1 = p.exp; w.gainExp(1000);
   ok(Math.abs((p.exp - e1) / plain - (1 + EVENTS.rune.exp)) < 0.02, 'twice the EXP while it lasts', `${plain} -> ${p.exp - e1}`);
   const again = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
@@ -34,6 +37,26 @@ const field = (level = 40) => { const w = new World({ seed: 8, mode: 'explore', 
   const w2 = field(); const r2 = w2.startEvent('rune'); w2.player.x = r2.x + 40; w2.player.z = r2.z;
   const evs2 = run(w2, EVENTS.rune.life + 1);
   ok(!w2.happening && evs2.some((e) => e.type === 'eventFail' && e.kind === 'rune'), 'left alone, it fades');
+}
+{ // (2.77.4) each rune's own power: on this map only, never on a boss
+  const take = (k, boss = false) => {
+    const w = field(200), p = w.player, ev = w.startEvent('rune'); ev.rune = k; p.autoAttack = false; p.x = p.px = ev.x; p.z = p.pz = ev.z; run(w, RUNE.hold + 0.1);
+    const type = boss ? 'boss' : 'grunt', foes = [[2, 0], [-2, 1], [0, 3]].map(([x, z]) => { const e = w.spawnEnemy(type, { x: ev.x + x, z: ev.z + z, level: 200 }); Object.assign(e, { x: ev.x + x, px: ev.x + x, z: ev.z + z, pz: ev.z + z, state: 'idle', hp: 1e12, maxHp: 1e12, level: 200, speed: 0, atkCd: 1e9 }); return e; });
+    return { w, p, ev, foes, took: () => foes.map((e) => 1e12 - e.hp) };
+  };
+  for (const k of ['storm', 'blight', 'lances']) {
+    const A = take(k); ok(A.p.rune && A.p.rune.k === k, `${RUNES[k].name}: its power is on`); const evs = run(A.w, 6); ok(A.took().every((d) => d > 0), `${RUNES[k].name}: every monster near is hurt`, JSON.stringify(A.took()));
+    if (k !== 'blight') ok(evs.some((e) => e.type === 'runeFx' && e.rune === k), `${RUNES[k].name}: and seen`);
+    const B = take(k, true); run(B.w, 6); ok(B.took().every((d) => !(d > 0)), `${RUNES[k].name}: nothing to a boss`, JSON.stringify(B.took()));
+  }
+  { const hit = (A) => { const b = A.foes[0].hp; A.w.hitEnemy(A.foes[0], 1e6, { canCrit: false }); return b - A.foes[0].hp; }, A = take('might'), on = hit(A); A.p.rune = null; const off = hit(A), B = take('might', true), bon = hit(B); B.p.rune = null;
+    ok(Math.abs(on / off - 1.5) < 0.02 && Math.abs(bon / hit(B) - 1) < 0.02, 'Might: half again on a monster, nothing more on a boss', `${on / off} ${bon}`); }
+  { const A = take('haste'); A.p.cd.q = 9; A.p.cd.w = 20; run(A.w, 0.05); ok(A.p.cd.q <= RUNE.keep && A.p.cd.w <= RUNE.keepLong, 'Echoes: a skill is back in seconds'); }
+  { const A = take('storm'); ok(A.p.runeWait > RUNE.wait - 5, 'then none for ten minutes'); const r2 = A.w.startEvent('rune'); A.p.x = A.p.px = r2.x; A.p.z = A.p.pz = r2.z; run(A.w, RUNE.hold + 1); ok(A.w.happening && A.p.rune.x !== r2.x, 'another does not answer meanwhile');
+    A.w.loadMap('greenwood', 'town'); run(A.w, 0.05); ok(!A.p.rune && A.p.runeLeft > 0, 'its power stays behind on its own map; the EXP goes with you'); }
+  { const seen = new Set(), w = field(200); for (let i = 0; i < 60; i++) { w.happening = null; const e = w.startEvent('rune'); if (e) seen.add(e.rune); } ok(seen.size === RUNE_IDS.length, 'all of them come', [...seen].join()); }
+  { const w = new World({ seed: 8, mode: 'explore', cls: 'warrior', save: { v: 2, level: 200 } }); w.loadMap('brokencircle', MAPS.brokencircle.portals[0].to); let any = false; for (let i = 0; i < 300; i++) { w.eventClock = 0; w.player.hp = w.player.stats.maxHp; w.step(CONFIG.TICK); any = any || !!w.happening; } ok(!any && !w.spawnMerchant(), "nothing of the kind in a boss's room, nor a merchant");
+    ok(w.player.roomRun && w.player.roomRun.until > w.time + 1700, "and a boss's own room has its thirty minutes", JSON.stringify(w.player.roomRun)); w.player.roomRun.until = w.time; const evs = run(w, 0.2); ok(evs.some((e) => e.type === 'hallTimeUp' && e.door) && w.map.id !== 'brokencircle' && !w.player.roomRun, 'out of time: out by the door', w.map.id); }
 }
 { // a Bounty Hunt: thirty seconds of waves, paid in EXP by your share; no gear
   const w = field(60), p = w.player;

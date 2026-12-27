@@ -1,6 +1,8 @@
 // Draws the World with Three.js. It only reads simulation state and reacts to
 // events; it never changes the game. Everything visual (camera, models,
 // attack telegraphs, particles) lives here.
+import { buildRune, runeTaken, runeFx } from './runefx.js'; // (2.77.4)
+import { RUNES } from '../sim/runes.js';
 import { syncStill } from './stillfx.js';
 import { FAR_THEMES, FAR_BIOMES } from './farlook.js'; // (level 200)
 import * as THREE from 'three';
@@ -6070,11 +6072,7 @@ export class Renderer {
           beam.scale.set(0.6, 1, 0.6);
         }
         if (ev.kind === 'rune') {
-          // (gear rework, stage 5) a rune: our weathered standing stone, small, lit green, turning slowly over its ring
-          const stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.7, 0), new THREE.MeshStandardMaterial({ color: 0x2a5a44, emissive: 0x7dffb0, emissiveIntensity: 0.9 }));
-          stone.position.y = 1.4;
-          g.add(stone);
-          g.userData.spin = stone;
+          const B = buildRune(this, ev); g.add(B.group); g.userData.rune = B; ring.visible = false; beam.material.color.setHex((RUNES[ev.rune] || RUNES.might).color); // (2.77.4) render/runefx.js: our standing stone, in its rune's colour, and the ring that fills
         }
         if (ev.kind === 'hunt') {
           // a Bounty Hunt portal: a standing ring of blue light
@@ -6113,7 +6111,7 @@ export class Renderer {
         u.seal.geometry = new THREE.RingGeometry(ev.r - 0.35, ev.r, 64, 1, Math.PI / 2, -Math.max(0.001, sealK * Math.PI * 2)).rotateX(-Math.PI / 2);
       }
     }
-    if (this.eventView && ev && this.eventView.userData.spin) this.eventView.userData.spin.rotation.y += dt * 1.3; // (stage 5) the rune turns
+    if (this.eventView && ev && this.eventView.userData.rune) this.eventView.userData.rune.anim(this.time, ev.k);
     if (this.eventView && ev && this.eventView.userData.face) { const yaw = Math.atan2(this.camera.position.x - ev.x, this.camera.position.z - ev.z); for (const m of this.eventView.userData.face) m.rotation.y = yaw; } // the portal faces you
     if (this.eventView && ev) {
       const live = ev.state === 'hold' || ev.state === 'fight';
@@ -6126,6 +6124,8 @@ export class Renderer {
    * (0.72) Rings under the hero while something lasts: a slow red pulse while an Oath is on, an icy
    * turning ring while Glacier Spin turns shots back. Drawn from the state itself, never left behind.
    */
+  runeTaken(ev) { if (this.vfx) runeTaken(this, ev); } // (2.77.4)
+  runeFx(ev) { if (this.vfx) runeFx(this, ev); }
   syncAuras(p, x, z, dt) {
     const make = (color) => {
       const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });

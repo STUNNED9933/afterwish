@@ -233,6 +233,7 @@ export function createTutor(env) {
   }
   function frame() {
     requestAnimationFrame(frame);
+    if (held.length) chip.classList.toggle('in-fight', !!(env.fighting && env.fighting())); // (2.77.4) not over a boss fight: it lay across the hit count
     if (held.length && held.filter((h) => !awayFrom(h)).map((h) => h.id).join() !== drawn) drawHeld();
     if (!run && held.length && !(env.paused && env.paused())) {
       // a held tutorial's window is open again: on from the same step
@@ -308,6 +309,10 @@ export function createTutor(env) {
     cancel() { queue.length = 0; held.length = 0; drawHeld(); if (run) finish(true); },
     get held() { return held.map((h) => h.id); },
     skip() { if (run) finish(true); },
+    /** (2.77.4) The one playing was not for this hero: put away, and not counted as seen. */
+    drop() { if (!run) return; const id = run.id, onEnd = run.onEnd; run = null; root.classList.add('hidden'); if (env.onStop) env.onStop(id); if (onEnd) onEnd(true); next(); },
+    /** (2.77.4) And whatever waits that is not theirs. */
+    letGo(not) { for (const L of [queue, held]) for (let i = L.length - 1; i >= 0; i--) if (not(L[i].id)) L.splice(i, 1); drawHeld(); },
     /** (2.68.0) The player went and did what lesson `id` is about: it is over, playing or waiting. */
     done(id) { const i = held.findIndex((h) => h.id === id); if (i >= 0) { held.splice(i, 1); env.markSeen(id); drawHeld(); } else if (run && run.id === id) finish(false); },
   };

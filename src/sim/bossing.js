@@ -22,6 +22,7 @@ import { BOSS_LINES } from './story.js';
 import { dCos, dSin, dHypot } from './dmath.js';
 
 export const LIVES = { n: 5, revive: 3 };
+export const ROOM_TIME = 30 * 60; // (2.77.4) roomClock
 /** (2.16.0) Seconds of standing on a boss room's door, mid-fight, before it takes you (elsewhere CONFIG.PORTAL_TIME). */
 export const BOSS_DOOR = 3;
 export const BREAK = { fill: 0.08, grow: 1.25, growMax: 2.5, parry: 0.12, perfect: 0.2, dur: 6, taken: 1.3 };
@@ -30,6 +31,23 @@ export const MECH = {
   haven: { warn: 5.5, safe: 3.4, perHero: 0.8, hurt: 0.6, near: 7, far: 13 },
   channel: { dur: 6, need: 0.04, hurt: 0.55, bolder: 1.12, ring: 5.5 },
 };
+/**
+ * (2.77.4) A boss's bite: every blow of a boss takes at least this share of your health, by its wind-up (nightmareBlow: a quick one 12%, a
+ * slow one 45%, a volley's shared out) times `k` for the boss's level. Ko Ko, 28 Dec 2026: "The boss also did too little dmg for a boss fight
+ * that gives players 5 [lives]. I could tank so many hits, so it should do more % hp dmg." Measured (tools/bossbite.mjs): from level 100 up an
+ * ordinary blow took 1 to 4% and only the killing ones were felt. A floor, not an addition: what already hits harder is left alone, armour
+ * does not soften it, and your damage reduction still does (down to `soft` of it).
+ */
+export const BITE = { from: 40, k: [[40, 0.2], [100, 0.4], [150, 0.5], [200, 0.6]], hard: 1.35, gauntlet: 0.7, soft: 0.55, least: 0.015 };
+export function bossBite(e, blowPct) {
+  if (!(blowPct > 0) || !e || !e.def || !e.def.boss || e.def.dummy || !(e.level >= BITE.from)) return 0;
+  const K = BITE.k;
+  let k = K[K.length - 1][1];
+  for (let i = 1; i < K.length; i++) if (e.level <= K[i][0]) { const [a, x] = K[i - 1], [b, y] = K[i]; k = x + ((y - x) * (e.level - a)) / (b - a); break; }
+  if (e.lairDiff === 'hard' || e.hallDiff === 'hard') k *= BITE.hard;
+  if (e.gauntlet) k *= BITE.gauntlet; // (its floors have a climb of their own)
+  return Math.max(BITE.least, blowPct * k);
+}
 export const PHASE2 = { at: 0.5, dmg: 1.1 };
 /**
  * (2.16.8) Phase bars. Ko Ko: "for mobs with phases (like the unmade), the hp bars should be separate, with an animation
@@ -208,6 +226,25 @@ export const bossingMethods = {
   bossRoomEnter() {
     if (!this.bossRoomNow() || !this.camps || this.enemies.some((e) => e.def.boss && !e.dead)) return;
     for (const camp of this.camps) for (const slot of camp.slots) if (slot.id == null && slot.timer < 1e8 && this.bossSlot(slot, camp)) slot.id = this.spawnCamp(slot, camp).id;
+  },
+  /**
+   * (2.77.4) Thirty minutes for a boss in a room of its own, as in the Boss Hall (bosshall.js BOSS_TIME), shown under its health. Ko Ko, 28 Dec 2026: "the boss did not have a
+   * 30 min timer to show that there is a time limit for the fight." It starts when the boss can be fought, is everyone's in the room, and stops when the boss falls. Out of time:
+   * out by the door, and the boss is whole again.
+   */
+  roomClock() {
+    if (!this.bossRoomNow() || (MAPS[this.map.id] && (MAPS[this.map.id].tutorial || MAPS[this.map.id].opening))) return;
+    const id = this.map.id, b = this.enemies.find((e) => e.def.boss && !e.dead && !e.lairHold && !(e.offerT > 0));
+    for (const h of this.heroes) if (h.player.roomRun && (!b || h.player.roomRun.map !== id)) h.player.roomRun = null;
+    if (!b) return;
+    let until = 0;
+    for (const h of this.heroes) { const r = h.player.roomRun; if (r && (!until || r.until < until)) until = r.until; }
+    if (!until) until = this.time + ROOM_TIME;
+    for (const h of this.heroes) if (!h.player.roomRun) h.player.roomRun = { map: id, until };
+    if (this.time < until) return;
+    const door = this.map.portals && this.map.portals[0] ? this.map.portals[0].to : 'haven', name = b.def.name;
+    b.hp = b.maxHp; b.ph = 1; b.mechDone = 0; b.brk = 0;
+    for (const h of this.heroes.slice()) this.as(h, (p) => { p.roomRun = null; this.emit('hallTimeUp', { id, name, mins: Math.round(ROOM_TIME / 60), door: true }); if (!p.dead) this.goMap(this.homeOf(door), null); });
   },
   /** Has this hero had today's reward from a boss (`type`) on Normal, or on Hard? */
   bossHadToday(type, hard = false, p = this.player) {
@@ -573,6 +610,7 @@ for (const [type, X] of Object.entries(SHIFT_LINES)) Object.assign(BOSS_LINES[ty
 export function runOf(p, now) {
   const r = {};
   if (p.hallRun) r.hallRun = Object.assign({}, p.hallRun, { left: p.hallRun.until > 0 ? Math.max(1, p.hallRun.until - now) : 0 });
+  if (p.roomRun) r.roomRun = { map: p.roomRun.map, left: Math.max(1, p.roomRun.until - now) }; // (2.77.4)
   for (const k of ['hallFrom', 'gEnter', 'gBoons', 'gMomentum', 'bossLives', 'livesMap']) if (p[k] != null) r[k] = p[k];
   return r;
 }
@@ -583,6 +621,7 @@ export function runOn(p, r, now) {
     const { left, ...run } = r.hallRun;
     p.hallRun = Object.assign(run, { until: left > 0 ? now + left : 0 });
   }
+  if (r.roomRun && typeof r.roomRun.map === 'string' && r.roomRun.left > 0) p.roomRun = { map: r.roomRun.map, until: now + Math.min(ROOM_TIME, r.roomRun.left) };
   if (typeof r.hallFrom === 'string') p.hallFrom = r.hallFrom;
   if (r.gEnter && typeof r.gEnter === 'object') p.gEnter = { week: Number(r.gEnter.week) || 0, from: String(r.gEnter.from || 'town'), depth: Math.max(1, Math.min(10, Math.floor(Number(r.gEnter.depth)) || 1)) };
   if (Array.isArray(r.gBoons)) p.gBoons = r.gBoons.filter((b) => typeof b === 'string').slice(0, 12);

@@ -1,5 +1,6 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
+import { RUNES } from './sim/runes.js'; // (2.77.4)
 import { watchBits } from './ui/bits.js'; // (2.62.0) facts in pieces, prices with pictures
 import './ui/toggle.js'; // (2.61.1) first: a class asked for with nothing is off
 import { PartyFrames, partyRows } from './ui/party.js'; // (2.58.0)
@@ -1231,6 +1232,7 @@ function start(hot = {}) {
       if (pg.tab) setTimeout(() => { const t = document.querySelector(pg.tab); if (t && !t.disabled && t.getAttribute('aria-selected') !== 'true') t.click(); }, 0);
     },
     windowOpen: () => mode !== 'play', // (2.77.2)
+    fighting: () => !!(world && world.bossFightNear && world.bossFightNear()), // (2.77.4)
     paused: () => loading.open || !!(world && world.player && world.player.dead) /* (2.56.0) it lay over the Knocked out card and its button */ || MENU_SCREENS.has(mode) || mode === 'pause' || sceneOn || opening.active || !!(document.getElementById('job-card-pop') && !document.getElementById('job-card-pop').classList.contains('hidden')), // (2.6.3) a job's card first
   });
   /** (2.4) A system's own quest: taking it starts that system's guide. */
@@ -1243,6 +1245,7 @@ function start(hot = {}) {
   function teach(id, force = false, now = false) {
     const T = TUTORIALS[id];
     if (!T || !world || !world.player) return false;
+    if (!force && !lessonMine(T)) return false; // (2.77.4) a path's own lesson, and this hero is not on it (now)
     // (2.50.0) Ko Ko: "divine providence triggers during tutorial which makes the player stuck and can't move": stepping into a bush in the Physic Garden
     // started the brush's lesson. Its card waits while the opening plays, but the stillness it asks for had already begun, with nothing to press. It comes later.
     if (opening.active) return false;
@@ -1368,6 +1371,22 @@ function start(hot = {}) {
    * combo, a first sigil), waits until the hero has stopped of their own accord; one that is about where they stand waits until they stop there.
    */
   const lessonDue = []; let holdNow = false, dueAt = 0;
+  /**
+   * (2.77.4) Is this lesson for the hero being played? Ko Ko: "i'm on dawnwing but the wrong tutorial popup up. it likely happened as i just changed from whalesinger ... i am
+   * worried it may happen to real players swapping characters". A lesson waited its turn and nobody asked again whose it was. Each says its class and its path, both are asked
+   * before it plays, and a change of hero or path clears whatever was waiting and closes one that no longer fits (lessonWhose, every tick).
+   */
+  const lessonMine = (T) => !!(T && world && world.player && (!T.cls || T.cls === world.cls) && (!T.spec || T.spec === world.player.spec));
+  let lessonOf = '';
+  function lessonWhose() {
+    const k = world && world.player ? `${world.cls}:${world.player.spec || ''}` : '';
+    if (k === lessonOf) return;
+    const was = lessonOf; lessonOf = k;
+    if (!was || !k) return;
+    for (let i = lessonDue.length - 1; i >= 0; i--) if (!lessonMine(TUTORIALS[lessonDue[i].id]) || lessonDue[i].id === 'rkey') lessonDue.splice(i, 1);
+    if (tutor.active && (!lessonMine(TUTORIALS[tutor.active]) || tutor.active === 'rkey')) tutor.drop();
+    tutor.letGo((id) => !lessonMine(TUTORIALS[id]));
+  }
   // (2.77.2) lessons that begin at a button on the screen: taken in a talk, they wait until it is over. The Sleeping Blade's came up over Elder Wren with its button behind her window
   const LESSON_OUTSIDE = new Set(['spirit', 'expedition', 'lastbreath']);
   const LESSON_HERE = { spirit: () => true, expedition: () => true, brush: (p) => !!p.hidden, starlit: () => !!(world.map && world.map.starlit), fishing: () => true };
@@ -1430,7 +1449,7 @@ function start(hot = {}) {
   }
   function lessonTick() {
     const now = performance.now();
-    lessonDueTick(now);
+    lessonWhose(); lessonDueTick(now);
     if (now < lessonAt || !CONFIG.SYSTEM_TUTORIALS || !lessonsOn || document.querySelector('[data-esc]:not(.hidden)')) return; // (2.61.1) nor over an open page
     lessonAt = now + 500;
     if (!world || !world.player || world.mode !== 'explore' || world.trial || tutor.active || opening.active || sceneOn || (loading && loading.open) || openingPreview) return;
@@ -6561,7 +6580,12 @@ if (!open) covers.push(cover(at, true));
     // A Weekly Echo build is set on its own screen before the run, so nothing to spend here.
     const perkable = p.rebirth && PERK_IDS.some((id) => perkRank(p.rebirth, id) < PERKS[id].max && p.rebirth.marks >= PERKS[id].cost) ? 1 : 0; // Starmarks to spend (0.43)
     const borrow = borrowWaiting() ? 1 : 0; // (0.70.2) a borrowed skill slot still empty
-    const n = world.trial ? 0 : !p.spec && p.level >= CONFIG.SPEC_LEVEL ? '!' : (p.ap && p.ap.free > 0 ? p.ap.free : 0) + (p.spec ? world.talentPoints() : 0) + (hyperFree(p.level, p.hyper) > 0 && HYPER_IDS.some((k) => { const c = hyperNextCost(p.hyper, k); return c != null && c <= hyperFree(p.level, p.hyper); }) ? 1 : 0) + perkable + borrow; // (level 200) a Hyper Stat level that can be bought
+    const summit = hyperFree(p.level, p.hyper) > 0 && HYPER_IDS.some((k) => { const c = hyperNextCost(p.hyper, k); return c != null && c <= hyperFree(p.level, p.hyper); }) ? 1 : 0;
+    // (2.77.4) Ko Ko: "the "stats" tab should glow when there are unspent points same for skills tab ... the skills button should glow"
+    const inStats = world.trial ? 0 : (p.ap && p.ap.free > 0 ? p.ap.free : 0) + summit + perkable, inSkills = world.trial ? 0 : (p.spec ? world.talentPoints() : 0) + borrow, choose = !world.trial && !p.spec && p.level >= CONFIG.SPEC_LEVEL;
+    $('btn-talents').classList.toggle('wants', !!(inStats || inSkills || choose));
+    for (const [v, on] of [['char', inStats], ['skills', inSkills || choose]]) { const t = document.querySelector(`#talents-views [data-view="${v}"]`); if (t) { t.classList.toggle('wants', !!on); t.title = on ? (typeof on === 'number' ? `${on.toLocaleString()} to spend` : 'A path to choose') : ''; } }
+    const n = world.trial ? 0 : choose ? '!' : inStats + inSkills; // (level 200) a Hyper Stat level that can be bought
     const b = $('talent-badge');
     b.textContent = typeof n === 'number' && n > 99 ? '99+' : n;
     b.classList.toggle('alert', n === '!'); // (1.101) a choice waiting: the gold coin
@@ -6596,7 +6620,7 @@ if (!open) covers.push(cover(at, true));
       <div class="st-rows">${rows}</div>
       <div class="st-foot">
         <button type="button" class="st-auto${p.ap.free > 0 ? ' ready' : ''}" ${p.ap.free > 0 ? '' : 'disabled'} title="Place every free point in your main stat">Auto Assign</button>
-        ${hyperOpen ? `<button type="button" class="st-hyper" title="Summit Stats: points from every level past ${HYPER_FROM}">Summit Stats${hyFree > 0 ? ` <i>${hyFree.toLocaleString()}</i>` : ''}</button>` : ''}
+        ${hyperOpen ? `<button type="button" class="st-hyper${hyFree > 0 && HYPER_IDS.some((k) => { const c = hyperNextCost(p.hyper, k); return c != null && c <= hyFree; }) ? ' wants' : ''}" title="Summit Stats: points from every level past ${HYPER_FROM}">Summit Stats${hyFree > 0 ? ` <i>${hyFree.toLocaleString()}</i>` : ''}</button>` : ''}
         <button type="button" class="st-reset ghost tiny" ${scrolls > 0 || (p.gold || 0) >= cost ? '' : 'disabled'}>${scrolls > 0 ? `Reset · scroll (${scrolls})` : `Reset · ${cost.toLocaleString()} gold`}</button>
       </div>
     </div>`;
@@ -7083,6 +7107,7 @@ if (!open) covers.push(cover(at, true));
   function renderTalents() {
     $('talents').dataset.view = talentsView;
     for (const b of document.querySelectorAll('#talents-views .sk-view')) { const on = b.dataset.view === talentsView; b.classList.toggle('on', on); b.setAttribute('aria-selected', String(on)); }
+    talentBadge(); // (the tabs' glow)
     renderAp();
     renderWish();
     renderRebirth();
@@ -13310,8 +13335,8 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'eventStart':
         sfx.wave(false);
         if (ev.kind === 'rune') { // (gear rework, stage 5)
-          hud.banner('A rune has appeared', `On ${ev.map}: touch it for twice the EXP for five minutes (everyone near shares it).`);
-          hintOnce('rune', 'A rune has woken. Touch it, under the green light, and you and everyone near gain twice the EXP for five minutes.', 9);
+          hud.banner('A rune has appeared', `On ${ev.map}: stand in its ring and hold still for twice the EXP, and a power of its own.`);
+          hintOnce('rune', 'Stand in the rune\'s ring and hold still to take it. Twice the EXP for five minutes, and a power that lasts while you stay on this map.', 9);
         } else if (ev.kind === 'hunt') {
           hud.banner('A Bounty Hunt portal', `On ${ev.map}: step into it for thirty seconds of foes, paid in EXP.`);
           hintOnce('hunt', 'A Bounty Hunt has opened. Step into the portal under the blue light: thirty seconds of foes, and the more you take the more EXP it pays.', 9);
@@ -13495,8 +13520,12 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'breachSet':
         if (ev.hunt !== undefined && mode !== 'travel') hud.hint(ev.hunt ? 'Hunting Breaches: they open wherever you go now. One comes soon after you reach a map out in the world, and again after each ends.' : 'No longer hunting Breaches.', 6);
         break;
+      case 'runeOver': // (2.77.4)
+        if (!ev.ally && RUNES[ev.rune]) hud.feedText(ev.left ? `${RUNES[ev.rune].name} stayed behind on its own map.` : `${RUNES[ev.rune].name} has run out.`);
+        break;
+      case 'runeFx': renderer.runeFx && renderer.runeFx(ev); if (!ev.ally) sfx.hit(false); break; // (2.77.4) render/runefx.js
       case 'runeTaken': // (gear rework, stage 5)
-        if (!ev.ally) { sfx.upgrade(); hud.banner('Rune of Plenty', `+${ev.more}% EXP for ${Math.round(ev.secs / 60)} minutes`); }
+        if (!ev.ally) { const RN = RUNES[ev.rune]; sfx.upgrade(); hud.banner(RN ? RN.name : 'A rune', RN ? `For ${ev.power} seconds ${RN.text}. And +${ev.more}% EXP for ${Math.round(ev.secs / 60)} minutes.` : `+${ev.more}% EXP`); renderer.runeTaken && renderer.runeTaken(ev); }
         break;
       case 'huntStart':
         sfx.wave(true);
@@ -14526,7 +14555,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (!ev.ally) hud.hint(ev.why === 'level' ? `That boss is for level ${ev.level - 10} and up.` : ev.why === 'normalFirst' ? 'Beat it on Normal first.' : ev.why === 'cleared' ? 'Already cleared: it comes back tomorrow (weekly: next week).' : 'Go in from a town.', 4);
         break;
       case 'hallTimeUp': // (skills rework) thirty minutes ran out
-        if (!ev.ally) hud.banner(`Time's up: ${ev.name}`, `The ${ev.mins} minutes ran out. You are back in town, and the boss is whole again: try again when you are ready.`);
+        if (!ev.ally) hud.banner(`Time's up: ${ev.name}`, `The ${ev.mins} minutes ran out. You are back ${ev.door ? 'outside' : 'in town'}, and the boss is whole again: try again when you are ready.`);
         break;
       case 'hallCleared':
         if (!ev.ally) {

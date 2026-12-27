@@ -33,14 +33,14 @@ export const weaveMethods = {
       try { this.castTick(p, 0); } finally { this.castPaid = was.paid; this.aimedId = was.aim; }
     } else if (p.leap && (p.leap.qFin || p.leap.weave)) { slot = p.leap.slot; saved = Math.max(0, p.leap.dur - p.leap.t); this.leapLand(p.leap); }
     if (p.castLock > 0.05 && this.weaveFree() && p.recSlot && p.recSlot !== 'e' && this.time - p.recAt < 1) { slot = slot || p.recSlot; saved += p.castLock; p.castLock = 0; }
-    if (slot) p.woven = { slot, saved, at: this.time };
+    if (slot) p.wove = { slot, saved, at: this.time }; // (2.77.1: it was called p.woven, which is where the Loom keeps what you have woven: one E in the middle of a skill took every thread off, and the save kept it so)
   },
   /** (castAbility, once a skill the player pressed went off) an E opens the next skill, and Q's rhythm; any other skill leaves a recovery that E may cut. */
   weaveAfter(slot) {
     const p = this.player;
     if (slot !== 'e') { p.recSlot = slot; p.recAt = this.time; return; }
-    const cut = p.woven && this.time - p.woven.at < 0.05 ? p.woven : null, early = p.cd.q > 0 && p.cd.q <= this.qPace() && this.time - (p.qAt ?? -9) < 1;
-    p.woven = null;
+    const cut = p.wove && this.time - p.wove.at < 0.05 ? p.wove : null, early = p.cd.q > 0 && p.cd.q <= this.qPace() && this.time - (p.qAt ?? -9) < 1;
+    p.wove = null;
     if (early) p.cd.q = 0;
     p.weaveUntil = this.time + (p.dash ? p.dash.dur : p.leap ? p.leap.dur : 0) + WEAVE.after;
     if (cut || early) this.emit('weave', { slot: cut ? cut.slot : 'q', saved: cut ? cut.saved : 0, x: p.x, z: p.z, hero: this.cur ? this.cur.pid : 0 });

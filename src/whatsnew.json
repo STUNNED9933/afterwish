@@ -3,11 +3,11 @@
   "version": "2.77.1",
   "title": "Talking like people",
   "items": [
-   "Esc always closes the Appearance window, wherever you last clicked in it.",
-   "Closing a window no longer makes your quest list jump.",
+   "Your Storage no longer empties when you walk through a door on the server world. If yours lost pieces, tell us with Feedback.",
+   "The Loom keeps what you have woven. Pressing E during another skill took your threads off; weave them once more and they stay.",
+   "Esc always closes the Appearance window, and closing a window no longer makes your quest list jump.",
    "Long sessions stay lighter: every map you walked into used to leave a little behind in memory.",
-   "The first thirty levels talk more like people: the teachers, all of Haven, and everyone on the early roads.",
-   "The Mender's own quests have new words too."
+   "The first thirty levels and all the Path Quests talk more like people."
   ]
  },
  {

@@ -1858,7 +1858,7 @@ export const QUESTS = {
   edric: {
     giver: 'bram', level: 45, after: 'knights', name: "Edric's Colours", side: true, goal: { kill: 1, enemy: 'edric', map: 'keep' },
     offer: "I told you a lie. I said I didn't want to know about Edric. I've changed my mind.\n\nThere's one knight in the Keep who's still standing watch, with blue trim on his shoulder. He won't have moved from his post in nineteen years. He always hated being sent home early.\n\nPlease find him, and bring back his colours and his sword. I made that sword for him.",
-    done: "That's my work on the hilt. And that's his blue.\n\nI'll hang the colours by the forge, where he can see the fire. I want you to wear a piece of the blue as well, somewhere it won't get lost. He'd like to know that somebody was still on watch.\n\nTake the sword too. He'd want it to be used. He never liked things that just hung on walls.",
+    done: "That's my work on the hilt. And that's his blue. You really found him.\n\nI tried to go up there myself, you know. I tried twice and I turned round both times. And then you went and did it for somebody you never even met, and I don't know how I'm supposed to pay that back. I really don't.\n\nI'll hang the colours by the forge, where he can see the fire. But I want you to wear a piece of the blue, and I want you to have the sword as well. He never liked things that just hung on walls.",
     reward: { exp: 1, gold: 900, scrap: 120, unique: { warrior: 'edric' }, keepsake: 'bluetrim' }, // (0.53) the ring for everyone, in its own slot
   },
 
@@ -2402,7 +2402,7 @@ export const QUESTS = {
   // there were whole stretches with nothing to follow but "a map to grow on". These are what the tracker pins there.
   r_fenwords: {
     giver: 'pip', level: 14, name: 'What the Fen Says', goal: { signs: ['fen1', 'fen2'], what: "Read the Fen's 2 glimmers" },
-    offer: "There's two of those little lights out in the Fen and Wren says they're words that somebody left there. I can't read yet. Well, I can read 'Pip'. Could you go and read them for me? You don't have to tell me the sad bits.",
+    offer: "There's two of those little lights out in the Fen and Wren says they're words that somebody left there. I want to go and read them SO badly but I'm not allowed past the fence. Could you go and read them for me? You don't have to tell me the sad bits.",
     done: "You read both of them? ...You've got the same face Wren gets. It's all right, you can just tell me the bits with animals in.",
     reward: { exp: 0.7, gold: 90, item: 2, slot: 'helm' },
   },

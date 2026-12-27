@@ -39,6 +39,16 @@ Ko Ko read the first record of `reveal.md` and said it "felt really AI, but i co
 - **Fewer commas**, and "that's not" sooner than "that isn't".
 - **Ordinary phrases.** "At the end he said" became "he finished off by saying"; "I'm going to lunch" became "I'm off to lunch". A phrase people really say beats a tidy one.
 
+Then he read seven samples, one feeling each (28 December, 00:20), and said:
+
+- **Never be cruel about somebody who is hurting**, even in private ("I've never even liked him" about a man in tears). We stop caring for whoever says it. Guilt is worse when the wronged person is kind to you.
+- **Thanks must carry the weight of what was done.** Name it, say what it meant, then want to give something back. Awkward is fine; stingy is not.
+- **A feeling leads to something they do next.** Merrow gets four bottles he will not admit to; in the morning Odile's roof is mended. "These are the type of emotional developments that people love to read about."
+- **A trait shown once is shown again.** The night guard is a bit of an airhead (he likes it), so she is one every time.
+- **Being corrected**: first they argue, then the feeling, then they ask about it. They do not thank you, praise being corrected, or give you a job. If a line is there to teach the player, it shows ("we are trying to push our
+  agenda too hard").
+- **Speak the age in the picture.** Pip is about ten. He can read.
+
 So: vary the length, join what belongs together with *and, so, but, because*, let them mind about things, and use the words somebody would say across a table. Still each in their own way: Isao and Sigrun stay
 clipped on purpose, and stand out more for it.
 
@@ -72,7 +82,7 @@ Silas and Lucan live four doors apart. Each knows exactly what the other was. Ne
 - **Bram.** Smith. Plain and steady. His brother Edric is still on watch in the Keep. He says "don't tell me", and means "tell me".
 - **Sister Odile.** Herbalist, Tobin's apprentice. Dry about bodies, never about Tobin. Wants: to be told she was right to leave.
 - **Ines.** Keeper of the rolls. Formal; no small talk; frightened by anything she cannot write down. Wants: nobody forgotten.
-- **Pip.** A child. Says what he sees. Counts things. Wants: his da to look at him.
+- **Pip.** About ten, and he can read. Says what he sees. Counts things. Wants: his da to look at him.
 - **Neve.** Was a snow rabbit. Literal, a little puzzled by people. Wants: to be allowed to stay.
 - **Merrow** proud, short of money. **Aldo** in love with books and scared of stairs. **Crake** carried other people's packs for eleven years. **Hobb** fishes, and misses birds. **Wenna** speaks quietly because of the bees.
 - **The Masters.** Dame Ysolde trained the Queen's guard, and corrects your stance before she says hello. Kestrel Vane watches from roofs, and once missed three times. Sable was caught once, by the Queen. Halvard is

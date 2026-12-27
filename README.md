@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### In their own words (2.77.0)
+
+- **Who everyone is.** `docs/design/characters.md`: the story in three lines, what was wrong with the old lines, the rules, and a background for all sixteen teachers, Haven and the towns. Every teacher's opening, all 60 Path Quests, and the greets, quests, trials and town talk were written again from it (`src/ui/opening.js`, `src/sim/pathquests.js`, `story.js`, `farlands.js`).
+- **Heads made as heads.** f13 and m10 to m13 (`tools/models/roster.json` `th_`/`mh_`, `kit/src/frombust.py`, `HEADS` in `kit/hero_own.py`): 300 Tripo credits, approved. The older men's heads are kept for heroes who wear them, and no longer offered (`HEADS_OPEN`). Eight starting looks.
+- **The map walks you there** (`atlasState().walk`, `goPlace`): a click on a place the window cannot send you to did nothing at all.
+- **The tutorial's card** goes where it hides the fewest words of the window it is about (`spot` in `ui/tutor.js`).
+- **Tests that click.** `test/crawl.py` opens every window and presses every button, looking for what a player would notice; `test/flows.py` walks the front page and four openings in a row. The browser tests (`test/*.py`) had not been part of the full run, and most had gone stale: mended, and `test/helpers/patient.py` waits for the loading screen as a player does.
+- Two tabs open at once no longer read as a crash (`stillOpen`, a Web Lock per page).
+
 ### One skill inside another (2.76.0)
 
 - **Animation cancelling is a way round cast time** (`src/sim/cancel.js`, `fold`; read by `castBegin` in `src/sim/casttime.js`). Ko Ko: "it should apply to all skills, and should be a way to dodge cast time ... 2 separate skills used closely together like riven e q". A skill pressed on the beat of a different skill, or of an attack, has no cast time. No damage number is raised for it. `test/cancel.test.mjs` holds the rule: on the beat none of the cast, late all of it.

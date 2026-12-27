@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.77.0",
+  "title": "In their own words",
+  "items": [
+   "Everyone in the game has new lines: plain words, what to do said first, and a life of their own behind it. The story fits in three lines.",
+   "Five new heads, four of them for men, and two new starting looks. They are on the Face page when you make a character.",
+   "Click a place on the map and your hero walks there, through the gates and portals on the way.",
+   "A lesson's card no longer covers the words it asks you to read, and health and mana are never cut short.",
+   "Fixed: a menu opening behind the loading screen, grey buttons, and a crash notice shown only because the game was open in two tabs."
+  ]
+ },
+ {
   "version": "2.76.0",
   "title": "One skill inside another",
   "items": [

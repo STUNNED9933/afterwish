@@ -27,9 +27,10 @@ with sync_playwright() as pw:
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
     pg.route('http://g.local/**', handle)
-    pg.add_init_script("localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'lowest', volume:0, muted:true, cls:'warrior', viewSouthTold:true, sizesTold:true}))")
+    pg.add_init_script("localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'lowest', volume:0, muted:true, cls:'warrior', viewSouthTold:true, sizesTold:true, openingSeen:true}))")
     pg.goto('http://g.local/index.html'); pg.wait_for_timeout(3000)
-    pg.evaluate("() => game.realmMake({ cls: 'warrior', spec: 'berserker', level: 60, gear: 'typical' }, { map: 'town' })"); pg.wait_for_timeout(4000)  # (2.77.0: straight into town, not through the opening)
+    pg.click('#btn-explore'); pg.wait_for_timeout(800)
+    pg.evaluate("() => game.mode === 'charmake' && game.quickMake()"); pg.wait_for_timeout(4000)  # (2.77.0: straight into town, not through the opening)
     pg.evaluate("""() => { document.getElementById('boot').style.display = 'none'; const w = game.world, p = w.player;
       p.level = 60; p.job1 = true; p.tiersOpen = { 10: true, 30: true, 50: true }; p.misc.ore30 = 20; p.gold = 1e6; p.misc.coin = 5; w.recalcStats(); w.loadMap('haven', 'town'); }""")
     pg.wait_for_timeout(2500)

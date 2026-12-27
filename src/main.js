@@ -132,7 +132,7 @@ import { GLOWS, SPEC_LOOKS, specLookOk } from './sim/cosmetics.js';
 import { RING_FOCUS, ringText, ringCost } from './sim/ring.js';
 import { ringInfoHtml } from './ui/ringinfo.js';
 import { BOUNTY, FRAGMENTS, REMNANT, EVENTS, EVENT_PAY, SIGIL } from './sim/surprises.js';
-import { clearAllOffline, listSaveKeys, loadSave, storeSave as storeSaveNow, clearSave, loadSettings, storeSettings, loadAccount, storeAccount as storeAccountNow , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
+import { holdSaves, giveSavesBack, clearAllOffline, listSaveKeys, loadSave, storeSave as storeSaveNow, clearSave, loadSettings, storeSettings, loadAccount, storeAccount as storeAccountNow , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
 import { gearBench, cubeBench } from './ui/trader.js'; // (2.56.0)
 import { makeShop } from './ui/counter.js'; // (2.62.0) the shop window
 import { weavesMade } from './ui/woven.js'; // (2.68.0)
@@ -9592,10 +9592,13 @@ if (!open) covers.push(cover(at, true));
    * is played on their own, as it always was before a first joining. At its gate they are asked to sign in, and only then choose the
    * look, the name and whether it burns. Nobody who has played sees any of it: their page is the sign-in, or Play, as before.
    */
+  // (2.74.0) A hero being tried who never reached the gate (the page was closed mid-way) is not a hero of theirs: it is put away when the page opens
+  if (settings.trying) { if (LIVE_SITE && SPECS[settings.trying]) { clearTrial(settings.trying); save = null; } delete settings.trying; storeSettings(settings); }
+  function clearTrial(sp) { clearSave(sp); if (sp !== clsOfKey(sp)) clearSave(clsOfKey(sp)); giveSavesBack(); }
   const guestNew = () => LIVE_SITE && !acct.info && !Online.signedIn(Online.baseOf(DEFAULT_SERVER)) && !settings.openingSeen && !settings.guest && !listSaveKeys().length && !onlineChars().length;
   let haveAccount = false;
   $('btn-play-now').addEventListener('click', () => { if (TRYING) return openChars('offline'); sfx.unlock && sfx.unlock(); sfx.ui(); charsNext = 'guest'; makePick = TRYING ? 'whalesinger' : null; makeAppearance = null; setMode('charmake'); });
-  $('btn-have-account').addEventListener('click', () => { sfx.ui(); haveAccount = !haveAccount; loginView(); });
+  $('btn-have-account').addEventListener('click', () => { sfx.ui(); haveAccount = true; loginView(); });
   /** The opening page's frame (ui/titlereel.js): there while the page is, for everyone. Put away, a small button brings it back; how it was left is kept. */
   var reel = null; // (var: setMode reaches it before this line has run)
   function titleReel(on) {
@@ -9607,6 +9610,8 @@ if (!open) covers.push(cover(at, true));
   }
   function guestPlay(sp) {
     const look = makeAppearance; // (2.69.0) what they chose, if they stopped to: worn in the opening, and there to start from once they sign in
+    if (!holdSaves([sp, clsOfKey(sp)])) return; // (2.74.0) a hero of their own already in this browser: set aside first, given back at the gate
+    settings.trying = sp;
     storeSave(newCharSave(sp, 'You', null, look), sp);
     settings.cls = clsOfKey(sp);
     settings.char = sp;
@@ -9617,8 +9622,9 @@ if (!open) covers.push(cover(at, true));
       settings.guest = { path: sp, ...(look ? { look } : {}) };
       settings.char = null;
       storeSettings(settings);
-      clearSave(sp);
-      if (sp !== clsOfKey(sp)) clearSave(clsOfKey(sp));
+      clearTrial(sp);
+      delete settings.trying;
+      storeSettings(settings);
       save = null;
       haveAccount = false;
       setMode('title');
@@ -9788,9 +9794,14 @@ if (!open) covers.push(cover(at, true));
     // (2.38.0) the first visit, and coming back from the opening with a hero to keep
     const first = !who && guestNew(), kept = !who && settings.guest && SPECS[settings.guest.path];
     box.classList.toggle('first', first && !haveAccount);
-    $('btn-play-now').classList.toggle('hidden', !first || haveAccount);
-    $('btn-have-account').classList.toggle('hidden', !first);
-    $('btn-have-account').textContent = haveAccount ? 'Back' : 'I already have an account';
+    // (2.74.0) Ko Ko, 27 Dec: "No option to start right away once players check out the already have an account button": the sign-in always has a way to
+    // play first under it, for anyone signed out, however many times this browser has been here
+    const signIn = !first || haveAccount;
+    $('btn-play-now').classList.toggle('hidden', !!who || !LIVE_SITE);
+    $('btn-play-now').classList.toggle('primary', !signIn);
+    $('btn-play-now').textContent = !signIn ? 'Play now' : kept ? 'Try another path first' : 'New here? Play first';
+    box.classList.toggle('sign-in', signIn);
+    $('btn-have-account').classList.toggle('hidden', !first || haveAccount);
     // (2.50.0) one page for everyone: the first visit, coming back from the opening, signed out and signed in
     document.body.classList.toggle('first-visit', first);
     document.body.classList.add('theatre');
@@ -9808,6 +9819,9 @@ if (!open) covers.push(cover(at, true));
       $('login-h').textContent = 'Try the Mender';
       $('login-sub').textContent = 'Play now makes one from level 1. The Practice Yard, in the row below, gives you one at any level with every skill. Your real characters are not touched.';
       $('btn-play-now').classList.remove('hidden');
+      $('btn-play-now').classList.add('primary');
+      $('btn-play-now').textContent = 'Play now';
+      box.classList.remove('sign-in');
     }
   }
   async function doLogin() {

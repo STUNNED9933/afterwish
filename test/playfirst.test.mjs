@@ -1,0 +1,20 @@
+// (2.74.0) Playing first, with heroes of one's own already in this browser: node test/playfirst.test.mjs
+const box = new Map();
+globalThis.localStorage = { getItem: (k) => (box.has(k) ? box.get(k) : null), setItem: (k, v) => box.set(k, String(v)), removeItem: (k) => box.delete(k), key: (i) => [...box.keys()][i] ?? null, get length() { return box.size; } };
+const { holdSaves, giveSavesBack, storeSave, clearSave, loadSave, listSaveKeys } = await import('../src/save.js');
+let bad = 0;
+const check = (name, ok) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`); if (!ok) bad++; };
+const mine = { name: 'Mine', level: 44, gold: 90210 };
+storeSave(mine, 'berserker'); storeSave({ name: 'Old', level: 9 }, 'warrior');
+const before = [...box.entries()].filter(([k]) => k.includes('save-v1')).sort().join('|');
+check('their heroes are set aside', holdSaves(['berserker', 'warrior']));
+storeSave({ name: 'You', level: 1 }, 'berserker');
+check('setting aside twice keeps the first, never the hero being tried', holdSaves(['berserker', 'warrior']));
+clearSave('berserker'); clearSave('warrior');
+check('...and both come back', giveSavesBack() === 2);
+check('...exactly as they were', [...box.entries()].filter(([k]) => k.includes('save-v1')).sort().join('|') === before);
+check('nothing left to give back', giveSavesBack() === 0 && listSaveKeys().length === 2);
+box.clear();
+check('with no heroes there is nothing to hold, and play goes on', holdSaves(['mender', 'whalesinger']) === true && giveSavesBack() === 0);
+console.log(bad ? `${bad} failed` : 'all passed');
+process.exit(bad ? 1 : 0);

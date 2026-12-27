@@ -5792,6 +5792,9 @@ a.link-btn { text-decoration: none; display: inline-block; }
 .login-box.first #login-acct, .login-box.first #login-pass-row, .login-box.first #btn-login { display: none !important; }
 #btn-play-now { width: 100%; min-height: 56px; font-size: 21px; }
 #btn-have-account { align-self: center; }
+.login-box.sign-in #btn-play-now { order: 5; min-height: 48px; margin-top: 6px; font-size: 18px; }
+.login-box.sign-in #login-msg { order: 6; }
+.login-box.sign-in #login-privacy { order: 7; }
 @media (max-height: 780px) { .cm-card .cm-make { position: sticky; bottom: -0.6em; z-index: 1; box-shadow: 0 -0.7em 0.9em 0.5em #10182a, 0 1em 0 0.6em #10182a !important; } } /* (2.73.0) a short window: the button is always on the card */
 body:has(#charmake:not(.hidden)) #try-chip { display: none; }
 body.trying #login-acct, body.trying #btn-login, body.trying #login-pass-row, body.trying #btn-explore, body.trying #btn-have-account, body.trying #login-privacy { display: none !important; } /* (2.73.0) ?try=mender */
@@ -6768,3 +6771,6 @@ body[data-mode="pause"] #opening .op-tip, body[data-mode="pause"] #opening .op-n
 #crash-card p { margin: 4px 0 10px; color: #c3bca9; } #crash-card div { display: flex; flex-wrap: wrap; gap: 8px; }
 #crash-card button { padding: 7px 14px; border-radius: 6px; border: 1px solid #6b5a38; background: #1e2233; color: #f3e7c8; font: 600 14px var(--body); cursor: pointer; } #crash-card button:hover, #crash-card button:focus-visible { border-color: #f2c860; }
 #gpu-lost { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: rgba(6, 8, 14, 0.94); color: #efe6d2; text-align: center; font: 17px/1.5 var(--body); } #gpu-lost h2 { margin: 0 0 6px; font: italic 600 32px var(--display); } #gpu-lost p { margin: 0 0 18px; }
+/* (2.74.0) signed out: the way in without an account, quieter than the sign-in it stands under */
+.login-box.sign-in #btn-play-now { border: 1px solid rgba(233, 211, 161, 0.55); border-radius: 8px; background: rgba(233, 211, 161, 0.08); color: #f2e2bd; font: 600 17px/1.2 var(--body); box-shadow: none; cursor: pointer; }
+.login-box.sign-in #btn-play-now:hover, .login-box.sign-in #btn-play-now:focus-visible { background: rgba(233, 211, 161, 0.18); border-color: #ffe2a8; }

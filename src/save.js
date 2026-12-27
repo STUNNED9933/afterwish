@@ -78,6 +78,31 @@ export function listSaveKeys() {
   }
   return out.filter((k) => /^[a-z]+(~\d{1,2})?$/.test(k));
 }
+/**
+ * (2.74.0) Playing first with heroes of one's own in this browser: they are set aside, as written, before the hero being tried takes their
+ * place, and put back at the gate, or the next time the page opens if it was closed before that. Nothing of theirs is ever written over.
+ */
+const HELD_KEY = 'stunned-arena-held-v1';
+export function holdSaves(keys) {
+  try {
+    const held = read(HELD_KEY) || {};
+    for (const c of keys) {
+      const k = keyFor(SAVE_KEY, c), raw = localStorage.getItem(k);
+      if (raw && !(k in held)) held[k] = raw;
+    }
+    if (!Object.keys(held).length) return true;
+    return write(HELD_KEY, held);
+  } catch (err) { return false; }
+}
+export function giveSavesBack() {
+  const held = read(HELD_KEY);
+  if (!held) return 0;
+  try {
+    for (const [k, raw] of Object.entries(held)) localStorage.setItem(k, raw);
+    localStorage.removeItem(HELD_KEY);
+  } catch (err) { return 0; }
+  return Object.keys(held).length;
+}
 export function storeSave(save, cls) {
   return write(keyFor(SAVE_KEY, cls), save);
 }

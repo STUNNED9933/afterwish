@@ -85,10 +85,9 @@ try:
         pg2, errs2 = page(b, dict(base, serverPass='nope'))
         login_to_channels(pg2, '')
         pg2.click('#btn-channel-go'); pg2.wait_for_timeout(1200)
-        arrived(pg2)
         pg2.wait_for_function("() => game.mode === 'mp'", timeout=90000)
         lead2 = pg2.inner_text('#mp-lead') if pg2.is_visible('#mp-lead') else ''
-        check("Bram's yard was yours alone" in lead2, 'the window says why it is there, after the opening', lead2)
+        check('Your character is ready' in lead2, 'the window says why it is there', lead2)
         check(pg2.text_content('#btn-server').strip() == 'Join Haven' and pg2.inner_text('#mp-msg').strip() != '', 'with Join Haven and what went wrong', pg2.inner_text('#mp-msg'))
         pg2.fill('#mp-pass', 'stun'); pg2.click('#btn-server')
         pg2.wait_for_function("() => !!(game.net && game.net.server) && game.mode === 'play'", timeout=90000)

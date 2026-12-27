@@ -67,6 +67,8 @@ function copyArt() {
   for (const f of readdirSync('assets/art/plaza')) copyFileSync(`assets/art/plaza/${f}`, `dist/art/plaza/${f}`);
   mkdirSync('dist/art/atlas', { recursive: true }); // (2.51.0) the painted maps
   for (const f of readdirSync('assets/art/atlas')) copyFileSync(`assets/art/atlas/${f}`, `dist/art/atlas/${f}`);
+  mkdirSync('dist/art/fx', { recursive: true }); // (2.74.0) each path's blow, on the creation page
+  for (const f of readdirSync('assets/art/fx')) copyFileSync(`assets/art/fx/${f}`, `dist/art/fx/${f}`);
   for (const f of readdirSync('assets/art')) if (f.endsWith('.webp') || f.endsWith('.mp4') || f.endsWith('.svg')) copyFileSync(`assets/art/${f}`, `dist/art/${f}`);
 }
 

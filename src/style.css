@@ -1220,6 +1220,7 @@ button.tiny { padding: 1px 8px; font-size: 12.5px; margin-left: 6px; }
 .slot.sealed { filter: grayscale(1) brightness(0.55); box-shadow: 0 0 0 2px #ff5a2a inset; }
 .slot.sealed::after { content: '✕'; position: absolute; inset: 0; display: grid; place-items: center; color: #ff6a3a; font-size: 26px; font-weight: 700; text-shadow: 0 0 6px #000; pointer-events: none; }
 /* the round trip in the room badge (0.54.8) */
+#room-badge .ping { position: static; width: auto; height: auto; transition: none; will-change: auto; } /* (2.74.0) the map pings' own class lay over it */
 #room-badge .ping.good { color: #8ee08e; }
 #room-badge .ping.meh { color: #f0c45a; }
 #room-badge .ping.bad { color: #ff7a6a; }
@@ -3543,14 +3544,7 @@ body.op-on #hint { display: none; }
 body.op-on #prompt { display: none; } /* (1.73) the opening says what to do; the usual tips wait */
 #opening .hidden { display: none !important; }
 #opening .op-cold { position: absolute; inset: 0; pointer-events: auto; background: #07060a; overflow: hidden; cursor: pointer; z-index: 3; }
-#opening .op-paint { position: absolute; inset: -4%; background: center / cover no-repeat; opacity: 0; transform: scale(1); transition: opacity 1.4s ease; }
-#opening .op-paint.on { opacity: 1; animation: opDrift 7s ease-out both; }
-#opening .op-paint::after { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(4, 3, 8, 0.75) 100%), linear-gradient(transparent 55%, rgba(4, 3, 8, 0.85)); }
-@keyframes opDrift { from { transform: scale(1.0) translate(0, 0); } to { transform: scale(1.07) translate(-1.2%, -0.8%); } }
-#opening .op-line { position: absolute; left: 50%; bottom: 12vh; width: min(880px, 86vw); transform: translateX(-50%); margin: 0; text-align: center; font: italic 500 clamp(22px, 3.1vw, 36px)/1.3 var(--display); color: #f4ead6; text-shadow: 0 2px 14px rgba(0, 0, 0, 0.9); opacity: 0; }
-#opening .op-line.on { animation: opLine 1.6s ease 0.4s both; }
 @keyframes opLine { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
-#opening .op-cold.op-end .op-line { bottom: 46vh; font-size: clamp(26px, 3.8vw, 46px); letter-spacing: 0.04em; text-wrap: balance; } /* (1.79.1) a sentence now, not a date: two even lines */
 /* (2.73.0) the dream: the game itself, with nothing round it but the edge of sleep */
 body.op-dreaming > *:not(canvas):not(#opening):not(#world-ui):not(#game):not(#app) { opacity: 0 !important; pointer-events: none !important; }
 body.op-dreaming #world-ui > *:not(#dmg-lines):not(.float) { opacity: 0 !important; }
@@ -3565,8 +3559,15 @@ body.op-dreaming #world-ui > *:not(#dmg-lines):not(.float) { opacity: 0 !importa
 #opening .op-dream.white .op-white { opacity: 1; transition: opacity 0.7s ease-in; }
 #opening .op-dream.dark .op-white { background: #07060a; transition: background 0.5s ease; }
 #opening .op-dream.dark .op-dline { top: 44vh; }
+#opening .op-wake { position: absolute; inset: 0; z-index: 4; pointer-events: none; overflow: hidden; }
+#opening .op-wake::before, #opening .op-wake::after { content: ''; position: absolute; left: -20%; right: -20%; height: 62%; background: #07060a; filter: blur(14px); }
+#opening .op-wake::before { top: -6%; border-radius: 0 0 50% 50% / 0 0 34% 34%; } #opening .op-wake::after { bottom: -6%; border-radius: 50% 50% 0 0 / 34% 34% 0 0; }
+#opening .op-wake.open::before { animation: opLidUp 2.6s ease-in-out both; } #opening .op-wake.open::after { animation: opLidDown 2.6s ease-in-out both; }
+@keyframes opLidUp { 0%, 12% { transform: none; } 34% { transform: translateY(-34%); } 48% { transform: translateY(-10%); } 100% { transform: translateY(-115%); } }
+@keyframes opLidDown { 0%, 12% { transform: none; } 34% { transform: translateY(34%); } 48% { transform: translateY(10%); } 100% { transform: translateY(115%); } }
+@media (prefers-reduced-motion: reduce) { #opening .op-wake::before, #opening .op-wake::after { animation: opDFade 1.2s ease both !important; } }
 #opening .op-dream .op-star { left: 76%; top: -8%; z-index: 1; }
-body.op-dreaming #opening .op-tip .op-n { display: none; }
+body.op-dreaming #opening .op-tip .op-n, body.op-dreaming #opening .op-note { display: none; }
 body.op-dreaming #world-ui .float.word { display: none; }
 #opening .op-dline, #opening .op-line { text-wrap: balance; }
 #opening .op-dream .op-star { width: 180px; height: 180px; margin: -90px 0 0 -90px; border-radius: 50%; box-shadow: none; background: radial-gradient(circle, #ffffff 0 5%, rgba(255, 248, 226, 0.95) 9%, rgba(255, 224, 160, 0.42) 22%, rgba(255, 206, 130, 0.14) 44%, rgba(255, 200, 120, 0) 70%); }

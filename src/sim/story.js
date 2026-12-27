@@ -2573,6 +2573,14 @@ export const QUEST_CATS = {
   job: { name: 'Job Advancement', icon: '⚜', note: 'Your instructor, by the well in Haven, sets you a trial, and you advance: a new name, and a page of skills with it.' }, // (1.24)
 };
 const FEATURE = new Set(['starlight' /* (2.57.0) */, 'expedition' /* (2.57.0) it opens a mode: it read as the main story's next step */, 'keepfire' /* (2.53.0) */, 'ringglass', 'ringlast', 'havengrows', 'anvil', 'sleepingblade']); // (1.28) The Anvil opens a feature; (2.21.0) so does the Sleeping Blade (the Spirit Realm): not a step of the main story
+/** (2.74.0) The dozen done, and the other half of the test not: they say what is left. (Ko Ko's archer, 12 of 12: "You've not done it yet; I can tell from here.") */
+export const JOB1_HALF = {
+  warrior: "That's your dozen. Now turn a few of their blows with the blade, as they land. I want to see you stand there and mean it.",
+  archer: "Twelve. Good. Slow, though. Three in a row, one after the other, before the first has finished falling.",
+  rogue: "Dozen's done, I heard. Loudly. Now let one swing at you, turn it, and answer while it's still surprised.",
+  mage: "Twelve, yes, I counted the smoke. Now meet a blow or two with the staff before it lands. A mage who only steps back runs out of floor.",
+  ...onS({ mender: "That's the dozen. Now turn a blow or two aside, as they come in. You can't patch anyone up if you're the one on the ground." }),
+};
 /** (1.91) What each instructor says while the First Job's test is still to do. */
 export const JOB1_WAITING = {
   warrior: "A dozen, on the Greenwood Trail, with what you have. I will know if you borrowed courage from somewhere. Go.",

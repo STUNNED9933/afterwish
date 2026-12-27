@@ -18,7 +18,7 @@
  * while the one that was needed compiled in the frame the model first appeared. Measured: a first drop on a new map
  * left two programs for one material, 'srgb' (warmed, unused) and 'srgb-linear' (compiled in the fight).
  */
-export function compileSafe(renderer, scene, camera, target = null, drawInto = undefined) {
+export function compileSafe(renderer, scene, camera, target = null, drawInto = undefined, most = 8000) {
   if (!renderer || typeof renderer.compile !== 'function') return Promise.resolve();
   let materials, prev = null, swapped = false;
   try {
@@ -44,7 +44,7 @@ export function compileSafe(renderer, scene, camera, target = null, drawInto = u
       } catch {
         materials.clear();
       }
-      if (materials.size === 0 || performance.now() - started > 8000) return resolve();
+      if (materials.size === 0 || performance.now() - started > most || renderer.getContext().isContextLost()) return resolve();
       setTimeout(check, 10);
     };
     check();

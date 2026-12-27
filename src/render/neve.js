@@ -11,7 +11,7 @@ export function neveIn(img) {
   if (S || !img) return;
   const still = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   const canvas = document.createElement('canvas'); canvas.className = 'notes-neve live'; canvas.setAttribute('aria-hidden', 'true');
-  let r; try { r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' }); } catch { return; }
+  let r; try { r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }); } catch { return; }
   const me = (S = { img, canvas, r, on: true, raf: 0 });
   r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.12; r.setClearColor(0, 0);
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(20, 0.5, 0.1, 40);

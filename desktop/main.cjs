@@ -21,6 +21,8 @@ app.setAppUserModelId('STUNNEDGames.Afterwish');
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => focus(main));
+// (2.74.0) A laptop with two graphics chips: the strong one, without anyone having to find the setting for it (a web page cannot ask for that; an app can)
+app.commandLine.appendSwitch('force_high_performance_gpu');
   app.whenReady().then(start).catch((err) => {
     require('electron').dialog.showErrorBox('Afterwish could not start', err.message);
     app.quit();

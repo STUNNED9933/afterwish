@@ -87,7 +87,7 @@ import { openWardrobe } from './ui/wardrobe.js';
 import { gearLook } from './sim/appearance.js';
 import { renderSelect, renderMake } from './ui/chars.js'; // (15 Dec) character select and creation
 import { neveIn, neveOut } from './render/neve.js'; // (2.55.0) Neve beside the What's new page
-import { createCharStage } from './render/charstage.js'; // (2.3) the characters' models on the select screen
+import { createCharStage, STAGE } from './render/charstage.js'; // (2.3) the characters' models on the select screen
 import { createTutor } from './ui/tutor.js'; // (2.4) guided tutorials, on screen
 import { TUTORIALS } from './ui/tutorials.js'; // (2.4) and what each one shows
 import { CUBES } from './sim/potentials.js'; // (14 Dec) cubes
@@ -127,7 +127,7 @@ import { hallWhen } from './sim/wishkeep.js';
 import { keepFavour, tributeOf, FAVOUR, buildTierInfo, isKingdom, heroCapOf, KINGDOM, KEEP, HALLS, HALL_IDS, SETTLERS, CHAPTERS, RELIC_NAMES, cleanKeep, settlerLevel, wishText, wishGoal, lifeOfSave, troopStats, SKILLS, SKILL_IDS, SKILL_SLOT2, skillSlotSchool, skillSlotOpen, troopSupport, BLESSINGS, BLESSING_IDS, MIRACLES, MIRACLE_IDS, STATUE, statueCap, statueLight, STATUE_TIERS, troopGender, BUILD_IDS, buildMax, HERO_RARITY, HERO_RAR_MAX, NIGHT, FOES, OMENS, nightOmen, nightOmens, tideSpecials, RAID, raidLevel, HERO_SLOTS, HERO_SLOT_NAMES, heroWorn, WORKS, WORK_IDS, workHands, keepRates, BUILD_TIER, GROWTH, keepStage } from './sim/wishkeep.js';
 import { steadyRatings } from './power.js';
 import { PERKS, PERK_IDS, REBIRTH, rebirthBlock, perkRank } from './sim/rebirth.js';
-import { WELL, CREDITS, MOMENTS, STORY_SO_FAR, JOB1_WAITING, questOpensAt } from './sim/story.js';
+import { WELL, CREDITS, MOMENTS, STORY_SO_FAR, JOB1_WAITING, JOB1_HALF, questOpensAt } from './sim/story.js';
 import { GLOWS, SPEC_LOOKS, specLookOk } from './sim/cosmetics.js';
 import { RING_FOCUS, ringText, ringCost } from './sim/ring.js';
 import { ringInfoHtml } from './ui/ringinfo.js';
@@ -181,6 +181,7 @@ import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld, TRAINERS } from './sim/opening.js';
 import { replay } from './ui/replay.js';
 import { makeSteady } from './ui/steady.js';
+import { gpuKind, gpuSay, autoStart } from './ui/gpu.js'; // (2.74.0)
 import { makeBossCine } from './ui/bosscine.js'; // (1.83) boss fights, more like a film
 import { makeRankings } from './ui/rankings.js'; // (2.20.0) the Rankings
 import { STANCES as KIN_STANCES } from './sim/kin.js'; // (1.84) the Wishkin's stance colours
@@ -344,6 +345,7 @@ function start(hot = {}) {
   };
   const arrive = (title, { min = 500, max = 15000 } = {}) => { // (1.106) longer: a first visit on a slow line loads a lot
     if (blackbox) setTimeout(() => blackbox.mark({}), 0); // (2.74.0)
+    if (renderer.settle) renderer.settle(); // (2.74.0) a graphics level taken off in play, in full now that nobody is looking
     loading.show(title, world && world.map ? world.map.id : null); // (2.68.1) signing in too: the place you are in
     // (1.9.21) the scene's shaders too, compiled before it lets go; again once every model is in, for theirs
     let castJob = null, castAt = 0, frameAt = 0, steady = 0, readyAt = 0; // (2.51.3) the rehearsal; and frames in a row that came quickly
@@ -377,7 +379,7 @@ function start(hot = {}) {
       if (ready && quiet && !readyAt) readyAt = nowF;
       if (ready && quiet && steady < 12 && nowF - readyAt < 6000) return 0.97 + 0.02 * ((nowF - readyAt) / 6000);
       return ready && quiet ? 1 : 0.15 + 0.75 * r * (shaders ? (quiet ? (pics ? 0.97 : 1) : 0.95) : 0.9);
-    }, { min, max, stall: 10000 }); // (1.106) it waits as long as loading moves (10 s with nothing new lets it go)
+    }, { min, max, stall: 10000, hold: () => !softGPU && !document.hidden && ((!!sceneJob && sceneJob.pending) || renderer.renderer.awLate > 0) }); // (1.106) it waits as long as loading moves (10 s with nothing new lets it go)
   };
   // (1.96) Moving between maps without a loading screen. Ko Ko, 13 December 2026: "Can you make teleporting across
   // various maps instant without a loading time every map players change? Maybe 1 big load going to each region. I
@@ -512,9 +514,11 @@ function start(hot = {}) {
   const softGPU = renderer.softwareGPU();
   const GFX_STEPS = ['high', 'medium', 'low', 'lowest'];
   const GFX_NAMES = { high: 'High', medium: 'Medium', low: 'Low', lowest: 'Very low' };
-  const gfx = { level: settings.graphics === 'auto' ? (softGPU ? 'lowest' : 'high') : settings.graphics };
+  const gpuIs = renderer.gpuName(), autoLevel = () => autoStart(gpuIs, settings.autoGfx, Date.now()); // (2.74.0) ui/gpu.js: a built-in chip does not begin on High
+  const gfx = { level: settings.graphics === 'auto' ? autoLevel() : settings.graphics };
   const steady = makeSteady(); // (2.69.1)
   let fbFps = 60; // (1.86) the frame rate, smoothed, for the Feedback button
+  STAGE.lite = softGPU || gpuKind(gpuIs) === 'weak' || gpuKind(gpuIs) === 'built-in';
   renderer.setQuality(gfx.level); document.body.dataset.gfx = gfx.level; // (1.11.8) the page follows the graphics level (CSS)
   if (softGPU) {
     const w = document.getElementById('gpu-warn');
@@ -523,6 +527,10 @@ function start(hot = {}) {
     w.classList.remove('hidden');
   }
 
+  { // (2.74.0) in the settings, for whoever looks: what is drawing the game, and on a laptop with a second, stronger chip, how to use that one. Never asked of anyone: Automatic makes the small one do
+    const el = $('graphics-chip'), small = ['weak', 'built-in'].includes(gpuKind(gpuIs));
+    if (gpuIs && gpuKind(gpuIs) !== 'soft') { el.textContent = `Drawn by: ${gpuSay(gpuIs)}.${small && !DESKTOP ? ' If this computer also has an NVIDIA or AMD card, Windows Settings, System, Display, Graphics can give your browser that one.' : ''}`; el.classList.remove('hidden'); }
+  }
   // One character per class, used in both exploration and the arena.
   if (!CLASSES[settings.cls]) settings.cls = 'warrior';
   // Only the newest tab saves. An older tab left open (say, from before an update) would
@@ -1379,7 +1387,7 @@ function start(hot = {}) {
     dreamDue = world;
     renderer.preloadDream(world.cls, world.player.path || world.player.spec || specsFor(world.cls)[0]); // (2.73.0) the dream comes five seconds in: nobody in it may be missing
     sfx.unlock();
-    { const here = world.map; arrive(here.name).then(() => { if (world.map === here) warmMaps.add(here.id); }); } // (2.69.0) its own loading screen, as everywhere else
+    { const here = world.map; arrive(here.name).then(() => { if (world.map === here) warmMaps.add(here.id); opening.begin(); }); } // (2.69.0) its own loading screen, as everywhere else
     setMode('play');
     document.body.classList.add('op-on'); // (the usual tips wait: the opening's own are on screen)
     opening.start();
@@ -5371,7 +5379,7 @@ if (!open) covers.push(cover(at, true));
     if (!p.job1) {
       // (1.91) the First Job: the instructor's test, then the class's R, A, S and T all at once
       const q1 = `job1_${npc.masterCls}`, Q1 = QUESTS[q1], s1 = world.questState(q1), st1 = p.quests[q1], need = world.questNeed(Q1);
-      $('talk-line').textContent = talkNote || (s1 === 'ready' ? Q1.done : s1 === 'active' ? JOB1_WAITING[npc.masterCls] : Q1.offer);
+      $('talk-line').textContent = talkNote || (s1 === 'ready' ? Q1.done : s1 === 'active' ? (st1 && st1.n >= need && JOB1_HALF[npc.masterCls]) || JOB1_WAITING[npc.masterCls] : Q1.offer);
       const skills = JOB1.slots.map((k) => world.kit[k] ? perkRow({ name: world.kit[k].name, icon: world.kit[k].icon, key: (slotKey(k) || k).toUpperCase(), short: SKILL_SHORT[world.kit[k].name], text: world.kit[k].desc }) : '').join('');
       const list = $('talk-quests');
       const state = s1 === 'ready' ? '<p class="job-state ready">You passed. All four are yours at once.</p>'
@@ -9599,6 +9607,30 @@ if (!open) covers.push(cover(at, true));
   let haveAccount = false;
   $('btn-play-now').addEventListener('click', () => { if (TRYING) return openChars('offline'); sfx.unlock && sfx.unlock(); sfx.ui(); charsNext = 'guest'; makePick = TRYING ? 'whalesinger' : null; makeAppearance = null; setMode('charmake'); });
   $('btn-have-account').addEventListener('click', () => { sfx.ui(); haveAccount = true; loginView(); });
+  /**
+   * (2.74.0) The graphics card's work, begun early. Each thing the world is drawn with needs a shader, made by the graphics driver the first time this browser meets it (it keeps
+   * them after that), and there are about ninety before the first fight. It all used to start when Start was pressed. Ko Ko: "please don't use the game opening [as] the only buffer
+   * to allow the game to load, as most players will speed through". So the first land they will see is built here, unseen, while they are on this page and choosing a path, and its
+   * shaders are made then, beside the page's own work. Whoever is quicker than that waits at the loading screen (`hold`, in arrive), never in a grey world.
+   */
+  let warmedEarly = false;
+  async function warmEarly() {
+    if (warmedEarly || softGPU || globalThis.__noWarm || !renderer.warmScene) return;
+    warmedEarly = true;
+    const nap = (ms) => new Promise((r) => setTimeout(r, ms)), still = () => ['title', 'charmake', 'chars', 'worlds', 'channels'].includes(mode) && !loading.open && !entering && !document.hidden;
+    const settled = async (job) => { while (job && job.pending && still()) await nap(120); return still(); };
+    try {
+      await nap(1800); if (!still()) return void (warmedEarly = mode !== 'title');
+      const first = !TRYING && (guestNew() || (!settings.openingSeen && !listSaveKeys().length)), map = buildMap(first ? 'net_yard' : 'town');
+      if (!map) return;
+      renderer.setMap(map);
+      for (let i = 0; i < 3; i++) { if (!(await settled(renderer.warmScene()))) return; await nap(1500); if (!still()) return; } // (its models arrive a few at a time)
+      if (renderer.keepShaders) renderer.keepShaders();
+      if (!(await settled(renderer.warmScene())) || !first) return;
+      renderer.setEnvironment('arena'); await settled(renderer.warmScene());
+      if (still()) renderer.setEnvironment('explore');
+    } catch (err) { console.warn('early', err); }
+  }
   /** The opening page's frame (ui/titlereel.js): there while the page is, for everyone. Put away, a small button brings it back; how it was left is kept. */
   var reel = null; // (var: setMode reaches it before this line has run)
   function titleReel(on) {
@@ -9805,7 +9837,7 @@ if (!open) covers.push(cover(at, true));
     // (2.50.0) one page for everyone: the first visit, coming back from the opening, signed out and signed in
     document.body.classList.toggle('first-visit', first);
     document.body.classList.add('theatre');
-    titleReel(true);
+    titleReel(true); warmEarly();
     $('login-privacy').classList.toggle('hidden', !!who || (first && !haveAccount));
     if (first && !haveAccount) {
       // (2.50.0) Ko Ko: "No account needed is misleading as players still need to login to save data"
@@ -11421,7 +11453,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   $('graphics').value = settings.graphics;
   $('graphics').addEventListener('change', (e) => {
     settings.graphics = e.target.value;
-    gfx.level = settings.graphics === 'auto' ? (softGPU ? 'lowest' : 'high') : settings.graphics;
+    gfx.level = settings.graphics === 'auto' ? autoLevel() : settings.graphics;
     steady.reset(); renderer.sharp = 1;
     renderer.setQuality(gfx.level); document.body.dataset.gfx = gfx.level; // (1.11.8) the page follows the graphics level (CSS)
     storeSettings(settings);
@@ -14846,7 +14878,8 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (say === 'level') {
           gfx.level = GFX_STEPS[Math.min(GFX_STEPS.length - 1, GFX_STEPS.indexOf(gfx.level) + 1)];
           renderer.sharp = steady.sharp;
-          renderer.setQuality(gfx.level); document.body.dataset.gfx = gfx.level; // (1.11.8) the page follows the graphics level (CSS)
+          renderer.easeQuality(gfx.level); document.body.dataset.gfx = gfx.level; // (1.11.8) the page follows the graphics level (CSS); (2.74.0) eased: no new shader in the middle of play
+          settings.autoGfx = { gpu: gpuIs, level: gfx.level, t: Date.now() }; storeSettings(settings);
           hud.hint(`Graphics set to ${GFX_NAMES[gfx.level]}, to run smoother. You were at ${Math.round(steady.state.fps)} frames a second. Change it any time in the Menu.`, 6);
         } else { renderer.sharp = steady.sharp; renderer.resize(); }
       }

@@ -308,6 +308,7 @@ export const TUTORIALS = {
       const jobKey = () => { const P = p(); return JSON.stringify([!!P.job1, P.spec || '', !!P.job2, !!P.job3, Object.keys(P.quests || {}).filter((q) => /^job\d_/.test(q)).map((q) => q + ':' + P.quests[q].s)]); };
       const k0 = jobKey();
       const moved = () => jobKey() !== k0;
+      const started = Object.keys(p().quests || {}).some((q) => /^job\d?_/.test(q) && p().quests[q].s !== 'done' && !p().job1); // (2.74.0) the trial already taken when this began: that page is only read
       const steps = [
         // (16 Dec) Ko Ko: "the darkened part of the screen should not include the focus area": opened from the instructor's
         // window, the tracker sits under that window's own dark backdrop (no highlight can lift it), so the card stands alone
@@ -328,8 +329,8 @@ export const TUTORIALS = {
       // (2.6.3) the card and its button lit together (the button sat in the dark), and the step ends when you press it:
       // then where the trial is (the tracker, and the arrows), or, the trial passed, what came with it
       const name = M ? M.name : 'your instructor';
-      steps.push({ target: () => (document.querySelector('#talk .job-card') ? document.getElementById('talk-quests') : null), title: 'What it brings, and the trial', skipIf: moved, text: '<b>This card says what you get, and what the trial is.</b> Fail it and you can try again.', do: 'Press its button', until: () => jobKey() !== k0, lost: { target: null, text: `Talk to ${name} again: walk up and ${kbd('Right-click')} them.` } });
-      steps.push({ target: () => (talking() ? null : document.querySelector('#quest-track')), title: 'Your next step', text: () => { const P = p(), q = Object.keys(P.quests || {}).find((x) => /^job\d_/.test(x) && P.quests[x].s === 'active'); return q ? `The trial is in your tracker, and the <b>glowing arrows</b> lead to it. When it is done, the arrows bring you back to ${name}.` : `Done: your new skills are on your bar. Their levels are bought with skill points in the <b>Skills</b> window (${kbd('L')}), on its Skills page.`; }, next: true });
+      steps.push({ target: () => (document.querySelector('#talk .job-card') ? document.getElementById('talk-quests') : null), title: 'What it brings, and the trial', text: '<b>This card says what you get, and what the trial is.</b> Fail it and you can try again.', ...(started ? { next: true, stay: true } : { do: 'Press its button', until: () => jobKey() !== k0 }), lost: { target: null, text: `Talk to ${name} again: walk up and ${kbd('Right-click')} them.` } });
+      steps.push({ target: () => (talking() ? null : document.querySelector('#quest-track')), title: 'Your next step', text: () => { const P = p(), q = Object.keys(P.quests || {}).find((x) => /^job\d_/.test(x) && P.quests[x].s === 'active'); return q ? `The trial is in your tracker, and the <b>glowing arrows</b> lead to it. When it is done, the arrows bring you back to ${name}.` : `Done: your new skills are on your bar. Their levels are bought with skill points in the <b>Skills</b> window (${kbd('L')}), on its Skills page.`; }, next: true, stay: true });
       return steps;
     },
   },

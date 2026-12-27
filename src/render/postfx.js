@@ -67,6 +67,12 @@ export class PostFX {
   render() {
     this.composer.render();
   }
+  /** (2.74.0) A slow machine, in the middle of play: the glow and the smoothed edges go, and every shader stays the same (renderer.js easeQuality). */
+  ease(on) {
+    if (this.eased === on) return;
+    this.eased = on; this.bloom.enabled = !on;
+    for (const t of [this.composer.renderTarget1, this.composer.renderTarget2]) { t.samples = on ? 0 : 4; t.dispose(); }
+  }
   dispose() {
     this.composer.dispose();
   }

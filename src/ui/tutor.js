@@ -22,7 +22,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
  * Steps: { target: selector string, or () => Element|null; title, text (HTML); until: () => bool (the step is done);
  * click: true (done when the target is clicked); next: true (a Next button); pad: px around the target;
  * (2.6.3) text may be a function; lost: { target, text } (the target gone: how to get it back); each(): called a few
- * times a second while the step plays }.
+ * times a second while the step plays; stay: true (2.74.0: a page to read, up until Next is pressed: what it lights going away, a talk opened over it, does not put it away) }.
  */
 export function createTutor(env) {
   const root = document.createElement('div');
@@ -212,7 +212,7 @@ export function createTutor(env) {
     if (S.quitIf && !loose && run.everSeen && S.quitIf()) return hold(); // (2.15.0) held, not ended
     // (2.39.1) its window closed under it (Esc, or another opened over it): held too. The Cash Shop's tour had no `quitIf`, and stayed over every other window,
     // the screen dimmed, until it was skipped. A step that says how to get back (`lost`) or that waits for something (`until`) is left alone.
-    if (S.target && !loose && !S.lost && !S.until && run.everSeen && (typeof S.target === 'string' || S.next) && !find(S.target)) {
+    if (S.target && !loose && !S.stay && !S.lost && !S.until && run.everSeen && (typeof S.target === 'string' || S.next) && !find(S.target)) {
       if (!run.goneAt) run.goneAt = performance.now();
       if (performance.now() - run.goneAt > 700) { run.goneAt = 0; return hold(); }
     } else run.goneAt = 0;

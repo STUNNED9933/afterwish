@@ -11,18 +11,14 @@ import { NPCS } from '../sim/story.js';
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
-/** The cold open: four paintings and a line each (faceless: whose wish it was, and who ran, the story tells later). */
-export const COLD = [
-  { art: 'land_asterfell', line: 'This was Votum, where anything wanted hard enough came true.', secs: 4.8 },
-  // (2.73.0) Ko Ko: "can we improve the opening now?" It was half a minute of paintings with the last of them a black page, and the first thing a new player pressed was a walk to a teacher. The hands are on
-  // the hero within five seconds now: the night the star fell, dreamed, with everything their path will ever do in them, and it ends in the star. What it was is not said.
-  { dream: true },
-  { art: 'dark_husks_hr', line: 'By morning nothing on the mountain could die. Whatever falls there gets back up.', secs: 4.8 },
-  { art: 'land_haven_frost_hr', line: 'You woke up here, at the bottom of it. Nobody in Haven remembers where the rest of the world went.', secs: 5.6 },
-];
+/**
+ * How it begins. (2.74.0) Ko Ko, 27 Dec: "the opening scenes with the static image in the background and text is really weak, I would like them to be replaced entirely". The four
+ * paintings are gone: the first thing on the screen is the fight (the night the star fell, dreamed, with everything their path will ever do in them), it ends in the star, and
+ * the eyes open on the yard, with someone already talking. What the paintings used to say, the people in the yard and the Husks show.
+ */
+export const COLD = [{ dream: true }];
 /** (2.73.0) The dream, beat by beat: what is said over it. */
 export const DREAM = { start: 'You know this dream.', mid: 'The mountain. The night the star fell.', star: 'You never see who made the wish.', wake: 'You wake up.' };
-const SLIDE = 5.6; // seconds a painting stays (a click or Space goes on sooner)
 const WHO = {
   bram: { name: 'Bram', face: 'portraits/bram.webp' }, wren: { name: 'Elder Wren', face: 'portraits/wren.webp' },
 };
@@ -43,6 +39,7 @@ for (const T of Object.values(O.TRAINERS)) WHO[T] = { name: NPCS[T].name, face: 
 // own person's humour (they are mostly worried about the fence, the beds, the paperwork), and the lessons end in a real fight (STEPS below).
 const LINES = {
   bram: {
+    wake: "You're up. You were swinging in your sleep again. Come here a minute.",
     gift: "Finished it last night. Mind the edge. I didn't.",
     parry: "That's my golem. Goes pale before it swings. Turn it then.",
     dodge: "Ha! Now it'll stamp. Ground goes red, get off it.",
@@ -57,6 +54,7 @@ const LINES = {
     gate: "Wren's asking for you. Go on. I'll see to the fence.",
   },
   tr_berserker: { // Tollan: retired mercenary
+    wake: "Shouting in your sleep again. I've slept through quieter sieges. Over here.",
     gift: "Carried that through two wars. Got paid for one of them. Here.",
     parry: "The golem's on my coin. Goes pale, then swings. Knock it aside when it's pale.",
     dodge: "Right. Now it'll stamp. The ground goes red, and you move.",
@@ -71,6 +69,7 @@ const LINES = {
     gate: "Wren's after you. Through the gate. I'm going to sit down.",
   },
   tr_bulwark: { // Sir Wilmot Greave: retired knight
+    wake: "Ah. Awake. You were fighting the blankets. The blankets lost. Come along.",
     gift: "This was my squire's. He took up baking. It has hardly been used.",
     parry: "The golem pales before it swings. Turn it then. Not before.",
     dodge: "Next, the stamp. When the ground turns red, one steps aside. Even a knight.",
@@ -85,6 +84,7 @@ const LINES = {
     gate: "Elder Wren has sent for you. Through the gate. Do mind the fence. What there is.",
   },
   tr_samurai: { // Isao: retired duellist
+    wake: "You dream loudly. Come. The tea is still hot.",
     gift: "My second sword. The first one is not for lending.",
     parry: "The golem pales, then it cuts. Meet the cut. Do not chase it.",
     dodge: "Again, but red. You do not meet red. You leave.",
@@ -99,6 +99,7 @@ const LINES = {
     gate: "The elder is asking for you. Go in. I have tea to make again.",
   },
   tr_sharpshooter: { // Brenna Holt: retired siege archer
+    wake: "Either you're awake or that's a coat on a chair. If you're awake, come here.",
     gift: "Shot from the wall at Harrowgate with that. My eyes have gone. You have it.",
     parry: "Even archers get hit. Golem goes pale, then swings. Knock it off line.",
     dodge: "Now the stamp. Ground goes red. Be four paces off when it lands.",
@@ -113,6 +114,7 @@ const LINES = {
     gate: "Wren wants you, through the gate. Sixty paces, bit to the left.",
   },
   tr_windrunner: { // Dell Harrow: retired army courier
+    wake: "Up! Good! I've been round the yard twice waiting. Here!",
     gift: "Bow. Yours now. Nine years of dispatches with that on my back. Come on, come on.",
     parry: "Golem. Slow thing. Goes pale, then swings. Slap it away.",
     dodge: "Good, next. It stamps. Red ground, don't stand on it.",
@@ -127,6 +129,7 @@ const LINES = {
     gate: "Wren. Gate. That way. Why are you still here?",
   },
   tr_grovekeeper: { // Una Thorne: retired forest warden
+    wake: "There you are. You talk in your sleep. The hedge heard all of it.",
     gift: "Cut from my own ash tree. I asked her first. It took her a month to answer.",
     parry: "The golem goes pale, like a fox before it jumps. Push it aside then.",
     dodge: "Now the stamp. Ground goes red. Step off it, and mind the seedlings.",
@@ -141,6 +144,7 @@ const LINES = {
     gate: "Wren's asking for you. Go on through. I've a willow to see to.",
   },
   tr_assassin: { // Silas Crane: retired. He won’t say what from
+    wake: "You talk in your sleep. Bad habit. It cost a friend of mine. Come here.",
     gift: "Knives. Don't ask where from.",
     parry: "Golem. Pale, then the swing. Turn it. It leaves the side open.",
     dodge: "Red ground. Don't be there.",
@@ -155,6 +159,7 @@ const LINES = {
     gate: "Wren wants a word. Through there. You never met me. I sell cheese.",
   },
   tr_shadowdancer: { // Lucan Vey: retired blade-dancer
+    wake: "You missed breakfast. Good footwork, though, for someone asleep. Over here.",
     gift: "My old pair, from the Harvest Show. It was always beet juice.",
     parry: "The golem pales on the beat, and swings on the next. Turn it there.",
     dodge: "Lovely. New scene. The stage goes red, and you exit. Any side.",
@@ -169,6 +174,7 @@ const LINES = {
     gate: "Elder Wren's waiting, through the gate. Go on, that's your cue.",
   },
   tr_corsair: { // Captain Tobias Wrack: retired corsair
+    wake: "Ahoy, the bed! Sleep like that at sea and you'd be swabbing. Over here!",
     gift: "Boarding knives. Won them off an admiral. He'd only a pair of sixes.",
     parry: "Golem's like a boom in the wind. Goes pale, swings. Knock it by.",
     dodge: "Aye. Now, red on the deck means get off the deck.",
@@ -183,6 +189,7 @@ const LINES = {
     gate: "The elder wants you ashore. Through the gate. Haven, they call it.",
   },
   tr_pyromancer: { // Agnes Pyke: retired battle mage
+    wake: "Good morning, dear. You singed the pillow. We've all done it. Come along.",
     gift: "My old staff, dear. It only goes off by itself on Thursdays.",
     parry: "The golem goes pale, then it swings. Turn it then. Eyebrows well back.",
     dodge: "Lovely. Now it stamps. The ground goes red, and you hop off it.",
@@ -197,6 +204,7 @@ const LINES = {
     gate: "Wren wants you, through the gate. If she smells smoke, it was the golem.",
   },
   tr_frostbinder: { // Sigrun Frey: retired lieutenant of the high pass
+    wake: "You are up. So is the sun. It has been up two hours. Over here.",
     gift: "Pass garrison issue. Eleven winters, never cracked. Sign for it. ...Never mind.",
     parry: "The golem pales, then strikes. Turn it then. We did this in mittens.",
     dodge: "Next, the stamp. Ground turns red, you move. Same as thin ice.",
@@ -211,6 +219,7 @@ const LINES = {
     gate: "Elder Wren. Through the gate. Report, and then eat something.",
   },
   tr_leymage: { // Isolde Marr: retired army surveyor
+    wake: "You kicked for eleven minutes. I timed it. Come here, and mind the chalk.",
     gift: "My survey staff. The notches are inches. The bite marks are a mule.",
     parry: "The golem pales, then swings. There is a gap between. Use the gap.",
     dodge: "Now it stamps. The red is a circle. I drew those for a living. Get outside it.",
@@ -236,8 +245,9 @@ export function createOpening(env) {
   const root = document.createElement('div');
   root.id = 'opening';
   root.innerHTML = `
-    <div class="op-cold hidden"><div class="op-paint"></div><div class="op-paint op-next"></div><i class="op-star"></i><p class="op-line"></p><button type="button" class="op-cold-skip">Skip <kbd>Esc</kbd></button></div>
+    <div class="op-cold hidden"><button type="button" class="op-cold-skip">Skip <kbd>Esc</kbd></button></div>
     <div class="op-dream hidden"><i class="op-star"></i><p class="op-dline"></p><b class="op-white"></b></div>
+    <div class="op-wake hidden"></div>
     <div class="op-say hidden"><img alt="" draggable="false"><div><b></b><span></span></div></div>
     <div class="op-tip hidden"><span class="op-n"></span><span class="op-do"></span></div>
     <form class="op-name hidden"><p>It has followed you about since you were small, and it has never done that before. You never even gave it a name.</p><label>What do you call it?<input maxlength="16" placeholder="Wishkin" autocomplete="off" spellcheck="false"></label><button type="submit" class="primary">Name it</button></form>
@@ -245,9 +255,9 @@ export function createOpening(env) {
     <p class="op-note hidden">This first part is played on your own. Past the gate is Haven, where you meet everyone else playing.</p>`;
   document.body.appendChild(root);
   const $ = (s) => root.querySelector(s);
-  const cold = $('.op-cold'), say = $('.op-say'), tip = $('.op-tip'), nameBox = $('.op-name'), dreamEl = $('.op-dream'), dline = $('.op-dline'), skipBtn = $('.op-skip'), note = $('.op-note');
+  const cold = $('.op-cold'), say = $('.op-say'), tip = $('.op-tip'), nameBox = $('.op-name'), dreamEl = $('.op-dream'), dline = $('.op-dline'), wakeEl = $('.op-wake'), skipBtn = $('.op-skip'), note = $('.op-note');
 
-  let active = false, step = -1, t = 0, d = {}, coldAt = -1, coldT = 0, sayT = 0;
+  let active = false, step = -1, t = 0, d = {}, coldAt = -1, waiting = false, sayT = 0;
   // (1.74.29) Ko Ko: "the text where the player is complimented gets scrolled way too fast to read": a line now stays up
   // until it can be read (a little over a second, and about a quarter of a second a word), and a line said meanwhile
   // waits its turn instead of replacing it
@@ -301,7 +311,7 @@ export function createOpening(env) {
 
   // --- the steps -------------------------------------------------------------------------------------------------
   STEPS.push({ id: 'follow', // moving
-    enter(w) { const F = O.openingSpots(w).forge; env.setLead({ x: F[0] - 1.6, z: F[1] + 1.2 }); const N = O.npcName(who()); hint(`<b>Right-click</b> the ground to walk. Follow the line${N ? ` to <b>${esc(N)}</b>` : ''}.`); },
+    enter(w) { if (T().wake) speak(who(), T().wake, 6); const F = O.openingSpots(w).forge; env.setLead({ x: F[0] - 1.6, z: F[1] + 1.2 }); const N = O.npcName(who()); hint(`<b>Right-click</b> the ground to walk. Follow the line${N ? ` to <b>${esc(N)}</b>` : ''}.`); },
     tick(w) { const p = w.player, F = O.openingSpots(w).forge; return dist(p.x, p.z, F[0], F[1]) < O.OPENING.near + 1.2; },
   });
   STEPS.push({ id: 'gift', // gear
@@ -365,6 +375,7 @@ export function createOpening(env) {
     tick(w, dt) {
       d.t += dt;
       if (!d.pack) { if (d.t > 1.1) { d.pack = O.openingPack(w, d.fell); speak(who(), T().pack, 5); hint(`Three of them: <b>right-click</b>, and ${k(env.keys().q)} when they bunch up.`); } return false; }
+      if (d.pack.filter((e) => !e.dead && !e.gone).length === 1) hint('One left.');
       drinkTip(w.player);
       return d.pack.every((e) => e.dead || e.gone);
     },
@@ -439,21 +450,13 @@ export function createOpening(env) {
   }
 
   // --- the cold open ---------------------------------------------------------------------------------------------
-  const paints = [cold.querySelector('.op-paint'), cold.querySelector('.op-next')];
   function slide(i) {
-    coldAt = i; coldT = 0;
-    if (i >= COLD.length) { show(cold, false); go(0); return; }
-    const S = COLD[i];
-    if (S.dream) return dreamStart(); // (2.73.0)
-    const front = paints[i % 2], back = paints[(i + 1) % 2];
-    front.style.backgroundImage = S.art ? `url(art/${S.art}.webp)` : 'none';
-    front.classList.remove('on'); void front.offsetWidth; front.classList.add('on');
-    back.classList.remove('on');
-    cold.classList.toggle('op-end', !!S.end);
-    cold.querySelector('.op-star').classList.toggle('fall', !!S.star);
-    const line = cold.querySelector('.op-line');
-    line.textContent = S.line; line.classList.remove('on'); void line.offsetWidth; line.classList.add('on');
+    coldAt = i;
+    if (i >= COLD.length) { show(cold, false); wake(); go(0); return; }
+    return dreamStart();
   }
+  /** (2.74.0) The eyes open: two dark lids, and the yard between them. */
+  function wake() { show(wakeEl, true); wakeEl.classList.remove('open'); void wakeEl.offsetWidth; wakeEl.classList.add('open'); clearTimeout(wake.t); wake.t = setTimeout(() => show(wakeEl, false), 2700); }
   // --- (2.73.0) the dream ------------------------------------------------------------------------------------------
   const bring = (wave) => { if (D) { D.wave = wave; D.came = 0; D.bring = wave ? 16 : 11; } }; // (2.74.0) two a frame
   let D = null; // { at: which beat, t: seconds in it, q, r: presses, foes }
@@ -461,34 +464,36 @@ export function createOpening(env) {
   function dreamStart() {
     const w = env.dream && env.dream(true);
     if (!w) return slide(coldAt + 1); // (nothing to dream in: on)
-    show(cold, false); show(dreamEl, true); dreamEl.className = 'op-dream in';
+    show(dreamEl, true); dreamEl.className = 'op-dream in';
     document.body.classList.add('op-dreaming');
     D = { at: 'fight', t: 0, q: 0, r: false, told: '' };
     dsay(DREAM.start); bring(0);
   }
-  /** The star has fallen (or it was skipped): white, then black, then the paintings go on. */
+  /** The star has fallen (or it was skipped): white, then black, then the eyes open. */
   function dreamEnd(now = false) {
     if (!D) return;
     D = null; hint(''); dsay('');
     document.body.classList.remove('op-dreaming'); show(dreamEl, false);
     env.dream(false);
-    if (!now) { show(cold, true); slide(coldAt + 1); }
+    if (!now) slide(coldAt + 1);
   }
   function dreamTick(dt) {
     const w = env.world(), K = env.keys(), p = w && w.player;
     if (!w || !p) return dreamEnd();
     if (D.came < D.bring) { O.dreamFoes(w, D.wave, D.came, D.came + 2); D.came += 2; }
     D.t += dt; p.hp = p.stats.maxHp; p.mp = p.stats.maxMp || p.mp;
-    const left = w.enemies.filter((e) => !e.dead).length, tell = (key, text) => { if (D.told !== key) { D.told = key; hint(text); } };
+    const left = w.enemies.filter((e) => !e.dead).length, none = left === 0 && D.came >= D.bring, tell = (key, text) => { if (D.told !== key) { D.told = key; hint(text); } };
     if (D.at === 'fight') {
-      if (D.t > 1.6 && D.q < 3) tell('q', `Press ${k(K.q)}. Again. Again.`);
-      if (D.q >= 3 || D.t > 11) { D.at = 'all'; D.t = 0; dsay(DREAM.mid); p.cd.r = 0; bring(0); } // (more of them, close in, for what comes next)
+      // (2.74.0) Ko Ko: "the tutorial is not responsive to the state of the combat, it keeps saying q even though there are no mobs left": every line here is for what is standing in front of them
+      if (none) hint(''); else if (D.t > 1.2) tell(`q${D.q}`, ['Press ' + k(K.q) + '.', 'Again.', 'Again.'][D.q] || '');
+      if (D.q >= 3 || D.t > 11 || (none && D.t > 0.8)) { D.at = 'all'; D.t = 0; dsay(DREAM.mid); p.cd.r = 0; bring(0); } // (more of them, close in, for what comes next)
     } else if (D.at === 'all') {
-      if (D.t > 1.1 && !D.r) tell('r', `Now ${k(K.r)}.`);
-      if (D.r || D.t > 8) { D.at = 'more'; D.t = 0; hint(''); }
+      if (none && !D.r) { hint(''); D.told = ''; bring(0); } // (none left to show it on: more come)
+      else if (D.t > 1.1 && !D.r) tell('r', `Now ${k(K.r)}.`);
+      if (D.r || D.t > 9) { D.at = 'more'; D.t = 0; hint(''); }
     } else if (D.at === 'more') {
       if (D.t > 1.6 && !D.more) { D.more = true; bring(1); tell('any', `All of them: ${k(K.q)} ${k(K.w)} ${k(K.e)} ${k(K.r)}`); for (const s of ['w', 'e', 'r']) p.cd[s] = 0; }
-      if (D.t > 14 || (D.more && D.t > 3 && left === 0)) { D.at = 'star'; D.t = 0; hint(''); dsay(DREAM.star); dreamEl.classList.add('falls'); if (env.dreamFar) env.dreamFar(); dreamEl.querySelector('.op-star').classList.add('fall'); }
+      if (D.t > 14 || (D.more && D.t > 3 && none)) { D.at = 'star'; D.t = 0; hint(''); dsay(DREAM.star); dreamEl.classList.add('falls'); if (env.dreamFar) env.dreamFar(); dreamEl.querySelector('.op-star').classList.add('fall'); }
     } else if (D.at === 'star') {
       if (D.t > 3.1 && !D.white) { D.white = true; dreamEl.classList.add('white'); }
       if (D.t > 4.0 && !D.hit) { D.hit = true; for (const e of w.enemies) e.gone = e.dead = true; dsay(''); }
@@ -496,15 +501,10 @@ export function createOpening(env) {
       if (D.t > 7) dreamEnd();
     }
   }
-  const coldNext = () => { if (!D && coldAt >= 0 && coldAt < COLD.length) slide(coldAt + 1); };
-  cold.addEventListener('click', (e) => { if (!e.target.closest('.op-cold-skip')) coldNext(); });
-  cold.querySelector('.op-cold-skip').addEventListener('click', () => { slide(COLD.length); });
   skipBtn.addEventListener('click', () => finish(true));
   window.addEventListener('keydown', (e) => {
     if (!active || coldAt < 0 || coldAt >= COLD.length) return;
     if (D) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dreamEnd(); } return; } // (2.73.0) in the dream every other key is the hero's
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); slide(COLD.length); }
-    else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); coldNext(); }
   }, true);
 
   return {
@@ -512,7 +512,9 @@ export function createOpening(env) {
     get step() { return active ? (coldAt >= 0 && coldAt < COLD.length ? 'cold' : STEPS[step] && STEPS[step].id) : null; },
     // (1.103.1) started from Play online: it says it is not online yet (Ko Ko took the opening for the server world:
     // "i realized i could join online without logging in to google account")
-    start() { active = true; d = {}; step = -1; sayQ = []; sayT = 0; pend = false; show(skipBtn, true); show(note, !!env.online()); show(cold, true); slide(0); },
+    start() { active = true; d = {}; step = -1; sayQ = []; sayT = 0; pend = false; show(skipBtn, true); show(note, !!env.online()); waiting = true; coldAt = 0; },
+    /** (2.74.0) The loading screen is going: the dream begins now, not behind it. */
+    begin() { if (!active || !waiting) return; waiting = false; slide(0); },
     /**
      * (1.103.1) Left before it was over (back to the title): everything of it comes off the screen and nothing is given
      * or marked as seen, so it starts again from the top next time. (It stayed up over the title, and Skip there went on
@@ -523,7 +525,7 @@ export function createOpening(env) {
       dreamEnd(true); // (2.73.0)
       active = false;
       for (const el of [cold, say, tip, nameBox, skipBtn, note]) show(el, false);
-      sayQ = []; sayT = 0; pend = false; coldAt = -1;
+      sayQ = []; sayT = 0; pend = false; coldAt = -1; waiting = false; show(wakeEl, false);
       env.setLead(null);
       const w = env.world();
       if (w) w.openingLock = false;
@@ -542,7 +544,7 @@ export function createOpening(env) {
         if (sayQ.length && sayAt >= sayRead) put(...sayQ.shift());
         else if ((sayT -= dt) <= 0) show(say, false);
       }
-      if (inCold) { if (D) return void dreamTick(dt); if ((coldT += dt) > ((COLD[coldAt] && COLD[coldAt].secs) || SLIDE)) coldNext(); return; }
+      if (inCold) { if (D) return void dreamTick(dt); if (waiting && !veiled()) { waiting = false; slide(0); } return; }
       const S = STEPS[step], w = env.world();
       if (S && w && S.tick && S.tick(w, dt)) go(step + 1);
     },

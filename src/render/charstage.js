@@ -7,6 +7,8 @@ import { pieceLook } from '../sim/appearance.js';
 import { upgradeHero, heroLook, genderOf, RIGGED } from './rigged.js';
 import { stanceOf } from './stances.js'; // (24 Dec) how each of them stands
 
+/** (2.74.0) A small built-in chip: the stage at the page's own sharpness and thirty pictures a second (Ko Ko's laptop: 96% of an Intel UHD chip for one hero standing still). main.js sets it. */
+export const STAGE = { lite: false };
 const TURN = -0.32; // a little towards the middle of the stage, as a 3/4 view
 
 export function createCharStage() {
@@ -20,7 +22,7 @@ export function createCharStage() {
   function init() {
     if (r) return true;
     try {
-      r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
+      r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     } catch (err) {
       r = null;
       return false; // Keep the painted portrait when WebGL is unavailable.
@@ -162,6 +164,8 @@ export function createCharStage() {
   function frame(t) {
     raf = on ? requestAnimationFrame(frame) : 0;
     if (!on || !r) return;
+    if (STAGE.lite && t - last < 28) return;
+    { const pr = STAGE.lite ? 1 : Math.min(window.devicePixelRatio || 1, 1.75); if (Math.abs(r.getPixelRatio() - pr) > 0.01) r.setPixelRatio(pr); }
     const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016) * slow;
     last = t;
     size();

@@ -62,12 +62,12 @@ export class Loading {
    * Fill the bar from `progress()` (0 to 1, polled each frame) and hide once it reaches 1, after at least `min` ms and
    * at most `max`. Resolves when hidden. A second call replaces the first.
    */
-  until(progress, { min = 500, max = 15000, stall = 0, title } = {}) {
+  until(progress, { min = 500, max = 15000, stall = 0, title, hold = null } = {}) {
     if (!this.el) return Promise.resolve();
     if (title !== undefined) this.title(title);
     if (this.waiting) this.waiting.cancel();
     const start = performance.now();
-    let tipT = start, shown = 0, cancelled = false, best = -1, movedAt = start;
+    let tipT = start, said = false, shown = 0, cancelled = false, best = -1, movedAt = start;
     return new Promise((resolve) => {
       this.waiting = { cancel: () => { cancelled = true; resolve(); } };
       const tick = () => {
@@ -81,7 +81,11 @@ export class Loading {
         if (now - tipT > 4500) { tipT = now; this.tip(); }
         // (1.106) `stall`: with it, `max` counts only while nothing moves (a first visit on a slow line kept loading past
         // 15 s and the screen let go with the town's people and buildings still drawn); a hard stop at four times max
-        const late = stall ? now - movedAt >= stall || now - start >= max * 4 : now - start >= max;
+        // (2.74.0) `hold`: the graphics card is still making the shaders the place is drawn with. Letting go then shows a world with nothing in it (Ko Ko's laptop: a grey page
+        // with four lamps), so the screen stays, and after a while says what it is waiting for. Two minutes at most.
+        let held = false; try { held = !!hold && now - start < 120000 && hold(); } catch { held = false; }
+        if (held) { movedAt = now; if (now - start > 6000 && !said) { said = true; this.title('Getting your graphics card ready. Only the first visit takes this long.'); } }
+        const late = held ? false : stall ? now - movedAt >= stall || now - start >= max * 4 : now - start >= max;
         if ((k >= 1 && now - start >= min) || late) {
           this.waiting = null;
           this.hide();

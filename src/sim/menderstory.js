@@ -108,6 +108,7 @@ export const M_WAITING = "A dozen, on the Greenwood Trail. I've got a chair and 
 /** What the three say in the opening (ui/opening.js LINES). */
 export const M_LINES_OPENING = {
   tr_whalesinger: { // Morwenna Teague: retired harbour singer (she sang ships in through fog)
+    wake: "Morning. You were singing in your sleep. Flat. Come over here.",
     gift: "Rang that at the harbour mouth for thirty years. Clapper's new. Rest isn't.",
     parry: "The golem goes pale before it swings. Turn it then. Like a boom coming over.",
     dodge: "Now it stamps. Ground goes red, you shift. I sang ships off worse.",
@@ -122,6 +123,7 @@ export const M_LINES_OPENING = {
     gate: "Wren's hailing you. Through the gate, and keep left of the well.",
   },
   tr_soulstitcher: { // Dorcas Finch: retired army surgeon
+    wake: "Pulse is down again. Bad dream? Walk over here, I want to see you walk.",
     gift: "Field hospital staff. The marks are how many beds. I ran out of staff.",
     parry: "The golem pales, then swings. Turn it then. I'm not stitching you before lunch.",
     dodge: 'Next one stamps. Red ground, get off it. Feet are fiddly. All those little bones.',
@@ -136,6 +138,7 @@ export const M_LINES_OPENING = {
     gate: "Elder Wren wants a look at you. Through the gate. Don't run with that.",
   },
   tr_dawnwing: { // Piers Holloway: retired mountain rescuer
+    wake: "There you are. You fell out of bed twice. I've pulled folk out of worse. Over here.",
     gift: "That's hauled up nine shepherds and a goat. The goat bit it. There.",
     parry: "Golem goes pale, then it swings. Knock it off then. Same as a loose rock.",
     dodge: "Now it stamps. Red ground's going to go. Don't be on it when it goes.",

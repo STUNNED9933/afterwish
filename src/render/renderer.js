@@ -562,6 +562,10 @@ export class Renderer {
    * (0.54.9) Is the browser drawing without the graphics chip (hardware acceleration off, or the chip
    * blocked)? Then everything is drawn by the processor, many times slower. Returns its name, or ''.
    */
+  /** (2.74.0) What the browser is drawing with, by name (ui/gpu.js reads it). */
+  gpuName() {
+    try { const gl = this.renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info'); return String(ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); } catch { return ''; }
+  }
   softwareGPU() {
     try {
       const gl = this.renderer.getContext();
@@ -573,7 +577,28 @@ export class Renderer {
     }
   }
 
+  /**
+   * (2.74.0) A level taken off in the middle of play, by Automatic. The full change (setQuality) turns off the shadows and the picture's last pass, and every shader in the game
+   * is another one without them: over a hundred to make, there and then, with everything they draw missing until they are done. On Ko Ko's laptop that was a grey page with four
+   * lamps on it. So in play only what needs no new shader is given up; the rest waits for the next loading screen (`settle`, which main.js calls as one opens).
+   */
+  easeQuality(q) {
+    if (!QUALITY[q] || q === this.quality) { this.eased = null; return; }
+    const Q = QUALITY[q];
+    this.eased = q;
+    if (this.vfx) this.vfx.setQuality(q);
+    const S = this.sun.shadow, size = Math.min(S.mapSize.x, q === 'medium' ? 1536 : 1024);
+    if (S.mapSize.x !== size) { S.mapSize.set(size, size); if (S.map) { S.map.dispose(); S.map = null; } }
+    if (this.post && this.post.ease) this.post.ease(!Q.post);
+    this.resize();
+  }
+  /** The level eased to, taken in full (behind a loading screen). True if there was one. */
+  settle() {
+    const q = this.eased; if (!q) return false;
+    this.eased = null; this.setQuality(q); return true;
+  }
   setQuality(q) {
+    this.eased = null;
     if (!QUALITY[q]) q = 'high';
     const Q = QUALITY[q];
     const changed = q !== this.quality;
@@ -2115,7 +2140,7 @@ export class Renderer {
     const done = () => { job.pending = false; };
     try {
       this.scene.updateMatrixWorld(true);
-      compileSafe(this.renderer, this.scene, this.camera, null, this.drawInto()).then(done, done); // (1.10.3) guarded; (1.70.2) for the target the scene is drawn into
+      compileSafe(this.renderer, this.scene, this.camera, null, this.drawInto(), 120000).then(done, done); // (1.10.3) guarded; (1.70.2) for the target the scene is drawn into
     } catch {
       done();
     }
@@ -2212,7 +2237,7 @@ export class Renderer {
     // the pixels (past what the graphics card takes: black). The ratio follows the browser's now, every resize (a zoom is
     // one), and is held inside the card's limits and about a 4K screen's worth of pixels.
     {
-      const Q = QUALITY[this.quality] || QUALITY.high, gl = this.renderer.getContext();
+      const Q = QUALITY[this.eased || this.quality] || QUALITY.high, gl = this.renderer.getContext();
       if (!this.maxDim) { let a = 8192; try { const vp = gl.getParameter(gl.MAX_VIEWPORT_DIMS); a = Math.min(a, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || a, vp ? vp[0] : a, vp ? vp[1] : a); } catch { /* the default */ } this.maxDim = a; }
       let pr = Math.min(window.devicePixelRatio || 1, Q.pixelRatio);
       pr = Math.min(pr, this.maxDim / Math.max(1, w), this.maxDim / Math.max(1, h), Math.sqrt(8.3e6 / Math.max(1, w * h)));

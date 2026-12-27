@@ -1,0 +1,94 @@
+{
+  "id": "bk2_cairn",
+  "prompt": "undefined. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-27T22:15:12.125Z",
+  "creditsBefore": 535,
+  "steps": {
+    "views": {
+      "task": "efc16310-d9b3-49c8-8cdb-7ce6ce02b35b",
+      "result": {
+        "task_id": "efc16310-d9b3-49c8-8cdb-7ce6ce02b35b",
+        "type": "generate_multiview_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/bk2_cairn/0-views/tripo-out/tools-models-concepts-boss-cairn-efc16310",
+        "files": [
+          "generate_multiview_image.front_view.jpeg",
+          "generate_multiview_image.left_view.jpeg",
+          "generate_multiview_image.back_view.jpeg",
+          "generate_multiview_image.right_view.jpeg",
+          "preview.png"
+        ],
+        "preview": "out/models/bk2_cairn/0-views/tripo-out/tools-models-concepts-boss-cairn-efc16310/preview.png"
+      }
+    },
+    "model": {
+      "task": "89de1df4-9d58-4d8c-829f-1befffdfb0c5",
+      "result": {
+        "task_id": "89de1df4-9d58-4d8c-829f-1befffdfb0c5",
+        "type": "multiview_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/bk2_cairn/1-model/tripo-out/efc16310-d9b3-49c8-8cdb-7ce6ce02-89de1df4",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/bk2_cairn/1-model/tripo-out/efc16310-d9b3-49c8-8cdb-7ce6ce02-89de1df4/model.glb",
+        "preview": "out/models/bk2_cairn/1-model/tripo-out/efc16310-d9b3-49c8-8cdb-7ce6ce02-89de1df4/preview.png"
+      }
+    },
+    "check": {
+      "task": "d732aabe-93f4-4955-8e25-8a88ba3c38a1",
+      "result": {
+        "task_id": "d732aabe-93f4-4955-8e25-8a88ba3c38a1",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/bk2_cairn/2-check/tripo-out/rig-check-2-d732aabe",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "55e174f4-2d46-41f3-8424-c2909337d38a",
+      "rigType": "biped",
+      "result": {
+        "task_id": "55e174f4-2d46-41f3-8424-c2909337d38a",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/bk2_cairn/3-rig/tripo-out/rig-2-55e174f4",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/bk2_cairn/3-rig/tripo-out/rig-2-55e174f4/model.glb",
+        "preview": "out/models/bk2_cairn/3-rig/tripo-out/rig-2-55e174f4/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 470,
+  "creditsUsed": 65,
+  "finished": "2026-12-27T22:17:02.743Z",
+  "files": [
+    "0-views/tripo-out/tools-models-concepts-boss-cairn-efc16310/generate_multiview_image.back_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-boss-cairn-efc16310/generate_multiview_image.front_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-boss-cairn-efc16310/generate_multiview_image.left_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-boss-cairn-efc16310/generate_multiview_image.right_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-boss-cairn-efc16310/preview.png",
+    "0-views/tripo-out/tools-models-concepts-boss-cairn-efc16310/task.json",
+    "1-model/tripo-out/efc16310-d9b3-49c8-8cdb-7ce6ce02-89de1df4/model.glb",
+    "1-model/tripo-out/efc16310-d9b3-49c8-8cdb-7ce6ce02-89de1df4/preview.png",
+    "1-model/tripo-out/efc16310-d9b3-49c8-8cdb-7ce6ce02-89de1df4/rendered_image.webp",
+    "1-model/tripo-out/efc16310-d9b3-49c8-8cdb-7ce6ce02-89de1df4/task.json",
+    "2-check/tripo-out/rig-check-2-d732aabe/task.json",
+    "3-rig/tripo-out/rig-2-55e174f4/model.glb",
+    "3-rig/tripo-out/rig-2-55e174f4/preview.png",
+    "3-rig/tripo-out/rig-2-55e174f4/rendered_image.webp",
+    "3-rig/tripo-out/rig-2-55e174f4/task.json",
+    "manifest.json"
+  ]
+}

@@ -2304,7 +2304,8 @@ export class Hud {
           }
         }
         if (l.story === 'npc') {
-          l.el.innerHTML = (MARKS[world.npcMarker(l.gate.id)] || '') + l.gate.name;
+          const N = NPCS[l.gate.id], shop = N && (N.storage || N.provisioner || N.bookseller || N.trader) ? N.role.split(' · ').pop() : ''; // (2.77.2) what they keep, under their name: nobody could find the storage
+          l.el.innerHTML = (MARKS[world.npcMarker(l.gate.id)] || '') + l.gate.name + (shop ? `<small>${shop}</small>` : '');
         } else if (l.story === 'sign') {
           const unread = !world.player.signs.includes(l.gate.id);
           const want = unread && (() => { const S = this.soughtSigns(world); return S.has(l.gate.id) || S.has('@' + world.map.id) || S.has('@*'); })();

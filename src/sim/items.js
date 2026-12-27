@@ -159,6 +159,7 @@ export const EFFECTS = {
     slot: 'weapon', unique: 'quest',
     name: 'Blue Trim',
     itemName: "Edric's Sword",
+    byClass: { archer: { itemName: "Edric's Bow" }, rogue: { itemName: "Edric's Daggers" }, mage: { itemName: "Edric's Staff" }, mender: { itemName: "Edric's Bell" } }, // (2.77.2) Bram makes his sword over for whoever you are
     desc: 'Bram made it; Edric kept it. Every perfect parry adds [12%] damage for 8 seconds (up to 3 times), and strikes the enemy you parried for [150%] attack damage.',
   },
   bluetrim: {

@@ -7,6 +7,7 @@
 // 40 to 60, Mythic and Ancient by 70 to 100, +5 from about 20; past 100, the balance's own rungs). It is bound to the
 // hero (never traded, stored, sold for anything or put up for auction) and fades when the Burning does, at 150: by then
 // the hero has found better, and it says so ten levels ahead.
+import { wearLevel } from './gear.js'; // (2.77.2)
 import { CONFIG } from '../config.js';
 import { EMBER_GRADE } from './emberroad.js';
 import { rollItem, RARITIES, SLOTS, itemScore } from './items.js';
@@ -87,7 +88,7 @@ export const kindledMethods = {
     for (const slot of SLOTS) {
       if (p.equipped[slot]) continue;
       let best = -1, bs = -Infinity;
-      p.bag.forEach((it, i) => { if (it && it.slot === slot && (!it.cls || it.cls === this.cls) && !((it.tier || 0) > p.level)) { const sc = (it.rarity || 0) * 1000 + (it.ilvl || 0); if (sc > bs) { bs = sc; best = i; } } });
+      p.bag.forEach((it, i) => { if (it && it.slot === slot && (!it.cls || it.cls === this.cls) && !(wearLevel(it) > p.level)) { const sc = (it.rarity || 0) * 1000 + (it.ilvl || 0); if (sc > bs) { bs = sc; best = i; } } });
       if (best >= 0) { p.equipped[slot] = p.bag[best]; p.bag.splice(best, 1); }
     }
     this.recalcStats();

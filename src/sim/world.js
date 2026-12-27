@@ -83,7 +83,7 @@ export const cdBase = (def) => (isUltimate(def) || (def && def.realCd) ? 1 : def
 export const DEFENCE = { mob: 0.05, elite: 0.1, boss: 0.1, bossRise: 0.6, endgame: 0.2, cap: 0.9 };
 import { AP_STATS, AP_PER_LEVEL, AP_START, AP_AUTO_UNTIL, AP_FREE, apAt, apResetCost, autoStats, statFactor, mainStats, cleanAp, gearFactor, convertAp } from './apstats.js'; // (level 200) // (level 200) the conversion, on load
 import { migrateRebirth, rebirthBlock, starmarksFor, starmarksForGear, rebirthSave, perkRank, expMult, PERKS, ECHOES, essenceFor, rebirthGear, REBIRTH_GLOWS, REBIRTH } from './rebirth.js';
-import { refresh as refreshPiece, rollFlames, flameCost, flameBlock, makePiece, tierFor, atkKey, GEAR_SLOTS, GEAR_TIERS } from './gear.js'; // (gear rework)
+import { refresh as refreshPiece, rollFlames, flameCost, flameBlock, makePiece, tierFor, wearLevel, atkKey, GEAR_SLOTS, GEAR_TIERS } from './gear.js'; // (gear rework)
 import { BREATH, breathMethods } from './lastbreath.js'; // (2.47.0)
 import { ORE_TIERS, oreId, oreTierOf, FIELD, BOSS_DAY, QUEST_ORE, CRAFT, SHOP_GEAR, COINS, STASH_SIZE, SCRAP_ORE, cleanStash, LAIR_HARD, FIELD_GEAR, TROPHY_BY_ID, smithNeed, SMITH_XP, GLASS_NEED } from './gearsources.js'; // (gear rework, stage 4)
 import { HALL_PRE, hallPreLast } from './hallquests.js'; // (2.14.0)
@@ -8101,7 +8101,10 @@ export class World {
       // Edric's Colours: his sword for a warrior (0.47)...
       const key = q.reward.unique[this.cls];
       if (key) {
-        item = rollUnique(this.rng, Math.max(q.level, Math.min(p.level, q.level + 12)), key, this.cls);
+        // (2.77.2) Ko Ko: "the weapon has to be strong in game for the quest's level and maybe a good bit beyond". It was rolled at the
+        // hero's own level: at 45 that is a level 30 piece, worth nothing by 50. Now the next level's, made to fit whoever earned it.
+        item = rollUnique(this.rng, Math.max(tierFor(q.level) === q.level ? q.level : GEAR_TIERS.find((t) => t >= q.level) || q.level, Math.min(p.level, q.level + 12)), key, this.cls);
+        item.fit = q.level;
         this.giveItem(item);
       }
     }
@@ -13907,8 +13910,8 @@ export class World {
       this.emit('cantEquip', { item }); // another class's weapon
       return;
     }
-    if (item.rv === 5 && (item.tier || 0) > p.level) {
-      this.emit('cantEquip', { item, level: item.tier }); // (gear rework) every piece has a level to wear it
+    if (item.rv === 5 && wearLevel(item) > p.level) {
+      this.emit('cantEquip', { item, level: wearLevel(item) }); // (gear rework) every piece has a level to wear it
       return;
     }
     this.tradeItemGone(item.id);

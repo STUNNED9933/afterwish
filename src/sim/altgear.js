@@ -5,7 +5,7 @@
 // So: a piece for another class is always on top of what a kill gives, never in place of it, and it is never in the way. It is made for a character the account has (its class, a tier it can
 // wear soon) and goes straight to the storage, the best of its kind kept. It cannot be made another class's.
 import { CLASSES } from './classes.js';
-import { GEAR_TIERS, GEAR_SLOTS, tierFor, makePiece, classBound } from './gear.js';
+import { wearLevel, GEAR_TIERS, GEAR_SLOTS, tierFor, makePiece, classBound } from './gear.js';
 import { STASH_SIZE, cleanStash } from './gearsources.js';
 import { itemScore } from './items.js';
 
@@ -30,7 +30,7 @@ export function altPiece(rng, who, lv, opts = {}) {
   return it;
 }
 /** Is this piece from the storage one this hero could put on now, and better than what it wears there? */
-export const stashBetter = (it, p, cls, spec) => !!it && (!it.cls || it.cls === cls) && !(it.rv === 5 && (it.tier || 0) > p.level) && itemScore(it, cls, spec) > itemScore(p.equipped[it.slot], cls, spec);
+export const stashBetter = (it, p, cls, spec) => !!it && (!it.cls || it.cls === cls) && !(it.rv === 5 && wearLevel(it) > p.level) && itemScore(it, cls, spec) > itemScore(p.equipped[it.slot], cls, spec);
 
 export const altMethods = {
   /** After a kill: perhaps one for another character. `kind`: 'boss', 'rare', 'elite', or a chance. */

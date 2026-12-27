@@ -9,6 +9,7 @@
 // returned is that number's change (2.22.1: exactly, through dmath's logarithm and exponent; it was a sum of the two
 // parts' changes until then, which could call each of two pieces the better one). Returns the change as a fraction:
 // 0.05 is 5% stronger, below 0 weaker, 0 for what is worn.
+import { wearLevel } from './gear.js'; // (2.77.2)
 import { ratings } from '../power.js';
 import { itemScore, plusCap, upgradeCost, TEMPER } from './items.js';
 import { dExp, dLog2 } from './dmath.js';
@@ -79,7 +80,7 @@ export const gearWorthMethods = {
     const worn = p.equipped[item.slot];
     if (!worn || worn === item || worn.eternal) return null;
     if (item.cls && item.cls !== this.cls) return null;
-    if (item.rv === 5 && (item.tier || 0) > p.level) return null; // not theirs to wear yet
+    if (item.rv === 5 && wearLevel(item) > p.level) return null; // not theirs to wear yet
     const from = item.plus || 0;
     const to = Math.min(worn.plus || 0, plusCap(item), TEMPER.safe);
     if (!(to > from)) return null;

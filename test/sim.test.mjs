@@ -3815,7 +3815,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // (gear rework) Edric's Colours: a ring of the tier of your level (boss gear, Immortal flames), stats only, that moves up
   // a tier as you do; his sword is a piece with its name, no effect
   const named = (it, n) => it && it.name === n && it.rv === 5 && !it.effect;
-  check("keepsake: Edric's Colours goes to its own slot, for every class; warriors still get his sword too", named(r.player.keepsake, "Edric's Colours") && named(wa.player.keepsake, "Edric's Colours") && [...wa.player.bag, ...Object.values(wa.player.equipped)].some((it) => named(it, "Edric's Sword")) && !r.player.bag.some((it) => named(it, "Edric's Sword")));
+  check("keepsake: Edric's Colours goes to its own slot, for every class; and (2.77.2) every class a weapon made over from his sword", named(r.player.keepsake, "Edric's Colours") && named(wa.player.keepsake, "Edric's Colours") && [...wa.player.bag, ...Object.values(wa.player.equipped)].some((it) => named(it, "Edric's Sword")) && r.player.bag.concat(Object.values(r.player.equipped)).some((it) => named(it, "Edric's Daggers")));
+  { // (2.77.2) from level 45, the quest's own: the next level's weapon, made to fit
+    const y = new World({ seed: 6, mode: 'explore', cls: 'mage', save: { v: 2, cls: 'mage', level: 45 } }); y.loadMap('town', 'greenwood'); y.player.quests.edric = { s: 'ready', n: 1 }; y.claimQuest('edric');
+    const k = y.player.bag.findIndex((it) => named(it, "Edric's Staff")), it = k >= 0 ? y.player.bag[k] : y.player.equipped.weapon; if (k >= 0) y.equip(k);
+    check("Edric's weapon: a level 50 piece that can be worn from 45, and still after a save", named(it, "Edric's Staff") && it.tier === 50 && y.player.equipped.weapon === it && new World({ seed: 6, mode: 'explore', cls: 'mage', save: JSON.parse(JSON.stringify(y.toSave())) }).player.equipped.weapon.fit === 45);
+  }
   const bare = new World({ seed: 6, mode: 'explore', cls: 'rogue', save: { v: 2, cls: 'rogue', level: 50 } }).player.stats;
   check('keepsake: its stats count', r.player.stats.maxHp > bare.maxHp && r.player.keepsake.tier === 50, `${bare.maxHp} -> ${r.player.stats.maxHp}`);
   const k = r.player.keepsake; const before = Object.values(itemStats(k)).reduce((a, b) => a + b, 0);

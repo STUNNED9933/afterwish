@@ -35,6 +35,7 @@
 // apprentice, is the one who knows what the stones are.
 
 /** People in Haven. `at` is where they stand; `look` is how they are drawn. */
+import { KEEPERS } from './keepers.js';
 import { onS, M_NPCS, M_QUESTS, M_SIGNS, M_ORIGIN, M_WAITING } from './menderstory.js';
 import { pathQuests } from './pathquests.js'; // (2.73.0)
 import { SETTLERS } from './wishkeep.js';
@@ -647,6 +648,7 @@ Object.assign(NPCS, {
   },
 });
 
+Object.assign(NPCS, KEEPERS); // (2.77.2) a storage keeper in every town
 Object.assign(NPCS, onS(M_NPCS(MASTER_AT))); // (the Mender's people: sim/menderstory.js)
 
 // (0.80) The Wishkeep's settlers (sim/wishkeep.js) talk like anyone else; they are not in Haven (no `at`).
@@ -1603,26 +1605,26 @@ export const QUESTS = {
   // set in the Fen first: the test bots, an average player's hands, died there with three skills.)
   job1_warrior: {
     giver: 'm_warrior', cls: 'warrior', level: 10, minLevel: 10, first: true, name: 'The First Job: Warrior', goal: { kill: 12, map: 'greenwood' }, twist: {"kind": "parry", "n": 3},
-    offer: "So you're the one Elder Wren never stops talking about. Stand over here where I can see you, please.\n\nYou know three attacks and you're a good deal braver than you should be. I can teach you more, but I don't teach anybody until I've seen whether they'll stand their ground.\n\nSo go and defeat twelve on the Greenwood Trail with what you've got, block three of their blows, and then come back to me.",
-    done: "You beat all twelve and you walked back here without even a limp. I'm impressed.\n\nYou're a Warrior now, and these four skills are yours. Please practise every one of them, because you really don't want to be wondering which is which in the middle of a fight.",
+    offer: "So you're the one Elder Wren never stops talking about. Stand over here where I can see you, please.\n\n...Who taught you to stand like that? Nobody? I've spent thirty years trying to get grown men to stand like that.\n\nI still don't teach anybody until I've seen them hold their ground, not even you. So go and defeat twelve on the Greenwood Trail, block three of their blows, and then come back to me.",
+    done: "All twelve, and you're not even limping? I give that test to soldiers who've had two years with me. I was going to tell you it was fine if you only managed five.\n\nYou're a Warrior now, and these four skills are yours. Practise every one of them, please. I can't wait to see what you're doing with them by the end of the week.",
     reward: { exp: 0.5, gold: 80, job1: true },
   },
   job1_archer: {
     giver: 'm_archer', cls: 'archer', level: 10, minLevel: 10, first: true, name: 'The First Job: Archer', goal: { kill: 12, map: 'greenwood' }, twist: {"kind": "streak", "k": 3, "gap": 8},
-    offer: "Wren said you'd turn up. Go on, show me how you draw. ...Oh, that's nice and steady. Good.\n\nYou've got three shots you can trust and I can teach you the rest, but I'd like to see you shoot at something that bites back first.\n\nGo to the Greenwood Trail and take down twelve, and get three of those one right after the other without stopping. Then come and find me.",
-    done: "Twelve! I counted them from the roof.\n\nYou're an Archer now and these four skills are all yours. Don't thank me yet, go and find out what they do first.",
+    offer: "Wren said you'd turn up. Go on, show me how you draw. ...Do that again?\n\nSorry. It's just that I drew a bow every single day for six years before my hands went that still. How long have you been doing this? No, don't tell me, I'll only get upset.\n\nGo to the Greenwood Trail and take down twelve, and get three of those one right after the other without stopping. I want to see if you can do it when something's trying to bite you.",
+    done: "Twelve! I counted them from the roof, and then I counted them again because I didn't believe it.\n\nYou're an Archer now and these four skills are all yours. I normally teach them one at a time and it takes about a year. I really don't think you need me to do that.",
     reward: { exp: 0.5, gold: 80, job1: true },
   },
   job1_rogue: {
     giver: 'm_rogue', cls: 'rogue', level: 10, minLevel: 10, first: true, name: 'The First Job: Rogue', goal: { kill: 12, map: 'greenwood' }, twist: {"kind": "riposte", "n": 2},
-    offer: "You came in quietly. You'd be amazed how many people don't even think of that.\n\nSo you know three tricks and that's a start. I could teach you four more, but I want to see how you work first.\n\nGo to the Greenwood Trail and take down twelve. Block when they go for you, and finish two of them by hitting straight back. You won't see me, but I'll be watching.",
-    done: "Twelve of them, and nobody even saw you leave town. Well, nobody except me.\n\nYou're a Rogue now, so here are your four new tricks. The last one's my favourite, and I've got a feeling you're going to like it too.",
+    offer: "You came in quietly. I only heard you because I was already listening for you, and nobody's ever got that close to me before. Not once.\n\nI've got four tricks that I don't show to just anybody, so I want to see how you work first.\n\nGo to the Greenwood Trail and take down twelve. Block when they go for you, and finish two of them by hitting straight back. You won't see me, but I'll be watching.",
+    done: "Twelve of them, and nobody even saw you leave town. I lost you twice, and I was following you!\n\nYou're a Rogue now, so here are your four new tricks. Don't tell the others how quickly you got them, all right? Some of them have been asking me for years.",
     reward: { exp: 0.5, gold: 80, job1: true },
   },
   job1_mage: {
     giver: 'm_mage', cls: 'mage', level: 10, minLevel: 10, first: true, name: 'The First Job: Mage', goal: { kill: 12, map: 'greenwood' }, twist: {"kind": "parry", "n": 2}, // (the test bot could not gather three for one skill on the Trail: a parry, as every class can)
-    offer: "Ah, hello. Do sit down, if you'd like to.\n\nYou know three spells and you use them the way a small child uses a hammer. I don't mean that unkindly at all, everybody starts out that way.\n\nGo and defeat twelve on the Greenwood Trail with what you know now, and block two of their attacks when you'd normally run away. Then come back and see me.",
-    done: "You defeated twelve of them and you've still got all of your fingers! Very good.\n\nYou're a Mage now, and these four spells are yours. They aren't any stronger than the ones you had, they just do different things. Try each of them and you'll soon see what I mean.",
+    offer: "Ah, hello. Do sit down, if you'd like to.\n\nWho taught you those three spells? ...No, I mean before that. Nobody? You worked that out by yourself?\n\nIt took me four years to hold a flame that steady. I'm going to need a minute. While I'm having it, would you go and defeat twelve on the Greenwood Trail with what you know, and block two of their attacks? I'd like to see whether you can do it again.",
+    done: "All twelve? And you've still got all of your fingers? Do you have any idea how rare that is?\n\nYou're a Mage now, and these four spells are yours. I was going to give you one today and the rest of them next year, but I can't think of a single reason to make you wait. Try each of them. They all do something different.",
     reward: { exp: 0.5, gold: 80, job1: true },
   },
   // (1.98) The Second Job's trial. The doc of 12 December: "Each advancement is a visit to a master, a short trial, and
@@ -1633,7 +1635,7 @@ export const QUESTS = {
     twist: { kind: 'leader', trial: true, name: 'The Gate-Sergeant', type: 'knight', affix: 'shielded', level: 30, hp: 12, scale: 1.5, at: 1 },
     offer: "You look like somebody who's ready to choose a path, and I think you are too. But I need to know that you won't give way when it really matters.\n\nThere's a sergeant on the wall of the Keep. He trained all the soldiers up there and he's still training them, because nobody's ever told him that it's over. If you defeat eight of them, he'll come down to see who did it.\n\nHe's got the best guard of any soldier I ever commanded, so break it. Then come back here and we'll talk about your path.",
     waiting: "The sergeant is not yet relieved. Eight of his ranks on the Warden's Keep, and then the man himself. Turn one of his blows aside and his guard breaks: he taught that lesson to every recruit, and never learned it.",
-    done: "So he can finally stop. Thank you. He was a good man, and I really ought to have gone up there myself.\n\nYou've earned your choice. There are three paths and there isn't a wrong one, so have a good look and take your time.",
+    done: "You broke his guard? By yourself? I never managed that, you know. Not in twenty years of trying.\n\nSo he can finally stop. Thank you. He was a good man, and I really ought to have gone up there myself.\n\nYou've earned your choice. There are three paths and there isn't a wrong one, so have a good look and take your time.",
     reward: { exp: 0.5, gold: 300, job2: true },
   },
   job2_archer: {
@@ -1652,7 +1654,7 @@ export const QUESTS = {
     twist: { kind: 'leader', trial: true, name: 'The Bailiff', type: 'brute', affix: 'vampiric', level: 30, hp: 8, scale: 1.5, at: 1 },
     offer: "So you'd like to choose your path. Everybody does, right about now.\n\nThere's one job to do first. There's a huge great thing in the Keep that the soldiers used to call the Bailiff, because it always caught people in the end. It even caught me once, when I was young, and nobody else has ever managed that.\n\nTake down eight of the others and it'll come looking for you. Every time it hits you it gets its strength back, so don't let it hit you.",
     waiting: "The Bailiff's still collecting. Eight on the Warden's Keep and it comes for you. It mends itself on every hit it lands. So it lands none. Simple.",
-    done: "Then that's settled. I've been waiting twenty years to pay that one back.\n\nYou've earned your choice. There are three paths, so pick whichever one makes you smile.",
+    done: "Then that's settled. I've been waiting twenty years to pay that one back, and you did it in an afternoon. I'm not sure if I should hug you or retire.\n\nYou've earned your choice. There are three paths, so pick whichever one makes you smile.",
     reward: { exp: 0.5, gold: 300, job2: true },
   },
   job2_mage: {
@@ -1660,7 +1662,7 @@ export const QUESTS = {
     twist: { kind: 'leader', trial: true, name: 'The Glass Sentry', type: 'spitter', affix: 'reflective', level: 30, hp: 35, scale: 1.5, at: 1 },
     offer: "You've come to ask me which path is yours, haven't you? Please, sit down. We'll get to that.\n\nA long time ago a student of mine put a guard on the wall of the Keep, and he was terribly clever about it and built a mirror into it. Most attacks bounce straight off and hit whoever made them. He's gone now, but the guard's still up there and it's still hurting people.\n\nDefeat eight of the creatures in the Keep and it'll notice you. Hit it with two spells and the mirror cracks, and after that it's really quite ordinary.",
     waiting: "The sentry still stands. Eight on the Warden's Keep, and it will look your way. A plain blow comes back at you from its mirror. Two workings crack it. You know which you are fond of; use them.",
-    done: "It's gone? Oh, good. I should've taken it down myself years ago, but he was so proud of it that I just didn't have the heart.\n\nYou've earned your choice. There are three paths and there isn't a wrong one among them, so have a look.",
+    done: "It's gone? Already? I sent four very good mages up there, and every one of them came home being chased by their own fireball.\n\nI should've taken it down myself years ago, but he was so proud of it that I just didn't have the heart.\n\nYou've earned your choice. There are three paths and there isn't a wrong one among them, so have a look.",
     reward: { exp: 0.5, gold: 300, job2: true },
   },
   // (1.98) The Third Job's trial, in Gloomcap's town: Hush sends the hero into the Hollow. Passed (with level 60 and the
@@ -1858,8 +1860,8 @@ export const QUESTS = {
   edric: {
     giver: 'bram', level: 45, after: 'knights', name: "Edric's Colours", side: true, goal: { kill: 1, enemy: 'edric', map: 'keep' },
     offer: "I told you a lie. I said I didn't want to know about Edric. I've changed my mind.\n\nThere's one knight in the Keep who's still standing watch, with blue trim on his shoulder. He won't have moved from his post in nineteen years. He always hated being sent home early.\n\nPlease find him, and bring back his colours and his sword. I made that sword for him.",
-    done: "That's my work on the hilt. And that's his blue. You really found him.\n\nI tried to go up there myself, you know. I tried twice and I turned round both times. And then you went and did it for somebody you never even met, and I don't know how I'm supposed to pay that back. I really don't.\n\nI'll hang the colours by the forge, where he can see the fire. But I want you to wear a piece of the blue, and I want you to have the sword as well. He never liked things that just hung on walls.",
-    reward: { exp: 1, gold: 900, scrap: 120, unique: { warrior: 'edric' }, keepsake: 'bluetrim' }, // (0.53) the ring for everyone, in its own slot
+    done: "That's my work on the hilt. And that's his blue. You really found him.\n\nIf they got you up there you wouldn't have died, you know. You would've got back up and not known your own name, the same as him. You knew that and you still went, for somebody you never even met. I tried twice and I turned round both times.\n\nI'm not taking a single coin from you. This was his sword, and I've made it over so that it fits your hands. And I want you to wear a piece of the blue. He'd like to know that somebody was still on watch.",
+    reward: { exp: 1, gold: 900, scrap: 120, unique: { warrior: 'edric', archer: 'edric', rogue: 'edric', mage: 'edric', mender: 'edric' }, keepsake: 'bluetrim' }, // (0.53) the ring for everyone, in its own slot
   },
 
   // --- Chapter 2: Lacuna (1.7, docs/design/chapter-2-topdown.md) ---------------------------------------

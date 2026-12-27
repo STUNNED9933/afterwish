@@ -153,7 +153,7 @@ export const TUTORIALS = {
     steps: () => [
       { title: 'Something for another character', text: '<b>Some finds suit another class.</b> They come on top of your own and go straight to Storage.', target: '#btn-gear', do: 'Open the Inventory', click: true, until: () => onScreen('#inventory') },
       { title: 'Storage', text: '<b>Forty slots that all your characters share.</b> New ones level faster with good gear waiting.', target: '#tab-forge', do: 'Click Storage', click: true, until: () => onScreen('#forge') },
-      { title: 'In and out', text: '<b>In a town, click a piece to move it.</b> Put your old gear here too: a new character can wear it as soon as its level allows.', target: '#forge', next: true },
+      { title: 'In and out', text: '<b>Click a piece to move it in or out.</b> Every town has a storage keeper: talk to one and this opens straight away.', target: '#forge', next: true },
     ],
   },
   /** (2.65.0) Pings (sim/pings.js): the first quiet moment with someone from your party beside you. */

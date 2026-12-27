@@ -44,9 +44,19 @@ Then he read seven samples, one feeling each (28 December, 00:20), and said:
 - **Never be cruel about somebody who is hurting**, even in private ("I've never even liked him" about a man in tears). We stop caring for whoever says it. Guilt is worse when the wronged person is kind to you.
 - **Thanks must carry the weight of what was done.** Name it, say what it meant, then want to give something back. Awkward is fine; stingy is not.
 - **A feeling leads to something they do next.** Merrow gets four bottles he will not admit to; in the morning Odile's roof is mended. "These are the type of emotional developments that people love to read about."
-- **A trait shown once is shown again.** The night guard is a bit of an airhead (he likes it), so she is one every time.
 - **Being corrected**: first they argue, then the feeling, then they ask about it. They do not thank you, praise being corrected, or give you a job. If a line is there to teach the player, it shows ("we are trying to push our
   agenda too hard").
+- **First: what is this person feeling at this moment?** Of everybody in the line, and everybody it mentions (Ko Ko, 28 December, 01:01: "please try to keep in mind all the mental states of the characters mentioned in the dialog").
+  Somebody in tears is drowned in his own sorry and thanks nobody. Somebody grieving is not happy; an old friend sees through a brave face. Somebody whose roof was mended while she slept under it asks how.
+- **A reward fits the deed.** A small service for something that meant everything reads as an insult. In the game it must really be strong, for its level and a good while after.
+- **Nobody dies here, so never say they risked their life.** What there is to be afraid of is getting back up as nobody.
+- **A question needs somebody it is plainly put to.** An out-of-nowhere "Are you hungry?" sounds like a ghost.
+- **No fools.** A bumbling character is only loved once players have seen them be brilliant.
+- **A reason to have kept a secret must be one we would accept.** Fear of losing somebody, not that they looked happy.
+- **The player is a prodigy, and the teachers know it** (Ko Ko, 28 December, 01:10: "I wanted the players be seen by their tutors as unprecedented prodigies"). No teacher or master talks down to them, even kindly. The praise
+  names what they did and what it cost the one speaking ("It took me four years to hold a flame that steady"), and it comes from people who do not praise: masters, veterans, rivals. Shopkeepers and neighbours stay ordinary with
+  them, or it means nothing. And it is a clue: nobody learns that fast, and there is a reason why this one does.
+- **People are impressed in their own ways**: a teacher is proud, a friend calls you a show-off, a rival goes back out to practise.
 - **Speak the age in the picture.** Pip is about ten. He can read.
 
 So: vary the length, join what belongs together with *and, so, but, because*, let them mind about things, and use the words somebody would say across a table. Still each in their own way: Isao and Sigrun stay

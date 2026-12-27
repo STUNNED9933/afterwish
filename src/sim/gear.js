@@ -355,6 +355,8 @@ export const flameCost = (piece, how) => (how === 'starfire' ? { starfire: 1 } :
  * on any. '' if it may, else why not.
  */
 export const SAND_MAX_TIER = 150;
+/** (2.77.2) The level a piece can be worn from: its own, or earlier when it was made to fit somebody (Bram, after Edric's Colours). */
+export const wearLevel = (it) => (it && (it.fit > 0 ? Math.min(it.fit, it.tier || 0) : it.tier)) || 0;
 export const flameBlock = (piece, how) => (!piece || piece.rv !== 5 || piece.starter ? 'This piece has no flames to roll.' : how !== 'starfire' && (piece.tier || 0) > SAND_MAX_TIER ? `Recasting Sand works on gear of level ${SAND_MAX_TIER} and below: this needs Starfire.` : '');
 /** The flame value on each stat of a piece, and the highest flame tier behind it (for "+44" in that tier's colour). */
 export function flameParts(piece, wearer = null) {

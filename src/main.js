@@ -163,7 +163,7 @@ function realmLoad() { try { const o = JSON.parse(localStorage.getItem(REALM_KEY
 function realmKeep(part) { const o = Object.assign(realmLoad() || {}, part); try { localStorage.setItem(REALM_KEY, JSON.stringify(o)); } catch { /* a private window: kept for this visit */ } return null; }
 const storeSave = (...a) => (practiceOn ? null : realmOn ? realmKeep(Object.assign({ save: a[0] }, realmMeta())) : storeSaveNow(...a));
 const storeAccount = (...a) => (practiceOn ? null : realmOn ? realmKeep({ account: a[0] }) : storeAccountNow(...a));
-import { WEAPONS } from './sim/items.js';
+import { WEAPONS, effectFor } from './sim/items.js';
 import { ServerRoom } from './net/server-room.js';
 import { startProbe } from './net/probe.js'; // (1.9.23)
 import { SERVERS, serverHealth } from './net/servers.js';
@@ -1731,6 +1731,7 @@ function start(hot = {}) {
     document.body.dataset.mode = mode;
     if (mode === 'play') { laidAt = -1e9; trailAt = 0; } // (2.77.1) back in the world: what floats is set again at once (the guide's line lay on the quest list's tabs for a moment)
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';
+    if (mode !== 'gear') inventory.keeper = null; // (2.77.2)
     // Drop keyboard focus from buttons so Space parries instead of re-clicking one.
     if (mode === 'play' && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
     for (const id of ['title', 'town', 'pause', 'defeat', 'augment', 'travel', 'talk', 'read', 'journal', 'guide', 'anvil', 'counter', 'auction', 'cashshop', 'bugdesk', 'expedition', 'casebook', 'talents', 'transfer', 'mp', 'trial', 'festival', 'chars', 'charmake', 'worlds', 'channels']) $(id).classList.toggle('hidden', mode !== id);
@@ -3337,7 +3338,7 @@ if (!open) covers.push(cover(at, true));
     if (QUESTS[id] && QUESTS[id].reward && QUESTS[id].reward.job2) parts.unshift('<span style="color:#e0b040">Second Job: you choose your subclass</span>'); // (1.98)
     if (QUESTS[id] && QUESTS[id].reward && QUESTS[id].reward.job3) parts.unshift('<span style="color:#e0b040">Third Job: X and C, both at once</span>');
     const q = QUESTS[id];
-    if (q.reward.unique && q.reward.unique[world.cls]) parts.push(`<span style="color:${RARITIES[6].color}">Edric's Sword (unique)</span>`);
+    if (q.reward.unique && q.reward.unique[world.cls]) parts.push(`<span style="color:${RARITIES[6].color}">${effectFor(q.reward.unique[world.cls], world.cls).itemName} (${RARITIES[6].name}, made for you)</span>`);
     if (r.ember) parts.push(`<span style="color:#ff8a4a">+${r.ember} Resonance</span>`);
     if (q.reward.keepsake) parts.push(`<span style="color:${RARITIES[6].color}">Edric's Colours: a keepsake ring in its own slot, always your level</span>`);
     if (q.reward.glow) parts.push(`${GLOWS[q.reward.glow].name} weapon glow`);
@@ -5028,7 +5029,7 @@ if (!open) covers.push(cover(at, true));
   /** (1.7) The faces that have portraits (assets/portraits, rendered from each person's own model). */
   const PORTRAITS = new Set([...Object.values(TRAINERS), 'crake', 'neve', 'maren', 'liesl', 'hesper', 'bastian', 'ysolde', 'hs_tove', 'la_wend', 'lr_mirren', 'sg_dalia', 'cw_bran', 'cw_odo', 'hs_arne', 'la_corin', 'sg_nilo', 'wb_corrin', 'wb_tam', 'cw_hesta', 'cw_marta', 'hs_ingrid', 'hs_sunna', 'la_ansel', 'la_ilse', 'sg_sefa', 'wb_brisa', 'lr_osk', 'lr_pell', 'sg_tavi', 'wb_marlo', 'lr_hush', 'rowan', 'ilse', 'juni', 'sorrel', 'corve', 'linnet', 'dace', 'thessaly', 'benno', 'hesta', 'wren', 'bram', 'odile', 'pip', 'lark', 'tomas', 'merchant', 'vesper', 'm_warrior', 'm_archer', 'm_rogue', 'm_mage',
     // (2.17.0) the fifty-one who had no model until now (render/creatures.js), in their own colours
-    'merrow', 'aldo', 'registrar', 'gw_hobb', 'th_wenna', 'fn_mabry', 'rd_corwin', 'ch_hale', 'og_fennick', 'fr_tamsin', 'tn_ide', 'dn_rasha', 'gf_vell', 'ln_dorrit', 'sp_wynn', 'tt_brask', 'mw_ilka', 'gl_senna', 'ds_callum', 'bm_harl', 'bm_ysolde', 'bm_corra', 'bm_gannet', 'sw_alder', 'sw_tilde', 'sw_brock', 'sw_fern', 'bh_maud', 'bh_oswin', 'bh_nell', 'bh_cob', 'ls_greta', 'ls_peck', 'ls_wick', 'ls_hob', 'st_ilka', 'st_jory', 'st_vesna', 'st_tam', 'tn_marek', 'tn_sabine', 'tn_bastian', 'tn_pira', 'mc_ren', 'mc_suki', 'mc_daro', 'mc_yun', 'rc_kesh', 'rc_tor', 'rc_ama', 'rc_gall']); // (1.30) the masters; (1.31) one instructor a class
+    'merrow', 'aldo', 'registrar', 'gw_hobb', 'th_wenna', 'fn_mabry', 'rd_corwin', 'ch_hale', 'og_fennick', 'fr_tamsin', 'tn_ide', 'dn_rasha', 'gf_vell', 'ln_dorrit', 'sp_wynn', 'tt_brask', 'mw_ilka', 'gl_senna', 'ds_callum', 'bm_harl', 'bm_ysolde', 'bm_corra', 'bm_gannet', 'sw_alder', 'sw_tilde', 'sw_brock', 'sw_fern', 'bh_maud', 'bh_oswin', 'bh_nell', 'bh_cob', 'ls_greta', 'ls_peck', 'ls_wick', 'ls_hob', 'st_ilka', 'st_jory', 'st_vesna', 'st_tam', 'tn_marek', 'tn_sabine', 'tn_bastian', 'tn_pira', 'mc_ren', 'mc_suki', 'mc_daro', 'mc_yun', 'rc_kesh', 'rc_tor', 'rc_ama', 'rc_gall', 'sk_town', 'sk_charwick']); // (1.30) the masters; (1.31) one instructor a class
   // (1.7) Story moments (story.js MOMENTS): lines in portrait dialogue at the bottom of the screen, one after
   // another; the game carries on behind them. Each line stays long enough to read, or a click moves on.
   const momentQ = [];
@@ -5204,6 +5205,7 @@ if (!open) covers.push(cover(at, true));
     quests: () => shopQuests(talkTo).length, talk: () => { shopStay = true; setMode('talk'); }, close: () => setMode('play'), sfx: () => sfx.ui(), say: (t) => hud.feedText(t),
     confirm: (html, ok, fn) => confirmModal({ title: 'Sell it?', html: `<p>${html}</p><p>It can be bought back for the same gold, until twelve more things are sold.</p>`, ok, onOk: fn }),
   });
+  const keepersMet = new Set(); // (2.77.2)
   function renderTalk() {
     const face = $('talk-face');
     if (face) {
@@ -5256,6 +5258,7 @@ if (!open) covers.push(cover(at, true));
     if (String(talkTo).startsWith('chapter:')) return renderChapter(String(talkTo).slice(8));
     const npc = NPCS[talkTo];
     if (!npc) return;
+    if (npc.storage) { inventory.keeper = { id: talkTo, face: npc.face, name: npc.name, line: keepersMet.has(talkTo) ? npc.idle : npc.greet }; keepersMet.add(talkTo); return void openBag('forge'); } // (2.77.2) sim/keepers.js
     if (npc.masterCls) { if (npc.masterCls === world.cls && world.mode === 'explore') setTimeout(() => teach('jobadv'), 400); /* (setTimeout: `later` is a word of this function's own, below) */ return renderMaster(talkTo, npc); } // (1.24); (1.31) one instructor a class; (15 Dec) the first time: the guide
     $('talk-role').textContent = npc.role;
     $('talk-name').textContent = npc.name;
@@ -12701,7 +12704,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         const be = world.enemyById(ev.id);
         if (be) hud.float(renderer, be.x, (be.def.height || 3) + 1.6, be.z, 'Bound!', 'word perfect');
         sfx.stagger(); sfx.tone(196, 0.5, { type: 'triangle', vol: 0.14, slide: -40 }); sfx.tone(1568, 0.3, { type: 'sine', vol: 0.08, delay: 0.04 });
-        if (!(settings.tipsSeen || []).includes('bossBound')) { hud.hint(`Bound: it can't move for ${Math.round(ev.secs)} seconds. The chain by its health shows when it can be bound again.`, 7); (settings.tipsSeen = settings.tipsSeen || []).push('bossBound'); saveSettings(); }
+        if (!(settings.tipsSeen || []).includes('bossBound')) { hud.hint(`Bound: it can't move for ${Math.round(ev.secs)} seconds. The chain by its health shows when it can be bound again.`, 7); (settings.tipsSeen = settings.tipsSeen || []).push('bossBound'); storeSettings(settings); }
         break;
       }
       case 'bindNo': {

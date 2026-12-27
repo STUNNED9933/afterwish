@@ -12,7 +12,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
  * Draw the tab into `root`. `send(cmd)` runs a command; `cell(item)` makes an item's square with its tooltip (the gear
  * window's own, so pieces look the same everywhere).
  */
-export function renderForge(root, world, send, cell) {
+export function renderForge(root, world, send, cell, keeper = null) {
   const p = world.player, town = world.inTown ? world.inTown(p) : !!(world.map && world.map.safe);
   root.innerHTML = '';
   const section = (title, note) => {
@@ -22,9 +22,15 @@ export function renderForge(root, world, send, cell) {
     root.appendChild(s);
     return s;
   };
+  if (keeper) { // (2.77.2) opened by talking to a storage keeper (sim/keepers.js)
+    const k = document.createElement('div');
+    k.className = 'fg-keeper';
+    k.innerHTML = `<img src="portraits/${esc(keeper.face)}.webp" alt=""><div><b>${esc(keeper.name)}</b><p>${esc(keeper.line).replace(/\n\n/g, '</p><p>')}</p></div>`;
+    root.appendChild(k);
+  }
   // ---- the account's storage
   const stash = (p.stash && p.stash.items) || [];
-  const st = section(`Storage: ${stash.length} of ${STASH_SIZE}`, town ? 'All your heroes share it. <b>Click a piece</b> to move it in or out.' : 'All your heroes share it. <b>It opens in a town.</b>');
+  const st = section(`Storage: ${stash.length} of ${STASH_SIZE}`, town ? 'All your heroes share it. <b>Click a piece</b> to move it in or out.' : 'All your heroes share it. <b>Talk to a storage keeper in any town to use it.</b>');
   const grid = (items, cmd, label) => {
     const g = document.createElement('div');
     g.className = 'fg-grid';

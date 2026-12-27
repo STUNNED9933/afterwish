@@ -232,6 +232,9 @@ export const PEOPLE = {
   tr_soulstitcher: { model: 'r_elder_pyromancer', height: 1.66, vary: 0x8a3a4a, varyK: 0.4 },
   tr_dawnwing: { model: 'r_traveller_warrior', height: 1.9, vary: 0xd8b060, varyK: 0.35, hue: 0.08 },
   tr_leymage: { model: 'r_seer', height: 1.74, vary: 0x5a5a8a, varyK: 0.2 },
+  // (2.77.2) the Locketts (sim/keepers.js): brothers and sisters, meant to look alike
+  ...Object.fromEntries(['town', 'hearthstead', 'lanternrest', 'lastlight', 'sapwell', 'lampshaft', 'tarnish', 'ribcamp'].map((t) => ['sk_' + t, { model: 'n_la_corin', height: 1.78, hue: 0.47 }])),
+  ...Object.fromEntries(['charwick', 'saltgate', 'windbreak', 'brinemark', 'bellhollow', 'stiltwater', 'mistcup', 'sunmere'].map((t) => ['sk_' + t, { model: 'v_farmer_f', height: 1.68, hue: 0.22 }])),
   merrow: { model: 'r_elder_pyromancer', height: 1.5, vary: 0x7a3a4a, varyK: 0.2 },
   aldo: { model: 'r_scholar_m', height: 1.8, vary: 0x2a3a5a, varyK: 0.3, hue: -0.108, sat: 0.8 },
   crake: { model: 'r_traveller_rogue', height: 1.78, vary: 0x5a4a34, varyK: 0.4, hue: 0.08, sat: 0.7 }, // (2.56.0)

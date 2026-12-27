@@ -8,7 +8,7 @@ import { ECHOES } from '../sim/rebirth.js';
 import { renderLoom } from './loom.js'; // (1.10)
 import { renderPotentials } from './potentials.js'; // (1.17)
 import { canPotential, CUBE_IDS, cubeCount, CUBES, POT_GRADES, POT_LINES } from '../sim/potentials.js';
-import { flameText, flameCost, flameBlock, FLAME_COLORS, SAND_MAX_TIER, flameParts, GEAR_TIERS, GEAR_SETS, GEAR_SLOTS, tierFor, tierOfOld, setEffect, STARTER_TIER, RARITY_PLAIN_MAX, FIELD_RARITY_MAX } from '../sim/gear.js'; // (14 Dec) flames, rolled whole
+import { wearLevel, flameText, flameCost, flameBlock, FLAME_COLORS, SAND_MAX_TIER, flameParts, GEAR_TIERS, GEAR_SETS, GEAR_SLOTS, tierFor, tierOfOld, setEffect, STARTER_TIER, RARITY_PLAIN_MAX, FIELD_RARITY_MAX } from '../sim/gear.js'; // (14 Dec) flames, rolled whole
 import { renderCosmetics } from './cosmetics.js';
 const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 import { renderForge } from './forge.js'; // (gear rework, stage 8)
@@ -17,6 +17,7 @@ import { stepCost } from '../sim/loom.js';
 import { MAX_STARS as TT_MAX_STARS } from '../sim/items.js'; // (2.20.0) the tooltip's row of stars
 import { itemTypeName, SLOTS, SLOT_NAMES, STAT_KEYS, STATS, RARITIES, EFFECTS, effectFor, itemScore, itemStats, itemName, scrapValue, formatStat, SETS, setCounts, enchantable, enchantCost, dustValue, MISC, MISC_IDS, rerollCost, sandCost, reforgeChoices, rollQuality, rollTier, lineTier, topTier, statRange, isMainStat, bestUpgrades, REROLL_PITY, starPotency } from '../sim/items.js';
 import { SPECS } from '../sim/talents.js';
+import { CLASSES } from '../sim/classes.js'; // (2.77.2) the tooltip of a piece put aside for another class asked for it, and there was none: no tooltip at all
 import { statIcon } from './staticons.js';
 import { svg, gearIcon, gearClassNow, gearSpecNow } from './hud.js';
 import { paintedIcon } from './itemicons.js'; // (1.7)
@@ -96,7 +97,8 @@ const slotTier = (eq, slot) => (eq && eq[slot] ? pieceTier(eq[slot]) : 0);
 function pieceVerdict(item) {
   if (!wearer || item.rv !== 5 || item.starter) return null;
   const t = pieceTier(item), can = tierFor(wearer.level);
-  if (t > wearer.level) return { cls: 'later', text: `Wear it at level ${t} (you are ${wearer.level})` };
+  if (wearLevel(item) > wearer.level) return { cls: 'later', text: `Wear it at level ${wearLevel(item)} (you are ${wearer.level})` };
+  if (t > wearer.level) return { cls: 'best', text: `Made to fit you: a level ${t} weapon you can wear now` };
   if (t < can) return { cls: 'low', text: `You can wear level ${can} gear now` };
   const mine = wearer.equipped[item.slot];
   if (mine && mine !== item && pieceTier(mine) === t && (mine.rarity || 0) > (item.rarity || 0)) return { cls: 'low', text: 'The best level you can wear, with weaker flames than yours' };
@@ -867,7 +869,7 @@ export class Inventory {
     $('tab-forge').classList.toggle('on', this.tab === 'forge');
     $('tab-forge').setAttribute('aria-selected', this.tab === 'forge' ? 'true' : 'false');
     $('inv-forge-body').classList.toggle('hidden', this.tab !== 'forge');
-    if (this.tab === 'forge') renderForge($('forge'), world, this.send, (it) => itemCell(this.tooltip, it));
+    if (this.tab === 'forge') renderForge($('forge'), world, this.send, (it) => itemCell(this.tooltip, it), this.keeper);
     if (world.trial && this.tab === 'cosmetics') this.tab = 'gear';
     $('tab-cos').classList.toggle('hidden', !!world.trial);
     $('tab-cos').classList.toggle('on', this.tab === 'cosmetics');
@@ -1354,6 +1356,6 @@ export class Inventory {
     const p = world.player;
     // (2.6.9) only what can be worn now: not another class's weapon, nor a piece above the hero's level (the nudge and
     // the Inventory badge pointed at gear that would not go on)
-    return p.bag.filter((it) => !(it.cls && it.cls !== world.cls) && !(it.rv === 5 && (it.tier || 0) > p.level) && isUpgrade(world, it)).length; // (2.12.2) by real power
+    return p.bag.filter((it) => !(it.cls && it.cls !== world.cls) && !(it.rv === 5 && wearLevel(it) > p.level) && isUpgrade(world, it)).length; // (2.12.2) by real power
   }
 }

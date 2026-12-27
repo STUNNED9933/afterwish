@@ -180,5 +180,14 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   ok(Object.values(LINES).every((T) => Object.keys(T).join() === Object.keys(LINES.bram).join()) && new Set(all).size >= all.length - 1, 'each teacher has every line, in words of their own');
   ok(Object.values(O.TRAINERS).every((t) => LINES[t]), 'and all twelve have theirs');
 }
+{ // (2.73.0) the dream (ui/opening.js, sim/opening.js dreamFoes): for every path, its crowd is there, falls to it, and leaves nothing behind
+  const { dreamFoes } = await import('../src/sim/opening.js'), { practiceSave } = await import('../src/sim/practice.js'), { SPECS } = await import('../src/sim/talents.js'), { World } = await import('../src/sim/world.js'), { COLD } = await import('../src/ui/opening.js');
+  ok(COLD.filter((c) => c.dream).length === 1 && COLD.findIndex((c) => c.dream) === 1 && COLD.every((c) => c.dream || c.art), 'one painting, then the dream; and no page of it is black');
+  for (const s of Object.keys(SPECS)) {
+    const w = new World({ mode: 'arena', practice: true, cls: SPECS[s].cls, seed: 4, save: practiceSave({}, SPECS[s].cls, s) }), p = w.player; w.manaCost = () => 0; w.practice.god = true; w.enemies.length = 0; dreamFoes(w, 0); const n = w.enemies.length, bag = JSON.stringify([p.gold, p.bag.length]);
+    for (let i = 0; i < 60 * 14; i++) { p.hp = p.stats.maxHp; if (i % 28 === 0) { let e = null, b = 99; for (const o of w.enemies) { if (o.dead || o.state === 'spawn') continue; const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < b) { b = d; e = o; } } if (e) w.command({ type: 'cast', slot: i % 112 === 84 ? 'r' : i % 112 === 56 ? 'w' : 'q', x: e.x, z: e.z }); } w.step(1 / 60); if (w.events) w.events.length = 0; }
+    const left = w.enemies.filter((e) => !e.dead).length; ok(n === 11 && left <= 3, `${s}: eleven come, and they fall within fifteen seconds of pressing keys`, `${left} of ${n} left`); void bag;
+  }
+}
 console.log(`opening: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

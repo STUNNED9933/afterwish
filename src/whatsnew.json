@@ -1,5 +1,15 @@
 [
  {
+  "version": "2.73.0",
+  "title": "Where your power comes from",
+  "items": [
+   "Path Quests: whoever taught your path now sits by the square in Haven and tells you whose power it was first.",
+   "There are four for every path, at levels 6, 16, 30 and 46. Each is worth more EXP than any story quest near its level.",
+   "A new opening. You wake from a dream first, and in the dream you have everything.",
+   "A note tells you when a Path Quest opens. They have their own mark in the Journal."
+  ]
+ },
+ {
   "version": "2.72.0",
   "title": "Hits you can hear, and count",
   "items": [

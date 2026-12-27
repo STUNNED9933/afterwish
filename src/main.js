@@ -14942,6 +14942,10 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       applyNow({ type: 'keepClock', now: Date.now() });
     }
     // (15 Dec) a hero still called by its class, in Haven: where its Name Change Token is used (once a browser)
+    if (world && world.mode === 'explore' && world.player && mode === 'play' && !world.trial) { // (2.73.0) a Path Quest is open: said once for each (sim/pathquests.js)
+      const pth = world.player.spec || world.player.path, n = pth ? [1, 2, 3, 4].find((k) => QUESTS[`pq_${pth}_${k}`] && world.questState(`pq_${pth}_${k}`) !== 'done') : 0, q = n && QUESTS[`pq_${pth}_${n}`];
+      if (q && world.player.level >= q.level && !world.questState(`pq_${pth}_${n}`)) hintOnce(`pq_${pth}_${n}`, `Path Quest: ${q.name}. ${NPCS[q.giver].name}, by the square in Haven, has it for you. It is worth more EXP than any story quest near your level.`, 10);
+    }
     if (world && world.mode === 'explore' && world.player && world.player.renameTok > 0 && !world.player.charName && world.map && world.map.id === 'town' && mode === 'play') hintOnce('renameTok', 'You can choose a new name. This hero is still called by its class: Ines, here in Haven, writes it a name of its own, once.', 10);
     if (now >= cpCheckAt && world && !world.trial && world.player && world.player.stats) {
       // (0.61.1) keep the Combat Power the next gear change is measured against up to date

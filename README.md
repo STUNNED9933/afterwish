@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Where your power comes from (2.73.0)
+
+- **Path Quests** (`src/sim/pathquests.js`): four for each of the fifteen paths, at levels 6, 16, 30 and 46, from the retired hand who taught its first lessons, who has a chair by the square in Haven (`PQ_AT`; each player sees their own). The same goals and pay for every path (`PQ.exp`, about a level and a half each); what differs is the telling and the trick asked for. They say what the power is, whose it was first, and who it went wrong for. The Mender's are written and closed with her.
+- **A trick by skill** (`src/sim/questtwist.js` kind `skill`): finish so many with one named skill.
+- **The opening** (`src/ui/opening.js` COLD, DREAM): one painting, then a dream played in the practice world with everything unlocked (`src/sim/opening.js` dreamFoes), then waking. Nothing in the dream touches the hero's save; Esc or Skip leaves it at any moment.
+
 ### Hits you can hear, and count (2.72.0)
 
 - **Hits in lines** (`src/hitstyle.js`, `src/ui/dmglines.js`): the world still deals one blow; what it dealt is shown in 2 to 15 lines that add up to it, more for a longer cooldown, on one canvas. A skill that already strikes many times shares its lines out. Balance is untouched.

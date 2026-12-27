@@ -1217,7 +1217,7 @@ function start(hot = {}) {
   for (const id of Object.keys(TUTORIALS)) if (!TUT_ORDER.includes(id) && id !== 'tutpage') TUT_ORDER.push(id);
   /** (2.52.0) Where a lesson is played: its place in the world, or its window. */
   const TUT_AT = {
-    cancel: { lesson: true }, // (2.75.0) played in the Practice Yard (openLesson)
+    cancel: { lesson: true }, // (2.75.0) a place of its own (openLesson)
     anvil: { want: () => ({ map: 'town', npc: 'bram' }), name: 'Bram and the anvil' },
     fishing: { want: () => ({ map: 'greenwood' }), name: 'the water on the Greenwood Trail' },
     jobadv: { want: () => ({ map: 'town', npc: Object.keys(NPCS).find((k) => NPCS[k].masterCls === world.cls) }), name: 'your instructor' },
@@ -4748,7 +4748,7 @@ if (!open) covers.push(cover(at, true));
     if (mid !== trailMap) { trailMap = mid; force = true; } // a new map: the old way means nothing here
     if (!force && now < trailAt) return;
     trailAt = now + 350;
-    const off = settings.questTrail === false || !world || world.mode !== 'explore' || world.trial || mode !== 'play' || !world.player || world.player.dead || opening.active || sceneOn; // (2.6.3) the opening's light leads alone (ChatGPT's first-hour review: the quest's trail competed with it), and a scene holds still
+    const off = settings.questTrail === false || !world || world.mode !== 'explore' || world.trial || world.practice || mode !== 'play' || !world.player || world.player.dead || opening.active || sceneOn; // (2.6.3) the opening's light leads alone (ChatGPT's first-hour review: the quest's trail competed with it), and a scene holds still
     if (opening.active) { // (2.74.0) Ko Ko: "it said follow your little light but there was nothing to follow": the light was off the screen. The guide's own line and beacon lead to wherever the light waits
       const L = renderer.petLead, far = !!L && !!world && !!world.player && mode === 'play' && !world.practice && Math.hypot(L.x - world.player.x, L.z - world.player.z) > 1.7;
       renderer.setBeacon(far ? { x: L.x, z: L.z, npc: false, close: false, label: '', icon: 'go', col: GUIDE_COL } : null);
@@ -10902,7 +10902,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   }
   window.addEventListener('keydown', (e) => { if (e.key === 'F7' && !e.repeat && realmOn && mode === 'play') { e.preventDefault(); toggleRealmPower($('realm-power').classList.contains('hidden')); } });
   $('btn-title-practice').addEventListener('click', () => openPracticeChooser());
-  $('practice-lesson').addEventListener('click', () => { $('practice').classList.add('hidden'); lessonBack = null; enterLesson({ cls: practicePick.cls, spec: practicePick.spec, appearance: null }); }); // (2.75.0)
+  $('practice-lesson').addEventListener('click', () => { $('practice').classList.add('hidden'); lessonBack = null; enterLesson({ cls: practicePick.cls, spec: practicePick.spec, appearance: startLook(practicePick.cls, practicePick.spec) }); }); // (2.75.0)
   $('btn-practice').addEventListener('click', () => {
     if (LIVE_SITE || (world && world.practice)) return; // (2.56.0) Ko Ko: "practice yard should not be accessible for normal players"
     // (1.74.26) Ko Ko: "give a warning when players try to enter the practice room that it will exit them from the server"
@@ -11569,14 +11569,19 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   let cancelAsked = null, cancelAskAt = 0;
   // (2.75.0) The lesson in how to hit faster (ui/cancellesson.js): in the Practice Yard, on straw men, and only when it is asked for. From the server world the hero is saved and leaves, and comes back after.
   let lessonBack = null;
-  const lesson = createCancelLesson({ keyName: () => skillKeys(settings.skillKeys).q || 'Q', world: () => world, leave: () => leaveLesson(), barKept: () => !!settings.cancelBar, keepBar: (v) => { settings.cancelBar = v; storeSettings(settings); const c = $('cancel-timing'); if (c) c.checked = v; }, sound: (k) => { if (k === 'good') { sfx.weave(1); sfx.ui(); } else sfx.ui(); } });
+  const lesson = createCancelLesson({
+    skillOf: (slot) => { const d = world && world.kit && world.kit[slot], img = document.querySelector(`.slot[data-slot="${slot}"] img`); return d ? { name: d.name, key: (slotKey(slot) || slot).toUpperCase(), icon: img ? img.getAttribute('src') : `icons/${d.icon}.webp` } : null; },
+    world: () => world, leave: () => leaveLesson(), barKept: () => !!settings.cancelBar, keepBar: (v) => { settings.cancelBar = v; storeSettings(settings); const c = $('cancel-timing'); if (c) c.checked = v; },
+    sound: (k) => { if (k === 'good') { sfx.weave(1); sfx.ui(); } else sfx.ui(); },
+  });
   function openLesson() {
     if (lesson.on || !world || !world.player || switching || (net && net.role === 'host') || opening.active || trialRun) return;
     const p = world.player, who = { cls: world.cls, spec: p.path || p.spec || specsFor(world.cls)[0], appearance: p.appearance };
+    if (world.cls === 'mender') { hud.hint('A Mender casts everything at once: there is nothing slow to hide.', 5); return; }
     if (!(net && net.server)) { if (!net && world.mode === 'explore' && mode !== 'title') persist(); lessonBack = mode === 'title' || net ? null : { here: true }; return enterLesson(who); }
     if (world.enemies.some((e) => !e.dead && !e.ally && e.aggro && Math.hypot(e.x - p.x, e.z - p.z) < 14)) { hud.hint('Finish this fight first.', 4); return; }
     const was = net, el = document.createElement('div'); el.id = 'lesson-ask'; el.dataset.esc = '1'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-    el.innerHTML = '<div><h2>Hit faster</h2><p>Two minutes in the Practice Yard, with straw men to hit. Your hero is saved, and you come straight back here after.</p><button type="button" class="primary" data-go>Go to the yard</button><button type="button" class="ghost" data-no>Not now</button></div>';
+    el.innerHTML = '<div><h2>Animation cancelling</h2><p>One minute, with straw men to hit. Your hero is saved, and you come straight back here after.</p><button type="button" class="primary" data-go>Start</button><button type="button" class="ghost" data-no>Not now</button></div>';
     document.body.appendChild(el);
     const shut = () => { el.remove(); window.removeEventListener('keydown', key, true); }, key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } };
     window.addEventListener('keydown', key, true);
@@ -11584,7 +11589,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       if (e.target === el || e.target.closest('[data-no]')) return shut();
       if (!e.target.closest('[data-go]')) return;
       shut(); if (net !== was) return;
-      loading.show('The Practice Yard');
+      loading.show('A quiet place');
       finalSave(was).then(() => { if (net !== was) { loading.hide(); return; } lessonBack = { url: was.url, alone: !!was.alone, channel: was.channel || 0 }; leaveRoom('You left the server world. Your progress is saved.'); enterLesson(who); });
     });
     el.querySelector('[data-go]').focus();
@@ -11592,11 +11597,14 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   function enterLesson({ cls, spec, appearance }) {
     if (world && world.practice) leavePractice();
     practiceSnap = JSON.stringify(account); practiceOn = true; practicePick = { cls, spec };
-    world = makeWorld({ save: { ...practiceSave({ cls, appearance }, cls, spec), appearance }, cls, mode: 'arena', practice: true });
-    world.practice.god = true; world.manaCost = () => 0;
-    renderer.setEnvironment('arena'); resetViews(); sfx.unlock(); setMode('play');
-    const p = world.player; for (const [dx, dz] of [[3.4, 0], [4.2, -2.6], [4.2, 2.6]]) applyNow({ type: 'practice', do: 'dummy', x: p.x + dx, z: p.z + dz });
-    arrive('The Practice Yard', { min: 400 });
+    // (2.76.0) not the Practice Yard's bare floor: the place this path's teacher lives (the opening's), with nothing on the screen but the lesson
+    world = makeWorld({ save: { ...practiceSave({ cls, appearance }, cls, spec), appearance }, cls, mode: 'explore', practice: true });
+    openingWorld(world); world.enemies.length = 0; world.camps = [];
+    world.practice.god = true; world.practice.noCd = true; world.manaCost = () => 0;
+    const p = world.player, far = Math.min(4.5, Math.max(1.9, world.basicRange() * 0.7)); p.x = p.px = 0; p.z = p.pz = 0; p.facing = 0; p.pet = null;
+    renderer.setMap(world.map); resetViews(); sfx.unlock(); setMode('play');
+    for (const [dx, dz] of [[far, 0], [far + 0.5, -1.7], [far + 0.5, 1.7]]) applyNow({ type: 'practice', do: 'dummy', x: p.x + dx, z: p.z + dz });
+    arrive(world.map.name, { min: 400 });
     lesson.start();
   }
   function leaveLesson() {
@@ -11823,9 +11831,9 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       }
       case 'orbDrop': // (2.15.2) an EXP orb: a rising chime (higher for a richer one)
         if (net && ev.hero !== undefined && ev.hero !== net.pid) break;
-        if (!tutSeenSet().has('combo') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(400, () => { if (mode === 'play') teach('combo'); }); // the first one: what it is
+        hintOnce('comboorb', 'Every 50 kills in a row drops an EXP orb. Walk over it.', 7); // (2.76.0) the first one: a line, while the fight goes on. It was a tutorial, and held the hero still in the middle of a pack
         sfx.note('bells', { blue: 79, violet: 83, red: 86, gold: 91 }[ev.tier] || 79, { vol: 0.3, dur: 0.9, wet: 0.4 });
-        hud.feedText(`Combo ${ev.n}: an EXP orb fell. Walk over it.`);
+        hud.feedText(`Combo ${ev.n}: an EXP orb fell.`);
         break;
       case 'orbGot':
         if (net && ev.hero !== undefined && ev.hero !== net.pid) break;
@@ -12050,7 +12058,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'qStep': // (2.7.0) Q's string (sim/qstring.js): taught the first time it is pressed
         if (!ev.ally && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(600, () => { if (mode === 'play') teach('qstring'); });
-        if (!ev.ally && ev.n === 3 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.abilityUnlocked('e')) { if (p.level >= 20 && !world.practice) hintOnce('hitfaster', 'Optional: a two minute lesson in hitting faster. Menu, Tutorials, "Hit faster".', 9); } // (2.75.0) Ko Ko: it opened by itself, in Haven, and held people still. It is asked for now
+        if (!ev.ally && ev.n === 3 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.abilityUnlocked('e')) { if (p.level >= 20 && !world.practice) hintOnce('hitfaster', 'Optional: a one minute lesson in animation cancelling. Menu, Tutorials.', 9); } // (2.75.0) Ko Ko: it opened by itself, in Haven, and held people still. It is asked for now
         break;
       case 'swing': case 'castStart': case 'blow': case 'cancel': // (2.72.0) sim/cancel.js
         if (ev.ally || (net && ev.hero !== undefined && ev.hero !== net.pid)) { if (ev.type !== 'swing') break; } else {
@@ -15064,7 +15072,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       if (sk) sk.ambient = true;
     }
     renderer.skillAim = sk;
-    renderer.camFocus = sk && sk.shape === 'swap' ? { x: sk.tx, z: sk.tz } : null; // (1.4.1)
+    renderer.camFocus = sk && sk.shape === 'swap' ? { x: sk.tx, z: sk.tz } : lesson.on && world && world.player ? { x: world.player.x + 1.4, z: world.player.z + 5.5 } : null; // (2.76.0: the hero above the lesson's panel, not behind it)
     // (0.62) Auto-start: once the floor is cleared (and any augment picked), start the next wave. Never past a
     // boss's spoils: taking them home or pushing on stays your call.
     if (autoWaveAt && now >= autoWaveAt && mode === 'play' && world.mode === 'arena' && world.wave) {
@@ -15135,6 +15143,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
     get warm() { return { maps: [...warmMaps], why: { ...warmWhy } }; }, // (1.96) for tests: which maps are loaded, and how arrivals went
     lines: () => (dmgLines ? dmgLines.count : -1), // (2.72.0) for tests
     opening, // (1.73) for tests: its step
+    get lesson() { return lesson; }, // (2.76.0) for tests
     sfx, // (0.93) for tests
     act: (c) => applyNow(c), // (0.61.1) a command as the game's own buttons send it (tests, the console)
     guideWalk: (id) => { const o = world.interactables().find((x) => x.id === id); if (o) startGuideWalk(o); return !!o; }, // (2.14.0) for tests: a tutorial's walk

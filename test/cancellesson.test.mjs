@@ -1,14 +1,26 @@
-// (2.75.0) node test/cancellesson.test.mjs: what the lesson lights, and when (ui/cancellesson.js); and that it is kinder only in the yard
+// (2.76.0) node test/cancellesson.test.mjs: the lesson in animation cancelling (ui/cancellesson.js): every path is given skills it can stand still and hit with, the graph is drawn from what happened, and it is kinder only there
 globalThis.document = globalThis.document || { createElement: () => ({ style: {}, classList: { add() {}, remove() {}, toggle() {} }, setAttribute() {}, appendChild() {} }), body: { appendChild() {}, classList: { add() {}, remove() {} } } };
-const { litNow, NEED } = await import('../src/ui/cancellesson.js');
-const { World } = await import('../src/sim/world.js');
-let bad = 0; const ok = (n, v) => { console.log(`${v ? 'ok  ' : 'FAIL'} ${n}`); if (!v) bad++; };
-const L = (s, k, w) => { const r = litNow(s, k, w); return `${r.mouse ? 'M' : ''}${r.key ? 'K' : ''}`; };
-ok('hit, then Q: the mouse until the blow lands', L(1, null, false) === 'M'); ok('...then the key, in the gold', L(1, 'aa', true) === 'K'); ok('...and the mouse again when it is over', L(1, 'aa', false) === 'M');
-ok('Q, then hit: the key first', L(2, null, false) === 'K'); ok('...then the mouse, in the gold', L(2, 'q', true) === 'M');
-ok('both in turn: the key after a hit', L(3, 'aa', true) === 'K'); ok('...the mouse after a skill', L(3, 'q', true) === 'M');
-ok('never both, never neither', [1, 2, 3].every((s) => [null, 'aa', 'q'].every((k) => [true, false].every((w) => L(s, k, w).length === 1))));
-ok('three, three, then four in a row', NEED.join() === '0,3,3,4');
+const { lessonSkills, linePath, PAGES, lessonList } = await import('../src/ui/cancellesson.js');
+const { World } = await import('../src/sim/world.js'), { CONFIG } = await import('../src/config.js'), { SPECS } = await import('../src/sim/talents.js'), { geared } = await import('./balance.mjs');
+let bad = 0; const ok = (n, v, x = '') => { console.log(`${v ? 'ok  ' : 'FAIL'} ${n}${v ? '' : '  ' + x}`); if (!v) bad++; };
+ok('a quick one, then the two slowest', lessonSkills([{ slot: 'q', cast: 0 }, { slot: 'w', cast: 0.2 }, { slot: 'c', cast: 0.6 }, { slot: 'x', cast: 0.5 }]).join() === 'q,c,x');
+ok('with one slow skill, the quick one again', lessonSkills([{ slot: 'q', cast: 0 }, { slot: 'c', cast: 0.6 }]).join() === 'q,c,q');
+ok('the graph steps up as the damage lands', linePath([[0, 0], [0.5, 50], [1, 100]], 100, 100, 1, 100) === 'M0 100H0H50V50H100V0', linePath([[0, 0], [0.5, 50], [1, 100]], 100, 100, 1, 100));
+ok('slowly once, then on the beat, then three', PAGES.map((p) => p.n).join() === '2,2,3' && PAGES[0].slow && !PAGES[1].slow);
+for (const spec of Object.keys(SPECS)) {
+  const cls = SPECS[spec].cls, save = geared(cls, 60, 3); save.spec = spec;
+  const make = () => { const w = new World({ mode: 'explore', cls, seed: 5, save: JSON.parse(JSON.stringify(save)), castTimes: true }); w.enemies.length = 0; w.obstacles = []; w.recalcStats(); w.manaCost = () => 0; return w; };
+  const w = make(), S = lessonSkills(lessonList(w));
+  const casts = S.slice(1, 2).map((s) => w.castTimeOf(s));
+  ok(`${spec}: three skills (${S.join()}), the second worth hiding`, S.length === 3 && casts[0] >= 0.3, `${casts}`);
+  const v = make(), p = v.player, e = v.spawnEnemy('wolf', { x: p.x + 2, z: p.z, level: 60 }); e.def = Object.assign({}, e.def, { speed: 0, dummy: true }); e.hp = e.maxHp = 1e12;
+  const at = { x: e.x, z: e.z }, seen = []; v.command({ type: 'cancelWatch', on: true }); p.autoAttack = false;
+  const step = (s) => { for (let t = 0; t < s; t += CONFIG.TICK) { e.x = e.px = at.x; e.z = e.pz = at.z; v.step(CONFIG.TICK); for (const ev of v.events) if (ev.type === 'blow') seen.push([ev.k, v.time]); v.events.length = 0; } };
+  step(1.5); const t0 = v.time; v.command({ type: 'cast', slot: S[0], x: at.x, z: at.z }); for (let i = 0; i < 60 && !seen.some((x) => x[0] === S[0]); i++) step(CONFIG.TICK);
+  const a = seen.find((x) => x[0] === S[0]); step(0.05); v.command({ type: 'cast', slot: S[1], x: at.x, z: at.z }); step(0.12);
+  const b = seen.find((x) => x[0] === S[1] && x[1] >= t0);
+  ok(`${spec}: on the beat, the slow one goes off inside the quick one`, a && b && b[1] - a[1] < 0.2, JSON.stringify(seen));
+}
 const w = new World({ mode: 'arena', practice: true, cls: 'warrior', seed: 3 }), was = w.cancelWindow(); w.practice.easy = 0.16;
 ok('kinder in the lesson', Math.abs(w.cancelWindow() - was - 0.16) < 1e-9); const f = new World({ mode: 'explore', cls: 'warrior', seed: 3 }); ok('...and nowhere else', f.cancelWindow() === was);
 console.log(bad ? `${bad} failed` : 'all passed'); process.exit(bad ? 1 : 0);

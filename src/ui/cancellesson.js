@@ -1,86 +1,112 @@
-// (2.75.0) Animation cancelling, taught in a place of its own. Ko Ko, 27 Dec 2026, of the tutorial that opened by itself in Haven: "it should be optional and be different from other tutorials with its own
-// dedicated environment with enemies to practice on ... the tutorial is just confusing and has way too much text, and no images". So: nothing opens it but the player; it is played in the Practice Yard, on
-// straw men; and it is pictures. A race of two swordsmen first (the same time, one more blow), then one big bar: the sword stands where the blow lands, the key stands in the gold, and the thing to press is lit
-// when it is time to press it. Five words a page. What counts as clean is the game's own judgement (sim/cancel.js), a little kinder until the last page (world.practice.easy).
-import { cancels } from './cancelbar.js';
+// (2.76.0) Animation cancelling, taught where the path's teacher lives. Ko Ko, 27 Dec 2026, after two tries at it: "make the tutorials be less wordy, and more action oriented"; the bar "should not have the
+// white bar, instead it should change the whole bar to indicate something is different"; "usually it is done with 2 separate skills used closely together like riven e q"; "i want players to get a visual on how
+// their damage changed"; "i don't want to use practice yard as the UI is very ugly". So: nothing opens it but the player; nothing is on the screen but the hero, three straw men and this; the skills are the
+// hero's own (a quick one, and the two slowest they have); they cast them slowly once, then on the beat, and both are drawn as they happened: the same damage, and how long it took to land.
+// What is on the beat is the game's own judgement (sim/cancel.js), a little kinder here (world.practice.easy).
 
-const MOUSE = '<svg viewBox="0 0 48 64" aria-hidden="true"><rect x="5" y="4" width="38" height="56" rx="19" fill="#10141f" stroke="currentColor" stroke-width="3.5"/><path class="rb" d="M25.5 5.6V27H41.2V23A17.4 17.4 0 0 0 25.5 5.6Z"/><path d="M24 5V28M6 28H42" stroke="currentColor" stroke-width="3" fill="none"/></svg>';
-const SWORD = '<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M33 4L16 21l3 3L36 7l1-4zM13 20l7 7-3 3-3-3-6 7-3-3 7-6-3-3z" fill="currentColor"/></svg>';
-export const NEED = [0, 3, 3, 4];
-const PRE = 0.34, POST = 0.56; // seconds drawn before the blow and after it
-
-/** Pure: what stands lit now. stage: 1 attack then Q, 2 Q then attack, 3 both in turn; `landed`: what landed last ('aa', a key, or null); `inWin`: its gold is running. Returns { mouse, key, gold }. */
-export function litNow(stage, landed, inWin) {
-  const q = stage === 1 ? landed === 'aa' && inWin : stage === 2 ? !(landed && landed !== 'aa' && inWin) : landed === 'aa' && inWin;
-  const mouse = stage === 1 ? !(landed === 'aa' && inWin) : stage === 2 ? !!(landed && landed !== 'aa' && inWin) : !(landed === 'aa' && inWin);
-  return { mouse, key: q, gold: !!inWin };
+/** Pure: the hero's own skills for it: a quick one, and the slowest two. `list`: [{ slot, cast }] in the bar's order. */
+export function lessonSkills(list) {
+  const quick = list.find((s) => s.slot === 'q' && !(s.cast > 0)) || list.find((s) => !(s.cast > 0)) || list[0];
+  const rest = list.filter((s) => s !== quick).sort((a, b) => b.cast - a.cast);
+  const out = [quick, rest[0], rest[1] || (rest[0] && quick)].filter(Boolean); // (a path with one slow skill hides it between two quick ones)
+  return out.map((s) => s.slot);
 }
+/** Pure: what a hero has for it: skills that stand still and strike (one that carries them off, or is laid down to wait, shows nothing here). */
+export function lessonList(w) {
+  return ['q', 'z', 'x', 'w', 'c', 'b1', 'b2'].filter((s) => w.kit[s] && !w.kit[s].passive && !w.kit[s].toggle && w.kit[s].type !== 'sig' && typeof w.kit[s].dmg === 'function' && w.abilityUnlocked(s)).map((slot) => ({ slot, cast: w.castTimeOf(slot) })).filter((s) => s.slot === 'q' || s.cast > 0);
+}
+/** Pure: a try's line for the graph: [[seconds, damage]...] as an SVG path over `w` by `h`, `secs` and `most` across and up. */
+export function linePath(pts, w, h, secs, most) {
+  const X = (t) => Math.round(Math.min(1, t / secs) * w * 10) / 10, Y = (d) => Math.round((h - Math.min(1, d / Math.max(1, most)) * h) * 10) / 10;
+  let y = Y(0), out = `M0 ${y}`;
+  for (const [t, d] of pts) { out += `H${X(t)}`; const y2 = Y(d); if (y2 !== y) out += `V${y2}`; y = y2; }
+  return out;
+}
+export const PAGES = [{ n: 2, need: 1, slow: true }, { n: 2, need: 3 }, { n: 3, need: 2 }];
 
-export function createCancelLesson({ keyName, world, leave, keepBar, barKept, sound }) {
+export function createCancelLesson({ skillOf, world, leave, keepBar, barKept, sound }) {
   const el = document.createElement('section');
-  el.id = 'cancel-lesson'; el.className = 'hidden'; el.setAttribute('aria-label', 'Lesson: hit faster');
+  el.id = 'cancel-lesson'; el.className = 'hidden'; el.setAttribute('aria-label', 'Lesson: animation cancelling');
   document.body.appendChild(el);
-  let on = false, stage = 0, at = null, landed = null, win = 0.2, hold = 0, base = 0, t = 0, moved = 0;
-  const q = (c) => el.querySelector(c), key = () => String(keyName()).toUpperCase(), X = (s) => Math.max(0, Math.min(100, ((s + PRE) / (PRE + POST)) * 100));
-  const count = () => (stage === 1 ? cancels.by[`aa>q`] || 0 : stage === 2 ? cancels.by['skill>aa'] || 0 : 0) - base;
-  const HEAD = ['Same time. One more blow.', 'Hit, then', 'then hit', 'Now keep it going'];
+  let on = false, page = 0, seq = [], mine = [], got = 0, wait = 0, plain = null, best = null, run = null, state = 'idle', st = 0, len = 1, home = { x: 0, z: 0 };
+  const q = (c) => el.querySelector(c), S = (slot) => skillOf(slot) || { name: slot, key: slot, icon: '' };
+  const chip = (slot, i) => { const s = S(slot); return `<span class="cl-skill" data-i="${i}"><img alt="" src="${s.icon}" draggable="false"><kbd>${s.key}</kbd></span>`; };
+  const LINE = [() => 'Press them one after the other.', () => `Press <kbd>${S(seq[1]).key}</kbd> the moment <kbd>${S(seq[0]).key}</kbd> lands.`, () => 'Now three. Each as the last one lands.'];
 
-  const top = (title) => `<header><h2>${title}</h2><ol class="cl-pips">${[0, 1, 2, 3].map((i) => `<li class="${i < stage ? 'past' : i === stage ? 'now' : ''}"></li>`).join('')}</ol><button type="button" class="link-btn cl-leave">Leave</button></header>`;
   function draw() {
-    const K = `<kbd class="cl-kbd">${key()}</kbd>`, M = `<span class="cl-m">${MOUSE}</span>`;
-    if (stage === 0) {
-      const lane = (name, n, cls) => `<div class="cl-lane ${cls}"><b>${name}</b><div>${Array.from({ length: n }, (_, i) => `<i style="--i:${i};--n:${n}"><em>${i % 2 ? `<kbd>${key()}</kbd>` : SWORD}</em><u></u></i>`).join('')}<s></s></div></div>`;
-      el.innerHTML = `<div class="cl-in">${top(HEAD[0])}${lane('Waiting', 4, 'slow')}${lane('Cutting in', 5, 'fast')}<p>The grey is your hero putting the weapon away. Cut in, and it is skipped.</p><button type="button" class="primary cl-next">Try it</button></div>`;
-    } else if (stage <= 3) {
-      const h = stage === 1 ? `Hit, then ${K}` : stage === 2 ? `${K}, then hit` : `Hit, ${K}, hit, ${K}`;
-      el.innerHTML = `<div class="cl-in">${top(h)}<div class="cl-play"><div class="cl-ask" data-k="mouse">${M}</div>
-        <div class="cl-bar"><div class="cl-marks"><span class="cl-hit">${stage === 2 ? K : SWORD}</span><span class="cl-now">${stage === 2 ? M : stage === 1 ? K : '<b>NOW</b>'}</span></div><div class="cl-track"><i class="w"></i><i class="g"></i><i class="p"></i><i class="l"></i><i class="m"></i></div><div class="cl-say"></div></div>
-        <div class="cl-ask" data-k="key">${K}</div></div>
-        <div class="cl-got">${Array.from({ length: NEED[stage] }, () => '<i></i>').join('')}</div></div>`;
-      q('.l').style.left = `${X(0)}%`; q('.cl-hit').style.left = `${X(0)}%`; gold();
-    } else {
-      el.innerHTML = `<div class="cl-in">${top('You have it')}<div class="cl-star" aria-hidden="true"></div><p>Works with every skill. It pays most on slow, heavy hitters like the Berserker.</p><label class="cl-keep"><input type="checkbox"${barKept() ? ' checked' : ''}> Keep the timing bar under my hero</label><div class="cl-end"><button type="button" class="ghost cl-more">Practise more</button><button type="button" class="primary cl-done">Done</button></div></div>`;
-      q('.cl-keep input').addEventListener('change', (e) => keepBar(e.target.checked));
-      q('.cl-more').addEventListener('click', () => go(3)); q('.cl-done').addEventListener('click', () => leave());
+    const P = PAGES[page];
+    if (!P) {
+      const a = plain ? plain.took : 0, b = best ? best.took : 0;
+      el.innerHTML = `<div class="cl-in"><h2><span>${a.toFixed(1)} s</span><i></i><b>${b.toFixed(1)} s</b></h2>${graph()}<p>The same two skills${b > 0 && a / b >= 1.5 ? `, about ${Math.round(a / b)} times as fast` : ''}. <b>Any skill can hide inside another.</b> Slow ones gain the most.</p>
+        <label class="cl-keep"><input type="checkbox"${barKept() ? ' checked' : ''}> Show the timing bar while I play</label><div class="cl-end"><button type="button" class="ghost" data-more>Again</button><button type="button" class="primary" data-done>Done</button></div></div>`;
+      q('.cl-keep input').addEventListener('change', (e) => keepBar(e.target.checked)); q('[data-more]').addEventListener('click', () => go(1)); q('[data-done]').addEventListener('click', () => leave());
+      return;
     }
-    q('.cl-leave').addEventListener('click', () => leave());
-    const nx = q('.cl-next'); if (nx) nx.addEventListener('click', () => { sound('ui'); go(1); });
+    el.innerHTML = `<div class="cl-in"><button type="button" class="link-btn cl-leave">Leave</button><p class="cl-line">${LINE[page]()}</p>
+      <div class="cl-row">${seq.map(chip).join('<b class="cl-arrow" aria-hidden="true"></b>')}</div>
+      <div class="cl-bar" data-s="idle"><i></i><span></span></div>${page ? graph() : ''}
+      <div class="cl-got">${page ? Array.from({ length: P.need }, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('') : ''}</div></div>`;
+    q('.cl-leave').addEventListener('click', () => leave()); light(0);
   }
-  function gold() { const g = q('.g'); if (g) { g.style.left = `${X(0)}%`; g.style.width = `${X(win) - X(0)}%`; q('.cl-now').style.left = `${(X(0) + X(win)) / 2 + 1}%`; } }
-  function go(s) {
-    stage = s; at = null; landed = null; hold = 0; cancels.run = 0;
-    base = 0; base = count(); const w = world(); if (w && w.practice) w.practice.easy = s < 3 ? 0.16 : 0.06; // (kinder than a fight, and nearly the real thing on the last page)
+  const graph = () => `<b class="cl-axis">Damage</b><svg class="cl-graph" viewBox="0 0 560 120" preserveAspectRatio="none" role="img" aria-label="Damage over time: one at a time, and cancelled">${lines()}</svg><div class="cl-key"><span class="a">One at a time${plain ? ` <b>${plain.took.toFixed(1)} s</b>` : ''}</span><span class="b">Cancelled${best ? ` <b>${best.took.toFixed(1)} s</b>` : ''}</span></div>`;
+  function lines() {
+    const most = Math.max(1, plain ? plain.dmg : 0, best ? best.dmg : 0), secs = Math.max(1.2, (plain ? plain.took : 1) * 1.15 + 0.25), L = (R) => linePath([...R.pts, [secs, R.dmg]], 560, 112, secs, most * 1.06);
+    return `${plain ? `<path class="a" d="${L(plain)}"/>` : ''}${best ? `<path class="b" d="${L(best)}"/>` : ''}`;
+  }
+  const light = (i) => el.querySelectorAll('.cl-skill').forEach((s, k) => { s.classList.toggle('lit', k === i); s.classList.toggle('past', k < i); });
+  function bar(s, text = '') { state = s; const b = q('.cl-bar'); if (!b) return; b.dataset.s = s; b.querySelector('span').textContent = text; }
+  function go(p) {
+    page = p; got = 0; run = null; wait = 0; if (p === 0 || !mine.length) mine = lessonSkills(list()); if (PAGES[p]) seq = mine.slice(0, PAGES[p].n); const w = world(); if (w && w.practice) w.practice.easy = p === 1 ? 0.14 : 0.08;
     draw();
   }
-  const say = (text, cls) => { const s = q('.cl-say'); if (!s) return; s.textContent = text; s.className = `cl-say ${cls}`; void s.offsetWidth; s.classList.add('pop'); };
-  function got() {
-    const n = stage === 3 ? cancels.run : count(), dots = el.querySelectorAll('.cl-got i');
-    dots.forEach((d, i) => d.classList.toggle('on', i < n));
-    if (n >= NEED[stage]) { sound('good'); moved = 0.7; }
+  const list = () => lessonList(world());
+  const total = () => world().enemies.reduce((a, e) => a + Math.max(0, e.maxHp - e.hp), 0);
+  /** A try is over: every skill of it has landed, or one was missed. */
+  function end(ok) {
+    const R = run; run = null; if (!R) return;
+    light(0);
+    if (!ok) return;
+    const P = PAGES[page], took = R.last - R.t0;
+    R.took = Math.max(0.05, took);
+    { const p = world().player; p.x = p.px = home.x; p.z = p.pz = home.z; p.moveTarget = null; } // (back to the mark)
+    if (P.slow) { if (R.clean) { bar('late', 'Too quick! Once more, slowly'); return; } { const idle = Math.max(0, (R.b || 0) - (R.a || 0) - 0.13); if (R.b && idle > 0) { R.pts = R.pts.map(([t, d]) => [t > R.b - R.t0 ? t - idle : t, d]); R.took = Math.max(0.05, R.took - idle); } } plain = R; sound('ui'); wait = 1.1; return; } // (how long they stood thinking between the two is not counted: this is the best that waiting can do)
+    if (R.clean < seq.length - 1) return;
+    if (page === 1) { if (!best || R.took < best.took) best = R; }
+    got++; sound('good');
+    const g = q('.cl-graph'); if (g && page === 1) { g.innerHTML = lines(); q('.cl-key').outerHTML = graph().split('</svg>')[1]; } el.querySelectorAll('.cl-got i').forEach((d, i) => d.classList.toggle('on', i < got));
+    if (got >= P.need) wait = 0.9;
   }
   return {
-    get on() { return on; },
-    get stage() { return stage; },
-    start() { on = true; el.classList.remove('hidden'); document.body.classList.add('lesson-on'); go(0); },
+    get on() { return on; }, get page() { return page; }, get skills() { return seq; },
+    start() { on = true; plain = best = null; mine = []; { const p = world().player; home = { x: p.x, z: p.z }; } el.classList.remove('hidden'); document.body.classList.add('lesson-on'); go(0); },
     stop() { on = false; el.classList.add('hidden'); el.textContent = ''; document.body.classList.remove('lesson-on'); },
     event(ev) {
-      if (!on || stage < 1 || stage > 3) return;
-      if (ev.type === 'swing' || ev.type === 'castStart') { const d = (ev.type === 'swing' ? ev.dur : ev.secs) || 0.1; at = -d; landed = null; const w = q('.w'); w.style.left = `${X(-Math.min(PRE, d))}%`; w.style.width = `${X(0) - X(-Math.min(PRE, d))}%`; q('.m').className = 'm'; }
-      else if (ev.type === 'blow') { at = 0; landed = ev.k; win = ev.win || 0.2; gold(); }
-      else if (ev.type === 'cancel') {
-        const m = q('.m'); m.style.left = `${X(ev.ms / 1000)}%`; m.className = `m on ${ev.grade}`; hold = 0.16;
-        const right = stage === 3 || (stage === 1 ? ev.from === 'aa' && ev.to === 'q' : ev.from !== 'aa' && ev.to === 'aa');
-        if (ev.grade === 'clean') { if (right) say('Clean!', 'clean'); got(); } else { say(ev.grade === 'late' ? 'A little sooner' : 'Wait for the gold', ev.grade); if (stage === 3) got(); }
+      if (!on || !PAGES[page] || wait > 0) return;
+      const w = world(), now = w.time;
+      if (ev.type === 'castStart') { st = 0; len = Math.max(0.05, ev.secs); bar('wait', PAGES[page].slow ? S(ev.slot).name : 'Wait'); if (!run && ev.slot === seq[0]) begin(now); else if (run && run.i === 1 && ev.slot === seq[1]) run.b = now; }
+      else if (ev.type === 'cancel') { if (ev.grade === 'clean' && run && ev.to === seq[run.i]) run.clean++; else if (ev.grade !== 'clean' && !PAGES[page].slow && seq.includes(ev.to)) bar(ev.grade, ev.grade === 'late' ? 'A little sooner' : 'Wait for the gold'); }
+      else if (ev.type === 'blow' && ev.k !== 'aa') {
+        if (!run) { if (ev.k !== seq[0]) return; begin(now); }
+        if (ev.k !== seq[run.i]) { if (ev.k === seq[0]) { run = null; begin(now); } else return; }
+        run.i++; run.last = now; if (run.i === 1) run.a = now; light(run.i);
+        if (run.clean && run.i > 1) bar('clean', 'Clean!');
+        else { st = 0; len = ev.win || 0.2; if (run.i < seq.length) bar(PAGES[page].slow ? 'idle' : 'now', PAGES[page].slow ? '' : S(seq[run.i]).key); }
+        if (run.i >= seq.length) run.tail = 0.55; // (the last blow's damage, still on its way)
       }
     },
     tick(dt) {
       if (!on) return;
-      if (moved > 0 && (moved -= dt) <= 0) { go(stage + 1); return; }
-      if (stage < 1 || stage > 3) return;
-      if (hold > 0) hold -= dt; else if (at != null) { at += dt; if (landed == null && at > 0) at = at > 0.12 ? null : 0.0001; if (at != null && at > POST) { at = null; landed = null; } }
-      const p = q('.p'); p.style.width = at == null ? '0%' : `${X(at)}%`;
-      const L = litNow(stage, landed, landed != null && at != null && at <= win);
-      q('[data-k="mouse"]').classList.toggle('lit', L.mouse); q('[data-k="key"]').classList.toggle('lit', L.key); q('.cl-bar').classList.toggle('in', L.gold);
+      if (wait > 0) { if ((wait -= dt) <= 0) go(page + 1); return; }
+      if (!PAGES[page]) return;
+      const w = world(), b = q('.cl-bar i'); st += dt; if (w.player.stats) w.player.stats.crit = 0; w.player.autoAttack = false; w.player.targetId = null; // (the two tries are to be compared: no lucky blows, and no swings of its own between)
+      if (state === 'wait') { b.style.width = `${Math.min(100, (st / len) * 100)}%`; }
+      else if (state === 'now') { b.style.width = `${Math.max(0, 100 - (st / len) * 100)}%`; if (st > len) { bar('late', ''); } }
+      else b.style.width = '100%';
+      if (run) {
+        const d = Math.max(0, total() - run.d0); if (d !== run.dmg) { run.dmg = d; run.pts.push([w.time - run.t0, d]); }
+        if (run.tail != null) { if ((run.tail -= dt) <= 0) end(true); } else if (w.time - run.t0 > 5) { run = null; light(0); bar('idle'); }
+      }
     },
   };
+  function begin(now) { run = { i: 0, t0: now, last: now, d0: total(), dmg: 0, pts: [], clean: 0, tail: null }; }
 }

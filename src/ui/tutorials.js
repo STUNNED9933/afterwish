@@ -577,11 +577,11 @@ export const TUTORIALS = {
   // (2.72.0) sim/cancel.js. (2.75.0) Ko Ko: "with a long tutorial ... considering that this is only for competitive players who want to min max their dmg, it should be optional and be different from other
   // tutorials with its own dedicated environment": it is played in the Practice Yard now (ui/cancellesson.js) and opened by hand; this is its line in the list, and its one page to read.
   cancel: {
-    name: 'Hit faster',
-    about: 'Optional, for damage chasers: animation cancelling, in the Practice Yard.',
-    where: 'the Practice Yard',
+    name: 'Animation cancelling',
+    about: 'Optional, for damage chasers. One minute, with your own skills.',
+    where: 'a place of its own',
     steps: () => [
-      { title: 'Hit faster', text: `<b>After a blow lands, your hero puts the weapon away.</b> Do something else right then, and that part is skipped: attack, ${kbd(slotKey('q').toUpperCase())}, attack, ${kbd(slotKey('q').toUpperCase())}. The lesson is in the Practice Yard.`, next: true },
+      { title: 'Animation cancelling', text: '<b>Press a skill the moment another one lands, and it has no cast time.</b> A slow skill hides inside a quick one.', next: true },
     ],
   },
   magekit: { // (2.11.0) sim/magekit.js

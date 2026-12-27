@@ -13,7 +13,13 @@
 //   Late          Nothing is lost, and nothing is saved: the next action comes when it would have.
 // So the strongest string is the one Riven players know: attack, Q, attack, Q, each pressed as the last one lands. Q can never follow Q sooner than Q_FLOOR of its rhythm, nor an attack an attack sooner
 // than AA_FLOOR of its own, however fast the hands (the bench: test/cancel.test.mjs says what a perfect player gains). E still cuts anything, at any moment, for the price of its cooldown (weave.js).
-export const CANCEL = { window: 0.2, spoil: 0.25, down: 0.35, qFloor: 0.75, aaFloor: 0.5, lag: 0.15 };
+//
+// (2.76.0) Ko Ko, the same evening, having tried it: it gave the same as mashing Q, "the key idea was for skills with long casting times"; "animation cancelling should apply to all skills, and should be a way to
+// dodge cast time ... usually it is done with 2 separate skills used closely together like riven e q, or riven e r"; "in our case we have way more skills so we need to have more than just the e". He is right
+// about what it is: Riven's E is quick, and W or R is cast INSIDE it, so nobody waits for them. Measured, a skill's wind-down here is an eighth of a second, and its cast up to six tenths: the wait worth
+// dodging is the next skill's cast. So: a skill pressed on the beat of a different one (or of an attack) has no cast time at all (`fold`, read by castBegin). A slow skill hides inside a quick one, and three or
+// four in a row come out as one. No number is raised for it: what is saved is time.
+export const CANCEL = { fold: 0.5, window: 0.2, spoil: 0.25, down: 0.35, qFloor: 0.75, aaFloor: 0.5, lag: 0.15 };
 
 const r3 = (v) => Math.round(v * 1000) / 1000;
 export const cancelMethods = {
@@ -31,6 +37,13 @@ export const cancelMethods = {
   cancelFit(slot) {
     const p = this.player, def = this.kit && this.kit[slot];
     return !!def && !def.passive && this.abilityUnlocked(slot) && !((p.cd[slot] || 0) > (slot === 'q' ? this.qPace() : 0.4)) && !((p.mp || 0) < this.manaCost(slot));
+  },
+  /** (castBegin, 2.76.0) This skill was pressed on the beat of another: it is cast inside it, with no cast time of its own. Once. */
+  foldOut(slot) {
+    const p = this.player, F = p.fold;
+    if (!F || F.slot !== slot) return false;
+    p.fold = null;
+    return F.until >= this.time;
   },
   /** The player asks for something (`to`: a skill's key, 'aa' or 'move'), before it happens. True: it cut a wind-down. */
   cancelTry(to) {
@@ -59,6 +72,10 @@ export const cancelMethods = {
     if (to === 'aa' && p.attackCd > 0) {
       const wait = Math.max(0, (1 / p.stats.as) * CANCEL.aaFloor - (this.time - (p.aaAt ?? -9)));
       if (wait < p.attackCd) { saved = Math.max(saved, p.attackCd - wait); p.attackCd = wait; }
+    }
+    if (to !== 'aa' && to !== 'move') {
+      const cast = this.castTimes ? this.castTimeOf(to) : 0;
+      if (cast > 0) { p.fold = { slot: to, until: this.time + CANCEL.fold + (p.dash ? p.dash.dur : p.leap ? p.leap.dur : 0) }; saved += cast; } // (2.76.0)
     }
     tell('clean', D.k, after * 1000, saved);
     return true;

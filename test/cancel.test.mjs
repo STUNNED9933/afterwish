@@ -54,6 +54,14 @@ for (const spec of ['berserker', 'samurai', 'windrunner', 'frostbinder']) {
   ok(!d.evs.slice(n).some((v) => v.type === 'cancel') && d.p.attackCd > cd - 0.05, 'an attack does not cut an attack');
   d.w.command({ type: 'cancelWatch', on: false }); d.step(T); const m = d.evs.length; d.step(2); ok(!d.evs.slice(m).some((v) => v.type === 'blow'), 'the timing is only told to those who asked');
 }
+{ // (2.76.0) a skill hides inside another: pressed on its beat it has no cast time; pressed late it has all of it; and never inside itself
+  for (const spec of ['berserker', 'frostbinder', 'sharpshooter', 'assassin']) {
+    const go = (gap, first = 'q', then = 'z') => { const g = make(spec); g.p.autoAttack = false; g.step(1.5); g.p.targetId = null; for (const k in g.p.cd) g.p.cd[k] = 0; const n = g.evs.length, cast = (slot) => g.w.command({ type: 'cast', slot, x: g.e.x, z: g.e.z });
+      cast(first); g.step(1.2, () => g.evs.slice(n).some((v) => v.type === 'blow' && v.k === first)); const t = g.w.time; g.step(gap); cast(then); g.step(1.5, () => g.evs.slice(n).some((v) => v.type === 'blow' && v.k === then && g.w.time > t)); return g.w.time - t - gap; };
+    const need = make(spec).w.castTimeOf('z'), on = go(0.06), late = go(0.5);
+    ok(need >= 0.3 && on < 0.1, `${spec}: on the beat, no cast time`, `${need} ${on}`); ok(late >= need - 0.05, `${spec}: late, all of it`, `${need} ${late}`);
+  }
+}
 { // hands that never cancel lose nothing by it, and hands that always do gain what a good weapon's roll would, not a second hero
   const run = (spec, on) => { const g = make(spec, 60); g.p.stats.as = 1.4; let acted = null; const w0 = CANCEL.window; if (on === 'off') CANCEL.window = -1;
     for (let t = 0; t < 30; t += T) { const D = g.p.down, s = D ? g.w.time - D.at : 9, busy = g.p.atkWind > 0 || g.p.casting;

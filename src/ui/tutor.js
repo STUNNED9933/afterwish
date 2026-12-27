@@ -168,7 +168,7 @@ export function createTutor(env) {
     const S = run.steps[run.i];
     let el = find(S.target), lost = false;
     if (!el && S.lost) { const alt = find(S.lost.target); if (alt || !S.target || run.seen) { el = alt; lost = true; } }
-    if (el && !lost) run.seen = run.everSeen = true;
+    if (el && !lost) { run.seen = run.everSeen = true; run.inWin = !!(el.closest && el.closest('section, dialog, [role="dialog"]')); }
     run.el = el;
     if (lost || S.lost || typeof S.text === 'function') setText(S, lost && !run.read);
     root.classList.toggle('tu-clear', !!S.clear); // (2.72.0) a step played in the fight itself: nothing dimmed, the card off to the side
@@ -212,7 +212,9 @@ export function createTutor(env) {
     if (S.quitIf && !loose && run.everSeen && S.quitIf()) return hold(); // (2.15.0) held, not ended
     // (2.39.1) its window closed under it (Esc, or another opened over it): held too. The Cash Shop's tour had no `quitIf`, and stayed over every other window,
     // the screen dimmed, until it was skipped. A step that says how to get back (`lost`) or that waits for something (`until`) is left alone.
-    if (S.target && !loose && !S.stay && !S.lost && !S.until && run.everSeen && (typeof S.target === 'string' || S.next) && !find(S.target)) {
+    // (2.76.0) ...a WINDOW closed under it: only those are put by. A light on the screen itself that goes out (the combo's count, ten seconds after the last kill) used to put the tutorial by too, and it
+    // came back, and held the hero still, every time the count did. Ko Ko: "everytime a combo orb spawns, the game freezes"
+    if (S.target && !loose && !S.stay && run.inWin && !S.lost && !S.until && run.everSeen && (typeof S.target === 'string' || S.next) && !find(S.target)) {
       if (!run.goneAt) run.goneAt = performance.now();
       if (performance.now() - run.goneAt > 700) { run.goneAt = 0; return hold(); }
     } else run.goneAt = 0;

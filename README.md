@@ -164,6 +164,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### One skill inside another (2.76.0)
+
+- **Animation cancelling is a way round cast time** (`src/sim/cancel.js`, `fold`; read by `castBegin` in `src/sim/casttime.js`). Ko Ko: "it should apply to all skills, and should be a way to dodge cast time ... 2 separate skills used closely together like riven e q". A skill pressed on the beat of a different skill, or of an attack, has no cast time. No damage number is raised for it. `test/cancel.test.mjs` holds the rule: on the beat none of the cast, late all of it.
+- **The lesson, again** (`src/ui/cancellesson.js`). In the path teacher's place, not the Practice Yard, with nothing else on the screen. Two skills one after the other, then on the beat three times, then three in a row. Both tries are drawn as damage over time from what really landed. It picks each path's own quick skill and its slowest ones that stand still and strike (`lessonList`).
+- **The timing bar** (`src/ui/cancelbar.js`) changes as a whole: blue while a blow is on its way, gold when it is time, green for a clean one. The white line is gone.
+- **The combo orb "freeze"** was a tutorial: it lit the combo's count, was put by when the count faded, and came back and held the hero every time the count did. Only a tutorial lit inside a window is put by now (`src/ui/tutor.js`), and the orb is told in one line.
+- **The skill bar** (`src/style.css`, the last block): one plate, one middle line; square tiles are pressed, round ones work by themselves.
+
 ### Your graphics card, awake (2.75.0)
 
 - **The stop at the door** (`openGpuGate`, `gateDue` in `src/ui/gpuguide.js`): pressing Play on a built-in chip, in a Chromium browser on Windows, on a processor of eight threads or more, asks for the card to be turned on, with the same place on Low and on High side by side (`assets/art/gfx_compare.webp`). Turned down, it comes back after three days, three times in all; tried and still the small chip, never. The guide draws the browser's own page as it looks there and explains its red warning.

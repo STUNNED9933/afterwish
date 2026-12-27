@@ -1,4 +1,4 @@
-# (2.75.0) The lesson in hitting faster, from the server world and back (openLesson, leaveLesson in main.js). Starts its own local server.  python3 test/lesson-online.py /tmp/out
+# (2.75.0) The lesson in animation cancelling, from the server world and back (openLesson, leaveLesson in main.js). Starts its own local server.  python3 test/lesson-online.py /tmp/out
 import sys, pathlib, subprocess, time, os, signal
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -34,10 +34,10 @@ with sync_playwright() as pw:
     check('Esc: still in Haven, nothing changed', pg.locator('#lesson-ask').count() == 0 and pg.evaluate("() => !!(game.net && game.net.server)"))
     pg.evaluate("() => game.tutor.tryIt('cancel')"); pg.click('#lesson-ask [data-go]')
     pg.wait_for_function("() => game.world.practice && game.mode === 'play' && !game.net", timeout=20000)
-    pg.wait_for_selector('#cancel-lesson:not(.hidden) .cl-next', timeout=20000)
-    check('in the Practice Yard, with straw men', pg.evaluate("() => game.world.enemies.length") == 3, pg.evaluate("() => game.world.enemies.length"))
+    pg.wait_for_selector('#cancel-lesson:not(.hidden) .cl-line', timeout=20000)
+    check('in the quiet place, with straw men', pg.evaluate("() => game.world.enemies.length") == 3, pg.evaluate("() => game.world.enemies.length"))
     pg.wait_for_function("() => document.getElementById('boot').classList.contains('gone')", timeout=60000)
-    pg.click('.cl-next'); pg.wait_for_timeout(400); pg.screenshot(path=str(OUT / 'lesson.png'))
+    check('nothing else on the screen', pg.evaluate("() => getComputedStyle(document.getElementById('hud')).opacity") == '0'); pg.wait_for_timeout(400); pg.screenshot(path=str(OUT / 'lesson.png'))
     pg.click('.cl-leave')
     pg.wait_for_function("() => game.net && game.net.server && game.mode === 'play' && !game.world.practice", timeout=30000)
     pg.wait_for_timeout(3000)

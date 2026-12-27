@@ -84,6 +84,7 @@ export const menderKitMethods = {
       return { foes, at: [W.hx, W.hz], o: { sig: 'fluke', k: last ? 'great' : 'swing', x: W.hx, z: W.hz, r, n } };
     }
     if (def.peal === 'needle') {
+      const R = last ? this.needleRun(slot, x, z, dmg) : null; if (R) return R;
       const N = MPK.needle, L = N.len[n], foes = this.sigLaneFoes(p.x, p.z, a, L, N.w[n]).sort((u, v) => dist(u.x, u.z, p.x, p.z) - dist(v.x, v.z, p.x, p.z)).slice(0, N.most[n]), end = foes.length && !last ? foes[foes.length - 1] : null;
       return { foes, at: [p.x, p.z], o: { sig: 'needle', k: last ? 'great' : 'throw', x: p.x, z: p.z, dir: a, len: end ? r2(dist(end.x, end.z, p.x, p.z) + 0.6) : L, width: N.w[n], pts: foes.map((e) => [r2(e.x), r2(e.z)]) } };
     }
@@ -190,6 +191,11 @@ export const menderKitMethods = {
       const foes = this.sigRingFoes(d.x, d.z, MPK.spout.r);
       for (const e of foes) { this.hitEnemy(e, d.dmg, { source: d.slot }); if (!e.dead && !fixed(e)) this.launch(e, MPK.spout.air); }
       this.emit('sig', { k: 'burst', slot: d.slot, sig: 'spout', x: d.x, z: d.z, r: MPK.spout.r, n: foes.length });
+    } else if (d.k === 'run') { // the needle, at its next stop
+      const e = this.enemyById(d.id), from = p.needleAt || [p.x, p.z]; if (!e || e.dead) return;
+      const side = dist(e.x, e.z, from[0], from[1]) < 0.8 ? (d.i % 2 ? 1 : -1) : 0, x = r2(e.x), z = r2(e.z); // (one enemy, three times: from either side of it)
+      p.needleAt = [x, z]; this.hitEnemy(e, d.dmg, { source: d.slot, heavy: true });
+      this.emit('sig', { k: 'through', slot: d.slot, sig: 'needle', x, z, fx: side ? r2(x - side * 2.6) : from[0], fz: side ? r2(z - side * 1.4) : from[1], i: d.i, n: d.n, last: d.i === d.n - 1, pid });
     } else if (d.k === 'echo') {
       const foes = this.enemies.filter((e) => live(e) && segDist(e.x, e.z, d.x, d.z, d.tx, d.tz) <= WHALE.line + e.radius);
       for (const e of foes) this.hitEnemy(e, d.dmg, ECHO(d.slot));
@@ -216,6 +222,7 @@ export const menderKitMethods = {
   /** (stepSig) what lies on the ground or rolls along it. */
   stepMenderPath(pr, dt) {
     pr.px = pr.x; pr.pz = pr.z; pr.t += dt;
+    if (pr.sig === 'pin' && (pr.life -= dt) <= 0) { pr.dead = true; return; } // (2.77.3) a pin was never taken out of the ground: it stood there for good, doing nothing
     if (pr.sig === 'tide') {
       const go = Math.min(pr.left, MPK.tide.speed * dt), c = dCos(pr.a), s = dSin(pr.a); pr.x += c * go; pr.z += s * go; pr.left -= go;
       for (const e of this.enemies) {
@@ -339,6 +346,22 @@ export const menderKitMethods = {
     e.sewT = this.time + SEAM.secs; e.sewPid = pid;
     if (fresh) this.emit('mender', { k: 'sew', x: e.x, z: e.z, id: e.id, pid });
     return fresh;
+  },
+  /**
+   * (2.77.3) Her third Q, with anybody sewn: the needle does not fly in a line, it runs the seam. Into whoever is sewn nearest where she aims, on to the nearest of the rest, and so through every one of them wherever
+   * they stand, each harder than the one before; one enemy alone it goes through three times. Ko Ko, 28 December 2026: "i can barely tell that the q3 does its attack ... as the stringing effect already effectively acts as
+   * a circle aoe dmg ... i just want soulstitcher's q3 to be different".
+   */
+  seamRun(x, z) {
+    const p = this.player, S = MPK.run, left = this.sewn().filter((e) => dist(e.x, e.z, p.x, p.z) <= S.reach), out = []; let ax = x, az = z;
+    while (left.length && out.length < S.most) { let b = 0, bd = 1e9; left.forEach((e, i) => { const d = dist(e.x, e.z, ax, az); if (d < bd) { bd = d; b = i; } }); const e = left.splice(b, 1)[0]; out.push(e); ax = e.x; az = e.z; }
+    return out;
+  },
+  needleRun(slot, x, z, dmg) {
+    const p = this.player, S = MPK.run, L = this.seamRun(x, z); if (!L.length) return null;
+    const stops = L.length === 1 ? [L[0], L[0], L[0]] : L, g = this.graceSpend(); p.needleAt = [r2(p.x), r2(p.z)];
+    stops.forEach((e, i) => this.delayed.push({ t: S.wind + i * S.gap, kind: 'mender', k: 'run', pid: this.cur.pid, slot, id: e.id, i, n: stops.length, dmg: dmg * g * (L.length === 1 ? S.lone : S.first + S.more * i) }));
+    return { foes: [], run: L.length, at: [p.x, p.z], o: { sig: 'needle', k: 'run', x: p.x, z: p.z, dir: dAtan2(L[0].z - p.z, L[0].x - p.x), pts: this.menderPts(L) } };
   },
   /** A blow of hers on somebody: it is sewn, and the others sewn feel it. */
   seamStruck(e, dmg, opts) {

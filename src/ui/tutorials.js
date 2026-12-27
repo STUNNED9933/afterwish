@@ -479,7 +479,8 @@ export const TUTORIALS = {
       return [
         { target: () => (talking() ? accept() : null), title: 'A quest for you', text: '<b>Somebody wants something done.</b> Read what it is.', do: `Press Accept, or ${kbd('F')}`, until: () => taken() > n0, lost: { target: null, text: `Talk to them again to take it: walk up and ${kbd('Right-click')} them. The light over their head marks them.` } },
         { target: () => (talking() ? document.getElementById('btn-talk-close') : null), title: 'Off you go', text: '<b>It is yours now.</b>', do: `${kbd('Esc')} closes this window`, until: () => !talking() },
-        { target: '#btn-guide', title: 'Lost? Press H', text: `<b>${kbd('H')} opens the Guide</b>: what to do next, and where to level.`, next: true },
+        { target: '#btn-guide', title: 'Lost? Press H', text: '<b>The Guide says what to do next</b>, and where to level.', do: `Press ${kbd('H')}`, until: () => onScreen('#guide') }, // (2.77.3) pressed, not only read about: Ko Ko pressed H, and the lesson lay over the open window with nothing left to light
+        { target: () => (onScreen('#guide') ? document.querySelector('#guide-body .gd-row, #guide-body > :nth-child(2)') : null), title: 'Your next step', text: '<b>It is always the top line.</b> Under it: your next job, and where to level.', do: `${kbd('H')} closes it`, until: () => !onScreen('#guide') },
         // (2.75.0) Ko Ko: "i would love this specific tutorial to end by letting the player try pressing go, as it is a powerful tool and should be the main way of navigation": it ends in the walk
         { target: () => document.querySelector('#quest-track .qt-go[data-go-quest]:not(.no)') || document.querySelector('#quest-track .qt-go:not(.no)'), title: 'Press Go', text: `<b>Your hero walks there, all the way.</b> Through portals too. ${kbd('Esc')} stops the walk.`, do: 'Press <b>Go</b>', click: true },
       ];

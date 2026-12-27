@@ -29,6 +29,7 @@ export const MPK = {
   fall: { r: 6, delay: 0.5 },
   // Soulstitcher
   needle: { len: [11, 11, 14], w: [1.3, 1.3, 2.4], most: [3, 3, 6] },
+  run: { reach: 26, most: 10, wind: 0.1, gap: 0.075, first: 0.62, more: 0.08, lone: 0.55 }, // the third Q along the seam
   pin: { secs: 5, r: 3.2, every: 1, share: 0.3, slow: 0.35 },
   tight: { reach: 18, stun: 0.6 },
   cradle: { r: 4.4, secs: 4, every: 0.5, share: 0.1, close: 0.9, stun: 1 },
@@ -91,8 +92,8 @@ export const M_SPECS = {
       apply: (m) => { m.seam = 1; },
     },
     kit: {
-      q: { key: 'Q', name: 'Needlework', type: 'peal', peal: 'needle', qNames: { type: 'peal', names: ['Needlework', 'Needlework', 'Long Needle'], says: ['a needle through three of them', 'three more', 'through six, and it spends your Grace'] }, icon: 'md_needlework', unlock: 1, cd: 2.2, range: 11, width: 1.3, dmg: ad(1.35, 14, 5),
-        desc: `Throw the needle ${MPK.needle.len[0]} m: it goes through up to ${MPK.needle.most[0]} enemies and sews them together. The third is a heavy one, ${MPK.needle.len[2]} m, through ${MPK.needle.most[2]}, and spends your Grace.` },
+      q: { key: 'Q', name: 'Needlework', type: 'peal', peal: 'needle', qNames: { type: 'peal', names: ['Needlework', 'Needlework', 'Through Them All'], says: ['a needle through three of them', 'three more', 'the needle runs the whole seam, through everyone sewn, and spends your Grace'] }, icon: 'md_needlework', unlock: 1, cd: 2.2, range: 11, width: 1.3, dmg: ad(1.35, 14, 5),
+        desc: `Throw the needle ${MPK.needle.len[0]} m: it goes through up to ${MPK.needle.most[0]} enemies and sews them together. The third runs the seam: through everyone sewn, wherever they stand (${MPK.run.reach} m), each harder than the last; a lone enemy, three times. It spends your Grace.` },
       w: { key: 'W', name: 'Pull Tight', type: 'sig', sig: 'tight', icon: 'md_pull_tight', unlock: 2, cd: 9, range: 0, dmg: ad(1.9, 21, 7),
         desc: `Pull the thread: every enemy you have sewn within ${MPK.tight.reach} m is struck and dragged into the middle of them, stunned for ${MPK.tight.stun} seconds. A boss stays where it is, and the rest come to it. With nobody sewn, it sews and strikes the three nearest.` },
       e: { key: 'E', name: 'Slip Stitch', type: 'dash', icon: 'md_slip_stitch', unlock: 3, cd: 6, range: 8, minRange: 3, duration: 0.18, width: 2.4, dmg: ad(0.7, 9, 3.5),

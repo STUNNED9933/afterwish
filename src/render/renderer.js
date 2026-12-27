@@ -5124,6 +5124,11 @@ export class Renderer {
         this.burst(ev.x, 1.6, ev.z, { count: 16, color: 0xffe27a, speed: 6, up: 6 });
         break;
       case 'dodge':
+        if (ev.guard && this.vfx) { // (2.77.3) X is up: the blow breaks on the shell, on the side it came from
+          const a = ev.sx != null ? Math.atan2(ev.sz - ev.z, ev.sx - ev.x) : Math.random() * 6.28, x = ev.x + Math.cos(a) * 1.7, z = ev.z + Math.sin(a) * 1.7, V = this.vfx;
+          V.ring({ x: ev.x, z: ev.z, y: 1.1, r0: 1.7, r1: 2.5, color: 0xffffff, dur: 0.22, thick: 0.12 }); V.fan({ x: ev.x, z: ev.z, y: 1.1, dir: a, angle: 1.5, inner: 0.82, r0: 1.7, r1: 2.3, color: 0xffffff, dur: 0.25, alpha: 0.9 });
+          this.burst(x, 1.2, z, { count: 9, color: 0xffffff, speed: 7, up: 3 }); break;
+        }
         this.burst(ev.x, 1, ev.z, { count: 6, color: 0x9fe8ff, speed: 3, up: 2 });
         break;
       case 'starImpact':

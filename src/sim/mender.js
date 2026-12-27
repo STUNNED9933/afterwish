@@ -146,8 +146,8 @@ export const menderMethods = {
       p.facing = a; p.castLock = def.lock ?? 0.1;
       const P = this.pealPath(slot, def, x, z, a, dmg), grace = last && P.foes.length ? this.graceSpend() : 1;
       for (const e of P.foes) { this.hitEnemy(e, dmg * grace, { source: slot, heavy: last || undefined }); if (last && def.peal === 'whale') this.menderShove(e, P.at[0], P.at[1], M.peal.shove * 9); }
-      if (P.foes.length) this.mendWorst(M.peal.mend);
-      this.emit('sig', { slot, ...P.o, n: P.foes.length, grace: r2(grace), ...(def.peal === 'whale' ? { pts: this.menderPts(P.foes) } : {}) });
+      if (P.foes.length || P.run) this.mendWorst(M.peal.mend);
+      this.emit('sig', { slot, ...P.o, n: P.run || P.foes.length, grace: r2(grace), ...(def.peal === 'whale' ? { pts: this.menderPts(P.foes) } : {}) });
       return;
     }
     p.facing = a; p.castLock = def.lock ?? 0.1;

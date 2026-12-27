@@ -17,6 +17,7 @@ import { rollItem, RARITIES, SLOTS, itemScore } from './items.js';
 import { USE } from './consumables.js';
 import { QUESTS } from './story.js';
 import { expToNext } from './defs.js';
+import { sigilHeadStart } from './sigils.js';
 import { LEDGER_RUNGS } from './ledger.js'; // (2.16.0) the 'fit' gear
 
 /** The main story's quests, in the order a player meets them (each after the one it follows; the roots by level). */
@@ -114,6 +115,7 @@ export function realmHero({ cls = 'warrior', spec = null, level = 1, gear = 'typ
   w.recalcStats();
   p.hp = p.stats.maxHp; p.mp = p.stats.maxMp || p.mp;
   const save = w.toSave();
+  save.sig = sigilHeadStart(L); // (2.77.3) what a player of the level has from the Deep's and Caelum's days: with none, every blow in Caelum was 1
   save.use = potions(L);
   save.testHero = true;
   save.realm = true;

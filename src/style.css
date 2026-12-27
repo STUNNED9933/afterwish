@@ -6607,6 +6607,7 @@ body[data-mode="title"] #pings { display: none; }
 .primary.tiny, .ghost.tiny:not(.inv-tab) { border-image-width: 9px !important; padding: 4px 13px; font-size: 14px; }
 .primary.tiny::before { background-size: 8px 9px, 8px 9px; inset: 0 -4px; }
 .ghost:not(.inv-tab):is(.on, .picked, [aria-pressed="true"], [aria-selected="true"]) { --bt: var(--bt-set); color: #ffe6ae; }
+.ghost:not(.inv-tab):is(.on, .picked, [aria-pressed="true"], [aria-selected="true"]):hover:not(:disabled) { --bt: var(--bt-set); color: #fff6dc; filter: brightness(1.28) drop-shadow(0 0 8px rgba(255, 190, 100, 0.4)); } /* (2.77.3) one that is on stays gold under the mouse (Ko Ko: it went from red to the same blue as the rest) */
 .ghost.danger:not(.inv-tab), .ghost.warn:not(.inv-tab), .primary.danger { --bt: var(--bt-bad); color: #ffc2c9; }
 .primary.danger::before { display: none; }
 .ghost.danger:not(.inv-tab):hover:not(:disabled), .ghost.warn:not(.inv-tab):hover:not(:disabled), .primary.danger:hover:not(:disabled) { --bt: var(--bt-bad-on); color: #fff; filter: drop-shadow(0 0 9px rgba(255, 80, 100, 0.35)); }

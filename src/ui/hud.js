@@ -44,7 +44,7 @@ import { onRoad, roadReady } from '../sim/emberroad.js'; // (2.38.0)
 import { USE, slotKind, useCount, useSays } from '../sim/consumables.js'; // (1.100) the potion slots
 import { MANA } from '../sim/mana.js';
 import { EVENTS } from '../sim/surprises.js';
-import { ABILITIES, ABILITY_SLOTS, expToNext, rankBuff } from '../sim/defs.js';
+import { ABILITIES, ABILITY_SLOTS, expToNext, savedLevels, rankBuff } from '../sim/defs.js';
 import { BORROW_SLOTS, OATH } from '../sim/borrowed.js';
 import { CLASS_SLOTS as CLASS_ONLY, JOB1 } from '../sim/classskills.js'; // (1.32) the class skills
 import { BOOK_SLOTS, PASSIVE_SLOTS, BOOK_LEVELS, PASSIVE_LEVELS } from '../sim/skillbook.js';
@@ -1122,8 +1122,9 @@ export class Hud {
     const need = expToNext(p.level);
     const maxed = p.level >= CONFIG.MAX_LEVEL;
     {
-      $('xp-fill').style.transform = `scaleX(${maxed ? 1 : p.exp / need})`; // (level 200) the bar is the level's, to 200
-      $('xp-text').textContent = maxed ? `Level ${CONFIG.MAX_LEVEL}: the top` : `${p.exp.toLocaleString()} / ${need.toLocaleString()} EXP  (${need > 0 ? ((p.exp / need) * 100).toFixed(2) : '0.00'}%)`; // (2.14.16) and the share, as MapleStory's bar
+      const sv = maxed ? savedLevels(p.expBank, CONFIG.MAX_LEVEL) : null; // (2.77.3) at the top it goes on filling, and is kept
+      $('xp-fill').style.transform = `scaleX(${maxed ? sv.share : p.exp / need})`; // (level 200) the bar is the level's, to 200
+      $('xp-text').textContent = maxed ? `Level ${CONFIG.MAX_LEVEL}, the top for now. Saved for when it goes higher: ${sv.n ? `${sv.n} level${sv.n > 1 ? 's' : ''} and ` : ''}${Math.floor(sv.have).toLocaleString()} / ${sv.need.toLocaleString()} EXP  (${(sv.share * 100).toFixed(2)}%)` : `${p.exp.toLocaleString()} / ${need.toLocaleString()} EXP  (${need > 0 ? ((p.exp / need) * 100).toFixed(2) : '0.00'}%)`; // (2.14.16) and the share, as MapleStory's bar
       $('level-badge').textContent = world.shownLevel ? world.shownLevel(p) : p.level; // (1.8) 100 + Beyond
       const burn = !!p.burning && p.level < CONFIG.BURNING.until; // (2.6.0) Burning: the badge glows, and says so
       $('level-badge').classList.toggle('burning', burn);

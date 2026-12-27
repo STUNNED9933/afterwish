@@ -669,14 +669,15 @@ function start(hot = {}) {
   }
   // (2.14.0) EXP gained, as MapleStory says it: a short line in the corner for each kill's worth (gains within a fifth of
   // a second are one line), fading after a few seconds, five at most. Read from the hero's EXP, so it counts every
-  // source the same way. Off in a menu, the Test Realm's level buttons (a jump of a level or more) and on level 200.
+  // source the same way. Off in a menu, the Test Realm's level buttons (a jump of a level or more). (2.77.3) At level 200 too, where it is saved.
   let expSeen = null, expPend = 0, expPendAt = 0, expEl = null;
   function expLogFrame(now) {
     const p = world && world.player;
     if (!p || mode !== 'play' || world.mode !== 'explore') { expSeen = null; return; }
-    if (!expSeen || p.level !== expSeen.level) { expSeen = { level: p.level, exp: p.exp }; return; } // (a level up: the next line counts from its new bar)
-    const d = p.exp - expSeen.exp;
-    expSeen.exp = p.exp;
+    const have = p.exp + (p.expBank || 0); // (2.77.3) saved at the top, it still counts
+    if (!expSeen || p.level !== expSeen.level) { expSeen = { level: p.level, exp: have }; return; } // (a level up: the next line counts from its new bar)
+    const d = have - expSeen.exp;
+    expSeen.exp = have;
     if (d > 0) { if (!expPend) expPendAt = now; expPend += d; }
     if (expPend && now - expPendAt > 200) {
       if (!expEl) { expEl = document.createElement('div'); expEl.id = 'exp-log'; document.body.appendChild(expEl); }
@@ -7420,7 +7421,7 @@ if (!open) covers.push(cover(at, true));
     { // (1.74) the row opens this subclass's own collection (the Roost only for a Sharpshooter)
       const B = troveButton(world), row = $('btn-roost'), title = row && row.querySelector('b');
       if (B && title) { title.textContent = B.name; $('btn-roost-n').textContent = `${B.line}${B.sub ? ` · ${B.sub}` : ''}`; }
-      else if (title) { title.textContent = 'Collections'; $('btn-roost-n').textContent = 'Each subclass collects its own: choose one at level ' + CONFIG.SPEC_LEVEL; }
+      else if (title) { title.textContent = 'Collections'; $('btn-roost-n').textContent = p.spec ? `The ${SPECS[p.spec].name}'s collection is not made yet` : 'Each subclass collects its own: choose one at level ' + CONFIG.SPEC_LEVEL; }
     }
   }
   function renderSwitch() {
@@ -11841,7 +11842,13 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       }
       case 'noTarget':
         sfx.denied();
-        hud.float(renderer, ev.x, 3.0, ev.z, ev.why === 'wounds' ? 'No wounded enemy in reach' : 'No enemy in reach', 'word warn'); // (1.74.26) Quiet Sheath
+        hud.float(renderer, ev.x, 3.0, ev.z, ev.why === 'wounds' ? 'No wounded enemy in reach' : ev.why === 'sewn' ? 'Nobody is sewn yet' : 'No enemy in reach', 'word warn'); // (1.74.26) Quiet Sheath
+        break;
+      case 'bankPaid': // (2.77.3) the top moved: what was saved at the old one
+        if (!ev.ally && !(net && ev.hero !== undefined && ev.hero !== net.pid)) hud.banner(`Level ${ev.to}`, `Your saved EXP came back: ${ev.to - ev.from} level${ev.to - ev.from === 1 ? '' : 's'} at once`);
+        break;
+      case 'castBack': // (2.77.3) sim/puredmg.js: it hurt nobody, so it did not cost anything
+        if (!ev.ally && !(net && ev.hero !== undefined && ev.hero !== net.pid)) hud.float(renderer, ev.x, 3.0, ev.z, 'It hit nobody: ready again', 'word');
         break;
       case 'augmentOffer':
         offerAt = performance.now() + 1100; // let the "wave cleared" banner land first
@@ -11947,7 +11954,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'dodge':
       case 'dodged': // (1.31.4)
         if (ev.guard) { if (world.time - (hud.guardSaid || -9) < 0.6 && world.time >= hud.guardSaid) break; hud.guardSaid = world.time; } // (2.63.0) a storm of blows on X's guard: said twice a second at most
-        hud.float(renderer, ev.x, 2.8, ev.z, ev.guard ? 'Untouched' : 'Dodged', 'word');
+        hud.float(renderer, ev.x, 2.8, ev.z, ev.guard ? 'Nothing can touch you' : 'Dodged', 'word');
         break;
       // (1.31.4) things that happened without a word (found by test/contract/presentation.test.mjs)
       case 'respawn':
@@ -13208,6 +13215,9 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'dominionParried':
         hud.float(renderer, ev.x, 3.4, ev.z, 'Dominion turned', 'word perfect');
+        break;
+      case 'resonanceBlunt': // (2.77.3) Ko Ko: "why do i do only 1 dmg in caelum?": the banner on the way in is long gone by then, so it is said where the 1s are
+        if (!ev.ally && !(net && ev.hero !== undefined && ev.hero !== net.pid)) hud.float(renderer, ev.x, 3.6, ev.z, `Resonance ${ev.have} of ${ev.need}: every blow is 1`, 'word warn');
         break;
       case 'resonanceShort': {
         const sc = emberScale(ev.have, ev.need);

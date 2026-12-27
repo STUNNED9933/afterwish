@@ -172,6 +172,14 @@ function pealShape(world, def, gx, gz, hx, hz) {
   const at = (r) => { const t = near(2.5, range), L = Math.min(range, Math.hypot(gx - hx, gz - hz)); return { ...base, shape: 'circle', radius: r, tx: t ? t.x : hx + Math.cos(dir) * L, tz: t ? t.z : hz + Math.sin(dir) * L }; };
   const line = (len, w) => ({ ...base, shape: 'line', range: len, len, width: w, tx: hx + Math.cos(dir) * len, tz: hz + Math.sin(dir) * len });
   if (def.peal === 'whale') return at(MPK.fluke.r[n]);
+  if (def.peal === 'needle' && last && (p.sewIds || []).length) { // it runs the seam (menderkit.js seamRun): from her to the one nearest the cursor, and on through the rest
+    const left = p.sewIds.map((id) => world.enemies.find((e) => e.id === id)).filter((e) => e && !e.dead && Math.hypot(e.x - p.x, e.z - p.z) <= MPK.run.reach), parts = []; let ax = gx, az = gz, fx = hx, fz = hz, tx = gx, tz = gz;
+    while (left.length && parts.length < MPK.run.most * 2) {
+      let b = 0, bd = 1e9; left.forEach((e, i) => { const d = Math.hypot(e.x - ax, e.z - az); if (d < bd) { bd = d; b = i; } }); const e = left.splice(b, 1)[0], L = Math.hypot(e.x - fx, e.z - fz);
+      parts.push({ k: 'band', x: fx, z: fz, dir: Math.atan2(e.z - fz, e.x - fx), len: L, w: 0.35, o: 0.7, c: 0xff7a96 }, { k: 'ring', x: e.x, z: e.z, r: (e.radius || 0.6) + 0.4, o: 1, c: 0xffffff }); fx = ax = e.x; fz = az = e.z; tx = e.x; tz = e.z;
+    }
+    if (parts.length) return { ...base, shape: 'sig', sig: 'needle', parts, tx, tz };
+  }
   if (def.peal === 'needle') return line(MPK.needle.len[n], MPK.needle.w[n]);
   if (def.peal === 'lance') {
     const S = MPK.lance; if (!last) return line(S.len, S.w);

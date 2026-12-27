@@ -1509,7 +1509,7 @@ export class Vfx {
   }
 
   /** A dome of light round a point (Hold the Line, Judgment). */
-  dome({ x, z, radius = 8, dur = 5, color = 0xffd36a, follow = null }) {
+  dome({ x, z, radius = 8, dur = 5, color = 0xffd36a, follow = null, bright = 1, tall = 0.6 }) {
     const mat = softMat({
       uniforms: { uCol: { value: new THREE.Color(color) }, uA: { value: 0 }, uT: { value: 0 } },
       vertexShader: `${UP}
@@ -1522,14 +1522,14 @@ varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4
     });
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), mat);
     mesh.position.set(x, this.h(x, z), z);
-    mesh.scale.set(radius, radius * 0.6, radius);
+    mesh.scale.set(radius, radius * tall, radius);
     this.scene.add(mesh);
     let t = 0;
     this.items.push({ update: (dt) => {
       t += dt;
       if (follow) { const f = follow(); if (f) mesh.position.set(f.x, this.h(f.x, f.z), f.z); }
       mat.uniforms.uT.value = t;
-      mat.uniforms.uA.value = Math.min(1, t * 4) * (1 - Math.max(0, (t - (dur - 0.4)) / 0.4));
+      mat.uniforms.uA.value = bright * Math.min(1, t * 4) * (1 - Math.max(0, (t - (dur - 0.4)) / 0.4));
       if (t < dur) return true;
       this.scene.remove(mesh);
       mesh.geometry.dispose();

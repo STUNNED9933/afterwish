@@ -263,7 +263,14 @@ export function enlFx(r, ev) {
   if (ev.kind === 'guard' || ev.kind === 'guardWave' || ev.kind === 'guardEnd') {
     const [c1, c2, frame, look] = GUARD_LOOK[ev.spec] || GUARD_LOOK.samurai, at = heroOf(r, ev); // (drawn with what every other skill is drawn with)
     if (ev.kind === 'guard') { // a small dome on the hero for as long as nothing can touch them, and a ring on the ground
-      V.dome({ x, z, radius: 2, dur: ev.secs, color: c1, follow: at });
+      // (2.77.3) Ko Ko, 28 December 2026: "while x skill untouchable effect is up, it should have better visuals to show that she is immune to being attacked": a bright shell to over the head, light running round it, and
+      // (main.js 'dodge') every blow that comes breaks on it in plain sight
+      V.dome({ x, z, radius: 1.75, dur: ev.secs, color: c1, follow: at, bright: 2.6, tall: 1.5 });
+      let next = 0; lasting(r, null, ev.secs, (t) => {
+        if (t < next) return; next = t + (ev.spec === 'soulstitcher' ? 0.06 : 0.11); const g = at(), i = Math.round(t / 0.06);
+        if (ev.spec === 'soulstitcher') V.arc({ x: g.x, z: g.z, y: 0.25 + (i % 7) * 0.33, dir: t * 9 + i * 0.9, range: 1.15 + 0.25 * Math.sin(((i % 7) / 6) * Math.PI), angle: 4.4, color: 0xffffff, color2: 0xe03060, dur: 0.34, width: 0.2, tail: 0.9, tilt: i % 2 ? 0.16 : -0.16 }); // (wound up in her own thread)
+        else V.arc({ x: g.x, z: g.z, y: 0.4 + (i % 3) * 0.75, dir: t * 6 + (i % 3) * 2.1, range: 1.6, angle: 1.7, color: 0xffffff, color2: c1, dur: 0.26, width: 0.14, tail: 0.9, tilt: 0.12 });
+      });
       V.decal({ x, z, kind: 'rune', size: 4.4, color: c2, dur: ev.secs, spin: 1.2, alpha: 0.85, follow: at });
       lasting(r, null, ev.secs, () => { if (Math.random() > 0.6 * (V.quality || 1)) return; const g = at(), a = Math.random() * 6.283; V.emit({ x: g.x + Math.cos(a) * 1.7, y: 0.3, z: g.z + Math.sin(a) * 1.7, n: 1, frame, color: c1, color2: c2, size: 0.4, life: 0.7, up: 2.2, always: true }); });
       burst(V, x, z, 3, { c1, c2, frame, n: 26, up: 3 });

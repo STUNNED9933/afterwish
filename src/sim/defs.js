@@ -1172,6 +1172,12 @@ export function levelPace(level, P = LEVEL_PACE) {
  */
 // (eased so each level still needs more than the last; the Far Lands pay a quarter more for their kills, levels200.js)
 export const PACE_FIT = [[90, 1], [100, 0.73], [160, 0.74], [176, 0.62], [200, 0.62]];
+/** (2.77.3) What a hero at the top has saved up, as levels past it: { n, share } (the bar goes on as it would). */
+export function savedLevels(bank, top) {
+  let n = 0, b = Math.max(0, bank || 0);
+  while (n < 500) { const need = expToNext(top + n); if (b < need) return { n, share: b / need, have: b, need }; b -= need; n++; }
+  return { n, share: 1, have: 0, need: 0 };
+}
 export function expToNext(level) {
   return Math.round(10 * expWorth(level) * (3 + 0.6 * level + 0.015 * level * level) * CONFIG.EXP_PACE * midgameEase(level) * levelPace(level) * paceAbove(level) * levelPace(level, PACE_FIT));
 }

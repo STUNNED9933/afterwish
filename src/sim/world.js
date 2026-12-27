@@ -183,6 +183,7 @@ import { realmMethods, realmState } from './realm.js'; // (2.12.0) the Test Real
 import { gearWorthMethods } from './gearworth.js'; // (2.12.2) upgrades by real power
 import { dmgSkinOf, cleanDmgSkin, dmgSkinOwned } from './dmgskins.js'; // (2.12.4) damage skins
 import { juggleMethods, unliftable } from './juggle.js'; // (2.13.0) launch and juggle
+import { pureMethods } from './puredmg.js'; // (2.77.3) skills that only hurt are not spent on nobody
 import { lungeMethods } from './lunge.js'; // (2.15.5) a melee Q lunges at a foe just out of reach
 import { bossingMethods, LIVES, cleanBossBest, BOSS_TUNE, BOSS_DOOR } from './bossing.js';
 import { emberMethods, cleanEmber, burnExtra, DRAUGHT } from './emberroad.js'; // (2.38.0) the Ember Road
@@ -931,6 +932,7 @@ export class World {
       facing: Math.PI / 2,
       radius: 0.6,
       level: save?.level ?? 1,
+      expBank: Math.max(0, Number(save?.expBank) || 0), // (2.77.3)
       exp: save?.expShare > 0 ? Math.floor(save.expShare * expToNext(save.level ?? 1)) : (save?.exp ?? 0) * (save && !save.pace4 ? 4 : 1) * (save && !save.pace5 ? levelPace(save.level ?? 1, LEVEL_PACE_188) : 1) * (save && !save.pace6 ? levelPace(save.level ?? 1) / levelPace(save.level ?? 1, LEVEL_PACE_188) : 1), // (0.49) levels need 4x; (level 200) a converted save brings a share of its bar the EXP: keep how far along the bar you were; (1.88) and the steadier climb's
       hp: 1,
       stats: {},
@@ -1574,7 +1576,7 @@ export class World {
       cls: this.cls,
       key: p.charKey || undefined, path: p.path || undefined, name: p.charName || undefined, renameTok: p.charName ? undefined : p.renameTok, // (15 Dec) the Name Change Token // (15 Dec) the character: its key, the path it was made for, its fixed name
       level: p.level,
-      exp: p.exp,
+      exp: p.exp, expBank: p.expBank > 0 ? p.expBank : undefined, // (2.77.3) what level 200 earned
       equipped: p.equipped,
       bag: p.bag,
       sold: p.sold && p.sold.length ? p.sold : undefined, // (2.62.0)
@@ -3818,6 +3820,7 @@ export class World {
       this.emit('noWeapon', { slot, x: p.x, z: p.z });
       return;
     }
+    if (this.castPaid && !this.castDepth && !this.recasting && !this.castNow && this.pureIdle(slot)) return; // (2.77.3) a skill that only hurts, with nobody to hurt (sim/puredmg.js)
     // (1.100) every skill costs mana. Asked of a cast the player made (a key, or the cast time that key began), once,
     // and never of what a skill casts for itself (a shade, a form's finale, a release). Not enough: it is not cast.
     // A skill a kit hands straight back (a reset, a refund) is free until the cooldown it was paid on would have
@@ -3838,6 +3841,7 @@ export class World {
     if (rel) { p.release = (this.castSeq || 0) + 1; p.momentum = 0; p.momentumT = 0; }
     const j3 = this.mods.job ? { x: p.x, z: p.z, form: !!p.form, reso: p.reso || 0, oath: !!p.frenzyOn, draws: p.form ? p.form.j3draws || 0 : 0, saplings: p.form ? p.form.j3saplings || [] : [], mirrors: p.form ? p.form.j3mirrors || [] : [] } : null;
     let out;
+    const watched = mine && this.pureWatch(slot, pay); // (2.77.3) before it goes: most blows land in the call below
     this.castDepth = (this.castDepth || 0) + 1;
     try { out = this.castAbility0(slot, x, z); } finally { this.castDepth--; }
     if (pay > 0 && (this.castSeq || 0) > seq) { // (1.100) it went off: paid (and casting is fighting: mana comes back slowly)
@@ -3845,6 +3849,7 @@ export class World {
       p.combatAt = this.time;
       (p.mpUntil || (p.mpUntil = {}))[slot] = this.time + Math.max(p.cd[slot] || 0, this.abilityCooldown(slot)); // the wait this skill has, by rights
     }
+    if (watched && !((this.castSeq || 0) > seq)) this.pureHit(slot); // (it did not go off)
     if (slot === 'e' && this.cls === 'mender' && (this.castSeq || 0) > seq) this.liftPast(ax0, az0); // sim/mender.js
     if (this.cls === 'mender' && p.spec && (this.castSeq || 0) > seq) this.menderPathCast(slot, x, z, ax0, az0); // sim/menderkit.js
     if (slot === 'q' && (this.castSeq || 0) > seq) { p.qAt = this.time; if (!this.recasting) p.cd.q = Math.min(p.cd.q, this.qPace()); }
@@ -5273,6 +5278,8 @@ export class World {
       p.trail.push({ t: this.time, x: p.x, z: p.z });
       if (p.trail.length > 40) p.trail.shift();
     }
+    if (p.pure) this.pureTick(); // (2.77.3)
+    if (p.expBank > 0 && p.level < CONFIG.MAX_LEVEL) this.bankPay();
     for (const k in p.cd) p.cd[k] = Math.max(0, p.cd[k] - dt * cdRate * (p.afterT > 0 && SLOT4.has(k) ? 1.5 : 1));
     { const g = this.qPace(); if (p.cd.q > g) p.cd.q = g; } // (2.15.4) free Q, for everyone; (2.68.0) at its own pace (sim/weave.js)
     this.masteryCast(p); // (1.35) a mastery that is ready casts itself at the nearest enemy in its reach
@@ -5852,7 +5859,7 @@ export class World {
     if (p.arriveT > 0) { if (proj) proj.dead = true; return 'dodged'; } // (1.45) just arrived: nothing reaches them yet
     if (p.xGuardT > 0) { // (2.63.0) X: nothing touches you (sim/enlight.js GUARD)
       if (proj) proj.dead = true;
-      this.emit('dodge', { x: p.x, z: p.z, shadow: true, guard: true });
+      this.emit('dodge', { x: p.x, z: p.z, shadow: true, guard: true, ...(src ? { sx: src.x, sz: src.z } : proj ? { sx: proj.x, sz: proj.z } : {}) });
       return 'dodged';
     }
     if (p.evadeT > 0) {
@@ -7133,8 +7140,19 @@ export class World {
     }
     if (p.burning && p.level !== levelWas) this.kindleGear(); // (2.16.8) the Kindled set keeps up (sim/kindled.js)
     if (p.level > levelWas) this.levelBurst(); // (15 Dec) once, however many levels at once
-    if (p.level >= CONFIG.MAX_LEVEL) p.exp = 0;
+    if (p.level >= CONFIG.MAX_LEVEL) { p.expBank = Math.min(Number.MAX_SAFE_INTEGER, (p.expBank || 0) + Math.max(0, p.exp || 0)); p.exp = 0; } // (2.77.3) kept, for the day the top moves (bankPay)
     if ((levelWas < CONFIG.SPEC_LEVEL && p.level >= CONFIG.SPEC_LEVEL) || (levelWas < JOB1.level && p.level >= JOB1.level)) this.townPeople(); // (1.31.5) your instructor, by the well; (1.91) from the First Job's level
+  }
+
+  /**
+   * (2.77.3) What was earned at the top, once the top is higher. Ko Ko, 28 December 2026: "even after reaching lv 200, players should keep banked exp so that when the level cap eventually increases, they won't feel
+   * like they lost the exp during the period before the update and after they hit 200". (How many levels a saved bar may pay at once is for that update to say.)
+   */
+  bankPay() {
+    const p = this.player, n = p.expBank || 0, from = p.level;
+    p.expBank = 0; if (!(n > 0)) return;
+    p.exp = (p.exp || 0) + n; this.gainExp(0);
+    this.emit('bankPaid', { from, to: p.level, exp: n, x: p.x, z: p.z });
   }
 
   /**
@@ -15498,6 +15516,7 @@ export class World {
     const p = this.player;
     if (p && p.flail && p.flail.id === e.id && opts.source !== p.flail.slot && !opts.dot) return; // (2.9.1) the enemy a Warrior swings is his weapon: his other blows pass it by (it is struck when it is thrown)
     { const T = BREAK[this.cls], B = T && T[opts.source]; if (B && base > 0 && !opts.broke && !opts.dot && !opts.echo && !(p.form && p.form.id)) this.skillBreak(e, base, opts, B); } // (2.54.0)
+    if (p && p.pure && base > 0 && opts.source) this.pureHit(opts.source); // (2.77.3) sim/puredmg.js
     if (this.shared && base > 0) (e.hitBy || (e.hitBy = new Set())).add(this.cur.pid); // (1.87) who fought it, for its rewards
     if (opts.basic && p.spec === 'windrunner' && !p.form && (p.gale || 0) < FORM.galeMax) {
       // (1.14) the Gale fills with every arrow that lands; full, R calls the storm. (1.16) Ability haste fills it faster
@@ -15721,7 +15740,7 @@ export class World {
         // Ember (0.54): short of what it needs, your blows barely land; below half, every one is 1
         const es = emberScale(this.ember(p), e.ember);
         dmg = es.one ? 1 : Math.max(1, dmg * es.dealt);
-        if (es.one) opts = Object.assign({}, opts, { emberOne: true });
+        if (es.one) { opts = Object.assign({}, opts, { emberOne: true }); if (!(p.bluntSaidAt > this.time)) { p.bluntSaidAt = this.time + 6; this.emit('resonanceBlunt', { x: p.x, z: p.z, have: this.ember(p), need: e.ember, hero: this.cur ? this.cur.pid : 0 }); } }
       }
       if (this.map && this.map.starlit) dmg *= this.starlit().dealt; // (2.57.0) a Starlit map: short of what it asks, blows land at a part
     }
@@ -18268,6 +18287,7 @@ Object.assign(World.prototype, practiceMethods); // (1.74.23) sim/practice.js
 Object.assign(World.prototype, realmMethods); // (2.12.0) sim/realm.js
 Object.assign(World.prototype, gearWorthMethods); // (2.12.2) sim/gearworth.js
 Object.assign(World.prototype, juggleMethods); // (2.13.0) sim/juggle.js
+Object.assign(World.prototype, pureMethods);
 Object.assign(World.prototype, lungeMethods); // (2.15.5) sim/lunge.js
 Object.assign(World.prototype, bossingMethods); // (2.16.0) sim/bossing.js
 Object.assign(World.prototype, footMethods); // (2.55.0) sim/footpath.js: the way a hero walks

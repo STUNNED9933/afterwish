@@ -4816,6 +4816,9 @@ body.is-down #world-ui { filter: grayscale(1); }
 #tutor .tu-hole::after { content: ''; position: absolute; inset: -3px; border-radius: 12px; border: 2px solid #ffd877; box-shadow: 0 0 18px rgba(255, 216, 119, 0.75), inset 0 0 12px rgba(255, 216, 119, 0.35); animation: tu-pulse 1.3s ease-in-out infinite; }
 #tutor .tu-hole.none { left: 50% !important; top: 50% !important; width: 0 !important; height: 0 !important; }
 #tutor .tu-hole.none::after { display: none; }
+#tutor.tu-clear .tu-hole { box-shadow: none; }
+#tutor.tu-clear .tu-card { left: auto !important; right: 24px !important; top: 50% !important; bottom: auto !important; transform: translateY(-50%); }
+@media (max-width: 900px) { #tutor.tu-clear .tu-card { right: 8px !important; top: 60px !important; transform: none; } }
 @keyframes tu-pulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.035); opacity: 0.55; } }
 #tutor .tu-card { position: fixed; width: min(340px, calc(100vw - 24px)); padding: 14px 16px 12px; border-radius: 10px; pointer-events: auto;
   background: linear-gradient(180deg, #2a3346, #181d29); border: 1px solid rgba(255, 216, 119, 0.6); box-shadow: 0 16px 44px rgba(0, 0, 0, 0.6); color: #eef1f7; }
@@ -6713,6 +6716,7 @@ body[data-mode="pause"] #opening .op-tip, body[data-mode="pause"] #opening .op-n
 .float.dmg.skin-sakura > span { color: #ffb8d4; text-shadow: 0 2px 0 #7a1440; } .float.dmg.crit.skin-sakura > span { color: #ff5f9c; }
 .float.dmg.skin-neon > span { color: #ff6fd2; text-shadow: 0 0 8px #ff2fb0, 0 2px 0 #12041e; } .float.dmg.crit.skin-neon > span { color: #ffe600; }
 .float.dmg.skin-molten > span { color: #ffd257; text-shadow: 0 2px 0 #231a16; } .float.dmg.crit.skin-molten > span { color: #fff; text-shadow: 0 0 8px #ff8a00, 0 2px 0 #231a16; }
+#try-chip { position: fixed; left: 50%; top: 6px; transform: translateX(-50%); z-index: 90; pointer-events: none; padding: 3px 12px; border-radius: 4px; background: rgba(12, 40, 44, 0.86); color: #cfeef0; font: 600 13px var(--body); } #try-chip b { color: #ffe0a0; }
 #dmg-lines { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 5; } /* (2.72.0) ui/dmglines.js */
 /* (2.72.0) the timing of a cancel, under the hero (ui/cancelbar.js) */
 #cancel-bar { position: fixed; left: 0; top: 0; width: 220px; z-index: 12; pointer-events: none; font-family: inherit; }

@@ -67,15 +67,15 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   ok(p.cd.q > 0 && p.cd.q < full, 'and Q waits a share of the finisher\'s wait', `${p.cd.q} of ${full}`);
 }
 
-// ---- the Archer's second step hops back; its finisher knocks back, harder the further it flies
+// ---- (2.72.0) none of the Archer's three moves her or what they hit (Ko Ko: "q skills should not have a knock back"; the second hopped her back and the third shoved): the third is harder the further it flies
 {
   const w = make('archer'), p = w.player, e = foe(w, 5);
   w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 45);
   const x0 = p.x;
   w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 30);
-  ok(p.x < x0 - 1.5, 'Step Shot: the archer hops back, away from the aim', `${x0} -> ${p.x}`);
+  ok(Math.abs(p.x - x0) < 0.05, 'Crossing Shot: the archer stays where she stands', `${x0} -> ${p.x}`);
   const d3 = w.kit.q;
-  ok(d3.qStep === 3 && d3.far > 0 && d3.shove > 0 && d3.name === 'Heartseeker', 'Heartseeker: further, harder; it knocks back', JSON.stringify({ n: d3.qStep, far: d3.far, shove: d3.shove, name: d3.name }));
+  ok(d3.qStep === 3 && d3.far > 0 && !d3.shove && !d3.recoil && d3.name === 'Heartseeker', 'Heartseeker: further, harder, and nothing is pushed out of the next shot', JSON.stringify({ n: d3.qStep, far: d3.far, shove: d3.shove, name: d3.name }));
 }
 
 // ---- the Rogue's finisher lands behind its target; the Warrior's leaps; the Mage's has twice the burst

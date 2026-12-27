@@ -29,7 +29,7 @@ export function isPublic(ev) {
   return PUBLIC.has(ev.type) || ALLY_FX.has(ev.type) || (ev.type === 'damage' && ev.who === 'enemy') || (ev.type === 'enlFx' && ev.kind.startsWith('guard')); // (2.64.0) and a friend's X: untouchable, and its waves
 }
 /** (1.11.2) Hero state the server keeps to itself: where they have been (Footfalls), never sent. */
-const LOCAL = new Set(['trail', 'kinPX', 'kinPZ', 'press', 'woven', 'weaveUntil', 'recSlot', 'recAt', 'qAt' /* (2.68.0) sim/weave.js */, 'down', 'earlyAt', 'aaAt', 'cancelWatch' /* (2.72.0) sim/cancel.js */]); // (1.83) and where a Guarding Wishkin stood a step ago
+const LOCAL = new Set(['trail', 'kinPX', 'kinPZ', 'press', 'woven', 'weaveUntil', 'recSlot', 'recAt', 'qAt' /* (2.68.0) sim/weave.js */, 'down', 'earlyAt', 'aaAt', 'cancelWatch', 'qHitN' /* (2.72.0) sim/cancel.js */]); // (1.83) and where a Guarding Wishkin stood a step ago
 /** (0.66) The merchant's stock as this player sees it (what they bought marked sold), only when it changed. */
 function merchantStock(mc, pid, memo) {
   const stock = mc.stock.map((s) => Object.assign({}, s, { bought: undefined, sold: !!(s.sold || (s.bought && s.bought[pid])) }));

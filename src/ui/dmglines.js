@@ -17,13 +17,13 @@ export function createDmgLines(parent) {
     add(o) {
       let S = stacks.get(o.id);
       if (!S) stacks.set(o.id, (S = { x: o.x, y: o.y, z: o.z, L: [], row: 0, at: null, side: 0 }));
-      if (S.L.length && clock - S.lastAt > 0.5) { S.row = 0; S.side = S.side ? -S.side : 1; } // a new blow after a breath: from the bottom again, a little to one side, over the last one's fading numbers
-      if (S.row > 13) { S.row = 0; S.side = S.side ? -S.side : 1; }
+      // a new blow: from the bottom again, and the last one's numbers let go at once (so two blows are never read as one heap); a blow that goes on (a storm, a flurry) keeps climbing
+      if ((S.L.length && clock - S.lastAt > 0.14) || S.row > 13) { S.row = 0; S.side = S.side ? -S.side : 1; for (const L of S.L) if (clock - L.t0 > 0.12) L.t0 = Math.min(L.t0, clock - HOLD - FADE * 0.3); }
       S.at = o.at || null; S.x = o.x; S.y = o.y; S.z = o.z;
       const n = o.texts.length;
       o.texts.forEach((text, i) => {
         const t0 = clock + i * o.gap;
-        S.L.push({ text, t0, row: S.row++, px: o.px * (i === n - 1 && n > 1 ? 1.16 : 1), skin: o.skin, kind: o.kind, crit: o.crit, dx: S.side * 26 + (Math.random() - 0.5) * 8 });
+        S.L.push({ text, t0, row: S.row++, px: o.px * (i === n - 1 && n > 1 ? 1.16 : 1), skin: o.skin, kind: o.kind, crit: o.crit, dx: S.side * 9 + (Math.random() - 0.5) * 8 });
         S.lastAt = t0; count++;
         if (o.onLine) beats.push({ t: t0, f: o.onLine, i, n });
       });

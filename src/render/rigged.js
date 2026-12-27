@@ -270,6 +270,10 @@ export const RIGGED = {
     moves: {
       line: { clip: 'arc_drive', wind: [0, 0.4], release: [[0, 0.4], [0.06, 0.46], [0.15, 0.55], [0.36, 0.76], [0.78, 1.19]], keys: [[0, 0.39], [0.06, 0.46], [0.15, 0.55], [0.36, 0.76], [0.78, 1.19]], sway: 0.14, free: 0.25, fade: 0.25, or: 'lineOld' },
       lineOld: { clip: 'arc_power', keys: [[0, 0], [0.9, 0.9]], fade: 0.25 },
+      // (2.72.0) Q's three: a flick from where he stands, two in a breath, and the bow drawn hard and let go with the whole back
+      shotA: { clip: 'arc_looseA', keys: [[0, 0.27], [0.04, 0.32], [0.12, 0.5], [0.34, 0.95]], sway: 0.1, free: 0.18, fade: 0.14, or: 'line' },
+      shotB: { clip: 'arc_rapid', keys: [[0, 0.36], [0.08, 0.46], [0.2, 0.6], [0.32, 0.74], [0.6, 1.1]], sway: 0.12, free: 0.24, fade: 0.18, or: 'line' },
+      shotC: { clip: 'arc_drive', keys: [[0, 0.33], [0.04, 0.4], [0.08, 0.46], [0.17, 0.55], [0.44, 0.76], [0.92, 1.19]], sway: 0.2, free: 0.3, fade: 0.16, or: 'line' },
       deadeye: { clip: 'arc_drive', wind: [0, 0.4], release: [[0, 0.4], [0.06, 0.46], [0.15, 0.55], [0.36, 0.76], [0.78, 1.19]], keys: [[0, 0.39], [0.06, 0.46], [0.15, 0.55], [0.36, 0.76], [0.78, 1.19]], sway: 0.14, free: 0.25, fade: 0.25, or: 'deadeyeOld' },
       deadeyeOld: { clip: 'arc_power', keys: [[0, 0], [0.9, 0.9]], fade: 0.25 },
       aim: { clip: 'arc_drive', keys: [[0, 0.12], [0.3, 0.33], [0.5, 0.41], [0.55, 0.46], [0.65, 0.55], [0.85, 0.76], [1.2, 1.19]], sway: 0.14, fade: 0.3, or: 'aimOld' },

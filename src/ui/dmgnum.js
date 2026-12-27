@@ -26,14 +26,14 @@ export const NUM_STYLES = {
   pixel: { phys: ['#b9ff9a', '#2bd84a'], magic: ['#9ad8ff', '#2b7cff'], true: ['#ffffff', '#ff8af0'], crit: ['#ffff8a', '#ffb000'], edge: '#062a0a', inner: '#e8ffe0', burst: ['#ffe600', '#ffffff'], blocky: true },
 };
 
-let ready = false, asked = false;
+let ready = false, asked = false, plain = false;
 const atlases = new Map();
 /** Start loading the faces (once); the numbers are drawn once they are here. */
 export function numbersReady() {
   if (ready) return true;
   if (!asked && typeof document !== 'undefined' && document.fonts && document.fonts.load) {
     asked = true;
-    Promise.all([document.fonts.load(`48px "${HIT_FONT}"`), document.fonts.load(`48px "${CRIT_FONT}"`)]).then((f) => { ready = f.every((x) => x && x.length); atlases.clear(); }, () => {});
+    Promise.all([document.fonts.load(`48px "${HIT_FONT}"`), document.fonts.load(`48px "${CRIT_FONT}"`)]).then((f) => { plain = !f.every((x) => x && x.length); ready = true; atlases.clear(); }, () => { plain = true; ready = true; atlases.clear(); }); // (2.72.0) `plain`: the faces could not be had (a network that blocks them): a heavy face every computer has, never no numbers
   }
   return ready;
 }
@@ -44,7 +44,7 @@ function atlas(skin, kind, crit) {
   if (atlases.has(key)) return atlases.get(key);
   const S = NUM_STYLES[skin] || NUM_STYLES.classic;
   const size = crit ? 60 : 50, pad = Math.ceil(size * 0.2);
-  const face = S.blocky ? `700 ${size}px "Courier New", monospace` : `${S.italic && !crit ? 'italic ' : ''}${size}px "${crit ? CRIT_FONT : HIT_FONT}"`;
+  const face = S.blocky ? `700 ${size}px "Courier New", monospace` : plain ? `900 ${Math.round(size * 0.84)}px "Arial Black", Impact, sans-serif` : `${S.italic && !crit ? 'italic ' : ''}${size}px "${crit ? CRIT_FONT : HIT_FONT}"`;
   const m = document.createElement('canvas').getContext('2d');
   m.font = face;
   const ws = [...CHARS].map((ch) => Math.ceil(m.measureText(ch).width));

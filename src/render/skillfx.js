@@ -132,6 +132,56 @@ function casterAt(r, ev) {
   return g ? { x: g.position.x, y: g.position.y, z: g.position.z, rot: g.rotation.y } : { x: ev.x, y: 0, z: ev.z, rot: 0 };
 }
 
+/**
+ * (2.72.0) The archers' Q, three different shots. Ko Ko: "I also feel archer's q1-q3 should have more animation variants, with q3 looking the most powerful." One: a needle, there and gone. Two: a pair,
+ * loosed to either side and crossing at the mark. Three: the bow drawn hard and one great arrow, rings of force left standing in the air behind it. Gold for an Archer, dragon fire for the
+ * Sharpshooter, green for the Grovekeeper, wind for the Windrunner.
+ */
+const ARROWS = { archer: [0xffffff, 0xffe6a0, 0xe0a030, 1], sharpshooter: [0xfff6d8, 0xffb030, 0xff4a10, 3], windrunner: [0xf4fffa, 0x9af0d8, 0x40b8b0, 14], grovekeeper: [0xf6ffd8, 0x9ae050, 0x2f8a28, 11] };
+function flyer(V, path, { width, color, color2, alpha = 1.5, t0 = 0, fly = 0.1, fade = 0.2, n = 12 }) {
+  const rb = V.ribbon({ n, width, color, color2, alpha }); let t = -t0, at = 0;
+  V.items.push({ update: (dt) => {
+    t += dt; if (t < 0) return true;
+    const k = Math.min(1, t / fly), m = k > at ? Math.max(1, Math.ceil((k - at) * (n - 1))) : 0; // (every bend of its way, however few frames there are)
+    for (let i = 1; i <= m; i++) { const q = path(at + ((k - at) * i) / m); rb.push(q[0], q[1] + V.h(q[0], q[2]), q[2]); }
+    at = Math.max(at, k);
+    rb.mat.uniforms.uA.value = alpha * (1 - Math.max(0, (t - fly) / fade)); rb.draw(t);
+    if (t < fly + fade) return true; rb.dispose(); return false;
+  } });
+}
+function arrowString(V, r, ev, { x, z, swing, shake }) {
+  const who = (ev.ally ? null : r.heroPath) || 'archer', [c0, c1, c2, bit] = ARROWS[who] || ARROWS.archer, dx = Math.cos(ev.dir), dz = Math.sin(ev.dir), R = ev.range, step = ev.step;
+  const at = (d, side = 0) => [x + dx * d - dz * side, z + dz * d + dx * side], sx = x + dx * 0.9, sz = z + dz * 0.9;
+  if (step === 1) {
+    swing(0.16, 'shotA');
+    flyer(V, (k) => { const [a, b] = at(0.9 + (R - 0.9) * k); return [a, 1.2, b]; }, { width: 0.2, color: c0, color2: c1, alpha: 2, fly: 0.07, fade: 0.12 });
+    V.emit({ x: sx, y: 1.25, z: sz, n: 5, frame: F.SPARK, color: c0, color2: c1, size: 0.32, size1: 0.1, life: 0.16, speed: 11, dir: ev.dir, cone: 0.3, drag: 5, stretch: 2.6 });
+    V.emit({ x: x + dx * R, y: 1.2, z: z + dz * R, n: 5, frame: bit, color: c1, color2: c2, size: 0.3, life: 0.3, speed: 4, up: 1.5, drag: 3 });
+  } else if (step === 2) {
+    swing(0.26, 'shotB');
+    const w = Math.max(1.3, (ev.width || 1.3) * 0.95);
+    for (const s of [-1, 1]) flyer(V, (k) => { const [a, b] = at(0.8 + (R - 0.8) * k, s * w * Math.sin(Math.PI * 2 * Math.min(1, k * 1.02)) * (k < 0.5 ? 1 : 0.8)); return [a, 1.25 + 0.25 * Math.sin(Math.PI * k), b]; }, { width: 0.3, color: c0, color2: s > 0 ? c1 : c2, alpha: 1.9, fly: 0.15, fade: 0.2, n: 18, t0: s > 0 ? 0.03 : 0 });
+    for (const s of [-0.5, 0.5]) V.emit({ x: sx, y: 1.3, z: sz, n: 5, frame: F.SPARK, color: c0, color2: c1, size: 0.34, size1: 0.1, life: 0.2, speed: 10, dir: ev.dir + s, cone: 0.25, drag: 5, stretch: 2.4 });
+    V.later(0.08, () => { const [a, b] = at(R * 0.5); V.ring({ x: a, z: b, y: 1.25, r0: 0.15, r1: 1.3, color: c1, dur: 0.2, thick: 0.18, flat: false }); V.emit({ x: a, y: 1.25, z: b, n: 1, frame: F.STAR, color: c0, size: 2, size1: 0.3, life: 0.16, spin: 8, always: true }); V.emit({ x: a, y: 1.25, z: b, n: 8, frame: bit, color: c1, color2: c2, size: 0.4, life: 0.35, speed: 5, up: 2, drag: 3 }); });
+  } else {
+    swing(0.3, 'shotC');
+    V.emit({ x: sx, y: 1.3, z: sz, n: 1, frame: F.GLOW, color: c1, size: 3, size1: 4.6, life: 0.2, alpha: 0.9, always: true });
+    V.emit({ x: sx, y: 1.3, z: sz, n: 1, frame: F.STAR, color: c0, size: 3.4, size1: 0.4, life: 0.2, spin: 7, always: true });
+    V.ring({ x: sx, z: sz, y: 0.12, r0: 0.4, r1: 3.6, color: c1, dur: 0.34, thick: 0.16 });
+    V.emit({ x: sx, y: 1.2, z: sz, n: 24, frame: bit, color: c1, color2: c2, size: 0.95, size1: 0.2, life: 0.42, speed: 14, dir: ev.dir, cone: 0.42, drag: 3 });
+    V.emit({ x, y: 0.2, z, n: 10, frame: F.SMOKE, smoke: true, color: 0xb8ac98, alpha: 0.45, size: 0.8, size1: 1.8, life: 0.5, speed: 5, dir: ev.dir + Math.PI, cone: 1.1, up: 0.6, drag: 3 });
+    const straight = (o) => (k) => { const [a, b] = at(0.6 + (R - 0.6) * k, o); return [a, 1.3, b]; };
+    flyer(V, straight(0), { width: Math.min(1.5, (ev.width || 1.9) * 0.62), color: c1, color2: c2, alpha: 2, fly: 0.1, fade: 0.34 });
+    flyer(V, straight(0), { width: 0.42, color: c0, color2: c0, alpha: 2.6, fly: 0.08, fade: 0.24 });
+    const turn = (s) => (k) => { const p = k * 15 + (s > 0 ? 0 : Math.PI), w = 0.62 * (1 - 0.3 * k), [a, b] = at(0.8 + (R - 0.8) * k, Math.cos(p) * w); return [a, 1.3 + Math.sin(p) * w, b]; };
+    for (const s of [-1, 1]) flyer(V, turn(s), { width: 0.16, color: c0, color2: c1, alpha: 1.6, fly: 0.16, fade: 0.34, n: 30 });
+    for (let i = 1; i <= 5; i++) { const q = i / 5.4; V.later(q * 0.1, () => { const [a, b] = at(R * q); V.ring({ x: a, z: b, y: 1.3, r0: 0.3, r1: 1.5 + q * 0.9, color: i % 2 ? c1 : c0, dur: 0.32, thick: 0.13, flat: false }); V.emit({ x: a, y: 0.3, z: b, n: 3, frame: bit, color: c1, color2: c2, size: 0.55, life: 0.5, speed: 3.5, up: 2.6, drag: 2 }); }); }
+    V.later(0.1, () => { const [a, b] = at(R); V.emit({ x: a, y: 1.2, z: b, n: 16, frame: F.SPARK, color: c0, color2: c2, size: 0.4, life: 0.4, speed: 11, up: 3, drag: 3, stretch: 2.4 }); V.ring({ x: a, z: b, y: 1.2, r0: 0.3, r1: 2.8, color: c1, dur: 0.3, thick: 0.2, flat: false }); });
+    shake(0.42);
+  }
+  return true;
+}
+
 export function skillFx(r, ev, world, an, fx) {
   const V = r.vfx;
   if (!V) return false;
@@ -362,6 +412,8 @@ export function skillFx(r, ev, world, an, fx) {
       if ((ev.step || 3) === 3) r.shake = Math.max(r.shake, 0.16);
       return true;
     case 'line':
+      if (ev.step) return arrowString(V, r, ev, { x, z, swing, shake });
+    // falls through
     case 'frostlance': {
       swing(0.2, fx === 'line' ? 'line' : 'bolt');
       const ice = fx === 'frostlance';

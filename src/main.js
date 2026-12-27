@@ -190,8 +190,11 @@ import { STANCES as KIN_STANCES } from './sim/kin.js'; // (1.84) the Wishkin's s
 // which stopped the playtest bot (game.local) at the title.
 // (2.6.8) the desktop app (its pages are afterwish://local/): Steam is its way in, and it is online only like the site
 const DESKTOP = typeof location !== 'undefined' && location.protocol === 'afterwish:';
-const LIVE_SITE = typeof location !== 'undefined' && (DESKTOP || /(^|\.)(stunnedgames\.net|github\.io)$/i.test(location.hostname));
+/** (2.72.0) A page opened with ?try=mender: the class that is not open yet, in the Practice Yard and offline on this computer. Nothing on it reaches the server, whose worlds do not know her. */
+const TRYING = typeof location !== 'undefined' && /[?&]try=mender\b/.test(location.search || '');
+const LIVE_SITE = !TRYING && typeof location !== 'undefined' && (DESKTOP || /(^|\.)(stunnedgames\.net|github\.io)$/i.test(location.hostname));
 if (typeof document !== 'undefined') document.body.classList.toggle('live-site', LIVE_SITE);
+if (TRYING && typeof document !== 'undefined') { const b = document.createElement('div'); b.id = 'try-chip'; b.innerHTML = 'Trying the <b>Mender</b>. Saved on this computer only.'; document.body.appendChild(b); }
 const charStage = createCharStage();
 const MENU_SCREENS = new Set(['title', 'worlds', 'chars', 'charmake', 'channels', 'transfer']); // (2.3.1) screens with no game world behind them
 
@@ -8119,6 +8122,7 @@ if (!open) covers.push(cover(at, true));
   $('btn-acct-alone').addEventListener('click', (e) => playAlone($('mp-server').value.trim() || DEFAULT_SERVER, e.currentTarget));
   // (15 Dec) Play online, signed in: the character select first (a passcode not yet given: that step first)
   function playOnline(alone) {
+    if (TRYING) return openChars('offline'); // (2.72.0)
     $('mp-more').open = false;
     if (!passOrPublic()) return openMp({ toChars: true, lead: 'One step before your characters: the passcode. Ask whoever invited you; an invite link fills it in.' });
     onlineGo = () => goOnline(alone);
@@ -9539,7 +9543,7 @@ if (!open) covers.push(cover(at, true));
    */
   const guestNew = () => LIVE_SITE && !acct.info && !Online.signedIn(Online.baseOf(DEFAULT_SERVER)) && !settings.openingSeen && !settings.guest && !listSaveKeys().length && !onlineChars().length;
   let haveAccount = false;
-  $('btn-play-now').addEventListener('click', () => { sfx.unlock && sfx.unlock(); sfx.ui(); charsNext = 'guest'; makePick = null; makeAppearance = null; setMode('charmake'); });
+  $('btn-play-now').addEventListener('click', () => { if (TRYING) return openChars('offline'); sfx.unlock && sfx.unlock(); sfx.ui(); charsNext = 'guest'; makePick = null; makeAppearance = null; setMode('charmake'); });
   $('btn-have-account').addEventListener('click', () => { sfx.ui(); haveAccount = !haveAccount; loginView(); });
   /** The opening page's frame (ui/titlereel.js): there while the page is, for everyone. Put away, a small button brings it back; how it was left is kept. */
   var reel = null; // (var: setMode reaches it before this line has run)
@@ -9751,6 +9755,7 @@ if (!open) covers.push(cover(at, true));
     }
   }
   async function doLogin() {
+    if (TRYING) return openChars('offline'); // (2.72.0)
     const typed = $('login-pass').value.trim();
     $('login-pass').value = '';
     if (typed) { settings.serverPass = typed; storeSettings(settings); }
@@ -9765,6 +9770,7 @@ if (!open) covers.push(cover(at, true));
   $('login-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doLogin(); } });
   const worldList = () => (SERVERS.some((s) => s.url === DEFAULT_SERVER) ? SERVERS : [{ id: 'custom', name: 'This address', region: DEFAULT_SERVER.replace(/^wss?:\/\//, ''), url: DEFAULT_SERVER }, ...SERVERS]);
   function openWorlds() {
+    if (TRYING) return openChars('offline'); // (2.72.0)
     setMode('worlds');
     const box = $('world-list');
     box.innerHTML = '';
@@ -11434,7 +11440,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     if (!dmgLines) dmgLines = createDmgLines(hud.worldUi || document.body);
     const p = world.player, src = ev.src || 'basic', known = HIT_KEYS.includes(src) || src === 'q', style = hitStyle(p.form && p.form.id === 'shadowdancer' ? 'samurai' : p.spec, world.cls, known ? src : 'basic', ev.qn);
     const n = ev.basic || !known ? 1 : lineShare.take(src, ev.id, linesOf(src, world.kit && world.kit[src], ev.qn)), show = showNumber(ev);
-    const parts = splitLines(ev.amount, n), foe = world.enemies.find((x) => x.id === ev.id), struck = foe ? deathVoice(foe.type, foe.def).set : null, tall = foe && foe.def ? Math.min(3.4, (foe.def.height || 2) * 0.8 + 0.7) : 2.3;
+    const parts = splitLines(ev.amount, n), foe = world.enemies.find((x) => x.id === ev.id), struck = foe ? deathVoice(foe.type, foe.def).set : null, tall = foe && foe.def ? Math.min(3.4, (foe.def.height || 2) * 0.85 + 1.1) : 2.7;
     const at = { x: ev.x, z: ev.z }, where = () => { if (foe && !foe.dead) { at.x = foe.x; at.z = foe.z; } return at; };
     dmgLines.add({ id: ev.id, x: ev.x, y: tall, z: ev.z, texts: parts.map((v) => (show ? shortNum(v) : '')), gap: n > 1 ? Math.max(0.034, Math.min(0.07, 0.42 / n)) : 0, px: (ev.crit ? 56 : 46) * (ev.amount >= 1e5 ? 1.08 : 1) * (n > 7 ? 0.92 : 1), skin: p.dmgSkin || 'classic', kind: ev.school || 'phys', crit: !!ev.crit, at: where,
       onLine: (i, of) => { sfx.strike(style, { crit: !!ev.crit, i, n: of, struck }); renderer.strikeLine({ ...ev, x: where().x, z: where().z }, style, i, of); } });
@@ -14947,6 +14953,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
     },
     renderer,
     get warm() { return { maps: [...warmMaps], why: { ...warmWhy } }; }, // (1.96) for tests: which maps are loaded, and how arrivals went
+    lines: () => (dmgLines ? dmgLines.count : -1), // (2.72.0) for tests
     opening, // (1.73) for tests: its step
     sfx, // (0.93) for tests
     act: (c) => applyNow(c), // (0.61.1) a command as the game's own buttons send it (tests, the console)

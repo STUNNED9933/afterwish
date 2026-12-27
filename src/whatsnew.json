@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.72.0",
+  "title": "Hits you can hear, and count",
+  "items": [
+   "Skills land in several lines of damage: the longer the cooldown, the more lines. Every skill has its own hit effect and hit sound.",
+   "Every monster has a new death sound. A crowd is never louder than one good hit. Settings: Hits and monsters.",
+   "Animation cancelling is about timing: act just as a blow lands and the rest of it is skipped. A tutorial shows you.",
+   "Archers: Q never throws you back now. It is three different shots, the third by far the biggest.",
+   "Hiding in a thicket no longer freezes the screen, and enemies search for you before they give up. They are called hidewish."
+  ]
+ },
+ {
   "version": "2.71.1",
   "title": "The sound is back",
   "items": [

@@ -164,6 +164,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Hits you can hear, and count (2.72.0)
+
+- **Hits in lines** (`src/hitstyle.js`, `src/ui/dmglines.js`): the world still deals one blow; what it dealt is shown in 2 to 15 lines that add up to it, more for a longer cooldown, on one canvas. A skill that already strikes many times shares its lines out. Balance is untouched.
+- **How each skill strikes**: fifteen styles, each a hit effect (`render/hitfx.js` STYLE) and a sound (`assets/sfx/hb_*`), given out by path and key in `hitstyle.js`. Monsters fall with `dd_*` (`tools/sfx/hits.py`).
+- **Loudness** (`src/hitmix.js`, `audio.js` wireHits): blows and falls have a line of their own with a limiter and a ceiling, and their own slider. Measured: one hit peaks at 0.33 of full scale, ten enemies with eight lines each at 0.34, thirty deaths at once at 0.33.
+- **Timed cancels** (`src/sim/cancel.js`): a different action in the first 0.2 s after a blow lands (more online, by the player's own delay) cuts its wind-down: Q ready early (to 75% of its rhythm), the next attack at once. Too early loses the attack or spoils the cancel. Perfect hands gain about a tenth (`test/cancel.test.mjs`); nobody else loses anything. The bar: `src/ui/cancelbar.js`.
+- **Archers' Q**: no hop, no kick, no shove (the Windrunner's Headwind still blows enemies away, and no longer her). Three shots drawn apart (`render/skillfx.js` arrowString).
+- **Hidewish** (the brush): the look is a second material prepared ahead (`render/ghost.js`), not a rebuild of the hero's own in the frame he steps in; enemies search (`searchStart`), marked with a question; flowers, wish-strips, a lit edge and a sign on the Greenwood road say what it is.
+- **Trying the Mender**: `?try=mender` opens her in the Practice Yard and offline on that computer only (`TRYING` in main.js). The server does not know her.
+
 ### The sound is back (2.71.1)
 
 Every sound effect was silent on the live game: a name left in `Sfx.unlock()` when the path recordings were replaced threw, and the catch round it took that for a browser with no audio. `test/sfxclip.test.mjs`

@@ -11,18 +11,19 @@
 //
 // Balance: a whole string is QSTR.total times the Q, on QSTR.cd3 times its wait. Measured with test/balance.mjs's bot
 // in the 2.7.0 notes (no class slower; the gain is in how it plays, not much in numbers).
-import { dAtan2, dHypot } from './dmath.js';
 
 export const QSTR = { window: 2.5, cd3: 1.8, heavyFor: 0.6 }; // (2.68.0) the gap between presses: Q_PACE, sim/weave.js
 
-/** Each type's three steps: `mult` its share of the Q's damage, the rest laid over the Q (`hop`: metres the hero moves, back if positive, forward if negative). */
+/** Each type's three steps: `mult` its share of the Q's damage, the rest laid over the Q. */
 export const QSTR_STEPS = {
   // (2.68.0) Ko Ko, of the Bulwark's third: "feels bad as it has shorter range than the first 2 q ... it just doesn't dash to enemies so it often misses ... make sure all subclass's 3rd q has longer
   // ranger/ area and also deals more damage". Every third now reaches past the first two and is three times a first; the slam leaps to whoever it is meant for.
   line: [
     { mult: 0.5, widthMult: 0.7 },
-    { mult: 0.56, hop: 2.6 },
-    { mult: 1.58, widthMult: 1.9, rangeMult: 1.3, far: 0.6, shove: 0.7, heavy: true },
+    // (2.72.0) Ko Ko: "i also found it annoying to keep getting knocked back with the archer's q2. i feel q skills should not have a knock back": the second was a hop of 2.6 m back at every other press, the third
+    // pushed the pack out of the next shot's way. Neither now: two arrows that cross, and one great one.
+    { mult: 0.56, widthMult: 1.35 },
+    { mult: 1.58, widthMult: 1.9, rangeMult: 1.3, far: 0.6, heavy: true },
   ],
   cone: [
     { mult: 0.5 },
@@ -61,7 +62,7 @@ export const QSTR_TOTAL = QSTR_STEPS.line.reduce((n, s) => n + s.mult, 0);
 
 /** Each class's names for its steps, when its Q is its own shape; the finisher's what the player learns. */
 export const QSTR_NAMES = {
-  archer: { type: 'line', names: ['Quick Shot', 'Step Shot', 'Heartseeker'], says: ['a quick, narrow shot', 'a shot loosed as you hop back', 'a wide arrow, harder the further it flies, that knocks back'] },
+  archer: { type: 'line', names: ['Quick Shot', 'Crossing Shot', 'Heartseeker'], says: ['a quick, narrow shot', 'two arrows that cross as they fly', 'one great arrow, wide and long, harder the further it flies'] },
   warrior: { type: 'cone', names: ['Cut', 'Back-Cut', 'Falling Slam'], says: ['a cut', 'the back-cut, wider', 'a leap to your enemy and a slam all round you, wider than your cut, that throws them into the air'] },
   rogue: { type: 'strike', names: ['Stab', 'Stab', 'Through the Shadow'], says: ['a stab', 'a stab', 'you step through the shadow behind your target and strike its back'] },
   mage: { type: 'bolt', names: ['Bolt', 'Bolt', 'Heavy Bolt'], says: ['a bolt', 'a bolt', 'a heavy bolt that flies further, with twice the burst'] },
@@ -135,6 +136,7 @@ export const qStringMethods = {
     if (p.qs && this.time > p.qs.until) this.qStringLapse();
     const n = p.qs && p.qs.n < 3 ? p.qs.n + 1 : 1;
     if (!this.kit.q || this.kit.q.qStep !== n) this.kit = Object.assign({}, this.kit, { q: this.qDef(n) });
+    p.qHitN = n; // (2.72.0) which blow of the string is landing (hitstyle.js)
     if (n === 3) this.qHeavyUntil = this.time + QSTR.heavyFor; // its blows land heavy (a bolt's, a leap's, a moment later)
     return n;
   },
@@ -145,8 +147,6 @@ export const qStringMethods = {
     if (n < 3) {
       p.cd.q = Math.min(p.cd.q, this.qPace()); // (2.68.0) sim/weave.js
       p.qs = { n, until: this.time + QSTR.window, full: (this.qBase.cd || 0) };
-      const hop = this.qBase.last ? 0 : QSTR_STEPS[typeOf(this.qBase)][n - 1].hop;
-      if (hop && !p.dash && !p.leap) { const a = dHypot(x - p.x, z - p.z) > 0.05 ? dAtan2(z - p.z, x - p.x) : p.facing; this.sigRecoil(a, hop, 'q', 'qstep'); }
     } else p.qs = null;
     this.kit = Object.assign({}, this.kit, { q: this.qDef(p.qs ? p.qs.n + 1 : 1) });
     this.emit('qStep', { n, next: p.qs ? p.qs.n + 1 : 1, x: p.x, z: p.z, hero: this.cur ? this.cur.pid : 0 });

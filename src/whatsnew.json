@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.77.2",
+  "title": "Worth your while",
+  "items": [
+   "Cast with the mouse alone: click a skill, aim, then click again. A right click or Esc puts it away. The keys work as before.",
+   "Quests pay what they should: the end of the first story gives EXP, quest gear lasts longer, and Haven Grows pays in three parts, each on time.",
+   "The Sleeping Blade shows what each grade pays, in pictures. Three full rewards are new every day, and the third gives an Anvil Ward.",
+   "Each class has its own entrance when you choose it, and every town has a storage keeper by the road.",
+   "Go on a monster quest starts the fight for you, two quick right-clicks stop a walk, and lessons wait until you stand still."
+  ]
+ },
+ {
   "version": "2.77.1",
   "title": "Talking like people",
   "items": [

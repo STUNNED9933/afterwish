@@ -164,6 +164,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Worth your while (2.77.2)
+
+Ko Ko's playtest of 28 December, and what looking into it turned up.
+
+- **Skills cast with the mouse alone** (`src/input.js` `pickSkill`): a click on the bar aims, a left click fires where it points, a right click or Esc puts it down. `test/mousecast.py`.
+- **Every quest looked at the way a player meets it** (`tools/quests/audit.mjs`, held by `test/questpay.test.mjs`): none waits for a later quest, sends a hero too far up, or pays less than its own kills. The first story's last quests paid no EXP (100 was the top when they were written); Unwish was marked 100 and waits for a door at 158; the Boss Hall's Hollow Crown sent a level 188 to maps that open at 198. Quest gear has a floor of rarity by level, and within five levels of the next tier it is that tier's, made to fit.
+- **Haven Grows is three quests** (25, 45, 75), each offered when it can be done; an old save's count moves over (`growSave`).
+- **The Sleeping Blade's window**: the day's three clears, each grade's pay in pictures, and an Anvil Ward for the third at a depth that is still a fight. Rewards everywhere are chips with a picture.
+- **Each path's entrance on the creation page** (`src/ui/pathentry.js`): a build, the blow, and where it goes back to, from painted pieces only.
+- **One dialog at a time; lessons wait** for the hero to stand still and for a talk to close; a lesson never lights something behind another window. `test/onedialog.py`, `test/blade.py`.
+- **Storage keepers** in every town (`src/sim/keepers.js`); **Edric's weapon** for every class; **Go** ends in a fight; two quick right-clicks end a walk; the story's quest heads Focus.
+- **Damaged saves load** (`src/sim/mendsave.js`); a Threefold Sigil no longer follows its hero to the next map; names nothing defined are caught (`test/undefined.test.mjs`).
+- Dialogue: levels 31 to 100, the letters, the first jobs and their masters; the first acted scene (Edric's Colours).
+
 ### Talking like people (2.77.1)
 
 - Ko Ko took one of my lines and changed it until it sounded human. What he changed is written down in `docs/design/characters.md`, and the opening, Haven and every quest to level 30 were written again by it. So were the sixty Path Quests. The lands past 30 are still to do.

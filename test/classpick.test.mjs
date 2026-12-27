@@ -3,7 +3,7 @@
 // gets annoying quickly". Each of the twelve has one recording of its own now (tools/sound/pathpicks.py): the checks of the four classes' two recordings and the chord on top went with them. This
 // holds: one pick sounds at a time, only its recording, never the made-up tones nor the click; no two the same; and (with ffmpeg at hand) one loudness, nothing shrill, heard at once.
 import { Sfx, PICK_CLIPS, pickOf } from '../src/audio.js';
-import { ENTRY } from '../src/ui/pathentry.js';
+import { ENTRY, ENTRY_SCENES } from '../src/ui/pathentry.js';
 import { SPECS } from '../src/sim/talents.js';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -29,6 +29,11 @@ ok(['warrior', 'archer', 'rogue', 'mage'].every((c) => pickOf(c)), 'and so has a
 // (2.74.0) the drawn entries are gone ("the drawn effects for all are really bad"): each is a painting, shown as the sound lands
 ok(paths.every((p) => ENTRY[p] && ENTRY[p].hit >= 0.1 && ENTRY[p].hit <= 0.6 && ENTRY[p].stay >= 0.7 && ENTRY[p].stay <= 1.4 && ENTRY[p].at.length === 3), 'every path has a way onto the page of its own (ui/pathentry.js)');
 ok(paths.every((p) => existsSync(new URL(`../assets/art/fx/${p}.webp`, import.meta.url))), 'and a painting for it', paths.filter((p) => !existsSync(new URL(`../assets/art/fx/${p}.webp`, import.meta.url))).join(' '));
+{ // (2.77.2) each has a scene of its own: a build, the blow, and where it goes back to; every painted piece it asks for is there
+  ok(paths.every((p) => ENTRY_SCENES.includes(p) && ENTRY[p].lead >= 0.3 && ENTRY[p].lead + ENTRY[p].hit <= 1.15), 'every path has a scene, and none keeps you waiting', paths.filter((p) => !ENTRY_SCENES.includes(p)).join());
+  const src = readFileSync(new URL('../src/ui/pathentry.js', import.meta.url), 'utf8'), pics = [...new Set([...src.matchAll(/S\.pic\('([a-z_]+)'/g), ...src.matchAll(/\['(rune_a|rune_b)', \d/g)].map((m) => m[1]))];
+  ok(pics.length >= 10 && pics.every((n) => existsSync(new URL(`../assets/fx/fx_${n}.webp`, import.meta.url))), 'and its painted pieces exist', pics.filter((n) => !existsSync(new URL(`../assets/fx/fx_${n}.webp`, import.meta.url))).join());
+}
 {
   const s = make(all);
   for (const p of paths) {

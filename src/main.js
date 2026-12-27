@@ -145,6 +145,7 @@ import { featCard, featRow } from './ui/featcard.js'; // (2.64.0) the Feat of th
 import { FEAT, RANKS as FEAT_RANKS, featOf, monthOf, monthName } from './sim/feats.js';
 import { practiceSave, practiceBosses } from './sim/practice.js'; // (1.74.23) the Practice Yard
 import { SKILL_SHORT } from './ui/skillshort.js'; // (2.68.0)
+import { ENTRY } from './ui/pathentry.js';
 import { goodImg, goodOf } from './ui/goods.js'; // (2.52.0) a picture for every thing
 import { makeBlackbox, crashWords, stillOpen } from './ui/blackbox.js'; // (2.74.0)
 import { rehearse, rehearsalKey } from './ui/rehearse.js'; // (2.51.3) every skill shown once behind the loading screen
@@ -9958,7 +9959,7 @@ if (!open) covers.push(cover(at, true));
       })(),
       onGuest: charsNext === 'guest' ? guestPlay : null, // (2.38.0)
       onGuestLook: (cls, job, play) => { closeWardrobe = openWardrobe(charStage, cls, { appearance: makeAppearance }, (value) => { makeAppearance = value; }, { job, play }); }, // (2.69.0) Ko Ko: "players don't get to customize their characters if they start for the first time without being logged in already, which feels like a shame"
-      onPick: (sp) => { makePick = sp; sfx.classPick(sp); renderCharMake(); }, // (2.20.4) each path at its own pitch
+      onPick: (sp) => { makePick = sp; sfx.classPick(sp, matchMedia('(prefers-reduced-motion: reduce)').matches || !ENTRY[sp] ? 0 : ENTRY[sp].lead); renderCharMake(); }, // (2.20.4) each path at its own pitch
       onHover: (i, sp) => { sfx.ctx && sfx.clipReady(`pick_${sp}`); return sfx.clip('bookFlip3', { vol: 0.045, rate: 1.7 + (i % 3) * 0.12 }); }, // (2.50.0)
       onGo: (sp) => sfx.classGo(sp),
       onFind: () => { sfx.ui(); openFindMain(); }, // (2.16.8)

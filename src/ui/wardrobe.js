@@ -72,7 +72,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
     for (const b of all('[data-preset]')) b.setAttribute('aria-pressed',String(Object.entries(PRESETS[b.dataset.preset][1]).every(([k,v])=>choices[k]===v)));
     for (const b of all('[data-part]')) b.setAttribute('aria-pressed',String(String(choices[b.dataset.part]) === b.dataset.value));
     for (const el of all('[data-head]')) { const n = el.dataset.head, src = `portraits/head-${choices.body}${n}.webp`; if (el.getAttribute('src') !== src) { el.src = src; el.nextElementSibling.textContent = HEADS[choices.body][n-1]; } }
-    for (const el of all('[data-slot]')) el.hidden = !HEADS_OPEN[choices.body].includes(Number(el.dataset.slot)) && Number(el.dataset.slot) !== player.appearance?.style; // (2.68.0) the weaker ones are not offered
+    for (const el of all('[data-slot]')) el.hidden = !HEADS_OPEN[choices.body].includes(Number(el.dataset.slot)); // (2.68.0) the weaker ones are not offered
     for (const el of all('[data-name]')) el.textContent = names[el.dataset.name][choices[el.dataset.name]-1];
     for (const el of all('[data-hide]')) el.checked = !!choices[el.dataset.hide];
     for (const el of all('[data-slider]')) {
@@ -159,7 +159,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
     else return;
     refresh();
   });
-  turntable(view,turn,value=>{ turn=value; preview(); });
+  turntable(view,turn,value=>{ turn=value; preview(); }); if (typeof window !== 'undefined' && window.__noWarm) window.__wdTurn = (t,z) => { turn=t; zoom=z; preview(); }; // (tools: pictures from every side)
   const observer = new ResizeObserver(preview);
   observer.observe(view);
   if (stage.ok) view.appendChild(stage.canvas);

@@ -1248,18 +1248,20 @@ export class Sfx {
     [60, 67, 72, 79].forEach((m, i) => this.note('harp', m, { vol: 0.22, delay: 0.24 + i * 0.07, dur: 1.4, wet: 0.5 }));
     this.note('taiko', 36, { vol: 0.5, delay: 0.62, dur: 1.2, wet: 0.4 });
   }
-  classPick(spec) {
+  /** wait: seconds until it begins (2.77.2: the path's scene builds first, ui/pathentry.js `lead`; the click itself is heard at once). */
+  classPick(spec, wait = 0) {
     if (!this.ctx && this.unlock) this.unlock(); // (the first click of a visit: the sound starts here)
     const name = pickOf(spec);
     if (!name || !this.ctx) { this.ui(); return; }
     this.lastPlay = performance.now(); // (the page's plain click stays out of it)
-    const mine = (this.pickTurn = (this.pickTurn || 0) + 1), asked = performance.now();
+    const mine = (this.pickTurn = (this.pickTurn || 0) + 1), asked = performance.now() + wait * 1000;
+    if (wait) { this.stopPick(); this.tone(520, 0.05, { type: 'sine', vol: 0.05 }); }
     const go = () => {
       if (mine !== this.pickTurn || performance.now() - asked > 600) return; // (another was chosen while this one loaded, or it came too late to belong to the click: silence, not a sound out of nowhere)
       if (this.clipReady(name)) { this.stopPick(); this.clip(name, { vol: 1, keep: this.pickVoices }); return; }
       const c = this.clips.get(name); if (!(c && c.failed)) setTimeout(go, 50); // (still coming: the first pick of a visit)
     };
-    go();
+    if (wait) setTimeout(go, wait * 1000); else go();
   }
   /** (2.20.4) the pick before this one, faded out in a twentieth of a second (two picks never sound at once) */
   stopPick() {

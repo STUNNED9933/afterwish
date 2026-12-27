@@ -14,11 +14,13 @@ export const HEADS = {
 };
 export const STYLES = HEADS.f;
 /** (2.68.0) The heads offered. Ko Ko, 26 Dec 2026: "fix them, or at least remove the ones that are not worth the effort so the game can look presentable first". A hero who has one of the others keeps it. */
-export const HEADS_OPEN = { f: [2, 3, 6, 9, 10, 11, 12, 13], m: [10, 11, 12, 13] }; // (2.74.0) fewer again: "fix some head too that are off". Beside the three new ones these were the ones that held up
+// (2.77.2) Ko Ko, 28 Dec 2026: "the top 4 female faces are really bad, i would rather not use them" ... "you can replace them, i really don't want to see the horrible old faces": High tail, Silken bob, Long and
+// pinned and Braided crown are off every head, whoever chose them (headFor, at each place a look is drawn). The number stays in the save, so a better one can come back under it.
+export const HEADS_OPEN = { f: [10, 11, 12, 13], m: [10, 11, 12, 13] }; // (2.74.0) fewer again: "fix some head too that are off". Beside the three new ones these were the ones that held up
 /** The nearest one offered, for a body it is not offered on. */
-const NEAR = { f: { 1: 3, 4: 2, 5: 2, 7: 9, 8: 12 }, m: { 1: 10, 2: 12, 3: 13, 4: 11, 5: 13, 6: 13, 7: 13, 8: 10, 9: 10 } };
+const NEAR = { f: { 1: 10, 2: 11, 3: 10, 4: 13, 5: 11, 6: 13, 7: 12, 8: 12, 9: 11 }, m: { 1: 10, 2: 12, 3: 13, 4: 11, 5: 13, 6: 13, 7: 13, 8: 10, 9: 10 } };
 export const headFor = (body, n) => (HEADS_OPEN[body].includes(n) ? n : NEAR[body][n] || HEADS_OPEN[body][0]);
-const base = { body: 'f', hair: 5, skin: 2, cloth: 1, eyes: 1, style: 1,
+const base = { body: 'f', hair: 5, skin: 2, cloth: 1, eyes: 1, style: 10,
   ...Object.fromEntries(SLIDERS.map(k => [k, 50])) };
 // (2.74.0) The looks heroes from before appearance choices are shown in: kept exactly as they were, whatever the starting looks below become.
 const FIRST_LOOKS = [
@@ -43,7 +45,7 @@ export const PRESETS = [
 // Saves from before appearance choices keep a class-appropriate frame. Once
 // confirmed, every choice is explicit so job advancement cannot change it.
 const defaults = { warrior: 1, mage: 0, archer: 2, rogue: 3 };
-export const fullLook = (a, cls) => ({ ...(FIRST_LOOKS[defaults[cls]]?.[1] || base), ...a });
+export const fullLook = (a, cls) => { const l = { ...(FIRST_LOOKS[defaults[cls]]?.[1] || base), ...a }; l.style = headFor(l.body, l.style); return l; };
 
 /** (2.74.0) How a hero somebody has not dressed yet looks: a starting look of their class's own, and each of the Mender's three as her portrait has her. */
 const PATH_LOOKS = {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { World } from '../src/sim/world.js';
 import { newCharSave } from '../src/sim/chars.js';
-import { appearanceOf, gearLook, pieceLook } from '../src/sim/appearance.js';
+import { appearanceOf, gearLook, pieceLook , HEADS_OPEN } from '../src/sim/appearance.js';
 import { rebirthSave } from '../src/sim/rebirth.js';
 import { FRIEND_CMDS } from '../src/net/cmds.js';
 import { makeSnapshot } from '../src/net/sync.js';
@@ -129,7 +129,7 @@ for (const id of rigs) {
         low.dispose();
         high.dispose();
       }
-      for (let style=1;style<=9;style++) {
+      for (const style of HEADS_OPEN[frame]) { // (2.77.2) the heads there are: the others are drawn as the nearest of these
         const g = sculptHero(body,{ ...look,style });
         const n = g.attributes.position.count;
         assert.ok(n<65536 && g.index.array.every(i=>i<n));

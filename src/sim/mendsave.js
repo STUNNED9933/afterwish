@@ -26,6 +26,5 @@ export function mendSave(save) {
   for (const [k, kind] of Object.entries(LISTS)) if (save[k] && save[k].some((x) => !is(x, kind))) { save[k] = save[k].filter((x) => is(x, kind)); gone.push(k + '[]'); }
   if (save.level != null && !(save.level >= 1)) drop(save, 'level', 'level');
   if (save.level > 1000) { save.level = 200; gone.push('level'); } // (past any level there has been: the game would count up to it for ever)
-  if (gone.length && globalThis.process) globalThis.process.stderr.write('MENDED ' + gone.join() + ' ' + (globalThis.process.argv[1] || '') + '\n');
   return gone;
 }

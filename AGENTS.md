@@ -54,6 +54,7 @@ them, or two agents' work will collide.
 npm ci                      # once
 npm run build               # builds dist/ (also writes src/sim/version.js, the sim's fingerprint)
 npm test                    # every rules test (several minutes)
+python3 tools/playtest/all.py  # before a release: npm test, then every browser test (test/*.py) and the crawler that presses every button (2.77.0)
 npm run check               # contracts: every event drawn, kits sound, a long soak, the journey bot
 python3 -I test/tutor.py dist   # a browser test (needs Playwright's Chromium); others: test/*.py
 ```

@@ -61,6 +61,8 @@ export const USE = {
   mp8: P('Highstar Mana Potion', { mp: 1750, level: 175, price: 1760, color: '#2ab0b0' }),
   elixir: P('Wishbloom Elixir', { hpPct: 0.5, mpPct: 0.5, brew: { herb: 1, level: 40 }, color: '#ffb04a' }),
   wishing: P('Wishing Elixir', { hpPct: 1, mpPct: 1, brew: { herb: 3, level: 80 }, color: '#f2e27a' }),
+  // (2.77.4) Ko Ko, 28 December 2026: "could give a free speed up token (to be added, which can be a drop from bosses or bought from special stores)"
+  quickglass: { name: 'Quick Glass', etc: true, stack: 99, color: '#ffc8f0', glyph: 'token', desc: "Finishes one of the Wishkeep's orders at once: press Finish now on the order. Bosses of level 100 and up drop one now and then, and Crake, in Haven, trades them for shards." },
   // (1.99) what a provisioner brews with, and what opens bag slots
   herb: { name: 'Wishbloom', etc: true, stack: 99, color: '#7fe0a0', glyph: 'leaf', desc: "A herb that comes up where a wish has landed. A town's potion shop brews it into elixirs. World events give it: a meteor, a shrine, a Breach seen through." },
   // (19 Dec) From the Cash Shop (cashshop.js; 2.6.5): free for now, one held at a time. No recipe or drop source.
@@ -142,7 +144,7 @@ export const USE_WELCOME = { hp: 3, mp: 8 };
  * levels under the hero (a health or a mana potion, evenly); `elite`: on an elite; a Storied enemy always has one of
  * each, and a Wishbloom Elixir `storiedElixir` of the time; a boss has `boss`.
  */
-export const USE_DROP = { foe: 0.06, near: 8, elite: 0.35, storiedElixir: 0.25, boss: { hp: 2, mp: 2, elixir: 1 } };
+export const USE_DROP = { foe: 0.06, near: 8, elite: 0.35, storiedElixir: 0.25, boss: { hp: 2, mp: 2, elixir: 1, quick: 0.1 } }; // (quick: a Quick Glass, from bosses of 100 and up)
 /** A chest that held potions holds these. */
 export const USE_CHEST = { gilded: { hp: 1, mp: 1 }, radiant: { hp: 2, mp: 2, elixir: 1 } };
 /** A potion's price at a provisioner, in gold. */

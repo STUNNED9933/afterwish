@@ -85,10 +85,11 @@ export function createTutor(env) {
     root.querySelector('.tu-top').setAttribute('aria-label', `Step ${i + 1} of ${run.steps.length}`);
     root.querySelector('.tu-title').textContent = S.title || '';
     run.text = null; setText(S);
-    const nx = root.querySelector('.tu-next');
+    const nx = root.querySelector('.tu-next'); delete nx.dataset.help;
     const reread = i < run.top || !!run.read; // gone back to, or only being read (2.52.0): nothing to do on it
     nx.textContent = i === run.steps.length - 1 && (reread || (!S.until && !S.click)) ? 'Got it' : 'Next';
     nx.classList.toggle('hidden', !reread && !S.next && !(!S.until && !S.click));
+    root.querySelector('.tu-skip').textContent = run.must ? 'Later' : 'Skip tutorial';
     root.querySelector('.tu-back').classList.toggle('hidden', i === 0);
     // (2.56.0) what to press, on a line of its own. Ko Ko, 25 December 2026: the tutorials' text "could be less bland, and more easy to read ... players may not notice them"
     const doing = root.querySelector('.tu-do');
@@ -151,13 +152,16 @@ export function createTutor(env) {
     if (free && S.click && !find(S.target)) run.top = Math.max(run.top ?? 0, run.i + 1);
     show(run.i);
   }
+  let drawn = '';
+  const awayFrom = (h) => !!(h.must && h.steps[h.i].quitIf && h.steps[h.i].quitIf()); // (2.77.4) one that belongs to a place says nothing anywhere else
   function drawHeld() {
-    chip.classList.toggle('hidden', !held.length);
-    chip.innerHTML = held.map((h) => `<div class="th-row"><span><b>${esc(h.name || 'Tutorial')}</b> waits: ${esc(h.where ? `open ${h.where} to carry on` : 'open its window again to carry on')}</span><button type="button" class="th-on" data-th-on="${esc(h.id)}">Carry on</button><button type="button" class="link-btn" data-th-skip="${esc(h.id)}">Skip tutorial</button></div>`).join('');
+    const L = held.filter((h) => !awayFrom(h)); drawn = L.map((h) => h.id).join();
+    chip.classList.toggle('hidden', !L.length);
+    chip.innerHTML = L.map((h) => `<div class="th-row"><span><b>${esc(h.name || 'Tutorial')}</b> ${h.later ? 'waits for you' : `waits: ${esc(h.where ? `open ${h.where} to carry on` : 'open its window again to carry on')}`}</span><button type="button" class="th-on" data-th-on="${esc(h.id)}">Carry on</button>${h.must ? '' : `<button type="button" class="link-btn" data-th-skip="${esc(h.id)}">Skip tutorial</button>`}</div>`).join('');
   }
   chip.addEventListener('click', (e) => {
     const c = e.target.closest('[data-th-on]');
-    if (c) { const i = held.findIndex((h) => h.id === c.dataset.thOn); if (i >= 0 && !run) resume(i, true); return; }
+    if (c) { const i = held.findIndex((h) => h.id === c.dataset.thOn); if (i >= 0 && !run) { const m = held[i].must; held[i].later = false; resume(i, !m); } return; }
     const b = e.target.closest('[data-th-skip]'); if (!b) return;
     const i = held.findIndex((h) => h.id === b.dataset.thSkip);
     if (i >= 0) { const h = held.splice(i, 1)[0]; env.markSeen(h.id); if (h.onEnd) h.onEnd(true); drawHeld(); }
@@ -167,9 +171,9 @@ export function createTutor(env) {
     if (run.i + 1 >= run.steps.length) return finish(false);
     show(run.i + 1);
   }
-  root.querySelector('.tu-next').addEventListener('click', advance);
+  root.querySelector('.tu-next').addEventListener('click', () => { const S = run && run.steps[run.i]; if (S && S.help && !(run.i < (run.top ?? 0)) && !run.read && root.querySelector('.tu-next').dataset.help) { run.since = run.bareSince = performance.now(); root.querySelector('.tu-next').classList.add('hidden'); S.help(); } else advance(); }); // (2.77.4) `help`: the game does it for them, if they would rather
   root.querySelector('.tu-back').addEventListener('click', () => { if (run && run.i > 0) show(run.i - 1, true); });
-  root.querySelector('.tu-skip').addEventListener('click', () => finish(true));
+  root.querySelector('.tu-skip').addEventListener('click', () => { if (run && run.must && !run.read) { run.later = true; hold(); } else finish(true); }); // (2.77.4) `must`: put off, not skipped
   // a click on the lit thing ends a click step (after the click has done its work)
   document.addEventListener('click', (e) => {
     if (!run) return;
@@ -229,9 +233,10 @@ export function createTutor(env) {
   }
   function frame() {
     requestAnimationFrame(frame);
+    if (held.length && held.filter((h) => !awayFrom(h)).map((h) => h.id).join() !== drawn) drawHeld();
     if (!run && held.length && !(env.paused && env.paused())) {
       // a held tutorial's window is open again: on from the same step
-      const i = held.findIndex((h) => { const S = h.steps[h.i]; return !(S.quitIf && S.quitIf()) && (!S.target || find(S.target)); });
+      const i = held.findIndex((h) => { const S = h.steps[h.i]; return !h.later && !(S.quitIf && S.quitIf()) && (!S.target || find(S.target)); });
       if (i >= 0) resume(i);
     }
     if (!run) return;
@@ -244,7 +249,7 @@ export function createTutor(env) {
     // fight's result, which had closed by itself: Back held the tutorial for a window that never opens again. A page gone back to is read, so it plays with nothing lit;
     // and a held one can be carried on with from its card (run.free), its window there or not.
     const loose = reread || run.free;
-    if (S.quitIf && !loose && run.everSeen && S.quitIf()) return hold(); // (2.15.0) held, not ended
+    if (S.quitIf && !loose && (run.everSeen || run.must) && S.quitIf()) return hold(); // (2.15.0) held, not ended
     // (2.39.1) its window closed under it (Esc, or another opened over it): held too. The Cash Shop's tour had no `quitIf`, and stayed over every other window,
     // the screen dimmed, until it was skipped. A step that says how to get back (`lost`) or that waits for something (`until`) is left alone.
     // (2.76.0) ...a WINDOW closed under it: only those are put by. A light on the screen itself that goes out (the combo's count, ten seconds after the last kill) used to put the tutorial by too, and it
@@ -263,7 +268,7 @@ export function createTutor(env) {
       const now = performance.now(), here = `${run.id}|${run.i}`;
       if (run.hereAt !== here) { run.hereAt = here; run.since = now; run.bareSince = now; }
       if (run.el) run.bareSince = now;
-      if ((now - run.bareSince > 5000 && !S.each) || now - run.since > 40000) root.querySelector('.tu-next').classList.remove('hidden');
+      if ((now - run.bareSince > 5000 && !S.each) || now - run.since > 40000) { const nx = root.querySelector('.tu-next'); nx.classList.remove('hidden'); if (S.help) { nx.dataset.help = '1'; nx.textContent = 'Take me there'; } }
     }
     // (2.77.2) Ko Ko: "tutorial open while in well stone tab, so can't press L or open skills tab with mouse (need to close with esc first)". A step about something on the
     // screen itself waits, out of sight, while any window is open, and is back when it closes.
@@ -276,7 +281,7 @@ export function createTutor(env) {
   requestAnimationFrame(frame);
 
   function start(id, steps, opts = {}) {
-    run = { id, steps, i: 0, name: opts.name, onEnd: opts.onEnd, soft: !!opts.soft, where: opts.where, replay: !!opts.force, read: !!opts.read };
+    run = { id, steps, i: 0, name: opts.name, onEnd: opts.onEnd, soft: !!opts.soft, where: opts.where, must: !!opts.must, replay: !!opts.force, read: !!opts.read };
     root.classList.remove('hidden');
     if (env.onStart) env.onStart(id, run);
     show(0);
@@ -291,6 +296,7 @@ export function createTutor(env) {
       // (2.6.3) a system's own tutorial, started by its quest (or a job advancement), ends a first-minutes lesson still
       // playing (soft): the lesson has said its part, and the system is in front of the player now
       if (run && opts.preempt && run.soft && run.id !== id) finish(false);
+      { const i = held.findIndex((h) => h.id === id && h.later); if (i >= 0 && !run) { held[i].later = false; resume(i, false); return true; } } // (2.77.4) put off, and come round again
       if (held.some((h) => h.id === id)) return true; // (2.15.0) already waiting on its window
       if (run) { if (run.id !== id && !queue.some((q) => q.id === id)) queue.push({ id, steps, opts }); return true; }
       start(id, steps, opts);

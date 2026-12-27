@@ -14,6 +14,7 @@
 //
 // Everything solid is in `obstacles`. The simulation stops heroes and enemies
 // walking through them, and the renderer draws them, from this one list.
+import { WAYS, waysOf } from './ways.js'; // (2.77.4)
 import { onS, M_PLACE, M_MAP } from './menderstory.js';
 import { CONFIG } from '../config.js'; // (2.5.0) Nightmare's Board
 import { NPCS, SIGNS } from './story.js';
@@ -1009,7 +1010,7 @@ export function buildMap(id, custom = null) {
   const built = {
     id, name: def.name, theme: def.theme, ...(def.look ? { look: def.look } : {}), ...(def.danger ? { danger: true } : {}), ...(def.starlit ? { starlit: def.starlit } : {}), ...(def.side ? { side: true } : {}), ...(def.hills ? { hills: def.hills } : {}), song: def.song || null, safe: !!def.safe, radius: R, wilds: !!def.wilds, // (1.88) look: drawn as another land
     level: def.level, levelMax: def.level + def.levelSpan, deep: def.deep || 0,
-    portals, obstacles, spawns, waygate, waystones, ...(crossings ? { crossings } : {}), ...(centre ? { centre } : {}), ...(def.wishkeep ? { gates: [0, 1.571, 2.75, 4.712].map((a) => ({ x: dCos(a) * (R - 4), z: dSin(a) * (R - 4) })) } : {}),
+    portals, obstacles, spawns, waygate, waystones, ...(WAYS[id] ? { ways: waysOf(id) } : {}) /* (2.77.4) */, ...(crossings ? { crossings } : {}), ...(centre ? { centre } : {}), ...(def.wishkeep ? { gates: [0, 1.571, 2.75, 4.712].map((a) => ({ x: dCos(a) * (R - 4), z: dSin(a) * (R - 4) })) } : {}),
     ...(road ? { road: road.line, sidePaths: road.sidePaths, chestSpots: road.shrines.map((sh) => ({ x: sh.x - sh.nx * 1.5, z: sh.z - sh.nz * 1.5 })), arena: road.arena } : {}),
   };
   if (!custom && !def.safe && !def.wishkeep) bankBrush(built, BRUSH.r); // (2.68.0) a thicket by every fishing pool
@@ -1032,8 +1033,9 @@ export function buildKeepMap(stage = 0) {
  * (world.js leaves out those who have not come yet).
  */
 function layKeep(R, obstacles, keepClear, stage = 0, held = []) {
+  const ways = waysOf('wishkeep').map((w) => ({ x: w.x, z: w.z, r: 2.6 })); // (2.77.4) nothing built or grown on a hidden way
   for (const o of keepClear) o.gate = true; // (1.9.33) what's in already are the portals: cottages keep well clear of them
-  keepClear.push(...held); // (1.71.1) the lake and the training yard: kept clear, without a portal's wide berth
+  keepClear.push(...held, ...ways); // (1.71.1) the lake and the training yard: kept clear, without a portal's wide berth
   keepClear.push({ x: 0, z: 0, r: 11 }, { x: 0, z: 9, r: 3 });
   // (0.82.1) the works, out past the halls: mines (a mouth in the rock) and fields (rows of grain);
   // (0.88) more of them as the keep grows

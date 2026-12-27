@@ -664,8 +664,14 @@ function start(hot = {}) {
   // Ko Ko: "guides/ tutorials that auto move players should not allow movement inputs temp and do almost everything for
   // the player to avoid bugs". It ends on arrival, when the walk is given up (pendingTalk gone), or after 25 s.
   let guideWalk = null; // { id, name, at, lastX, lastZ, still }
+  /** (2.77.4) The hidden way (sim/ways.js) that makes a walk shorter, or null. */
+  function wayFor(x, z) {
+    const p = world.player, W = world.map && world.map.ways; if (!W) return null;
+    let best = null, d0 = Math.hypot(x - p.x, z - p.z) - 10; for (const w of W) { const d = Math.hypot(w.x - p.x, w.z - p.z) + Math.hypot(x - w.tx, z - w.tz); if (d < d0) { d0 = d; best = w; } } return best;
+  }
   function startGuideWalk(o) {
-    actions.walkToInteract(o);
+    const way = wayFor(o.x, o.z);
+    if (way) world.command({ type: 'move', x: way.x, z: way.z }); else actions.walkToInteract(o);
     guideWalk = { id: o.id, name: o.name || '', at: performance.now(), lastX: world.player.x, lastZ: world.player.z, still: 0 };
   }
   // (2.14.0) EXP gained, as MapleStory says it: a short line in the corner for each kill's worth (gains within a fifth of
@@ -1254,7 +1260,7 @@ function start(hot = {}) {
     const guardOff = () => { clearInterval(guardTimer); guardTimer = null; document.body.classList.remove('tut-guard'); if (world) world.command({ type: 'tutorGuard', on: false }); };
     // (2.15.0) Ko Ko: "If in a boss fight, the tutorial can be on hold until the player chooses to start"
     if (!force && !now && world.bossFightNear && world.bossFightNear() && !tutor.active) return holdForBoss(id);
-    const played = tutor.play(id, steps, { name: T.name, where: T.where, force, preempt: Object.values(QUEST_TEACHES).includes(id) || id === 'jobadv', soft: !!T.soft, onEnd: () => { lastTutEnd = performance.now(); if (id === 'kindled' && !force && roadOpen()) toggleRoad(false); /* (2.61.1) its page stayed open over the game, and the fight went on under it */ if (T.guard) guardOff(); } });
+    const played = tutor.play(id, steps, { name: T.name, where: T.where, force, must: !!T.must && !force, preempt: Object.values(QUEST_TEACHES).includes(id) || id === 'jobadv', soft: !!T.soft, onEnd: () => { lastTutEnd = performance.now(); if (id === 'kindled' && !force && roadOpen()) toggleRoad(false); /* (2.61.1) its page stayed open over the game, and the fight went on under it */ if (T.guard) guardOff(); } });
     if (played && T.guard) {
       const ask = () => { if (tutor.active === id && world) world.command({ type: 'tutorGuard', on: true }); else guardOff(); };
       ask();
@@ -3262,7 +3268,9 @@ if (!open) covers.push(cover(at, true));
       kb.innerHTML = `<b>The Wishkeep</b><span class="lv">${k ? `Tier ${KEEP.tiers[k.tier].numeral}` : 'New'}</span><span>${k ? `${kDone ? `${kDone} order${kDone === 1 ? '' : 's'} done · ` : ''}${k.wishes.filter((w) => w.done).length ? 'Wishes answered and waiting · ' : ''}${MAPS[KEEP.map].blurb}` : 'Someone has lit a fire for you. Go and see'}</span>`;
       kb.addEventListener('click', () => {
         setMode('play');
-        applyNow({ type: 'travel', to: KEEP.map });
+        // (2.77.4) Ko Ko: "we should also warn the players that the tutorial is long before they enter the wishkeep map and will be immediately met by the long tutorial"
+        const go = () => { if (mode !== 'play') setMode('play'); applyNow({ type: 'travel', to: KEEP.map }); };
+        if (CONFIG.SYSTEM_TUTORIALS && lessonsOn && !tutDone('keep')) confirmModal({ title: 'Your first visit', html: '<p><b>The Wishkeep takes about three minutes to learn</b>, and it is worth doing in one go: you leave an order, raise a hero and call your first Night.</p><p>It will still be here if you would rather finish something first.</p>', ok: 'Go now', cancel: 'Not yet', onOk: go }); else go();
       });
       here.prepend(kb);
     } else if (world.map.id === KEEP.map) {
@@ -3747,6 +3755,7 @@ if (!open) covers.push(cover(at, true));
       applyNow({ type: 'keepTide', level: lvl });
       setMode('play');
     }, { primary: true, disabled: on || world.wrecked('hearth') }));
+    night.lastElementChild.id = 'btn-call-night';
     night.dataset.tab = 'night';
     list.appendChild(night);
     // the heroes
@@ -3989,11 +3998,15 @@ if (!open) covers.push(cover(at, true));
   const howLong = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min` : s >= 60 ? `${Math.floor(s / 60)} min ${s % 60} s` : `${s} s`; };
   const matChips = (cost, k) => Object.entries(cost).map(([m, n]) => `<span class="rw${k && (k.mats[m] || 0) < n ? ' short' : ''}" title="${esc(MATS[m].name)}: from ${esc(MATS[m].from)}">${goodImg(m)}${n} ${esc(MATS[m].name)}</span>`).join('');
   const recipePic = (R) => goodImg(R.pic === 'ore' ? oreId(oreTierOf(world.player.level)) : R.pic === 'hp4' ? sizeFor('hp', world.player.level) : R.pic, 'big');
-  function orderRow(o) {
+  function orderRow(o, craft = null, i = 0) {
     const R = RECIPE_BY_ID[o.id], now = Date.now(), done = o.until <= now, p = done ? 1 : Math.max(0, Math.min(1, (now - o.at) / Math.max(1, o.until - o.at)));
     const row = document.createElement('div');
     row.className = 'order' + (done ? ' done' : '');
     row.innerHTML = `${recipePic(R)}<div><b>${esc(R.name)}</b><div class="order-bar"><i style="width:${(p * 100).toFixed(1)}%"></i></div><small ${done ? '' : `data-until="${o.until}" data-at="${o.at}"`}>${done ? 'Done' : howLong(o.until - now)}</small></div>`;
+    if (!done && craft) { // (2.77.4) a Quick Glass over it
+      const k = world.player.keep, n = useCount(world.player, 'quickglass'), b = keepBtn('', () => nowGo({ type: 'keepHurry', craft, i }), { disabled: !(n > 0 || !k.hurried), title: k.hurried ? `A Quick Glass finishes it at once. You have ${n}. Bosses drop them, and Crake in Haven trades them.` : 'The first is on the house.' });
+      b.classList.add('order-quick'); b.innerHTML = `${goodImg('quickglass')}<span>Finish now</span><small>${k.hurried ? `${n} left` : 'free once'}</small>`; row.appendChild(b);
+    }
     return row;
   }
   function tradeCards(craft, list) {
@@ -4001,7 +4014,7 @@ if (!open) covers.push(cover(at, true));
     const need = craftNeed(C.lvl), ready = C.orders.filter((o) => o.until <= now).length;
     const top = keepCard(T.name, `level ${C.lvl}${C.lvl < CRAFT_MAX ? ` · ${C.xp} of ${need} to ${C.lvl + 1}` : ', a master'}`, `<div class="rw-chips">${MAT_IDS.map((m) => `<span class="rw" title="${esc(MATS[m].name)}: from ${esc(MATS[m].from)}">${goodImg(m)}<b>${(k.mats[m] || 0).toLocaleString()}</b> ${esc(MATS[m].name)}</span>`).join('')}</div>`);
     top.classList.add('trade-top');
-    for (const o of C.orders) top.appendChild(orderRow(o));
+    C.orders.forEach((o, i) => top.appendChild(orderRow(o, craft, i)));
     for (let i = C.orders.length; i < slots; i++) top.insertAdjacentHTML('beforeend', '<div class="order empty">Free: choose something below</div>');
     if (ready) { const b = keepBtn(ready > 1 ? `Collect ${ready}` : 'Collect', () => nowGo({ type: 'keepCollect', craft }), { primary: true }); b.id = 'trade-collect'; top.appendChild(b); }
     list.appendChild(top);
@@ -11848,6 +11861,9 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'bankPaid': // (2.77.3) the top moved: what was saved at the old one
         if (!ev.ally && !(net && ev.hero !== undefined && ev.hero !== net.pid)) hud.banner(`Level ${ev.to}`, `Your saved EXP came back: ${ev.to - ev.from} level${ev.to - ev.from === 1 ? '' : 's'} at once`);
         break;
+      case 'way': // (2.77.4)
+        if (!ev.ally && !(net && ev.pid !== undefined && ev.pid !== net.pid)) { sfx.blink ? sfx.blink() : sfx.ui(); if (guideWalk && guideWalk.id) { const o = world.interactables().find((x) => x.id === guideWalk.id); if (o) startGuideWalk(o); } hintOnce('way', 'A hidden way. Step into the light, and you come out at its other end.', 7); }
+        break;
       case 'castBack': // (2.77.3) sim/puredmg.js: it hurt nobody, so it did not cost anything
         if (!ev.ally && !(net && ev.hero !== undefined && ev.hero !== net.pid)) hud.float(renderer, ev.x, 3.0, ev.z, 'It hit nobody: ready again', 'word');
         break;
@@ -14093,6 +14109,9 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'craftArms':
         hud.feedText(`For the Armory: ${ev.rar} ${ev.slot.toLowerCase()}, ${ev.name}.`);
+        break;
+      case 'craftHurried': // (2.77.4)
+        sfx.pickup ? sfx.pickup() : sfx.ui(); hud.feedText(`${(RECIPE_BY_ID[ev.id] || {}).name || 'The order'} is done: collect it.`); if (mode === 'talk') renderTalk();
         break;
       case 'craftGot': {
         sfx.questDone();

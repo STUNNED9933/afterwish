@@ -6956,3 +6956,5 @@ body.lesson-on > *:not(canvas#game):not(#world-ui):not(#cancel-lesson):not(#boot
 /* (2.77.4) in the Test Realm a window starts under its bar: the bar lay on every window's title */
 body:has(#realm-bar:not(.hidden)) .screen:not(.hidden) { padding-top: 66px; } body:has(#realm-bar:not(.hidden)) .screen > .menu-card { max-height: calc(100vh - 84px); }
 body:has(.screen:not(.hidden)) #realm-note { display: none; }
+.order:has(.order-quick) { grid-template-columns: 38px minmax(0, 1fr) auto; }
+.order .order-quick { margin-left: auto; display: inline-flex; align-items: center; gap: 7px; } .order .order-quick img { width: 24px; height: 24px; } .order .order-quick small { opacity: 0.75; }

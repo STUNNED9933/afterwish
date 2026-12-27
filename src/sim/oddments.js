@@ -16,6 +16,7 @@ export const ODDS = [
   { id: 'prism', cur: 'tickets', cost: 40, week: 3, name: 'Dull Prism', says: "Rolls a piece's Bonus Lines again, up to Epic." },
   { id: 'ward', cur: 'tickets', cost: 90, week: 1, name: 'Anvil Ward', says: 'Stops one break on the Anvil.' },
   { id: 'token', cur: 'tickets', cost: 200, week: 1, pic: 'bagToken', name: 'Bag Expansion Token', says: 'Opens 8 more slots in your Gear or Use tab, for good.' },
+  { id: 'quickglass', cur: 'tickets', cost: 30, week: 3, name: 'Quick Glass', says: "Finishes one of the Wishkeep's orders at once." },
   { id: 'starglass', cur: 'tickets', cost: 1500, week: 0, glow: 'starglass', pic: 'tickets', name: 'Starglass, a weapon glow', says: 'Pale blue, like the slivers. Worn: +4% crit chance.' },
   { id: 'sand', cur: 'dust', cost: 100, week: 10, n: 10, name: '10 Recasting Sand', says: "Rolls a piece's flames again." },
   { id: 'sigil', cur: 'dust', cost: 300, week: 3, name: 'Lucky Star', says: 'For 30 minutes enemies drop half again as much.' },
@@ -44,14 +45,14 @@ export const oddmentMethods = {
     const p = this.player, o = ODD_BY_ID[id];
     if (!o || this.trial || !this.inTown(p) || this.oddLeft(id, p) <= 0) return;
     if ((p[o.cur] || 0) < o.cost) return this.emit('cantAfford');
-    if (id === 'token' && useRoom(p, 'token') < 1) return this.emit('useFull', { id });
+    if ((id === 'token' || id === 'quickglass') && useRoom(p, id) < 1) return this.emit('useFull', { id });
     p[o.cur] -= o.cost;
     p.odds = cleanOdds(p.odds, this.oddWeek());
     if (!o.glow) p.odds.n[id] = (p.odds.n[id] || 0) + 1;
     if (o.glow) this.unlockGlow(o.glow);
     else if (id === 'starseal') p.starseal = (p.starseal || 0) + 1;
     else if (id === 'prism') this.giveCube('prism', 1, true);
-    else if (id === 'token') this.giveUse('token', 1, true);
+    else if (id === 'token' || id === 'quickglass') this.giveUse(id, 1, true);
     else this.giveMisc(id, o.n || 1);
     this.emit('trophyTraded', { id, name: o.name, hero: this.cur.pid });
   },

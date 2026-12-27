@@ -143,7 +143,7 @@ export const TUTORIALS = {
     soft: true,
     was: 'guard', // seen already as part of the old one: not again
     steps: () => [
-      { target: () => [...document.querySelectorAll('.enl-skill[data-slot="en1"]')].find((e) => e.offsetParent), title: `${kbd(slotKey('en1') || 'X')} keeps you safe`, text: '<b>For a few seconds nothing can touch you</b>, and everything near you is struck. Keep it for the blow you can\'t get out of.', next: true },
+      { target: () => [...document.querySelectorAll('.enl-skill[data-slot="en1"]')].find((e) => e.offsetParent), title: `${(slotKey('en1') || 'x').toUpperCase()} keeps you safe`, text: '<b>For a few seconds nothing can touch you</b>, and everything near you is struck. Keep it for the blow you can\'t get out of.', next: true },
     ],
   },
   holdkey: {
@@ -152,7 +152,7 @@ export const TUTORIALS = {
     soft: true,
     was: 'guard',
     steps: () => [
-      { target: () => [...document.querySelectorAll('.enl-skill[data-slot="en2"]')].find((e) => e.offsetParent), title: `${kbd(slotKey('en2') || 'C')} holds a boss`, text: '<b>A boss struck by this stops where it is.</b> It can\'t be held again for a while: the chain by its health counts down.', next: true },
+      { target: () => [...document.querySelectorAll('.enl-skill[data-slot="en2"]')].find((e) => e.offsetParent), title: `${(slotKey('en2') || 'c').toUpperCase()} holds a boss`, text: '<b>A boss struck by this stops where it is.</b> It can\'t be held again for a while: the chain by its health counts down.', next: true },
     ],
   },
   /** (2.67.0) The storage (sim/altgear.js): the first quiet moment in town after a piece for another character has gone there. */
@@ -348,24 +348,34 @@ export const TUTORIALS = {
    * (2.53.0) The Wishkeep. Started by Elder Wren's "A Fire on the Hill" (level 35) and played once the hero stands in the keep: its people, a first order (done
    * while you watch), the Hearth, a hero, and that the rest goes on without you.
    */
+  /**
+   * (2.77.4) Done, not read. Ko Ko, 28 December 2026: "tutorial for the wish keep is already too long, but we still did not let the player try to call the night", "I can't right click the hearth as the dialog is blocking
+   * (should let players try right-clicking themselves first)", "I also don't want this tutorial to be completely skippable as it is quite important". `must`: it can be put off (Later), and waits; it is never thrown away.
+   */
   keep: {
-    about: 'The Wishkeep: orders, its heroes, and what it makes while you are away.',
+    about: 'The Wishkeep: orders, its heroes, and your first Night.',
     name: 'The Wishkeep',
-    steps: ({ world, talking, walkTalk, leave }) => {
-      const k = () => world() && world().player && world().player.keep, at = (id) => talking() === id;
-      const q = (s) => document.querySelector(s);
-      const mira = { target: null, text: 'Talk to <b>Mira</b> again to go on: right-click her.' };
-      return [
-        { target: null, title: 'The Wishkeep', text: '<b>This place is yours, for every hero on your account.</b> Its people make things and its heroes hold the wall, whether you are playing or not.', next: true },
-        { target: null, title: 'Mira, the lampwright', text: '<b>Three people here have a trade.</b> You walk to Mira, who works glass.', until: () => at('maren'), before: () => { if (!at('maren')) walkTalk('maren'); } },
-        { target: () => q('#talk .trade-top'), title: 'What the keep holds', text: '<b>Iron</b> from its mines, <b>Moonleaf</b> from its fields, <b>Night-glass</b> from holding the Nights.', next: true, lost: mira },
-        { target: () => q('#talk [data-recipe="sand"]'), title: 'Leave an order', text: '<b>Orders take hours.</b> The first is a small one: she does it while you wait.', do: 'Order Recasting Sand', click: true, until: () => !!(k() && k().ordered > 0), lost: mira },
-        { target: () => q('#trade-collect') || q('#talk .order'), title: 'Collect it', text: '<b>Every order teaches the trade.</b> Glasswork leads to Lucky Stars, Dull Prisms and Wishglass.', do: 'Collect it when it is done', click: true, until: () => !!(k() && k().ordered > 0 && !k().crafts.glass.orders.length), lost: mira },
-        { target: null, title: 'The Hearth', text: '<b>Everything else is run from the Hearth</b>, in the middle of the yard.', do: `${kbd('Right-click')} the Hearth`, until: () => at('keepaltar'), before: () => { if (!at('keepaltar')) { leave(); walkTalk('keepaltar'); } } },
-        { target: () => (q('#talk [data-ht="heroes"][aria-pressed="true"]') && q('#talk [data-recruit="warrior"]')) || q('#talk [data-ht="heroes"]'), title: 'Heroes of its own', text: '<b>The keep has heroes of its own, and they do its fighting.</b> One came with it; two hold a wall.', do: 'Raise another, under Heroes', skipIf: () => !!(k() && k().troops.length > 1), until: () => !!(k() && k().troops.length > 1), lost: { target: null, text: 'Open the Hearth again to go on: right-click it.' } },
-        { target: () => q('#talk [data-ht="night"]'), title: 'The Nights', text: '<b>Call a Night when you want one</b>, and your heroes hold the waves. The first three held each day pay Night-glass, and higher ones pay more.', next: true, lost: { target: null, text: 'Open the Hearth again to go on: right-click it.' } },
-        { target: null, title: 'And then go', text: '<b>That is all of it.</b> Build a Mine and the Fields when you can, leave orders, and get back to the road. The Waygate says when something is ready.', next: true },
+    must: true,
+    steps: ({ world, talking, walkTalk, leave, mode }) => {
+      const k = () => world() && world().player && world().player.keep, at = (id) => talking() === id, q = (s) => document.querySelector(s);
+      const home = () => !!(world() && world().map && world().map.id === 'wishkeep'), near = () => home() && Math.hypot(world().player.x, world().player.z) < 17, on = () => !!(world() && world().tide && world().tide.state === 'on');
+      const orders = () => (k() ? k().crafts.glass.orders : []), called = () => !!(k() && (k().tides > 0 || k().nightMax > 0)) || on();
+      const mira = { target: null, text: `Talk to <b>Mira</b> again to go on: ${kbd('Right-click')} her.` }, fire = { target: null, text: `Open the Hearth again to go on: ${kbd('Right-click')} it.` };
+      const L = [
+        { target: null, title: 'Your Wishkeep', text: '<b>This place is yours, for every hero on your account.</b> In about three minutes it will have made you something, and held its first Night.', next: true },
+        { clear: true, target: null, title: 'A hidden way', text: '<b>The middle is a long walk from here.</b> Step into the ring of pale light beside the road, and you are there.', do: 'Walk into the light', skipIf: near, until: near },
+        { clear: true, target: null, title: 'Mira, the lampwright', text: '<b>She works glass, and she takes orders.</b> You will find her by the Hearth.', do: `${kbd('Right-click')} Mira`, skipIf: () => !!(k() && k().ordered > 0 && !orders().length), until: () => at('maren'), help: () => walkTalk('maren') },
+        { target: () => q('#talk [data-recipe="sand"]'), title: 'Leave an order', text: '<b>Orders take hours, and they go on while you are away.</b> They cost what the keep digs, grows and wins.', do: 'Order Recasting Sand', click: true, skipIf: () => !!(k() && k().ordered > 0), until: () => !!(k() && k().ordered > 0), lost: mira },
+        { target: () => q('#talk .order-quick'), title: 'Or have it now', text: '<b>A Quick Glass finishes an order at once.</b> This one is on the house. Bosses drop more, and Crake in Haven trades them.', do: 'Press Finish now', click: true, skipIf: () => !orders().length || !!(k() && k().hurried), until: () => !orders().length || !!(k() && k().hurried), lost: mira },
+        { target: () => q('#trade-collect'), title: 'Collect it', text: '<b>Every order teaches the trade.</b> Glasswork leads to Lucky Stars, Dull Prisms and Wishglass.', do: 'Press Collect', click: true, skipIf: () => !orders().length, until: () => !orders().length, lost: mira },
+        { clear: true, target: null, title: 'The Hearth', text: '<b>Everything else is run from the fire in the middle.</b>', do: `${kbd('Right-click')} the Hearth`, before: () => { if (at('maren')) leave(); }, skipIf: called, until: () => at('keepaltar'), help: () => { leave(); walkTalk('keepaltar'); } },
+        { target: () => (q('#talk [data-ht="heroes"][aria-pressed="true"]') && q('#talk [data-recruit="warrior"]')) || q('#talk [data-ht="heroes"]'), title: 'Heroes of its own', text: '<b>The keep has its own heroes, and they do its fighting.</b> One came with it. Two hold a wall.', do: 'Raise another, under Heroes', skipIf: () => called() || !!(k() && k().troops.length > 1), until: () => !!(k() && k().troops.length > 1), lost: fire },
+        { target: () => (q('#talk [data-ht="night"][aria-pressed="true"]') && q('#btn-call-night')) || q('#talk [data-ht="night"]'), title: 'Call a Night', text: '<b>Three waves come for the Hearth, and your heroes hold them.</b> It only comes when you call it.', do: 'Call Night 1, under The Nights', skipIf: called, until: called, lost: fire },
+        { clear: true, target: null, title: 'Call out to them', text: `<b>They fight, and you tell them what matters.</b> ${kbd('Q')} names an enemy for all of them, ${kbd('W')} lifts the fallen, ${kbd('E')} holds a place. Each costs Faith.`, do: `${kbd('Q')} over an enemy`, skipIf: () => !on(), until: () => !on() || Object.values((world().tide && world().tide.mcd) || {}).some((v) => v > 0) },
+        { clear: true, target: null, title: 'Hold on', text: '<b>It is over when the last wave is down.</b>', skipIf: () => !on(), until: () => !on() },
+        { target: null, title: 'And then go', text: '<b>That was a Night.</b> Held ones pay, and open the next. Leave orders, call a Night when you like, and get back to the road: the Waygate says when something here is ready.', next: true },
       ];
+      return L.map((S) => ({ ...S, quitIf: () => !home() }));
     },
   },
   /** Fishing: taught by the angler's quest. */

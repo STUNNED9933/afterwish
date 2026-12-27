@@ -87,6 +87,12 @@ for (const s of MENDER_SPECS) { // what the 2nd and 3rd Jobs add to R and S (sim
   const B = setup('soulstitcher', [[3, 0]]); B.p.stats.crit = 0; B.press('z', 3, 0); B.run(0.05); B.run(6); const b0 = B.took(B.foes[0]); B.press('c', 0, 0); B.run(0.1); ok(B.p.redT > 0 && B.p.redMore === 0.2 && B.took(B.foes[0]) > b0, 'Red String: all tied to it hit a fifth harder'); B.run(8.2); ok(!(B.p.redT > 0), 'for eight seconds');
   const C = setup('dawnwing', [[3, 0]]); C.p.slowT = 5; C.p.slow = 0.5; C.press('c', 0, 0); C.run(0.1); const c0 = C.took(C.foes[0]); ok(C.p.halo > C.p.stats.maxHp * 0.14 && !(C.p.slowT > 0), 'Under My Wing: a wing that takes the blows, and no slow left'); C.run(6.2); ok(!(C.p.halo > 0) && C.took(C.foes[0]) > c0 && C.sig('mantle', 'pop').length === 1, 'and it bursts as it opens');
 }
+{ // ...and to a friend, well across the room
+  const pal = (A, x) => { const h = A.w.addHero(7, { name: 'Friend', save: { v: 2, level: 60 }, cls: 'warrior' }) || A.w.heroes.find((q) => q.pid === 7); h.player.x = h.player.px = x; h.player.z = h.player.pz = 0; h.player.autoAttack = false; return h; };
+  const A = setup('whalesinger', [[3, 0]]), f = pal(A, 12); f.player.hp = f.player.stats.maxHp * 0.3; A.press('c', 0, 0); A.run(3.2); ok(f.player.hp > f.player.stats.maxHp * 0.37, 'it rains on a friend 12 m off', f.player.hp / f.player.stats.maxHp);
+  const B = setup('soulstitcher', [[3, 0], [9, 5]]), g = pal(B, 12); for (const e of B.foes) { e.sewT = B.w.time + 20; e.sewPid = B.w.heroes[0].pid; e.sewLog = []; } B.press('c', 0, 0); B.run(0.2); const t1 = B.took(B.foes[1]); B.w.as(g, () => B.w.hitEnemy(B.foes[0], 1000, { source: 'q', canCrit: false })); ok(g.player.redT > 0 && B.took(B.foes[1]) > t1, 'a friend on the string strikes one sewn enemy, and the other feels it', B.took(B.foes[1]) - t1);
+  const C = setup('dawnwing', [[3, 0]]), d = pal(C, 12); C.press('c', 0, 0); C.run(0.2); ok(d.player.halo > d.player.stats.maxHp * 0.14, 'the wing folds round a friend');
+}
 for (const s of MENDER_SPECS) { // the same fight twice is the same fight
   const go = () => { const A = setup(s, [[4, 0], [5, 2], [8, -2]], { level: 120 }); for (const k of ['q', 'w', 'z', 'q', 'x', 'b1', 'e', 'q', 'b3', 'r', 'q', 'w', 'en1']) { A.press(k, 6, 0); A.run(0.5); } return A.foes.map((e) => e.hp.toFixed(3) + e.x.toFixed(4)).join() + A.p.x.toFixed(4); }; ok(go() === go(), `${s}: deterministic`);
 }

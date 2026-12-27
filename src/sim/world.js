@@ -183,6 +183,7 @@ import { realmMethods, realmState } from './realm.js'; // (2.12.0) the Test Real
 import { gearWorthMethods } from './gearworth.js'; // (2.12.2) upgrades by real power
 import { dmgSkinOf, cleanDmgSkin, dmgSkinOwned } from './dmgskins.js'; // (2.12.4) damage skins
 import { juggleMethods, unliftable } from './juggle.js'; // (2.13.0) launch and juggle
+import { wayMethods } from './ways.js'; // (2.77.4)
 import { pureMethods } from './puredmg.js'; // (2.77.3) skills that only hurt are not spent on nobody
 import { lungeMethods } from './lunge.js'; // (2.15.5) a melee Q lunges at a foe just out of reach
 import { bossingMethods, LIVES, cleanBossBest, BOSS_TUNE, BOSS_DOOR } from './bossing.js';
@@ -255,7 +256,7 @@ const ETERNAL_FORGE = 'forgeEternal'; // (0.74)
 const AUTO_FEED = ['low', 'weapon', 'helm', 'chest', 'boots', 'ring']; // (0.75) where new Immortals go when auto-feeding
 const ETERNAL_LOCKED = new Set(['recall', 'echoUp', 'reforge', 'ascend']); // (0.71) never on a worn Eternal; (0.75) rerolls and the blacksmith are open to it
 const WALK_PACE = 1.8; // (0.94; 0.96.1: 1.8, a natural stride and cadence for a two-metre hero; the walk is timed to it, so the feet hold the ground) walking (Ctrl): the same for every hero, whatever they wear
-const KEEP_CMDS = ['keepTribute', 'regalia', 'keepStatue', 'keepOffer', 'keepStatueTier', 'keepRaids', 'keepAutoSalvage', 'keepWork', 'keepBuildTier', 'keepAscend', 'keepGearOn', 'keepGearOff', 'keepGearLock', 'keepSalvage', 'keepGearBest', 'keepAnswer', 'keepSkip', 'keepTier', 'keepHall', 'keepTide', 'keepNightPick', 'keepAutoBless', 'keepRecruit', 'keepTrain', 'keepArm', 'keepLearn', 'keepBless', 'keepTrade', 'keepRepair', 'keepDismiss', 'keepClock', 'keepCraft', 'keepCollect' /* (2.53.0) */]; // (0.80; 0.81)
+const KEEP_CMDS = ['keepHurry', 'keepTribute', 'regalia', 'keepStatue', 'keepOffer', 'keepStatueTier', 'keepRaids', 'keepAutoSalvage', 'keepWork', 'keepBuildTier', 'keepAscend', 'keepGearOn', 'keepGearOff', 'keepGearLock', 'keepSalvage', 'keepGearBest', 'keepAnswer', 'keepSkip', 'keepTier', 'keepHall', 'keepTide', 'keepNightPick', 'keepAutoBless', 'keepRecruit', 'keepTrain', 'keepArm', 'keepLearn', 'keepBless', 'keepTrade', 'keepRepair', 'keepDismiss', 'keepClock', 'keepCraft', 'keepCollect' /* (2.53.0) */]; // (0.80; 0.81)
 export const AUTO_ROLL_MAX = 500; // (0.81.6) rerolls one press of the auto-roller may spend
 /** (1.3.2) A list of rarities (Common 0 to Immortal 6) as Never scrap holds them, cleaned. */
 const keepList = (v) => (Array.isArray(v) ? [...new Set(v.map(Number).filter((r) => Number.isInteger(r) && r >= 0 && r <= 9))].slice(0, 10) : []);
@@ -1872,6 +1873,7 @@ export class World {
       else if (c.type === 'keepRepair') this.keepRepair();
       else if (c.type === 'keepCraft') this.keepCraft(c.id); // (2.53.0) sim/crafts.js
       else if (c.type === 'keepCollect') this.keepCollect(c.craft);
+      else if (c.type === 'keepHurry') this.keepHurry(c.craft, c.i);
       else if (c.type === 'luckUse') this.luckUse();
       else if (c.type === 'keepClock') this.keepClock(c.now);
       else if (c.type === 'swapBounty') this.swapBounty(c.i);
@@ -5206,6 +5208,7 @@ export class World {
   stepPlayer(dt) {
     if (this.player && this.player.burnMoved && !this.player.burning && !this.player.burnFaded && this.mode === 'explore') { this.player.burnFaded = true; this.kindleFade(true); } // (2.38.0) the flame gone to another hero: its lent gear with it
     if (this.player && this.player.burning && !this.player.kindledGiven && this.mode === 'explore' && !this.realm && !this.openingLock && !(this.map && (this.map.opening || this.map.tutorial))) this.kindleStart(); // (2.16.8) (2.17.0) not during the opening or on a tutorial map: one thing at a time
+    if (this.map && this.map.ways && this.player) this.wayTick(); // (2.77.4)
     if (this.player && this.player.press) this.pressTick(); // (2.68.0) a press that came a moment early (sim/weave.js)
     this.qStringTick(); // (2.7.0) a Q string left waiting lapses (sim/qstring.js)
     if (this.player && this.player.snare) this.triplineTick(); // (2.7.1) the Archer's rope (sim/archerkit.js)
@@ -13189,6 +13192,7 @@ export class World {
       this.giveUse(hp, USE_DROP.boss.hp);
       this.giveUse(mp, USE_DROP.boss.mp);
       this.giveUse('elixir', USE_DROP.boss.elixir);
+      if (lv >= 100 && this.streamRng('quickglass', this.useN)() < USE_DROP.boss.quick) this.giveUse('quickglass', 1); // (2.77.4)
     } else if (e.rare) {
       this.giveUse(hp, 1);
       this.giveUse(mp, 1);
@@ -18289,6 +18293,7 @@ Object.assign(World.prototype, practiceMethods); // (1.74.23) sim/practice.js
 Object.assign(World.prototype, realmMethods); // (2.12.0) sim/realm.js
 Object.assign(World.prototype, gearWorthMethods); // (2.12.2) sim/gearworth.js
 Object.assign(World.prototype, juggleMethods); // (2.13.0) sim/juggle.js
+Object.assign(World.prototype, wayMethods);
 Object.assign(World.prototype, pureMethods);
 Object.assign(World.prototype, lungeMethods); // (2.15.5) sim/lunge.js
 Object.assign(World.prototype, bossingMethods); // (2.16.0) sim/bossing.js

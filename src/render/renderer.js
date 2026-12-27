@@ -80,6 +80,7 @@ import { propInstances, PROPS, loadProp } from './props.js';
 import { loadProps, SNOW, LITE } from './buildings.js'; // (1.67) the barrel, for the Corsair's casks
 import { buildChampion, buildCrown } from './champion.js'; // (1.9.35; 1.9.36 the Royal Mantle)
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
+import { buildWays } from './ways.js'; // (2.77.4)
 import { instanceBuilding, placeBuilding, measureBuilding, TOWN_SET, KEEP_HOMES, KEEP_HALLS, CITY_SET } from './buildings.js'; // (0.99.3); (1.85) measureBuilding: tooling
 import * as SkeletonUtilsR from 'three/examples/jsm/utils/SkeletonUtils.js'; // (1.8) Dimension Step's afterimages
 import { ANSWERS, EMOTE_BY_ID, STICKER_TIME } from '../sim/emotes.js'; // (1.9)
@@ -1568,6 +1569,7 @@ export class Renderer {
     // Portals to the neighbouring maps. (1.0) A beacon, as in MapleStory: a ring on the ground and a column of
     // light with rings rising up it, not a stone gate standing alone in a field. The old arch is the Way Down now.
     if (!(map.obstacles || []).some((o) => o.kind === 'crack')) this.crackView = null;
+    this.hiddenWays = map.ways && map.ways.length ? buildWays(map.ways) : null; if (this.hiddenWays) g.add(this.hiddenWays.group); // (2.77.4)
     this.portalViews = [];
     this.worldCracks = [];
     for (const gate of map.portals) {
@@ -5123,6 +5125,9 @@ export class Renderer {
       case 'stagger':
         this.burst(ev.x, 1.6, ev.z, { count: 16, color: 0xffe27a, speed: 6, up: 6 });
         break;
+      case 'way': // (2.77.4) in at one end, out at the other
+        for (const [x, z] of [[ev.fx, ev.fz], [ev.x, ev.z]]) { this.vfx.ring({ x, z, y: 0.3, r0: 0.3, r1: 2.4, color: 0xd8fbff, dur: 0.35, thick: 0.14 }); this.vfx.emit({ x, y: 0.4, z, n: 18, frame: 2, color: 0xffffff, color2: 0x8fe0f0, size: 0.5, life: 0.6, speed: 2, up: 6, stretch: 1.6 }); }
+        break;
       case 'dodge':
         if (ev.guard && this.vfx) { // (2.77.3) X is up: the blow breaks on the shell, on the side it came from
           const a = ev.sx != null ? Math.atan2(ev.sz - ev.z, ev.sx - ev.x) : Math.random() * 6.28, x = ev.x + Math.cos(a) * 1.7, z = ev.z + Math.sin(a) * 1.7, V = this.vfx;
@@ -8151,6 +8156,7 @@ export class Renderer {
         const on = !!pp && Math.hypot(pp.x - cv.gate.x, pp.z - cv.gate.z) < cv.gate.r && world.gateArmed;
         cv.anim(dt, this.time, on ? Math.min(1, (world.gateT || 0) / 0.9) : 0);
       }
+      if (this.hiddenWays) this.hiddenWays.anim(this.time);
       if (this.crackView && this.crackView.group.parent) { this.crackView.setOpen(!!this.crackOpen); this.crackView.anim(dt, this.time); } // (1.5) open: main sets crackOpen
       for (const cv of this.worldCracks || []) if (cv.group.parent) cv.anim(dt, this.time); // (1.8) the way back through the tear
     }

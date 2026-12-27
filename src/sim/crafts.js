@@ -9,7 +9,7 @@
 // The keep is the account's (player.keep, carried with the wallet): `mats` what it holds, `crafts` each trade's experience and orders. Here: the rules, and the
 // World's own methods for them (mixed in at the end of world.js).
 import { oreId, oreTierOf } from './gearsources.js';
-import { sizeFor } from './consumables.js';
+import { sizeFor, useCount, useTake } from './consumables.js';
 import { rollHeroGear, WORKS, WORK_IDS, ARMORY_MAX, HERO_GEAR, HERO_RARITY, HERO_SLOT_NAMES, NIGHT } from './wishkeep.js';
 
 export const MATS = {
@@ -77,6 +77,7 @@ export function cleanCrafts(raw, k) {
     };
   }
   k.ordered = int(raw && raw.ordered, 0, 1e9); // orders ever given
+  k.hurried = int(raw && raw.hurried, 0, 1); // (2.77.4) the keep's free Quick Glass, used
   k.glassDay = { d: int(raw && raw.glassDay && raw.glassDay.d, 0, 1e7), n: int(raw && raw.glassDay && raw.glassDay.n, 0, 99) }; // Nights that have paid Night-glass today
 }
 /** What the keep's works bring in of each material, an hour. */
@@ -144,6 +145,13 @@ export const craftMethods = {
     k.ordered++;
     C.orders.push({ id, at, until: at + secs * 1000 });
     this.emit('craftOrdered', { id, craft: R.craft, secs });
+  },
+  /** (2.77.4) A Quick Glass turned over an order: it is done now. The keep's first is free (its tutorial). `i`: which of the trade's orders. */
+  keepHurry(craft, i) {
+    const p = this.player, k = p.keep, C = k.crafts && k.crafts[craft], o = C && C.orders[i | 0];
+    if (!this.inKeep() || !k.last || !o || o.until <= k.last) return;
+    if (k.hurried) { if (useCount(p, 'quickglass') < 1) return this.emit('keepShort', { what: 'glass', name: 'Quick Glass', need: 1, have: 0 }); useTake(p, 'quickglass', 1); } else k.hurried = 1;
+    o.until = k.last; this.emit('craftHurried', { id: o.id, craft });
   },
   /** Take what is done: one trade's, or everybody's. */
   keepCollect(craft) {

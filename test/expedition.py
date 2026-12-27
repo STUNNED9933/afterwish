@@ -7,6 +7,10 @@ def handle(route):
     p = urllib.parse.urlparse(route.request.url).path.lstrip('/') or 'index.html'
     try: route.fulfill(path=str(ROOT / p), content_type=mimetypes.guess_type(p)[0] or 'application/octet-stream')
     except Exception: route.fulfill(status=404, body='')
+def dock(pg, sel):
+    """(2.77.0) a button of the dock, or of its More tray, as a player finds it"""
+    if not pg.is_visible(sel): pg.click('#btn-more'); pg.wait_for_timeout(250)
+    pg.click(sel)
 fails = []
 def check(name, ok, info=''):
     print(('PASS ' if ok else 'FAIL ') + name + ('  ' + str(info) if info else ''))
@@ -29,10 +33,10 @@ with sync_playwright() as pw:
     check('below 100: it says when it opens', 'level 100' in pg.inner_text('#exped-body'), pg.inner_text('#exped-body')[:120])
     pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
     pg.evaluate("() => { const w = game.world, p = w.player; p.level = 125; w.recalcStats(); }"); pg.wait_for_timeout(1300)
-    pg.click('#btn-exped'); pg.wait_for_timeout(700)
+    dock(pg, '#btn-exped'); pg.wait_for_timeout(700)
     check('the camp opens at 125', pg.is_visible('#expedition .xp-chest'))
     pg.evaluate("() => { const S = JSON.parse(localStorage.getItem('afterwish-expedition-v1')); S.at -= 8 * 3600e3; localStorage.setItem('afterwish-expedition-v1', JSON.stringify(S)); }")
-    pg.keyboard.press('Escape'); pg.wait_for_timeout(300); pg.click('#btn-exped'); pg.wait_for_timeout(800)
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(300); dock(pg, '#btn-exped'); pg.wait_for_timeout(800)
     shot = pg.screenshot(path='/tmp/exped.png')
     pg.click('#expedition [data-xp-collect]'); pg.wait_for_timeout(600)
     coins = pg.evaluate("() => JSON.parse(localStorage.getItem('afterwish-expedition-v1')).coins")
@@ -51,7 +55,7 @@ with sync_playwright() as pw:
     took = True
     pg.wait_for_timeout(1500)
     check('Elder Wren\'s Out on Expedition starts its guide', took and pg.evaluate("() => game.tutor.active") == 'expedition', pg.evaluate("() => game.tutor.active"))
-    pg.click('#btn-exped'); pg.wait_for_timeout(1000)
+    dock(pg, '#btn-exped'); pg.wait_for_timeout(1000)
     check('the button opens it, and the guide goes on there', pg.evaluate("() => [game.mode, game.tutor.step]") == ['expedition', 1], pg.evaluate("() => [game.mode, game.tutor.step]"))
     pg.click('#tutor .tu-next'); pg.wait_for_timeout(500)
     pg.evaluate("() => { const S = JSON.parse(localStorage.getItem('afterwish-expedition-v1')); S.at -= 2 * 3600e3; localStorage.setItem('afterwish-expedition-v1', JSON.stringify(S)); }")

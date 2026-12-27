@@ -19,6 +19,10 @@ def handle(route):
     except Exception:
         try: route.fulfill(status=404, body='')
         except Exception: pass
+def dock(pg, sel):
+    """(2.77.0) a button of the dock, or of its More tray, as a player finds it"""
+    if not pg.is_visible(sel): pg.click('#btn-more'); pg.wait_for_timeout(250)
+    pg.click(sel)
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
     pg = b.new_context(viewport={'width': 1366, 'height': 820}).new_page()
@@ -51,7 +55,7 @@ with sync_playwright() as pw:
     check('The Road Out' in focus, 'Focus shows the quest just taken (it was empty)', focus[:120].replace('\n', ' | '))
     check(pg.evaluate("() => game.hud.trailOn") == 'road' and pg.evaluate("() => !!game.renderer.beacon"), 'the line leads on, with a beacon where it ends', pg.evaluate("() => [game.hud.trailOn, game.renderer.beacon && game.renderer.beacon.label]"))
     if pg.evaluate("() => !!game.tutor.active"): pg.click('#tutor .tu-skip'); pg.wait_for_timeout(400)
-    pg.click('#btn-help'); pg.wait_for_timeout(600)
+    dock(pg, '#btn-help'); pg.wait_for_timeout(600)
     pg.click('#help-tuts'); pg.wait_for_timeout(900)
     rows = pg.evaluate("() => [...document.querySelectorAll('#tut-pop .tp-row')].map((r) => [r.querySelector('b').textContent, r.classList.contains('seen')])")
     check(len(rows) >= 12, 'the Tutorials page lists every tutorial', len(rows))

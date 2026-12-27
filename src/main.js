@@ -4626,6 +4626,7 @@ if (!open) covers.push(cover(at, true));
     const el = $('guide-switch');
     if (!el) return;
     const playing = !!world && world.mode === 'explore' && !world.trial && mode === 'play';
+    if (playing && el.classList.contains('hidden')) laidAt = -1e9; // (2.77.0) back after a window: the column is set again at once (for a third of a second it lay on the quest list's tabs)
     el.classList.toggle('hidden', !playing);
     if (!playing) return;
     const on = settings.questTrail !== false;
@@ -4641,7 +4642,7 @@ if (!open) covers.push(cover(at, true));
       else if (q) what = (id[0] === '+' ? 'New quest: ' : '') + q.name;
     } else if (on) what = world.player && world.player.dead ? '' : 'You are there';
     const html = `<span>${on ? 'Guide' : 'Guide line off'}</span>${what ? `<b>${esc(what)}</b>` : ''}<i aria-hidden="true"></i>`;
-    if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; el.setAttribute('aria-pressed', on ? 'true' : 'false'); el.title = on ? 'The guiding line shows what you can do next. Click to turn it off.' : 'Click to show a guiding line to what you can do next.'; }
+    if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; laidAt = -1e9; el.setAttribute('aria-pressed', on ? 'true' : 'false'); el.title = on ? 'The guiding line shows what you can do next. Click to turn it off.' : 'Click to show a guiding line to what you can do next.'; }
     if (!el.dataset.wired) {
       el.dataset.wired = '1';
       el.addEventListener('click', () => {

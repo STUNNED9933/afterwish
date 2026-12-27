@@ -20,6 +20,9 @@ def handle(route):
         except Exception: pass
 def shot(pg, name):
     if SHOTS: SHOTS.mkdir(parents=True, exist_ok=True); pg.screenshot(path=str(SHOTS / f'{name}.png'))
+def unburnt(pg):
+    """(2.77.0) the last question while a Burning event is on: the usual pace"""
+    if pg.query_selector('.cm-flame .cf-no'): pg.click('.cm-flame .cf-no')
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
     pg = b.new_context(viewport={'width': 1366, 'height': 820}).new_page()
@@ -40,7 +43,7 @@ with sync_playwright() as pw:
     pg.click('#charmake .cm-make'); pg.click('.wardrobe [data-apply]'); pg.wait_for_timeout(300)
     pg.fill('.wardrobe .cm-name input', 'x'); pg.click('.wardrobe .cm-ok'); pg.wait_for_timeout(300)
     check(pg.evaluate("() => game.mode") == 'charmake', 'a name too short is refused')
-    pg.fill('.wardrobe .cm-name input', 'Kiri'); pg.click('.wardrobe .cm-ok'); pg.wait_for_timeout(1200)
+    pg.fill('.wardrobe .cm-name input', 'Kiri'); pg.click('.wardrobe .cm-ok'); pg.wait_for_timeout(400); unburnt(pg); pg.wait_for_timeout(1200)
     sv = pg.evaluate("() => JSON.parse(localStorage.getItem('stunned-arena-save-v1-shadowdancer') || 'null')")
     check(sv and sv['path'] == 'shadowdancer' and sv['name'] == 'Kiri' and sv['cls'] == 'rogue', 'made: a rogue on the Shadowdancer path, named Kiri', str(sv and {k: sv[k] for k in ('cls', 'path', 'name', 'key')}))
     check(pg.evaluate("() => game.mode") == 'chars', 'then the select screen')
@@ -49,7 +52,7 @@ with sync_playwright() as pw:
     made = pg.evaluate("() => document.querySelector('#charmake .cm-thumb[data-spec=\"shadowdancer\"]').classList.contains('made')")
     check(made, 'a subclass already made is marked Made, and cannot be made twice')
     pg.click('#charmake .cm-thumb[data-spec="bulwark"]'); pg.wait_for_timeout(300)
-    pg.click('#charmake .cm-make'); pg.click('.wardrobe [data-apply]'); pg.fill('.wardrobe .cm-name input', 'Tor'); pg.click('.wardrobe .cm-ok'); pg.wait_for_timeout(1200)
+    pg.click('#charmake .cm-make'); pg.click('.wardrobe [data-apply]'); pg.fill('.wardrobe .cm-name input', 'Tor'); pg.click('.wardrobe .cm-ok'); pg.wait_for_timeout(400); unburnt(pg); pg.wait_for_timeout(1200)
     stands = pg.eval_on_selector_all('#chars .ch-stand[data-key]', 'els => els.map((e) => e.dataset.key)')
     # (19 Dec) The roster has one entry per hero, with one shared stage and a slot count.
     check(sorted(stands) == ['bulwark', 'shadowdancer'] and pg.is_enabled('#chars .ch-create') and pg.locator('#chars .ch-stage').count() == 1, 'two selectable characters and space to make more', str(stands))

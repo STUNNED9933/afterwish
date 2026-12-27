@@ -26,8 +26,8 @@ LOOK = r"""(root) => { const bad = [], vis = (e) => { const r = e.getBoundingCli
       if (r.right > innerWidth + 2 || r.bottom > innerHeight + 2 || r.left < -2 || r.top < -2) bad.push(['off', name(e) + ' "' + e.textContent.trim().slice(0, 24) + '"', [r.left, r.top, r.right, r.bottom].map(Math.round).join()]); }
   } return bad; }"""
 OPEN = "() => [...document.querySelectorAll('section, dialog, [role=dialog]')].filter((e) => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && e.getBoundingClientRect().width > 200 && e.getBoundingClientRect().height > 120 && !e.parentElement.closest('section, dialog, [role=dialog]')).map((e) => '#' + e.id)"
-# what is never pressed: it spends, gives away, deletes, leaves, or opens another site
-NEVER = re.compile(r'delete|scrap|sell|buy|leave|quit|log ?out|sign|reset|rebirth|discard|unlink|erase|wipe|start fresh|burn|trade|post|send|report|download|discord|steam|google|export|import|copy|paste|share|reload|fuse|smash|convert|donate|give|claim|accept|abandon|enter|challenge|go\b|travel|warp|teleport|full ?screen|record|roll|cube|flame|upgrade|enhance|craft|forge|learn|assign|spend|exchange|swap server|title|town|haven', re.I)
+# what is never pressed: it leaves the page or opens another site. Everything else is (this hero lives only in this browser): buying, selling, burning, starting over, all of it
+NEVER = re.compile(r'download|discord|steam|google|export|import|report|send|full ?screen|record|clip|reload|install|save a copy|upload|privacy|terms', re.I)
 found, seen, errs = [], set(), []
 def report(kind, where, what, more, page=None):
     key = (kind, re.sub(r'\d+', '#', what), re.sub(r'\d+', '#', where.split(' ')[0]))
@@ -42,51 +42,89 @@ def look(g, where, root=None):
     for k, what, more in g.evaluate(LOOK, root): report(k, where, what, more, g)
 def idle(g, ms=250): g.wait_for_timeout(ms)
 SIZES = [(1280, 720)] if QUICK else [(1280, 720), (1920, 1040), (1100, 640)]
-HEROES = [('warrior', 'berserker', 100)] if QUICK else [('warrior', 'berserker', 200), ('rogue', 'shadowdancer', 1), ('mage', 'leymage', 35)]
-KEYS = [('Tab', 'Inventory'), ('l', 'Skills'), ('j', 'Journal'), ('m', 'Map'), ('h', 'Guide'), ('k', 'k'), ('o', 'o'), ('p', 'p'), ('u', 'Wishkin'), ('b', 'b'), ('n', 'n'), ('y', 'y'), ('i', 'i'), ('g', 'g'), ('Shift+U', 'Collection'), ('Shift+X', 'Emotes'), ('?', 'Help'), ('Escape', 'Menu')]
+HEROES = [('warrior', 'berserker', 100)] if QUICK else [('warrior', 'berserker', 200), ('rogue', 'shadowdancer', 12), ('mage', 'leymage', 35)]
+KEYS = [('Tab', 'gear'), ('l', 'skills'), ('j', 'journal'), ('m', 'map'), ('h', 'guide'), ('k', 'k'), ('o', 'o'), ('p', 'p'), ('u', 'wishkin'), ('b', 'b'), ('n', 'n'), ('y', 'y'), ('i', 'i'), ('g', 'g'), ('Shift+U', 'collection'), ('Shift+X', 'emotes'), ('?', 'help'), ('Escape', 'menu')]
+PANELS = ['gear', 'talents', 'journal', 'guide', 'travel', 'pause', 'anvil', 'counter', 'auction', 'cashshop', 'casebook', 'expedition', 'transfer', 'trial', 'festival', 'town']
+PART = next((a[7:] for a in sys.argv if a.startswith('--part=')), 'keys,panels,people')
+BTNS = r"""(w) => { const R = w ? document.querySelector(w) : document.body; if (!R) return []; return [...R.querySelectorAll('button, [role=tab], summary, label.tab, [role=button]')].filter((e) => !e.disabled && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && !e.closest('#world-ui')).map((e, i) => { e.dataset.cr = i; return [i, (e.id || '') + '|' + (e.getAttribute('aria-label') || e.title || '') + '|' + e.textContent.trim().replace(/[0-9.,:]+/g, '#').slice(0, 40)]; }); }"""
+SHOWN = "(w) => { const e = document.querySelector(w); return !!e && e.checkVisibility(); }"
+STATE = r"""(w) => { const e = document.querySelector(w); const words = (q) => [...document.querySelectorAll(q)].map((x) => x.textContent).join('~'); return [document.body.dataset.mode, e ? e.innerHTML.replace(/ data-cr="\d+"/g, '') : '', words('#hint, .hint, .banner, .toast, #toast, #banner, [role=status], [aria-live]'), [...document.querySelectorAll('section, dialog, [role=dialog]')].filter((x) => x.checkVisibility()).map((x) => x.id || x.className).join()].join('^'); }"""
+TOP = "() => { const o = [...document.querySelectorAll('section, dialog, [role=dialog]')].filter((e) => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && e.getBoundingClientRect().width > 200 && e.getBoundingClientRect().height > 80); return o.map((e) => '#' + e.id); }"
+FINE = r"""() => { const w = game.world, p = w && w.player; if (!p) return 'no hero'; const bad = []; for (const k of ['x', 'z', 'hp', 'maxHp', 'gold', 'level', 'xp']) if (p[k] !== undefined && typeof p[k] === 'number' && !Number.isFinite(p[k])) bad.push(k + '=' + p[k]); if (p.gold < 0) bad.push('gold ' + p.gold); return bad.join(); }"""
+def fresh(g, hero, where='town'):
+    cls, spec, lv = hero
+    g.evaluate("([c, s, l, m]) => { game.renderer.render = game.__r || game.renderer.render; game.realmMake({ cls: c, spec: s, level: l, gear: 'typical' }, { map: m }); }", [cls, spec, lv, where]); idle(g, 1500)
+    g.wait_for_function("() => document.getElementById('boot').classList.contains('gone') && document.body.dataset.mode === 'play'", timeout=180000); idle(g, 500)
+def quiet(g): g.evaluate("() => { game.__r = game.__r || game.renderer.render; game.renderer.render = () => {}; }")  # (nothing drawn: a click then answers in milliseconds here too)
+def shut(g, base, where):
+    for _ in range(5):
+        if g.evaluate("() => document.body.dataset.mode") == 'play' and not [s for s in g.evaluate(OPEN) if s not in base]: return
+        g.keyboard.press('Escape'); idle(g, 200)
+    left = [s for s in g.evaluate(OPEN) if s not in base]
+    report('stuck', where, f"Esc five times, and still {left} mode {g.evaluate('() => document.body.dataset.mode')}", '', g); g.evaluate("() => game.panel('play')"); idle(g, 200)
+def press_all(g, w, where, again, most):
+    """every button of the window `w`, once each by its words; `again` opens it anew when a press closed it"""
+    look(g, where, w); pressed, lost = set(), 0
+    for _ in range(most):
+        nxt = next(((i, t) for i, t in g.evaluate(BTNS, w) if t not in pressed and not NEVER.search(t)), None)
+        if not nxt: break
+        i, t = nxt; pressed.add(t); was = g.evaluate(STATE, w); at = f'{where} > {t[-30:]}'
+        try: g.evaluate("([w, i]) => { const e = document.querySelector(`${w} [data-cr='${i}']`); if (e) e.click(); }", [w, i])
+        except Exception as e: report('error', where, str(e)[:160], t, g)
+        idle(g, 130)
+        f = g.evaluate(FINE)
+        if f: report('hero', at, f, '', g)
+        shown = g.evaluate(SHOWN, w)
+        look(g, at, w if shown else None if g.evaluate("() => document.body.dataset.mode") == 'play' else next((x for x in g.evaluate(TOP)[::-1] if x != '#'), None))
+        if shown and g.evaluate(STATE, w) == was: idle(g, 500); (g.evaluate(STATE, w) == was) and report('nothing', where, t, 'pressed, and nothing at all happened', g)
+        if not shown or g.evaluate("() => document.body.dataset.mode") in ('title', 'chars', 'charmake', 'worlds', 'channels'):
+            lost += 1
+            if lost > 25 or not again(): break
+    return len(pressed)
 with sync_playwright() as pw:
     b = pw.chromium.launch(ignore_default_args=['--hide-scrollbars'], args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader'])
     for W, Hh in SIZES:
-        for cls, spec, lv in HEROES:
-            g = b.new_page(viewport={'width': W, 'height': Hh}); g.on('pageerror', lambda e: errs.append(str(e)[:200])); g.on('dialog', lambda d: d.dismiss())
-            g.add_init_script("window.__noWarm = 1; localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({ graphics: 'lowest', muted: true, openingSeen: true, sizesTold: true, gpuGate: 'x', tutSkipSeen: true, tutSeen: %s }))" % json.dumps([]))
-            g.goto(URL); g.wait_for_function('() => window.game'); idle(g, 2500)
-            g.evaluate("([c, s, l]) => game.realmMake({ cls: c, spec: s, level: l, gear: 'typical' }, { map: 'town' })", [cls, spec, lv]); idle(g, 2500)
-            g.wait_for_function("() => document.getElementById('boot').classList.contains('gone')", timeout=120000); idle(g, 1200)
-            tag = f'{W}x{Hh} {spec}{lv}'
+        for hero in HEROES:
+            g = b.new_page(viewport={'width': W, 'height': Hh}); g.on('pageerror', lambda e: errs.append((str(e) + ' ' + str(getattr(e, 'stack', '') or '')[:300])[:420])); g.on('dialog', lambda d: d.dismiss())
+            g.add_init_script("window.__noWarm = 1; window.open = () => null; localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({ graphics: 'lowest', muted: true, openingSeen: true, sizesTold: true, gpuGate: 'x' }))")
+            g.goto(URL); g.wait_for_function('() => window.game', timeout=90000); idle(g, 2500)
             g.evaluate("() => { const s = document.createElement('style'); s.textContent = '#tutor, #tutor-held { display: none !important; }'; document.head.appendChild(s); }")
-            look(g, f'{tag} play')
-            base = g.evaluate(OPEN)
-            for key, label in KEYS:
-                g.keyboard.press(key); idle(g, 450)
-                now = [s for s in g.evaluate(OPEN) if s not in base]
-                if not now: continue
-                w = now[-1]; where = f'{tag} {label} {w}'
-                look(g, where)
-                pressed = set()
-                for turn in range(2):
-                    n = 0
-                    while n < (20 if QUICK else 60):
-                        btns = g.evaluate("(w) => { const R = document.querySelector(w); if (!R) return []; return [...R.querySelectorAll('button, [role=tab], summary, label.tab')].filter((e) => !e.disabled && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })).map((e, i) => { e.dataset.cr = i; return [i, (e.id || '') + '|' + (e.getAttribute('aria-label') || e.title || '') + '|' + e.textContent.trim().slice(0, 40)]; }); }", w) if w != '#null' else []
-                        nxt = next(((i, t) for i, t in btns if t not in pressed and not NEVER.search(t) and not re.search(r'close|×|✕|back', t, re.I)), None)
-                        if not nxt: break
-                        i, t = nxt; pressed.add(t); n += 1
-                        try: g.evaluate("([w, i]) => { const e = document.querySelector(`${w} [data-cr='${i}']`); e && e.click(); }", [w, i])
-                        except Exception as e: report('error', where, str(e)[:160], t, g)
-                        idle(g, 160); look(g, f'{where} > {t[-26:]}')
-                        if not g.evaluate("(w) => { const e = document.querySelector(w); return !!e && e.checkVisibility(); }", w):
-                            for _ in range(3):
-                                if [s for s in g.evaluate(OPEN) if s not in base]: g.keyboard.press('Escape'); idle(g, 250)
-                            g.keyboard.press(key); idle(g, 400)
-                            if not g.evaluate("(w) => { const e = document.querySelector(w); return !!e && e.checkVisibility(); }", w): break
-                    pressed = set() if not QUICK and turn == 0 and len(pressed) < 12 else pressed
-                for _ in range(4):
-                    if g.evaluate("() => document.body.dataset.mode") == 'play' and not [s for s in g.evaluate(OPEN) if s not in base]: break
-                    g.keyboard.press('Escape'); idle(g, 300)
-                left = [s for s in g.evaluate(OPEN) if s not in base]
-                if left or g.evaluate("() => document.body.dataset.mode") != 'play': report('stuck', where, f"Esc four times, and still {left} mode {g.evaluate('() => document.body.dataset.mode')}", '', g); g.evaluate("() => game.setMode && game.setMode('play')")
+            fresh(g, hero); tag = f'{W}x{Hh} {hero[1]}{hero[2]}'; most = 25 if QUICK else 90
+            look(g, f'{tag} play'); quiet(g); base = g.evaluate(OPEN)
+            def back_in():
+                """alive, in the town, with nothing open"""
+                m = g.evaluate("() => [document.body.dataset.mode, game.world && game.world.map && game.world.map.id, !!(game.world && game.world.player && game.world.player.hp > 0)]")
+                if m[0] in ('title', 'chars', 'charmake', 'worlds', 'channels', 'defeat') or m[1] != 'town' or not m[2]: fresh(g, hero); quiet(g)
+            if 'keys' in PART:
+                for key, label in KEYS:
+                    back_in(); g.keyboard.press(key); idle(g, 350)
+                    now = [s for s in g.evaluate(OPEN) if s not in base and s != '#']
+                    if not now: continue
+                    w = now[-1]; where = f'{tag} key {label} {w}'
+                    def again():
+                        back_in(); shut(g, base, where); g.keyboard.press(key); idle(g, 350); return g.evaluate(SHOWN, w)
+                    press_all(g, w, where, again, most); back_in(); shut(g, base, where)
+            if 'panels' in PART:
+                for m in PANELS:
+                    back_in(); g.evaluate("(m) => game.panel(m)", m); idle(g, 350); now = [s for s in g.evaluate(OPEN) if s not in base and s != '#']
+                    if not now: continue
+                    w = now[-1]; where = f'{tag} window {m} {w}'
+                    def again():
+                        back_in(); shut(g, base, where); g.evaluate("(m) => game.panel(m)", m); idle(g, 300); return g.evaluate(SHOWN, w)
+                    press_all(g, w, where, again, most); back_in(); shut(g, base, where)
+            if 'people' in PART:
+                maps = ['town'] if QUICK else g.evaluate("() => game.maps") if hero is HEROES[0] and (W, Hh) == SIZES[0] else ['town']
+                for m in maps:
+                    fresh(g, hero, m); quiet(g)
+                    for who in g.evaluate("() => game.world.interactables().filter((o) => o.kind === 'npc' || o.npc).map((o) => o.npc || o.id)"):
+                        def again():
+                            if g.evaluate("(m) => document.body.dataset.mode === 'title' || !game.world || !game.world.map || game.world.map.id !== m", m): fresh(g, hero, m); quiet(g)
+                            shut(g, base, where); g.evaluate("(id) => game.talk(id)", who); idle(g, 250); return g.evaluate(SHOWN, '#talk')
+                        where = f'{tag} {m} talk {who}'
+                        if again(): press_all(g, '#talk', where, again, 15 if QUICK else 40)
+                        shut(g, base, where)
             g.close()
     b.close()
 json.dump(found, open(OUT / 'found.json', 'w'), indent=1)
-hard = [f for f in found if f[0] in ('error', 'words', 'picture', 'stuck', 'dead')]
+hard = [f for f in found if f[0] in ('error', 'words', 'picture', 'stuck', 'dead', 'hero')]
 print(f'crawl: {len(found)} things to look at, {len(hard)} of them plainly broken'); sys.exit(1 if hard else 0)

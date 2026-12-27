@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     pg.goto(url); pg.wait_for_timeout(2500)
     if pg.evaluate("() => game.mode !== 'mp'"): pg.evaluate("() => game.openMp()")  # (2.3) the login page leads elsewhere now; the window itself
     pg.fill('#mp-name', 'Fay'); pg.fill('#mp-pass', 'stun'); pg.click('#btn-server')
-    pg.wait_for_function("() => game.mode === 'play' && game.world && game.world.player", timeout=90000)
+    pg.wait_for_function("() => typeof game !== 'undefined' && game.mode === 'play' && game.world && game.world.player", timeout=90000)
     pg.wait_for_timeout(3000)
     pg.evaluate("() => { for (const id of ['boot', 'opening']) { const el = document.getElementById(id); if (el) el.style.display = 'none'; } }")
     check('the Feedback button is there on a playtest server', pg.evaluate("() => !document.getElementById('playtest-pill').classList.contains('hidden')"))

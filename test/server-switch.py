@@ -27,7 +27,7 @@ with sync_playwright() as pw:
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto(url); pg.wait_for_timeout(2500)
     pg.evaluate("() => game.openMp()"); pg.fill('#mp-name', 'Ann'); pg.fill('#mp-pass', 'stun'); pg.click('#btn-server')
-    pg.wait_for_function("() => game.net && game.net.server && game.mode === 'play'", timeout=90000)
+    pg.wait_for_function("() => typeof game !== 'undefined' && game.net && game.net.server && game.mode === 'play'", timeout=90000)
     # read a glimmer in Haven
     pg.evaluate("() => game.world.command({ type: 'readSign', id: 'haven2' })")
     pg.wait_for_timeout(3500)

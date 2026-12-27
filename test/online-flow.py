@@ -42,9 +42,9 @@ def login_to_channels(pg, pass_typed):
     pg.wait_for_function("() => document.querySelectorAll('#channel-list .cn-ch').length === 3 && /Empty|playing/.test(document.querySelector('#channel-list').textContent)", timeout=90000)
 def arrived(pg):
     # (2.77.0) no opening for a character made on an account. Ko Ko: "it can just let players start over a new character, without the opening scene ... The opening is just for trying out"
-    pg.wait_for_function("() => game.net && game.net.server && game.mode === 'play'", timeout=90000)
+    pg.wait_for_function("() => typeof game !== 'undefined' && game.net && game.net.server && game.mode === 'play'", timeout=90000)
     check(not pg.evaluate("() => game.opening.active"), 'Enter: no opening in the way')
-    pg.wait_for_function("() => game.world.player.wishkin && game.world.player.bag.concat(Object.values(game.world.player.equipped)).some((i) => i && i.gift === 'bram')", timeout=90000)
+    pg.wait_for_function("() => typeof game !== 'undefined' && game.world.player.wishkin && game.world.player.bag.concat(Object.values(game.world.player.equipped)).some((i) => i && i.gift === 'bram')", timeout=90000)
     check(True, "...and what the opening gives is theirs all the same: the little light, and their teacher's weapon")
 try:
     with sync_playwright() as pw:
@@ -81,19 +81,19 @@ try:
         pg.click('#btn-channel'); pg.wait_for_timeout(800)
         check(pg.evaluate("() => game.mode") == 'channels' and pg.is_disabled('#channel-list .cn-ch[data-ch="2"]'), 'it lists the channels, yours marked')
         pg.click('#channel-list .cn-ch[data-ch="3"]'); pg.click('#btn-channel-go')
-        pg.wait_for_function("() => game.net && game.net.channel === 3", timeout=90000)
+        pg.wait_for_function("() => typeof game !== 'undefined' && game.net && game.net.channel === 3", timeout=90000)
         check(pg.evaluate("() => game.mode") == 'play' and pg.evaluate("() => game.world.map && game.world.map.id") == 'town', 'Change channel: the same place, in channel 3', pg.evaluate("() => game.world.map && game.world.map.id"))
         check(not errs, 'no page errors', errs)
         # 2. joining can't go ahead after the opening (a wrong passcode saved): the window, saying why
         pg2, errs2 = page(b, dict(base, serverPass='nope'))
         login_to_channels(pg2, '')
         pg2.click('#btn-channel-go'); pg2.wait_for_timeout(1200)
-        pg2.wait_for_function("() => game.mode === 'mp'", timeout=90000)
+        pg2.wait_for_function("() => typeof game !== 'undefined' && game.mode === 'mp'", timeout=90000)
         lead2 = pg2.inner_text('#mp-lead') if pg2.is_visible('#mp-lead') else ''
         check('Your character is ready' in lead2, 'the window says why it is there', lead2)
         check(pg2.text_content('#btn-server').strip() == 'Join Haven' and pg2.inner_text('#mp-msg').strip() != '', 'with Join Haven and what went wrong', pg2.inner_text('#mp-msg'))
         pg2.fill('#mp-pass', 'stun'); pg2.click('#btn-server')
-        pg2.wait_for_function("() => !!(game.net && game.net.server) && game.mode === 'play'", timeout=90000)
+        pg2.wait_for_function("() => typeof game !== 'undefined' && !!(game.net && game.net.server) && game.mode === 'play'", timeout=90000)
         check(pg2.evaluate("() => game.world.player.charName") == 'Tester' and (pg2.evaluate("() => game.net.channel") or 0) >= 1, 'the right passcode, and in, as that character, in the channel chosen', pg2.evaluate("() => game.net.channel"))
         check(not errs2, 'no page errors', errs2)
         b.close()

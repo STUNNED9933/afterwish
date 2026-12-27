@@ -38,7 +38,7 @@ def through_opening(pg):
     st = pg.evaluate("() => game.scene.state()")
     check(st['op'], 'Enter: the opening plays with the character made (a new player)', st)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(2500)
-    pg.wait_for_function("() => !game.scene.state().load", timeout=90000)
+    pg.wait_for_function("() => typeof game !== 'undefined' && !game.scene.state().load", timeout=90000)
     pg.click('#opening .op-skip', no_wait_after=True)
 import shutil
 shutil.rmtree('/tmp/auction-ui-data', ignore_errors=True)
@@ -49,7 +49,7 @@ try:
         pg, errs = page(b, base)
         login_to_channels(pg, 'stun')
         pg.click('#btn-channel-go')
-        pg.wait_for_function("() => !!(game.net && game.net.server) && game.mode === 'play' && !game.scene.state().load", timeout=90000)
+        pg.wait_for_function("() => typeof game !== 'undefined' && !!(game.net && game.net.server) && game.mode === 'play' && !game.scene.state().load", timeout=90000)
         pg.wait_for_timeout(800)
         # (2.6.3) the Auction button waits for level 10 (the first minutes, not overwhelming): this hero is shown as 12 here
         check(not pg.is_visible('#btn-auction'), 'below level 10: no Auction button')

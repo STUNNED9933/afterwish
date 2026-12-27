@@ -43,7 +43,7 @@ def through_opening(pg):
     st = pg.evaluate("() => game.scene.state()")
     check(st['op'], 'Enter: the opening plays with the character made (a new player)', st)
     pg.keyboard.press('Escape'); pg.wait_for_timeout(2500)
-    pg.wait_for_function("() => !game.scene.state().load", timeout=90000)
+    pg.wait_for_function("() => typeof game !== 'undefined' && !game.scene.state().load", timeout=90000)
     pg.click('#opening .op-skip', no_wait_after=True)
 try:
     with sync_playwright() as pw:
@@ -55,7 +55,7 @@ try:
         pg.evaluate("""() => { window.__f = []; const tick = () => { const st = game.scene.state(); const vis = getComputedStyle(document.getElementById('game')).visibility !== 'hidden' && !document.body.classList.contains('menu-on');
             window.__f.push([game.mode, !!st.load, vis, !!(game.net && game.net.server)]); if (window.__f.length < 900) requestAnimationFrame(tick); }; requestAnimationFrame(tick); }""")
         pg.click('#btn-channel-go')
-        pg.wait_for_function("() => !!(game.net && game.net.server) && game.mode === 'play' && !game.scene.state().load", timeout=90000)
+        pg.wait_for_function("() => typeof game !== 'undefined' && !!(game.net && game.net.server) && game.mode === 'play' && !game.scene.state().load", timeout=90000)
         pg.wait_for_timeout(500)
         f = pg.evaluate("() => window.__f")
         first_load = next((i for i, x in enumerate(f) if x[1]), None)

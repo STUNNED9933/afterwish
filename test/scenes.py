@@ -22,7 +22,7 @@ def handle(route):
         except Exception: pass
 def settle(pg):
     # an arrival's loading screen (up to 15 s in a headless browser): the world waits behind it
-    pg.wait_for_function("() => !game.scene.state().load", timeout=90000); pg.wait_for_timeout(300)
+    pg.wait_for_function("() => typeof game !== 'undefined' && !game.scene.state().load", timeout=90000); pg.wait_for_timeout(300)
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
     pg = b.new_context(viewport={'width': 1366, 'height': 820}).new_page()
@@ -43,7 +43,7 @@ with sync_playwright() as pw:
     # Wren's call, in Haven
     pg.evaluate("() => { const w = game.world; w.loadMap('town', 'yard'); const p = w.player; p.quests = {}; p.x = p.px = 6; p.z = p.pz = 6; game.scene.wrenCall(); }")
     settle(pg)
-    try: pg.wait_for_function("() => game.scene.on", timeout=90000)  # (2.14.7) a slow frame made a fixed 3.6 s too short now and then
+    try: pg.wait_for_function("() => typeof game !== 'undefined' && game.scene.on", timeout=90000)  # (2.14.7) a slow frame made a fixed 3.6 s too short now and then
     except Exception: pass
     check(pg.evaluate("() => game.scene.on"), 'in Haven: someone calls out, and Wren\'s scene begins')
     pg.wait_for_function("() => document.getElementById('moment').classList.contains('on')", timeout=90000)

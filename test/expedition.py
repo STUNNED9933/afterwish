@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     pg.goto('http://g.local/index.html'); pg.wait_for_timeout(2500)
     pg.click('#btn-explore'); pg.wait_for_timeout(500)
     pg.evaluate("() => game.quickMake()"); pg.wait_for_timeout(3000)
-    pg.wait_for_function("() => !game.scene.state().load", timeout=90000)
+    pg.wait_for_function("() => typeof game !== 'undefined' && !game.scene.state().load", timeout=90000)
     pg.evaluate("() => { const w = game.world, p = w.player; p.level = 40; w.recalcStats(); }")
     pg.wait_for_timeout(1300)
     # (2.6.3) a button waits until its system applies: none below 100 on an account with no hero there (the window still says when)

@@ -30,7 +30,7 @@ with sync_playwright() as pw:
     pg.goto('http://g.local/index.html'); pg.wait_for_timeout(2500)
     pg.click('#btn-explore'); pg.wait_for_timeout(500)
     pg.evaluate("() => game.quickMake()"); pg.wait_for_timeout(3000)
-    pg.wait_for_function("() => !game.scene.state().load", timeout=90000)
+    pg.wait_for_function("() => typeof game !== 'undefined' && !game.scene.state().load", timeout=90000)
     pg.evaluate("() => { const p = game.world.player; p.level = 10; game.world.recalcStats(); game.talk('bram'); }"); pg.wait_for_timeout(800)
     pg.evaluate("() => { const c = [...document.querySelectorAll('#talk .quest')].find((c) => /The Anvil/.test(c.textContent)); const b = c && [...c.querySelectorAll('button')].find((b) => /Accept/.test(b.textContent)); b.click(); }"); pg.wait_for_timeout(1500)
     vis = pg.evaluate("() => { const t = document.getElementById('tutor'); return !t.classList.contains('hidden') && getComputedStyle(t.querySelector('.tu-hole')).boxShadow.includes('rgba'); }")

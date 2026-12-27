@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     for cls, spec, level in [('archer', None, 1), ('archer', None, 5), ('archer', None, 14), ('archer', 'windrunner', 35), ('mage', 'leymage', 60), ('warrior', 'samurai', 120)]:
         pg.goto('http://g.local/index.html'); pg.wait_for_function('() => window.game', timeout=120000); pg.wait_for_timeout(1500)
         pg.evaluate("([cls, spec, level]) => game.realmMake({ cls, spec, level, gear: 'typical', story: true }, { map: 'town' })", [cls, spec, level])
-        pg.wait_for_timeout(1200); pg.wait_for_function("() => game.mode === 'play' && document.getElementById('boot').classList.contains('gone')", timeout=200000); pg.wait_for_timeout(1500)
+        pg.wait_for_timeout(1200); pg.wait_for_function("() => typeof game !== 'undefined' && game.mode === 'play' && document.getElementById('boot').classList.contains('gone')", timeout=200000); pg.wait_for_timeout(1500)
         v = pg.evaluate(LOOK); name = f'{spec or cls} {level}'
         check(f'{name}: nothing locked or empty on the bar', not v['dead'], v['dead'] or ' '.join(v['keys']))
         # (2.76.0) the bar has no trays any more: every row starts at the same place, and closes up with no hole in it

@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Small things, put right (2.77.1)
+
+- The look window (`<dialog class="wardrobe">`) keeps the keyboard: after a click on the hero in it, Esc went to the game behind and opened its menu. Found by the crawler.
+- One crystal geometry for every glimmer (`buildGlimmer`): 3 to 6 were left on the graphics card for each map walked into.
+- What floats under the minimap is set again in the same frame a window closes. A goal's star has a style of its own.
+- The Mender's quests (`M_QUESTS`) in the new voice.
+- `tools/playtest/all.py`: the rules, then every browser test, then the crawler.
+- `docs/design/reveal.md`: a proposal for the story's reveal. Nothing of it is in the game.
+
 ### In their own words (2.77.0)
 
 - **Who everyone is.** `docs/design/characters.md`: the story in three lines, what was wrong with the old lines, the rules, and a background for all sixteen teachers, Haven and the towns. Every teacher's opening, all 60 Path Quests, and the greets, quests, trials and town talk were written again from it (`src/ui/opening.js`, `src/sim/pathquests.js`, `story.js`, `farlands.js`).

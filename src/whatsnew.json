@@ -1,5 +1,15 @@
 [
  {
+  "version": "2.77.1",
+  "title": "Small things, put right",
+  "items": [
+   "Esc always closes the Appearance window, wherever you last clicked in it.",
+   "Closing a window no longer makes your quest list jump.",
+   "Long sessions stay lighter: every map you walked into used to leave a little behind in memory.",
+   "The Mender's own quests have new words too."
+  ]
+ },
+ {
   "version": "2.77.0",
   "title": "In their own words",
   "items": [

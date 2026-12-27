@@ -51,11 +51,14 @@ PANELS = ['gear', 'talents', 'journal', 'guide', 'travel', 'pause', 'anvil', 'co
 PART = next((a[7:] for a in sys.argv if a.startswith('--part=')), 'keys,panels,people')
 BTNS = r"""(w) => { const R = w ? document.querySelector(w) : document.body; if (!R) return []; return [...R.querySelectorAll('button, [role=tab], summary, label.tab, [role=button]')].filter((e) => !e.disabled && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && !e.closest('#world-ui')).map((e, i) => { e.dataset.cr = i; const on = e.getAttribute('aria-selected') === 'true' || e.getAttribute('aria-current') || /(^| )(on|sel|active|here|current)( |$)/.test(e.className); return [i, on, (e.id || '') + '|' + (e.getAttribute('aria-label') || e.title || '') + '|' + e.textContent.trim().replace(/[0-9.,:]+/g, '#').slice(0, 40)]; }); }"""
 SHOWN = "(w) => { const e = document.querySelector(w); return !!e && e.checkVisibility(); }"
-STATE = r"""(w) => { const e = document.querySelector(w); const words = (q) => [...document.querySelectorAll(q)].map((x) => x.textContent).join('~'); return [document.body.dataset.mode, e ? e.innerHTML.replace(/ data-cr="\d+"/g, '') : '', words('#tooltip, #hint, .hint, .banner, .toast, #toast, #banner, [role=status], [aria-live]'), [...document.querySelectorAll('section, dialog, [role=dialog]')].filter((x) => x.checkVisibility()).map((x) => x.id || x.className).join()].join('^'); }"""
+STATE = r"""(w) => { const e = document.querySelector(w); const words = (q) => [...document.querySelectorAll(q)].map((x) => x.textContent).join('~'); return [document.body.dataset.mode, document.body.className, e ? e.innerHTML.replace(/ data-cr="\d+"/g, '') : '', words('#tooltip, #hint, .hint, .banner, .toast, #toast, #banner, [role=status], [aria-live]'), [...document.querySelectorAll('section, dialog, [role=dialog]')].filter((x) => x.checkVisibility()).map((x) => x.id || x.className).join()].join('^'); }"""
 TOP = "() => { const o = [...document.querySelectorAll('section, dialog, [role=dialog]')].filter((e) => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && e.getBoundingClientRect().width > 200 && e.getBoundingClientRect().height > 80); return o.map((e) => '#' + e.id); }"
 FINE = r"""() => { const w = game.world, p = w && w.player; if (!p) return 'no hero'; const bad = []; for (const k of ['x', 'z', 'hp', 'maxHp', 'gold', 'level', 'xp']) if (p[k] !== undefined && typeof p[k] === 'number' && !Number.isFinite(p[k])) bad.push(k + '=' + p[k]); if (p.gold < 0) bad.push('gold ' + p.gold); return bad.join(); }"""
 def start_page(g):
-    g.goto(URL); g.wait_for_function('() => window.game', timeout=90000); idle(g, 2500)
+    for i in range(4):
+        try: g.goto(URL); break
+        except Exception: idle(g, 1500)  # (the page was already on its way somewhere: a button that loads it again)
+    g.wait_for_function('() => window.game', timeout=90000); idle(g, 2500)
     g.evaluate("() => { const s = document.createElement('style'); s.textContent = '#tutor, #tutor-held { display: none !important; }'; document.head.appendChild(s); }")
 def fresh(g, hero, where='town', again=False):
     cls, spec, lv = hero
@@ -96,7 +99,7 @@ with sync_playwright() as pw:
     for W, Hh in SIZES:
         for hero in HEROES:
             g = b.new_page(viewport={'width': W, 'height': Hh}); g.on('pageerror', lambda e: errs.append((str(e) + ' ' + str(getattr(e, 'stack', '') or '')[:300])[:420])); g.on('dialog', lambda d: d.dismiss())
-            g.add_init_script("window.__noWarm = 1; window.open = () => null; localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({ graphics: 'lowest', muted: true, openingSeen: true, sizesTold: true, gpuGate: 'x' }))")
+            g.add_init_script("window.__noWarm = 1; window.open = () => null; localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({ graphics: 'lowest', muted: true, openingSeen: true, sizesTold: true, gpuGate: 'x', tutorialsOff: true }))")
             start_page(g); fresh(g, hero); tag = f'{W}x{Hh} {hero[1]}{hero[2]}'; most = 25 if QUICK else 90
             look(g, f'{tag} play'); quiet(g); base = g.evaluate(OPEN)
             def back_in():

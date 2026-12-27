@@ -43,11 +43,12 @@ function rows(M) {
 function writeTable(T) {
   const file = repo + '/src/sim/ledger.js', src = fs.readFileSync(file, 'utf8');
   const a = src.indexOf('// @ledger-table'), b = src.indexOf('// @ledger-end');
-  const body = 'export const LEDGER = {\n' + L.LEDGER_SPECS.map((s) => `  ${s}: [${T[s].map((v) => Number(v.toFixed(3))).join(', ')}],`).join('\n') + '\n};\n';
+  const body = 'export const LEDGER = {\n' + ROWS.map((s) => `  ${s}: [${T[s].map((v) => Number(v.toFixed(3))).join(', ')}],`).join('\n') + '\n};\n';
   fs.writeFileSync(file, src.slice(0, a) + '// @ledger-table (tools/ledger.mjs rewrites from here to the end marker)\n' + body + src.slice(b));
 }
 const T = {};
-for (const s of L.LEDGER_SPECS) T[s] = (L.LEDGER[s] || L.LEDGER_RUNGS.map(() => 1)).slice();
+const ROWS = [...new Set([...L.LEDGER_SPECS, ...Object.keys(L.LEDGER)])]; // (every row there is: a closed class's are kept, not dropped)
+for (const s of ROWS) T[s] = (L.LEDGER[s] || L.LEDGER_RUNGS.map(() => 1)).slice();
 let M = null;
 if (process.argv.includes('--fit')) {
   for (let round = 0; round < 6; round++) {

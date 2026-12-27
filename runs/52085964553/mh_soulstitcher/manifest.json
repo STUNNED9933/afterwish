@@ -1,0 +1,59 @@
+{
+  "id": "mh_soulstitcher",
+  "prompt": "head of a woman with crimson hair in a bun with steel needles. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-27T09:09:49.641Z",
+  "creditsBefore": 1000,
+  "steps": {
+    "views": {
+      "task": "53788e33-34b8-45b5-aa71-73e56a8ada9e",
+      "result": {
+        "task_id": "53788e33-34b8-45b5-aa71-73e56a8ada9e",
+        "type": "generate_multiview_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/mh_soulstitcher/0-views/tripo-out/tools-models-concepts-head-souls-53788e33",
+        "files": [
+          "generate_multiview_image.front_view.jpeg",
+          "generate_multiview_image.left_view.jpeg",
+          "generate_multiview_image.back_view.jpeg",
+          "generate_multiview_image.right_view.jpeg",
+          "preview.png"
+        ],
+        "preview": "out/models/mh_soulstitcher/0-views/tripo-out/tools-models-concepts-head-souls-53788e33/preview.png"
+      }
+    },
+    "model": {
+      "task": "05c09d12-fc2b-4c1b-a140-540ba20dc4de",
+      "result": {
+        "task_id": "05c09d12-fc2b-4c1b-a140-540ba20dc4de",
+        "type": "multiview_to_model",
+        "status": "success",
+        "credits_consumed": 40,
+        "output_dir": "out/models/mh_soulstitcher/1-model/tripo-out/53788e33-34b8-45b5-aa71-73e56a8a-05c09d12",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/mh_soulstitcher/1-model/tripo-out/53788e33-34b8-45b5-aa71-73e56a8a-05c09d12/model.glb",
+        "preview": "out/models/mh_soulstitcher/1-model/tripo-out/53788e33-34b8-45b5-aa71-73e56a8a-05c09d12/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 950,
+  "creditsUsed": 50,
+  "finished": "2026-12-27T09:12:03.339Z",
+  "files": [
+    "0-views/tripo-out/tools-models-concepts-head-souls-53788e33/generate_multiview_image.back_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-souls-53788e33/generate_multiview_image.front_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-souls-53788e33/generate_multiview_image.left_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-souls-53788e33/generate_multiview_image.right_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-souls-53788e33/preview.png",
+    "0-views/tripo-out/tools-models-concepts-head-souls-53788e33/task.json",
+    "1-model/tripo-out/53788e33-34b8-45b5-aa71-73e56a8a-05c09d12/model.glb",
+    "1-model/tripo-out/53788e33-34b8-45b5-aa71-73e56a8a-05c09d12/preview.png",
+    "1-model/tripo-out/53788e33-34b8-45b5-aa71-73e56a8a-05c09d12/rendered_image.webp",
+    "1-model/tripo-out/53788e33-34b8-45b5-aa71-73e56a8a-05c09d12/task.json",
+    "manifest.json"
+  ]
+}

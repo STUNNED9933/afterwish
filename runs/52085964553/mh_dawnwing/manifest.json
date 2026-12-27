@@ -1,0 +1,59 @@
+{
+  "id": "mh_dawnwing",
+  "prompt": "head of a woman with pale gold hair and one long braid. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-27T09:12:03.340Z",
+  "creditsBefore": 950,
+  "steps": {
+    "views": {
+      "task": "f5cc0606-e272-46b7-9724-97ff8ef36802",
+      "result": {
+        "task_id": "f5cc0606-e272-46b7-9724-97ff8ef36802",
+        "type": "generate_multiview_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/mh_dawnwing/0-views/tripo-out/tools-models-concepts-head-dawnw-f5cc0606",
+        "files": [
+          "generate_multiview_image.front_view.jpeg",
+          "generate_multiview_image.left_view.jpeg",
+          "generate_multiview_image.back_view.jpeg",
+          "generate_multiview_image.right_view.jpeg",
+          "preview.png"
+        ],
+        "preview": "out/models/mh_dawnwing/0-views/tripo-out/tools-models-concepts-head-dawnw-f5cc0606/preview.png"
+      }
+    },
+    "model": {
+      "task": "6eca9bf2-a712-4a1a-aa6a-b01effea6a98",
+      "result": {
+        "task_id": "6eca9bf2-a712-4a1a-aa6a-b01effea6a98",
+        "type": "multiview_to_model",
+        "status": "success",
+        "credits_consumed": 40,
+        "output_dir": "out/models/mh_dawnwing/1-model/tripo-out/f5cc0606-e272-46b7-9724-97ff8ef3-6eca9bf2",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/mh_dawnwing/1-model/tripo-out/f5cc0606-e272-46b7-9724-97ff8ef3-6eca9bf2/model.glb",
+        "preview": "out/models/mh_dawnwing/1-model/tripo-out/f5cc0606-e272-46b7-9724-97ff8ef3-6eca9bf2/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 900,
+  "creditsUsed": 50,
+  "finished": "2026-12-27T09:14:14.594Z",
+  "files": [
+    "0-views/tripo-out/tools-models-concepts-head-dawnw-f5cc0606/generate_multiview_image.back_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-dawnw-f5cc0606/generate_multiview_image.front_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-dawnw-f5cc0606/generate_multiview_image.left_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-dawnw-f5cc0606/generate_multiview_image.right_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-dawnw-f5cc0606/preview.png",
+    "0-views/tripo-out/tools-models-concepts-head-dawnw-f5cc0606/task.json",
+    "1-model/tripo-out/f5cc0606-e272-46b7-9724-97ff8ef3-6eca9bf2/model.glb",
+    "1-model/tripo-out/f5cc0606-e272-46b7-9724-97ff8ef3-6eca9bf2/preview.png",
+    "1-model/tripo-out/f5cc0606-e272-46b7-9724-97ff8ef3-6eca9bf2/rendered_image.webp",
+    "1-model/tripo-out/f5cc0606-e272-46b7-9724-97ff8ef3-6eca9bf2/task.json",
+    "manifest.json"
+  ]
+}

@@ -91,15 +91,18 @@ export function openingWorld(w) {
   return w;
 }
 
-/** (2.73.0) The dream's crowd: a ring of Husks closing in, then more of them and two of the big ones. They fall to whatever a grown hero of any path does to them. */
+/** (2.73.0) The dream's crowds: a few closing in, then (2.77.0) a crowd close about the hero that one sweep takes, then more with two of the big ones. They fall to whatever a grown hero of any path does to them. */
+export const DREAM_WAVES = [{ n: 9, r: 7.5, hp: 3.2, turn: 0.55 }, { n: 14, r: 3.6, hp: 0.9, turn: 0.1 }, { n: 16, r: 7, hp: 3.2, turn: 0.2, big: true }];
+/** The skill each path sweeps a crowd with (the slot; most have it on `w`, the A key): test/opening.test.mjs casts it and counts. */
+export const dreamArea = (w) => ({ sharpshooter: 'c', grovekeeper: 'c' })[pathOf(w)] || 'w';
 export function dreamFoes(w, wave, from = 0, to = Infinity) { // (2.74.0) from, to: a few of them at a time (each is a body to build)
-  const p = w.player, n = wave ? 16 : 11;
+  const p = w.player, V = DREAM_WAVES[wave], n = V.n;
   for (let i = from; i < Math.min(n, to); i++) {
-    const a = (i / n) * 6.28318 + (wave ? 0.2 : 0.55), r = (wave ? 9.5 : 7.5) + (i % 3) * 1.3, big = wave && i % 8 === 0, at = w.clampToArena(p.x + dCos(a) * r, p.z + dSin(a) * r, 1);
+    const a = (i / n) * 6.28318 + V.turn, r = V.r + (i % 3) * (wave === 1 ? 0.8 : 1.3), big = V.big && i % 8 === 0, at = w.clampToArena(p.x + dCos(a) * r, p.z + dSin(a) * r, 1);
     const e = w.spawnEnemy(big ? 'brute' : 'grunt', { x: at.x, z: at.z, level: 30 });
     if (!e) continue;
     e.x = e.px = at.x; e.z = e.pz = at.z; e.home = null; e.noLoot = true; e.aggro = true;
-    e.hp = e.maxHp = Math.max(1, Math.round((p.stats.ad || 100) * (big ? 9 : 3.2)));
+    e.hp = e.maxHp = Math.max(1, Math.round((p.stats.ad || 100) * (big ? 9 : V.hp)));
   }
 }
 

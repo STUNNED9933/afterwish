@@ -458,12 +458,14 @@ export function createOpening(env) {
   /** (2.74.0) The eyes open: two dark lids, and the yard between them. */
   function wake() { show(wakeEl, true); wakeEl.classList.remove('open'); void wakeEl.offsetWidth; wakeEl.classList.add('open'); clearTimeout(wake.t); wake.t = setTimeout(() => show(wakeEl, false), 2700); }
   // --- (2.73.0) the dream ------------------------------------------------------------------------------------------
-  const bring = (wave) => { if (D) { D.wave = wave; D.came = 0; D.bring = wave ? 16 : 11; } }; // (2.74.0) two a frame
+  const bring = (wave) => { if (D) { D.wave = wave; D.came = 0; D.bring = O.DREAM_WAVES[wave].n; } }; // (2.74.0) two a frame
   let D = null; // { at: which beat, t: seconds in it, q, r: presses, foes }
   const dsay = (text) => { dline.textContent = text; dline.classList.remove('on'); void dline.offsetWidth; if (text) dline.classList.add('on'); };
   function dreamStart() {
     const w = env.dream && env.dream(true);
     if (!w) return slide(coldAt + 1); // (nothing to dream in: on)
+    // (2.77.0) Ko Ko: "tutorial is broken when i tried samurai (a lazer beam onto a duplicate model, starting from the beginning) ... after i keep trying": the star was left lying where it fell the time before
+    dreamEl.querySelector('.op-star').classList.remove('fall');
     show(dreamEl, true); dreamEl.className = 'op-dream in';
     document.body.classList.add('op-dreaming');
     D = { at: 'fight', t: 0, q: 0, r: false, told: '' };
@@ -483,17 +485,21 @@ export function createOpening(env) {
     if (D.came < D.bring) { O.dreamFoes(w, D.wave, D.came, D.came + 2); D.came += 2; }
     D.t += dt; p.hp = p.stats.maxHp; p.mp = p.stats.maxMp || p.mp;
     const left = w.enemies.filter((e) => !e.dead).length, none = left === 0 && D.came >= D.bring, tell = (key, text) => { if (D.told !== key) { D.told = key; hint(text); } };
+    // (2.77.0) Ko Ko: "'try all of them q a e t' is a very random line, also considering there's also other skill like A which is useful for clearing large clumps of mobs suited for that tutorial".
+    // One thing to press at a time, and each on what it is for: the first skill on the first few, the path's own sweep on a crowd close in, and the great one on everything that is left.
     if (D.at === 'fight') {
       // (2.74.0) Ko Ko: "the tutorial is not responsive to the state of the combat, it keeps saying q even though there are no mobs left": every line here is for what is standing in front of them
       if (none) hint(''); else if (D.t > 1.2) tell(`q${D.q}`, ['Press ' + k(K.q) + '.', 'Again.', 'Again.'][D.q] || '');
-      if (D.q >= 3 || D.t > 11 || (none && D.t > 0.8)) { D.at = 'all'; D.t = 0; dsay(DREAM.mid); p.cd.r = 0; bring(0); } // (more of them, close in, for what comes next)
+      if (D.q >= 3 || D.t > 11 || (none && D.t > 0.8)) { D.at = 'crowd'; D.t = 0; D.area = O.dreamArea(w); p.cd[D.area] = 0; hint(''); dsay(DREAM.mid); bring(1); }
+    } else if (D.at === 'crowd') {
+      if (none && !D.swept) { hint(''); D.told = ''; bring(1); } // (none left to show it on: more come)
+      else if (D.t > 1.3 && !D.swept) tell('area', `They're all round you. Press ${k(K[D.area])}.`);
+      if (D.swept || D.t > 9) { if (!D.on) { D.on = D.t; hint(''); } if (D.t - D.on > 1.5) { D.at = 'all'; D.t = 0; p.cd.r = 0; bring(2); } }
     } else if (D.at === 'all') {
-      if (none && !D.r) { hint(''); D.told = ''; bring(0); } // (none left to show it on: more come)
-      else if (D.t > 1.1 && !D.r) tell('r', `Now ${k(K.r)}.`);
-      if (D.r || D.t > 9) { D.at = 'more'; D.t = 0; hint(''); }
-    } else if (D.at === 'more') {
-      if (D.t > 1.6 && !D.more) { D.more = true; bring(1); tell('any', `All of them: ${k(K.q)} ${k(K.w)} ${k(K.e)} ${k(K.r)}`); for (const s of ['w', 'e', 'r']) p.cd[s] = 0; }
-      if (D.t > 14 || (D.more && D.t > 3 && none)) { D.at = 'star'; D.t = 0; hint(''); dsay(DREAM.star); dreamEl.classList.add('falls'); if (env.dreamFar) env.dreamFar(); dreamEl.querySelector('.op-star').classList.add('fall'); }
+      if (none && !D.r) { hint(''); D.told = ''; bring(2); }
+      else if (D.t > 1.1 && !D.r) tell('r', `Everything you have: ${k(K.r)}.`);
+      if (D.r && !D.done) { D.done = D.t; hint(''); }
+      if (D.t > 10 || (D.done && D.t - D.done > (none ? 1.8 : 4))) { D.at = 'star'; D.t = 0; hint(''); dsay(DREAM.star); dreamEl.classList.add('falls'); if (env.dreamFar) env.dreamFar(); dreamEl.querySelector('.op-star').classList.add('fall'); }
     } else if (D.at === 'star') {
       if (D.t > 3.1 && !D.white) { D.white = true; dreamEl.classList.add('white'); }
       if (D.t > 4.0 && !D.hit) { D.hit = true; for (const e of w.enemies) e.gone = e.dead = true; dsay(''); }
@@ -550,7 +556,7 @@ export function createOpening(env) {
     },
     /** Each of the world's events. */
     event(ev) {
-      if (active && D && ev.type === 'cast' && !ev.ally) { if (ev.slot === 'q') D.q++; if (ev.slot === 'r') D.r = true; } // (2.73.0)
+      if (active && D && ev.type === 'cast' && !ev.ally) { if (ev.slot === 'q') D.q++; if (ev.slot === 'r' && D.at === 'all') D.r = true; if (ev.slot === D.area && D.at === 'crowd') D.swept = true; } // (2.73.0)
       if (!active || coldAt < COLD.length || pend) return;
       const S = STEPS[step], w = env.world();
       if (S && w && S.event && S.event(ev, w)) go(step + 1);

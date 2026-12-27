@@ -186,7 +186,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   for (const s of Object.keys(SPECS)) {
     const w = new World({ mode: 'arena', practice: true, cls: SPECS[s].cls, seed: 4, save: practiceSave({}, SPECS[s].cls, s) }), p = w.player; w.manaCost = () => 0; w.practice.god = true; w.enemies.length = 0; dreamFoes(w, 0); const n = w.enemies.length, bag = JSON.stringify([p.gold, p.bag.length]);
     for (let i = 0; i < 60 * 14; i++) { p.hp = p.stats.maxHp; if (i % 28 === 0) { let e = null, b = 99; for (const o of w.enemies) { if (o.dead || o.state === 'spawn') continue; const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < b) { b = d; e = o; } } if (e) w.command({ type: 'cast', slot: i % 112 === 84 ? 'r' : i % 112 === 56 ? 'w' : 'q', x: e.x, z: e.z }); } w.step(1 / 60); if (w.events) w.events.length = 0; }
-    const left = w.enemies.filter((e) => !e.dead).length; ok(n === 11 && left <= 3, `${s}: eleven come, and they fall within fifteen seconds of pressing keys`, `${left} of ${n} left`); void bag;
+    const left = w.enemies.filter((e) => !e.dead).length; ok(n === 9 && left <= 3, `${s}: the first few come, and they fall within fifteen seconds of pressing keys`, `${left} of ${n} left`); void bag;
   }
 }
 console.log(`opening: ${pass} passed, ${fail} failed`);

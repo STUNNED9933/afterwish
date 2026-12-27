@@ -1072,7 +1072,7 @@ function start(hot = {}) {
     mode: () => mode,
     dream: (on) => dreamWorld(on), // (2.73.0)
     dreamFar: () => { renderer.dreamNear = -0.18; },
-    keys: () => ({ q: (skillKeys(settings.skillKeys).q || 'Q'), w: skillKeys(settings.skillKeys).w || 'W', e: skillKeys(settings.skillKeys).e || 'E', r: skillKeys(settings.skillKeys).r || 'R', potion: '1', parry: 'Space' }),
+    keys: () => ({ q: (skillKeys(settings.skillKeys).q || 'Q'), w: skillKeys(settings.skillKeys).w || 'W', e: skillKeys(settings.skillKeys).e || 'E', r: skillKeys(settings.skillKeys).r || 'R', c: skillKeys(settings.skillKeys).c || 'S', potion: '1', parry: 'Space' }),
     setLead: (pt) => { renderer.petLead = pt; },
     send: (cmd) => world.command(cmd),
     online: () => openingNext !== 'offline',
@@ -1408,11 +1408,7 @@ function start(hot = {}) {
   // the heroes saved in this browser, and an account's heroes live on the server. Its characters count too: an account
   // with any hero past level 1 never gets the opening (and this browser remembers that it has been seen)
   const openingNow = () => {
-    const online = charsNext === 'online' && Online.signedIn(Online.baseOf(DEFAULT_SERVER)) ? onlineChars() : [];
-    if (online.some((c) => (c.level || 1) > 1)) {
-      if (!settings.openingSeen) { settings.openingSeen = true; storeSettings(settings); }
-      return false;
-    }
+    if (charsNext === 'online') return false; // (2.77.0) Ko Ko: "it can just let players start over a new character, without the opening scene ... The opening is just for trying out": see makeChar for what it gave
     return openingDue(settings, listSaveKeys().map((k) => loadSave(k)));
   };
   // (1.105) The tester's tools (ui/tester.js): F8, offline only.
@@ -9767,7 +9763,7 @@ if (!open) covers.push(cover(at, true));
     const key = keyForNew(sp, charList().map((c) => c.key)); // (2.66.1) the second of a path has a key of its own
     const sv = newCharSave(sp, name, lightFlame(burn, mine, Date.now()).burning, makeAppearance, 0, key);
     storeSave(sv, key);
-    if (charsNext === 'online') { settings.made = { key, name, appearance: sv.appearance, burn }; storeSettings(settings); } // (the server makes it on joining)
+    if (charsNext === 'online') { settings.made = { key, name, appearance: sv.appearance, burn }; settings.openingGrant = { name: (settings.openingGrant && settings.openingGrant.name) || '' }; settings.wrenCall = true; storeSettings(settings); } // (the server makes it on joining)
     guestDrop(); // (2.50.0)
     charPick = key;
     selectChar(key);
@@ -9807,7 +9803,7 @@ if (!open) covers.push(cover(at, true));
         try { const r = await Online.call(acct.base, '/account/name', { method: 'POST', body: { name } }); return r.free ? { free: true } : { free: false, reason: r.reason || 'That name is taken.' }; }
         catch (err) { return { free: true }; } // (the server checks it again on joining)
       },
-      onBack: () => { if (charsNext === 'online') guestDrop(); return charList().length ? setMode('chars') : setMode(charsNext === 'online' ? 'worlds' : 'title'); },
+      onBack: () => { if (charsNext === 'guest') return setMode('title'); if (charsNext === 'online') guestDrop(); return charList().length ? setMode('chars') : setMode(charsNext === 'online' ? 'worlds' : 'title'); },
     });
   }
   // ---------------------------------------------------------------- (2.3) login, worlds, channels

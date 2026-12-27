@@ -44,10 +44,10 @@ def look(g, where, root=None):
     errs.clear()
     for k, what, more in g.evaluate(LOOK, root): report(k, where, what, more, g)
 def idle(g, ms=250): g.wait_for_timeout(ms)
-SIZES = [(1280, 720)] if QUICK else [(1280, 720), (1920, 1040), (1100, 640)]
+SIZES = [(1280, 720)] if QUICK or '--one' in sys.argv else [(1280, 720), (1920, 1040), (1100, 640)]
 HEROES = [('warrior', 'berserker', 100)] if QUICK else [('warrior', 'berserker', 200), ('rogue', 'shadowdancer', 12), ('mage', 'leymage', 35)]
 KEYS = [('Tab', 'gear'), ('l', 'skills'), ('j', 'journal'), ('m', 'map'), ('h', 'guide'), ('k', 'k'), ('o', 'o'), ('p', 'p'), ('u', 'wishkin'), ('b', 'b'), ('n', 'n'), ('y', 'y'), ('i', 'i'), ('g', 'g'), ('Shift+U', 'collection'), ('Shift+X', 'emotes'), ('?', 'help'), ('Escape', 'menu')]
-PANELS = ['gear', 'talents', 'journal', 'guide', 'travel', 'pause', 'anvil', 'counter', 'auction', 'cashshop', 'casebook', 'expedition', 'transfer', 'trial', 'festival', 'town']
+PANELS = ['gear', 'talents', 'journal', 'guide', 'travel', 'pause', 'anvil', 'counter', 'auction', 'cashshop', 'casebook', 'expedition', 'festival']  # (the Weekly Echo, the transfer and the old town need a server or a run)
 PART = next((a[7:] for a in sys.argv if a.startswith('--part=')), 'keys,panels,people')
 BTNS = r"""(w) => { const R = w ? document.querySelector(w) : document.body; if (!R) return []; return [...R.querySelectorAll('button, [role=tab], summary, label.tab, [role=button]')].filter((e) => !e.disabled && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && !e.closest('#world-ui')).map((e, i) => { e.dataset.cr = i; const on = e.getAttribute('aria-selected') === 'true' || e.getAttribute('aria-current') || /(^| )(on|sel|active|here|current)( |$)/.test(e.className); return [i, on, (e.id || '') + '|' + (e.getAttribute('aria-label') || e.title || '') + '|' + e.textContent.trim().replace(/[0-9.,:]+/g, '#').slice(0, 40)]; }); }"""
 SHOWN = "(w) => { const e = document.querySelector(w); return !!e && e.checkVisibility(); }"

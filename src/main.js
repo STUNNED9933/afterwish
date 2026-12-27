@@ -287,6 +287,11 @@ function start(hot = {}) {
     'Forgotten how something works? Every tutorial is in Help, the ? key.',
     'Text too small, or too big? Settings, then Display.',
   ]);
+  // (2.77.1) the look window lies over everything, so the keys are its own, wherever the last click left the keyboard: after a click on the hero in it, Esc opened the menu behind it and left it standing
+  window.addEventListener('keydown', (e) => {
+    const d = document.querySelector('dialog[open]'); if (!d || d.querySelector('.cm-flame')) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) d.dispatchEvent(new Event('cancel', { cancelable: true })); } else if (!d.contains(e.target)) e.stopImmediatePropagation();
+  }, true);
   // (2.77.0) while the loading screen is up nothing behind it answers the keys that open windows: Esc opened the pause menu, or Tab the bag, unseen, and the player came in to a stopped game (test/scenes.py)
   window.addEventListener('keydown', (e) => { if (loading.open && document.body.dataset.mode === 'play' && !e.ctrlKey && !e.metaKey && !/^F\d/.test(e.key) && !(e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))) { e.stopPropagation(); if (e.key === 'Tab' || e.key === 'Escape' || e.key === ' ') e.preventDefault(); } }, true);
   // (2.51.3) Ko Ko: "when the map is first loaded, it shows an empty screen for a split second. should be loaded from the initial loading". The world's picture and this
@@ -1724,7 +1729,7 @@ function start(hot = {}) {
     const was = mode;
     mode = next;
     document.body.dataset.mode = mode;
-    if (mode === 'play') laidAt = -1e9; // (2.77.1) back in the world: what floats is set again at once (the guide's line lay on the quest list's tabs for a moment)
+    if (mode === 'play') { laidAt = -1e9; trailAt = 0; } // (2.77.1) back in the world: what floats is set again at once (the guide's line lay on the quest list's tabs for a moment)
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';
     // Drop keyboard focus from buttons so Space parries instead of re-clicking one.
     if (mode === 'play' && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();

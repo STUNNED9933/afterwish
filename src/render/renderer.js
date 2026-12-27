@@ -1987,6 +1987,9 @@ export class Renderer {
     preload(ids.filter((id) => RIGGED[id]));
   }
 
+  /** (2.73.0) The opening's dream (sim/opening.js dreamFoes): its enemies, and the hero's own shape and form, behind the loading screen before it. */
+  preloadDream(cls, spec) { preload(modelsFor(['grunt', 'brute'])); this.preloadHeroes(cls, spec); }
+
   /** The Echo Ring's enemies (and its bosses), before a run's first wave. */
   preloadArena() {
     preload(modelsFor(['grunt', 'spitter', 'brute', 'stalker', 'imp', 'wolf', 'knight', 'shaman', 'scarab', 'wraith', 'sporecap', 'golem', 'boss', 'boss2', 'boss3']));

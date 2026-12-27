@@ -204,6 +204,7 @@ export function renderMake(root, opts) {
   root.classList.remove('cm-go');
   if (root.cmBurst && root.dataset.pick !== pick) root.cmBurst(pick, acc, same);
   root.dataset.pick = pick;
+  { const on = root.querySelector('.cm-strip .cm-thumb.on'), st = on && on.closest('.cm-strip'); if (st && st.scrollWidth > st.clientWidth + 2) { const a = on.getBoundingClientRect(), z = st.getBoundingClientRect(); if (a.left < z.left || a.right > z.right) st.scrollLeft += (a.left + a.right) / 2 - (z.left + z.right) / 2; } } // (2.73.0) a narrow window: the picked one is never off the edge
   root.cmPick = (sp) => opts.onPick(sp);
   const at = document.activeElement;
   if (!at || at === document.body || root.contains(at) || !at.isConnected) { const on = nav.querySelector('.cm-thumb.on'); if (on) on.focus({ preventScroll: true }); }

@@ -194,7 +194,7 @@ const DESKTOP = typeof location !== 'undefined' && location.protocol === 'afterw
 const TRYING = typeof location !== 'undefined' && /[?&]try=mender\b/.test(location.search || '');
 const LIVE_SITE = !TRYING && typeof location !== 'undefined' && (DESKTOP || /(^|\.)(stunnedgames\.net|github\.io)$/i.test(location.hostname));
 if (typeof document !== 'undefined') document.body.classList.toggle('live-site', LIVE_SITE);
-if (TRYING && typeof document !== 'undefined') { const b = document.createElement('div'); b.id = 'try-chip'; b.innerHTML = 'Trying the <b>Mender</b>. Saved on this computer only.'; document.body.appendChild(b); }
+if (TRYING && typeof document !== 'undefined') { document.body.classList.add('trying'); const b = document.createElement('div'); b.id = 'try-chip'; b.innerHTML = 'Trying the <b>Mender</b>. Saved on this computer only.'; document.body.appendChild(b); }
 const charStage = createCharStage();
 const MENU_SCREENS = new Set(['title', 'worlds', 'chars', 'charmake', 'channels', 'transfer']); // (2.3.1) screens with no game world behind them
 
@@ -1355,6 +1355,7 @@ function start(hot = {}) {
     openingWorld(world);
     renderer.setMap(world.map);
     resetViews();
+    renderer.preloadDream(world.cls, world.player.path || world.player.spec || specsFor(world.cls)[0]); // (2.73.0) the dream comes five seconds in: nobody in it may be missing
     sfx.unlock();
     { const here = world.map; arrive(here.name).then(() => { if (world.map === here) warmMaps.add(here.id); }); } // (2.69.0) its own loading screen, as everywhere else
     setMode('play');
@@ -9539,7 +9540,7 @@ if (!open) covers.push(cover(at, true));
    * (15 Dec) Character select and creation (ui/chars.js), as MapleStory's. Offline, this browser's characters; the
    * first time (none yet), straight to creation, then the opening with the character made.
    */
-  let charsNext = 'offline', charPick = null, makePick = null, makeAppearance = null;
+  let charsNext = 'offline', charPick = null, makePick = TRYING ? 'whalesinger' : null, makeAppearance = null;
   const AP0 = (s) => (s && s.ap ? s.ap : null);
   let onlineGo = null; // (15 Dec) online: what Start does once a character is chosen
   function onlineChars() {
@@ -9565,7 +9566,7 @@ if (!open) covers.push(cover(at, true));
    */
   const guestNew = () => LIVE_SITE && !acct.info && !Online.signedIn(Online.baseOf(DEFAULT_SERVER)) && !settings.openingSeen && !settings.guest && !listSaveKeys().length && !onlineChars().length;
   let haveAccount = false;
-  $('btn-play-now').addEventListener('click', () => { if (TRYING) return openChars('offline'); sfx.unlock && sfx.unlock(); sfx.ui(); charsNext = 'guest'; makePick = null; makeAppearance = null; setMode('charmake'); });
+  $('btn-play-now').addEventListener('click', () => { if (TRYING) return openChars('offline'); sfx.unlock && sfx.unlock(); sfx.ui(); charsNext = 'guest'; makePick = TRYING ? 'whalesinger' : null; makeAppearance = null; setMode('charmake'); });
   $('btn-have-account').addEventListener('click', () => { sfx.ui(); haveAccount = !haveAccount; loginView(); });
   /** The opening page's frame (ui/titlereel.js): there while the page is, for everyone. Put away, a small button brings it back; how it was left is kept. */
   var reel = null; // (var: setMode reaches it before this line has run)
@@ -9609,7 +9610,7 @@ if (!open) covers.push(cover(at, true));
     if (guest && !made && room) { makePick = guest.path; makeAppearance = guest.look || null; setMode('charmake'); $('charmake').querySelector('.cm-make').click(); return; }
     charNote = guest ? (made ? `This account already has ${/^[AEIOU]/.test(SPECS[guest.path].name) ? "an" : "a"} ${SPECS[guest.path].name}, so the one you tried stayed behind.` : 'Every character slot on this account is taken, so the hero you tried stayed behind.') : '';
     if (guest) guestDrop();
-    if (!list.length) { makePick = null; setMode('charmake'); return; } // nobody yet: make one first
+    if (!list.length) { makePick = TRYING ? 'whalesinger' : null; setMode('charmake'); return; } // nobody yet: make one first
     charPick = charKey();
     setMode('chars');
   }
@@ -9650,7 +9651,7 @@ if (!open) covers.push(cover(at, true));
         if (openingNow()) return startOpening('offline'); // (a first character: the opening, with it)
         enterBehind('Into the world', null, () => startExplore());
       },
-      onCreate: () => { makePick = null; makeAppearance = null; setMode('charmake'); },
+      onCreate: () => { makePick = TRYING ? 'whalesinger' : null; makeAppearance = null; setMode('charmake'); },
       onDelete: askDelete,
       onBack: () => setMode(charsNext === 'online' ? 'worlds' : 'title'),
     });
@@ -9670,7 +9671,7 @@ if (!open) covers.push(cover(at, true));
       ok: 'Delete', arm: 1200, okClass: 'danger', cancel: 'Keep it',
       check: () => !called || ($('cd-name') && $('cd-name').value.trim().toLowerCase() === called.toLowerCase()),
       onOk: async () => {
-        const gone = () => { if (charKey() === k) { settings.char = null; storeSettings(settings); } if (settings.made && settings.made.key === k) { delete settings.made; storeSettings(settings); } charPick = null; charNote = burns ? `${called || 'It'} is gone, and its Burning is yours to give again.` : ''; if (charList().length) renderChars(); else { makePick = null; setMode('charmake'); } };
+        const gone = () => { if (charKey() === k) { settings.char = null; storeSettings(settings); } if (settings.made && settings.made.key === k) { delete settings.made; storeSettings(settings); } charPick = null; charNote = burns ? `${called || 'It'} is gone, and its Burning is yours to give again.` : ''; if (charList().length) renderChars(); else { makePick = TRYING ? 'whalesinger' : null; setMode('charmake'); } };
         if (!online) { clearSave(k); return gone(); }
         if (settings.made && settings.made.key === k && !Online.cachedChars(acct.base)[k]) return gone(); // (made here, never yet on the server)
         try { const r = await Online.call(acct.base, '/account/delete-character', { method: 'POST', body: { char: k, name: called } }); acct.info = r.account || acct.info; Online.keepChars(acct.base, Object.keys((r.account && r.account.chars) || {})); clearSave(k); gone(); }
@@ -9774,6 +9775,11 @@ if (!open) covers.push(cover(at, true));
     } else if (kept) {
       $('login-h').textContent = 'Haven is through this gate';
       $('login-sub').textContent = `Sign in to walk through it as a ${kept.name}, with what you were just given. You choose a look and a name next.`;
+    }
+    if (TRYING) { // (2.73.0) the Mender's own door: no sign-in on it
+      $('login-h').textContent = 'Try the Mender';
+      $('login-sub').textContent = 'Play now makes one from level 1. The Practice Yard, in the row below, gives you one at any level with every skill. Your real characters are not touched.';
+      $('btn-play-now').classList.remove('hidden');
     }
   }
   async function doLogin() {
@@ -10526,6 +10532,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   // account in memory is put back as it was and the hero's own world is made again from the save.
   let practiceSnap = null, practicePick = { cls: settings.cls, spec: null }, practiceAsked = false;
   function openPracticeChooser() {
+    if (TRYING && !openPracticeChooser.tried) { openPracticeChooser.tried = true; practicePick.cls = 'mender'; practicePick.spec = null; }
     const el = $('practice'); if (!el) return;
     const draw = () => {
       $('practice-classes').innerHTML = CLASS_IDS.map((c) => `<button type="button" data-cls="${c}" class="${c === practicePick.cls ? 'on' : ''}">${CLASSES[c].name}</button>`).join('');

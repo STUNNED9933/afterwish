@@ -5792,6 +5792,7 @@ a.link-btn { text-decoration: none; display: inline-block; }
 .login-box.first #login-acct, .login-box.first #login-pass-row, .login-box.first #btn-login { display: none !important; }
 #btn-play-now { width: 100%; min-height: 56px; font-size: 21px; }
 #btn-have-account { align-self: center; }
+body.trying #login-acct, body.trying #btn-login, body.trying #login-pass-row, body.trying #btn-explore, body.trying #btn-have-account, body.trying #login-privacy { display: none !important; } /* (2.73.0) ?try=mender */
 #login-privacy { align-self: center; font-size: 13px; }
 #title-snow { display: none; }
 body.theatre #title-snow { display: block; position: absolute; inset: 0; z-index: 0; overflow: hidden; background: #0a0d18 url(art/land_haven_frost_hr.webp) 50% 40% / cover no-repeat; }
@@ -6739,7 +6740,7 @@ body[data-mode="pause"] #opening .op-tip, body[data-mode="pause"] #opening .op-n
 .float.dmg.skin-sakura > span { color: #ffb8d4; text-shadow: 0 2px 0 #7a1440; } .float.dmg.crit.skin-sakura > span { color: #ff5f9c; }
 .float.dmg.skin-neon > span { color: #ff6fd2; text-shadow: 0 0 8px #ff2fb0, 0 2px 0 #12041e; } .float.dmg.crit.skin-neon > span { color: #ffe600; }
 .float.dmg.skin-molten > span { color: #ffd257; text-shadow: 0 2px 0 #231a16; } .float.dmg.crit.skin-molten > span { color: #fff; text-shadow: 0 0 8px #ff8a00, 0 2px 0 #231a16; }
-#try-chip { position: fixed; left: 50%; top: 6px; transform: translateX(-50%); z-index: 90; pointer-events: none; padding: 3px 12px; border-radius: 4px; background: rgba(12, 40, 44, 0.86); color: #cfeef0; font: 600 13px var(--body); } #try-chip b { color: #ffe0a0; }
+#try-chip { position: fixed; right: 240px; top: 6px; z-index: 90; pointer-events: none; padding: 3px 12px; border-radius: 4px; background: rgba(12, 40, 44, 0.86); color: #cfeef0; font: 600 13px var(--body); } #try-chip b { color: #ffe0a0; }
 #dmg-lines { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 5; } /* (2.72.0) ui/dmglines.js */
 /* (2.72.0) the timing of a cancel, under the hero (ui/cancelbar.js) */
 #cancel-bar { position: fixed; left: 0; top: 0; width: 220px; z-index: 12; pointer-events: none; font-family: inherit; }

@@ -48,23 +48,23 @@ export const NPCS = {
   wren: {
     name: 'Elder Wren', role: 'Elder of Haven', at: [-3.4, -2.0],
     look: { robe: 0x6a5a7a, trim: 0xd8cfc0, hair: 0xe8e4dc, scale: 0.95 },
-    greet: "Come in, love, and sit down. You stand in a doorway just like your mother did, did you know that? ...Never mind. What do you need?",
-    idle: "Go on, then, and see what's out there. The fire will be lit when you get back. It always is.",
-    after: "The Husks on the road lay down in the night, every one of them, the way people lie down when they're tired right through. I carried you down that mountain, love. I'd do it again tomorrow.",
+    greet: "Come in, love, and sit down. You stand in a doorway just like your mother did, did you know that? ...Oh, never mind me. What do you need?",
+    idle: "Go on then, go and see what's out there. I'll keep the fire lit for you, I always do.",
+    after: "They all lay down in the night, every Husk on that road, like people who are just completely worn out. I carried you down that mountain, love, and I'd do it again tomorrow.",
   },
   bram: {
     name: 'Bram', role: 'Smith', at: [6.4, -2.8],
     look: { robe: 0x5a3a2a, trim: 0x2a2a30, hair: 0x3a2a20, scale: 1.1 },
-    greet: "The forge is hot, so if you've something from the mountain, I can use it. If it came out of the Keep, don't tell me whose it was. My brother was in there.",
-    idle: "I don't need anything just now. Come back when you've a few more levels on you.",
-    after: "I let the forge go cold this morning, for the first time in nineteen years. I stood there and looked at it like a fool. Then I lit it again, of course.",
+    greet: "Forge is hot, so if you've brought me anything from the mountain I can use it. If it came out of the Keep, though, don't tell me whose it was. My brother was in there.",
+    idle: "I've got nothing for you right now, sorry. Come back when you're a bit stronger and we'll see.",
+    after: "I let the forge go cold this morning, first time in nineteen years, and then I just stood there staring at it like an idiot. I've lit it again now, obviously.",
   },
   odile: {
     name: 'Sister Odile', role: 'Herbalist', at: [-6.4, 1.8], // (1.94) her stall sold potions; (2.5.2) Merrow's does now (a shop is its own NPC)
     look: { robe: 0x3a6a5a, trim: 0xe8e4dc, hair: 0x8a5a3a, scale: 1 },
-    greet: "I do herbs, broken bones and boils, love. If it's all three, sit down first.\n\nWhat have you done to yourself?",
-    idle: "Nobody needs picking up, patching or burying today. Go and enjoy it. It never lasts.",
-    after: "Things rot now. Yesterday's herbs are wilting on the sill, and I've never been so glad to see anything die. Tobin would have laughed until he cried.",
+    greet: "I do herbs, broken bones and boils, love, and if you've got all three then you'd better sit down first.\n\nSo what have you done to yourself this time?",
+    idle: "Nobody needs patching up or burying today, so go and enjoy it while it lasts. It never does.",
+    after: "Things rot now! The herbs I picked yesterday are already wilting and I've never been so happy to see anything die in my life. Tobin would've laughed until he cried.",
     garden: "It's quieter out here than you'd think. He's nearly finished now. I'll tell him you came by.",
   },
   // (2.42.0) Neve, the snow rabbit of the game's own mark. Ko Ko, 24 December 2026: "I would like to make her have relevance in the
@@ -76,9 +76,9 @@ export const NPCS = {
   neve: {
     name: 'Neve', role: 'Lamplighter', at: [4.4, 8.6],
     look: { robe: 0x26366e, trim: 0xf0f2ff, hair: 0xdfe3ff, scale: 1 },
-    greet: "Careful, it's slippery where I've been standing. That happens if I stay still too long.\n\nI look after the lamps. There are twenty-two in Haven, and the light's cold in all of them, so it's no use warming your hands. What did you want?",
-    idle: "The lamps are all lit. Ask me again when it gets dark.",
-    after: "The well froze over, and then it melted again. Is it meant to do that? Nobody will give me a straight answer.",
+    greet: "Careful, it's really slippery there! That's my fault, it happens when I stand still for too long.\n\nI look after the lamps. There are twenty-two of them and they're all cold, so don't bother warming your hands. Did you want something?",
+    idle: "They're all lit now. You could ask me again when it gets dark.",
+    after: "The well froze and then it just melted again. Is it supposed to do that? I keep asking people and nobody will give me a straight answer.",
     greetBy: [['nv_lamps', "I hung that lamp lower, the one you fetched back for me. It's gone again. So I've left another one out for whoever keeps taking it.\n\nWhat did you want?"], ['nv_coat', "Pip wants to know if I was a big rabbit or a little rabbit. I don't know how I'd tell. I couldn't turn my head to look.\n\nWhat did you want?"], ['nv_rabbits', "I showed Pip how to make the ears. He made four, and they were all left ears.\n\nWhat did you want?"], ['nv_thaw', "Tomas came back with a whole barrow of snow for me. Bram brought a bucket, but it was mostly bucket.\n\nWhat did you want?"]],
   },
   // (15 Dec) Ko Ko: "a very limited name change token that can be used at an admin NPC": the keeper of Haven's rolls,
@@ -88,41 +88,41 @@ export const NPCS = {
   merrow: {
     name: 'Merrow', role: 'Potion Shop', at: [-8.0, 3.6], provisioner: true, shop: true,
     look: { robe: 0x7a3a4a, trim: 0xf0d8a0, hair: 0xb06a3a, scale: 0.95 },
-    greet: "Red potions for your health, blue ones for your mana. Odile grows the herbs and I do the bottling. How many do you want?",
-    idle: "The shelves are full, so take what you need. I'd rather you had too many than one too few.",
-    after: "The shelves are full, so take what you need. I'd rather you had too many than one too few.",
+    greet: "The red ones are for your health and the blue ones are for mana. Odile grows it all and I do the bottling, so how many do you want?",
+    idle: "We've got plenty, so take as many as you think you need and then take a couple more. I'd feel better.",
+    after: "We've got plenty, so take as many as you think you need and then take a couple more. I'd feel better.",
   },
   aldo: {
     name: 'Aldo Vane', role: 'Bookseller · Skill Tomes', at: [7.6, 6.4], /* (off the square's east line: tests and fights cross it) */ bookseller: true, shop: true,
     look: { robe: 0x2a3a5a, trim: 0xc8b070, hair: 0xd8d0c8, scale: 1.0 },
-    greet: "Welcome, welcome. Every book on this shelf was written by somebody who was very good at one thing and worried it would be forgotten. Read it, and it won't be. What are you looking for?",
-    idle: "Do be gentle with the spines, please. A few of these are older than the town.",
-    after: "Do be gentle with the spines, please. A few of these are older than the town.",
+    greet: "Welcome, welcome! Everybody who wrote one of these was brilliant at exactly one thing and terrified that it'd be forgotten, so please do read them. What are you looking for?",
+    idle: "Please be gentle with the spines! A few of these are older than the whole town.",
+    after: "Please be gentle with the spines! A few of these are older than the whole town.",
   },
   // (2.56.0) Ko Ko: "fragments for gear should be traded from NPCs not randomly exchanged in the inventory" (ui/trader.js). Voice: carried other people's packs for eleven
   // years; weighs everything, admires nothing
   crake: {
     name: 'Crake', role: 'Trophy Trader', at: [4.3, -7.4], trader: true, shop: true,
     look: { robe: 0x4a4438, trim: 0xc8a860, hair: 0x5a5048, scale: 1.0 },
-    greet: "I carried packs into the Boss Hall for eleven years, for people like you. I never once drew a sword in there. These days I buy what you bring out.\n\nPut it on the scale and we'll see what it's worth.",
-    idle: "I'll take fragments, coins and shards. Dust as well, if you've swept any up.",
-    after: "I'll take fragments, coins and shards. Dust as well, if you've swept any up.",
+    greet: "I spent eleven years carrying packs into the Boss Hall for people like you, and I never once drew a sword in there. Now I just buy whatever you bring back out, and my knees are much happier.\n\nStick it on the scale and let's see what it's worth.",
+    idle: "I'll take fragments, coins, shards, anything like that. I'll even take the dust if you've swept some up.",
+    after: "I'll take fragments, coins, shards, anything like that. I'll even take the dust if you've swept some up.",
   },
   registrar: {
     name: 'Ines', role: 'Keeper of the Rolls', at: [-3.6, 4.4],
     look: { robe: 0x2f4a6a, trim: 0xd8c890, hair: 0x2a2018, scale: 0.92 },
-    greet: "Good day. I keep the rolls for Haven. Everyone who comes through that gate gets a line in this book, and I like to know that they're all still here. Shall we look at yours?",
-    idle: "The rolls are in order. Mind the new page, please. The ink is still wet.",
-    after: "The rolls are in order. Mind the new page, please. The ink is still wet.",
+    greet: "Good day. I keep the rolls for Haven, which means everybody who comes through that gate gets a line in this book, and I do like to check that you're all still here. Shall we have a look at yours?",
+    idle: "Everything's in order. Please don't touch that page though, the ink's still wet.",
+    after: "Everything's in order. Please don't touch that page though, the ink's still wet.",
   },
   pip: {
     name: 'Pip', role: 'Orphan of the Greenwood road', at: [4.0, 3.2], // (1.32) a step further from the Waygate's post (was 3.2, 3.6: a hero walking between them was wedged)
     look: { robe: 0xb0522e, trim: 0xd8b060, hair: 0x5a3a20, scale: 0.68 },
-    greet: "Are you going out of the gate? You always come back. Nobody else always comes back.",
-    idle: "I'm all right. I'm watching the gate. Somebody has to.",
-    after: "He came in. My da came in, and he sat by the fire, and he knew who I was. Then he went to sleep. Wren says that's all right now. I think it is.",
-    rest: "I wear the scarf every day. Wren says it's miles too big for me. I'll grow into it.",
-    walk: "I walked next to Da today, all the way to the bridge. He didn't know me. But he slowed down a bit. I think he slowed down for me.",
+    greet: "Are you going out the gate? You always come back when you go. Nobody else always comes back.",
+    idle: "I'm fine, I'm just watching the gate because somebody's got to.",
+    after: "He came in! My da came in and he sat by the fire and he knew who I was. And then he went to sleep. Wren says that's all right now, and I think it is.",
+    rest: "I wear the scarf every single day. Wren says it's miles too big for me, but I'm going to grow into it.",
+    walk: "I walked with Da all the way to the bridge today. He didn't know it was me, but he slowed down a bit, and I think he did that for me.",
   },
   // Red Scarf, Part Two (0.47): Pip's father on the Greenwood road, still walking home.
   tomashusk: {
@@ -135,8 +135,8 @@ export const NPCS = {
   lark: {
     name: 'Lark', role: "Odile's apprentice, at her stall", at: [-6.4, 1.8], as: 'odile', onlyFlag: 'tobin',
     look: { robe: 0x6a8a5a, trim: 0xd8c8a0, hair: 0xc89a4a, scale: 0.92 },
-    greet: "Sister Odile's out in the garden now, with Brother Tobin. She left me her stall and all her notes, and she has a lot of opinions about thyme.\n\nWhat can I get you?",
-    idle: "Sister Odile's notes say you're not to buy anything you don't need. I'm supposed to tell you that.",
+    greet: "Sister Odile's always out in the garden with Brother Tobin now, so she's left me the stall and about a hundred pages of notes. She has a lot of opinions about thyme.\n\nWhat can I get you?",
+    idle: "It says here I'm not to let you buy anything you don't need. So, um, do you need it?",
   },
   // Pip's father (0.45): after the Unwish he comes home, once. onlyAfter: only in Haven then, until spoken to.
   tomas: {
@@ -161,14 +161,14 @@ Object.assign(NPCS, {
   gw_hobb: {
     name: 'Hobb', role: 'Angler', map: 'greenwood', by: 'town', off: 7,
     look: { robe: 0x4a5a3a, trim: 0xc8b890, hair: 0xb8b0a0, scale: 1.0 },
-    greet: "Careful of the line, would you? It took me all morning to get it that straight.\n\nThe best fishing in the valley is up this road. The fish don't mind the Husks. I do, a bit.",
-    idle: "It's a quiet morning, and they're biting, if you'd like to try.",
+    greet: "Watch the line, would you? It took me all morning to get it that straight.\n\nThis is the best fishing in the whole valley. The fish don't mind the Husks at all, but I do a bit, if I'm honest.",
+    idle: "It's nice and quiet and they're biting, so sit down and have a go if you like.",
   },
   th_wenna: {
     name: 'Wenna Thistlewood', role: 'Beekeeper', map: 'thistledown',
     look: { robe: 0xc8a040, trim: 0x5a4020, hair: 0x7a4a2a, scale: 0.96 },
-    greet: "Please don't wave your arms about. The bees can tell when you're nervous.\n\nThere are thirty hives on this meadow. They were my mother's, and her mother's before that. It's the best honey in the valley, and lately everything with legs has been trying to get at it.",
-    idle: "Can you hear that hum? That means they're happy. Mostly.",
+    greet: "Please don't wave your arms about! The bees can tell when you're nervous and then they get nervous too.\n\nI've got thirty hives up here. They were my mother's and her mother's before that, and it's the best honey in the valley, so of course everything with legs has started trying to steal it.",
+    idle: "Can you hear them humming? That means they're happy. Well, mostly.",
   },
   fn_mabry: {
     name: 'Mabry Reed', role: 'Reed-cutter', map: 'fen',
@@ -1261,36 +1261,36 @@ export const QUESTS = {
   // but is never offered again (retired).
   road: {
     giver: 'wren', level: 1, name: 'The Road Out', goal: { kill: 6, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "parry", "n": 2},
-    offer: "Every year you ask me where you came from, and every year I say \"the mountain\" and find something to do with my hands. You're old enough now to go and see for yourself.\n\nWalk up the Greenwood road and put down six Husks. Then wait a moment, and watch what they do afterwards. Block two of their blows while you're about it. If you can only do it once, it might have been luck.",
-    done: "They got back up again, didn't they? Nobody on that mountain can die, love. It sounds like a blessing until you've watched it for nineteen years.\n\nDon't hate them. They were people, and they don't know what they're doing.",
+    offer: "Every year you ask me where you came from, and every year I say \"the mountain\" and go and find something to wash up. Well, you're old enough to go and see for yourself now.\n\nGo up the Greenwood road and put down six Husks, and then just wait a minute and watch what they do. Block two of their swings while you're there as well. One could be luck, but two means you've got it.",
+    done: "They got straight back up again, didn't they? Nobody who was on that mountain can die, love. It sounds wonderful until you've had to watch it for nineteen years.\n\nPlease don't hate them for it. They were people, and they don't know what they're doing.",
     reward: { exp: 1.3, gold: 90, item: 1, slot: 'boots' },
   },
   husks: {
     giver: 'wren', level: 2, after: 'road', retired: true, name: 'They Get Back Up', goal: { kill: 12, enemy: 'grunt' },
-    offer: "Put down twelve of the Husks. Then stand still for a moment and watch what happens. You need to understand who we live next to.",
-    done: "They got back up again, didn't they? Nobody on that mountain can die, love. It sounds like a blessing until you've watched it for nineteen years.",
+    offer: "I want you to put down twelve of the Husks and then stand still for a bit and see what happens. You ought to know who we're living next to.",
+    done: "They got straight back up again, didn't they? Nobody who was on that mountain can die, love. It sounds wonderful until you've had to watch it for nineteen years.",
     reward: { exp: 0.8, gold: 60, item: 1 },
   },
   stones: {
     giver: 'wren', level: 5, after: 'road', name: "Other People's Words", goal: { read: 4 }, // (1.74.29) after The Road Out (They Get Back Up is part of it now)
-    offer: "I'm a coward about this story, so I'm going to ask other people to tell it to you.\n\nSome of them wrote parts of it down while it was happening. You'll see their words along the road as little glimmers of light, on milestones and notes and things nailed to trees. Read four of them, please, and then come back to me.",
-    done: "So now you know. There was a queen, and a sick child, and a star. The queen's name was Maren, and this was the last good corner of her kingdom.\n\nShe had a nurse for the child. That was me. I'm sorry, love. That's as much as I can manage today.",
+    offer: "I'm a complete coward about this story, so I'm going to let some other people tell you.\n\nA few of them wrote bits of it down while it was all happening. You'll see them along the road, little glimmers of light on milestones and scraps of paper and things people nailed to trees. Read four of them for me, would you, and then come back.",
+    done: "So now you know. There was a queen and a sick child and a star. Her name was Maren, and this was the last nice corner of her kingdom.\n\nShe had a nurse to look after the baby, and that was me. I'm sorry, love, I really can't do any more of this today.",
     reward: { exp: 0.7, gold: 80, tickets: 1 },
   },
   calling: {
     // (1.91) the First Job, as a step of the story: at level 10 Wren sends you to your class's instructor by the well,
     // who sets a short test and then hands over R, A, S and T together. Not offered to a hero who has it already.
     giver: 'wren', level: 10, minLevel: 10, after: 'stones', name: 'Someone by the Well', goal: { job: 1 },
-    offer: "You've stopped coming home with your knuckles skinned. I did notice, you know.\n\nThere's somebody waiting for you by the well, and they've come a long way. They teach people to fight the way you fight, only properly. They'll want to see what you can do first. Go and talk to them.",
-    done: "Look at you. You're already standing differently.\n\nDon't go thinking you know everything now, will you? That's when people get hurt.",
+    offer: "You've stopped coming home with your knuckles all skinned. I do notice these things, you know.\n\nThere's somebody waiting for you by the well and they've come an awfully long way. They teach people to fight the way you do, only properly, and they'll want to see what you've got first. Go and say hello.",
+    done: "Well, look at you! You're even standing differently.\n\nDon't start thinking you know everything now, though, will you? That's exactly when people get hurt.",
     reward: { exp: 0.3, gold: 60 },
   },
   path: {
     // (1.31.2) the subclass, as a step of the story: Wren sends you to your class's instructor by the well. (1.91) The
     // Second Job, at level 30 (it was 20).
     giver: 'wren', level: 30, minLevel: 30, after: 'stones', name: 'A Path of Your Own', goal: { spec: 1 },
-    offer: "You fight like someone who's worked out what they're good at. It took you long enough, and I mean that kindly.\n\nGo and see your teacher by the well. They say every fighter has to choose a path sooner or later, and it's your turn. Pick the one that feels like you, and not the one you think you ought to pick.",
-    done: "So that's who you're going to be. It suits you. I don't know why it makes me want to cry.\n\nGo on. Show me what you can do.",
+    offer: "You fight like somebody who's finally worked out what they're good at. It took you long enough, and I do mean that nicely.\n\nGo and see your teacher by the well. They say everybody has to pick a path sooner or later and now it's your turn, so pick the one that feels like you and not the one you think you're supposed to pick.",
+    done: "So that's who you're going to be! It really suits you. I don't know why it's making me want to cry.\n\nGo on, then. Show me what you can do.",
     reward: { exp: 0.6, gold: 150, item: 2 },
   },
   // (2.21.0) The Spirit Realm (sim/spirit.js). Ko Ko, 22 December 2026: "a cursed sword that pulls players to another
@@ -1304,8 +1304,8 @@ export const QUESTS = {
   },
   sleepingblade: {
     giver: 'wren', level: 30, minLevel: 30, name: 'The Sleeping Blade', goal: { spirit: 1 },
-    offer: "There's something I've kept under the floor since before you could walk. It's a sword. Nobody made it, as far as I know. It was lying at the bottom of the well one morning, fast asleep.\n\nWhen you draw it, it takes you somewhere else: halls full of everything it has ever cut, all still on their feet. It only stays awake for five minutes. If you clear the halls before it falls asleep again, it rewards you.\n\nTry it once. Then come and tell me what you saw.",
-    done: "You came back. I did wonder if you would.\n\nKeep it with you. It goes deeper every time you finish, and there are good things down there. Just keep an eye on the time, love.",
+    offer: "I've had something hidden under the floor since before you could walk. It's a sword, and as far as I know nobody ever made it. It was just lying at the bottom of the well one morning, fast asleep.\n\nIf you draw it, it takes you somewhere else, these big halls full of everything it's ever cut, and they're all still on their feet. It only stays awake for five minutes, but if you clear the halls before it nods off again then it gives you something for it.\n\nTry it once and then come and tell me what you saw, because I've always wondered.",
+    done: "Oh, thank goodness. I did start to wonder if you were coming back.\n\nYou keep it. It goes a bit deeper every time you finish and there are some good things down there, but please keep an eye on the time, love.",
     reward: { exp: 0.3, gold: 300 },
   },
   // --- (2.30.0) Class origins: a different first story for each class ---------------------------------------------
@@ -1675,20 +1675,20 @@ export const QUESTS = {
   },
   gate: {
     giver: 'wren', level: 30, after: 'stones', name: 'The Locked Gate', goal: { reach: 'keep' }, // (1.91) after Other People's Words, not A Path of Your Own (the subclass moved to level 30: the road to the Keep does not wait on it)
-    offer: "The gate of the Keep has been barred for nineteen years. The man who barred it did it to keep us safe down here. I'd like you to go and see what it cost him.",
-    done: "His name is Aldric. He was the best of them. He shut that gate so that nothing could come down the road to us, and then he stood behind it. He's been there so long that he's forgotten why.",
+    offer: "The gate of the Keep's been barred for nineteen years. The man who barred it did it to keep us all safe down here, and I'd like you to go and see what that cost him.",
+    done: "His name's Aldric, and he was the best of the lot of them. He shut that gate so nothing could come down the road and get to us, and then he went and stood behind it. He's been there so long now that I don't think he even remembers why.",
     reward: { exp: 0.5, gold: 120, item: 2 },
   },
   warden: {
     giver: 'wren', level: 40, after: 'gate', name: 'Captain Aldric', goal: { kill: 1, boss: 'boss' },
-    offer: "You can't reason with Captain Aldric. I tried, years ago. If you want to go any higher, you'll have to get past him.\n\nPlease be quick about it. He was kind to me once.",
-    done: "He'll be back on his feet by now. But he got to stop, just for a moment. Thank you for that, love.",
+    offer: "You can't reason with Captain Aldric. Believe me, I've tried. If you want to get any higher up then you'll have to go through him.\n\nJust be quick about it, please. He was very kind to me once.",
+    done: "He'll be back on his feet already, I expect. But he got to stop for a minute, and nobody's given him that in nineteen years. Thank you, love.",
     reward: { exp: 1.2, gold: 400, item: 4, keys: 1, skill: 2 },
   },
   pass: {
     giver: 'wren', level: 42, after: 'warden', name: 'Past the Gate', goal: { reach: 'frost' },
-    offer: "Above the Keep there's a frozen pass. The Queen climbed it with her child in her arms, and I walked behind her until I couldn't walk any more. There's a pile of stones where I stopped. Will you find it for me?",
-    done: "I should have carried you. The child, I mean. I offered, but she wouldn't let go. She hadn't let go in three days.\n\n...You heard what I said. Please don't ask me yet, love. I'll tell you. I promise.",
+    offer: "There's a frozen pass up above the Keep. The Queen climbed it with the child in her arms and I walked behind her until I just couldn't walk any more. There's a little pile of stones where I stopped. Would you go and find it for me?",
+    done: "I should've carried you. The child, I mean, I should've carried the child. I did offer, but she wouldn't let go. She hadn't let go in three days.\n\n...You heard that, didn't you? Please don't ask me yet, love. I'll tell you, I promise I will.",
     reward: { exp: 0.5, gold: 160, item: 3 },
   },
   gardener: {

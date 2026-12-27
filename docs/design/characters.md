@@ -28,6 +28,19 @@ The opening says exactly those three lines. Everything else is depth: the wish w
 5. An accent is a word or two and a rhythm, never a spelling. If a player has to read a line twice, the accent is too thick.
 6. Two people in the same room do not sound alike. Check by covering the names.
 
+### What still sounded like a machine (28 December)
+
+Ko Ko read the first record of `reveal.md` and said it "felt really AI, but i couldn't point out exactly why", then changed it until it did not. Between his version and mine:
+
+- **Sentences joined.** "Tomas put his report up this morning. He says the check..." became "...this morning and says the check...". Mine were all short, all the same length, each with a full stop. People run on, and
+  then stop short.
+- **Feeling let in.** "That isn't true" became "That's absolutely not true"; "I deleted it" became "immediately deleted it". A plain statement of fact reads as a report. People exaggerate a little when they mind.
+- **Fewer commas**, and "that's not" sooner than "that isn't".
+- **Ordinary phrases.** "At the end he said" became "he finished off by saying"; "I'm going to lunch" became "I'm off to lunch". A phrase people really say beats a tidy one.
+
+So: vary the length, join what belongs together with *and, so, but, because*, let them mind about things, and use the words somebody would say across a table. Still each in their own way: Isao and Sigrun stay
+clipped on purpose, and stand out more for it.
+
 ## The sixteen teachers
 
 Each fought, and stopped. Elder Wren asked each of them to keep an eye on you. Every one of them was somewhere on the night the star fell, and none of them has got over it.

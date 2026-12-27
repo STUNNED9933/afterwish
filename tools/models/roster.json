@@ -2925,6 +2925,13 @@
    "faceLimit": 12000,
    "note": "(2.78.0) The Walking Cairn: stones with ash packed between them, somebody built it (l_cairn). Painted on Ko Ko's PC first; rig only, moves copied across"
   },
+  "bk2_ashmother": {
+   "fromImage": "tools/models/concepts/boss_ashmother.jpg",
+   "rigType": "quadruped",
+   "animations": [],
+   "faceLimit": 12000,
+   "note": "(2.78.0) The Ash Mother: the first wolf they put the ash in, grown huge on it (defs.js). Painted on Ko Ko's PC first; rig only, the wolf's moves copied across"
+  },
   "m2_assassin": {
    "fromImage": "tools/models/concepts/tpose_assassin.jpg",
    "rigType": "biped",

@@ -9,16 +9,16 @@ export function paint(name) {
 export const DAWN = ['dw_burst', 'dw_glint', 'dw_pillar', 'dw_rise', 'dw_spear', 'dw_sweep', 'dw_thrust', 'dw_wheel', 'dw_wing'];
 const VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
 // uIn: how much of it has been drawn on (0 to 1); uOut: how far gone (0 to 1): the thin parts go first, in patches. Its own light over whatever is behind, so it shows on snow as it does at night.
-const FS = `uniform sampler2D uMap; uniform float uIn, uOut, uA, uGlow, uWay, uSeed; uniform vec3 uTint; varying vec2 vUv;
+const FS = `uniform sampler2D uMap; uniform float uIn, uOut, uA, uGlow, uWay, uSeed; uniform vec3 uTint, uEdge; varying vec2 vUv;
 float h(vec2 p) { return fract(sin(dot(p, vec2(12.9, 78.2)) + uSeed) * 43758.5); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
 void main() { vec4 t = texture2D(uMap, vUv); vec2 c = vUv - 0.5; float w = uWay < 0.5 ? 0.0 : uWay < 1.5 ? vUv.x : uWay < 2.5 ? vUv.y : uWay < 3.5 ? fract(atan(c.y, c.x) / 6.28318 + 0.5) : uWay < 4.5 ? length(c) * 1.6 : 1.0 - vUv.y;
   float on = uWay < 0.5 ? 1.0 : smoothstep(w - 0.12, w, uIn * 1.14), lum = dot(t.rgb, vec3(0.4, 0.4, 0.2)) * t.a, noise = n(vUv * 7.0) * 0.6 + n(vUv * 17.0) * 0.4, gone = uOut <= 0.0 ? 1.0 : smoothstep(uOut * 1.35 - 0.3, uOut * 1.35, noise * 0.55 + lum * 0.75), edge = uOut <= 0.0 ? 0.0 : (1.0 - gone) * gone * 2.0;
   if (uWay > 3.5 && uWay < 4.5) gone *= smoothstep(uOut * 0.95 - 0.35, uOut * 0.95, w + noise * 0.25); // (a burst opens from the middle: whoever is under it is seen again at once)
-  float a = t.a * on * gone * uA; vec3 col = (t.rgb * uTint * mix(0.92, 0.66, smoothstep(0.55, 0.98, lum)) + vec3(1.0, 0.75, 0.35) * edge * 0.8) * a * uGlow; gl_FragColor = vec4(col, a * 0.8); }`;
+  float a = t.a * on * gone * uA; vec3 col = (t.rgb * uTint * mix(0.92, 0.66, smoothstep(0.55, 0.98, lum)) + uEdge * edge * 0.8) * a * uGlow; gl_FragColor = vec4(col, a * 0.8); }`;
 const WAY = { none: 0, along: 1, up: 2, round: 3, out: 4, down: 5 };
-export function paintMat(name, { way = 'none', tint = 0xffffff, glow = 1.15 } = {}) {
+export function paintMat(name, { way = 'none', tint = 0xffffff, glow = 1.15, edge = 0xffbf59 } = {}) {
   return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { uMap: { value: paint(name) }, uIn: { value: way === 'none' ? 1 : 0 }, uOut: { value: 0 }, uA: { value: 1 }, uGlow: { value: glow }, uWay: { value: WAY[way] || 0 }, uSeed: { value: Math.random() * 9 }, uTint: { value: new THREE.Color(tint) } }, vertexShader: VS, fragmentShader: FS });
+    uniforms: { uMap: { value: paint(name) }, uIn: { value: way === 'none' ? 1 : 0 }, uOut: { value: 0 }, uA: { value: 1 }, uGlow: { value: glow }, uWay: { value: WAY[way] || 0 }, uSeed: { value: Math.random() * 9 }, uTint: { value: new THREE.Color(tint) }, uEdge: { value: new THREE.Color().setHex(edge, THREE.LinearSRGBColorSpace) } }, vertexShader: VS, fragmentShader: FS });
 }
 let UNIT = null; const unit = () => (UNIT ||= Object.assign(new THREE.PlaneGeometry(1, 1), { userData: { keep: true } }));
 const ease = (t) => 1 - (1 - t) * (1 - t) * (1 - t);

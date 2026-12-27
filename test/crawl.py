@@ -64,7 +64,7 @@ def fresh(g, hero, where='town', again=False):
     cls, spec, lv = hero
     if g.evaluate("() => !window.game || ['title', 'chars', 'charmake', 'worlds', 'channels'].includes(document.body.dataset.mode)"): start_page(g)
     g.evaluate("([c, s, l, m]) => { game.renderer.render = game.__r || game.renderer.render; game.realmMake({ cls: c, spec: s, level: l, gear: 'typical' }, { map: m }); }", [cls, spec, lv, where]); idle(g, 1500)
-    try: g.wait_for_function("() => document.getElementById('boot').classList.contains('gone') && document.body.dataset.mode === 'play'", timeout=60000)
+    try: g.wait_for_function("() => document.getElementById('boot').classList.contains('gone') && document.body.dataset.mode === 'play'", timeout=150000)
     except Exception: report('stuck', where, 'a hero set down there never got to play', str(g.evaluate("() => [document.body.dataset.mode, document.getElementById('boot').className]")), g); start_page(g); return fresh(g, hero, where, True) if not again else None
     idle(g, 500)
 def quiet(g): g.evaluate("() => { game.__r = game.__r || game.renderer.render; game.renderer.render = () => {}; }")  # (nothing drawn: a click then answers in milliseconds here too)

@@ -277,6 +277,7 @@ export function buildNpc(look) {
  * that remembers what it saw. A shard of light turning over a faint ring on the ground; the renderer
  * bobs it and dims it once the account has read it (see renderer syncGlimmers).
  */
+let glimmerGeo = null;
 export function buildGlimmer() {
   const g = new THREE.Group();
   const shardMat = new THREE.MeshStandardMaterial({ color: 0xfff4d6, emissive: 0xffd88a, emissiveIntensity: 1.6, roughness: 0.25, metalness: 0.1, transparent: true, opacity: 0.95 });
@@ -298,9 +299,9 @@ export function buildGlimmer() {
   // material, so a read glimmer still fades. The drawn shard only shows if the model cannot load.
   loadProp('crystal').then((P) => {
     if (!P) return;
-    const geo = P.geometry.clone(), k = 1.15 / Math.max(0.01, P.size.y);
-    geo.scale(k, k, k); geo.translate(0, -0.575, 0);
-    shard.geometry = geo;
+    // (2.77.1) one crystal for every glimmer: each had a copy of its own, three to six more on the graphics card for every map walked into, and none of them ever let go
+    if (!glimmerGeo) { const k = 1.15 / Math.max(0.01, P.size.y); glimmerGeo = P.geometry.clone(); glimmerGeo.scale(k, k, k); glimmerGeo.translate(0, -0.575, 0); glimmerGeo.userData.keep = true; }
+    shard.geometry.dispose(); core.geometry.dispose(); shard.geometry = glimmerGeo;
     shardMat.map = P.material.map; shardMat.emissiveMap = P.material.map; shardMat.color.set(0xfff0c8); shardMat.needsUpdate = true;
     core.visible = false;
   });

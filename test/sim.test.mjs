@@ -3112,7 +3112,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.command({ type: 'claimQuest', id: 'ringglass' }); w.runCommands();
     check("Odile's quests: ...and handing one in works", w.questState('ringglass') === 'done');
     check('Haven Grows: a lantern, a banner and a stall', ['lantern', 'banner', 'stall'].every((d) => w.obstacles.some((o) => o.kind === 'decor' && o.what === d)));
-    check('Haven Grows: Wren sees all three', w.questState('havengrows') === 'ready');
+    check("Haven Grows: Wren has seen Pip's part", w.questState('havengrows') === 'ready');
+    for (const [a, b] of [['havengrows', 'havengrows2'], ['havengrows2', 'havengrows3']]) { w.command({ type: 'claimQuest', id: a }); w.runCommands(); w.command({ type: 'acceptQuest', id: b }); w.runCommands(); check(`...and pays for each in turn (2.77.2): ${b}`, w.questState(a) === 'done' && w.questState(b) === 'ready'); }
+    { const old = JSON.parse(JSON.stringify(w.toSave())); delete old.grow3; delete old.quests.havengrows2; delete old.quests.havengrows3; old.quests.havengrows = { s: 'active', n: 1 }; delete old.quests.tobin; const y = new World({ seed: 1, cls: 'warrior', mode: 'explore', save: old }); check('...a save that waited at 1 of 3 is ready to be paid', y.questState('havengrows') === 'ready'); old.quests.havengrows = { s: 'done', n: 3 }; const z = new World({ seed: 1, cls: 'warrior', mode: 'explore', save: old }); check('...and one that was paid is not asked again', z.questState('havengrows3') === 'done'); }
     w.loadMap('starwell', 'asterfell');
     p.endings = { self: 1 };
     w.loadMap('town');

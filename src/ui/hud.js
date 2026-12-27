@@ -363,7 +363,7 @@ function goalWords(q) {
   if (g.mend) return 'Mend three spare threads into one (the Loom)'; // (1.11)
   if (g.choose === 'scarf') return 'Find Tomas on the Greenwood road at dusk, and choose';
   if (g.meet === 'odile') return "Reach Odile at the heart of Gloomcap Hollow's garden";
-  if (g.stories) return `Finish the side stories of Pip, Bram and Odile`;
+  if (g.stories) { const L = QUESTS[g.story]; return L ? `Help ${NPCS[L.giver].name.replace('Sister ', '')}: "${L.name}"` : 'Finish their side stories'; } // (2.77.2)
   if (g.enemy === 'edric') return 'Find Edric of the Blue Trim in the Warden\'s Keep';
   if (g.starlit) return `Defeat ${g.kill} enemies on a Starlit map, with the Starlight it asks`; // (2.57.0)
   if (g.boss) return `Defeat ${ENEMIES[g.boss].name}${whereIs(g.boss, 'in')}`;
@@ -2597,8 +2597,9 @@ export class Hud {
     focus = focus.filter((r) => r !== mainRow && r !== pickRow);
     // (2.6.3) with the story's quest (or a job's trial) in hand, there is no "next main quest" row: Focus showed nothing at
     // all ("Focus 0") right after taking The Road Out. The one in hand is the next step: it heads Focus
-    const heldRow = !mainRow && suggested ? all.find((r) => r.key.startsWith('q:') && !r.ahead && (r.cat === 'main' || r.cat === 'job')) || all.find((r) => r.key === trailFollow) : null;
-    focus = [mainRow || heldRow, ...(suggested ? [pickRow, ...focus.filter((r) => r !== heldRow)] : [...focus, pickRow])].filter(Boolean);
+    // (2.77.2) and with quests of your own pinned too: Ko Ko took The Locked Gate, and Focus had only his pin ("it did not auto pin the quest for me")
+    const heldRow = !mainRow && !suggested ? all.find((r) => r.key.startsWith('q:') && !r.ahead && r.cat === 'main') : !mainRow && suggested ? all.find((r) => r.key.startsWith('q:') && !r.ahead && (r.cat === 'main' || r.cat === 'job')) || all.find((r) => r.key === trailFollow) : null;
+    focus = [mainRow || heldRow, ...(suggested ? [pickRow, ...focus.filter((r) => r !== heldRow)] : [...focus.filter((r) => r !== heldRow), pickRow])].filter(Boolean);
     // (2.6.8) Ko Ko: "the players can't see the trial requirements on the right side of the screen. usually people would
     // look there to track their quest progress". A job's trial in hand heads Focus, pinned or not: "A Path of Your Own"
     // (the instructor's call) was found first and the trial itself (8 in the Keep, then its leader) was only in All

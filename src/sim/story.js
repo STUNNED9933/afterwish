@@ -2348,11 +2348,25 @@ export const QUESTS = {
     done: "He knew me. Under all of that he still knew me. He told me I'd let the thyme go woody.\n\nI'm staying with him. Somebody should sit with him while it finishes and I'd like it to be me. Lark has my stall in Haven, and all my notes, and she's better at it than I ever was. Go on, love. Go home.",
     reward: { exp: 1, gold: 1500, glow: 'gloomcap' },
   },
+  // (2.77.2) Ko Ko, 28 December 2026, at level 28 with it pinned at 1/3: "even if i complete the quest it will likely be no longer worth completing by the time it is unlocked ... the quest has to be
+  // properly arranged so that its payout is on time". It was one quest from level 25 that wanted stories of level 25, 45 and 75. Now one for each, given and paid as each can be done (world.js GROWS).
   havengrows: {
-    giver: 'wren', level: 25, name: 'Haven Grows', side: true, goal: { stories: 3 },
-    offer: "Do you know what Haven used to be? It was a fire and a roof, for people who couldn't go home and had to keep moving.\n\nEvery time you help one of them let go of something, the place changes. Somebody decides to stay. Somebody builds a wall. Help Pip, Bram and Odile with what they're carrying, and then come and tell me. I want to see what Haven turns into.",
-    done: "Look at it. There's a lantern on the gate for Tomas. Edric's colours are hanging over the forge. Lark's at Odile's stall, singing out of tune.\n\nPeople used to come here because they had nowhere else to go. Now they come because they want to. Thank you, child.",
-    reward: { exp: 1, gold: 3000, keys: 5, glow: 'hearth' },
+    giver: 'wren', level: 25, name: 'Haven Grows', side: true, goal: { stories: 1, story: 'scarf2' },
+    offer: "Do you know what Haven used to be? Just a fire and a roof, for people who couldn't go home and had to keep moving.\n\nBut every time you help one of them let go of something, the place changes a bit. Somebody decides to stay, or somebody builds a wall. Pip's carrying something that's far too heavy for him. Help him with it, would you, love? Then come and tell me.",
+    done: "There's a lantern on the gate now, did you see it? That's for Tomas, so he can find his way in the dark. Pip lights it himself and he won't let anybody else touch it.\n\nNineteen years I've lived here, and that's the first new thing anybody's put up. Thank you, love.",
+    reward: { exp: 1, gold: 1500, keys: 2 },
+  },
+  havengrows2: {
+    giver: 'wren', level: 45, after: 'havengrows', name: "Haven Grows: Bram's Wall", side: true, goal: { stories: 1, story: 'edric' },
+    offer: "That lantern's started something, you know. People have been sweeping their own doorsteps!\n\nBram hasn't, though. He works all day and then he just sits there and looks at the fire. It's his brother, love. He won't talk to me about it, but I think he might talk to you.",
+    done: "He's hung Edric's colours over the forge. I watched him step back to check they were straight, and then he fixed them, and then he fixed them again.\n\nHe said good morning to me today. Bram did! I nearly dropped my basket.",
+    reward: { exp: 1, gold: 3000, keys: 3 },
+  },
+  havengrows3: {
+    giver: 'wren', level: 75, after: 'havengrows2', name: 'Haven Grows: The Herb Stall', side: true, goal: { stories: 1, story: 'tobin' },
+    offer: "There's only Odile left now. She looks after everybody in this town and she won't let anybody look after her.\n\nIt's Tobin, isn't it? It's always been Tobin. Go and see her, love. I don't know what she's going to ask you for, but whatever it is, please say yes.",
+    done: "Look at it. There's a lantern on the gate, and colours over the forge, and Lark's at the herb stall singing out of tune.\n\nPeople used to come here because they had nowhere else to go. Now they come because they want to. You did that, child. I just kept the fire in.",
+    reward: { exp: 1, gold: 6000, keys: 5, glow: 'hearth' },
   },
 
   // --- Sister Odile -----------------------------------------------------------
@@ -2584,7 +2598,7 @@ export const QUEST_CATS = {
   special: { name: 'Special Quest', icon: '★', note: 'Brings you something special to keep (a companion). Worth doing early.' }, // (1.20)
   job: { name: 'Job Advancement', icon: '⚜', note: 'Your instructor, by the well in Haven, sets you a trial, and you advance: a new name, and a page of skills with it.' }, // (1.24)
 };
-const FEATURE = new Set(['starlight' /* (2.57.0) */, 'expedition' /* (2.57.0) it opens a mode: it read as the main story's next step */, 'keepfire' /* (2.53.0) */, 'ringglass', 'ringlast', 'havengrows', 'anvil', 'sleepingblade']); // (1.28) The Anvil opens a feature; (2.21.0) so does the Sleeping Blade (the Spirit Realm): not a step of the main story
+const FEATURE = new Set(['starlight' /* (2.57.0) */, 'expedition' /* (2.57.0) it opens a mode: it read as the main story's next step */, 'keepfire' /* (2.53.0) */, 'ringglass', 'ringlast', 'havengrows', 'havengrows2', 'havengrows3', 'anvil', 'sleepingblade']); // (1.28) The Anvil opens a feature; (2.21.0) so does the Sleeping Blade (the Spirit Realm): not a step of the main story
 /** (2.74.0) The dozen done, and the other half of the test not: they say what is left. (Ko Ko's archer, 12 of 12: "You've not done it yet; I can tell from here.") */
 export const JOB1_HALF = {
   warrior: "That's twelve. Now block some of their blows, just as they land. I want to see you stand your ground.",

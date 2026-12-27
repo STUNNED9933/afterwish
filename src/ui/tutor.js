@@ -209,7 +209,7 @@ export function createTutor(env) {
     if (!el && S.lost) { const alt = find(S.lost.target); if (alt || !S.target || run.seen || typeof S.lost.text === 'function') { el = alt; lost = true; } }
     if (el && !lost) { run.seen = run.everSeen = true; run.inWin = !!(el.closest && el.closest('section, dialog, [role="dialog"]')); }
     run.el = el;
-    if (lost || S.lost || typeof S.text === 'function') setText(S, lost && !run.read);
+    if (lost || S.lost || typeof S.text === 'function') setText(S, lost && (!run.read || typeof S.lost.text === 'function'));
     root.classList.toggle('tu-clear', !!S.clear); // (2.72.0) a step played in the fight itself: nothing dimmed, the card off to the side
     if (typeof S.do === 'function') { const doing = root.querySelector('.tu-do'), h = `<span>${S.do()}</span>`; if (run.doing !== h) { run.doing = h; doing.innerHTML = h; } } // (2.72.0) a count that moves
     const pad = S.pad ?? 8, vw = innerWidth, vh = innerHeight;

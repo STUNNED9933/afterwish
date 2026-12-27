@@ -779,7 +779,7 @@ function start(hot = {}) {
     if (g.expedition) return () => setMode('expedition');
     if (g.spirit) return () => $('btn-spirit').click();
     if (g.weave || g.pattern || g.mend) return () => { openBag('loom'); };
-    if (g.stories) { const next = storiesStep(world); return next ? () => goQuest(next.id) : null; }
+    if (g.stories) { const next = storiesStep(world, g.story); return next ? () => goQuest(next.id) : null; }
     return null;
   }
   let goFor = null; // the quest a press of Go is walking for: the line is its own till the walk ends
@@ -823,6 +823,22 @@ function start(hot = {}) {
     if (why) hud.feedText(why);
     walkBtn();
   }
+  /**
+   * (2.77.2) Ko Ko: "when pressing go on the quest to kill monsters, the play should not just blindly run to the enemy and stand still. instead it should start basic attacking right
+   * away the moment he is in range". On the last leg of a walk to a fight: the first of what the quest is after to come within reach is attacked, and the walk is over. `end`: the
+   * walk has arrived with nobody in reach: they stand ready, and strike whoever comes.
+   */
+  function fightWalk(end = false) {
+    const A = autoWalk, p = world.player, Q = A && A.qid && QUESTS[A.qid], G = Q && Q.goal;
+    if (!A || !(A.foe || (G && G.kill))) return false;
+    if (G && G.map && world.map && world.map.id !== G.map) return false;
+    const reach = Math.max(5, (world.basic && world.basic.range) || 0) + 2.5; let best = null, bd = 1e9;
+    for (const e of world.enemies) { if (e.dead || e.ally || e.dormant || e.asleep) continue; const d = Math.hypot(e.x - p.x, e.z - p.z) - (e.radius || 0.6); if (d < bd && d < reach && (!G || !G.enemy || e.type === G.enemy || d < 2.5)) { bd = d; best = e; } }
+    if (!best && !end) return false;
+    stopAutoWalk(end && !best ? 'You are there.' : null);
+    applyNow(best ? { type: 'attack', id: best.id } : { type: 'attackMove', x: p.x, z: p.z, near: 'hero' });
+    return true;
+  }
   function autoWalkFrame(now) {
     if (!autoWalk) return;
     if (!guideWalkOn() && mode === 'play') guideBanner(autoWalk.label); // (2.15.0) between legs, the banner stays
@@ -831,6 +847,7 @@ function start(hot = {}) {
     if (mode === 'talk' || mode === 'read') return stopAutoWalk(); // arrived, and talking (or reading)
     if (loading.open || mode !== 'play' || !world || !world.player || sceneOn) return; // (between maps: wait)
     if (world.player.dead) return stopAutoWalk();
+    if (autoWalk.last && fightWalk()) return; // (2.77.2)
     // (2.55.0) what the walk was for has been done on the way (a quest to reach somewhere: you are there): it ends, and says so. It turned round for the reward, met the map it
     // had come from, and stopped with "the way led back where it came from"
     if (autoWalk.qid && (world.questState(autoWalk.qid) || '') !== autoWalk.was) {
@@ -864,6 +881,7 @@ function start(hot = {}) {
     const qn = trailNow.id && QUESTS[String(trailNow.id).replace('+', '')], name = T.portal && MAPS[T.portal] ? MAPS[T.portal].name : T.gate ? 'the Waygate' : T.stone ? 'the waystone' : T.foe || T.fight ? 'the fight' : qn ? `"${qn.name}"` : 'the place';
     if (T.gate || T.stone) autoWalk.to = T.gate || (T.stone === true ? 'town' : T.stone);
     if (T.portal) autoWalk.portal = { map: world.map.id };
+    if (T.foe || T.fight) autoWalk.foe = true;
     if (T.foe || T.fight || (!T.portal && !T.gate && !T.stone)) autoWalk.last = true; // the last leg: there is the end of it
     startGuidePoint(T.x, T.z, name); guideWalk.auto = true;
     if (autoWalk.last) autoWalk.endAt = { x: T.x, z: T.z, r: Math.max(1.5, (T.r || 2) - 0.5) };
@@ -1001,7 +1019,7 @@ function start(hot = {}) {
   let walkClickAt = -1e9;
   window.addEventListener('pointerdown', (e) => {
     if (e.button !== 2 || !walking() || mode !== 'play' || !e.target || e.target.id !== 'game') return;
-    const now = performance.now();
+    const now = e.timeStamp || performance.now(); // (when it was pressed, however slow the frame it is read in)
     if (now - walkClickAt < 450 && now - walkClickAt > 40) { walkClickAt = -1e9; endWalk(); return; }
     walkClickAt = now;
     if (guideEl) { guideEl.classList.remove('told'); void guideEl.offsetWidth; guideEl.classList.add('told'); }
@@ -6482,7 +6500,7 @@ if (!open) covers.push(cover(at, true));
       el.innerHTML = `<div class="jc-card" role="dialog" aria-label="${esc(title)}"><small>${esc(eyebrow)}</small><h2>${esc(title)}</h2><p>${esc(sub)}</p>${gain}${list.length ? `<div class="jc-skills">${list.map((x) => `<span><b>${esc(x.name)}</b>${x.key ? `<kbd>${esc(x.key.toUpperCase())}</kbd>` : ''}</span>`).join('')}</div>` : ''}${pts > 0 ? `<p class="jc-pts">${pts} skill point${pts === 1 ? '' : 's'} to spend: <b>Skills</b> (L)</p>` : ''}<div class="jc-foot">${pts > 0 ? '<button type="button" class="primary jc-open">Open Skills</button>' : ''}<button type="button" class="ghost jc-ok">Got it</button></div></div>`;
       el.classList.remove('hidden', 'out'); void el.offsetWidth; el.classList.add('on');
       const close = () => { el.classList.add('hidden'); el.classList.remove('on'); clearTimeout(el._t); lastTutEnd = performance.now(); }; // (the next lesson waits a minute after it)
-      el.querySelector('.jc-ok').addEventListener('click', () => { close(); if (pts > 0 && !tutSeenSet().has('skills')) later(500, () => { if (mode === 'play' && !tutor.active) teach('skills'); }); }); // (2.77.2) with the job, not a minute later
+      el.querySelector('.jc-ok').addEventListener('click', () => { close(); if (pts > 0 && !tutSeenSet().has('skills')) later(500, () => { if (mode === 'play' && !tutor.active) teach('skills', false, true); }); }); // (2.77.2) with the job, not a minute later
       const op = el.querySelector('.jc-open');
       if (op) op.addEventListener('click', () => { close(); if (mode === 'play') { talentsView = 'skills'; setMode('talents'); later(300, () => teach('skills')); } }); // (its lesson, now that the window is open)
       clearTimeout(el._t); el._t = setTimeout(close, 15000);
@@ -15083,7 +15101,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
     stepFrame(performance.now()); // (2.14.0) the hero's own footsteps
     autoPotFrame(performance.now()); // (2.14.14) Drink for me
     if (world && world.player) { const p = world.player, k = world.kit; if (k !== frame.kitHeard || (p.form && p.form.id) !== frame.formHeard) { frame.kitHeard = k; frame.formHeard = p.form && p.form.id; sfx.voiceOf(world.cls, p.spec, p.form && p.form.id, Object.values(k || {}).map((a) => a && a.name).filter(Boolean)); } } // (2.38.0) each path's own weapon and skills, heard
-    if (autoWalk && autoWalk.last && !guideWalkOn() && autoWalk.endAt && world && world.player && Math.hypot(world.player.x - autoWalk.endAt.x, world.player.z - autoWalk.endAt.z) < autoWalk.endAt.r + 1.5) stopAutoWalk('You are there.');
+    if (autoWalk && autoWalk.last && !guideWalkOn() && autoWalk.endAt && world && world.player && Math.hypot(world.player.x - autoWalk.endAt.x, world.player.z - autoWalk.endAt.z) < autoWalk.endAt.r + 1.5 && !fightWalk(true)) stopAutoWalk('You are there.');
     autoWalkFrame(performance.now()); // (2.14.6) Walk there
     if (guideWalkOn()) {
       // (2.14.0) the guided walk: the banner says where to, and a hero that has stood still a second and a half (caught on

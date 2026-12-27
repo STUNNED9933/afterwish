@@ -484,6 +484,13 @@ export function inLevelBurst(dx, dz, pad = 0) {
 /** (2.15.0) Outgrown side quests (World.questOutgrown): this many levels under the hero, leading nowhere, paying only. */
 const OUTGROWN_BY = 12;
 const QUEST_CONTENT_REWARDS = new Set(['slot', 'skill', 'glow', 'unique', 'keepsake', 'wishkin', 'job', 'job1', 'job2', 'job3', 'ember']);
+const GROWS = ['havengrows', 'havengrows2', 'havengrows3'];
+/** (2.77.2) Saves from when Haven Grows was one quest for three stories: finished then is finished now, and one that waited on the other two is ready as soon as Pip's is told. */
+function growSave(quests, old) {
+  if (old && quests.havengrows && quests.havengrows.s === 'done') for (const id of GROWS) if (!quests[id]) quests[id] = { s: 'done', n: 1 };
+  for (const id of GROWS) { const st = quests[id], of = QUESTS[id] && quests[QUESTS[id].goal.story]; if (st && st.s === 'active') { st.n = 0; if (of && of.s === 'done') { st.n = 1; st.s = 'ready'; } } }
+  return quests;
+}
 const QUEST_LEADS = new Set(Object.values(QUESTS).map((q) => q.after).filter(Boolean));
 
 /** (2.16.8) The Assassin's Slip: seconds untouchable after a blink (Ambush, There and Back, Shadow Swap's swap). */
@@ -963,7 +970,7 @@ export class World {
       shop: cleanShop(null), // (1.46) the account's Wish Tokens and prizes (set by whoever holds the account: main.js, net/shards.js)
       visited: Array.isArray(save?.visited) ? save.visited.slice() : ['town'], // maps the Waygate can reach
       tomes: save?.tomes ?? 0, // skill points bought from the trainer
-      quests: save?.quests ? JSON.parse(JSON.stringify(save.quests)) : {}, // id -> { s: 'active' | 'ready' | 'done', n }
+      quests: growSave(save?.quests ? JSON.parse(JSON.stringify(save.quests)) : {}, !!save && !save.grow3), // id -> { s: 'active' | 'ready' | 'done', n }
       // signs read so far: this hero's, and (0.56.4) every one the account has read in any class or life
       signs: [...new Set([...(Array.isArray(save?.signs) ? save.signs : []), ...(Array.isArray(this.knownSigns) ? this.knownSigns : [])])].filter((id) => SIGNS[id]),
       bossKills: Object.assign({}, save?.bossKills), // boss type -> times beaten out in the world
@@ -1578,7 +1585,7 @@ export class World {
       merchantId: p.merchantId ?? null,
       tickets: p.tickets,
       visited: p.visited,
-      quests: p.quests,
+      quests: p.quests, grow3: true, // (2.77.2) Haven Grows in its three parts
       signs: p.signs,
       bossKills: p.bossKills,
       tiersOpen: p.tiersOpen || {}, bossDay: p.bossDay || null, // (gear rework, stage 4)
@@ -8126,15 +8133,13 @@ export class World {
     this.gainExp(r.exp);
   }
 
-  /** Haven Grows (0.47): counts the side stories finished. */
+  /** Haven Grows (0.47; (2.77.2) one part for each of the three side stories): is the story a part waits for finished? */
   sideStoryCount() {
-    const p = this.player;
-    const st = p.quests.havengrows;
-    if (!st || st.s !== 'active') return;
-    st.n = ['scarf2', 'edric', 'tobin'].filter((id) => this.questState(id) === 'done').length;
-    if (st.n >= 3) {
-      st.s = 'ready';
-      this.emit('quest', { id: 'havengrows', what: 'ready', name: QUESTS.havengrows.name });
+    for (const id of GROWS) {
+      const st = this.player.quests[id];
+      if (!st || st.s !== 'active' || this.questState(QUESTS[id].goal.story) !== 'done') continue;
+      st.n = 1; st.s = 'ready';
+      this.emit('quest', { id, what: 'ready', name: QUESTS[id].name });
     }
   }
 

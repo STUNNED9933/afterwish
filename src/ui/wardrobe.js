@@ -3,9 +3,9 @@ import { appearanceOf, changedAppearance, DYES, gearLook, fullLook, PRESETS, HEA
 import { useCount } from '../sim/consumables.js';
 
 const names = {
-  hair: ['Ink', 'Chestnut', 'Copper', 'Honey', 'Silver', 'Violet', 'Lagoon'],
-  skin: ['Porcelain', 'Peach', 'Honey', 'Bronze', 'Umber', 'Espresso'],
-  eyes: ['Ocean', 'Jade', 'Hazel', 'Amber', 'Iris', 'Steel', 'Ruby'],
+  hair: ['Ink', 'Chestnut', 'Copper', 'Honey', 'Silver', 'Violet', 'Lagoon', 'Wine'],
+  skin: ['Porcelain', 'Peach', 'Honey', 'Bronze', 'Umber', 'Espresso', 'Snow'],
+  eyes: ['Ocean', 'Jade', 'Hazel', 'Amber', 'Iris', 'Steel', 'Ruby', 'Ice', 'Gold'],
   cloth: ['Sapphire', 'Crimson', 'Jade', 'Amethyst', 'Amber', 'Pearl', 'Charcoal'],
 };
 const labels = { hair: 'Hair', skin: 'Skin', eyes: 'Eyes', cloth: 'Clothing' };

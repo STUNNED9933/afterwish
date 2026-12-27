@@ -1,22 +1,22 @@
 // (18 Dec) Appearance is cosmetic. Only palette indices and known bodies cross the wire.
 export const DYES = {
-  hair: [null, '#281f29', '#794732', '#b73f31', '#edb35b', '#e2e2ec', '#8164cc', '#3a8da3'],
-  skin: [null, '#ffdbc0', '#ebb186', '#c5885b', '#995d41', '#61372e', '#432925'],
-  eyes: [null, '#396ccc', '#309584', '#a56534', '#d68c23', '#9144bd', '#778994', '#a43153'],
+  hair: [null, '#281f29', '#794732', '#b73f31', '#edb35b', '#e2e2ec', '#8164cc', '#3a8da3', '#8a1f2e'],
+  skin: [null, '#ffdbc0', '#ebb186', '#c5885b', '#995d41', '#61372e', '#432925', '#fff1e8'],
+  eyes: [null, '#396ccc', '#309584', '#a56534', '#d68c23', '#9144bd', '#778994', '#a43153', '#86d4ff', '#ffc428'],
   cloth: [null, '#315a9c', '#ad2440', '#269379', '#8150ad', '#c9842b', '#dae1ed', '#323543'],
 };
 // (19 Dec) Presets are starting points. Only the actual choices travel to the server.
 export const SLIDERS = ['height', 'build', 'waist', 'jaw', 'eyeSize', 'eyeGap', 'brow', 'nose', 'mouth', 'ears'];
 // (24 Dec, 2.36.0) Each number is a head: a face with its own hair, nine for each body. The numbers are those the nine loose hairstyles had, so every saved look still loads.
 export const HEADS = {
-  f: ['Tousled', 'High tail', 'Silken bob', 'Soft waves', 'Swept tail', 'Long and pinned', 'Woven braids', 'Side sweep', 'Braided crown'],
+  f: ['Tousled', 'High tail', 'Silken bob', 'Soft waves', 'Swept tail', 'Long and pinned', 'Woven braids', 'Side sweep', 'Braided crown', 'Sea fringe'],
   m: ['Layered', 'Long tail', 'Silver crop', 'Shaggy', 'Short and neat', 'Curls', 'Windswept', 'Heavy fringe', 'Parted'],
 };
 export const STYLES = HEADS.f;
 /** (2.68.0) The heads offered. Ko Ko, 26 Dec 2026: "fix them, or at least remove the ones that are not worth the effort so the game can look presentable first". A hero who has one of the others keeps it. */
-export const HEADS_OPEN = { f: [2, 3, 5, 6, 8, 9], m: [1, 2, 4, 6, 7, 8, 9] };
+export const HEADS_OPEN = { f: [2, 3, 5, 6, 8, 9, 10], m: [1, 2, 4, 6, 7, 8, 9] };
 /** The nearest one offered, for a body it is not offered on. */
-const NEAR = { f: { 1: 3, 4: 8, 7: 9 }, m: { 3: 4, 5: 7 } };
+const NEAR = { f: { 1: 3, 4: 8, 7: 9 }, m: { 3: 4, 5: 7, 10: 2 } };
 export const headFor = (body, n) => (HEADS_OPEN[body].includes(n) ? n : NEAR[body][n] || HEADS_OPEN[body][0]);
 const base = { body: 'f', hair: 5, skin: 2, cloth: 1, eyes: 1, style: 1,
   ...Object.fromEntries(SLIDERS.map(k => [k, 50])) };
@@ -41,7 +41,7 @@ export function appearanceOf(raw) {
     const n = raw[part];
     if (Number.isInteger(n) && n > 0 && n < DYES[part].length) a[part] = n;
   }
-  if (Number.isInteger(raw.style) && raw.style >= 1 && raw.style <= STYLES.length) a.style = raw.style;
+  if (Number.isInteger(raw.style) && raw.style >= 1 && raw.style <= HEADS[raw.body === 'm' ? 'm' : 'f'].length) a.style = raw.style;
   for (const k of SLIDERS) if (Number.isInteger(raw[k]) && raw[k] >= 0 && raw[k] <= 100) a[k] = raw[k];
   if (raw.hideHelm === true) a.hideHelm = true;
   if (raw.hideArmor === true) a.hideArmor = true;

@@ -164,6 +164,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### What you see is what you hit (2.77.3)
+
+Ko Ko's test of the Whalesinger, 28 December, and the same faults looked for in every other class.
+
+- **Indicators held against the hits** (`tools/indicators.mjs`): every aimed skill of every path cast into a field of still dummies, what was struck against what was shown. Put right: a Q that lunges first is shown from where the lunge ends (`qLungePlan`), `waves` and `broadside` are lanes, a `nova2` set down at the cursor has its circle, the Mender's Q shows each of its steps (`ui/aim.js` `pealShape`).
+- **Nothing is hurt before something reaches it**: Fire All Cannons drops a shell on whoever it strikes, Gale Arrow and Thorn Lash draw in under a tenth of a second.
+- **Dimension Step** (`sim/stillpoint.js`): a share of the hero's own damage, not of a monster's health. Still finishes ordinary monsters under 15%.
+- **One skill, one lesson**: `guard` became `safekey` and `holdkey` (whoever saw the old one has seen both). The rule is in AGENTS.md. Lessons seen are kept up to 160 (it was 64).
+- **Hair** (`tools/models/headfix.py`, `fadefix.py`, `crownfix.py`): five heads.
+- **The Mender** (still closed): the third Q is a ring round whom she strikes, water flies from the whale to whoever it is about to land on, Whale Ride is faster and longer, her Q's steps have their own names and sounds.
+
 ### Worth your while (2.77.2)
 
 Ko Ko's playtest of 28 December, and what looking into it turned up.

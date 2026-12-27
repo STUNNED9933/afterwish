@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.77.3",
+  "title": "What you see is what you hit",
+  "items": [
+   "Aim previews show what a skill will really strike: a Q that lunges, Sunwave, Broadside and every form's last blow at your cursor.",
+   "Dimension Step deals ordinary damage to monsters now, from your own strength. Its other form (Shift + V) finishes any that are nearly beaten.",
+   "Hair sits over the collar instead of through it, and Swept Back and Topknot have no bare patches.",
+   "The two 4th Job skills on X and C each have their own short lesson.",
+   "Fire All Cannons, Gale Arrow and Thorn Lash reach an enemy at the moment they hurt it."
+  ]
+ },
+ {
   "version": "2.77.2",
   "title": "Worth your while",
   "items": [

@@ -1,6 +1,7 @@
 # (15 Dec) The first job advancement waiting is guided: what it is, walked to your instructor, their card. python3 -I test/jobadv.py dist
 import pathlib, urllib.parse, mimetypes
 from playwright.sync_api import sync_playwright
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parent / 'helpers')); from patient import dock  # (2.77.0) waits for the loading screen, as a player does
 import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent / (sys.argv[1] if len(sys.argv) > 1 else 'dist')
 def handle(route):

@@ -1,13 +1,16 @@
 # (1.103) Pictures and clips with feedback, end to end: a browser joins the local server world, opens Send feedback,
 # adds a screenshot of the game, a picked picture and a short recording, and sends. The server's log names the files
 # and the files are in its folder.
-#   the server:  AFTERWISH_PASSCODE=stun PORT=8787 DATA_DIR=<data> node game-server/server.mjs
 #   the page:    served over http (a page opened from a file has no origin, and the server takes files only from the game's)
-#   python3 -I test/feedback-files.py dist <data> <out>
+#   python3 -I test/feedback-files.py dist <out>
 import sys, pathlib, json, struct, zlib, threading, functools, http.server
 from playwright.sync_api import sync_playwright
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parent / 'helpers')); from patient import dock  # (2.77.0) waits for the loading screen, as a player does
 
-dist = pathlib.Path(sys.argv[1]).resolve(); data = pathlib.Path(sys.argv[2]).resolve(); out = pathlib.Path(sys.argv[3]); out.mkdir(parents=True, exist_ok=True)
+import os, subprocess, time, atexit, shutil
+ROOT = pathlib.Path(__file__).resolve().parent.parent; dist = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'dist').resolve(); data = pathlib.Path('/tmp/feedback-files-data'); out = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else '/tmp/feedback-files'); out.mkdir(parents=True, exist_ok=True)
+shutil.rmtree(data, ignore_errors=True); data.mkdir(parents=True)
+srv = subprocess.Popen(['node', 'game-server/server.mjs'], cwd=str(ROOT), env=dict(os.environ, AFTERWISH_PASSCODE='stun', PORT='8785', DATA_DIR=str(data)), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); atexit.register(srv.terminate); time.sleep(1.5)  # (2.77.0) its own server, so that it runs from one line like the others
 fails = []
 def check(name, ok, info=''):
     print(('PASS ' if ok else 'FAIL ') + name + ('  ' + str(info) if info != '' else ''))
@@ -26,7 +29,7 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
 httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 8799), functools.partial(Quiet, directory=str(dist)))
 threading.Thread(target=httpd.serve_forever, daemon=True).start()
-url = 'http://127.0.0.1:8799/index.html?server=ws://127.0.0.1:8787'
+url = 'http://127.0.0.1:8799/index.html?server=ws://127.0.0.1:8785'
 store = data / 'feedback-files'
 def stored(): return sorted(p.name for p in store.iterdir()) if store.exists() else []
 def last_feedback():

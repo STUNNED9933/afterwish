@@ -1,16 +1,13 @@
 # (2.6.1) Expeditions, offline: locked below 100, the camp, Seals by the clock, a voucher bought. python3 -I test/expedition.py dist
 import pathlib, urllib.parse, mimetypes
 from playwright.sync_api import sync_playwright
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parent / 'helpers')); from patient import dock  # (2.77.0) waits for the loading screen, as a player does
 import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent / (sys.argv[1] if len(sys.argv) > 1 else 'dist')
 def handle(route):
     p = urllib.parse.urlparse(route.request.url).path.lstrip('/') or 'index.html'
     try: route.fulfill(path=str(ROOT / p), content_type=mimetypes.guess_type(p)[0] or 'application/octet-stream')
     except Exception: route.fulfill(status=404, body='')
-def dock(pg, sel):
-    """(2.77.0) a button of the dock, or of its More tray, as a player finds it"""
-    if not pg.is_visible(sel): pg.click('#btn-more'); pg.wait_for_timeout(250)
-    pg.click(sel)
 fails = []
 def check(name, ok, info=''):
     print(('PASS ' if ok else 'FAIL ') + name + ('  ' + str(info) if info else ''))

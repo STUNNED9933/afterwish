@@ -164,6 +164,32 @@ export function createTutor(env) {
     if (S.click && !run.read && run.i >= (run.top ?? 0) && run.el && run.el.contains(e.target)) setTimeout(() => { if (run && run.i === at) advance(); }, 0);
   }, true);
 
+  /**
+   * (2.77.0) Where the card goes: below the thing lit, above it, to its right or left, or beside the window it is in: whichever hides the fewest of that window's words. The first quest's card
+   * said "Read what it is" while it lay on the quest. Worked out again only when the thing, the card or the screen has changed (it reads the whole window).
+   */
+  let spotKey = '', spotAt = null;
+  function spot(el, r, pad, vw, vh) {
+    card.style.width = '';
+    const cw = card.offsetWidth || 340, ch = card.offsetHeight || 160, key = [run.i, r.left, r.top, r.right, r.bottom, cw, ch, vw, vh].map(Math.round).join() + (performance.now() / 700 | 0);
+    if (key === spotKey) return spotAt;
+    const clampX = (x, w = cw) => Math.min(vw - w - 12, Math.max(12, x)), clampY = (y, h = ch) => Math.min(vh - h - 12, Math.max(12, y)), mid = clampX(r.left + r.width / 2 - cw / 2), g = pad + 14;
+    const all = [];
+    if (r.bottom + g + ch <= vh - 12) all.push({ x: mid, y: r.bottom + g });
+    if (r.top - g - ch >= 12) all.push({ x: mid, y: r.top - g - ch });
+    if (r.right + g + cw < vw) all.push({ x: r.right + g, y: clampY(r.top) });
+    if (r.left - g - cw > 12) all.push({ x: r.left - g - cw, y: clampY(r.top) });
+    const win = el.closest('.menu-card, .mp-card') || el.closest('section, dialog, [role="dialog"]'), wr = win && win.getBoundingClientRect();
+    if (wr && wr.width < vw - 24) for (const [x0, room] of [[wr.right + 10, vw - wr.right - 22], [12, wr.left - 22]]) if (room >= 290) { const w = Math.min(cw, room), h = ch * cw / w; all.push({ x: x0 === 12 ? 12 + room - w : x0, y: clampY(r.top + r.height / 2 - h / 2, h), w: w < cw ? Math.floor(w) : 0, h, far: 1 }); }
+    if (!all.length) all.push({ x: r.right + g + cw < vw ? r.right + g : clampX(r.left - g - cw), y: clampY(r.top) });
+    if (all.length > 1 && win) {
+      const words = []; for (const e of win.querySelectorAll('p, h1, h2, h3, h4, b, span, li, button, small, label, td')) { if (el.contains(e) || words.length > 400) continue; const q = e.getBoundingClientRect(); if (q.width && q.height && q.height < 260 && e.textContent.trim()) words.push(q); }
+      const hides = (c) => { const w = c.w || cw, h = c.h || ch; let n = c.far ? 900 : 0; for (const q of words) n += Math.max(0, Math.min(c.x + w, q.right) - Math.max(c.x, q.left)) * Math.max(0, Math.min(c.y + h, q.bottom) - Math.max(c.y, q.top)); return n; };
+      for (const c of all) c.n = hides(c);
+      all.sort((a, b) => a.n - b.n);
+    }
+    spotKey = key; spotAt = all[0]; return spotAt;
+  }
   function place() {
     const S = run.steps[run.i];
     let el = find(S.target), lost = false;
@@ -180,15 +206,10 @@ export function createTutor(env) {
       if (run.scrolled !== run.i && (r.top < 0 || r.bottom > vh)) { run.scrolled = run.i; el.scrollIntoView({ block: 'center', behavior: 'smooth' }); r = el.getBoundingClientRect(); }
       Object.assign(hole.style, { left: `${r.left - pad}px`, top: `${r.top - pad}px`, width: `${r.width + pad * 2}px`, height: `${r.height + pad * 2}px` });
       hole.classList.remove('none');
-      // the card beside it: below if there is room, else above, else to the side
-      const cw = card.offsetWidth || 340, ch = card.offsetHeight || 160;
-      let x = Math.min(vw - cw - 12, Math.max(12, r.left + r.width / 2 - cw / 2)), y = r.bottom + pad + 14;
-      if (y + ch > vh - 12) y = r.top - pad - 14 - ch;
-      if (y < 12) { y = Math.min(vh - ch - 12, Math.max(12, r.top)); x = r.right + pad + 14 + cw < vw ? r.right + pad + 14 : Math.max(12, r.left - pad - 14 - cw); }
-      y = Math.min(vh - ch - 12, Math.max(12, y));
-      card.style.left = `${x}px`; card.style.top = `${y}px`;
+      const sp = spot(el, r, pad, vw, vh);
+      card.style.width = sp.w ? `${sp.w}px` : ''; card.style.left = `${sp.x}px`; card.style.top = `${sp.y}px`;
     } else {
-      hole.classList.add('none'); // nothing to light (a window still to open): the card waits in the middle, the screen dim
+      card.style.width = ''; hole.classList.add('none'); // nothing to light (a window still to open): the card waits in the middle, the screen dim
       card.style.left = `${(vw - (card.offsetWidth || 340)) / 2}px`; card.style.top = `${Math.max(12, Math.min(vh * 0.62, vh - (card.offsetHeight || 160) - 24))}px`;
     }
   }

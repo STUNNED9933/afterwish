@@ -4,6 +4,7 @@ import subprocess, time, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 srv = subprocess.Popen(['python3','-m','http.server','8773'], cwd=str(ROOT / 'dist'), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(1)
 from playwright.sync_api import sync_playwright
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parent / 'helpers')); from patient import dock  # (2.77.0) waits for the loading screen, as a player does
 fails=[]
 def check(n, ok, info=''):
     print(('PASS ' if ok else 'FAIL ')+n+('  '+str(info) if info else ''))

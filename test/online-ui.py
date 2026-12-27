@@ -4,8 +4,9 @@
 #   python3 test/online-ui.py /tmp/out
 import sys, pathlib, subprocess, time, os, json, tempfile
 from playwright.sync_api import sync_playwright
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parent / 'helpers')); from patient import dock  # (2.77.0) waits for the loading screen, as a player does
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '/tmp/online-ui'); OUT.mkdir(parents=True, exist_ok=True)
+OUT = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else '/tmp/online-ui'); OUT.mkdir(parents=True, exist_ok=True)
 data = tempfile.mkdtemp()
 token = subprocess.check_output(['node', '-e', f"""
 import('{ROOT}/game-server/accounts.mjs').then(({{ AccountStore }}) => {{

@@ -4,6 +4,7 @@ Run: python3 -I test/chars.py dist [shots-folder]
 """
 import pathlib, sys, urllib.parse, mimetypes
 from playwright.sync_api import sync_playwright
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parent / 'helpers')); from patient import dock  # (2.77.0) waits for the loading screen, as a player does
 ROOT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'dist').resolve()
 SHOTS = pathlib.Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else None
 ok = fail = 0
@@ -49,8 +50,8 @@ with sync_playwright() as pw:
     check(pg.evaluate("() => game.mode") == 'chars', 'then the select screen')
     # a second: a warrior
     pg.click('#chars .ch-create'); pg.wait_for_timeout(500)
-    made = pg.evaluate("() => document.querySelector('#charmake .cm-thumb[data-spec=\"shadowdancer\"]').classList.contains('made')")
-    check(made, 'a subclass already made is marked Made, and cannot be made twice')
+    made = pg.evaluate("() => (document.querySelector('#charmake .cm-thumb[data-spec=\"shadowdancer\"] em') || {}).textContent")
+    check(made == 'Yours', 'a path you have one of says so (a second may be made: 2.4)', made)
     pg.click('#charmake .cm-thumb[data-spec="bulwark"]'); pg.wait_for_timeout(300)
     pg.click('#charmake .cm-make'); pg.click('.wardrobe [data-apply]'); pg.fill('.wardrobe .cm-name input', 'Tor'); pg.click('.wardrobe .cm-ok'); pg.wait_for_timeout(400); unburnt(pg); pg.wait_for_timeout(1200)
     stands = pg.eval_on_selector_all('#chars .ch-stand[data-key]', 'els => els.map((e) => e.dataset.key)')

@@ -2777,7 +2777,7 @@ function start(hot = {}) {
       document.querySelectorAll('.travel-card > .tier-block').forEach((x) => x.remove());
       for (const id of ['travel-here', 'travel-deep', 'travel-guide-slot', 'travel-list']) { const el = $(id); if (el) el.innerHTML = ''; }
       $('travel-eyebrow').textContent = MAPS[world.map.id] ? MAPS[world.map.id].name : 'Map';
-      $('travel-desc').textContent = 'Click a region to look closer, right-click to zoom out. Gold suits your level. To travel, use a Waygate or a waystone: they reach every map of a region whose town you have found. ◆ marks where a quest needs you.';
+      $('travel-desc').textContent = 'Click a region to look closer, right-click to zoom out. Click a place to be walked there. Gold suits your level. To travel at once, use a Waygate or a waystone: they reach every map of a region whose town you have found. ◆ marks where a quest needs you.';
       renderAtlas($('travel-list'), questMapsNow());
       mapBadges(document.querySelector('.travel-card') || document);
       return;
@@ -2871,7 +2871,9 @@ function start(hot = {}) {
       else if (over > LEVEL_BAND.full) { fit = 'hard'; note = `${over} levels above you: ${over >= 10 ? 'very dangerous' : 'dangerous'}, and less EXP than enemies within ${LEVEL_BAND.full} levels of you.`; }
       else { fit = 'fit'; note = 'A good match for your level.'; }
     }
-    return { id, m, kind, lv, here, known, seen, can, gate, why, hidden, fit, note };
+    // (2.77.0) a place this window cannot send you to: the guide can walk you there, Waygates and portals and all (a click on it did nothing whatever)
+    const walk = !here && !can && known && world.mode === 'explore' && !world.trial && !world.practice && !m.lairOf && !m.fromTier && !!guideTo(world, [{ map: id }]);
+    return { id, m, kind, lv, here, known, seen, can, gate, why, hidden, fit, note, walk };
   }
   /** (2.57.0) What a Starlit map asks, and what each step short of it costs, with yours marked (sim/starlit.js). */
   function starlitCard(ask) {
@@ -2894,7 +2896,7 @@ function start(hot = {}) {
       + (S.note ? `<div class="at-tnote ${S.fit}">${esc(S.note)}</div>` : '')
       + (qm[S.id] ? qm[S.id].map((e) => `<div class="tq-tip"><b>◆ ${esc(e.name)}</b><span>${esc(e.text)}</span></div>`).join('') : '')
       + (n ? `<div class="at-tp">${n} other player${n === 1 ? '' : 's'} here</div>` : '')
-      + `<div class="at-ta">${S.here ? 'You are here.' : S.can ? 'Click to travel there.' : esc(S.why)}</div>`;
+      + `<div class="at-ta">${S.here ? 'You are here.' : S.can ? 'Click to travel there.' : S.walk ? `Click to be walked there. ${esc(S.why)}` : esc(S.why)}</div>`;
   }
   /** (1.93) A region's log, under its map: each line counted, what is still to do, and what finishing it gives. */
   function atlasLog(rid) {
@@ -2972,7 +2974,7 @@ if (!open) covers.push(cover(at, true));
         const S = st[id], n = crowd[id] || 0;
         tips.set(id, atlasTip(S, qm, crowd));
         const lvText = !S.seen ? '' : S.lv ? (S.lv[0] === S.lv[1] ? `Lv ${S.lv[0]}` : `Lv ${S.lv[0]} to ${S.lv[1]}`) : '';
-        return `<button type="button" class="at-dot k-${S.kind}${S.here ? ' here' : ''}${S.seen ? '' : ' unseen'}${S.known ? '' : ' unfound'}${S.can ? ' can' : ''}${S.gate ? ' gate' : ''}${S.fit ? ' f-' + S.fit : ''}" data-at="${id}" aria-disabled="${S.can ? 'false' : 'true'}" style="${pct(PIC[id])}"><i class="at-pip">${S.seen ? ATLAS_KIND[S.kind][0] : '?'}</i><span class="at-label"><b>${S.seen ? esc(S.m.name) : '???'}</b>${lvText ? `<small>${lvText}</small>` : ''}</span>${qm[id] ? '<i class="at-q">◆</i>' : ''}${n ? `<i class="at-n">${n}</i>` : ''}${S.here ? '<i class="at-you">You</i>' : id === best ? '<i class="aw-best">Best for you</i>' : ''}</button>`;
+        return `<button type="button" class="at-dot k-${S.kind}${S.here ? ' here' : ''}${S.seen ? '' : ' unseen'}${S.known ? '' : ' unfound'}${S.can ? ' can' : ''}${S.walk ? ' walk' : ''}${S.gate ? ' gate' : ''}${S.fit ? ' f-' + S.fit : ''}" data-at="${id}" aria-disabled="${S.can || S.walk ? 'false' : 'true'}" style="${pct(PIC[id])}"><i class="at-pip">${S.seen ? ATLAS_KIND[S.kind][0] : '?'}</i><span class="at-label"><b>${S.seen ? esc(S.m.name) : '???'}</b>${lvText ? `<small>${lvText}</small>` : ''}</span>${qm[id] ? '<i class="at-q">◆</i>' : ''}${n ? `<i class="at-n">${n}</i>` : ''}${S.here ? '<i class="at-you">You</i>' : id === best ? '<i class="aw-best">Best for you</i>' : ''}</button>`;
       }).join('');
       // (2.15.4) Ko Ko: "let players know that they need to travel to the region town first before they can tp to a specific
       // mob map": said on the page itself, not only in a map's tip
@@ -2991,7 +2993,12 @@ if (!open) covers.push(cover(at, true));
       const r = e.target.closest('[data-rg]');
       if (r) { atlasRegion = r.dataset.rg || null; if (atlasRegion) atlasPage = pageOfRegion(atlasRegion); tooltip.hide(); return renderTravel(); }
       const d = e.target.closest('.at-dot');
-      if (!d || !d.classList.contains('can')) return;
+      if (!d) return;
+      if (!d.classList.contains('can')) {
+        const S = atlasState(d.dataset.at, questMapsNow()); sfx.ui();
+        if (S.walk) { tooltip.hide(); return goPlace({ map: S.id }, S.m.name, () => {}); }
+        tipFor(e); return; // (2.77.0) its card says why, for a finger that cannot point
+      }
       tooltip.hide();
       setMode('play');
       applyNow({ type: 'travel', to: d.dataset.at });

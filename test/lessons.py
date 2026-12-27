@@ -7,6 +7,7 @@ taken yet.  Run: python3 -I test/lessons.py dist
 """
 import pathlib, sys, urllib.parse, mimetypes
 from playwright.sync_api import sync_playwright
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parent / 'helpers')); from patient import dock  # (2.77.0) waits for the loading screen, as a player does
 ROOT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'dist').resolve()
 ok = fail = 0
 def check(cond, what, detail=''):
@@ -19,10 +20,6 @@ def handle(route):
     except Exception:
         try: route.fulfill(status=404, body='')
         except Exception: pass
-def dock(pg, sel):
-    """(2.77.0) a button of the dock, or of its More tray, as a player finds it"""
-    if not pg.is_visible(sel): pg.click('#btn-more'); pg.wait_for_timeout(250)
-    pg.click(sel)
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
     pg = b.new_context(viewport={'width': 1366, 'height': 820}).new_page()
@@ -44,9 +41,11 @@ with sync_playwright() as pw:
     pg.wait_for_function("() => game.mode === 'talk'", timeout=90000)
     check(pg.evaluate("() => game.mode === 'talk' && !game.scene.on"), "Esc in Wren's scene: the scene ends and her window opens (not the pause menu)", pg.evaluate("() => game.mode"))
     pg.wait_for_function("() => game.tutor.active === 'quests'", timeout=90000)
-    pg.wait_for_timeout(700)  # (the hole follows its target on the next frames)
-    lit = pg.evaluate("""() => { const h = document.querySelector('#tutor .tu-hole').getBoundingClientRect(), a = [...document.querySelectorAll('#talk-quests button')].find((x) => /accept/i.test(x.textContent)).getBoundingClientRect();
-      return a.left >= h.left - 1 && a.right <= h.right + 1 && a.top >= h.top - 1 && a.bottom <= h.bottom + 1; }""")
+    lit = pg.wait_for_function("""() => { const h = document.querySelector('#tutor .tu-hole').getBoundingClientRect(), a = [...document.querySelectorAll('#talk-quests button')].find((x) => /accept/i.test(x.textContent)).getBoundingClientRect();
+      return a.left >= h.left - 1 && a.right <= h.right + 1 && a.top >= h.top - 1 && a.bottom <= h.bottom + 1; }""", timeout=60000)  # (the hole follows its target on the next frames)
+    pg.wait_for_timeout(1500)
+    over = pg.evaluate("""() => { const c = document.querySelector('#tutor .tu-card').getBoundingClientRect(); return [...document.querySelectorAll('#talk p')].filter((e) => { const r = e.getBoundingClientRect(); return r.height && Math.min(c.right, r.right) - Math.max(c.left, r.left) > 4 && Math.min(c.bottom, r.bottom) - Math.max(c.top, r.top) > 4; }).map((e) => e.textContent.slice(0, 40)); }""")
+    check(not over, "(2.77.0) the lesson's card lies on none of the quest's words", over)
     check(lit, 'the first quest: its Accept button lit')
     pg.click('#talk-quests button.primary'); pg.wait_for_timeout(900)
     check(pg.evaluate("() => game.world.questState('road')") == 'active', 'accepted')
@@ -62,7 +61,7 @@ with sync_playwright() as pw:
     check(['Quests and the guide', True] in [list(r) for r in rows], '...ticked when seen', rows[:2])
     check(pg.evaluate("() => game.tutor.active") == 'tutpage', '...and has a tour of its own')
     pg.click('#tutor .tu-skip'); pg.wait_for_timeout(300)
-    pg.click('#tut-pop [data-tut="kin"]'); pg.wait_for_timeout(900)
+    pg.click('#tut-pop [data-tut-read="kin"]'); pg.wait_for_timeout(900)
     check(pg.evaluate("() => game.tutor.active") == 'kin', 'Replay plays one again')
     pg.click('#tutor .tu-skip'); pg.wait_for_timeout(300)
     # Follow, on the Guide page, on a quest not taken yet: the line leads to whoever gives it

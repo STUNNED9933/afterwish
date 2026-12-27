@@ -1,6 +1,7 @@
 # (2.75.0) The lesson in animation cancelling, from the server world and back (openLesson, leaveLesson in main.js). Starts its own local server.  python3 test/lesson-online.py /tmp/out
 import sys, pathlib, subprocess, time, os, signal
 from playwright.sync_api import sync_playwright
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parent / 'helpers')); from patient import dock  # (2.77.0) waits for the loading screen, as a player does
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '/tmp/lesson-online'); OUT.mkdir(parents=True, exist_ok=True)
 # served over http (0.60): a file:// page's storage can come back empty after the game reloads itself

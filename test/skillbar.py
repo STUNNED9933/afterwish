@@ -2,6 +2,7 @@
 # prefer shrinking and expanding as more skills unlocked". python3 -I test/skillbar.py dist
 import pathlib, urllib.parse, mimetypes, json
 from playwright.sync_api import sync_playwright
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parent / 'helpers')); from patient import dock  # (2.77.0) waits for the loading screen, as a player does
 import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent / (sys.argv[1] if len(sys.argv) > 1 else 'dist')
 def handle(route):

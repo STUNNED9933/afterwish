@@ -3,8 +3,9 @@
 # rejoins. Starts its own local server (port 8787, passcode stun).  python3 test/server-switch.py /tmp/out
 import sys, pathlib, subprocess, time, os, signal
 from playwright.sync_api import sync_playwright
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parent / 'helpers')); from patient import dock  # (2.77.0) waits for the loading screen, as a player does
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-OUT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else '/tmp/server-switch'); OUT.mkdir(parents=True, exist_ok=True)
+OUT = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else '/tmp/server-switch'); OUT.mkdir(parents=True, exist_ok=True)
 # served over http (0.60): a file:// page's storage can come back empty after the game reloads itself
 url = 'http://localhost:8772/index.html?server=ws://127.0.0.1:8787'
 web = subprocess.Popen(['python3', '-m', 'http.server', '8772', '--directory', str(ROOT / 'dist')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

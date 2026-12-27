@@ -1,10 +1,15 @@
-# Two browsers join the server world (game-server/server.mjs, run locally with AFTERWISH_PASSCODE=stun
-# on port 8787), meet in Haven, chat, form a party, and go to different maps, then the same one.
-#   python3 test/server-world.py dist/index.html /tmp/out
+# Two browsers join the server world (its own game-server/server.mjs, on port 8786), meet in Haven, chat, form a party, and go to different maps, then the same one.
+#   python3 test/server-world.py dist /tmp/out
 import sys, pathlib
 from playwright.sync_api import sync_playwright
-url = 'file://' + str(pathlib.Path(sys.argv[1]).resolve()) + '?server=ws://127.0.0.1:8787'
-out = pathlib.Path(sys.argv[2]); out.mkdir(parents=True, exist_ok=True)
+import sys as _s, pathlib as _p; _s.path.insert(0, str(_p.Path(__file__).resolve().parent / 'helpers')); from patient import dock  # (2.77.0) waits for the loading screen, as a player does
+import os, subprocess, time, atexit, shutil
+ROOT = pathlib.Path(__file__).resolve().parent.parent; DIST = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else 'dist').resolve(); DIST = DIST if DIST.is_dir() else DIST.parent
+shutil.rmtree('/tmp/server-world-data', ignore_errors=True)
+srv = subprocess.Popen(['node', 'game-server/server.mjs'], cwd=str(ROOT), env=dict(os.environ, AFTERWISH_PASSCODE='stun', PORT='8786', DATA_DIR='/tmp/server-world-data', PLAYTEST='off', FEEDBACK_FILES='off'), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); atexit.register(srv.terminate); time.sleep(1.5)
+web = subprocess.Popen(['python3', '-m', 'http.server', '8775', '--directory', str(DIST)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); atexit.register(web.terminate); time.sleep(0.8)
+url = 'http://localhost:8775/index.html?server=ws://127.0.0.1:8786'
+out = pathlib.Path(sys.argv[2] if len(sys.argv) > 2 else '/tmp/server-world'); out.mkdir(parents=True, exist_ok=True)
 fails = []
 def check(name, ok, info=''):
     print(('PASS ' if ok else 'FAIL ') + name + ('  ' + str(info) if info else ''))

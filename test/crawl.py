@@ -19,11 +19,14 @@ LOOK = r"""(root) => { const bad = [], vis = (e) => { const r = e.getBoundingCli
   for (const e of R.querySelectorAll('*')) { if (e.closest('#world-ui, svg, canvas, script, style')) continue; const r = vis(e); if (!r) continue; const c = getComputedStyle(e);
     const own = [...e.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ').trim();
     if (own && /\bundefined\b|\bNaN\b|\[object |\bnull\b|\$\{|Infinity/.test(own)) bad.push(['words', name(e), own.slice(0, 80)]);
+    if (e.tagName === 'BUTTON' && c.borderTopStyle === 'outset') bad.push(['plain', name(e) + ' "' + e.textContent.trim().slice(0, 24) + '"', 'the browser\'s own grey button']);
     if (e.tagName === 'IMG' && e.complete && !e.naturalWidth && e.getAttribute('src')) bad.push(['picture', name(e), e.getAttribute('src').slice(0, 80)]);
     if (/auto|scroll/.test(c.overflowX) && e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 40 && e.offsetHeight - e.clientHeight > 3) bad.push(['sideways', name(e), `${e.scrollWidth} in ${e.clientWidth}`]);
     if (own && own.length > 2 && inside(e, r) && c.textOverflow !== 'ellipsis' && /hidden|clip/.test(c.overflowX) && e.scrollWidth > e.clientWidth + 3 && e.clientWidth > 8) bad.push(['cut', name(e), own.slice(0, 60)]);
-    if ((e.tagName === 'BUTTON' || e.getAttribute('role') === 'tab') && !e.disabled && c.pointerEvents !== 'none' && inside(e, r)) { const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x > 0 && y > 0 && x < innerWidth && y < innerHeight) { const t = document.elementFromPoint(x, y); if (t && t !== e && !e.contains(t) && !t.contains(e)) { const over = t.closest('#tutor, #tooltip, .tooltip, #boot') ? null : name(t); if (over) bad.push(['covered', name(e) + ' "' + e.textContent.trim().slice(0, 24) + '"', over]); } else if (t && t !== e && t.contains(e) && c.pointerEvents !== 'none') bad.push(['dead', name(e) + ' "' + e.textContent.trim().slice(0, 24) + '"', name(t)]); }
-      if (r.right > innerWidth + 2 || r.bottom > innerHeight + 2 || r.left < -2 || r.top < -2) bad.push(['off', name(e) + ' "' + e.textContent.trim().slice(0, 24) + '"', [r.left, r.top, r.right, r.bottom].map(Math.round).join()]); }
+    if ((e.tagName === 'BUTTON' || e.getAttribute('role') === 'tab') && !e.disabled && c.pointerEvents !== 'none' && inside(e, r)) { const x = r.left + r.width / 2, y = r.top + r.height / 2; if (x > 0 && y > 0 && x < innerWidth && y < innerHeight) { const t = document.elementFromPoint(x, y); if (t && t !== e && !e.contains(t) && !t.contains(e)) { const float = '[class*=pop], [class*=menu], .mp-card, section, dialog, [role=dialog], [role=menu], [role=listbox], #realm-bar, #realm-note, #emote-wheel', lid = t.closest(float), over = t.closest('#tutor, #tooltip, .tooltip, #boot, #realm-bar, #realm-note') || (lid && !lid.contains(e)) ? null : name(t); // (something open on top of it, or the tester's own bar, is not a fault)
+         if (over) bad.push(['covered', name(e) + ' "' + e.textContent.trim().slice(0, 24) + '"', over]); } else if (t && t !== e && t.contains(e) && c.pointerEvents !== 'none') bad.push(['dead', name(e) + ' "' + e.textContent.trim().slice(0, 24) + '"', name(t)]); }
+      let rolls = false; for (let p = e.parentElement; p; p = p.parentElement) if (p.scrollHeight > p.clientHeight + 4 && /auto|scroll/.test(getComputedStyle(p).overflowY)) { rolls = true; break; }
+      if (!rolls) if (r.right > innerWidth + 2 || r.bottom > innerHeight + 2 || r.left < -2 || r.top < -2) bad.push(['off', name(e) + ' "' + e.textContent.trim().slice(0, 24) + '"', [r.left, r.top, r.right, r.bottom].map(Math.round).join()]); }
   } return bad; }"""
 OPEN = "() => [...document.querySelectorAll('section, dialog, [role=dialog]')].filter((e) => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && e.getBoundingClientRect().width > 200 && e.getBoundingClientRect().height > 120 && !e.parentElement.closest('section, dialog, [role=dialog]')).map((e) => '#' + e.id)"
 # what is never pressed: it leaves the page or opens another site. Everything else is (this hero lives only in this browser): buying, selling, burning, starting over, all of it
@@ -46,15 +49,21 @@ HEROES = [('warrior', 'berserker', 100)] if QUICK else [('warrior', 'berserker',
 KEYS = [('Tab', 'gear'), ('l', 'skills'), ('j', 'journal'), ('m', 'map'), ('h', 'guide'), ('k', 'k'), ('o', 'o'), ('p', 'p'), ('u', 'wishkin'), ('b', 'b'), ('n', 'n'), ('y', 'y'), ('i', 'i'), ('g', 'g'), ('Shift+U', 'collection'), ('Shift+X', 'emotes'), ('?', 'help'), ('Escape', 'menu')]
 PANELS = ['gear', 'talents', 'journal', 'guide', 'travel', 'pause', 'anvil', 'counter', 'auction', 'cashshop', 'casebook', 'expedition', 'transfer', 'trial', 'festival', 'town']
 PART = next((a[7:] for a in sys.argv if a.startswith('--part=')), 'keys,panels,people')
-BTNS = r"""(w) => { const R = w ? document.querySelector(w) : document.body; if (!R) return []; return [...R.querySelectorAll('button, [role=tab], summary, label.tab, [role=button]')].filter((e) => !e.disabled && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && !e.closest('#world-ui')).map((e, i) => { e.dataset.cr = i; return [i, (e.id || '') + '|' + (e.getAttribute('aria-label') || e.title || '') + '|' + e.textContent.trim().replace(/[0-9.,:]+/g, '#').slice(0, 40)]; }); }"""
+BTNS = r"""(w) => { const R = w ? document.querySelector(w) : document.body; if (!R) return []; return [...R.querySelectorAll('button, [role=tab], summary, label.tab, [role=button]')].filter((e) => !e.disabled && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && !e.closest('#world-ui')).map((e, i) => { e.dataset.cr = i; const on = e.getAttribute('aria-selected') === 'true' || e.getAttribute('aria-current') || /(^| )(on|sel|active|here|current)( |$)/.test(e.className); return [i, on, (e.id || '') + '|' + (e.getAttribute('aria-label') || e.title || '') + '|' + e.textContent.trim().replace(/[0-9.,:]+/g, '#').slice(0, 40)]; }); }"""
 SHOWN = "(w) => { const e = document.querySelector(w); return !!e && e.checkVisibility(); }"
-STATE = r"""(w) => { const e = document.querySelector(w); const words = (q) => [...document.querySelectorAll(q)].map((x) => x.textContent).join('~'); return [document.body.dataset.mode, e ? e.innerHTML.replace(/ data-cr="\d+"/g, '') : '', words('#hint, .hint, .banner, .toast, #toast, #banner, [role=status], [aria-live]'), [...document.querySelectorAll('section, dialog, [role=dialog]')].filter((x) => x.checkVisibility()).map((x) => x.id || x.className).join()].join('^'); }"""
+STATE = r"""(w) => { const e = document.querySelector(w); const words = (q) => [...document.querySelectorAll(q)].map((x) => x.textContent).join('~'); return [document.body.dataset.mode, e ? e.innerHTML.replace(/ data-cr="\d+"/g, '') : '', words('#tooltip, #hint, .hint, .banner, .toast, #toast, #banner, [role=status], [aria-live]'), [...document.querySelectorAll('section, dialog, [role=dialog]')].filter((x) => x.checkVisibility()).map((x) => x.id || x.className).join()].join('^'); }"""
 TOP = "() => { const o = [...document.querySelectorAll('section, dialog, [role=dialog]')].filter((e) => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && e.getBoundingClientRect().width > 200 && e.getBoundingClientRect().height > 80); return o.map((e) => '#' + e.id); }"
 FINE = r"""() => { const w = game.world, p = w && w.player; if (!p) return 'no hero'; const bad = []; for (const k of ['x', 'z', 'hp', 'maxHp', 'gold', 'level', 'xp']) if (p[k] !== undefined && typeof p[k] === 'number' && !Number.isFinite(p[k])) bad.push(k + '=' + p[k]); if (p.gold < 0) bad.push('gold ' + p.gold); return bad.join(); }"""
-def fresh(g, hero, where='town'):
+def start_page(g):
+    g.goto(URL); g.wait_for_function('() => window.game', timeout=90000); idle(g, 2500)
+    g.evaluate("() => { const s = document.createElement('style'); s.textContent = '#tutor, #tutor-held { display: none !important; }'; document.head.appendChild(s); }")
+def fresh(g, hero, where='town', again=False):
     cls, spec, lv = hero
+    if g.evaluate("() => !window.game || ['title', 'chars', 'charmake', 'worlds', 'channels'].includes(document.body.dataset.mode)"): start_page(g)
     g.evaluate("([c, s, l, m]) => { game.renderer.render = game.__r || game.renderer.render; game.realmMake({ cls: c, spec: s, level: l, gear: 'typical' }, { map: m }); }", [cls, spec, lv, where]); idle(g, 1500)
-    g.wait_for_function("() => document.getElementById('boot').classList.contains('gone') && document.body.dataset.mode === 'play'", timeout=180000); idle(g, 500)
+    try: g.wait_for_function("() => document.getElementById('boot').classList.contains('gone') && document.body.dataset.mode === 'play'", timeout=60000)
+    except Exception: report('stuck', where, 'a hero set down there never got to play', str(g.evaluate("() => [document.body.dataset.mode, document.getElementById('boot').className]")), g); start_page(g); return fresh(g, hero, where, True) if not again else None
+    idle(g, 500)
 def quiet(g): g.evaluate("() => { game.__r = game.__r || game.renderer.render; game.renderer.render = () => {}; }")  # (nothing drawn: a click then answers in milliseconds here too)
 def shut(g, base, where):
     for _ in range(5):
@@ -66,17 +75,18 @@ def press_all(g, w, where, again, most):
     """every button of the window `w`, once each by its words; `again` opens it anew when a press closed it"""
     look(g, where, w); pressed, lost = set(), 0
     for _ in range(most):
-        nxt = next(((i, t) for i, t in g.evaluate(BTNS, w) if t not in pressed and not NEVER.search(t)), None)
+        nxt = next(((i, on, t) for i, on, t in g.evaluate(BTNS, w) if t not in pressed and not NEVER.search(t)), None)
         if not nxt: break
-        i, t = nxt; pressed.add(t); was = g.evaluate(STATE, w); at = f'{where} > {t[-30:]}'
+        i, on, t = nxt; pressed.add(t); was = g.evaluate(STATE, w); at = f'{where} > {t[-30:]}'
         try: g.evaluate("([w, i]) => { const e = document.querySelector(`${w} [data-cr='${i}']`); if (e) e.click(); }", [w, i])
         except Exception as e: report('error', where, str(e)[:160], t, g)
         idle(g, 130)
         f = g.evaluate(FINE)
         if f: report('hero', at, f, '', g)
         shown = g.evaluate(SHOWN, w)
-        look(g, at, w if shown else None if g.evaluate("() => document.body.dataset.mode") == 'play' else next((x for x in g.evaluate(TOP)[::-1] if x != '#'), None))
-        if shown and g.evaluate(STATE, w) == was: idle(g, 500); (g.evaluate(STATE, w) == was) and report('nothing', where, t, 'pressed, and nothing at all happened', g)
+        top = w if shown else next((x for x in g.evaluate(TOP)[::-1] if x != '#'), None)
+        if top or g.evaluate("() => document.body.dataset.mode") == 'play': look(g, at, top)
+        if shown and not on and g.evaluate(STATE, w) == was: idle(g, 500); (g.evaluate(STATE, w) == was) and report('nothing', where, t, 'pressed, and nothing at all happened', g)
         if not shown or g.evaluate("() => document.body.dataset.mode") in ('title', 'chars', 'charmake', 'worlds', 'channels'):
             lost += 1
             if lost > 25 or not again(): break
@@ -87,9 +97,7 @@ with sync_playwright() as pw:
         for hero in HEROES:
             g = b.new_page(viewport={'width': W, 'height': Hh}); g.on('pageerror', lambda e: errs.append((str(e) + ' ' + str(getattr(e, 'stack', '') or '')[:300])[:420])); g.on('dialog', lambda d: d.dismiss())
             g.add_init_script("window.__noWarm = 1; window.open = () => null; localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({ graphics: 'lowest', muted: true, openingSeen: true, sizesTold: true, gpuGate: 'x' }))")
-            g.goto(URL); g.wait_for_function('() => window.game', timeout=90000); idle(g, 2500)
-            g.evaluate("() => { const s = document.createElement('style'); s.textContent = '#tutor, #tutor-held { display: none !important; }'; document.head.appendChild(s); }")
-            fresh(g, hero); tag = f'{W}x{Hh} {hero[1]}{hero[2]}'; most = 25 if QUICK else 90
+            start_page(g); fresh(g, hero); tag = f'{W}x{Hh} {hero[1]}{hero[2]}'; most = 25 if QUICK else 90
             look(g, f'{tag} play'); quiet(g); base = g.evaluate(OPEN)
             def back_in():
                 """alive, in the town, with nothing open"""
@@ -126,5 +134,5 @@ with sync_playwright() as pw:
             g.close()
     b.close()
 json.dump(found, open(OUT / 'found.json', 'w'), indent=1)
-hard = [f for f in found if f[0] in ('error', 'words', 'picture', 'stuck', 'dead', 'hero')]
+hard = [f for f in found if f[0] in ('error', 'words', 'picture', 'stuck', 'dead', 'hero', 'plain')]
 print(f'crawl: {len(found)} things to look at, {len(hard)} of them plainly broken'); sys.exit(1 if hard else 0)

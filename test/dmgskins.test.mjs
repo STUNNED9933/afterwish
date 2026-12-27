@@ -10,7 +10,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
 const css = fs.readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
 ok(DMG_SKINS.length >= 5 && new Set(DMG_SKINS.map((s) => s.id)).size === DMG_SKINS.length && DMG_SKINS[0].id === 'classic', 'several skins, each its own, the default first');
 for (const S of DMG_SKINS) ok(NUM_STYLES[S.id] && ['phys', 'magic', 'true', 'crit'].every((k) => NUM_STYLES[S.id][k].length === 2) && NUM_STYLES[S.id].edge && NUM_STYLES[S.id].burst, `${S.name}: drawn numbers for each kind of damage, and a crit`);
-for (const S of DMG_SKINS) ok(css.includes(`.float.skin-${S.id}`) && S.name && S.blurb.length > 15 && S.free, `${S.name}: drawn by the stylesheet, described, free for now`);
+for (const S of DMG_SKINS) ok(css.includes(`.float.skin-${S.id}`) && S.name && S.blurb.length > 15 && (S.free === true) !== (S.petals > 0), `${S.name}: drawn by the stylesheet, described, and either free or for Moonpetals`); // (2.71.0) four of them have a price now (sim/petals.js)
 const w = new World({ seed: 1, mode: 'explore', cls: 'mage' }), p = w.player;
 const cp = steadyRatings(w).cp;
 w.command({ type: 'dmgSkin', id: 'ember' }); w.runCommands();

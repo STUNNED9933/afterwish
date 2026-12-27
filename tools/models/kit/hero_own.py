@@ -25,7 +25,7 @@ HEADS = {
  'f9': H('f', 'spec_bulwark_p', ((-53, 130), (23, 130)), (15, 7.2, 6.6, 8.2), 27, 65, 90, 144, 197, 'dim', (.60, .53), hairlow=62, clear=46, cutbox=((-34, 34, -1e4, 84, -1e4, -20),), side=152, force=((-1e4, 1e4, 84, 1e4, -1e4, -46),), skinbox=((38, 1e4, -1e4, 150, -27, 68), (-1e4, -38, -1e4, 150, -27, 68), (30, 58, -1e4, 146, 40, 1e4), (-58, -30, -1e4, 146, 40, 1e4), (64, 1e4, -1e4, 166, -32, 6), (-1e4, -64, -1e4, 166, -32, 6), (-1e4, 1e4, -1e4, 94, -66, -26))),
  # (2.74.0) heads made as heads (Tripo, head only; src/frombust.py): Ko Ko, 27 Dec 2026: "use tripo purely for generation of body parts". `fine`: her own paint is good enough to keep (lips, lids, lashes)
  'f10': H('f', 'mender_whale', ((-43, 163.5), (43, 163.5)), (18, 8.6, 9.6, 11.5), 58.5, 95, 117, 187, 240, 'cool', (.02, .12), hairlow=-330, tail=-30, sides=1, up=0, fine=1),
- 'f11': H('f', 'mender_soulstitcher', ((-47, 120.5), (35.5, 120.5)), (19.7, 5.2, 7.7, 9.6), 1.5, 44.5, 67, 144, 208, 'dark', (.40, .30), hairlow=60, sides=1, up=0, fine=1, lash=(1.85, 15)),
+ 'f11': H('f', 'mender_soulstitcher', ((-47, 120.5), (35.5, 120.5)), (19.7, 5.2, 7.7, 9.6), 1.5, 44.5, 67, 144, 208, 'wine', (.40, .30), hairlow=60, sides=1, up=0, fine=1, lash=(1.85, 15), skinbox=((80, 125, 70, 132, -28, 14), (-125, -80, 70, 132, -28, 14))),
  'f12': H('f', 'mender_dawnwing', ((-30, 181), (45.5, 181)), (18.5, 5.6, 8.4, 9.2), 65, 105, 124, 200, 259, 'gold', (.42, .54), hairlow=-330, tail=-30, sides=1, up=0, fine=1, lash=(1.6, 13)),
  'm1': H('m', 'spec_windrunner_p', ((-51, 145), (24, 145)), (14, 5.4, 5.4, 7.0), 41, 80.5, 101, 161, 205, 'dark2', (.25, .17), hairlow=80, cutbox=((-1e4, 1e4, -1e4, 86, -1e4, -70), (-1e4, -84, -1e4, 86, -1e4, 0), (84, 1e4, -1e4, 86, -1e4, 0))),
  'm2': H('m', 'spec_samurai_p', ((-40, 145), (32, 146)), (14.5, 5.6, 5.4, 7.0), 53, 84, 103, 157, 196, 'dark', (.36, .26), hairlow=-240, cutbox=((-1e4, -70, -1e4, 60, -1e4, 1e4), (62, 1e4, -1e4, 60, -1e4, 1e4)), tail=-62),
@@ -44,6 +44,7 @@ def hairness(q, c):
     a, b = c['lim']; Lq = q@[.3, .59, .11]; st = (q[..., 0]-q[..., 2])/np.maximum(.05, q[..., 0]); u = c['hue']
     if u == 'grey': return sm(a, b, st)*sm(c.get('lit', .30)-.12, c.get('lit', .30), Lq)
     if u == 'vivid': return sm(a, b, st)
+    if u == 'wine': return np.maximum(sm(.47, .37, Lq), sm(.40, .52, st)*sm(.62, .5, Lq))   # dark red: its lights are redder than any skin
     if u == 'gold': return sm(a, b, (q[..., 1]-q[..., 2])/np.maximum(.04, q[..., 0]-q[..., 2]))*sm(.05, .10, st)
     if u == 'cool': return np.maximum(sm(a, b, (q[..., 2]-q[..., 0])/np.maximum(.05, q.max(-1))), sm(.085, .04, np.abs(st))*sm(.42, .5, Lq))   # blue or green hair, and a white lock in it
     if u == 'yellow': return sm(a, b, q[..., 1]/np.maximum(.05, q[..., 0]))
@@ -138,6 +139,7 @@ def build(n, W=2048):
     open_u = ey+eu*(1-s**2.2)**.85+1.2*clip(e, -1, 1.4); open_l = ey-ed*(1-s**2.4)**.9+1.2*clip(e, -1, 1.4); inside = sm(-.35, .35, open_u-gy)*sm(-.35, .35, gy-open_l)*(np.abs(e) < 1)
     around = (np.abs(e) < 1.7) & (gy > ey-ed-9) & (gy < c['brow']-7)
     hF = split(C, facey=1-ga(np.maximum(0, np.abs(gx)-52), .1)*(gy < c['top']-26)*(np.abs(gx) < 56)*1.); hF = np.where((gy < c['chin']+16) & (np.abs(gx) < 56), 0, hF); hF = np.where(around | ((inface(gx, gy) if c.get('clear') else around*0) > 0), 0, hF); hF = np.where((ax > 40) & (gy < c.get('side', -1e4)), 0, sm(.3, .7, hF)); brow = (np.abs(gy-c['brow']) < 13) & (ax < 66) & ~around
+    if c.get('fine') and c['hue'] in ('wine', 'dark'): hF = hF*(1-sm(14, 10, np.abs(gy-c['brow']-1))*sm(80, 72, np.abs(gx)))   # (her brows are brows, as dark as they are)
     tint = lin(C)/ref; cheek = ok & (ax > 14) & (ax < 40) & (gy > c['mouth']+4) & (gy < c['eye'][1]-14); lum_ = np.median(np.clip(tint[cheek], 0, 1)@[.3, .59, .11]); even = .84/lum_; tint = np.clip(tint*even, 0, 1.15)**c.get('soft', 1.)
     if c.get('wipe'):   # something worn on the brow, painted over with the skin round it
         wx, wy, wa, wb = c['wipe']; g0 = sm(1.15, .9, np.hypot((gx-wx)/wa, (gy-wy)/wb))*(1-(hF > .4)); h0 = ((1-(g0 > .02))*(hF < .2)*ok*np.clip(tint@[.3, .59, .11], .02, 1)**3)[..., None]; s0 = sum(gaussian_filter(tint*h0, (q, q, 0))*w for q, w in ((40, 1), (110, .02)))/np.maximum(sum(gaussian_filter(h0, (q, q, 0))*w for q, w in ((40, 1), (110, .02))), 1e-9); tint = tint*(1-g0[..., None])+s0*g0[..., None]

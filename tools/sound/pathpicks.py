@@ -153,11 +153,14 @@ def master(m, name=''):
     x = balance(m.x + .62 * w, name); x = np.stack([filt(c, 26, 13500) for c in x])
     lowm = np.stack([filt(c, 0, 120, 3) for c in x]); x = x - lowm + lowm.mean(0)   # (the floor of it is in the middle)
     t = np.arange(N) / SR; x *= 1 - smooth((t - 1.75) / .8)
-    # one loudness (roughly as an ear weighs it), then a ceiling
-    mid = x.mean(0); S = np.fft.rfft(mid); f = np.fft.rfftfreq(N, 1 / SR); k = np.fft.irfft(S * (f / 110) / np.sqrt(1 + (f / 110) ** 2) * np.sqrt(1 + (f / 1800) ** 2) / np.sqrt(1 + (f / 6000) ** 2), N); q = n_(.3); e = np.sqrt(np.convolve(k ** 2, np.ones(q) / q, 'valid').max()); x *= .17 / e
-    g = np.abs(x).max(0); g = np.maximum.accumulate(np.pad(g, (0, 0))) * 0 + g; win = n_(.004); from_ = np.lib.stride_tricks.sliding_window_view(np.pad(g, (win, win)), 2 * win + 1).max(1); need = np.minimum(1, .8 / np.maximum(from_, 1e-6)); rel = need.copy(); a = np.exp(-1 / (.07 * SR))
-    for i in range(1, N): rel[i] = min(need[i], 1 - (1 - rel[i - 1]) * a)
-    return np.clip(x * rel, -.82, .82)
+    # one loudness (the loudest third of a second, without the lowest octaves: as test/classpick.test.mjs measures it), and a ceiling; twice, since the ceiling takes some of the loudness
+    f = np.fft.rfftfreq(2 * N, 1 / SR) + 1e-6; hpf = 1 / np.sqrt(1 + (150 / f) ** 2); q = n_(.33)
+    for want, top in ((-18.6, .62), (-18.6, .62), (-18.6, .66)):
+        k = np.fft.irfft(np.fft.rfft(x.mean(0), 2 * N) * hpf)[:N]; e = 10 * np.log10(np.convolve(k ** 2, np.ones(q) / q, 'valid').max()); x = x * 10 ** ((want - e) / 20)
+        win = n_(.004); g = np.lib.stride_tricks.sliding_window_view(np.pad(np.abs(x).max(0), (win, win)), 2 * win + 1).max(1); need = np.minimum(1, top / np.maximum(g, 1e-6)); rel = need.copy(); a = np.exp(-1 / (.07 * SR))
+        for i in range(1, N): rel[i] = min(need[i], 1 - (1 - rel[i - 1]) * a)
+        x = x * rel
+    return x
 if __name__ == '__main__':
     for fn in PATHS:
         p = fn.__name__

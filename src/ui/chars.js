@@ -1,5 +1,5 @@
 import { flameStep } from './emberroad.js'; // (2.38.0)
-import { ENTRY } from './pathentry.js';
+import { playEntry, warmEntry } from './pathentry.js';
 import { turntable } from './turntable.js';
 // (15 December 2026) Character select and creation, as MapleStory's. Ko Ko: "we don't have the typical character selection
 // screen like maplestory. I think it will be very benefitial to have 1"; "players should choose their subclass before
@@ -141,7 +141,7 @@ export function renderMake(root, opts) {
   const html = `<div class="ch-bg cm-bg" aria-hidden="true"><i style="background-image:url(art/land_${LAND[pick]}.webp)"></i></div>
     <canvas class="cm-motes" aria-hidden="true"></canvas>
     <div class="cm-art" aria-hidden="true"><img src="portraits/class/large/${pick}.webp" alt="" draggable="false"></div>
-    <div class="cm-slash" aria-hidden="true"></div>
+    <div class="cm-fx" aria-hidden="true"></div>
     <button type="button" class="cm-play" aria-label="${esc(S.name)}, played. Click to see it larger"><video src="art/clip_${pick}.mp4" autoplay muted loop playsinline></video><span>In play</span></button>
     <header class="cm-head">
       <button type="button" class="cm-back">${icon('M20 12H4m7-7-7 7 7 7')}Back</button>
@@ -172,7 +172,7 @@ export function renderMake(root, opts) {
     nav = root.querySelector('.cm-strip');
     for (const t of nav.querySelectorAll('.cm-thumb')) {
       t.addEventListener('click', () => { if (root.dataset.pick !== t.dataset.spec && !root.classList.contains('cm-go')) root.cmPick(t.dataset.spec); });
-      t.addEventListener('pointerenter', () => opts.onHover && opts.onHover(SPEC_ORDER.indexOf(t.dataset.spec), t.dataset.spec));
+      t.addEventListener('pointerenter', () => warmEntry(t.dataset.spec)); t.addEventListener('pointerenter', () => opts.onHover && opts.onHover(SPEC_ORDER.indexOf(t.dataset.spec), t.dataset.spec));
     }
     // the keys: left and right step through the twelve (the one chosen keeps the focus, so they work at once)
     nav.addEventListener('keydown', (e) => {
@@ -192,8 +192,8 @@ export function renderMake(root, opts) {
     old.classList.add('out'); setTimeout(() => old.remove(), 420);
     old.after(art); art.classList.add('in');
     { const bg = root.querySelector('.cm-bg'), was = bg.lastElementChild, now = T.querySelector('.cm-bg i'); now.className = 'in'; bg.append(now); setTimeout(() => { while (bg.firstElementChild !== now && bg.firstElementChild) { const gone = bg.firstElementChild; gone.remove(); if (gone === was) break; } }, 750); } // the land behind goes with the path
-    for (const k of ['.cm-slash', '.cm-play', '.cm-card', '.cm-name']) root.querySelector(k).replaceWith(T.querySelector(k));
-    for (const k of ['.cm-slash', '.cm-card']) root.querySelector(k).classList.add('in');
+    for (const k of ['.cm-play', '.cm-card', '.cm-name']) root.querySelector(k).replaceWith(T.querySelector(k));
+    for (const k of ['.cm-card']) root.querySelector(k).classList.add('in');
     nav.querySelectorAll('.cm-group').forEach((g) => g.classList.toggle('on', !!g.querySelector(`[data-spec="${pick}"]`)));
     for (const t of nav.querySelectorAll('.cm-thumb')) { const on = t.dataset.spec === pick; t.classList.toggle('on', on); t.setAttribute('aria-pressed', on); if (on) t.focus({ preventScroll: true }); }
   } else {
@@ -262,56 +262,57 @@ export function renderMake(root, opts) {
 // (2.50.1) Ko Ko, of the path's name written large behind it: "background words also do not look great, but i see the potential with something else there instead maybe a class
 // specific wallpaper". Each path stands in the country that suits it, from the game's own paintings.
 const LAND = { berserker: 'maw', bulwark: 'keep', samurai: 'watchtower', sharpshooter: 'ridge', windrunner: 'skyroad', grovekeeper: 'undergrowth', assassin: 'drowned', shadowdancer: 'palekeep', corsair: 'spire', pyromancer: 'deep_ash', frostbinder: 'frost', whalesinger: 'drowned', soulstitcher: 'hollow', dawnwing: 'skyroad', leymage: 'sanctum' };
-// (2.50.0) What drifts in each path's air on the creation page: [how it moves, its shape, a second colour]
+// (2.50.0) What drifts in each path's air on the creation page: [how it moves, a second colour]. (2.74.0) Soft points of light, near and far, and nothing drawn: the stars, petals and streaks of it were
+// shapes made with a pen, over a painting. Ko Ko: "the drawn effects for all are really bad".
 const AIR = {
-  berserker: ['rise', 'dot', '#ffb070'], bulwark: ['rise', 'dot', '#fff3c8'], samurai: ['fall', 'petal', '#ffd8e4'], sharpshooter: ['rise', 'dot', '#ffd8a0'], windrunner: ['blow', 'streak', '#ffffff'],
-  grovekeeper: ['fall', 'leaf', '#d8ffa8'], assassin: ['blow', 'dot', '#6a4aa0'], shadowdancer: ['fall', 'star', '#ffe0ff'], corsair: ['blow', 'dot', '#c8fff0'], pyromancer: ['rise', 'dot', '#ffe08a'],
-  frostbinder: ['fall', 'dot', '#ffffff'], whalesinger: ['rise', 'dot', '#d8f8ff'], soulstitcher: ['blow', 'streak', '#ff9ab0'], dawnwing: ['rise', 'dot', '#fff0b8'], leymage: ['rise', 'star', '#e8d8ff'],
+  berserker: ['rise', '#ffb070'], bulwark: ['rise', '#fff3c8'], samurai: ['fall', '#dfe8ff'], sharpshooter: ['rise', '#ffd8a0'], windrunner: ['blow', '#e8fff8'], grovekeeper: ['rise', '#d8ffa8'],
+  assassin: ['blow', '#8a62d8'], shadowdancer: ['fall', '#cbb4ff'], corsair: ['blow', '#ffd9a0'], pyromancer: ['rise', '#ffe08a'], frostbinder: ['fall', '#ffffff'], leymage: ['rise', '#e8d8ff'],
+  whalesinger: ['rise', '#d8f8ff'], soulstitcher: ['blow', '#ff9ab0'], dawnwing: ['rise', '#fff0b8'],
 };
 /** The motes: a canvas of its own behind the card; it runs only while the page is up, and sits still for those who ask for less motion. */
 function cmMotes(root) {
-  const cv = root.querySelector('.cm-motes'), g = cv.getContext('2d'), M = [];
-  let air = AIR.samurai, col = '#fff', entry = null, last = performance.now();
+  const cv = root.querySelector('.cm-motes'), g = cv.getContext('2d'), M = [], dots = new Map();
+  let air = AIR.samurai, col = '#fff', last = performance.now(), stop = null;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const size = () => { cv.width = Math.min(1600, root.clientWidth || 1280); cv.height = Math.round(cv.width * (root.clientHeight || 720) / (root.clientWidth || 1280)); };
+  /** One soft point of a colour: `far` ones are wide and dim (out of focus), near ones small and hot in the middle. */
+  const dot = (c, far) => {
+    const k = c + far; if (dots.has(k)) return dots.get(k);
+    const d = document.createElement('canvas'); d.width = d.height = 64; const q = d.getContext('2d'), G = q.createRadialGradient(32, 32, 0, 32, 32, 32);
+    if (far) { G.addColorStop(0, c); G.addColorStop(0.55, c); G.addColorStop(1, 'transparent'); q.globalAlpha = 0.5; } else { G.addColorStop(0, '#fff'); G.addColorStop(0.12, c); G.addColorStop(0.32, c + '50'); G.addColorStop(1, 'transparent'); }
+    q.fillStyle = G; q.fillRect(0, 0, 64, 64); dots.set(k, d); return d;
+  };
   const add = (burst, k = 1) => {
-    const W = cv.width, H = cv.height, [how, shape, c2] = air, a = Math.random() * 6.283, v = (120 + Math.random() * 620) * k;
-    const m = { s: (0.6 + Math.random() * 1.6) * W / 1280, c: Math.random() < 0.45 ? c2 : col, shape, r: Math.random() * 6.283, w: (Math.random() - 0.5) * 3, t: 0, burst };
-    if (burst) Object.assign(m, { x: W * 0.69, y: H * 0.46, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8, life: 0.5 + Math.random() * 0.9 });
-    else if (how === 'rise') Object.assign(m, { x: W * (0.35 + Math.random() * 0.65), y: H * (0.6 + Math.random() * 0.45), vx: (Math.random() - 0.5) * 26, vy: -30 - Math.random() * 70, life: 3 + Math.random() * 3 });
-    else if (how === 'fall') Object.assign(m, { x: W * (0.35 + Math.random() * 0.75), y: -20 + Math.random() * H * 0.5, vx: -20 - Math.random() * 40, vy: 26 + Math.random() * 44, life: 4 + Math.random() * 3 });
-    else Object.assign(m, { x: W * (0.3 + Math.random() * 0.4), y: Math.random() * H, vx: 120 + Math.random() * 260, vy: (Math.random() - 0.5) * 20, life: 1.6 + Math.random() * 1.6 });
+    const W = cv.width, H = cv.height, [how, c2] = air, a = Math.random() * 6.283, v = (160 + Math.random() * 900) * k, far = !burst && Math.random() < 0.3;
+    const m = { s: (far ? 9 + Math.random() * 16 : burst ? 3 + Math.random() * 7 : 3 + Math.random() * 8) * W / 1280, c: Math.random() < 0.5 ? c2 : col, far, r: Math.random() * 6.283, t: 0, burst };
+    if (burst) Object.assign(m, { x: W * 0.69, y: H * 0.46, vx: Math.cos(a) * v, vy: Math.sin(a) * v * 0.8, life: 0.5 + Math.random() * 1.1 });
+    else if (how === 'rise') Object.assign(m, { x: W * (0.35 + Math.random() * 0.65), y: H * (0.6 + Math.random() * 0.45), vx: (Math.random() - 0.5) * 26, vy: -26 - Math.random() * 60, life: 3 + Math.random() * 3 });
+    else if (how === 'fall') Object.assign(m, { x: W * (0.35 + Math.random() * 0.75), y: -20 + Math.random() * H * 0.5, vx: -16 - Math.random() * 30, vy: 22 + Math.random() * 40, life: 4 + Math.random() * 3 });
+    else Object.assign(m, { x: W * (0.3 + Math.random() * 0.4), y: Math.random() * H, vx: 90 + Math.random() * 180, vy: (Math.random() - 0.5) * 20, life: 2 + Math.random() * 1.8 });
     M.push(m);
   };
-  root.cmBurst = (sp, c, strong, k = 1) => { air = AIR[sp] || AIR.samurai; col = c; if (!cv.isConnected) return; size(); if (calm) return; if (!strong) M.length = 0; else for (const m of M) m.life = Math.min(m.life, m.t + 0.35); for (let i = 0; i < 24; i++) add(false); if (strong && ENTRY[sp]) entry = { E: ENTRY[sp], c, d: air[2], t: 0, seed: (Math.random() * 1e4) | 0, k }; }; // (2.68.0) (ui/pathentry.js)
+  root.cmBurst = (sp, c, strong, k = 1) => {
+    air = AIR[sp] || AIR.samurai; col = c; if (!cv.isConnected) return; size(); if (stop) stop(); stop = null; if (calm) return;
+    if (!strong) M.length = 0; else for (const m of M) m.life = Math.min(m.life, m.t + 0.35);
+    stop = playEntry(root, sp); const mine = (root.cmTurn = (root.cmTurn || 0) + 1); setTimeout(() => { if (root.cmTurn === mine && cv.isConnected) for (let i = 0; i < 46; i++) add(true, k); }, (stop.at || 0.3) * 1000);
+  };
   if (calm) return;
   const step = (now) => {
     if (!cv.isConnected) return;
     requestAnimationFrame(step);
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (!root.offsetParent && getComputedStyle(root).display === 'none') return;
-    if (M.length < 60 && Math.random() < dt * 14) add(false);
-    g.clearRect(0, 0, cv.width, cv.height);
+    if (M.length < 44 && Math.random() < dt * 11) add(false);
+    g.clearRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'lighter';
     for (let i = M.length - 1; i >= 0; i--) {
       const m = M[i]; m.t += dt;
       if (m.t > m.life) { M.splice(i, 1); continue; }
-      if (m.burst) { m.vx *= 1 - 2.6 * dt; m.vy *= 1 - 2.6 * dt; }
-      m.x += (m.vx + Math.sin(m.t * 1.7 + m.r) * 14) * dt; m.y += m.vy * dt; m.r += m.w * dt;
-      const k = m.t / m.life, al = Math.min(1, k * 6) * (1 - k), s = m.s;
-      g.globalAlpha = al * (m.shape === 'petal' || m.shape === 'leaf' ? 0.85 : 0.95); g.fillStyle = m.c; g.shadowColor = m.c; g.shadowBlur = m.shape === 'petal' || m.shape === 'leaf' ? 0 : 9 * s;
-      g.save(); g.translate(m.x, m.y);
-      if (m.shape === 'streak') { g.rotate(Math.atan2(m.vy, m.vx)); g.beginPath(); g.ellipse(0, 0, 26 * s, 0.9 * s, 0, 0, 6.284); }
-      else if (m.shape === 'petal' || m.shape === 'leaf') { g.rotate(m.r); g.beginPath(); g.moveTo(-5 * s, 0); g.quadraticCurveTo(0, -4.6 * s * Math.cos(m.r * 1.3), 6 * s, 0); g.quadraticCurveTo(0, 3 * s, -5 * s, 0); }
-      else if (m.shape === 'star') { g.beginPath(); for (let j = 0; j < 8; j++) { const q = j * Math.PI / 4, r = j % 2 ? 0.8 * s : 4.4 * s; g.lineTo(Math.cos(q) * r, Math.sin(q) * r); } g.closePath(); }
-      else { g.beginPath(); g.arc(0, 0, 1.9 * s, 0, 6.284); }
-      g.fill(); g.restore();
+      if (m.burst) { m.vx *= 1 - 2.8 * dt; m.vy = m.vy * (1 - 2.8 * dt) + 60 * dt; }
+      m.x += (m.vx + Math.sin(m.t * 1.7 + m.r) * 14) * dt; m.y += m.vy * dt;
+      const k = m.t / m.life, tw = m.far ? 1 : 0.72 + 0.28 * Math.sin(m.t * 5 + m.r * 7), al = Math.min(1, k * 6) * (1 - k) * tw, w = m.s * (m.burst ? 1.4 - k * 0.7 : 1) * 2;
+      g.globalAlpha = al * (m.far ? 0.22 : 0.9); g.drawImage(dot(m.c, m.far), m.x - w / 2, m.y - w / 2, w, w);
     }
-    g.globalAlpha = 1; g.shadowBlur = 0;
-    if (entry) {
-      entry.t += dt; const k = entry.t / entry.E.secs, W = cv.width, H = cv.height, sd = entry.seed;
-      if (k >= 1) entry = null;
-      else { g.save(); entry.E.draw(g, k, { W, H, x: W * 0.69, y: H * 0.46, u: W / 1280, c: entry.c, d: entry.d, rnd: (i) => { const v = Math.sin(i * 127.1 + sd) * 43758.5453; return v - Math.floor(v); } }); g.restore(); g.globalAlpha = 1; g.shadowBlur = 0; }
-    }
+    g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   };
   requestAnimationFrame(step);
 }

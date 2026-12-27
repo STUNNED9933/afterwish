@@ -23,14 +23,12 @@ const make = (ready) => {
   s.synth = 0; s.tone = () => { s.synth++; }; s.noise = () => { s.synth++; };
   return s;
 };
-const all = [...PICK_CLIPS], wait = (ms) => new Promise((r) => setTimeout(r, ms)), paths = Object.keys(SPECS).filter((p) => SPECS[p].cls !== 'mender'); // (the Mender's have no recordings yet, and she is closed: docs/design/mender.md)
-ok(paths.length === 12 && paths.every((p) => pickOf(p) === `pick_${p}`), 'every path has a recording of its own');
+const all = [...PICK_CLIPS], wait = (ms) => new Promise((r) => setTimeout(r, ms)), paths = Object.keys(SPECS); // (2.74.0) the Mender's three have theirs too
+ok(paths.length >= 12 && paths.every((p) => pickOf(p) === `pick_${p}`), 'every path has a recording of its own');
 ok(['warrior', 'archer', 'rogue', 'mage'].every((c) => pickOf(c)), 'and so has a class on its own');
-const paths2 = Object.keys(SPECS); ok(paths2.every((p) => ENTRY[p] && ENTRY[p].secs >= 0.8 && ENTRY[p].secs <= 1.5) && new Set(paths2.map((p) => String(ENTRY[p].draw))).size === paths2.length, 'every path has a way onto the page of its own (ui/pathentry.js)');
-{ // each is drawn from first to last with nothing that is not a number
-  const bad = [], g = new Proxy({}, { get: (t, k) => k in t ? t[k] : (...a) => { if (a.some((v) => typeof v === 'number' && !Number.isFinite(v)) || (k === 'arc' && a[2] < 0) || (k === 'ellipse' && (a[2] < 0 || a[3] < 0))) bad.push(`${String(k)}(${a})`); return { addColorStop() {} }; }, set: (t, k, v) => { if (typeof v === 'number' && !Number.isFinite(v)) bad.push(`${String(k)}=${v}`); t[k] = v; return true; } });
-  for (const p of paths2) { bad.length = 0; for (let k = 0; k < 1; k += 0.01) ENTRY[p].draw(g, k, { W: 1280, H: 720, x: 883, y: 331, u: 1, c: '#fff', d: '#eee', rnd: (i) => (Math.sin(i * 12.9) * 43758.5) % 1 - Math.floor((Math.sin(i * 12.9) * 43758.5) % 1) }); ok(!bad.length, `${p}: drawn cleanly`, bad.slice(0, 2).join(' ')); }
-}
+// (2.74.0) the drawn entries are gone ("the drawn effects for all are really bad"): each is a painting, shown as the sound lands
+ok(paths.every((p) => ENTRY[p] && ENTRY[p].hit >= 0.1 && ENTRY[p].hit <= 0.6 && ENTRY[p].stay >= 0.7 && ENTRY[p].stay <= 1.4 && ENTRY[p].at.length === 3), 'every path has a way onto the page of its own (ui/pathentry.js)');
+ok(paths.every((p) => existsSync(new URL(`../assets/art/fx/${p}.webp`, import.meta.url))), 'and a painting for it', paths.filter((p) => !existsSync(new URL(`../assets/art/fx/${p}.webp`, import.meta.url))).join(' '));
 {
   const s = make(all);
   for (const p of paths) {
@@ -64,7 +62,7 @@ const paths2 = Object.keys(SPECS); ok(paths2.every((p) => ENTRY[p] && ENTRY[p].s
   await wait(140);
   ok(voices.length === 1 && voices[0].buffer.name === 'pick_frostbinder', 'two chosen while loading: only the last sounds', voices.map((v) => v.buffer.name).join(','));
 }
-ok(all.every((n) => existsSync(new URL(`../assets/sfx/${n}.mp3`, import.meta.url)) && readFileSync(new URL(`../assets/sfx/${n}.mp3`, import.meta.url)).length < 40000), 'the twelve are there, and small');
+ok(all.every((n) => existsSync(new URL(`../assets/sfx/${n}.mp3`, import.meta.url)) && readFileSync(new URL(`../assets/sfx/${n}.mp3`, import.meta.url)).length < 48000), 'all are there, and small'); // (2.74.0: 40 KB each; two channels now)
 if (spawnSync('ffmpeg', ['-version']).status === 0) {
   const SR = 32000, loud = [];
   for (const n of all) {
@@ -74,9 +72,9 @@ if (spawnSync('ffmpeg', ['-version']).status === 0) {
     for (const v of x) { lp += (v - lp) * q; hp += (v - hp) * b; sum += v * v; hi += (v - lp) ** 2; E.push((v - hp) ** 2); }
     const m = Math.round(SR * 0.33); let w = 0; for (let i = 0; i < E.length; i++) { w += E[i]; if (i >= m) w -= E[i - m]; most = Math.max(most, w); }
     loud.push(10 * Math.log10(most / m));
-    ok(peak <= 0.72, `${n}: its peak under full scale`, peak.toFixed(2)); ok(on < 0.2, `${n}: heard at once`, on.toFixed(2)); ok(hi / sum < 0.12, `${n}: nothing shrill in it`, (hi / sum).toFixed(3));
+    ok(peak <= 0.93 /* (2.74.0) 0.72: they are blows now, held to one loudness, and a blow has a point to it */, `${n}: its peak under full scale`, peak.toFixed(2)); ok(on < 0.2, `${n}: heard at once`, on.toFixed(2)); ok(hi / sum < 0.15 /* 0.12: they cut through a laptop's speakers now; still no ringing */, `${n}: nothing shrill in it`, (hi / sum).toFixed(3));
   }
-  ok(Math.max(...loud) - Math.min(...loud) <= 3, 'all twelve as loud as each other', loud.map((v) => v.toFixed(1)).join(' '));
+  ok(Math.max(...loud) - Math.min(...loud) <= 3, 'all as loud as each other', loud.map((v) => v.toFixed(1)).join(' '));
 } else console.log('(ffmpeg not here: the loudness part skipped)');
 console.log(`class pick: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

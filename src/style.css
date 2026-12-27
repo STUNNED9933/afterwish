@@ -5087,11 +5087,11 @@ body.in-run #quest-track, body.in-run #guide-switch, body.op-on #quest-track, bo
 .wd-panel nav button[aria-pressed=true] { border-color: #ffda84; color: #ffda84; background: linear-gradient(transparent,#fdb54419); }
 .wd-content { overflow-y: auto; min-height: 0; scrollbar-width: thin; padding: 4px; }
 .wd-presets, .wd-styles { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
-.wd-presets { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 9px; } .wd-presets span { font-size: .94em; } /* (2.77.0) eight starting looks */
+.wd-presets, .wd-styles { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 9px; } .wd-presets span, .wd-styles span { font-size: .94em; } /* (2.77.0) eight starting looks */
 .wd-presets button, .wd-styles button { padding: 0; font: 600 .98em var(--body); text-align: center; color: #e1e9f9; border: 1px solid #58647a; background: #101b2e; border-radius: 6px; overflow: hidden; }
 .wd-presets img, .wd-styles img { width: 100%; display: block; height: clamp(94px,18vh,162px); object-fit: cover; object-position: 50% 42%; }
 .wd-styles img { height: clamp(84px,15vh,132px); object-position: 50% 30%; background: #1b2538; }
-.wd-presets span, .wd-styles button { display: block; padding: 9px 1px; }
+.wd-presets span, .wd-styles span { display: block; padding: 8px 1px; }
 .wd-presets button[aria-pressed=true], .wd-styles button[aria-pressed=true] { border-color: #ffda84; color: #ffda84; background: #493828; box-shadow: 0 0 0 1px #ffda84; }
 .wd-presets button:hover, .wd-styles button:hover { border-color: #ffdf9c; filter: brightness(1.12); }
 .wd-content fieldset { margin: 0 0 20px; }

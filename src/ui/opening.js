@@ -301,7 +301,7 @@ export function createOpening(env) {
 
   // --- the steps -------------------------------------------------------------------------------------------------
   STEPS.push({ id: 'follow', // moving
-    enter(w) { const F = O.openingSpots(w).forge; env.setLead({ x: F[0] - 1.6, z: F[1] + 1.2 }); hint('<b>Right-click</b> the ground to walk. Follow your little light.'); },
+    enter(w) { const F = O.openingSpots(w).forge; env.setLead({ x: F[0] - 1.6, z: F[1] + 1.2 }); const N = O.npcName(who()); hint(`<b>Right-click</b> the ground to walk. Follow the line${N ? ` to <b>${esc(N)}</b>` : ''}.`); },
     tick(w) { const p = w.player, F = O.openingSpots(w).forge; return dist(p.x, p.z, F[0], F[1]) < O.OPENING.near + 1.2; },
   });
   STEPS.push({ id: 'gift', // gear
@@ -321,7 +321,7 @@ export function createOpening(env) {
   STEPS.push({ id: 'parry', // the game's heart
     // (1.74.26) Ko Ko: "the enemies to practice parrying (space) do not attack": it waited for him to come up, and nothing
     // said so. The light leads him to it now (and it comes to him: sim/opening.js), and the hint says to go to it.
-    enter(w) { const g = O.openingSpar(w, 'parry'); env.setLead({ x: g.x - 2.2, z: g.z }); d.miss = 0; d.met = false; speak(who(), T().parry, 9); hint(`Walk up to the golem (follow the light). When it flashes <b>white</b> (a <b class="op-gold">pale gold</b> attack), press ${k(env.keys().parry)}.`); },
+    enter(w) { const g = O.openingSpar(w, 'parry'); env.setLead({ x: g.x - 2.2, z: g.z }); d.miss = 0; d.met = false; speak(who(), T().parry, 9); hint(`Walk up to the golem (follow the line). When it flashes <b>white</b> (a <b class="op-gold">pale gold</b> attack), press ${k(env.keys().parry)}.`); },
     event(ev, w) {
       if (ev.type === 'parry') { env.setLead(null); return true; }
       if (ev.type === 'windup' && ev.parryable) { d.hp = w.player.hp; if (!d.met) { d.met = true; env.setLead(null); hint(`When it flashes <b>white</b> (a <b class="op-gold">pale gold</b> attack), press ${k(env.keys().parry)}.`); } }

@@ -736,6 +736,28 @@ function pump() {
 const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map(); // id -> Promise<template | null>
+/** (2.74.0) every model that is in, and when one of it was last made: what may leave the graphics card first (trimModels). */
+export const loadedModels = new Set();
+const mapsOf = (m) => { const out = []; for (const k in m) { const v = m[k]; if (v && v.isTexture) out.push(v); } return out; };
+const bytesOf = (t) => { const i = t.image; return i && i.width ? i.width * i.height * 4 * (t.generateMipmaps === false ? 1 : 1.33) : 0; };
+/**
+ * (2.74.0) The pictures and shapes of models nobody in `scene` wears, let go from the graphics card, those unused longest first, until what is left is under `budget` bytes. They stay in ordinary memory
+ * and are sent again when somebody needs them. Every land visited used to stay on the card until the page was closed: half a gigabyte after five of them, and more with each. `held(texture)`: is it there?
+ */
+export function trimModels(scene, budget, held) {
+  const inUse = new Set(), shapes = new Set(); let total = 0, freed = 0;
+  scene.traverse((o) => { if (!o.isMesh && !o.isPoints) return; shapes.add(o.geometry); for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m) for (const t of mapsOf(m)) inUse.add(t); });
+  const rows = [];
+  for (const tpl of loadedModels) {
+    const tex = new Set(), geo = new Set(); let size = 0, busy = /^hero_/.test(tpl.id);
+    tpl.scene.traverse((o) => { if (!o.isMesh) return; geo.add(o.geometry); if (shapes.has(o.geometry)) busy = true; for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m) for (const t of mapsOf(m)) tex.add(t); });
+    for (const t of tex) { if (inUse.has(t)) busy = true; if (held(t)) size += bytesOf(t); }
+    if (size) { total += size; rows.push({ tpl, tex, geo, size, busy }); }
+  }
+  const had = total;
+  for (const r of rows.filter((x) => !x.busy).sort((a, b) => a.tpl.usedAt - b.tpl.usedAt)) { if (total <= budget) break; for (const t of r.tex) t.dispose(); for (const g of r.geo) g.dispose(); total -= r.size; freed++; }
+  return { had, now: total, freed };
+}
 // (1.5) the renderer's warmer (render/warm.js): a model is handed out only once its textures are up and its shaders
 // built, so its first frame costs nothing. And a count of loads, for the loading screens.
 let warmer = null;
@@ -786,6 +808,7 @@ export function loadRigged(id, ahead = false) { // (1.106) `ahead`: loaded befor
               }
             });
           }
+          if (tpl) { tpl.id = id; tpl.usedAt = typeof performance !== 'undefined' ? performance.now() : 0; loadedModels.add(tpl); }
           return warmed(tpl && tpl.scene).then(() => tpl);
         })
         .catch((err) => {
@@ -1135,6 +1158,7 @@ const READY_FOR = 3.5; // seconds a hero stays on guard after his last blow, sta
  */
 export function instantiate(tpl) {
   const { spec, clips } = tpl;
+  tpl.usedAt = typeof performance !== 'undefined' ? performance.now() : 0; // (2.74.0)
   const root = SkeletonUtils.clone(tpl.scene);
   const mats = [];
   root.traverse((o) => {

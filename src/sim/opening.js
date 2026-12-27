@@ -69,6 +69,9 @@ export function openingSpots(w) {
   return { who: P === OPENING_PLACES.yard ? P.who : TRAINERS[pathOf(w)], start: P.start, forge: P.bram, golem: P.golem, gate: P.husk };
 }
 
+/** (2.74.0) */
+export const npcName = (id) => (NPCS[id] ? NPCS[id].name : '');
+
 /** Make a fresh world the opening's: Haven, but a copy in which blows land and the air does not heal. */
 export function openingWorld(w) {
   w.loadMap(OPENING_MAP[w.cls] || 'yard'); // (1.74.27) Bram's yard; (2.32.0) each class's own place

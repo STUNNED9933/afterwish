@@ -6760,3 +6760,9 @@ body[data-mode="pause"] #opening .op-tip, body[data-mode="pause"] #opening .op-n
 #cancel-bar .cb-say.clean { color: #7dffb2; } #cancel-bar .cb-say.late { color: #dbe3f2; } #cancel-bar .cb-say.early { color: #ff9b8f; } #cancel-bar .cb-say:not(.clean):not(.late):not(.early) { visibility: hidden; }
 #cancel-bar .cb-say.pop { animation: cbpop 0.18s ease-out; } @keyframes cbpop { 0% { transform: scale(1.25); } 100% { transform: none; } }
 #cancel-bar .cb-run { text-align: center; font-size: 13px; font-weight: 700; color: #ffdf94; text-shadow: 0 1px 2px #000; }
+
+/* (2.74.0) after a crash (ui/blackbox.js) */
+#crash-card { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 95; width: min(560px, calc(100vw - 32px)); padding: 14px 18px; border-radius: 8px; border: 1px solid #c99a4a; background: #12141f; color: #efe6d2; font: 15px/1.45 var(--body); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55); }
+#crash-card p { margin: 4px 0 10px; color: #c3bca9; } #crash-card div { display: flex; flex-wrap: wrap; gap: 8px; }
+#crash-card button { padding: 7px 14px; border-radius: 6px; border: 1px solid #6b5a38; background: #1e2233; color: #f3e7c8; font: 600 14px var(--body); cursor: pointer; } #crash-card button:hover, #crash-card button:focus-visible { border-color: #f2c860; }
+#gpu-lost { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: rgba(6, 8, 14, 0.94); color: #efe6d2; text-align: center; font: 17px/1.5 var(--body); } #gpu-lost h2 { margin: 0 0 6px; font: italic 600 32px var(--display); } #gpu-lost p { margin: 0 0 18px; }

@@ -54,7 +54,7 @@ import { ENL_SKILLS } from '../sim/enlight.js';
 import { CLASS_SKILLS, SPEC_CLASS_SKILLS } from '../sim/classskills.js';
 import { SPECS } from '../sim/talents.js';
 import { CLASSES } from '../sim/classes.js';
-import { setWarmer } from './rigged.js';
+import { setWarmer, trimModels } from './rigged.js';
 import { makeWarmer, compileSafe, keepFirstShaders } from './warm.js';
 import { readyGhost, ghostLook } from './ghost.js'; // (2.72.0)
 import { hideEye, hideRing, lostMark } from './hidemark.js'; // (2.72.0)
@@ -803,6 +803,7 @@ export class Renderer {
     this.mapNpcs = []; // (0.85) the map's people, as drawn (the keep's go indoors for the night)
     this.glimmers = []; // (0.56.4) and its glimmers
     this.preloadMap(map);
+    clearTimeout(this.trimT); this.trimT = setTimeout(() => { try { this.trimGpu(); } catch (err) { console.warn('trim', err); } }, 9000); // (2.74.0)
     this.nmBoardFx = []; // (1.9.35) the Nightmare Board's glow, if this map has it
     const g = (this.exploreGroup = new THREE.Group());
     this.scene.add(g);
@@ -1985,6 +1986,12 @@ export class Renderer {
     if (spec) ids.unshift(`hero_spec_${spec}`, `hero_form_${spec}`, `hero_spec_${spec}_u`);
     void cls;
     preload(ids.filter((id) => RIGGED[id]));
+  }
+
+  /** (2.74.0) A while after arriving somewhere: what only other lands needed leaves the graphics card (rigged.js trimModels). */
+  trimGpu(force = 0) {
+    const P = this.renderer.properties, mb = force || { high: 420, medium: 300, low: 200, lowest: 140 }[this.quality] || 300;
+    return (this.trimmed = trimModels(this.scene, mb * 1048576, (t) => { const q = P.get(t); return !!(q && q.__webglTexture); }));
   }
 
   /** (2.73.0) The opening's dream (sim/opening.js dreamFoes): its enemies, and the hero's own shape and form, behind the loading screen before it. */

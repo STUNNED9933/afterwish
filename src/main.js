@@ -145,6 +145,7 @@ import { FEAT, RANKS as FEAT_RANKS, featOf, monthOf, monthName } from './sim/fea
 import { practiceSave, practiceBosses } from './sim/practice.js'; // (1.74.23) the Practice Yard
 import { SKILL_SHORT } from './ui/skillshort.js'; // (2.68.0)
 import { goodImg, goodOf } from './ui/goods.js'; // (2.52.0) a picture for every thing
+import { makeBlackbox, crashWords } from './ui/blackbox.js'; // (2.74.0)
 import { rehearse, rehearsalKey } from './ui/rehearse.js'; // (2.51.3) every skill shown once behind the loading screen
 import { realmHero, realmGear } from './sim/realmhero.js'; // (2.12.0) the Test Realm
 import { SPEC_RATINGS as MAIN_RATINGS, MAIN_QUESTIONS, findMain } from './ui/findmain.js'; // (2.16.8) Find your main
@@ -297,6 +298,20 @@ function start(hot = {}) {
   let atlasRest = 0;
   // (2.51.3) the rehearsal (ui/rehearse.js): once for each set of skills a visit, the main loop's own drawing held off meanwhile
   let rehearsing = false, dreamDue = null;
+  // (2.74.0) the note a crash leaves behind (ui/blackbox.js), and the graphics card letting go of the page
+  const boxFacts = () => { const I = renderer && renderer.renderer.info, T = renderer && renderer.trimmed; return { v: typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev', mode, loading: !!loading.open, place: world && world.map && mode !== 'title' ? world.map.name : '', gfx: gfx ? gfx.level : '', gpu: boxGpu, size: canvas ? `${canvas.width}x${canvas.height}` : '', maps: warmMaps.size, pics: I ? I.memory.textures : 0, meshes: I ? I.memory.geometries : 0, progs: I && I.programs ? I.programs.length : 0, tex: T ? Math.round(T.now / 1048576) : 0, heap: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : 0 }; };
+  let boxGpu = '', blackbox = null, pageGoing = false;
+  function crashCard(n) {
+    const W = crashWords(n), lower = { high: 'medium', medium: 'low', low: 'lowest' }[n.gfx], el = document.createElement('div'); el.id = 'crash-card'; el.setAttribute('role', 'status');
+    el.innerHTML = `<b>The game closed by itself last time, ${W.when.replace(/&/g, '&amp;').replace(/</g, '&lt;')}.</b><p>Nothing was lost. If it keeps happening, lower graphics use less of the graphics card's memory.</p><div>${lower ? `<button type="button" data-c="low">Use ${GFX_NAMES[lower]} graphics</button>` : ''}<button type="button" data-c="copy">Copy what happened</button><button type="button" data-c="x">Close</button></div>`;
+    el.addEventListener('click', async (e) => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.c === 'low') { settings.graphics = lower; gfx.level = lower; renderer.setQuality(lower); document.body.dataset.gfx = lower; storeSettings(settings); const s = $('graphics'); if (s) s.value = lower; el.remove(); }
+      else if (b.dataset.c === 'copy') { try { await navigator.clipboard.writeText(`Afterwish ${W.line}`); b.textContent = 'Copied'; } catch { b.textContent = 'Could not copy'; } } else el.remove();
+    });
+    document.body.appendChild(el); crashLine = W.line;
+  }
+  let crashLine = '';
   const rehearsed = new Set();
   function startRehearsal() {
     const job = { done: true }, W = world;
@@ -328,6 +343,7 @@ function start(hot = {}) {
     return now.every((P) => P.done);
   };
   const arrive = (title, { min = 500, max = 15000 } = {}) => { // (1.106) longer: a first visit on a slow line loads a lot
+    if (blackbox) setTimeout(() => blackbox.mark({}), 0); // (2.74.0)
     loading.show(title, world && world.map ? world.map.id : null); // (2.68.1) signing in too: the place you are in
     // (1.9.21) the scene's shaders too, compiled before it lets go; again once every model is in, for theirs
     let castJob = null, castAt = 0, frameAt = 0, steady = 0, readyAt = 0; // (2.51.3) the rehearsal; and frames in a row that came quickly
@@ -4713,6 +4729,12 @@ if (!open) covers.push(cover(at, true));
     if (!force && now < trailAt) return;
     trailAt = now + 350;
     const off = settings.questTrail === false || !world || world.mode !== 'explore' || world.trial || mode !== 'play' || !world.player || world.player.dead || opening.active || sceneOn; // (2.6.3) the opening's light leads alone (ChatGPT's first-hour review: the quest's trail competed with it), and a scene holds still
+    if (opening.active) { // (2.74.0) Ko Ko: "it said follow your little light but there was nothing to follow": the light was off the screen. The guide's own line and beacon lead to wherever the light waits
+      const L = renderer.petLead, far = !!L && !!world && !!world.player && mode === 'play' && !world.practice && Math.hypot(L.x - world.player.x, L.z - world.player.z) > 1.7;
+      renderer.setBeacon(far ? { x: L.x, z: L.z, npc: false, close: false, label: '', icon: 'go', col: GUIDE_COL } : null);
+      renderer.setTrail(null, null, 1); if (far) renderer.setTrail(guidePath(world, { x: L.x, z: L.z, r: 1 }), GUIDE_COL); else renderer.setTrail(null);
+      trailAim = trailNow = null; placeFrame(now); walkBtn(); guideSwitch(true, null, null, null); return;
+    }
     let t = null, id = null;
     placeFrame(now);
     if (mode === 'counter' && now > shopTickAt) { shopTickAt = now + 150; shopWin.tick(); } // (2.62.0) the shop follows what the server says you have
@@ -8697,7 +8719,7 @@ if (!open) covers.push(cover(at, true));
   let fbBusy = false;
   function openFeedback(keep = null) {
     if (!net || !net.server) return;
-    const S = keep || { kind: 'bug', text: '', files: [] };
+    const S = keep || { kind: 'bug', text: crashLine ? `The game closed by itself (${crashLine}).\n\nWhat I was doing: ` : '', files: [] }; crashLine = ''; // (2.74.0) a crash is already written down
     if (!keep) net.room.send({ t: 'petals' }); // (2.71.0)
     fbState = S;
     confirmModal({
@@ -14770,6 +14792,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
     requestAnimationFrame(frame);
     layoutOverlays(now);
     downScreen();
+    if (blackbox && !pageGoing) blackbox.tick();
     const jsStart = performance.now();
     if (world) world.festForce = festForce; // (1.9.4) ?fest=1 shows the festival whatever the date (for testing)
     renderer.festForce = festForce;
@@ -15036,6 +15059,23 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
   const portraitIds = [...Object.keys(CLASSES), ...Object.keys(SPECS)];
   for (const id of portraitIds) prefetch(`portraits/class/${id}.webp`);
   setMode('title');
+  { // (2.74.0) did the last visit end by itself? (ui/blackbox.js)
+    try { boxGpu = String(gpuName()).slice(0, 90); } catch { boxGpu = ''; }
+    blackbox = makeBlackbox({ facts: boxFacts }); window.game && (window.game.blackbox = blackbox);
+    const cv = renderer.renderer.domElement;
+    cv.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault(); if (pageGoing) return;
+      try { persist(); } catch { /* the page is going anyway */ }
+      blackbox.mark({ lost: true });
+      const box = document.createElement('div'); box.id = 'gpu-lost'; box.setAttribute('role', 'alertdialog');
+      box.innerHTML = '<div><h2>The graphics card stopped answering</h2><p>Your hero is saved. The page has to load again to go on.</p><button type="button" class="primary big">Load again</button></div>';
+      document.body.appendChild(box); const go = () => { blackbox.mark({ lost: true }); pageGoing = true; location.reload(); }; box.querySelector('button').addEventListener('click', go);
+      let last = 0; try { last = Number(sessionStorage.getItem('aw-lost') || 0); sessionStorage.setItem('aw-lost', String(Date.now())); } catch { /* private */ }
+      if (Date.now() - last > 120000) setTimeout(go, 4000); // (by itself once; a second time within two minutes it waits to be asked)
+    });
+    window.addEventListener('pagehide', () => { pageGoing = true; });
+    if (blackbox.crash) crashCard(blackbox.crash);
+  }
   window.awBootReady?.();
   requestAnimationFrame(frame);
   loading.until(() => {

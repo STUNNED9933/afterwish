@@ -212,7 +212,7 @@ export const FAR = {
     },
     quests: {
       sm_letter: { giver: 'wren', from: 100, name: 'A Letter from the Coast', goal: { reach: 'brinemark' },
-        offer: "Sit down for a moment, love. You've done something nobody thought could be done.\n\nA letter's come from Brinemark, the fishing town past the salt cliffs. Their lighthouse went dark years ago, and it lit itself again on the night the star fell. Now their harbour-master says the sea is giving things back. He wants somebody who's seen strange things before. I'd say that's you.",
+        offer: "Sit down for a moment, love. You've done something that nobody thought could be done.\n\nA letter's come from Brinemark, the fishing town past the salt cliffs. Their lighthouse went dark years ago and then it lit itself again on the night the star fell, and now their harbour-master says the sea is giving things back. He wants somebody who's seen strange things before, and I'd say that's you.",
         done: "You're in Brinemark already? Harl will look after you. Be careful of the tide.\n\nHere's something for the road. Come home when you can.",
         reward: { exp: 0.15, gold: 4000 } },
       sm_shore: { giver: 'bm_harl', from: 100, name: 'What the Tide Brings', goal: { kill: 12, enemy: 'reefclaw', map: 'tidewrack' }, twist: { kind: 'leader', name: 'Old Barnacle', affix: 'shielded' },
@@ -293,7 +293,7 @@ export const FAR = {
     },
     quests: {
       aw_letter: { giver: 'wren', from: 100, name: 'A Letter from the Amberwood', goal: { reach: 'sapwell' },
-        offer: "I've been worrying about this letter. It's from Sapwell, in the Amberwood, where they cut amber out of enormous trees.\n\nTheir forester says that somebody cut into the oldest tree there, and now the forest is walking about. He isn't a man who makes things up, love. I've known him for forty years.",
+        offer: "I've been worrying about this letter all morning. It's from Sapwell, in the Amberwood, where they cut amber out of enormous trees.\n\nTheir forester says that somebody cut into the oldest tree there and now the forest is walking about. He's not a man who makes things up, love. I've known him for forty years and he's never even told me a joke.",
         done: "You're in Sapwell! Did they give you a honey-cake? They always give people a honey-cake.\n\nHere's something for the road.",
         reward: { exp: 0.15, gold: 4000 } },
       aw_wasps: { giver: 'sw_brock', from: 100, name: 'Stings and Sap' /* (2.5.2) from the provisioner: a shop is only a shop */, goal: { kill: 12, enemy: 'sapwasp', map: 'copperleaf' }, twist: { kind: 'leader', name: 'The Queen\'s Herald', affix: 'swift' },
@@ -374,7 +374,7 @@ export const FAR = {
     },
     quests: {
       vm_letter: { giver: 'wren', from: 100, name: 'A Letter from Veilmoor', goal: { reach: 'bellhollow' },
-        offer: "This one is from Mother Maud, the bell-ringer at Bellhollow, out on Veilmoor. I haven't heard from her since I was a girl.\n\nShe says the bell isn't loud enough any more, because the fog has learned something new. She doesn't say what. She just says \"come\".",
+        offer: "This one's from Mother Maud, the bell-ringer at Bellhollow, out on Veilmoor. I haven't heard from her since I was a girl.\n\nShe says the bell's not loud enough any more because the fog has learned something new. She doesn't say what. She just says \"come\", and she's underlined it.",
         done: "Can you hear the Long Bell? Then you're close enough to be safe.\n\nHere. If you get lost, walk towards the bell, love.",
         reward: { exp: 0.15, gold: 4000 } },
       vm_lights: { giver: 'bh_oswin', from: 100, name: 'Moor-Lights', goal: { kill: 12, enemy: 'wisp', map: 'greyfen' }, twist: { kind: 'parry', n: 2 },
@@ -536,7 +536,7 @@ export const FAR = {
     },
     quests: {
       ml_letter: { giver: 'wren', from: 120, name: 'A Letter from Mirrorlake', goal: { reach: 'stiltwater' },
-        offer: "Ilka at Stiltwater says that people's reflections are walking about. They meet themselves out on the ice: the person they would have been, if they had chosen differently.\n\nShe says that most of them are kind. A few aren't, and those ones are getting braver.",
+        offer: "Ilka at Stiltwater says that people's reflections are walking about. They meet themselves out on the ice, only it's the person they would have been if they had chosen differently.\n\nShe says most of them are kind. A few of them aren't, and those are the ones who are getting braver.",
         done: "You're in Stiltwater. Don't look down at the water, love. I mean it.\n\nHere.",
         reward: { exp: 0.15, gold: 6000 } },
       ml_reeds: { giver: 'st_jory', from: 120, name: 'Thin Ice', goal: { kill: 12, map: 'glassreed' }, twist: { kind: 'leader', name: 'The Long-Leg', affix: 'swift' },
@@ -617,7 +617,7 @@ export const FAR = {
     },
     quests: {
       gr_letter: { giver: 'wren', from: 120, name: 'A Letter from Tarnish', goal: { reach: 'tarnish' },
-        offer: "This letter smells of the sea. It's from Marek at Tarnish, a camp on the roofs of a drowned palace.\n\nA long time ago, the king there wished that nothing he loved would ever be lost. And it wasn't. It all turned to gold. Marek says that the gold has woken up.",
+        offer: "This letter smells of the sea. It's from Marek at Tarnish, which is a camp on the roofs of a drowned palace, if you can believe that.\n\nA long time ago the king there wished that nothing he loved would ever be lost, and it wasn't. It all turned to gold instead. Marek says the gold has woken up.",
         done: "You're in Tarnish. Wear gloves, love. Promise me.\n\nHere.",
         reward: { exp: 0.15, gold: 6000 } },
       gr_coins: { giver: 'tn_marek', from: 120, name: 'Coins That Crawl', goal: { kill: 12, enemy: 'coinback', map: 'goldshallows' }, twist: { kind: 'leader', name: 'The Treasurer', affix: 'reflective' },
@@ -698,7 +698,7 @@ export const FAR = {
     },
     quests: {
       hc_letter: { giver: 'wren', from: 140, name: 'A Letter from the Terraces', goal: { reach: 'mistcup' },
-        offer: "This is from Abbot Ren at Mistcup, high in the eastern mountains, where they grow tea above the clouds.\n\nHe writes about a very old stair that goes up into the sky. Pilgrims climb it, and none of them come down. He thinks it might lead to the Granted. I don't like the sound of it, love. But I know you'll go.",
+        offer: "This is from Abbot Ren at Mistcup, high up in the eastern mountains, where they grow tea above the clouds.\n\nHe writes about a very old stair that goes up into the sky. Pilgrims climb it and none of them ever come down, and he thinks it might lead to the Granted. I don't like the sound of it one bit, love. But I know you'll go.",
         done: "You're in Mistcup. Drink the tea, it's famous.\n\nHere. Be careful on that stair.",
         reward: { exp: 0.15, gold: 8000 } },
       hc_hawks: { giver: 'mc_suki', from: 140, name: 'Torn Kites', goal: { kill: 12, enemy: 'kitehawk', map: 'lowerterraces' }, twist: { kind: 'leader', name: 'Redcrest', affix: 'swift' },
@@ -779,7 +779,7 @@ export const FAR = {
     },
     quests: {
       bf_letter: { giver: 'wren', from: 140, name: 'A Letter from the Grass', goal: { reach: 'ribcamp' },
-        offer: "A rider brought this, and I haven't seen a rider in years. It's from Kesh, who leads the clan at Ribcamp, out on the grass where the giant bones are.\n\nShe says that the bones are humming. The riders who went out among them came back hungry, and the hunger is spreading.",
+        offer: "A rider brought this, and I haven't seen a rider in years. It's from Kesh, who leads the clan at Ribcamp, out on the grass where the giant bones are.\n\nShe says the bones are humming. The riders who went out among them came back hungry, and no matter what they eat they stay hungry, and now it's spreading.",
         done: "You're at Ribcamp. Sit by the fire with them. They won't let you say no.\n\nHere.",
         reward: { exp: 0.15, gold: 8000 } },
       bf_stalkers: { giver: 'rc_tor', from: 140, name: 'In the Grass', goal: { kill: 12, enemy: 'grassstalker', map: 'grasssea' }, twist: { kind: 'leader', name: 'Old Yellowback', affix: 'swift' },

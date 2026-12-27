@@ -110,7 +110,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   ok(wide.length === 0, 'and never more than three at once on the road to 100', wide.join());
   // what a quest says is what it asks
   const says = (id, re) => re.test(QUESTS[id].offer);
-  ok(says('star', /Three at once, twice/) && says('r_mushrooms', /Three at once! Twice!/) && says('r_colossus', /break four of them/) && says('r_colossus', /Finish two like that/) && !says('sg_scarabs', /single stroke/) && !says('lr_caps', /one stroke/), 'the words match the numbers');
+  ok(says('star', /Three at once, twice/) && says('r_mushrooms', /Three at once! Twice!/) && says('r_colossus', /break four of them/) && says('r_colossus', /Finish two of them like that/) && !says('sg_scarabs', /single stroke/) && !says('lr_caps', /one stroke/), 'the words match the numbers');
 }
 
 // ---- the side maps' jobs

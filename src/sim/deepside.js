@@ -11,8 +11,8 @@ const Q = (o) => ({ deepSide: true, ...o });
 export const DEEP_SIDE = {
   // ---- The Ashen Deep (Depth VI, level 160)
   ds_ash: Q({ giver: 'bram', level: 158, after: 'breath', name: 'Old Bellows', goal: { kill: 12, enemy: 'ashwalker', map: 'deep6' }, twist: { kind: 'leader', name: 'Old Bellows', affix: 'volatile' },
-    offer: "Have you seen how those Ashwalkers swing? It isn't like an animal. It's like a smith. The shoulder goes first, and then the wrist.\n\nSomebody taught them that, long before my grandfather's time, and I'd like to know who. Put down twelve of them and have a look at their hands. There's a big one that breathes like a forge. It'll explode when it falls, so step back.",
-    done: "They've got burn scars on their palms. So have I. So has every smith who ever lived.\n\nThere was a forge under all that ash, and it made the tools and the nails for half a city. They're still working down there. Nobody ever told them they could stop.\n\nHere, this is for you, and I won't take it back.",
+    offer: "Have you seen how those Ashwalkers swing? That's not how an animal does it. That's how a smith does it. The shoulder goes first and then the wrist.\n\nSomebody taught them that, long before my grandfather's time, and I'm dying to know who. Put down twelve of them and have a look at their hands. There's a big one that breathes like a forge, and it'll explode when it falls, so step back.",
+    done: "They've got burn scars on their palms? So have I, look. So has every smith who ever lived.\n\nThere was a forge under all that ash, and it made the tools and the nails for half a city. They're still working down there because nobody ever told them they could stop.\n\nHere, this is for you, and I won't take it back.",
     reward: { exp: 0.3, gold: 14000, item: 6, dust: 14 } }),
   ds_ash_read: Q({ giver: 'registrar', level: 159, after: 'breath', name: 'A Mark in the Ash', goal: { sign: 'ds_ash_s' },
     offer: "Aldo is writing a history of the half of Votum that nobody remembers. He showed it to me. So far it is a title and an apology. He won't leave his bookshop, so he asked me to ask you.\n\nThere is a maker's mark in the Ashen Deep, cut into an anvil as big as a cart. Would you copy it down for him? He says that he will put your name in the front of the book.",
@@ -33,13 +33,13 @@ export const DEEP_SIDE = {
     done: "Smell that. That's not rot. That's bread rising.\n\nThey break things down so new things can grow. That's what it's for. I'll write it under her drawing, in my writing, and she'd have something to say about my spelling.",
     reward: { exp: 0.3, gold: 16000, item: 6, dust: 16 } }),
   ds_roots_read: Q({ giver: 'lark', level: 167, after: 'deep3', name: "A Bottle in the Roots", goal: { sign: 'ds_roots_s' },
-    offer: "Merrow asked me to ask you, because she won't ask anyone for anything. Her mother bottled for the old court, before Haven. Her mark was a little knot pressed in the glass.\n\nPilgrims coming up out of the Undergrowth swear they've seen one of those bottles down there, grown right into a root. She'd like to know it's there. She'd never say so.",
-    done: "Still corked? Still red? I'll tell her. She'll say \"well, she always did seal them proper\" and then go and stand in the back for a bit.\n\nShe said to give you this if it was there. And this, if it wasn't. It was, so you get both.",
+    offer: "Merrow asked me to ask you, because he won't ask anyone for anything. His mother bottled for the old court, before there was a Haven, and her mark was a little knot pressed into the glass.\n\nPilgrims coming up out of the Undergrowth swear they've seen one of those bottles down there, grown right into a root. He'd like to know if it's there. He'd never say so.",
+    done: "Still corked? Still red? Oh, I can't wait to tell him! He'll say \"well, she always did seal them properly\" and then he'll go and stand in the back for a bit.\n\nHe said to give you this if it was there, and this if it wasn't. It was, so you're getting both.",
     reward: { exp: 0.2, gold: 12000 } }),
   // ---- The Glass Choir (Depth IX, level 172)
   ds_choir: Q({ giver: 'wren', level: 170, after: 'deep4', name: 'Stalkers in the Choir', goal: { kill: 12, enemy: 'stalker', map: 'deep9' }, twist: { kind: 'streak', k: 3, gap: 8 },
     offer: "Aldo went down to write out the words of the Choir's songs, the silly old man. He was four lines in when something with a lot of teeth went for his notebook. He came back as white as a sheet and very pleased with himself.\n\nThey're called stalkers, and they hunt anyone who stops to listen. I'd like to go and listen myself, once, before my knees give out. Clear twelve of them for me, and take three quickly, before they can surround you.",
-    done: "Then I'll go down. I won't go far. Just to the first pane of glass, with Aldo holding my arm.\n\nI've buried so many people, love. I'd like to hear them once more. Here. It isn't much, but it's yours.",
+    done: "Then I'll go down. I won't go far, just to the first pane of glass, with Aldo holding my arm.\n\nI've buried so many people, love, and I'd give anything to hear them once more. You've no idea what you've just done for me. Here. It's not much, but it's yours.",
     reward: { exp: 0.3, gold: 17000, item: 6, dust: 16 } }),
   ds_choir_read: Q({ giver: 'wren', level: 171, after: 'ds_choir', name: 'The Fifth Line', goal: { sign: 'ds_choir_s' },
     offer: "Aldo has four lines of the song. The fifth is cut into a pane of glass at the far end of the Choir, and neither of us got that far.\n\nWould you read it? Read it out loud, to the glass. They say that it sings back.",
@@ -56,8 +56,8 @@ export const DEEP_SIDE = {
     reward: { exp: 0.2, gold: 13000 } }),
   // ---- The Sky Road (level 180) and the Court of Answers (185)
   ds_sky: Q({ giver: 'bram', level: 179, after: 'deep6q', name: 'Hymns on the Road', goal: { kill: 12, enemy: 'cantor', map: 'skyroad' }, twist: { kind: 'parry', n: 3 },
-    offer: "Can you hear that? It sounds like a church choir, three valleys away. It comes down off the Sky Road every evening, and it makes the dogs howl.\n\nThe pilgrims call them Cantors. Take down twelve, and block three of their notes. I'm told that a note can hit you up there. I don't understand it either.",
-    done: "It's quiet tonight. The dogs are asleep. Half of Haven is, too, for the first time this week.\n\nThis belonged to my father. I never felt I was good enough to use it. You are.",
+    offer: "Can you hear that? It sounds like a church choir three valleys away. It comes down off the Sky Road every evening and it makes all the dogs howl.\n\nThe pilgrims call them Cantors. Take down twelve, and block three of their notes. I'm told that a note can actually hit you up there, and no, I don't understand it either.",
+    done: "It's quiet tonight. The dogs are asleep, and so is half of Haven, for the first time this week.\n\nThis belonged to my father. I never felt I was good enough to use it. You are.",
     reward: { exp: 0.3, gold: 20000, item: 6, dust: 18 } }),
   ds_answers: Q({ giver: 'registrar', level: 184, after: 'sky1', name: 'The Clerk of Answers', goal: { kill: 12, enemy: 'answered', map: 'answers' }, twist: { kind: 'leader', name: 'The Clerk of Answers', affix: 'reflective' },
     offer: "There is a court up there where every question gets an answer. I have a question for it: who asked them all? Every roll should have a name at the top.\n\nThe Answered guard it. Put down twelve of them, and then the clerk who keeps the files will come out. Be careful. It gives you back whatever you give it.",

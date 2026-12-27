@@ -1298,8 +1298,8 @@ export const QUESTS = {
   // taking this starts the guide through its window (ui/tutorials.js 'spirit'). One clear at any depth.
   starlight: { // (2.57.0) Starlight and the Starlit maps (sim/starlit.js): Bram's, since it is his anvil that makes it
     giver: 'bram', level: 105, minLevel: 105, after: 'anvil', name: 'Where It Still Falls', goal: { kill: 15, starlit: 1 }, twist: { kind: 'many', n: 3, k: 4 },
-    offer: "Hold your weapon up. No, away from the lamp. Do you see that glow along the edge? It's in the steel. It gets brighter every time I work on it.\n\nPast the towns in the Far Lands, there are places where the star's light never stopped falling. The creatures there drink it, and ordinary steel doesn't hurt them. Steel that's been upgraded enough does.\n\nEach place needs a certain amount of starlight. When you have enough, go and clear out fifteen of them. They stand close together, so try to catch a few at once.",
-    done: "Fifteen! And your weapon's brighter than when you left. Look at that.\n\nThey'll be back by the morning, so there's always work out there. When one place starts to feel easy, there's a brighter one further on. Bring me the steel first, and I'll get it ready.",
+    offer: "Hold your weapon up. No, away from the lamp. Do you see that glow along the edge? That's in the steel, and it gets a bit brighter every time I work on it.\n\nThere are places past the towns in the Far Lands where the star's light never stopped falling. The creatures there drink it, and ordinary steel just doesn't hurt them, but steel that's been upgraded enough does.\n\nEach place needs a certain amount of starlight. Once you've got enough, go and clear out fifteen of them. They stand really close together so try to catch a few at once.",
+    done: "Fifteen! And your weapon's even brighter than when you left, look at that.\n\nThey'll be back by the morning so there's always work out there. When one place starts to feel easy there's a brighter one further on, only bring me the steel first and I'll get it ready for you.",
     reward: { exp: 0.5, gold: 20000, scrap: 6000, keys: 2 },
   },
   sleepingblade: {
@@ -1693,8 +1693,8 @@ export const QUESTS = {
   },
   gardener: {
     giver: 'wren', level: 70, after: 'pass', name: 'The Gardener', goal: { kill: 1, boss: 'boss2' },
-    offer: "Brother Tobin was the gentlest man in Asterfell. He spent his last years looking for a way to let people die, because he couldn't bear to watch them suffer. Sister Odile won't talk about what he turned into.\n\nGive him the rest he was looking for, even if it doesn't last.",
-    done: "He wanted so badly to fix it. They all did. There wasn't one wicked person among them. Please remember that when you reach the top.",
+    offer: "Brother Tobin was the gentlest man in all of Asterfell. He spent his last years looking for a way to let people die, because he couldn't bear to watch them suffer any more. Sister Odile won't talk about what he turned into.\n\nGive him the rest he was looking for, love, even if it doesn't last.",
+    done: "He wanted so badly to fix it. They all did. There wasn't one wicked person among them, and I really need you to remember that when you reach the top.",
     reward: { exp: 1.2, gold: 700, item: 5, keys: 2, skill: 2 },
   },
   stair: {
@@ -1712,8 +1712,8 @@ export const QUESTS = {
   // (0.58) Once on each world tier, every life: the higher the tier, the more she has kept for you.
   again: {
     giver: 'wren', level: 100, after: 'unmade', repeat: true, perTier: true, name: 'Come Home', goal: { kill: 1, boss: 'boss3' },
-    offer: "She asks every knight who reaches her whether the child is safe. Go up and let her see that you are. Then let her sleep.\n\nThe further you've been, the more she'll have for you. She keeps whatever the other knights left behind.",
-    done: "That's two minutes of quiet on the mountain. It's more than any of us have managed in nineteen years. Take these. They were left for whoever came home.",
+    offer: "She asks every knight who reaches her whether the child is safe. So go up there and let her see that you are, and then let her sleep.\n\nThe further you've been, the more she'll have for you, because she keeps whatever the other knights left behind.",
+    done: "That's two whole minutes of quiet on the mountain, and it's more than any of us managed in nineteen years. Take these. They were left for whoever came home.",
     reward: { exp: 0, gold: 900, item: 4, keys: 2 },
     tiers: {
       1: { exp: 0, gold: 900, item: 4, keys: 2, tickets: 1, dust: 16 },
@@ -1733,21 +1733,21 @@ export const QUESTS = {
   },
   sand: {
     giver: 'wren', level: 100, after: 'w', name: 'Under the Sand', goal: { reach: 'asterfell' },
-    offer: "Asterfell isn't gone. It's under the Dunes, held up by the glass the star made, and everyone who was in it is still in it. Now that The Unmade has fallen, the way down is open.\n\nBe careful, love. They're having a celebration.",
-    done: "Of course there are banners. It was your naming day, child. The whole city came out for it. Then the star came down, and the day never ended.",
+    offer: "Asterfell isn't gone. It's under the Dunes, held up by the glass the star made, and everyone who was in it is still in it. Now that The Unmade has fallen the way down is open.\n\nBe careful, love. They're having a celebration.",
+    done: "Of course there are banners. It was your naming day, child, and the whole city came out for it. Then the star came down and the day never ended.",
     reward: { exp: 0, gold: 1200, item: 5, tickets: 2 },
   },
   survey: {
     giver: 'odile', level: 100, after: 'sand', name: "Tobin's Survey", goal: { signs: ['aster2', 'aster3', 'aster4', 'aster5'], what: "Read Tobin's 4 survey stones" },
-    offer: "Wren told me what was in that letter under the stones. So Tobin found a way after all.\n\nHe measured everything, and he always wrote it down. He left four stones in Asterfell with his notes on them. Please find them and read them. We need to know everything he knew.",
-    done: "So he knew. All those years in the garden, he knew how to end it, and he kept looking for another way, so that nobody would ever have to ask you to do it.\n\nThe court is in the middle of the city. If something's keeping that day from ending, that's where it will be.",
+    offer: "Wren told me what was in that letter under the stones. So Tobin found a way after all, and he never said a word to me about it.\n\nHe measured everything and he always wrote it down. There are four stones in Asterfell with his notes on them. Please find them and read them, love, because we need to know everything that he knew.",
+    done: "So he knew. All those years in the garden he knew exactly how to end it, and he kept on looking for another way so that nobody would ever have to ask you to do it.\n\nThe court is in the middle of the city. If something's keeping that day from ending then that's where it'll be.",
     reward: { exp: 0, gold: 1400, item: 5, keys: 2 },
   },
 
   court: {
     giver: 'wren', level: 100, after: 'survey', name: 'The Frozen Court', goal: { kill: 1, boss: 'herald' },
-    offer: "Odile says the court is still holding your naming day. The Herald is still reading out the proclamation. He's been reading it for nineteen years, and he's never got to the end.\n\nLet him finish, child. Whatever is underneath the court will have to answer to you after that.",
-    done: "He finished it? Then you've been properly named, nineteen years late, and the whole city heard.\n\nUnder the court is the well where the star came down. It'll speak to you. Whatever it offers you, remember what Tobin wrote: ask it to keep nothing for you, and it will let go.",
+    offer: "Odile says the court is still holding your naming day. The Herald is still reading out the proclamation. He's been reading it for nineteen years and he's never once got to the end.\n\nLet him finish it, child. Whatever's underneath the court will have to answer to you after that.",
+    done: "He finished it? Then you've been properly named, nineteen years late, and the whole city heard it.\n\nUnder the court is the well where the star came down, and it'll speak to you. Whatever it offers you, remember what Tobin wrote. Ask it to keep nothing for you and it will let go.",
     reward: { exp: 0, gold: 2400, item: 6, keys: 3, tickets: 3 },
   },
   starwell: {
@@ -1762,25 +1762,25 @@ export const QUESTS = {
   // next Depth, and stays done through every rebirth after (the rebirth record keeps it).
   deep1: {
     giver: 'wren', level: 100, act3: true, name: 'The Low Water', goal: { sign: 'sealed' }, deep: 6,
-    offer: "You're back, and in one piece. Every time you walk through that door I hope that the mountain's finished with you.\n\nIt isn't. Something under the Starwell is breathing. Tobin wrote about it once, and then he sealed the page so the Queen would never read it. It's buried under the court steps in Asterfell.\n\nFind it and read it. Then decide whether you want to go down.",
-    done: "So it was never a fever. The court wanted you gone, and somebody was feeding that wish on purpose, and something under the mountain grew fat on it. And the star wasn't the only one.\n\nThere's a crack under the Starwell now. The Waygate will take you down through it, into the Deep. A good sword won't be enough down there. You'll need Resonance, which comes from the Sigils you carry. There's one for every depth, and a day's work down there makes each of them stronger.",
+    offer: "You're back, and all in one piece. Every time you walk through that door I hope that the mountain's finished with you.\n\nIt hasn't. Something under the Starwell is breathing. Tobin wrote about it once and then he sealed the page up so the Queen would never read it, and it's buried under the court steps in Asterfell.\n\nFind it and read it, and then decide whether you even want to go down there.",
+    done: "So it was never a fever. The court wanted you gone, and somebody was feeding that wish on purpose, and something under the mountain grew fat on it. And the star wasn't the only one.\n\nThere's a crack under the Starwell now and the Waygate will take you down through it, into the Deep. A good sword's not going to be enough down there. You'll need Resonance, which comes from the Sigils you carry. There's one for every depth, and a day's work down there makes each of them stronger.",
     reward: { exp: 0, gold: 6000, keys: 4, tickets: 4 },
   },
   deep2: {
     giver: 'wren', level: 100, act3: true, after: 'deep1', name: 'What Ends', goal: { kill: 1, boss: 'cinder' }, deep: 7,
-    offer: "There's something at the bottom of the ash. Tobin called it a breath. It ended half of Votum long before Asterfell, and it never even meant to.\n\nI don't know if it can be beaten. But you've died a great many times, and you've always come back. Perhaps that's what it needs to see.",
-    done: "It let you go? And it told you all that? That it was held back, and hungry, and sorry?\n\nThen the star didn't really save anyone. It only stopped the clock. Go and rest, love. There's more under the water, I'm afraid.",
+    offer: "There's something at the bottom of the ash. Tobin called it a breath. It ended half of Votum long before Asterfell and it never even meant to.\n\nI honestly don't know if it can be beaten. But you've died more times than anybody alive and you've always come back, and perhaps that's what it needs to see.",
+    done: "It let you go? And it told you all of that? That it was held back, and hungry, and sorry?\n\nThen the star didn't really save anyone. It only stopped the clock. Go and rest, love. There's more under the water, I'm afraid.",
     reward: { exp: 0, gold: 7000, item: 6, keys: 4, tickets: 4 },
   },
   deep3: {
     giver: 'odile', level: 100, act3: true, after: 'deep2', name: 'The First City', goal: { kill: 1, boss: 'undertow' }, deep: 8,
-    offer: "Wren told me about the water you found down there. Tobin wrote that everything the court ever wanted drained down into it, like rain into a cellar.\n\nThere's a city under Asterfell, an older one. I think it was forgotten on purpose. If you meet whatever lives in that water, bring me back anything that has a name on it.",
-    done: "They're blank. Every stone is blank. They haven't been worn away, they've been washed. Something took the names right out of them.\n\nAnd it wanted yours as well. Do you still have it? Good. It can't take it from you unless you give it away.",
+    offer: "Wren told me about the water you found down there. Tobin wrote that everything the court ever wanted drained down into it, like rain into a cellar.\n\nThere's a city under Asterfell, a much older one, and I think it was forgotten on purpose. If you meet whatever lives in that water then bring me back anything that's got a name on it.",
+    done: "They're blank. Every single stone is blank, and they haven't been worn away either, they've been washed. Something took the names right out of them.\n\nAnd it wanted yours as well. You've still got it, haven't you? Good. It can't take it from you unless you give it away.",
     reward: { exp: 0, gold: 8000, item: 6, keys: 5, tickets: 4 },
   },
   deep4: {
     giver: 'odile', level: 100, act3: true, after: 'deep3', name: 'The Root of It', goal: { kill: 1, boss: 'rootmother' }, deep: 9,
-    offer: "Nothing has rotted in nineteen years, except in Tobin's garden. He used that rot to make his cure, and I always wondered why it still worked.\n\nI don't think it was ever his. I think something was growing it for him. Go down to the roots and ask her.",
+    offer: "Nothing has rotted in nineteen years except for in Tobin's garden. He used that rot to make his cure and I always wondered why it still worked.\n\nI don't think it was ever his. I think something was growing it for him. Go down to the roots and ask her, would you?",
     done: "\"Not a cure. A kindness. She lets things finish.\" So he knew about her. He went to her at the end, didn't he? When he walked into the garden.\n\nI'm glad. I'm glad somebody was kind to him.",
     reward: { exp: 0, gold: 9000, item: 6, keys: 5, tickets: 5 },
   },
@@ -1837,15 +1837,15 @@ export const QUESTS = {
   // named and put off ("not today"), and the crack on the Verge, open since the Stillness went quiet, is the nearer thing.
   crack: {
     giver: 'wren', level: 100, act3: true, after: 'lives', name: 'The Crack in the Air', goal: { reach: 'glade' },
-    offer: "I don't mean the sky. I know you'd go up there today if I let you, and they'd stop you on the first step. It can wait. They've been up there longer than there's been a Haven.\n\nThis can't wait. There's a crack in the air out on the Verge, past your keep. It's been humming since the night the Deep went quiet, and this morning it was wide enough to walk through. There's sunlight on the other side, and it isn't our sun. I could hear a market.\n\nI don't know what's through there. Go and look, and then come back and tell me. You always come back.",
-    done: "You came back. Of course you did.\n\nSo there's another world, and another town, and people who took you in without knowing what you are. Tell them thank you, from an old woman who once did the same.\n\nGo on. They'll be wondering where you are. The sky can wait until you've found your feet over there.",
+    offer: "I don't mean the sky. I know you'd go up there today if I let you, and they'd stop you on the very first step. It can wait. They've been up there longer than there's been a Haven.\n\nThis can't wait. There's a crack in the air out on the Verge, past your keep. It's been humming since the night the Deep went quiet, and this morning it was wide enough to walk through. There's sunlight on the other side and it's not our sun, and I'm sure I could hear a market.\n\nI don't know what's through there. Go and have a look and then come back and tell me. You always come back.",
+    done: "You came back. Of course you did.\n\nSo there's another world, and another town, and people who took you in without knowing the first thing about you. Tell them thank you, from an old woman who once did the same.\n\nGo on, they'll be wondering where you are. The sky can wait until you've found your feet over there.",
     reward: { exp: 0, gold: 50000, item: 6, keys: 6, tickets: 8, dust: 40 },
   },
   // (0.57.6) A first look at the Deep, in the first life: you cannot touch what lives there, and learn why.
   breath: {
     giver: 'odile', level: 100, after: 'starwell', name: 'The Breath Below', goal: { reach: 'deep6' },
-    offer: "Something changed when the star's light went out. There's a crack under the Starwell now, and warm air comes up out of it, slowly, as if something were breathing. Tobin's notes talk about a breath under the mountain. I always thought he was talking about the court.\n\nGo down just far enough to see. Don't try to fight anything. The Waygate will take you to the edge of it.",
-    done: "You couldn't touch them, could you? Your weapon went straight through, and they didn't even turn round.\n\nTobin wrote about that. He said that only one thing would protect you down there, and he called it Resonance. Every depth has its own Sigil, and it gets stronger with every day's work you do there. He left this with the note. It's the first of them. I think he always meant it for you.",
+    offer: "Something changed when the star's light went out. There's a crack under the Starwell now, and warm air comes up out of it so slowly that you'd swear something was breathing. Tobin's notes talk about a breath under the mountain. I always thought he was being rude about the court.\n\nGo down just far enough to see, and don't try to fight anything. The Waygate will take you to the edge of it.",
+    done: "You couldn't touch them, could you? Your weapon went straight through and they didn't even turn round.\n\nTobin wrote about that. He said there was only one thing that would protect you down there and he called it Resonance. Every depth has its own Sigil, and it gets stronger with every day's work you do there. He left this with the note. It's the first of them, and I think he always meant it for you.",
     reward: { exp: 0, gold: 4000, keys: 3, tickets: 3, ember: 8 },
   },
   unwish: {
@@ -2010,20 +2010,20 @@ export const QUESTS = {
   },
   nv_coat: {
     giver: 'neve', level: 42, after: 'nv_lamps', side: true, name: "Ingrid's Coat", goal: { reach: 'hearthstead' },
-    offer: "This coat isn't mine. It belongs to Ingrid, in Hearthstead, on the other side of the pass.\n\nI should explain. I used to be a rabbit made of snow, beside the gate. Ingrid was loading a cart, and she got too warm, so she put her coat on me and drove away without it. I wore it for eleven winters before I stood up.\n\nYou're going that way. Please tell her I've looked after it.",
-    done: "What did she say?\n\n\"Keep it, guest.\" Is that all? Did you tell her about the rabbit? You did, and she still said to keep it?\n\n...Then I'll do up the top button. I never liked to, when it was only borrowed.",
+    offer: "This coat's not mine. It belongs to Ingrid in Hearthstead, on the other side of the pass.\n\nI should explain. I used to be a rabbit made of snow, just beside the gate. Ingrid was loading a cart and she got too warm, so she put her coat on me and then drove away without it, and I wore it for eleven winters before I stood up.\n\nYou're going that way anyway. Could you tell her I've looked after it?",
+    done: "What did she say?\n\n\"Keep it, guest.\" Is that all? Did you tell her about the rabbit? You did, and she still said to keep it?\n\n...Then I'm going to do up the top button. I never liked to when it was only borrowed.",
     reward: { exp: 0.5, gold: 180, scrap: 25, item: 3 },
   },
   nv_rabbits: {
     giver: 'neve', level: 90, after: 'nv_coat', side: true, name: 'Not One of Mine', goal: { signs: ['nr1', 'nr2', 'nr3', 'nr4', 'nr5', 'nr6', 'nr7'], what: 'Find the 7 snow rabbits' },
-    offer: "Did you build a snow rabbit at Thistledown? No? Neither did I.\n\nA pedlar told me about it. Then another one said there's a rabbit at Cinder Hollow, sitting in the ashes, and it doesn't even snow there. I went warm all over when I heard that, and I don't go warm.\n\nThey say there are seven, one in every country from here to the Starfall. Will you look for them? Look at the ears for me. I want to know how somebody else does the ears.",
-    done: "It was the merchant? The one with the cart? He sold me this lantern! He never said a word!\n\nHe was there when I was built, you know. His cart was stuck behind Ingrid's, and he had to sit and look at me for an hour. He told me once that I had a good face.\n\nSo he made seven more, to keep me company. ...The ears are terrible, though, aren't they? I'll have to show him.",
+    offer: "Did you build a snow rabbit at Thistledown? No? Well, neither did I.\n\nA pedlar told me about it. And then another one said there's a rabbit at Cinder Hollow, just sitting there in the ashes, and it doesn't even snow there! I went warm all over when I heard that, and I don't go warm.\n\nThey say there are seven, one in every country from here to the Starfall. Will you look for them? And look at the ears for me, because I really want to know how somebody else does the ears.",
+    done: "It was the merchant? The one with the cart? He sold me this lantern! He never said a word!\n\nHe was there when I was built, you know. His cart was stuck behind Ingrid's and he had to sit there and look at me for an hour, and he told me once that I had a good face.\n\nSo he made seven more to keep me company. ...The ears are terrible though, aren't they? I'll have to show him.",
     reward: { exp: 0.6, gold: 1500, dust: 8, keys: 1 },
   },
   nv_thaw: {
     giver: 'neve', level: 100, after: 'unwish', side: true, name: 'A Bucket of Snow', goal: { reach: 'longnight' },
-    offer: "Look at my hand. No, that water isn't from the well. It's from me.\n\nIt started on the night you took Wren's glass up to the star. Odile says that a snow rabbit is supposed to melt in March. I should have gone nineteen years ago, but nothing could go, back then.\n\nI'd like to stay. Fresh snow would help, only not Haven's, because it's half mud. There's a valley north of the pass where the sun never comes up. Could you bring me some from there?",
-    done: "Oh, that's cold. That's properly cold. Put it here. And here.\n\nThere's a list on the well now, for whose turn it is to fetch it. Tomas is next. Pip has put his name down twice.\n\nYou're at the top. I wrote it in ink before you even said yes.",
+    offer: "Look at my hand. No, that water's not from the well. It's from me.\n\nIt started on the night you took Wren's glass up to the star. Odile says a snow rabbit is supposed to melt in March, so I should have gone nineteen years ago, only nothing could go back then.\n\nI'd really like to stay. Fresh snow would help, but not Haven's because it's half mud. There's a valley north of the pass where the sun never comes up. Could you bring me some from there?",
+    done: "Oh, that's cold. That's properly cold! Put it here. And here.\n\nThere's a list on the well now for whose turn it is to fetch it. Tomas is next, and Pip has put his name down twice.\n\nYou're at the top. I wrote it in ink before you even said yes.",
     reward: { exp: 0.4, gold: 3000, dust: 10, keys: 2, tickets: 2 },
   },
   spit: {
@@ -2040,14 +2040,14 @@ export const QUESTS = {
   },
   knights: {
     giver: 'bram', level: 32, name: "My Brother's Colours", goal: { kill: 7, enemy: 'knight' }, twist: {"kind": "riposte", "n": 3},
-    offer: "My brother Edric stayed behind the gate of the Keep with the Captain. He had blue trim on his shoulder armour, and he was very proud of it. If you see blue trim... no. Don't tell me. Just put seven of the knights down, so they can rest for a minute.\n\nThey still swing the way they were taught, so you'll see it coming. Block the blow and answer it straight away. Finish three of them like that.",
-    done: "Seven. Was one of them... no. I said not to tell me. Here, take this. He asked me to keep the forge lit for him, and I have. Something good ought to come out of it.",
+    offer: "My brother Edric stayed behind the gate of the Keep with the Captain. He had blue trim on his shoulder armour and he never shut up about it. If you see any blue trim... no. Don't tell me. Just put seven of the knights down so they can rest for a minute.\n\nThey still swing the way they were taught to, so you'll see it coming. Block the blow and answer it straight away. Finish three of them like that.",
+    done: "Seven. Was one of them... no, I said not to tell me. Here, take this. He asked me to keep the forge lit for him and I have, every single night, so something good ought to come out of it.",
     reward: { exp: 1, gold: 180, scrap: 30, item: 3, slot: 'chest' },
   },
   stone: {
     giver: 'bram', level: 52, name: 'Stone Breaker', goal: { kill: 5, enemy: 'golem' }, twist: {"kind": "leader", "name": "The Foreman", "affix": "shielded"},
-    offer: "Those walking statues in the Dunes are made from the city's own stone. I think Asterfell is trying to stand up again. Bring down five of them, and bring me back whatever their hammers are made of.\n\nOne of them has a mason's mark on its chest and gives orders to the rest. It has a shield. Block one of its blows, and the shield will break.",
-    done: "This is good stone. They built that city to last. I don't think they meant it to last like this.",
+    offer: "Those walking statues in the Dunes are made from the city's own stone. I think Asterfell is trying to stand up again. Bring down five of them, would you, and bring me back whatever their hammers are made of.\n\nOne of them's got a mason's mark on its chest and it gives orders to all the rest. It has a shield, so block one of its blows and the shield will break.",
+    done: "This is really good stone. They built that city to last, and I don't think this is what they had in mind.",
     reward: { exp: 1, gold: 260, scrap: 45, item: 3, slot: 'weapon' },
   },
   // (1.28) the anvil waits for level 100: before that there is plenty to learn without it
@@ -2058,13 +2058,13 @@ export const QUESTS = {
   // (2.53.0) the Wishkeep, from level 35: go and see it (ui/tutorials.js 'keep' walks you round)
   keepfire: {
     giver: 'wren', level: 35, minLevel: 35, name: 'A Fire on the Hill', goal: { reach: 'wishkeep' },
-    offer: "There's a light on the hill road. It's been there for three nights, and it isn't one of ours.\n\nThe carter says it's people: a storyteller, a lamp maker, and that lad who used to stand at the east gate. They've nowhere to live, so they've moved into an old ruin. He says they were asking about you.\n\nThe Waygate can take you there. Will you go and see what they want?",
-    done: "So that's what the light was. Good. A place needs people in it.\n\nYou don't have to live there. Just look in when you're passing. They'll carry on with things whether you're there or not, and I expect they'll have something put aside for you.",
+    offer: "There's a light on the hill road. It's been there for three nights now and it's not one of ours.\n\nThe carter says it's people. A storyteller, a lamp maker, and that lad who used to stand at the east gate. They've got nowhere to live so they've moved into some old ruin, and he says they were asking about you.\n\nThe Waygate can take you there. Will you go and see what they want, love?",
+    done: "So that's what the light was. Good. A place needs people in it.\n\nYou don't have to live there, just look in when you're passing. They'll carry on with things whether you're there or not, and I expect they'll have something put aside for you.",
     reward: { exp: 0.5, gold: 400 },
   },
   expedition: {
     giver: 'wren', level: 100, name: 'Out on Expedition', goal: { expedition: 1 },
-    offer: "I can't teach you anything more in Haven, love. The other heroes who came up the road with you have outgrown it as well.\n\nThere's a camp past the last waystone. Heroes like yours go out from there together, without anyone having to lead them, and what they bring back fills a chest. Open the Expedition, see what's waiting for you, and collect it. Then come and tell me.",
+    offer: "There's nothing more I can teach you in Haven, love, and the other heroes who came up the road with you have outgrown it as well.\n\nThere's a camp past the last waystone. Heroes like yours go out from there together without anyone having to lead them, and what they bring back fills a chest. Open the Expedition, see what's waiting for you, and collect it. Then come and tell me all about it.",
     done: "There. Those are Seals, and the chest will keep filling up whether you're there or not. You can spend them on experience, on materials, or on supplies for Bram's anvil.\n\nThe more heroes you have out there, and the stronger they are, the faster it fills.",
     reward: { exp: 0.4, gold: 400 },
   },
@@ -2325,15 +2325,15 @@ export const QUESTS = {
   },
   glass: {
     giver: 'bram', level: 82, name: 'Black Glass', goal: { kill: 12, map: 'maw' }, twist: {"kind": "streak", "k": 5, "gap": 6},
-    offer: "The glass from that crater holds a better edge than anything I've ever worked with. Clear twelve of the creatures out of the Maw, and I'll make you something good enough to carry to the top.\n\nThe glass goes cloudy if it cools slowly. Take down five quickly, one after another, and you'll bring me back the clear kind.",
-    done: "There. That's the best thing I've ever made on this anvil. I hope you never have to use it on somebody you know.",
+    offer: "The glass from that crater holds a better edge than anything I've ever worked with. Clear twelve of the creatures out of the Maw and I'll make you something good enough to carry all the way to the top.\n\nIt goes cloudy if it cools too slowly though. Take down five quickly, one after another, and you'll bring me back the clear kind.",
+    done: "There. That's the best thing I've ever made on this anvil, and I really hope you never have to use it on somebody you know.",
     reward: { exp: 1, gold: 500, scrap: 80, item: 5, slot: 'weapon' },
   },
 
   tobin: {
     giver: 'odile', level: 75, name: 'An Ending for Tobin', side: true, goal: { meet: 'odile' },
-    offer: "I was Tobin's apprentice. Did Wren tell you? On the day he walked into that garden, he sent me away. He said that somebody had to look after the herbs.\n\nI've looked after them for nineteen years. Now I'm going to him. I'll go ahead of you. Follow me through Gloomcap Hollow, and don't let anything come in after me.",
-    done: "He knew me. Under all of that, he still knew me. He told me I'd let the thyme go woody.\n\nI'm staying with him. Somebody should sit with him while it finishes, and I'd like it to be me. Lark has my stall in Haven, and all my notes, and she's better at it than I ever was. Go on, love. Go home.",
+    offer: "I was Tobin's apprentice. Did Wren tell you? On the day he walked into that garden he sent me away. He said somebody had to look after the herbs.\n\nSo I've looked after the wretched herbs for nineteen years and now I'm going to him. I'll go on ahead of you. Follow me through Gloomcap Hollow, and don't let anything come in after me.",
+    done: "He knew me. Under all of that he still knew me. He told me I'd let the thyme go woody.\n\nI'm staying with him. Somebody should sit with him while it finishes and I'd like it to be me. Lark has my stall in Haven, and all my notes, and she's better at it than I ever was. Go on, love. Go home.",
     reward: { exp: 1, gold: 1500, glow: 'gloomcap' },
   },
   havengrows: {
@@ -2352,14 +2352,14 @@ export const QUESTS = {
   },
   rime: {
     giver: 'odile', level: 42, name: 'Cold Hands', goal: { kill: 7, enemy: 'shaman' }, twist: {"kind": "parry", "n": 3},
-    offer: "The Rime Callers on the pass used to be the Queen's priests. They went up there to pray with her, and this is what came back down. Seven of them, please. I knew some of their names.\n\nThey throw their prayers at you like ice. Block three of them.",
-    done: "I used to take them tea in the winter. They were nice men. Here, take this, and be careful up there. If you stop to think on that pass, you'll freeze.",
+    offer: "The Rime Callers on the pass used to be the Queen's priests. They went up there to pray with her, and this is what came back down. Seven of them, please. I knew some of their names.\n\nThey throw their prayers at you like ice, so block three of them.",
+    done: "I used to take them tea in the winter. They were such nice men. Here, take this, and please be careful up there, because if you stop to think on that pass you'll freeze.",
     reward: { exp: 0.9, gold: 220, item: 3, slot: 'ring' },
   },
   spore: {
     giver: 'odile', level: 62, name: 'What He Grew', goal: { kill: 9, enemy: 'sporecap' }, twist: {"kind": "leader", "name": "The Prize Bloom", "affix": "volatile"},
-    offer: "The Hollow was my master's garden. Every Sporecap in there is one of his experiments. Please clear nine of them. I should have stayed and stopped him. Or perhaps I should have stayed and helped him. I still don't know which.\n\nHe had a favourite. He called it the Prize Bloom. It explodes when it dies, so stand well back.",
-    done: "He left a page for me? ...He says he was glad I went. I've waited nineteen years for somebody to tell me that.",
+    offer: "The Hollow was my master's garden, and every Sporecap in there is one of his experiments. Please clear nine of them. I should have stayed and stopped him. Or perhaps I should have stayed and helped him, and I still don't know which.\n\nHe had a favourite. He called it the Prize Bloom and he used to say good morning to it. It explodes when it dies, so stand well back.",
+    done: "He left a page for me? ...He says he was glad I went. I've waited nineteen years for somebody to tell me that, and it was him, and it was sitting under a mushroom.",
     reward: { exp: 1, gold: 320, item: 4, slot: 'helm' },
   },
   ringglass: { // (2.3.1) the Echo Ring is gone: never offered; a hero already on it may hand it in (world.js)
@@ -2370,20 +2370,20 @@ export const QUESTS = {
   },
   ringlast: { // (2.3.1) the Echo Ring is gone: never offered; a hero already on it may hand it in (world.js)
     retired: true, giver: 'odile', level: 40, after: 'ringglass', name: 'The Oldest Echo', goal: { wave: 15 },
-    offer: "The further you go in the Ring, the older the echoes are. Some people say the fifteenth isn't the echo of a monster at all. They say it's someone the mountain can't stop remembering.\n\nWould you go and see? Then come back and tell me. Take your time over it.",
-    done: "It spoke to you? ...It asked you if the child was safe.\n\nI don't know whose child she means. No, that isn't true. I think I do know, and I think you should ask Wren.",
+    offer: "The further you go in the Ring, the older the echoes are. Some people say the fifteenth isn't the echo of a monster at all, it's someone the mountain can't stop remembering.\n\nWould you go and see, and then come back and tell me? Take your time over it.",
+    done: "It spoke to you? ...It asked you if the child was safe.\n\nI don't know whose child she means. No, that's not true. I think I do know, and I think you should ask Wren.",
     reward: { exp: 1, gold: 300, item: 4, tickets: 3 },
   },
   wraith: {
     giver: 'odile', level: 72, name: 'Storm Glass', goal: { kill: 9, enemy: 'wraith' }, twist: {"kind": "parry", "n": 4},
-    offer: "The Wraiths on the Cliffs are people who tried to climb past the Keep to reach the Queen. They never got there, and they've never stopped trying. Nine of them, please. Let them rest for a while.\n\nThey'll reach out for you, the same way they reached for her. Block four of those blows, as gently as you can.",
-    done: "When enough of them are down, the wind stops for a few minutes, and you can see Haven from up there. I hope they can see it too.",
+    offer: "The Wraiths on the Cliffs are people who tried to climb past the Keep to get to the Queen. They never got there and they've never stopped trying. Nine of them, please, so they can rest for a while.\n\nThey'll reach out for you the same way they reached for her. Block four of those blows, as gently as you can.",
+    done: "When enough of them are down the wind stops for a few minutes, and you can see Haven from up there. I hope they can see it too.",
     reward: { exp: 1, gold: 380, item: 4, slot: 'boots' },
   },
   star: {
     giver: 'odile', level: 92, name: 'Star Dust', goal: { kill: 12, map: 'sanctum' }, twist: {"kind": "many", "n": 2, "k": 3},
-    offer: "I've one idea left. If the star gives people exactly what they ask for, then perhaps we could ask it for something else. Defeat twelve of the creatures in the Sanctum, and bring me the dust that falls off them.\n\nIt only comes loose if you hit several of them together. Three at once, twice.",
-    done: "This isn't dust. It's the star, in very small pieces. When I picked it up, it asked me what I wanted.\n\nI didn't answer it. I've seen what happens to people who do.",
+    offer: "I've got one idea left. If the star gives people exactly what they ask for, then perhaps we could just ask it for something else. Defeat twelve of the creatures in the Sanctum and bring me the dust that falls off them.\n\nIt only comes loose if you hit several of them together. Three at once, twice.",
+    done: "This isn't dust. It's the star, in very small pieces. When I picked it up it asked me what I wanted.\n\nI didn't answer it. I've seen what happens to people who do.",
     reward: { exp: 1, gold: 600, item: 5, slot: 'ring' },
   },
 
@@ -2420,8 +2420,8 @@ export const QUESTS = {
   },
   r_posts: {
     giver: 'odile', level: 36, name: 'Still at Their Posts', goal: { kill: 9, map: 'keep' }, twist: {"kind": "leader", "name": "The Watch Sergeant", "affix": "shielded"},
-    offer: "Nobody ever told the soldiers in the Keep that they could stop, so they haven't. They've been on duty for nineteen years. Put nine of them down, please, so they can have a little rest.\n\nTheir sergeant still walks around checking on them. If he stops, I think the others will listen. He has a shield. Block one of his blows, and it'll break.",
-    done: "They'll be back on that wall by the morning. But they had tonight. I light a candle for them every week, and it'll be easier to light this one.",
+    offer: "Nobody ever told the soldiers in the Keep that they could stop, so they haven't. They've been on duty for nineteen years! Put nine of them down, please, so they can have a little rest.\n\nTheir sergeant still walks around checking on them, and if he stops then I think the others will listen. He has a shield. Block one of his blows and it'll break.",
+    done: "They'll be back on that wall by the morning, but they had tonight. I light a candle for them every week, and it'll be a lot easier to light this one.",
     reward: { exp: 0.9, gold: 200, item: 3, slot: 'helm' },
   },
   r_scarabs: {
@@ -2432,8 +2432,8 @@ export const QUESTS = {
   },
   r_coals: {
     giver: 'bram', level: 56, name: 'A Cart of Nails', goal: { kill: 10, map: 'dunes' }, twist: {"kind": "streak", "k": 4, "gap": 6},
-    offer: "The Sunscar road used to be the trade road. I had a cart on it the night the light came down, with four thousand nails that I cut by hand. Clear ten of the creatures off that road, would you? I don't expect to get the nails back. I'd just like to think that the road was open for one afternoon.\n\nTake four of them one after another, without stopping.",
-    done: "So the road was clear? For how long? ...An hour. Well, somebody could have driven a cart through in an hour, if there was anybody left to drive one. Here. I made this out of the last of the same iron.",
+    offer: "The Sunscar road used to be the trade road. I had a cart on it the night the light came down, with four thousand nails in it that I cut by hand. Clear ten of the creatures off that road, would you? I don't expect to get the nails back. I'd just like to think that the road was open for one afternoon.\n\nTake four of them one after another without stopping.",
+    done: "So the road was clear? For how long? ...An hour. Well, somebody could have driven a cart through in an hour, if there was anybody left to drive one. Here, I made this out of the last of the same iron.",
     reward: { exp: 1, gold: 280, scrap: 50, item: 4, slot: 'weapon' },
   },
   r_mushrooms: {
@@ -2444,14 +2444,14 @@ export const QUESTS = {
   },
   r_colossus: {
     giver: 'bram', level: 67, name: 'A Long Way From the City', goal: { kill: 4, enemy: 'golem', map: 'hollow' }, twist: {"kind": "riposte", "n": 2}, // (1.92) four and two (six and three): one or two golems walk the Hollow at a time
-    offer: "Those walking statues have got as far as the Hollow now. They're from Asterfell, and they've nowhere left to stand. Please break four of them, and do it cleanly, at the joints. That's how I'd want somebody to do it if I was the one who made them.\n\nBlock the blow, and then answer it straight away. Finish two like that.",
-    done: "You broke them cleanly? Good. Whoever cut that stone meant it to hold up the roof of somebody's house. It wasn't supposed to go wandering about under mushrooms. Take this, and keep it dry.",
+    offer: "Those walking statues have got as far as the Hollow now. They're from Asterfell and they've got nowhere left to stand. Please break four of them, and do it cleanly, at the joints. That's how I'd want somebody to do it if I was the one who made them.\n\nBlock the blow and then answer it straight away. Finish two of them like that.",
+    done: "You broke them cleanly? Good. Whoever cut that stone meant it to hold up the roof of somebody's house, not to go wandering about under a load of mushrooms. Take this, and keep it dry.",
     reward: { exp: 1, gold: 360, scrap: 60, item: 4, slot: 'chest' },
   },
   r_wind: {
     giver: 'bram', level: 76, name: 'The Wrong Side of the Wind', goal: { kill: 7, enemy: 'knight', map: 'spire' }, twist: {"kind": "leader", "name": "The Standard-Bearer", "affix": "swift"},
-    offer: "There are knights on the cliffs above the Keep, too. I think they went up with the Queen before the gate was shut. They've been leaning into that wind in full armour for nineteen years. Seven of them, please.\n\nOne of them is still carrying the flag. If you bring the flag down, the rest might stop.",
-    done: "Armour should rust quickly in weather like that. Theirs hasn't, because nothing up there is allowed to wear out. I've been a smith all my life, and that's the worst thing I've ever seen. Here, take this.",
+    offer: "There are knights on the cliffs above the Keep as well. I think they went up with the Queen before the gate was shut, and they've been leaning into that wind in full armour for nineteen years. Seven of them, please.\n\nOne of them is still carrying the flag. If you bring the flag down then the rest might stop.",
+    done: "Armour should rust in no time in weather like that, and theirs hasn't, because nothing up there is allowed to wear out. I've been a smith all my life and that's the worst thing I've ever seen. Here, take this.",
     reward: { exp: 1, gold: 420, scrap: 70, item: 4, slot: 'helm' },
   },
   r_followed: {
@@ -2462,26 +2462,26 @@ export const QUESTS = {
   },
   r_embers: {
     giver: 'odile', level: 85, name: 'Something for the Fever', goal: { kill: 9, map: 'maw' }, twist: {"kind": "streak", "k": 4, "gap": 6},
-    offer: "There's a fever going round the lower houses. The only thing that still helps is a grey moss that grows on the slopes of the Maw, and I can't send anyone up there the way it is now. If you clear nine of the creatures, somebody can go. I wouldn't ask, but one of them's a child.\n\nThe moss closes up behind you as you walk. If you take four of them quickly, one after another, the path will stay open for long enough.",
-    done: "We got up there and back with two full baskets. The little girl's fever broke before I even finished mixing it. You'll probably never meet her, but I wanted you to know.",
+    offer: "There's a fever going round the lower houses. The only thing that still helps is a grey moss that grows on the slopes of the Maw, and I can't send anyone up there the way it is now. If you clear nine of the creatures then somebody can go. I wouldn't ask, but one of them's a child.\n\nThe moss closes up behind you as you walk. If you take four of them quickly, one after another, the path will stay open for long enough.",
+    done: "We got up there and back with two full baskets, and the little girl's fever broke before I even finished mixing it. She's sitting up and asking for cake. You'll probably never meet her, but she's alive because you went, and I wanted you to know that.",
     reward: { exp: 1, gold: 520, item: 5, slot: 'boots' },
   },
   r_oathbound: {
     giver: 'bram', level: 88, name: 'My Mark on the Rivets', goal: { kill: 7, enemy: 'knight', map: 'maw' }, twist: {"kind": "parry", "n": 4},
-    offer: "The knights in the Maw are wearing my rivets. I stamped my mark on every one, so that if a strap ever broke, they'd know who to blame. Not one of them has broken in nineteen years. I wish one would. Seven of them, please.\n\nBlock four of their swings and have a look at the rivets while you're close. Tell me if any have come loose.",
-    done: "Every rivet was still holding? ...I used to be proud of that. Take this one. I left my mark off it.",
+    offer: "The knights in the Maw are wearing my rivets. I stamped my mark on every one of them so that if a strap ever broke they'd know who to blame. Not one of them's broken in nineteen years and I really wish one would. Seven of them, please.\n\nBlock four of their swings and have a look at the rivets while you're close. Tell me if any have come loose.",
+    done: "Every rivet was still holding? ...I used to be so proud of that. Take this one. I left my mark off it.",
     reward: { exp: 1, gold: 560, scrap: 90, item: 5, slot: 'chest' },
   },
   r_prayers: {
     giver: 'odile', level: 95, name: 'The Last of the Prayers', goal: { kill: 7, enemy: 'shaman', map: 'sanctum' }, twist: {"kind": "leader", "name": "The Precentor", "affix": "reflective"},
-    offer: "A few of the priests went all the way up to the Sanctum with the Queen. They're still up there, saying the same prayer over and over, and they never reach the end. Seven of them, please. Let them finish it.\n\nTheir leader is called the Precentor. If you hit him with an ordinary attack, it bounces back at you. Use your skills on him first.",
-    done: "Did they stop? Even for a moment? ...Then a prayer got finished up there tonight. I'll say the amen for them. I think they'd want somebody to.",
+    offer: "A few of the priests went all the way up to the Sanctum with the Queen. They're still up there saying the same prayer over and over, and they never get to the end of it. Seven of them, please. Let them finish.\n\nTheir leader is called the Precentor. If you hit him with an ordinary attack it bounces back at you, so use your skills on him first.",
+    done: "Did they stop? Even just for a moment? ...Then a prayer got finished up there tonight. I'll say the amen for them, because I think they'd want somebody to.",
     reward: { exp: 1, gold: 650, item: 5, slot: 'helm' },
   },
   r_keystones: {
     giver: 'bram', level: 97, name: 'Holding Up the Sky', goal: { kill: 6, enemy: 'golem', map: 'sanctum' }, twist: {"kind": "many", "n": 3, "k": 2},
-    offer: "The biggest statues the city ever built went up to the Sanctum, to hold up the roof over the Queen. Now they walk about. There are six of them. I don't like to think about what's holding that roof up these days.\n\nThey lean on each other. If you catch two of them at once, they'll fall together. Do that three times.",
-    done: "You brought down six, and the roof's still up? Then it was never them holding it. Something else is. Don't tell me what. Take the best thing on my bench, and get yourself up there.",
+    offer: "The biggest statues the city ever built went up to the Sanctum to hold the roof up over the Queen, and now they've started walking about. There are six of them, and I don't like to think about what's holding that roof up these days.\n\nThey lean on each other, so if you catch two of them at once they'll fall together. Do that three times.",
+    done: "You brought down six and the roof's still up? Then it was never them holding it. Something else is. No, don't tell me what! Take the best thing on my bench and get yourself up there.",
     reward: { exp: 1, gold: 700, scrap: 110, item: 5, slot: 'weapon' },
   },
 

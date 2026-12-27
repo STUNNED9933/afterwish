@@ -1232,6 +1232,7 @@ function start(hot = {}) {
       if (pg.tab) setTimeout(() => { const t = document.querySelector(pg.tab); if (t && !t.disabled && t.getAttribute('aria-selected') !== 'true') t.click(); }, 0);
     },
     windowOpen: () => mode !== 'play', // (2.77.2)
+    go: (id) => tutorialDo(id),
     fighting: () => !!(world && world.bossFightNear && world.bossFightNear()), // (2.77.4)
     paused: () => loading.open || !!(world && world.player && world.player.dead) /* (2.56.0) it lay over the Knocked out card and its button */ || MENU_SCREENS.has(mode) || mode === 'pause' || sceneOn || opening.active || !!(document.getElementById('job-card-pop') && !document.getElementById('job-card-pop').classList.contains('hidden')), // (2.6.3) a job's card first
   });
@@ -1245,6 +1246,9 @@ function start(hot = {}) {
   function teach(id, force = false, now = false) {
     const T = TUTORIALS[id];
     if (!T || !world || !world.player) return false;
+    // (2.77.4) Ko Ko: "so many tutorials popped up 1 by 1, while i am in town ... if they're not used in combat i think players may not even remember the tutorial". A skill tried in a town teaches nothing: its
+    // lesson comes the first time it is used in a fight.
+    if (!force && lessonOfFight(id) && world.map && world.map.safe && !world.practice) return false;
     if (!force && !lessonMine(T)) return false; // (2.77.4) a path's own lesson, and this hero is not on it (now)
     // (2.50.0) Ko Ko: "divine providence triggers during tutorial which makes the player stuck and can't move": stepping into a bush in the Physic Garden
     // started the brush's lesson. Its card waits while the opening plays, but the stillness it asks for had already begun, with nothing to press. It comes later.
@@ -1376,6 +1380,8 @@ function start(hot = {}) {
    * worried it may happen to real players swapping characters". A lesson waited its turn and nobody asked again whose it was. Each says its class and its path, both are asked
    * before it plays, and a change of hero or path clears whatever was waiting and closes one that no longer fits (lessonWhose, every tick).
    */
+  const lessonOfFight = (id) => id === 'cancel' || (TUTORIALS[id] && TUTORIALS[id].where === 'the skill bar');
+  let fightLessonAt = -1e9;
   const lessonMine = (T) => !!(T && world && world.player && (!T.cls || T.cls === world.cls) && (!T.spec || T.spec === world.player.spec));
   let lessonOf = '';
   function lessonWhose() {
@@ -1397,9 +1403,9 @@ function start(hot = {}) {
     const p = world && world.player;
     if (!p || p.dead || mode !== 'play' || autoWalk || (guideWalk && guideWalkOn()) || sceneOn || tutor.active || cardQ.length || (loading && loading.open) || p.moveTarget || p.targetId || p.casting || p.hold || p.dash || p.leap || now - pressedAt < 1300 || now - lastTutEnd < 6000) return;
     const quiet = !world.enemies.some((e) => !e.dead && !e.ally && Math.hypot(e.x - p.x, e.z - p.z) < 9);
-    const i = lessonDue.findIndex((l) => { const H = LESSON_HERE[l.id]; return H ? H(p) : quiet; });
+    const i = lessonDue.findIndex((l) => { const H = LESSON_HERE[l.id]; return H ? H(p) : lessonOfFight(l.id) ? quiet && now - fightLessonAt > 60000 && !(world.map && world.map.safe && !world.practice) : quiet; }); // (2.77.4) one lesson of a fight a minute, out where the fighting is
     if (i < 0) return;
-    const [l] = lessonDue.splice(i, 1); holdNow = true; try { teach(l.id); } finally { holdNow = false; }
+    const [l] = lessonDue.splice(i, 1); if (lessonOfFight(l.id)) fightLessonAt = now; holdNow = true; try { teach(l.id); } finally { holdNow = false; }
   }
   function lessonPause(p, now) {
     const win = mode !== 'play'; if (wasWindow && !win) windowShutAt = now; wasWindow = win;
@@ -12276,7 +12282,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'qStep': // (2.7.0) Q's string (sim/qstring.js): taught the first time it is pressed
         if (!ev.ally && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(600, () => { if (mode === 'play') teach('qstring'); });
-        if (!ev.ally && ev.n === 3 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.abilityUnlocked('e')) { if (p.level >= 20 && !world.practice) hintOnce('hitfaster', 'Optional: a one minute lesson in animation cancelling. Menu, Tutorials.', 9); } // (2.75.0) Ko Ko: it opened by itself, in Haven, and held people still. It is asked for now
+        if (!ev.ally && ev.n === 3 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.abilityUnlocked('e')) { if (p.level >= 20 && !world.practice) teach('cancel'); } // (2.75.0) Ko Ko: it opened by itself, in Haven, and held people still. It is asked for now
         break;
       case 'swing': case 'castStart': case 'blow': case 'cancel': // (2.72.0) sim/cancel.js
         if (ev.ally || (net && ev.hero !== undefined && ev.hero !== net.pid)) { if (ev.type !== 'swing') break; } else {

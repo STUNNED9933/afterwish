@@ -6399,7 +6399,7 @@ export class Renderer {
         this.scene.add(this.heroTrail.mesh);
       }
       g.updateMatrixWorld(true);
-      const sl = h.rig.slash;
+      const sl = p.spec === 'dawnwing' ? 0 : h.rig.slash; // (2.77.5) her cuts are painted: no plain trail beside them
       if (sl > 0 && h.rig.blade(this.trailB, this.trailT)) this.heroTrail.update(dt, sl, this.trailB, this.trailT, g.position);
       else this.heroTrail.update(dt, 0);
     } else if (p.dead) {
@@ -7375,7 +7375,7 @@ export class Renderer {
       if (v.safe) { const Q = v.safe.material.uniforms; Q.uCol.value.set(0x9dffd8); Q.uK.value = 0; Q.uT.value = now; Q.uOp.value = 0.34; Q.uSize.value = t.inner; }
       const color = t.dance === 2 ? 0x9fc4ff : t.friendly ? COLORS.friendly : t.doom ? COLORS.doom : t.pool ? FX_COLOR[t.poolKind] || 0x9cff4a : !t.parryable ? COLORS.danger : t.cue ? COLORS.cue : t.dominion != null ? COLORS.dominion : COLORS.parryable;
       {
-        v.group.visible = true;
+        v.group.visible = !t.soft;
         v.base.material.opacity = t.dominion != null ? 0.42 : 0.24;
       }
       const U = v.base.material.uniforms;

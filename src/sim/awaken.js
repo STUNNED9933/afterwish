@@ -215,7 +215,7 @@ export const awakenMethods = {
         break;
       }
       case 'field': {
-        const c = A.at === 'from' ? { x: pre.x, z: pre.z } : { x: p.x, z: p.z };
+        const L = A.at === 'land' ? p.leap || p.dash : null, c = A.at === 'from' ? { x: pre.x, z: pre.z } : L ? { x: L.ex, z: L.ez } /* (2.77.5) where it comes down, not where it went up */ : { x: p.x, z: p.z };
         this.awZone('field', { x: c.x, z: c.z, r: A.r, until: this.time + A.secs, slow: A.slow, dmg: d(slot === 'w' ? 'q' : slot) * (A.mult || 0) });
         this.awFx('field', { x: c.x, z: c.z, r: A.r, secs: A.secs, spec: p.spec });
         break;

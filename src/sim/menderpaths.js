@@ -65,7 +65,7 @@ const stat = (id, row, name, max, desc, apply) => ({ id, row, name, max, desc, a
 export const M_SPECS = {
   whalesinger: {
     cls: 'mender', name: 'Whalesinger',
-    blurb: 'A great whale of light swims the air beside her. It fights what she fights and mends who is hurt, and it goes where she points. Stand so the enemy is between you: what you both hear is struck twice.',
+    blurb: 'A great whale of light swims the air beside her. It fights what she fights and mends who is hurt, and it goes where she points; what it is about to strike hears it first, and that is the blow. Stand so the enemy is between you: what you both hear is struck twice.',
     perk: {
       name: 'The Whale',
       desc: `Your whale strikes what you fight every ${WHALE.every} seconds and mends whoever is hurt most near it. The Echo: a skill of yours that strikes also strikes everything between you and the whale, for ${pct(WHALE.echo)} of the skill.`,
@@ -73,13 +73,13 @@ export const M_SPECS = {
     },
     kit: {
       q: { key: 'Q', name: 'Fluke', type: 'peal', peal: 'whale', qNames: { type: 'peal', names: ['Fluke', 'Fluke', 'Great Fluke'], says: ['the whale\'s tail', 'again, wider', 'its whole weight, and it spends your Grace'] }, icon: 'md_fluke', unlock: 1, cd: 2.4, range: MPK.fluke.reach, radius: MPK.fluke.r[0], dmg: ad(1.35, 14, 5),
-        desc: `Your whale goes where you point (${MPK.fluke.reach} m) and brings its tail down: everything within ${MPK.fluke.r[0]} m is struck. The third is a great blow, ${MPK.fluke.r[2]} m, that throws enemies back and spends your Grace. The whale stays there for ${WHALE.hold} seconds.` },
+        desc: `Your whale goes where you point (${MPK.fluke.reach} m) and brings its tail down: everything within ${MPK.fluke.r[0]} m is struck, the moment you call. (Its voice gets there before it does.) The third is a great blow, ${MPK.fluke.r[2]} m, that throws enemies back and spends your Grace. The whale stays there for ${WHALE.hold} seconds.` },
       w: { key: 'W', name: 'Whalesong', type: 'sig', sig: 'whalesong', icon: 'md_whalesong', unlock: 2, cd: 9, range: 0, radius: MPK.song.r, dmg: ad(1.8, 20, 7),
         desc: `You and your whale call together. Enemies within ${MPK.song.r} m of either are struck and slowed by ${pct(MPK.song.slow)} for ${MPK.song.secs} seconds, and whoever is hurt near is mended ${pct(MPK.song.mend)}. Where the two calls meet, enemies fall asleep for ${MPK.song.sleep} seconds (not bosses).` },
       e: { key: 'E', name: 'Slipstream', type: 'dash', icon: 'md_slipstream', unlock: 3, cd: 6, range: 8, minRange: 3, duration: 0.2, width: 2.4, dmg: ad(0.7, 9, 3.5),
         desc: 'Glide 8 m toward your cursor, striking what you pass. Toward your whale, you are carried all the way to it, up to 16 m.' },
-      r: { key: 'R', name: 'Breach', type: 'transform', icon: 'md_breach', unlock: 6, cd: 40, burst: true, burstR: 6, dmg: ad(2.4, 32, 10),
-        desc: 'Your whale comes up through the ground where you stand, striking everything within 6 m, and for 12 seconds it is a giant: every third blow of its own is a breach.' },
+      r: { key: 'R', name: 'Breach', type: 'transform', icon: 'md_breach', unlock: 6, cd: 40, burst: true, burstR: 8, dmg: ad(2.4, 32, 10),
+        desc: 'Your whale goes under and is up again through the ground at your feet before the water has settled, striking everything within 8 m, and for 12 seconds it is a giant: every third blow of its own is a breach.' },
     },
     talents: [
       stat('ws_deep', 'minor', 'Deep Lungs', 5, (r) => `+${4 * r}% spell power.`, (m, r) => { m.adPct += 0.04 * r; }),
@@ -155,7 +155,7 @@ export const M_FORMS = {
       q: { key: 'Q', name: 'Great Fluke', type: 'nova2', icon: 'md_great_fluke', fx: 'flukefall', unlock: 1, cd: 1.8, radius: 5, at: true, range: 14, whaleTo: true, dmg: ad(2.0, 20, 7), desc: 'The giant\'s tail comes down by your cursor (14 m): everything within 5 m is struck.' },
       w: { key: 'W', name: 'Undersong', type: 'sig', sig: 'whalesong', icon: 'md_undersong', unlock: 2, cd: 7, range: 0, radius: 9, big: true, dmg: ad(3, 32, 11), desc: 'The call of the whole sea, 9 m round you both: struck, slowed, and mended; and asleep where the calls meet.' },
       e: { key: 'E', name: 'Slipstream', type: 'dash', icon: 'md_slipstream', unlock: 3, cd: 4, range: 10, minRange: 3, duration: 0.2, width: 3, dmg: ad(1, 12, 4.5), desc: 'Glide 10 m, or all the way to your whale (16 m).' },
-      r: { key: 'R', name: 'Whalefall', type: 'nova2', icon: 'md_whalefall', fx: 'whalefall', unlock: 6, cd: 7, radius: 9, at: true, range: 20, finale: true, finaleMult: 4.5, dmg: ad(9, 100, 30), desc: 'Your whale swells to its full size and crashes down by your cursor (20 m): everything within 9 m takes a great deal. It ends the Tide.' },
+      r: { key: 'R', name: 'Whalefall', type: 'nova2', icon: 'md_whalefall', fx: 'whalefall', unlock: 6, cd: 7, radius: 9, at: true, range: 20, finale: true, finaleMult: 4.5, dmg: ad(9, 100, 30), desc: 'Your whale swells to its full size and crashes down by your cursor (20 m): everything within 9 m takes a great deal. It ends the Tide, and your whale stays where it fell a while.' },
     },
   },
   soulstitcher: {
@@ -188,7 +188,7 @@ export const M_CLASS_SKILLS = {
   },
   soulstitcher: {
     z: { name: 'Pin', type: 'sig', sig: 'pin', icon: 'md_pin', unlock: 2, cd: 5, range: 12, radius: MPK.pin.r, rankOf: 'q', dmg: ad(1.35, 14, 4.8), desc: `Drive a great pin into the ground where you aim (12 m) for ${MPK.pin.secs} seconds. Everything within ${MPK.pin.r} m is struck once a second, slowed and sewn. Pinned enemies are Basted for 8 seconds: your other skills do more to them.` },
-    x: { name: "Cat's Cradle", type: 'sig', sig: 'cradle', icon: "md_cats_cradle", unlock: 10, cd: 11, range: 11, radius: MPK.cradle.r, rankOf: 'e', dmg: ad(1.6, 17, 5.6), desc: `String a web ${MPK.cradle.r} m wide where you aim: what is inside cannot leave it for ${MPK.cradle.secs} seconds (a boss can), and the threads cut it. Press again to close it: they are pulled to the middle, struck hard and stunned.` },
+    x: { name: "Cat's Cradle", type: 'sig', sig: 'cradle', icon: "md_cats_cradle", unlock: 10, cd: 11, range: 11, radius: MPK.cradle.r, rankOf: 'e', dmg: ad(1.6, 17, 5.6), desc: `String a web ${MPK.cradle.r} m wide where you aim: what is inside cannot leave it for ${MPK.cradle.secs} seconds (a boss can), and the threads cut it. Press again and you are in the middle of it as it closes: they are pulled in to you, struck hard and stunned.` },
   },
   dawnwing: {
     z: { name: 'Sunflash', type: 'sig', sig: 'sunflash', icon: 'md_sunthread', unlock: 2, cd: 3, range: 0, radius: MPK.flash.r, rankOf: 'q', dmg: ad(1.1, 11, 4), desc: `Turn the blade and the sun comes off it: everything ${MPK.flash.r} m before you is struck, a step of Lift. It leaves them Dazzled for 8 seconds: your other skills do more to a Dazzled enemy.` },

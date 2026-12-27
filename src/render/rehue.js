@@ -5,7 +5,8 @@
 // its cloth takes a new hue: every clearly coloured texel turns by `hue` (a share of the colour wheel), except the
 // warm band (red round to amber) where skin, hair and leather sit, which keeps its own. No new textures and no masks: a few lines in the
 // material's fragment shader, one compiled program for every body dressed this way.
-export function reHue(material, hue = 0, sat = 1) {
+/** lift: how much lighter what is turned becomes (2.77.5: steel blue to white). */
+export function reHue(material, hue = 0, sat = 1, lift = 1) {
   if (!hue && sat === 1) return material;
   if (material.userData.reHue) return material;
   material.userData.reHue = true;
@@ -13,9 +14,9 @@ export function reHue(material, hue = 0, sat = 1) {
   material.onBeforeCompile = (sh, r) => {
     if (prev) prev(sh, r);
     sh.uniforms.uReHue = { value: hue };
-    sh.uniforms.uReSat = { value: sat };
+    sh.uniforms.uReSat = { value: sat }; sh.uniforms.uReLift = { value: lift };
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uReHue;\nuniform float uReSat;')
+      .replace('#include <common>', '#include <common>\nuniform float uReHue;\nuniform float uReSat;\nuniform float uReLift;')
       .replace('#include <map_fragment>', `#include <map_fragment>
   {
     vec3 c = diffuseColor.rgb;
@@ -32,7 +33,7 @@ export function reHue(material, hue = 0, sat = 1) {
     float k = (1.0 - keep) * smoothstep(0.1, 0.24, s);
     float h2 = fract(h + uReHue * k), s2 = clamp(s * mix(1.0, uReSat, k), 0.0, 1.0);
     vec3 p = abs(fract(vec3(h2) + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
-    diffuseColor.rgb = mx * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), s2);
+    diffuseColor.rgb = min(0.96, mx * mix(1.0, uReLift, k)) * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), s2);
   }`);
   };
   material.customProgramCacheKey = () => prevKey + '|aw-rehue';

@@ -32,7 +32,7 @@ export function createTutor(env) {
       <div class="tu-top"><span class="tu-n"></span><span class="tu-dots" aria-hidden="true"></span><button type="button" class="tu-skip">Skip tutorial</button></div>
       <p class="tu-guard">In a tutorial: enemies leave you be</p>
       <h4 class="tu-title"></h4><div class="tu-text"></div><div class="tu-do hidden"></div>
-      <div class="tu-foot"><button type="button" class="tu-back ghost">Back</button><button type="button" class="tu-next primary">Next</button></div></div>`;
+      <div class="tu-foot"><button type="button" class="tu-back ghost">Back</button><button type="button" class="tu-go ghost hidden"></button><button type="button" class="tu-next primary">Next</button></div></div>`;
   document.body.appendChild(root);
   const hole = root.querySelector('.tu-hole'), card = root.querySelector('.tu-card');
   let run = null; // { id, steps, i, done }
@@ -91,6 +91,7 @@ export function createTutor(env) {
     nx.classList.toggle('hidden', !reread && !S.next && !(!S.until && !S.click));
     root.querySelector('.tu-skip').textContent = run.must ? 'Later' : 'Skip tutorial';
     root.querySelector('.tu-back').classList.toggle('hidden', i === 0);
+    { const go = root.querySelector('.tu-go'); go.classList.toggle('hidden', !S.go); go.textContent = S.go || ''; } // (2.77.4) somewhere of its own to try it (env.go)
     // (2.56.0) what to press, on a line of its own. Ko Ko, 25 December 2026: the tutorials' text "could be less bland, and more easy to read ... players may not notice them"
     const doing = root.querySelector('.tu-do');
     doing.innerHTML = S.do ? `<span>${typeof S.do === 'function' ? S.do() : S.do}</span>` : '';
@@ -128,6 +129,7 @@ export function createTutor(env) {
   // (2.15.0) A tutorial whose window was closed (or its tab changed) is held, not ended: Ko Ko, "make it persistent until
   // the player chooses to skip tutorial". It waits on a small card ("open Inventory, Potential to carry on", Skip), and
   // carries on from the same step when its window is back. Others may play meanwhile.
+  root.querySelector('.tu-go').addEventListener('click', () => { if (!run) return; const id = run.id; finish(false); if (env.go) env.go(id); });
   const held = [];
   const chip = document.createElement('div');
   chip.id = 'tutor-held';

@@ -19,15 +19,15 @@ function build(scale, fill) {
 export const SPEAR = { length: 2.5, grip: 0.42 }, NEEDLE = { length: 1.9, grip: 0.34 };
 export function dawnSpear(scale = 1) {
   return build(scale, (add) => {
-    const white = mat({ color: 0xf4eee2, roughness: 0.42, metalness: 0.15, emissive: 0x4a3c20, emissiveIntensity: 0.25 }), gold = mat({ color: 0xf0b848, roughness: 0.26, metalness: 0.9, emissive: 0x8a5208, emissiveIntensity: 0.5 }), glass = mat({ color: 0xffe9b0, roughness: 0.12, metalness: 0.35, emissive: 0xffb428, emissiveIntensity: 1.15 }), leather = mat({ color: 0x6a4426, roughness: 0.85 });
-    const lo = -SPEAR.length * SPEAR.grip, hi = lo + SPEAR.length, neck = hi - 0.62;
-    add(Z(new THREE.CylinderGeometry(0.021, 0.025, neck - lo - 0.1, 12)), white, [0, 0, (neck + lo + 0.1) / 2]);
+    const white = mat({ color: 0xf4eee2, roughness: 0.42, metalness: 0.15, emissive: 0x4a3c20, emissiveIntensity: 0.25 }), gold = mat({ color: 0xf0b848, roughness: 0.26, metalness: 0.9, emissive: 0x8a5208, emissiveIntensity: 0.5 }), glass = mat({ color: 0xffe9b0, roughness: 0.12, metalness: 0.2, emissive: 0xffa010, emissiveIntensity: 1.5 }), leather = mat({ color: 0x6a4426, roughness: 0.85 });
+    const lo = -SPEAR.length * SPEAR.grip, hi = lo + SPEAR.length, neck = hi - 0.86;
+    add(Z(new THREE.CylinderGeometry(0.028, 0.032, neck - lo - 0.1, 12)), white, [0, 0, (neck + lo + 0.1) / 2]);
     add(Z(new THREE.CylinderGeometry(0.029, 0.029, 0.36, 12)), leather, [0, 0, 0]);
     for (const z of [-0.2, 0.2, neck - 0.3, neck - 0.08, lo + 0.26]) add(Z(new THREE.CylinderGeometry(0.035, 0.035, 0.03, 14)), gold, [0, 0, z]);
     add(Z(new THREE.CylinderGeometry(0.05, 0.028, 0.13, 8)), gold, [0, 0, neck - 0.01]);
-    add(blade([[0.024, 0], [0.05, 0.05], [0.088, 0.17], [0.078, 0.31], [0.046, 0.48], [0, 0.62]], 0.03), glass, [0, 0, neck + 0.04]);
+    add(blade([[0.03, 0], [0.075, 0.06], [0.135, 0.22], [0.12, 0.42], [0.07, 0.66], [0, 0.86]], 0.045), glass, [0, 0, neck + 0.04]);
     add(blade([[0.024, 0], [0.036, 0.06], [0.022, 0.18], [0, 0.26]], 0.02), gold, [0, 0, lo + 0.2], [0, Math.PI, 0]); // (the foot is a point too)
-    for (const s of [1, -1]) [[0.27, 0.05, 1.12], [0.23, 0.045, 0.78], [0.17, 0.038, 0.45]].forEach(([L, w, a]) => { const f = add(feather(L, w), gold, [0, 0, neck - 0.02]); f.rotation.set(Math.PI / 2, 0, 0); f.rotation.order = 'YXZ'; f.quaternion.setFromEuler(new THREE.Euler(0, 0, 0)); const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(s * Math.cos(a), 0, Math.sin(a)), new THREE.Vector3(-s * Math.sin(a), 0, Math.cos(a)), new THREE.Vector3(0, -s, 0)); f.quaternion.setFromRotationMatrix(m); });
+    for (const s of [1, -1]) [[0.4, 0.075, 1.12], [0.34, 0.066, 0.78], [0.25, 0.055, 0.45]].forEach(([L, w, a]) => { const f = add(feather(L, w), gold, [0, 0, neck - 0.02]); f.rotation.set(Math.PI / 2, 0, 0); f.rotation.order = 'YXZ'; f.quaternion.setFromEuler(new THREE.Euler(0, 0, 0)); const m = new THREE.Matrix4().makeBasis(new THREE.Vector3(s * Math.cos(a), 0, Math.sin(a)), new THREE.Vector3(-s * Math.sin(a), 0, Math.cos(a)), new THREE.Vector3(0, -s, 0)); f.quaternion.setFromRotationMatrix(m); });
     return [glass];
   });
 }

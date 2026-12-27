@@ -3356,6 +3356,21 @@ export class Tooltip {
     this.el.classList.toggle('immortal', immortal === true);
     this.el.classList.toggle('eternal', immortal === 'eternal'); // (0.71)
     this.el.classList.remove('hidden');
+    this.anchor = anchor; this.place();
+    // (2.77.4) placed again when it turns out taller than it was (a picture in, a font in): what grew ran under the bottom of the screen
+    if (!this.grown && typeof ResizeObserver !== 'undefined') { this.grown = new ResizeObserver(() => { if (!this.el.classList.contains('hidden')) this.place(); }); this.grown.observe(this.el); }
+  }
+  /**
+   * (2.77.4) Ko Ko, 28 Dec 2026: "I would rather that nothing is hidden below the task bar, but also without harming the readability. I think perhaps if players hold shift mode should center the item from the
+   * screen and leave a gap from the taskbar so the player knows they are reading the full description". Always a gap of GAP all round; with Shift held a piece of gear is in the middle of the screen; too tall for
+   * it, it is laid out in two columns, and only then made smaller.
+   */
+  place() {
+    const anchor = this.anchor, GAP = 18, el = this.el; if (!anchor || this.placing) return;
+    this.placing = true; el.classList.remove('two'); el.style.zoom = '';
+    const long = Tooltip.shift && !!el.querySelector('.tt-stat, .tt-facts'), tall = () => el.getBoundingClientRect().height > window.innerHeight - GAP * 2;
+    if (tall()) el.classList.add('two');
+    if (tall()) { const was = parseFloat(getComputedStyle(el).zoom) || 1; el.style.zoom = String(Math.max(0.6, was * (window.innerHeight - GAP * 2) / el.getBoundingClientRect().height)); }
     const r = anchor.getBoundingClientRect();
     // (1.74.29) Text size (Settings) zooms the tooltip: measured as drawn, and placed in its own zoomed pixels
     const z = parseFloat(getComputedStyle(this.el).zoom) || 1;
@@ -3365,10 +3380,12 @@ export class Tooltip {
     let x = r.left + r.width / 2 - tw / 2;
     let y = r.top - th - 10;
     if (y < 8) y = r.bottom + 10;
+    if (long) { x = (window.innerWidth - tw) / 2; y = (window.innerHeight - th) / 2; }
     x = Math.max(8, Math.min(window.innerWidth - tw - 8, x));
-    y = Math.max(8, Math.min(window.innerHeight - th - 8, y));
+    y = Math.max(GAP, Math.min(window.innerHeight - th - GAP, y));
     this.el.style.left = x / z + 'px';
     this.el.style.top = y / z + 'px';
+    this.placing = false;
   }
   hide() {
     this.el.classList.add('hidden');

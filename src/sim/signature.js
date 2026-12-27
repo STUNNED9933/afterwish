@@ -165,6 +165,17 @@ export const sigMethods = {
     if (def.recoil) this.sigRecoil(a, def.recoil, slot, def.sig);
   },
   /** (1.44) The blow throws the hero back the way they did not aim: aimed behind, it is a leap forward. */
+  /**
+   * (2.77.5) A step in with the blow: up to `metres`, and short of whoever is in front. Ko Ko, 28 Dec 2026: "the subclass version should be an upgrade of the base class ... the ones we should watch out for ...
+   * are primiarly the mobility tools": a Warrior's Lunge carried him forward, and a Berserker's Rend and a Bulwark's Shield Bash, in its place, did not.
+   */
+  strideIn(a, metres, slot, width = 2) {
+    const p = this.player, c = dCos(a), s = dSin(a); let far = metres; if (p.dead || p.dash || p.leap || p.rootT > 0 || p.sigCarry || p.sigWalk) return;
+    for (const e of this.enemies) { if (e.dead || e.state === 'spawn' || e.ally) continue; const x = e.x - p.x, z = e.z - p.z, along = x * c + z * s; if (along < 0 || Math.abs(z * c - x * s) > width / 2 + e.radius) continue; far = Math.min(far, along - e.radius - p.radius - 0.4); }
+    if (far < 0.4) return;
+    const to = this.clampToArena(p.x + c * far, p.z + s * far, p.radius);
+    p.dash = { t: 0, dur: Math.max(0.08, far / 30), sx: p.x, sz: p.z, ex: to.x, ez: to.z, hit: new Set(), dmg: 0, refunded: true, slot: 'recoil', width: 0 }; p.moveTarget = null;
+  },
   sigRecoil(a, metres, slot, sig) {
     const p = this.player, to = this.clampToArena(p.x - dCos(a) * metres, p.z - dSin(a) * metres, p.radius);
     if (p.dead || p.sigCarry || p.sigWalk || dist(to.x, to.z, p.x, p.z) < 0.3) return;
@@ -503,7 +514,7 @@ export const sigMethods = {
     if (!re || re.slot !== slot || this.time > re.until) return false;
     if (re.snare) return this.triplineRecast(slot, x, z); // (2.7.1) Tripline: snapped back (sim/archerkit.js)
     if (re.farbell) return this.farbellGo(slot); // sim/mender.js
-    if (re.cradle) return this.cradleClose(); // sim/menderkit.js
+    if (re.cradle) return this.cradleClose(true); // sim/menderkit.js
     if (re.rk) return this.rkAgain(slot, x, z); // (2.68.0) the R key's second press (sim/rkeys.js)
     if (re.stolen) return this.pickThrow(slot, x, z); // (2.10.0) Pickpocket: the stolen blow thrown (sim/roguekit.js)
     if (re.sigil) return this.sigilNext(slot, x, z); // (2.11.0) Threefold Sigil: the next corner (sim/magekit.js)

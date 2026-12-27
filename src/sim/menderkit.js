@@ -43,6 +43,11 @@ export const menderKitMethods = {
     if (this.recasting || !isMenderPath(s)) return;
     if (s === 'whalesinger') {
       if (slot === 'e') this.slipstream(x, z);
+      if (slot === 'r') { // (2.77.5) Ko Ko: "the whale dive into the ground and pop up near the player rapidly"; and "when t2 is casted, it should keep the whale where it lands"
+        const W = this.whaleOf(), fx = W.x, fz = W.z, up = !!(p.form && p.form.id === 'whalesinger'), at = up ? { x: p.x, z: p.z } : this.clampToArena(p.x + dCos(dAtan2(z - p.z, x - p.x)) * Math.min(20, dist(x, z, p.x, p.z)), p.z + dSin(dAtan2(z - p.z, x - p.x)) * Math.min(20, dist(x, z, p.x, p.z)), 0.5);
+        W.x = W.hx = r2(at.x); W.z = W.hz = r2(at.z); W.under = 0; W.dart = 0; W.hold = this.time + (up ? 1.2 : WHALE.hold);
+        this.emit('mender', { k: 'rush', x: W.x, z: W.z, fx: r2(fx), fz: r2(fz), up: up ? 1 : 0, r: up ? (def.burstR || 8) : 9, pid: this.cur.pid });
+      }
       if (def.whaleTo) this.whaleSend(x, z, def.range || 14);
       if (ECHOES.has(slot)) this.whaleEcho(slot);
     } else if (s === 'dawnwing') {
@@ -163,12 +168,14 @@ export const menderKitMethods = {
     }
   },
   /** (sigRecast) a second press. */
-  cradleClose() {
+  cradleClose(press = false) {
     const p = this.player, K = p.cradle, S = MPK.cradle; if (!K) return false;
-    p.cradle = null; p.sigRe = null;
+    p.cradle = null; p.sigRe = null; let from = null;
+    // (2.77.5) pressed, not run out: along her own thread, into the middle of it. Ko Ko: "since the base meder's r skill is also a mobility tool, the follow subclasses' r should also be a mobility tool"
+    if (press && !p.dead && !(p.rootT > 0)) { from = [r2(p.x), r2(p.z)]; const a = dAtan2(p.z - K.z, p.x - K.x), to = this.clampToArena(K.x + dCos(a) * 0.9, K.z + dSin(a) * 0.9, p.radius); p.x = p.px = to.x; p.z = p.pz = to.z; p.dash = null; p.moveTarget = null; this.pushOut(p, p.radius); }
     const foes = this.sigRingFoes(K.x, K.z, K.r);
     for (const e of foes) { this.hitEnemy(e, K.dmg * S.close, { source: K.slot, heavy: true }); if (!e.dead && !fixed(e)) { this.stun(e, S.stun); this.pullTo(e, K.x, K.z, 0.8, K.slot); } }
-    this.emit('sig', { k: 'close', slot: K.slot, sig: 'cradle', x: K.x, z: K.z, r: K.r, n: foes.length }); this.menderXEnd(K.slot, K.x, K.z, K.dmg);
+    this.emit('sig', { k: 'close', slot: K.slot, sig: 'cradle', x: K.x, z: K.z, r: K.r, n: foes.length, from: from || undefined }); this.menderXEnd(K.slot, K.x, K.z, K.dmg);
     return true;
   },
   /** (sim/evolve.js) what the 2nd and 3rd Jobs add to her R and her S, whichever path she is on. */

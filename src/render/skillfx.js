@@ -1,7 +1,7 @@
 // Every skill's look (1.14): what the renderer draws for each cast and each skill event, with the effects in
 // vfx.js. skillFx() answers true for what it drew, and the renderer then skips its old flat shapes for it.
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
-import { PATH_CAST, sunThrust } from './menderpathfx.js';
+import { PATH_CAST, sunThrust, alightRing } from './menderpathfx.js';
 import * as THREE from 'three';
 import { shipFires } from './ghostship.js'; // (2.44.0)
 import { groveThorn } from './greatgrove.js'; // (2.45.0)
@@ -1145,7 +1145,7 @@ case 'stepMode': V.ring({ x: ev.x, z: ev.z, r0: 3, r1: 0.5, color: 0xc8a4ff, dur
       V.ring({ x: ev.x, z: ev.z, r0: 0.3, r1: (ev.radius || 5) * 0.7, color: 0xfff2c8, dur: 0.25, thick: 0.05 });
       return true;
     }
-    case 'fx2': {
+    case 'fx2': { if (ev.fx === 'alight') { alightRing(r, ev); return true; }
       const [c1] = hueOf(r, ev);
       if (ev.fx === 'aegischarge') {
         V.dome({ x: ev.x, z: ev.z, radius: 1.6, dur: ev.dur + 0.2, color: 0xffd36a, follow: ev.ally ? null : () => r.hero && r.hero.group.position });

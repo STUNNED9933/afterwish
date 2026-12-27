@@ -4196,7 +4196,7 @@ export class World {
         const end = def.qStep === 3 ? this.slamTo(x, z, a, range, radius) : aimPoint();
         p.leap = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, dmg, radius, stun: def.stun || 0, launch: def.launch || 0, slot, qFin: def.qStep === 3 || undefined /* (2.7.0) Q's Falling Slam: a dash calls it off */, burn: def.burnLand || 0, fx2: def.fx2 || null }; // (1.14) a form's leaps: their own slot, burns
         p.moveTarget = null;
-        const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: end.x, z: end.z, dir: 0, radius, t: 0, dur: def.duration, parryable: false };
+        const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: end.x, z: end.z, dir: 0, radius, t: 0, dur: def.duration, parryable: false, ...(def.fx2 === 'alight' ? { soft: true } : {}) /* (a painted ring of her own: render/menderpathfx.js) */ };
         this.telegraphs.push(tele);
         p.leap.tele = tele;
         this.emit('cast', { slot, fx: 'leap', x: p.x, z: p.z, ex: end.x, ez: end.z });
@@ -4228,6 +4228,7 @@ export class World {
         this.emit('cast', { slot, fx: def.castFx || 'line', x: p.x, z: p.z, dir: a, range, width: def.width, step: def.qStep || undefined });
         if (slot === 'z') this.shadowFangs(slot, dmg, x, z, range, def.width); // (2.42.0) a Shadowdancer's shadows cut with her
         if (lineFirst) this.sparkLeap(slot, dmg, lineFirst, lineHit); // (2.13.3) the spark leaps on (sim/magekit.js)
+        if (def.stride) this.strideIn(a, def.stride, slot, def.width); // (2.77.5)
         if (def.recoil) this.sigRecoil(a, def.recoil, slot, 'line'); // (1.53) and the hero the other way
         break;
       }

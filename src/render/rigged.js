@@ -2880,7 +2880,7 @@ for (const c of Object.keys(YOUNG_RECRUIT)) {
   Object.defineProperty(RIGGED, `hero_young_${c}`, { get: () => ({ ...RIGGED[`hero_${c}`], ...(c === 'rogue' ? OLD_ROGUE_GAIT : null), url: `models/young_${c}.glb`, height: YOUNG_HEIGHT[c], gender: YOUNG_RECRUIT[c] }), enumerable: true, configurable: true });
 }
 // (sim/mender.js: until she and her paths have bodies of their own, the Mage's, her coat in another colour)
-for (const [k, hue, sat] of [['mender', -0.16, 0.8], ['spec_whalesinger', -0.09, 1.1], ['form_whalesinger', -0.05, 1.2], ['spec_soulstitcher', 0.36, 1], ['form_soulstitcher', 0.39, 1.15], ['spec_dawnwing', 0.55, 1.05], ['form_dawnwing', 0.53, 1.25]]) Object.defineProperty(RIGGED, `hero_${k}`, { get: () => (/dawnwing/.test(k) ? { ...RIGGED.hero_warrior, url: 'models/spec_bulwark_p.glb', height: 1.95, gender: 'f', weaponLook: 'spear', stow: null } /* (2.77.5) a fighter in white and gold, on a fighter's moves: armour for a coat, until she has a body of her own */ : { ...RIGGED.hero_mage, hue, sat, ...(/soulstitcher/.test(k) ? { weaponLook: 'needle' } : null) }), enumerable: false, configurable: true });
+for (const [k, hue, sat] of [['mender', -0.16, 0.8], ['spec_whalesinger', -0.09, 1.1], ['form_whalesinger', -0.05, 1.2], ['spec_soulstitcher', 0.36, 1], ['form_soulstitcher', 0.39, 1.15], ['spec_dawnwing', 0.55, 1.05], ['form_dawnwing', 0.53, 1.25]]) Object.defineProperty(RIGGED, `hero_${k}`, { get: () => (/dawnwing/.test(k) ? { ...RIGGED.hero_warrior, url: 'models/spec_bulwark_p.glb', height: 1.95, gender: 'f', weaponLook: 'spear', stow: null, hue: 0.001, sat: 0.16, lift: /form/.test(k) ? 2.9 : 2.3 } /* (2.77.5) a fighter in white and gold, on a fighter's moves: armour for a coat, until she has a body of her own */ : { ...RIGGED.hero_mage, hue, sat, ...(/soulstitcher/.test(k) ? { weaponLook: 'needle' } : null) }), enumerable: false, configurable: true });
 export const troopLook = (cls, gender, rar = 0) => (YOUNG_RECRUIT[cls] === gender && !(rar > 0) ? `young_${cls}` : `keep_${cls}_${gender}`);
 
 export function heroLook(cls, spec, eternal = false, outfit = null, form = null) {
@@ -2902,7 +2902,7 @@ export function upgradeHero(model, cls, look = cls) {
   both.then(([tpl, made]) => {
     if (!tpl || model.disposed || model.rig) return;
     const rig = instantiate(tpl);
-    if (tpl.spec.hue) rig.group.traverse((o) => { if (o.isMesh && o.material && o.material.map) { o.material = o.material.clone(); reHue(o.material, tpl.spec.hue, tpl.spec.sat ?? 1); } });
+    if (tpl.spec.hue) rig.group.traverse((o) => { if (o.isMesh && o.material && o.material.map) { o.material = o.material.clone(); reHue(o.material, tpl.spec.hue, tpl.spec.sat ?? 1, tpl.spec.lift ?? 1); } });
     const arm = model.parts.arm;
     if (tpl.spec.noWeapon) {
       // (0.92) the Seraph holds nothing; (0.93) its stone glows a little from within, pale gold

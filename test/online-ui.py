@@ -12,7 +12,7 @@ token = subprocess.check_output(['node', '-e', f"""
 import('{ROOT}/game-server/accounts.mjs').then(({{ AccountStore }}) => {{
   const st = new AccountStore('{data}'); const a = st.signIn('google', 'g-test', 'Ko'); const t = st.newSession(a.id); st.flush(); console.log(t);
 }});"""]).decode().strip()
-env = dict(os.environ, AFTERWISH_PASSCODE='stun', PORT='8787', GOOGLE_CLIENT_ID='test-client.apps.googleusercontent.com', IMPORT='on', DATA_DIR=data)  # (the one-time import is closed on the live server: opened here to be checked)
+env = dict(os.environ, AFTERWISH_PASSCODE='stun', PORT='8784', GOOGLE_CLIENT_ID='test-client.apps.googleusercontent.com', IMPORT='on', DATA_DIR=data)  # (the one-time import is closed on the live server: opened here to be checked)
 srv = subprocess.Popen(['node', 'game-server/server.mjs'], cwd=str(ROOT), env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 web = subprocess.Popen(['python3', '-m', 'http.server', '8771', '--directory', str(ROOT / 'dist')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1.5)
@@ -26,12 +26,12 @@ try:
         pg = b.new_page(viewport={'width': 1100, 'height': 900})
         errs = []
         pg.on('pageerror', lambda e: errs.append(str(e)))
-        pg.goto('http://localhost:8771/index.html?server=ws://127.0.0.1:8787'); pg.wait_for_timeout(1500)
+        pg.goto('http://localhost:8771/index.html?server=ws://127.0.0.1:8784'); pg.wait_for_timeout(1500)
         # a level 45 mage in this browser, and a signed-in session for the local server
         pg.evaluate("""(tok) => {
           localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({ graphics: 'lowest', volume: 0, muted: true, cls: 'mage', name: 'Ko' }));
           localStorage.setItem('stunned-account-v1', JSON.stringify({ gold: 4321, tickets: 6 }));
-          localStorage.setItem('stunned-online-v1', JSON.stringify({ 'http://127.0.0.1:8787': tok }));
+          localStorage.setItem('stunned-online-v1', JSON.stringify({ 'http://127.0.0.1:8784': tok }));
         }""", token)
         pg.evaluate("() => localStorage.setItem('stunned-arena-save-v1-mage', JSON.stringify({ v: 2, cls: 'mage', level: 45, exp: 0, pace4: true, equipped: {}, bag: [] }))")
         pg.reload(); pg.wait_for_timeout(1500)
@@ -58,10 +58,11 @@ try:
         # (0.57.1) back to the title: "Play online" takes the online character into a Haven of its own
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300)
         pg.click('#btn-town'); pg.wait_for_function("() => game.mode === 'title'", timeout=90000); pg.wait_for_timeout(500)
-        check('signed in, the title leads with Explore online, with the online level', pg.is_visible('#btn-online') and 'level 45' in pg.inner_text('#btn-online').lower() and not pg.is_visible('#btn-explore'), pg.inner_text('#btn-online') if pg.is_visible('#btn-online') else 'hidden')
-        check('and says who is signed in, with offline as a quiet option', 'Ko' in pg.inner_text('#title-name') and pg.is_visible('#btn-explore-offline'))
+        # (2.3: the login page) signed in: Play, and who it is
+        check('signed in, the login page leads with Play', pg.is_visible('#btn-login') and 'Play' in pg.inner_text('#btn-login'), pg.inner_text('#btn-login') if pg.is_visible('#btn-login') else 'hidden')
+        check('and says who is signed in', 'Ko' in pg.inner_text('#title'))
         pg.screenshot(path=str(OUT / 'title-signed-in.png'))
-        pg.click('#btn-online-alone')
+        pg.evaluate("() => game.openMp()"); pg.wait_for_timeout(1200); pg.click('#btn-acct-alone' if pg.query_selector('#btn-acct-alone') else '#btn-online-alone')
         pg.wait_for_function("() => game.net && game.net.server && game.mode === 'play'", timeout=90000)
         pg.wait_for_timeout(1000)
         check('playing alone online: the badge says so, and it is the online character', 'Playing alone' in pg.inner_text('#room-badge') and pg.evaluate("() => game.net.alone && game.net.online && game.world.player.level") == 45, pg.inner_text('#room-badge'))

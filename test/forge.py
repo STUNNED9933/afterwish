@@ -37,6 +37,7 @@ with sync_playwright() as pw:
     # (2.6.3) Wren's scene, after the opening: keys wait while it plays, and Esc skips it (then her window: Esc again)
     for _ in range(2):
         if pg.evaluate("() => game.scene.on || game.mode === 'talk'"): pg.keyboard.press('Escape'); pg.wait_for_timeout(700)
+    pg.evaluate("() => game.act({ type: 'unequip', slot: 'weapon' })"); pg.wait_for_timeout(300)  # (something in the bag to put away)
     pg.keyboard.press('Tab'); pg.wait_for_timeout(800)
     pg.click('#tab-forge'); pg.wait_for_timeout(500)
     heads = pg.eval_on_selector_all('#forge h3', 'els => els.map((e) => e.textContent)')

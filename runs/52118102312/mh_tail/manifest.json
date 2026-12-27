@@ -1,0 +1,59 @@
+{
+  "id": "mh_tail",
+  "prompt": "head of a man with long black hair and a topknot. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-27T13:54:17.357Z",
+  "creditsBefore": 750,
+  "steps": {
+    "views": {
+      "task": "b477d94f-40de-4d1d-91a3-0b866f26c87c",
+      "result": {
+        "task_id": "b477d94f-40de-4d1d-91a3-0b866f26c87c",
+        "type": "generate_multiview_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/mh_tail/0-views/tripo-out/tools-models-concepts-head-tail-b477d94f",
+        "files": [
+          "generate_multiview_image.front_view.jpeg",
+          "generate_multiview_image.left_view.jpeg",
+          "generate_multiview_image.back_view.jpeg",
+          "generate_multiview_image.right_view.jpeg",
+          "preview.png"
+        ],
+        "preview": "out/models/mh_tail/0-views/tripo-out/tools-models-concepts-head-tail-b477d94f/preview.png"
+      }
+    },
+    "model": {
+      "task": "bc82ca6a-65f3-4380-adca-50384e53ab9c",
+      "result": {
+        "task_id": "bc82ca6a-65f3-4380-adca-50384e53ab9c",
+        "type": "multiview_to_model",
+        "status": "success",
+        "credits_consumed": 40,
+        "output_dir": "out/models/mh_tail/1-model/tripo-out/b477d94f-40de-4d1d-91a3-0b866f26-bc82ca6a",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/mh_tail/1-model/tripo-out/b477d94f-40de-4d1d-91a3-0b866f26-bc82ca6a/model.glb",
+        "preview": "out/models/mh_tail/1-model/tripo-out/b477d94f-40de-4d1d-91a3-0b866f26-bc82ca6a/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 700,
+  "creditsUsed": 50,
+  "finished": "2026-12-27T13:56:28.838Z",
+  "files": [
+    "0-views/tripo-out/tools-models-concepts-head-tail-b477d94f/generate_multiview_image.back_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-tail-b477d94f/generate_multiview_image.front_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-tail-b477d94f/generate_multiview_image.left_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-tail-b477d94f/generate_multiview_image.right_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-tail-b477d94f/preview.png",
+    "0-views/tripo-out/tools-models-concepts-head-tail-b477d94f/task.json",
+    "1-model/tripo-out/b477d94f-40de-4d1d-91a3-0b866f26-bc82ca6a/model.glb",
+    "1-model/tripo-out/b477d94f-40de-4d1d-91a3-0b866f26-bc82ca6a/preview.png",
+    "1-model/tripo-out/b477d94f-40de-4d1d-91a3-0b866f26-bc82ca6a/rendered_image.webp",
+    "1-model/tripo-out/b477d94f-40de-4d1d-91a3-0b866f26-bc82ca6a/task.json",
+    "manifest.json"
+  ]
+}

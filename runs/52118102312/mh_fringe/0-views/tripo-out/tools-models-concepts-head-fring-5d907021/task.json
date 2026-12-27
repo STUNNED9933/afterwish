@@ -1,0 +1,31 @@
+{
+  "task_id": "5d907021-df2c-4427-8cab-374542d09d9f",
+  "type": "image_to_multiview",
+  "status": "success",
+  "input": {
+    "file": {
+      "type": "jpeg",
+      "object": {
+        "key": "tcli_0eced0c35d744084a1c4084d603916fa/20261227/7e0fd8f4-6093-4740-9c19-911a7b114cda/file.jpeg",
+        "bucket": "tripo-data"
+      }
+    },
+    "model_version": "default"
+  },
+  "output_fields": [
+    "generate_multiview_image.front_view_url",
+    "generate_multiview_image.left_view_url",
+    "generate_multiview_image.back_view_url",
+    "generate_multiview_image.right_view_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-27T13:49:56.956267Z",
+  "completed_at": "2026-12-27T13:50:16.775697Z",
+  "files": [
+    "generate_multiview_image.front_view.jpeg",
+    "generate_multiview_image.left_view.jpeg",
+    "generate_multiview_image.back_view.jpeg",
+    "generate_multiview_image.right_view.jpeg",
+    "preview.png"
+  ]
+}

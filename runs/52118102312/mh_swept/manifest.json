@@ -1,0 +1,59 @@
+{
+  "id": "mh_swept",
+  "prompt": "head of a man with short swept brown hair. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-27T13:56:28.839Z",
+  "creditsBefore": 700,
+  "steps": {
+    "views": {
+      "task": "0e55c4d8-c5af-44b4-b90a-ddff77a3fe52",
+      "result": {
+        "task_id": "0e55c4d8-c5af-44b4-b90a-ddff77a3fe52",
+        "type": "generate_multiview_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/mh_swept/0-views/tripo-out/tools-models-concepts-head-swept-0e55c4d8",
+        "files": [
+          "generate_multiview_image.front_view.jpeg",
+          "generate_multiview_image.left_view.jpeg",
+          "generate_multiview_image.back_view.jpeg",
+          "generate_multiview_image.right_view.jpeg",
+          "preview.png"
+        ],
+        "preview": "out/models/mh_swept/0-views/tripo-out/tools-models-concepts-head-swept-0e55c4d8/preview.png"
+      }
+    },
+    "model": {
+      "task": "4e5723bf-df99-4ce4-bb14-0bee80a7850e",
+      "result": {
+        "task_id": "4e5723bf-df99-4ce4-bb14-0bee80a7850e",
+        "type": "multiview_to_model",
+        "status": "success",
+        "credits_consumed": 40,
+        "output_dir": "out/models/mh_swept/1-model/tripo-out/0e55c4d8-c5af-44b4-b90a-ddff77a3-4e5723bf",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/mh_swept/1-model/tripo-out/0e55c4d8-c5af-44b4-b90a-ddff77a3-4e5723bf/model.glb",
+        "preview": "out/models/mh_swept/1-model/tripo-out/0e55c4d8-c5af-44b4-b90a-ddff77a3-4e5723bf/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 650,
+  "creditsUsed": 50,
+  "finished": "2026-12-27T13:58:40.459Z",
+  "files": [
+    "0-views/tripo-out/tools-models-concepts-head-swept-0e55c4d8/generate_multiview_image.back_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-swept-0e55c4d8/generate_multiview_image.front_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-swept-0e55c4d8/generate_multiview_image.left_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-swept-0e55c4d8/generate_multiview_image.right_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-swept-0e55c4d8/preview.png",
+    "0-views/tripo-out/tools-models-concepts-head-swept-0e55c4d8/task.json",
+    "1-model/tripo-out/0e55c4d8-c5af-44b4-b90a-ddff77a3-4e5723bf/model.glb",
+    "1-model/tripo-out/0e55c4d8-c5af-44b4-b90a-ddff77a3-4e5723bf/preview.png",
+    "1-model/tripo-out/0e55c4d8-c5af-44b4-b90a-ddff77a3-4e5723bf/rendered_image.webp",
+    "1-model/tripo-out/0e55c4d8-c5af-44b4-b90a-ddff77a3-4e5723bf/task.json",
+    "manifest.json"
+  ]
+}

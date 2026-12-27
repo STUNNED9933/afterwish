@@ -1,0 +1,59 @@
+{
+  "id": "mh_fringe",
+  "prompt": "head of a man with short black hair and a parted fringe. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-27T13:49:53.673Z",
+  "creditsBefore": 850,
+  "steps": {
+    "views": {
+      "task": "5d907021-df2c-4427-8cab-374542d09d9f",
+      "result": {
+        "task_id": "5d907021-df2c-4427-8cab-374542d09d9f",
+        "type": "generate_multiview_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/mh_fringe/0-views/tripo-out/tools-models-concepts-head-fring-5d907021",
+        "files": [
+          "generate_multiview_image.front_view.jpeg",
+          "generate_multiview_image.left_view.jpeg",
+          "generate_multiview_image.back_view.jpeg",
+          "generate_multiview_image.right_view.jpeg",
+          "preview.png"
+        ],
+        "preview": "out/models/mh_fringe/0-views/tripo-out/tools-models-concepts-head-fring-5d907021/preview.png"
+      }
+    },
+    "model": {
+      "task": "3b544a97-8cc2-4f31-9522-e77dd7948d24",
+      "result": {
+        "task_id": "3b544a97-8cc2-4f31-9522-e77dd7948d24",
+        "type": "multiview_to_model",
+        "status": "success",
+        "credits_consumed": 40,
+        "output_dir": "out/models/mh_fringe/1-model/tripo-out/5d907021-df2c-4427-8cab-374542d0-3b544a97",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/mh_fringe/1-model/tripo-out/5d907021-df2c-4427-8cab-374542d0-3b544a97/model.glb",
+        "preview": "out/models/mh_fringe/1-model/tripo-out/5d907021-df2c-4427-8cab-374542d0-3b544a97/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 800,
+  "creditsUsed": 50,
+  "finished": "2026-12-27T13:52:06.789Z",
+  "files": [
+    "0-views/tripo-out/tools-models-concepts-head-fring-5d907021/generate_multiview_image.back_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-fring-5d907021/generate_multiview_image.front_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-fring-5d907021/generate_multiview_image.left_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-fring-5d907021/generate_multiview_image.right_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-head-fring-5d907021/preview.png",
+    "0-views/tripo-out/tools-models-concepts-head-fring-5d907021/task.json",
+    "1-model/tripo-out/5d907021-df2c-4427-8cab-374542d0-3b544a97/model.glb",
+    "1-model/tripo-out/5d907021-df2c-4427-8cab-374542d0-3b544a97/preview.png",
+    "1-model/tripo-out/5d907021-df2c-4427-8cab-374542d0-3b544a97/rendered_image.webp",
+    "1-model/tripo-out/5d907021-df2c-4427-8cab-374542d0-3b544a97/task.json",
+    "manifest.json"
+  ]
+}

@@ -6081,7 +6081,7 @@ export class World {
       if (blowPct > 0) dealt += blowPct * p.stats.maxHp * Math.max(1, 1 - m.dmgTaken);
       dealt = Math.min(dealt, B.cap * p.stats.maxHp);
     }
-    else if (from && from.def.boss && !this.trial) dealt = Math.max(dealt, bossBite(from, blowPct) * p.stats.maxHp * Math.max(BITE.soft, 1 - m.dmgTaken)); // (2.77.4) a boss's blow is always felt
+    else if (from && from.def && from.def.boss && !this.trial) dealt = Math.max(dealt, bossBite(from, blowPct) * p.stats.maxHp * Math.max(BITE.soft, 1 - m.dmgTaken)); // (2.77.4) a boss's blow is always felt
     if (killing > 0) { // (2.67.0) a Hard boss's killing blow (sim/dance.js KILLING): this much of your health, whatever you wear
       dealt = killing * p.stats.maxHp;
       this.emit('killingHit', { x: p.x, z: p.z, hero: this.cur.pid });

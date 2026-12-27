@@ -1,5 +1,6 @@
 // (2.13.2) Kits 9: the remaining skills, class by class (the Warrior's: test/juggle.test.mjs). The Rogue: Flying
 // Dagger's mark, Fan of Knives ripped back, Last Rites' chain, and the job upgrades of Pickpocket and Shadow Swap.
+import './helpers/atnothing.mjs';
 import './helpers/legacy-skills.mjs';
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';

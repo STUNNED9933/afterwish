@@ -5792,6 +5792,8 @@ a.link-btn { text-decoration: none; display: inline-block; }
 .login-box.first #login-acct, .login-box.first #login-pass-row, .login-box.first #btn-login { display: none !important; }
 #btn-play-now { width: 100%; min-height: 56px; font-size: 21px; }
 #btn-have-account { align-self: center; }
+@media (max-height: 780px) { .cm-card .cm-make { position: sticky; bottom: -0.6em; z-index: 1; box-shadow: 0 -0.7em 0.9em 0.5em #10182a, 0 1em 0 0.6em #10182a !important; } } /* (2.73.0) a short window: the button is always on the card */
+body:has(#charmake:not(.hidden)) #try-chip { display: none; }
 body.trying #login-acct, body.trying #btn-login, body.trying #login-pass-row, body.trying #btn-explore, body.trying #btn-have-account, body.trying #login-privacy { display: none !important; } /* (2.73.0) ?try=mender */
 #login-privacy { align-self: center; font-size: 13px; }
 #title-snow { display: none; }

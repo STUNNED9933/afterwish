@@ -36,7 +36,7 @@ export function openWardrobe(stage, cls, player, apply, creation = null) {
     <p class="wd-help" role="status">Loading preview…</p>
   </div>
   <div class="wd-panel">
-    <header><div><small>${creation && creation.play ? creation.job : creation ? '02 / 03   ·   '+creation.job : 'Appearance Voucher'}</small>
+    <header><div><small>${creation && creation.play ? creation.job : creation ? creation.job : 'Appearance Voucher'}</small>
       <h2 id="wardrobe-heading">Appearance</h2></div><button type="button" class="ghost" data-reset>Reset</button></header>
     <nav>${['Presets','Body','Face','Colours'].map((n,i)=>`<button type="button" data-tab="${i}">${n}</button>`).join('')}</nav>
     <div class="wd-content">

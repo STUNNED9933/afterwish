@@ -41,7 +41,8 @@ const run = (w, n = 1) => { const evs = []; for (let i = 0; i < n; i++) { w.step
   ok(main.every(([, q]) => q.reward && q.reward.exp > 0), 'every Lacuna story quest pays EXP now');
   const order = STORY_SO_FAR.map((e) => e.after);
   ok(order.indexOf('lives') < order.indexOf('l_wake') && order.indexOf('l4_letgo') < order.indexOf('sky1') && order.indexOf('sky1') < order.indexOf('sky4') && order.indexOf('sky4') === order.length - 1, 'Story so far: the crack, Lacuna, then the sky, which is where it ends');
-  ok(/Not the sky/.test(QUESTS.crack.offer) && /who answers it first/.test(QUESTS.sky1.offer), 'Wren puts the sky off, and comes back to it with what Lacuna left open');
+  ok(/don't mean the sky/.test(QUESTS.crack.offer) && /It can wait/.test(QUESTS.crack.offer) && /answer it first/.test(QUESTS.sky1.offer), // (2.77.0: her words were written again; what she says is the same)
+    'Wren puts the sky off, and comes back to it with what Lacuna left open');
 }
 // ---- the crack opens after the Deep
 {

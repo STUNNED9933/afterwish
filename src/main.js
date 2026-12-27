@@ -1724,6 +1724,7 @@ function start(hot = {}) {
     const was = mode;
     mode = next;
     document.body.dataset.mode = mode;
+    if (mode === 'play') laidAt = -1e9; // (2.77.1) back in the world: what floats is set again at once (the guide's line lay on the quest list's tabs for a moment)
     document.body.dataset.from = mode === 'gear' ? gearReturn : '';
     // Drop keyboard focus from buttons so Space parries instead of re-clicking one.
     if (mode === 'play' && document.activeElement && document.activeElement !== document.body) document.activeElement.blur();

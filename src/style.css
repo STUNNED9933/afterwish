@@ -5279,6 +5279,10 @@ body.in-run #quest-track, body.in-run #guide-switch, body.op-on #quest-track, bo
 .float.skin-candy.crit > span { animation: dmgBounce 0.4s cubic-bezier(0.3, 2.4, 0.5, 1); }
 @keyframes dmgBounce { 0% { transform: scale(0.4) translateY(10px); } 70% { transform: scale(1.12) translateY(-3px); } 100% { transform: none; } }
 .float.skin-star { --nf: #e7d4ff; --ns: #3a1466; --cf: #ffe48a; --cs: #5a2a8a; --glow: rgba(190, 140, 255, 0.85); --cmark: '✧'; }
+.float.skin-moon { --nf: #e6efff; --ns: #1a2a5c; --cf: #ffffff; --cs: #35549c; --glow: rgba(170, 200, 255, 0.85); --cmark: '☾'; } /* (2.71.0) for Moonpetals (sim/petals.js) */
+.float.skin-sakura { --nf: #ffd3e2; --ns: #7a1440; --cf: #ff7fae; --cs: #ffffff; --glow: rgba(255, 150, 190, 0.8); --cmark: '✿'; }
+.float.skin-neon { --nf: #ff8fdc; --ns: #12041e; --cf: #ffe600; --cs: #12041e; --glow: rgba(255, 60, 200, 0.9); --cmark: '✦'; }
+.float.skin-molten { --nf: #ffc75a; --ns: #231a16; --cf: #fff6c0; --cs: #8a2f00; --glow: rgba(255, 130, 20, 0.85); --cmark: '♛'; }
 .float.skin-pixel { --nf: #7dff8a; --ns: #0a2a10; --cf: #fffd6b; --cs: #3a3000; --cmark: '★'; font-family: 'Courier New', Consolas, monospace; font-weight: 700; letter-spacing: 0.02em; text-shadow: 3px 3px 0 var(--ns), 2px 2px 0 var(--ns), -1px -1px 0 var(--ns), 1px -1px 0 var(--ns), -1px 1px 0 var(--ns); }
 .float.skin-pixel.crit { text-shadow: 3px 3px 0 var(--cs), 2px 2px 0 var(--cs), -1px -1px 0 var(--cs), 1px -1px 0 var(--cs), -1px 1px 0 var(--cs); }
 .float.skin-pixel > span { animation: dmgStep 0.2s steps(3); }

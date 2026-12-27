@@ -5,7 +5,9 @@
 // key has a window to hit or a count to keep; most go on working for some seconds after one press; and what a player learns is where to put things:
 //   Whalesinger    the Echo: whatever stands between her and her whale when she casts is struck again
 //   Soulstitcher   the Seam: whatever her skills touch is sewn, and a blow on one sewn is felt by the rest
-//   Dawnwing       the Trail: every dive leaves a road of light, and a dive across one is ready again at once
+//   Dawnwing       Lift: every skill she lands up close carries her higher, up to three; coming down spends it (harder, wider, and a shield for whoever is near)
+// (2.77.5) The Dawnwing again, from nothing. Ko Ko, 28 December 2026: "dawnwing is by far the worst out of the 3 menders. I want it to be a melee variant within the mender class. I think her entire kit
+// needs improving ... Please rework dawnwing's entire kit". The roads of light are gone (drawn on the ground, and nothing to do with a spear). She fights at arm's length, and what she builds is height.
 import { CONFIG } from '../config.js';
 import { MENDER_CLASS } from './mender.js';
 
@@ -16,7 +18,7 @@ const pct = (v) => `${Math.round(v * 1000) / 10}%`;
 /** The numbers of the paths' own rules. */
 export const WHALE = { near: 3.2, speed: 13, rush: 26, hold: 6, every: 2, r: 3.2, share: 0.55, mend: 0.012, see: 13, line: 1.7, echo: 0.3, icd: 0.35, big: 1.7, breach: 3 };
 export const SEAM = { most: 6, secs: 10, share: 0.2, reach: 18, icd: 0.12, friend: 0.25 };
-export const TRAIL = { secs: 4, w: 2.2, every: 0.5, share: 0.16, mend: 0.012, ms: 0.25, most: 6, cross: 0.5 };
+export const LIFT = { most: 3, secs: 8, more: 0.15, wide: 0.5, halo: 0.025, keep: 5, reach: 6 }; // each step of Lift: this much harder and wider coming down, and this share of health as a shield for `keep` s to friends within `reach`
 export const MPK = {
   // Whalesinger
   fluke: { r: [3, 3.4, 5], reach: 12 },
@@ -40,17 +42,19 @@ export const MPK = {
   ripper: { len: 15, w: 2.4, sewn: 0.8 },
   // Dawnwing
   mantle: { reach: 14, near: 7, share: 0.15, secs: 6, r: 4, burst: 0.7 },
-  lance: { len: 4.6, w: 1.9, dive: 8.5, past: 2.4 },
+  lance: { len: 5, w: 1.9, sweep: 4.2, arc: 3.3, rise: 4.8, riseArc: 2.5, air: 0.9 },
+  flash: { r: 6, arc: 1.9 },
   alight: { r: 4.4 },
+  beat: { back: 0.5, most: 3 },
   snatch: { reach: 10, carry: 6, r: 3.4, halo: 0.1 },
-  wheel: { secs: 6, r: 3.6, every: 0.4, share: 0.1, more: 0.5, longest: 9 },
-  lark: { w: 2.8, more: 0.12, most: 6 },
-  noon: { up: 0.7, r: 6, reach: 12 },
+  wheel: { secs: 6, r: 3.6, every: 0.4, share: 0.1, more: 1, longest: 9 },
+  lark: { r: 5, air: 1.1, first: 0.45, n: 4, gap: 0.16, each: 0.24 },
+  noon: { up: 0.7, r: 6, reach: 12, spears: 2, sr: 2.4, share: 0.26, gap: 0.11 },
 };
 
 /** A signature skill in a slot of the book (the same damage as every other path's: sim/skillbook.js). */
 const d1 = (s, lvl) => 1.5 * s.ad + 20 + 6 * lvl, d2 = (s, lvl) => 2.1 * s.ad + 30 + 9 * lvl, d3 = (s, lvl) => 3.0 * s.ad + 45 + 12 * lvl;
-const book = (slot, sig, o) => ({ type: 'sig', sig, unlock: 30, rankOf: { b1: 'q', b2: 'w', b3: 'r' }[slot], dmg: { b1: d1, b2: d2, b3: d3 }[slot], book: true, rule: (o.desc.match(/[^.:]*\b(whale|sewn|thread|road)[^.]*\.(\d[^.]*\.)*/g) || ['']).pop().trim() /* (its line about the path's own rule, as every signature skill has: test/kitbind.test.mjs) */, ...o });
+const book = (slot, sig, o) => ({ type: 'sig', sig, unlock: 30, rankOf: { b1: 'q', b2: 'w', b3: 'r' }[slot], dmg: { b1: d1, b2: d2, b3: d3 }[slot], book: true, rule: (o.desc.match(/[^.:]*\b(whale|sewn|thread|Lift)[^.]*\.(\d[^.]*\.)*/g) || ['']).pop().trim() /* (its line about the path's own rule, as every signature skill has: test/kitbind.test.mjs) */, ...o });
 const X = (o) => ({ type: 'enl', enl: o.kind, enlN: 1, unlock: 40, cd: 14, rankOf: 'r', dmg: (s, lvl) => 1.9 * s.ad + 25 + 8 * lvl, ...o });
 const C = (o) => ({ type: 'enl', enl: o.kind, enlN: 2, unlock: 70, cd: 22, rankOf: 'r', dmg: (s, lvl) => 3.2 * s.ad + 40 + 13 * lvl, ...o });
 const pr = (name) => (m, f = 1) => { (m.pr || (m.pr = {}))[name] = f; };
@@ -115,29 +119,29 @@ export const M_SPECS = {
   },
   dawnwing: {
     cls: 'mender', name: 'Dawnwing', basic: { range: 3, mult: 1, shot: undefined, speed: undefined },
-    blurb: 'Wings of light and a spear of it. Wherever it is worst, she has just landed. The roads she leaves in the air burn what follows her and mend whoever runs along them.',
+    blurb: 'A spear, a pair of wings, and no patience for standing at the back. She fights at arm\'s length, climbs with every blow, and comes down where it is worst with everyone under her wing.',
     perk: {
-      name: 'The Trail',
-      desc: `Each dive leaves a road of light for ${TRAIL.secs} seconds: it burns enemies on it, and whoever of you runs along it is mended and quicker. A dive across one of your roads takes ${pct(TRAIL.cross)} off Wingbeat's wait and flares where they cross.`,
-      apply: (m) => { m.trail = 1; },
+      name: 'Lift',
+      desc: `Every skill you land up close carries you higher: one step of Lift, up to ${LIFT.most}. Coming down on them (Alight, Snatch, Noonfall) spends it all: ${pct(LIFT.more)} harder and ${LIFT.wide} m wider for each step, and a shield of ${pct(LIFT.halo)} of their health for each step to you and every friend within ${LIFT.reach} m, for ${LIFT.keep} seconds.`,
+      apply: (m) => { m.lift = 1; },
     },
     kit: {
-      q: { key: 'Q', name: 'Dawn Lance', type: 'peal', peal: 'lance', qNames: { type: 'peal', names: ['Dawn Lance', 'Dawn Lance', 'Dawn Dive'], says: ['a thrust', 'a second', 'a dive right through them, and it spends your Grace'] }, icon: 'md_dawn_lance', unlock: 1, cd: 2.2, range: MPK.lance.dive, width: MPK.lance.w, dmg: ad(1.45, 15, 5.4),
-        desc: `Thrust your spear through what is before you, ${MPK.lance.len} m. The third is a dive: straight through the enemy nearest where you aim (${MPK.lance.dive} m), leaving a road of light behind you, and it spends your Grace.` },
+      q: { key: 'Q', name: 'Dawn Lance', type: 'peal', peal: 'lance', qNames: { type: 'peal', names: ['Dawn Lance', 'Wide Morning', 'Daybreak'], says: ['a thrust through them', 'the spear comes round you in a wide cut', 'up from the ground, throwing them into the air, and it spends your Grace'] }, icon: 'md_dawn_lance', unlock: 1, cd: 2.2, range: MPK.lance.len, width: MPK.lance.w, dmg: ad(1.45, 15, 5.4),
+        desc: `Thrust your spear through what is before you, ${MPK.lance.len} m. Again, and it comes round in a wide cut (${MPK.lance.sweep} m). The third comes up from the ground (${MPK.lance.rise} m), throws them into the air and spends your Grace. Each that lands is a step of Lift.` },
       w: { key: 'W', name: 'Alight', type: 'leap', icon: 'md_alight', fx2: 'alight', unlock: 2, cd: 8, range: 10, radius: MPK.alight.r, duration: 0.42, stun: 0.5, dmg: ad(1.9, 21, 7),
-        desc: `Up on your wings and down on your cursor, up to 10 m away: everything within ${MPK.alight.r} m is struck and stunned for half a second. You leave a road of light under you as you go.` },
+        desc: `Up on your wings and down spear first on your cursor, up to 10 m away: everything within ${MPK.alight.r} m is struck and stunned for half a second. It spends your Lift.` },
       e: { key: 'E', name: 'Wingbeat', type: 'dash', icon: 'md_wingbeat', unlock: 3, cd: 6, range: 8, minRange: 3, duration: 0.16, width: 2.4, dmg: ad(0.7, 9, 3.5),
-        desc: 'One beat of your wings, 8 m, striking what you pass and leaving a road of light. Across a road you have already made, it is ready again in half the time.' },
+        desc: `One beat of your wings, 8 m, striking what you pass: a step of Lift. Each enemy you pass brings it back ${MPK.beat.back} seconds sooner (up to ${MPK.beat.most} of them).` },
       r: { key: 'R', name: 'First Light', type: 'transform', icon: 'md_first_light', unlock: 6, cd: 40, burst: true, burstR: 6, dmg: ad(2.4, 32, 10),
-        desc: 'Open your wings: everything within 6 m is struck, and for 12 seconds you are the Morning. You fly over anything in your way, and your roads last twice as long.' },
+        desc: 'Open your wings: everything within 6 m is struck, and for 12 seconds you are the Morning. You fly over anything in your way, and your Lift is always full, however often you spend it.' },
     },
     talents: [
       stat('dw_wing', 'minor', 'Strong Wings', 5, (r) => `+${4 * r}% spell power.`, (m, r) => { m.adPct += 0.04 * r; }),
       stat('dw_eye', 'minor', 'Far Sight', 5, (r) => `+${3 * r}% critical strike chance.`, (m, r) => { m.crit += 3 * r; }),
       stat('dw_lance', 'minor', 'Bright Spear', 5, (r) => `Dawn Lance deals ${8 * r}% more.`, (m, r) => { m.qDmg *= 1 + 0.08 * r; }),
-      stat('dw_trail', 'major', 'Long Roads', 3, (r) => `Your roads last ${r} second${r > 1 ? 's' : ''} longer and burn ${15 * r}% harder.`, (m, r) => { m.trailTime = (m.trailTime || 0) + r; m.trailDmg = (m.trailDmg || 0) + 0.15 * r; }),
+      stat('dw_trail', 'major', 'From a Height', 3, (r) => `Each step of Lift makes your landing ${3 * r}% harder still, and its shield ${pct(0.005 * r)} of health bigger.`, (m, r) => { m.liftMore = (m.liftMore || 0) + 0.03 * r; m.liftHalo = (m.liftHalo || 0) + 0.005 * r; }),
       stat('dw_form', 'major', 'Morning', 3, (r) => `As the Morning you deal ${10 * r}% more, and it lasts ${r} second${r > 1 ? 's' : ''} longer.`, (m, r) => { m.formDmg += 0.1 * r; m.formTime = (m.formTime || 0) + r; }),
-      stat('dw_cap', 'capstone', 'Dawn Chorus', 1, () => 'The flare where a dive crosses a road is twice as hard and mends everyone near.', (m) => { m.trailFlare = 1; }),
+      stat('dw_cap', 'capstone', 'Dawn Chorus', 1, () => 'Coming down with your Lift full, the ground answers a moment later: everything under you is struck again for 40%.', (m) => { m.landTwice = 0.4; }),
     ],
   },
 };
@@ -166,12 +170,12 @@ export const M_FORMS = {
   },
   dawnwing: {
     name: 'The Morning', look: 'form_dawnwing', dur: 12, ms: 0.25,
-    blurb: 'First Light opens her wings all the way: she flies over whatever is in her way, and the roads she leaves last twice as long.',
+    blurb: 'First Light opens her wings all the way: she flies over whatever is in her way, and she is never brought down. Her Lift is full however often she spends it.',
     kit: {
-      q: { key: 'Q', name: 'Sunspear', type: 'line', icon: 'md_sunspear', castFx: 'z_sun', unlock: 1, cd: 1.6, range: 20, width: 2.6, dmg: ad(1.7, 17, 6), desc: 'Throw your spear as a ray of the sun through everything in a 20 m line.' },
-      w: { key: 'W', name: 'Alight', type: 'leap', icon: 'md_alight', fx2: 'alight', unlock: 2, cd: 5, range: 16, radius: 6, duration: 0.4, stun: 0.6, dmg: ad(3, 32, 11), desc: 'Up, and down on your cursor (16 m): everything within 6 m is struck and stunned.' },
-      e: { key: 'E', name: 'Wingbeat', type: 'dash', icon: 'md_wingbeat', unlock: 3, cd: 3, range: 11, minRange: 3, duration: 0.17, width: 3, dmg: ad(1, 12, 4.5), desc: 'A great beat of your wings, 11 m, leaving a road of light.' },
-      r: { key: 'R', name: 'High Morning', type: 'nova2', icon: 'md_high_morning', fx: 'highmorning', unlock: 6, cd: 7, radius: 9, at: true, range: 20, finale: true, finaleMult: 4.5, dmg: ad(9, 100, 30), desc: 'All the light there is, by your cursor (20 m): everything within 9 m takes a great deal. It ends the Morning.' },
+      q: { key: 'Q', name: 'Sunspear', type: 'line', icon: 'md_sunspear', castFx: 'z_sun', unlock: 1, cd: 1.6, range: 11, width: 4, dmg: ad(1.7, 17, 6), desc: 'A thrust with the whole morning behind it, through everything 11 m before you and 4 m wide.' },
+      w: { key: 'W', name: 'Alight', type: 'leap', icon: 'md_alight', fx2: 'alight', unlock: 2, cd: 5, range: 16, radius: 6, duration: 0.4, stun: 0.6, dmg: ad(3, 32, 11), desc: 'Up, and down on your cursor (16 m), at full Lift every time: everything within 6 m is struck and stunned, and friends near are shielded.' },
+      e: { key: 'E', name: 'Wingbeat', type: 'dash', icon: 'md_wingbeat', unlock: 3, cd: 3, range: 11, minRange: 3, duration: 0.17, width: 3, dmg: ad(1, 12, 4.5), desc: 'A great beat of your wings, 11 m, through whatever is there.' },
+      r: { key: 'R', name: 'High Morning', type: 'nova2', icon: 'md_high_morning', fx: 'highmorning', unlock: 6, cd: 7, radius: 9, at: true, range: 20, finale: true, finaleMult: 4.5, dmg: ad(9, 100, 30), desc: 'Spears of the sun fall by your cursor (20 m): everything within 9 m takes a great deal. It ends the Morning.' },
     },
   },
 };
@@ -187,8 +191,8 @@ export const M_CLASS_SKILLS = {
     x: { name: "Cat's Cradle", type: 'sig', sig: 'cradle', icon: "md_cats_cradle", unlock: 10, cd: 11, range: 11, radius: MPK.cradle.r, rankOf: 'e', dmg: ad(1.6, 17, 5.6), desc: `String a web ${MPK.cradle.r} m wide where you aim: what is inside cannot leave it for ${MPK.cradle.secs} seconds (a boss can), and the threads cut it. Press again to close it: they are pulled to the middle, struck hard and stunned.` },
   },
   dawnwing: {
-    z: { name: 'Sunthread', type: 'line', icon: 'md_sunthread', castFx: 'z_sun', unlock: 2, cd: 3, range: 12, width: 1.6, rankOf: 'q', dmg: ad(1.1, 11, 4), desc: 'A thin ray of the sun through everything in a 12 m line. It leaves them Dazzled for 8 seconds: your other skills do more to a Dazzled enemy.' },
-    x: { name: 'Snatch', type: 'sig', sig: 'snatch', icon: 'md_snatch', unlock: 10, cd: 9, range: MPK.snatch.reach, rankOf: 'e', dmg: ad(1.6, 17, 5.6), desc: `Dive on whoever is nearest where you aim (${MPK.snatch.reach} m) and carry them ${MPK.snatch.carry} m on. An enemy is dropped on the others, ${MPK.snatch.r} m round; a friend is set down safe, with a halo of ${pct(MPK.snatch.halo)} of their health. (A boss is too heavy: you strike it and fly on past.)` },
+    z: { name: 'Sunflash', type: 'sig', sig: 'sunflash', icon: 'md_sunthread', unlock: 2, cd: 3, range: 0, radius: MPK.flash.r, rankOf: 'q', dmg: ad(1.1, 11, 4), desc: `Turn the blade and the sun comes off it: everything ${MPK.flash.r} m before you is struck, a step of Lift. It leaves them Dazzled for 8 seconds: your other skills do more to a Dazzled enemy.` },
+    x: { name: 'Snatch', type: 'sig', sig: 'snatch', icon: 'md_snatch', unlock: 10, cd: 9, range: MPK.snatch.reach, rankOf: 'e', dmg: ad(1.6, 17, 5.6), desc: `Dive on whoever is nearest where you aim (${MPK.snatch.reach} m) and carry them ${MPK.snatch.carry} m on. An enemy is dropped on the others, ${MPK.snatch.r} m round; a friend is set down safe, with a halo of ${pct(MPK.snatch.halo)} of their health. (A boss is too heavy: you strike it and fly on past.) It spends your Lift.` },
   },
 };
 // S, the class's Second Wind, reaches further on two of the paths (menderWindFoes)
@@ -210,9 +214,9 @@ export const M_BOOK = {
     b3: book('b3', 'ripper', { name: 'Seam Ripper', icon: 'md_seam_ripper', cd: 20, range: MPK.ripper.len, width: MPK.ripper.w, desc: `One long cut, ${MPK.ripper.len} m, through everything in the way. An enemy that is sewn is torn along the seam: ${pct(MPK.ripper.sewn)} more.` }),
   },
   dawnwing: {
-    b1: book('b1', 'sunwheel', { name: 'Sunwheel', icon: 'md_sunwheel', cd: 12, range: 0, radius: MPK.wheel.r, desc: `Your wings turn round you as you move, for ${MPK.wheel.secs} seconds: everything within ${MPK.wheel.r} m is struck again and again. Each road of light you cross while they turn keeps them turning half a second longer (up to ${MPK.wheel.longest} in all).` }),
-    b2: book('b2', 'larksrise', { name: "Lark's Rise", icon: "md_larks_rise", cd: 13, range: 0, desc: `Every road of light you have on the ground goes up at once, striking everything on it. Each is ${pct(MPK.lark.more)} harder for every other (up to ${MPK.lark.most}). With none, you beat your wings and one bursts under you.` }),
-    b3: book('b3', 'noon', { name: 'Noonfall', icon: 'md_noonfall', cd: 20, range: MPK.noon.reach, radius: MPK.noon.r, desc: `Straight up, out of reach, and down like noon where you aim (${MPK.noon.reach} m): everything within ${MPK.noon.r} m is struck hard, and four roads of light run out from where you land.` }),
+    b1: book('b1', 'sunwheel', { name: 'Sunwheel', icon: 'md_sunwheel', cd: 12, range: 0, radius: MPK.wheel.r, desc: `Your spear wheels round you as you move, for ${MPK.wheel.secs} seconds: everything within ${MPK.wheel.r} m is struck again and again, a step of Lift each second. Each time you spend Lift while it turns, it turns ${MPK.wheel.more} second longer (up to ${MPK.wheel.longest} in all).` }),
+    b2: book('b2', 'larksrise', { name: "Lark's Rise", icon: 'md_larks_rise', cd: 13, range: 0, radius: MPK.lark.r, desc: `Beat your wings and take them up with you: everything within ${MPK.lark.r} m is struck and thrown high into the air (a boss keeps its feet), then run through ${MPK.lark.n} times before it comes down. It fills your Lift.` }),
+    b3: book('b3', 'noon', { name: 'Noonfall', icon: 'md_noonfall', cd: 20, range: MPK.noon.reach, radius: MPK.noon.r, desc: `Straight up, out of reach, and down like noon where you aim (${MPK.noon.reach} m): everything within ${MPK.noon.r} m is struck hard. It spends your Lift, and spears of light fall after you: ${MPK.noon.spears}, and one more for each step.` }),
   },
 };
 export const M_LINKS = { whalesinger: [['b1', 'b3']], soulstitcher: [['b1', 'b2']], dawnwing: [['b1', 'b2']] };
@@ -221,7 +225,7 @@ export const M_LINKS = { whalesinger: [['b1', 'b3']], soulstitcher: [['b1', 'b2'
 export const M_PR = {
   wsHarmony: { per: 0.05, max: 0.2 }, wsLullaby: { amp: 0.1 }, wsFriend: { amp: 0.12, reach: 6 },
   ssTension: { per: 0.02, max: 0.12 }, ssMending: { heal: 0.006, icd: 0.5 }, ssKnot: { amp: 0.12 },
-  dwUpdraft: { amp: 0.1, lasts: 3 }, dwWarm: { share: 0.08 }, dwZenith: { crit: 0.4 },
+  dwUpdraft: { amp: 0.1, lasts: 3 }, dwWarm: { share: 0.08, lasts: 5 }, dwZenith: { crit: 0.4 },
 };
 export const M_PR_STRENGTH = { wsHarmony: ['per', 'max'], wsLullaby: ['amp'], wsFriend: ['amp'], ssTension: ['per', 'max'], ssMending: ['heal'], ssKnot: ['amp'], dwUpdraft: ['amp'], dwWarm: ['share'], dwZenith: ['crit'] };
 const P = M_PR;
@@ -237,9 +241,9 @@ export const M_PASSIVES = {
     p3: { name: 'Tight Knot', icon: 'md_tight_knot', apply: pr('ssKnot'), desc: `A sewn enemy standing within 3 m of another that is sewn, or any boss that is sewn, takes ${pct(P.ssKnot.amp)} more from you. Pull them together.` },
   },
   dawnwing: {
-    p1: { name: 'Updraft', icon: 'md_updraft', apply: pr('dwUpdraft'), desc: `For ${P.dwUpdraft.lasts} seconds after a dive, every hit you deal is ${pct(P.dwUpdraft.amp)} harder.` },
-    p2: { name: 'Warm Light', icon: 'md_warm_light', apply: pr('dwWarm'), desc: `Standing on a road of your own light, you take ${pct(P.dwWarm.share)} less from every blow, and so do your friends.` },
-    p3: { name: 'Zenith', icon: 'md_zenith', apply: pr('dwZenith'), desc: `Your critical hits on an enemy standing on one of your roads deal a further ${pct(P.dwZenith.crit)} damage.` },
+    p1: { name: 'Updraft', icon: 'md_updraft', apply: pr('dwUpdraft'), desc: `For ${P.dwUpdraft.lasts} seconds after you spend Lift, every hit you deal is ${pct(P.dwUpdraft.amp)} harder.` },
+    p2: { name: 'Warm Light', icon: 'md_warm_light', apply: pr('dwWarm'), desc: `For ${P.dwWarm.lasts} seconds after a landing that spent Lift, you and every friend it shielded take ${pct(P.dwWarm.share)} less from every blow.` },
+    p3: { name: 'Zenith', icon: 'md_zenith', apply: pr('dwZenith'), desc: `Your critical hits on an enemy that is Dazzled, stunned or in the air deal a further ${pct(P.dwZenith.crit)} damage.` },
   },
 };
 
@@ -254,8 +258,8 @@ export const M_ENL = {
     en2: C({ kind: 'redthread', k: 1, move: 'bolt', name: 'The Red Thread', icon: 'md_red_thread', range: 14, radius: 5, desc: 'A red thread finds the strongest enemy near where you aim (14 m) and pulls tight: it and everything within 5 m of it is struck and sewn.', withX: 'During Cocoon, or within 4 seconds of it: every enemy already sewn takes the blow too, for 60%.', short: 'A red thread pulls tight on the strongest enemy near your aim.' }),
   },
   dawnwing: {
-    en1: X({ kind: 'foldedwings', k: 1, move: 'nova', name: 'Folded Wings', icon: 'md_folded_wings', desc: 'You fold your wings round you, and light pours off them. As they open, four roads of light run out from you.', short: 'Untouchable in your own wings; as they open, four roads of light run out.' }),
-    en2: C({ kind: 'highnoon', k: 1, move: 'sky', name: 'Pillar of Noon', icon: 'md_pillar_of_noon', range: 14, radius: 5.5, desc: 'The sun stands straight over where you aim (14 m): a pillar of light strikes everything within 5.5 m and Dazzles it.', withX: 'During Folded Wings, or within 4 seconds of it: a second pillar comes down a moment later for 60%.', short: 'A pillar of light where you aim.' }),
+    en1: X({ kind: 'foldedwings', k: 1, move: 'nova', name: 'Folded Wings', icon: 'md_folded_wings', desc: 'You fold your wings round you, and light pours off them. As they open your Lift is full, and whatever stands close is thrown back.', short: 'Untouchable in your own wings; as they open, your Lift is full.' }),
+    en2: C({ kind: 'highnoon', k: 1, move: 'sky', name: 'Pillar of Noon', icon: 'md_pillar_of_noon', range: 14, radius: 5.5, desc: 'A spear of light as tall as a tower comes down where you aim (14 m): it strikes everything within 5.5 m and Dazzles it.', withX: 'During Folded Wings, or within 4 seconds of it: a second comes down a moment later for 60%.', short: 'A towering spear of light where you aim.' }),
   },
 };
 export const M_FIFTH = {
@@ -288,10 +292,10 @@ export const M_JOB3 = {
   },
   dawnwing: {
     dmg: 1.3, drop: [], formTime: 4,
-    perks: [{ name: 'Daybreak', key: 'W', text: 'Alight sends a road of light on ahead of where you land, 6 m.' }, { name: 'Slipwind', key: 'E', text: 'Wingbeat through an enemy leaves it Dazzled.' }],
-    ult: { name: 'Long Morning', text: 'The Morning lasts 4 seconds longer, and High Morning leaves six roads of light round where it falls.' },
+    perks: [{ name: 'Daybreak', key: 'W', text: 'Alight sends the light out past you as you land: a moment later everything within 7 m takes half of it.' }, { name: 'Slipwind', key: 'E', text: 'Wingbeat through an enemy leaves it Dazzled.' }],
+    ult: { name: 'Long Morning', text: 'The Morning lasts 4 seconds longer, and six spears stand round where High Morning falls, each striking for 30% of it.' },
     chain: { name: 'Glare', text: 'Dawn Lance on a Dazzled enemy flares: every other enemy within 4 m takes 35% of it.' },
-    rot: { seq: ['w', 'e', 'q'], name: 'Sunrise', text: 'Alight, Wingbeat, Dawn Lance: every road of light you have flares at once (100% of Dawn Lance on each).' },
+    rot: { seq: ['w', 'e', 'q'], name: 'Sunrise', text: 'Alight, Wingbeat, Dawn Lance: a spear of light comes down on every enemy within 8 m (100% of Dawn Lance), and your Lift is full.' },
   },
 };
 export const M_AFTER = {
@@ -319,7 +323,7 @@ export const M_REACTIONS = {
   soulstitcher: { primer: 'Basted', primerSlot: 'z', when: 'a Basted enemy', mark: { slot: 'z', lasts: 8, show: true }, primed: marked('soulstitcher'),
     by: by(['Loose Thread', 'the needle carries the thread on', 'Gather', 'the cloth bunches round it', 'Trailing End', 'your thread whips round it', 'Fray', 'the string throws off loose ends', 'Tangle', 'the web catches more', 'Over and Under', 'the stitch goes round again', 'Frayed Edge', 'the cut ends lash out', 'Rent', 'the tear runs on', 'Whole Bolt', 'the whole cloth comes with it']) },
   dawnwing: { primer: 'Dazzled', primerSlot: 'z', when: 'a Dazzled enemy', mark: { slot: 'z', lasts: 8, show: true }, primed: marked('dawnwing'),
-    by: by(['Glint', 'the light glances on', 'Bright Landing', 'the light bursts from under you', 'Wingtip', 'your wing catches the light', 'Sundog', 'the feathers scatter the light', 'Flash', 'the light goes with you', 'Halo', 'the wheel throws its light', 'Dawn Chorus', 'the roads answer each other', 'Heat', 'the ground gives back the light', 'Whole Day', 'the whole day comes at once']) },
+    by: by(['Glint', 'the light glances on', 'Bright Landing', 'the light bursts from under you', 'Wingtip', 'your wing catches the light', 'Sundog', 'the feathers scatter the light', 'Flash', 'the light goes with you', 'Halo', 'the wheel throws its light', 'Dawn Chorus', 'one lark answers another', 'Heat', 'the ground gives back the light', 'Whole Day', 'the whole day comes at once']) },
 };
 export const M_ENL_BY = {
   whalesinger: { en1: { name: 'Ripple', share: 0.3, leap: { most: 3, reach: 8 }, remark: true, text: 'the still water ripples: up to 3 other enemies within 8 m take 30% of the hit and are Drenched.' }, en2: { name: 'Landfall', share: 0.6, radius: 6, spare: true, remark: true, text: 'it lands in deep water: every other enemy within 6 m takes 60% of the hit and is Drenched.' } },
@@ -341,12 +345,12 @@ const follow = (n) => ({
 export const M_FOLLOWS = {
   whalesinger: follow(['Out of the Wake', 'the spout out of a Slipstream', 'Falling Water', 'the tail after the spout', 'Running Start', 'the ride after the tail', 'Fresh Rain', 'the rain after the ride', 'Clear Air', 'the song after the rain', 'Called Down', 'the dive after the song', 'Rising', 'the bubble after the dive', 'With the Tide', 'the swell after the bubble', 'Crest', 'the Breach called on the swell', 'Following Sea', 'the glide after the Breach']),
   soulstitcher: follow(['Threaded', 'the pin out of a Slip Stitch', 'Through the Eye', 'the needle after the pin', 'Strung', 'the web after the needle', 'Tied On', 'the string after the web', 'Slack Taken Up', 'the pull after the string', 'Double Back', 'the stitch after the pull', 'Bite the Thread', 'the cut after the stitch', 'Along the Fold', 'the tear after the cut', 'Full Bolt', 'the Loom called on the tear', 'New Thread', 'the slide after the Loom']),
-  dawnwing: follow(['On the Wing', 'the ray out of a Wingbeat', 'Down the Ray', 'the lance after the ray', 'Stoop', 'the snatch after the lance', 'Folded Close', 'the wing after the snatch', 'Thermal', 'the landing after the wing', 'Wide Turn', 'the wheel after the landing', 'Whole Flight', 'the rise after the wheel', 'Top of the Sky', 'the fall after the rise', 'Break of Day', 'the First Light called as you fall', 'Morning Air', 'the beat after First Light']),
+  dawnwing: follow(['On the Wing', 'the flash out of a Wingbeat', 'Into the Glare', 'the lance after the flash', 'Stoop', 'the snatch after the lance', 'Folded Close', 'the wing after the snatch', 'Thermal', 'the landing after the wing', 'Wide Turn', 'the wheel after the landing', 'Whole Flight', 'the rise after the wheel', 'Top of the Sky', 'the fall after the rise', 'Break of Day', 'the First Light called as you fall', 'Morning Air', 'the beat after First Light']),
 };
 export const M_PAIRS = {
   whalesinger: { from: ['z', 'Spout'], to: ['b1', 'Deep Call'], name: 'Maelstrom', mark: 'Drenched Through', colour: 0x7ae0ff, more: 0.4, stun: 0.8, burst: { share: 0.4, radius: 4 }, text: 'Spout drenches what it strikes; Deep Call on one of them holds it for 0.8 seconds, strikes 40% harder and bursts into everything within 4 m.' },
   soulstitcher: { from: ['z', 'Pin'], to: ['b3', 'Seam Ripper'], name: 'Torn Open', mark: 'Pinned Cloth', colour: 0xff7a96, more: 0.5, burst: { share: 0.4, radius: 3.5 }, text: 'Pin holds the cloth; Seam Ripper through a pinned enemy tears 50% harder and rips on into everything within 3.5 m.' },
-  dawnwing: { from: ['z', 'Sunthread'], to: ['b1', 'Sunwheel'], name: 'Burning Glass', mark: 'In the Light', colour: 0xffdc80, more: 0.4, leap: { share: 0.4, most: 3, reach: 6 }, text: 'Sunthread catches the light on what it strikes; Sunwheel on one of them strikes 40% harder and leaps on to the three nearest.' },
+  dawnwing: { from: ['z', 'Sunflash'], to: ['b1', 'Sunwheel'], name: 'Burning Glass', mark: 'In the Light', colour: 0xffdc80, more: 0.4, leap: { share: 0.4, most: 3, reach: 6 }, text: 'Sunflash catches the light on what it strikes; Sunwheel on one of them strikes 40% harder and leaps on to the three nearest.' },
 };
 export const M_AWAKEN = {
   whalesinger: {
@@ -385,7 +389,7 @@ export const M_CODEX = {
     pair('q', 'e', 'Afterglow', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'from' }, 'The lance, then the wing.', 'Wingbeat within a moment of Dawn Lance bursts where you were (4 m, 80% of Dawn Lance).'),
     pair('w', 'q', 'From Above', 'spread', { most: 3, reach: 8, share: 0.4 }, 'Come down, then strike.', 'Dawn Lance right after Alight leaps to 3 more enemies within 8 m (40%).'),
     pair('e', 'w', 'Sheltering Wing', 'guard', { share: 0.12, secs: 5 }, 'The wing, then come down.', 'Alight straight after Wingbeat shields you for 12% of your health, for 5 seconds.'),
-    pair('z', 'e', 'Along the Ray', 'nova', { r: 4, mult: 1, src: 'z', at: 'land' }, 'The ray, then the wing.', 'Wingbeat after Sunthread bursts where you land (4 m, 100% of Sunthread).'),
+    pair('z', 'e', 'Out of the Sun', 'nova', { r: 4, mult: 1, src: 'z', at: 'land' }, 'The flash, then the wing.', 'Wingbeat after Sunflash bursts where you land (4 m, 100% of Sunflash).'),
   ],
 };
 

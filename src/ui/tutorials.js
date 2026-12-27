@@ -702,14 +702,14 @@ export const TUTORIALS = {
       { target: '.slot[data-slot="w"]', title: 'Pull Tight', text: '<b>It drags everything you have sewn into one place.</b> A boss does not move. The rest come to it.', next: true },
     ],
   },
-  roads: { // the first road of light
+  lift: { // the first time she is as high as she goes
     cls: 'mender', spec: 'dawnwing',
-    name: 'The Trail',
-    about: 'What a dive leaves behind it.',
+    name: 'Lift',
+    about: 'What your wings are telling you.',
     where: 'the skill bar',
     soft: true,
     steps: () => [
-      { target: '.slot[data-slot="e"]', title: 'Roads of light', text: '<b>Every dive leaves one.</b> It burns enemies and mends whoever stands on it. Dive across one you have already made and it flares, and this key is back in half the time.', next: true },
+      { target: '.slot[data-slot="w"]', title: 'Your wings are full', text: '<b>Every skill you land up close opens them a little more.</b> Come down on somebody now and it all goes into the blow: harder, wider, and a shield for you and whoever is near.', next: true },
     ],
   },
   } : {}),

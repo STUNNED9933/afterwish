@@ -422,7 +422,7 @@ export const sigMethods = {
         break;
       case 'rainsong': case 'redstring': case 'mantle':
       case 'whalesong': case 'spout': case 'whaleride': case 'deepcall': case 'bubble': case 'tide': case 'tight': case 'pin': case 'cradle': case 'backstitch': case 'patchwork': case 'ripper':
-      case 'snatch': case 'sunwheel': case 'larksrise': case 'noon': this.castMenderPath(slot, def, x, z, a, dmg, range, ax, az, say); break; // sim/menderkit.js
+      case 'snatch': case 'sunflash': case 'sunwheel': case 'larksrise': case 'noon': this.castMenderPath(slot, def, x, z, a, dmg, range, ax, az, say); break; // sim/menderkit.js
       case 'lantern': case 'farbell': case 'kindly': case 'secondwind': case 'evensong': this.castMender(slot, def, x, z, a, dmg, range, ax, az, say); break; // sim/mender.js
       case 'tripline': this.castTripline(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's R (sim/archerkit.js)
       case 'fault': case 'rampage': case 'shield': case 'ice': case 'breath': case 'curtain': case 'orrery': this.castRKey(def.sig, slot, def, x, z, a, dmg, range, say); break; // (2.68.0) the R key, path by path (sim/rkeys.js)

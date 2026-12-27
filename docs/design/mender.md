@@ -85,26 +85,30 @@ other sewn one takes too. A thread to a friend carries a quarter of her mends to
 - F **Patchwork**: she cuts a thread: its enemies bleed light, and what it held comes to her and the nearest friend as a shield.
 - T **The Great Loom**: becomes the Weaver for 12 s: every blow sews, and there is no limit of six.
 
-### 3. Dawnwing: the dive (melee, the fastest of all)
+### 3. Dawnwing: Lift (melee) — made again in 2.77.5
 
-*Wings of light, and a spear of it. Wherever it is worst, she has just landed.*
+Ko Ko, 28 December 2026: "I want it to be a melee variant within the mender class. I think her entire kit needs improving." The roads of light are gone.
 
-**The Trail.** Every dive leaves a road of light for 4 s: enemies on it burn, friends on it mend and run faster. Crossing
-her own trail readies her next dive. (The floor: dives aim themselves at the nearest enemy, and a dive with no trail to cross is still a good dive.) So she draws the fight: a good player's floor is a star of light with the enemies in
-the middle.
+*A spear, a pair of wings, and no patience for standing at the back.*
 
-- Q **Dawn Lance**: two thrusts and a dive through the target. The dive leaves a trail.
-- W **Alight**: up, unreachable for half a second, and down on the cursor with a ring.
-- E **Wingbeat**: 8 m in any direction, twice before it rests.
-- R **Rescue**: to a friend, she carries them 6 m out and shields them; alone, or aimed at an enemy, she carries *it* and drops it on the others.
-- D **Sunwheel**: her wings turn round her as she moves; it lasts while she keeps crossing trails (up to 6 s).
-- F **Lark's Rise**: every trail on the ground lifts at once and strikes upward; the more there are, the harder.
-- T **First Light**: becomes the Morning for 12 s: she flies, dives have no rest, and trails last twice as long.
+**Lift.** Every skill she lands at arm's length opens her wings a step (three at most, seen on her back). Coming down (Alight, Snatch, Noonfall) spends all of it: harder, wider, and a shield
+for her and every friend near. No window to hit and no count to keep: strike, strike, strike, come down where it is worst. The skill is in choosing where.
+
+- Q **Dawn Lance**: a thrust, a wide cut, and up from the ground, throwing them into the air.
+- A **Sunflash**: the sun off the blade, a cone in front; they are Dazzled.
+- W **Alight** (spends), R **Snatch** (spends), G **Noonfall** (spends; a spear of light follows for each step).
+- E **Wingbeat**: 8 m through them, sooner back for each enemy passed.
+- D **Sunwheel**: the spear wheels round her; each time she spends Lift it turns a second longer.
+- F **Lark's Rise**: up with everything round her, and through them four times before they land. Lift full.
+- S **Under My Wing**: the shield, across the room.
+- T **First Light**: the Morning for 12 s: she flies, and her Lift is always full.
+
+Every picture is painted (`assets/fx/dw_*.webp`, `src/render/paintfx.js`); the spear is `src/render/pathweapons.js`.
 
 ## What the built paths do differently from the sketch above
 
 The names and numbers are `sim/menderpaths.js`'s. Changed in the making: a sewn enemy feels a fifth of a blow, not a quarter; Slip Stitch goes where it is pointed; Cat's Cradle is one web; Patchwork
-cuts every thread at once; Wingbeat is one dive, half its wait given back by crossing a road; Snatch is the Dawnwing's R for friend and foe alike; Sunwheel turns for six seconds, up to nine.
+cuts every thread at once; Snatch is the Dawnwing's R for friend and foe alike; Sunwheel turns for six seconds, up to nine.
 Pointed past an enemy, a Fluke goes past it (that is the Echo, with nothing to learn); pointed at nothing, it finds an enemy itself.
 
 Measured (an average player, `tools/ledger.mjs`, `tools/fieldfit.mjs`): bosses within 1% of the middle of the twelve at every level; three packs in about the middle's time.

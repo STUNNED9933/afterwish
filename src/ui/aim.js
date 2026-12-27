@@ -182,9 +182,8 @@ function pealShape(world, def, gx, gz, hx, hz) {
   }
   if (def.peal === 'needle') return line(MPK.needle.len[n], MPK.needle.w[n]);
   if (def.peal === 'lance') {
-    const S = MPK.lance; if (!last) return line(S.len, S.w);
-    const t = near(3.5, S.dive + 2); if (t) dir = Math.atan2(t.z - hz, t.x - hx); // (it dives at whom you mean, and comes out behind them)
-    base.dir = dir; return line(t ? Math.min(S.dive, Math.hypot(t.x - hx, t.z - hz)) + (t.radius || 0) + S.past : Math.min(S.dive, Math.max(3, Math.hypot(gx - hx, gz - hz))), S.w + 0.6);
+    const S = MPK.lance, cone = (r, w) => ({ ...base, shape: 'cone', range: r, len: r, angle: w, tx: hx + Math.cos(dir) * r, tz: hz + Math.sin(dir) * r }); // (2.77.5) a thrust, a wide cut, and up from the ground
+    return n === 0 ? line(S.len, S.w) : last ? cone(S.rise, S.riseArc) : cone(S.sweep, S.arc);
   }
   if (last) return at(MENDER.peal.last.r);
   const S = MENDER.peal.first; return { ...base, shape: 'cone', range: S.r, len: S.r, angle: S.arc, tx: hx + Math.cos(dir) * S.r, tz: hz + Math.sin(dir) * S.r };
@@ -206,6 +205,7 @@ export function skillPreview(world, slot, gx, gz, hx, hz) {
   const def = world.kit && world.kit[slot];
   const shape = shapeOf(def);
   if (!shape) return null;
+  if (shape === 'sig' && def.sig === 'sunflash') { const S = MPK.flash, d = Math.atan2(gz - hz, gx - hx) || 0; return { shape: 'cone', hx, hz, dir: d, range: S.r, radius: 0, width: 1.2, angle: S.arc, len: S.r, tx: hx + Math.cos(d) * S.r, tz: hz + Math.sin(d) * S.r }; }
   if (shape === 'sig') return sigParts(world, slot, def, gx, gz, hx, hz);
   // (1.16.2) what makes it reach further right now (the Berserker's Crimson Reach, an Oath), as the cast itself does
   let R = { range: 1, radius: 1 };
@@ -651,7 +651,7 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       break;
     }
     case 'secondwind': ring(hx, hz, def.radius || 5, 0.9, 0xfff0c0); disc(hx, hz, def.radius || 5, 0.12, 0xfff0c0); break;
-    case 'larksrise': { const L = (p && p.roads) || []; for (const q of L) band(q.a[0], q.a[1], Math.atan2(q.b[1] - q.a[1], q.b[0] - q.a[0]), Math.hypot(q.b[0] - q.a[0], q.b[1] - q.a[1]), MPK.lark.w, 0.7, 0xffe08a); if (!L.length) ring(hx, hz, 4, 0.8, 0xffe08a); break; }
+    case 'larksrise': ring(hx, hz, MPK.lark.r, 0.9, 0xffe08a); disc(hx, hz, MPK.lark.r, 0.12, 0xffe08a); break;
     case 'skyfall':
       ring(hx, hz, range, 0.3); ring(ax, az, S.radius, 0.9, 0xffe27a); disc(ax, az, S.radius, 0.1, 0xffe27a); ring(ax, az, S.eye, 1, 0xffffff); disc(ax, az, S.eye, 0.3, 0xffe27a);
       break;

@@ -5,7 +5,7 @@ import './helpers/legacy-skills.mjs';
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SPECS } from '../src/sim/talents.js';
-import { WHALE, SEAM, TRAIL, MPK, MENDER_SPECS } from '../src/sim/menderpaths.js';
+import { WHALE, SEAM, LIFT, MPK, MENDER_SPECS } from '../src/sim/menderpaths.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
 const HP = 1e14, T = CONFIG.TICK;
@@ -65,17 +65,23 @@ for (const s of MENDER_SPECS) { // every key of every path goes off, strikes som
   const G = setup('soulstitcher', [[4, 0], [5, 2]]); G.as(() => G.foes.forEach((e) => G.w.sew(e))); G.press('b2', 0, 0); G.run(0.05); ok(G.p.halo > 0 && G.as(() => G.w.sewn().length) === 0, 'Patchwork: the threads into halos');
   const one = (sewn) => { const H = setup('soulstitcher', [[4, 0]]); if (sewn) H.as(() => H.w.sew(H.foes[0])); H.press('b3', 9, 0); H.run(0.05); return H.took(H.foes[0]); }; ok(Math.abs(one(true) / one(false) - 1 - MPK.ripper.sewn) < 0.25, 'Seam Ripper tears a sewn one harder', (one(true) / one(false)).toFixed(2));
 }
-{ // Dawnwing: the roads
-  const A = setup('dawnwing', [[4, 0]]); A.press('e', 10, 0); A.run(0.4); ok(A.p.roads && A.p.roads.length === 1, 'a dive leaves a road'); const h = A.took(A.foes[0]); A.run(1.5); ok(A.took(A.foes[0]) > h, 'that burns what stands on it'); A.run(TRAIL.secs); ok(!A.p.roads.length, 'and fades');
-  const B = setup('dawnwing', []); B.press('e', 8, 0); B.run(0.4); B.p.x = B.p.px = 4; B.p.z = B.p.pz = -4; B.press('e', 4, 8); B.run(0.05); ok(B.m('cross').length === 1, 'across one of her own, it flares'); 
-  const c0 = B.p.cd.e; const B2 = setup('dawnwing', []); B2.press('e', 4, 8); B2.run(0.05); ok(c0 < B2.p.cd.e * 0.7, 'and Wingbeat is half way back', `${c0.toFixed(2)} ${B2.p.cd.e.toFixed(2)}`);
-  const C = setup('dawnwing', [[5, 0.6]]); for (let i = 0; i < 2; i++) { C.press('q', 9, 0); C.run(0.6); } ok(D(C.p, { x: 0, z: 0 }) < 0.5, 'two thrusts where she stands'); C.press('q', 9, 0); C.run(0.3); ok(C.p.x > 6 && C.took(C.foes[0]) > 0 && C.p.roads.length >= 1, 'the third is a dive, and finds them itself', C.p.x.toFixed(1));
-  { const L = setup('dawnwing', [[7.5, 0]]); L.press('q', 7.5, 0, false); L.run(0.4); ok(L.p.x > 2 && L.took(L.foes[0]) > 0, 'just out of reach, she steps in to thrust', L.p.x.toFixed(1)); }
-  C.p.hp = C.p.stats.maxHp * 0.4; const hp = C.p.hp; C.p.x = C.p.px = 3; C.p.z = C.p.pz = 0.4; C.run(1.2); ok(C.p.hp > hp && C.p.roadT > 0, 'her roads mend who stands on them');
-  const E = setup('dawnwing', [[5, 0], [12, 0]]); E.press('x', 5, 0); E.run(0.6); ok(E.foes[0].x > 8 && E.took(E.foes[1]) > 0, 'Snatch carries one off and drops it on the others', E.foes[0].x.toFixed(1));
-  const F = setup('dawnwing', [[4, 0], [4, 8]]); F.press('e', 8, 0); F.run(0.6); const f = F.took(F.foes[0]); F.press('b2', 0, 0); F.run(0.05); ok(F.took(F.foes[0]) > f && F.took(F.foes[1]) === 0 && !F.p.roads.length, "Lark's Rise: every road at once");
-  const G = setup('dawnwing', [[9, 0]]); G.press('b3', 9, 0); G.run(1); ok(G.took(G.foes[0]) > 0 && D(G.p, { x: 9, z: 0 }) < 2.5 && G.p.roads.length === 4, 'Noonfall: up, down on them, and four roads', G.p.roads && G.p.roads.length);
-  const H = setup('dawnwing', [[2, 0]]); H.press('b1', 0, 0); H.run(3); ok(H.took(H.foes[0]) > 0 && H.p.sunwheel, 'Sunwheel turns as she goes'); H.run(5); ok(!H.p.sunwheel, 'and stops');
+{ // (2.77.5) Dawnwing: Lift. Ko Ko, 28 December 2026: "I want it to be a melee variant ... Please rework dawnwing's entire kit" (the roads of light, and what was asked of them here, are gone)
+  const D1 = (spots, o) => setup('dawnwing', spots, o), step = (A, n) => { A.p.qs = { n, until: A.w.time + 9, full: 0 }; A.w.qStringShow(); };
+  const A = D1([[3, 0], [3, 3], [-3, 0]]); A.press('q', 9, 0); A.run(0.05); ok(A.took(A.foes[0]) > 0 && !A.took(A.foes[1]) && A.p.lift === 1, 'Q: a thrust, and a step of Lift', A.p.lift);
+  A.run(0.5); A.press('q', 9, 0); A.run(0.05); ok(A.took(A.foes[1]) > 0 && !A.took(A.foes[2]) && A.p.lift === 2, 'then a wide cut before her', A.p.lift);
+  A.run(0.5); A.press('q', 9, 0); A.run(0.05); ok(A.foes[0].airT > 0 && A.p.lift === 3 && A.m('climb').some((e) => e.full), 'then up from the ground, and they are in the air', JSON.stringify([A.p.lift, A.foes[0].airT, A.m('climb').map((e) => [e.n, e.full]), A.all.filter((e) => e.type === 'sig').map((e) => e.k)])); A.run(LIFT.secs + 0.2); ok(!A.p.lift, 'left alone, she comes down');
+  { const L = D1([[8, 0]]); L.press('q', 8, 0, false); L.run(0.4); ok(L.p.x > 2 && L.took(L.foes[0]) > 0, 'just out of reach, she steps in to thrust', L.p.x.toFixed(1)); }
+  const land = (n, slot = 'w', x = 8) => { const B = D1([[x, 0], [x, MPK.alight.r + 1.3]], { level: 60 }); B.p.lift = n; B.p.liftT = 1e9; B.press(slot, x, 0); B.run(slot === 'b3' ? 0.74 : 0.5); return B; }, b0 = land(0), b3 = land(3);
+  ok(Math.abs(b3.took(b3.foes[0]) / b0.took(b0.foes[0]) - 1 - 3 * LIFT.more) < 0.06, 'Alight: harder for every step', (b3.took(b3.foes[0]) / b0.took(b0.foes[0])).toFixed(2)); ok(!b0.took(b0.foes[1]) && b3.took(b3.foes[1]) > 0, 'and wider'); ok(!b3.p.lift && b3.p.halo > 0.07 * b3.p.stats.maxHp && !(b0.p.halo > 0), 'spent, and a shield for it', b3.p.halo / b3.p.stats.maxHp);
+  { const G = D1([[5, 0]]), h = G.w.addHero(7, { name: 'Friend', save: { v: 2, level: 60 }, cls: 'warrior' }) || G.w.heroes.find((q) => q.pid === 7); h.player.x = h.player.px = 7; h.player.z = h.player.pz = 2; h.player.autoAttack = false; G.p.lift = 3; G.p.liftT = 1e9; G.press('w', 5, 0); G.run(0.5); ok(h.player.halo > 0.07 * h.player.stats.maxHp, 'a friend near is under it too', h.player.halo); }
+  const E = D1([[5, 0], [12, 0]]); E.press('x', 5, 0); E.run(0.6); ok(E.foes[0].x > 8 && E.took(E.foes[1]) > 0, 'Snatch carries one off and drops it on the others', E.foes[0].x.toFixed(1));
+  const Z = D1([[4, 0.5], [-4, 0]]); Z.press('z', 9, 0); Z.run(0.05); ok(Z.took(Z.foes[0]) > 0 && !Z.took(Z.foes[1]) && Z.p.lift === 1, 'Sunflash: before her, not behind', JSON.stringify([Z.took(Z.foes[0]), Z.took(Z.foes[1]), Z.p.lift]));
+  const W = D1([[4, 0]]); W.press('e', 8, 0); W.run(0.3); const e1 = W.p.cd.e, W2 = D1([]); W2.press('e', 8, 0); W2.run(0.3); ok(W.p.lift === 1 && e1 < W2.p.cd.e - 0.3 && !W2.p.lift, 'Wingbeat: through somebody, a step, and sooner back', `${e1.toFixed(2)} ${W2.p.cd.e.toFixed(2)}`);
+  const F = D1([[3, 0], [0, 4], [9, 0]]); F.press('b2', 0, 0); F.run(0.1); ok(F.foes[0].airT > 0 && F.foes[1].airT > 0 && F.p.lift === 3 && !F.took(F.foes[2]), "Lark's Rise: up they go, and her Lift is full"); const f = F.took(F.foes[0]); F.run(1); ok(F.took(F.foes[0]) > f && F.sig('larksrise', 'run').length === MPK.lark.n, 'and run through before they are down');
+  const N = (n) => { const G = D1([[9, 0]]); G.p.lift = n; G.p.liftT = 1e9; G.press('b3', 9, 0); G.run(1.8); return G; }, n0 = N(0), n3 = N(3); ok(n0.took(n0.foes[0]) > 0 && D(n0.p, { x: 9, z: 0 }) < 2.5, 'Noonfall: up, and down on them'); ok(n0.m('spear').length === MPK.noon.spears && n3.m('spear').length === MPK.noon.spears + 3, 'and spears after her, one more a step', `${n0.m('spear').length} ${n3.m('spear').length}`);
+  const H = D1([[2, 0]]); H.press('b1', 0, 0); H.run(3.2); ok(H.took(H.foes[0]) > 0 && H.p.sunwheel && H.p.lift === 3, 'Sunwheel turns as she goes, and lifts her', H.p.lift); H.press('w', 3, 0); H.run(3.3); ok(H.p.sunwheel, 'coming down keeps it turning'); H.run(1.6); ok(!H.p.sunwheel, 'and it stops');
+  const M = D1([[3, 0]]); M.press('r', 0, 0); M.run(0.2); ok(M.p.lift === 3, 'the Morning: her Lift is full'); M.press('w', 5, 0); M.run(0.6); ok(M.p.lift === 3 && M.p.halo > 0, 'and full again, however often it is spent', M.p.lift);
+  const X = D1([[2, 0]], { level: 90 }); X.press('en1', 0, 0); X.run(3.4); ok(X.p.lift === 3, 'as Folded Wings open she is as high as she goes', JSON.stringify([X.p.lift, X.p.xGuardT, X.all.filter((e) => e.type === 'sig').map((e) => e.sig + e.k)]));
 }
 for (const s of MENDER_SPECS) { // what the 2nd and 3rd Jobs add to R and S (sim/evolve.js)
   const A = setup(s, [[4, 0], [5, 1]], { level: 120 }); ok(A.as(() => A.w.evoOn('x', 'haven') && A.w.evoOn('x', 'ring') && A.w.evoOn('c', 'still') && A.w.evoOn('c', 'twice')), `${s}: all four are on at 120`);

@@ -15,7 +15,6 @@ export const lungeMethods = {
   qLungePlan(x, z, aimedId) {
     const p = this.player, def = this.kit.q;
     if (!p || p.dead || !def || def.passive || !(LUNGE.types.has(def.type) || def.peal === 'lance') || this.basicRange() >= 5) return null;
-    if (def.peal === 'lance' && p.qs && p.qs.n === 2 && this.time <= p.qs.until) return null; // (a Dawnwing's third is a dive of its own)
     if (!this.abilityUnlocked('q') || p.cd.q > 0 || p.dash || p.leap || p.castLock > 0.05 || p.channel || p.hold || p.rootT > 0 || p.stunT > 0) return null;
     // a combo's reach is its first blow's (the Crimson Fiend's Hellcleave lunges; the Aegis's Dawnbreaker, 7 m and more, does not)
     const reach = (def.peal === 'lance' ? MPK.lance.len : (def.type === 'combo' && def.steps && def.steps[0].range) || def.range || def.radius || 4) * (this.mods.qRange || 1);

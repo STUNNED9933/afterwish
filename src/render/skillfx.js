@@ -1,7 +1,7 @@
 // Every skill's look (1.14): what the renderer draws for each cast and each skill event, with the effects in
 // vfx.js. skillFx() answers true for what it drew, and the renderer then skips its old flat shapes for it.
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
-import { PATH_CAST } from './menderpathfx.js';
+import { PATH_CAST, sunThrust } from './menderpathfx.js';
 import * as THREE from 'three';
 import { shipFires } from './ghostship.js'; // (2.44.0)
 import { groveThorn } from './greatgrove.js'; // (2.45.0)
@@ -397,7 +397,7 @@ export function skillFx(r, ev, world, an, fx) {
         else if (fx === 'z_gale') { for (const o of [-0.35, 0.35]) cut({ w: 0.6, c: 0xeafff4, c2: 0x5ad0b0, dur: 0.4, draw: 0.08 }, 0, 1, o * w); for (const at of [0.35, 0.7, 1]) bits(F.FEATHER, 0xdfffee, 5, at); }
         else if (fx === 'z_thorn') { cut({ w: 0.8, c: 0xd8ffb0, c2: 0x3a8a2a, dur: 0.4, draw: 0.08 }, 0.06); cut({ w: 0.4, c: 0x9ad04a, c2: 0x2a5a1a, dur: 0.45, draw: 0.11 }, -0.06); for (const at of [0.4, 0.75, 1]) bits(F.LEAF, 0x7ac04a, 5, at); }
         else if (fx === 'z_needle') { cut({ w: 0.22, c: 0xe8d8ff, c2: 0x5a2a8a, dur: 0.2, draw: 0.04 }); V.inkPool({ x: ex, z: ez, dur: 0.7, radius: 0.9 }); bits(F.WISP, 0x9a6ad0, 6); }
-        else if (fx === 'z_sun') { cut({ w: 0.8, c: 0xffffff, c2: 0xffc040, dur: 0.4, draw: 0.05 }); cut({ w: 0.25, c: 0xffffff, c2: 0xfff4c0, dur: 0.5, draw: 0.05 }); for (const at of [0.4, 0.75, 1]) bits(F.FEATHER, 0xffe6a0, 3, at); bits(F.SPARK, 0xffd060, 10); }
+        else if (fx === 'z_sun') { sunThrust(r, x, z, ex, ez, ev.width); for (const at of [0.4, 0.75, 1]) bits(F.FEATHER, 0xffe6a0, 3, at); bits(F.SPARK, 0xffd060, 10); }
         else if (fx === 'z_stitch') { for (const o of [-0.42, -0.14, 0.14, 0.42]) cut({ w: 0.2, c: 0xffffff, c2: 0xff3a62, dur: 0.34, draw: 0.05 + Math.abs(o) * 0.1 }, 0, 1 - Math.abs(o) * 0.12, o * w); bits(F.WISP, 0xff8aa4, 10); }
         else if (fx === 'z_fangs') { cut({ w: 0.55, c: 0xf0d8ff, c2: 0x8a3ad0 }, -0.16, 1.02, w * 0.5); cut({ w: 0.55, c: 0xf0d8ff, c2: 0x8a3ad0 }, 0.16, 1.02, -w * 0.5); bits(F.BLADE, 0xd8b0ff, 8, 0.55); }
         else if (fx === 'z_pistol') { V.emit({ x: x + dx * 0.9, y: 1.25, z: z + dz * 0.9, n: 8, frame: F.FLAME, color: 0xffd08a, size: 0.4, life: 0.18, speed: 5, drag: 6 }); V.emit({ x: x + dx * 1.1, y: 1.3, z: z + dz * 1.1, n: 6, frame: F.SMOKE, smoke: true, color: 0x9a9088, alpha: 0.5, size: 0.5, size1: 1.2, life: 0.7, speed: 1.5, up: 1 }); cut({ w: 0.18, c: 0xfff2c0, c2: 0xff8a2a, dur: 0.16, draw: 0.03 }); bits(F.SPARK, 0xffc04a, 10); }

@@ -20,7 +20,7 @@ export const PURE = {
   'Line of Fire': 6, 'Ember Lance': W, 'Flame Fan': 2, 'Cinder Chain': 7, Backdraft: 2.5, 'Sun Wheel': 5, Sunfall: 3, 'Frozen Orb': 4, 'Rime Lance': W, 'Deep Freeze': W, 'Rime Brand': 2.5, Glacier: 3, 'Absolute Cold': 2.5,
   Cataclysm: 2.5, 'Ley Lance': W, Orrery: 6, 'Ley Tether': 2.5, 'Ley Convergence': 3,
   // the Mender
-  Spout: 2, Pin: 6, "Cat's Cradle": 5, 'Deep Call': 7, 'The Swell': 4, 'Pull Tight': W, 'Draw In': W, Backstitch: W, Patchwork: W, 'Seam Ripper': W, Sunthread: W, Sunwheel: 7, Leviathan: 2.5, 'The Red Thread': 2.5, 'Pillar of Noon': 2.5,
+  Spout: 2, Pin: 6, "Cat's Cradle": 5, 'Deep Call': 7, 'The Swell': 4, 'Pull Tight': W, 'Draw In': W, Backstitch: W, Patchwork: W, 'Seam Ripper': W, Sunflash: W, Sunwheel: 7, Leviathan: 2.5, 'The Red Thread': 2.5, 'Pillar of Noon': 2.5,
 };
 /** Skills whose reach is not their range: what they look for. */
 const REACH = { 'Quiet Sheath': 20, Deadeye: 44, 'Frozen Orb': 20 };

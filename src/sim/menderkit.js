@@ -1,24 +1,25 @@
 // What the Mender's three paths do (their data: sim/menderpaths.js; the class itself: sim/mender.js; docs/design/mender.md). Mixed into World.
 //
-// Each path has one thing standing in the world that a player learns to place: the Whalesinger's whale, the Soulstitcher's seam, the Dawnwing's roads. All three look after themselves when left
-// alone (the whale takes the far side of what she fights; every blow sews; a dive aims itself), so pressing keys near enemies already does what the path is for.
+// Two paths have a thing standing in the world that a player learns to place: the Whalesinger's whale, the Soulstitcher's seam; and the Dawnwing carries hers: how high she is (LIFT). All three look after themselves when left
+// alone (the whale takes the far side of what she fights; every blow sews; every blow lifts), so pressing keys near enemies already does what the path is for.
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { CONFIG } from '../config.js';
 import { MENDER } from './mender.js';
-import { WHALE, SEAM, TRAIL, MPK, MENDER_SPECS } from './menderpaths.js';
+import { WHALE, SEAM, LIFT, MPK, MENDER_SPECS } from './menderpaths.js';
 
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz), r2 = (v) => Math.round(v * 100) / 100;
 const segDist = (x, z, ax, az, bx, bz) => { const vx = bx - ax, vz = bz - az, L2 = vx * vx + vz * vz, t = L2 > 1e-6 ? Math.max(0, Math.min(1, ((x - ax) * vx + (z - az) * vz) / L2)) : 0; return dHypot(x - (ax + vx * t), z - (az + vz * t)); };
-const crossAt = (a, b, c, d) => { const rx = b[0] - a[0], rz = b[1] - a[1], sx = d[0] - c[0], sz = d[1] - c[1], k = rx * sz - rz * sx; if (Math.abs(k) < 1e-6) return null; const t = ((c[0] - a[0]) * sz - (c[1] - a[1]) * sx) / k, u = ((c[0] - a[0]) * rz - (c[1] - a[1]) * rx) / k; return t > 0.02 && t < 0.98 && u > 0.02 && u < 0.98 ? [a[0] + rx * t, a[1] + rz * t] : null; };
 const fixed = (e) => !!(e.def.boss || e.def.heavy || e.def.dummy);
 const live = (e) => !e.dead && e.state !== 'spawn' && !e.ally;
 /** What sets the Echo off: a skill of hers that strikes. */
 const ECHOES = new Set(['q', 'z', 'w', 'x', 'c', 'b1', 'b2', 'b3', 'en2', 'r']);
+/** What carries a Dawnwing higher: what she does at arm's length (the rest spends it). */
+const LIFTS = new Set(['q', 'z', 'c', 'b1']);
 const PET = (slot) => ({ source: slot, sigPet: true, canCrit: false });
 const ECHO = (slot) => ({ source: slot, chainEcho: true, canCrit: false });
 
 /** The path's own kinds of signature skill (signature.js castSig1 sends them here). */
-export const MENDER_SIGS = new Set(['rainsong', 'redstring', 'mantle', 'whalesong', 'spout', 'whaleride', 'deepcall', 'bubble', 'tide', 'tight', 'pin', 'cradle', 'backstitch', 'patchwork', 'ripper', 'snatch', 'sunwheel', 'larksrise', 'noon']);
+export const MENDER_SIGS = new Set(['rainsong', 'redstring', 'mantle', 'whalesong', 'spout', 'whaleride', 'deepcall', 'bubble', 'tide', 'tight', 'pin', 'cradle', 'backstitch', 'patchwork', 'ripper', 'snatch', 'sunflash', 'sunwheel', 'larksrise', 'noon']);
 export const isMenderPath = (spec) => CONFIG.MENDER && MENDER_SPECS.includes(spec);
 
 export const menderKitMethods = {
@@ -26,7 +27,7 @@ export const menderKitMethods = {
   menderPathTick(dt) {
     const p = this.player, s = p.spec;
     if (s === 'whalesinger') this.whaleStep(dt); else if (p.whale) p.whale = null;
-    if (s === 'dawnwing') this.trailStep(dt); else if (p.roads) p.roads = null;
+    if (s === 'dawnwing') this.liftStep(); else if (p.lift) p.lift = 0;
     if (s === 'soulstitcher') { const ids = this.sewn().map((e) => e.id); if (ids.length || p.sewIds) p.sewIds = ids.length ? ids : null; } else if (p.sewIds) p.sewIds = null; // (who is sewn, for the picture: render/menderpathfx.js)
     if (p.sunwheel) this.wheelStep(dt);
     if (p.cradle) this.cradleStep(dt);
@@ -45,14 +46,15 @@ export const menderKitMethods = {
       if (def.whaleTo) this.whaleSend(x, z, def.range || 14);
       if (ECHOES.has(slot)) this.whaleEcho(slot);
     } else if (s === 'dawnwing') {
-      const D = p.dash && p.dash.slot === slot ? p.dash : p.leap && p.leap.slot === slot ? p.leap : null;
-      if (D && (slot === 'e' || slot === 'w' || slot === 'q')) this.roadLay(D.sx, D.sz, D.ex, D.ez, slot);
+      if (slot === 'w' && p.leap && p.leap.slot === 'w') { const n = this.liftTake('w'); p.leap.radius += n * LIFT.wide; this.delayed.push({ t: p.leap.dur + 0.04, kind: 'mender', k: 'landed', pid: this.cur.pid, slot, n, dmg: this.job3Dmg('w'), r: p.leap.radius }); }
+      if (slot === 'e' && p.dash && p.dash.slot === 'e') { const D = p.dash, n = this.enemies.filter((o) => live(o) && segDist(o.x, o.z, D.sx, D.sz, D.ex, D.ez) <= 1.2 + o.radius).length; if (n) { this.liftUp('e'); p.cd.e = Math.max(0.5, (p.cd.e || 0) - Math.min(MPK.beat.most, n) * MPK.beat.back); } }
     }
     if (this.mods.job && slot === 'e') this.menderJobE(s, x0, z0);
   },
   /** (hitEnemy) what a path's passives multiply a blow by, before it lands. */
   menderBefore(e, opts) {
-    const p = this.player, pr = this.mods.pr;
+    const p = this.player, pr = this.mods.pr, dive = p.dive && p.dive.slot === opts.source && p.dive.until > this.time && !opts.dot && !opts.chainEcho ? p.dive.k : 1; // (a Dawnwing coming down: liftTake)
+    if (dive !== 1 && !pr) return dive;
     if (!pr || opts.raw || opts.chainEcho || !isMenderPath(p.spec)) return 1;
     const skill = !!opts.source && !opts.basic && !opts.dot && !opts.sigPet;
     let k = 1;
@@ -62,14 +64,15 @@ export const menderKitMethods = {
     if (pr.ssTension) { const n = this.sewn().length; k *= 1 + Math.min(this.prK('ssTension').max, this.prK('ssTension').per * (e.def.boss && n <= 1 && this.isSewn(e) ? 3 : n)); }
     if (pr.ssKnot && this.isSewn(e) && (e.def.boss || this.enemies.some((o) => o !== e && live(o) && this.isSewn(o) && dist(o.x, o.z, e.x, e.z) <= 3 + o.radius + e.radius))) k *= 1 + this.prK('ssKnot').amp;
     if (pr.dwUpdraft && p.updraftT > 0) k *= 1 + this.prK('dwUpdraft').amp;
-    return k;
+    return k * dive;
   },
   /** (prCrit) */
-  menderCrit(e) { const pr = this.mods.pr; return pr && pr.dwZenith && this.onRoad(e.x, e.z, e.radius) ? this.prK('dwZenith').crit : 0; },
+  menderCrit(e) { const pr = this.mods.pr; return pr && pr.dwZenith && (e.airT > 0 || e.state === 'stunned' || this.isMarked(e)) ? this.prK('dwZenith').crit : 0; },
   /** (hitEnemy) after a blow has landed. */
   menderStruck(e, dmg, opts) {
     const p = this.player, s = p.spec;
     if (!opts.source || opts.basic || opts.dot || opts.chainEcho || opts.sigEcho || !(dmg > 0)) return;
+    if (s === 'dawnwing' && LIFTS.has(opts.source) && dist(e.x, e.z, p.x, p.z) <= 7 + e.radius) this.liftUp(opts.source);
     if (s === 'soulstitcher') this.seamStruck(e, dmg, opts);
     else if (s === 'dawnwing' && this.mods.job && opts.source === 'e' && !e.dead) this.menderMark(e, 'dawnwing', 8);
     if (this.mods.job && opts.source === 'q' && !opts.sigPet) this.menderJobQ(s, e, dmg);
@@ -93,12 +96,10 @@ export const menderKitMethods = {
     }
     if (def.peal === 'lance') {
       const S = MPK.lance;
-      if (!last) return { foes: this.sigLaneFoes(p.x, p.z, a, S.len, S.w), at: [p.x, p.z], o: { sig: 'lance', k: 'thrust', x: p.x, z: p.z, dir: a, len: S.len, width: S.w, n } };
-      const t = this.foeFor(x, z, 3.5, S.dive, S.dive + 2, S.dive), b = t ? dAtan2(t.z - p.z, t.x - p.x) : a, L = t ? Math.min(S.dive, dist(t.x, t.z, p.x, p.z)) + t.radius + S.past : Math.min(S.dive, Math.max(3, dist(x, z, p.x, p.z)));
-      const ox = p.x, oz = p.z, to = this.clampToArena(ox + dCos(b) * L, oz + dSin(b) * L, p.radius), foes = this.sigLaneFoes(ox, oz, b, L, S.w + 0.6);
-      p.facing = b; p.moveTarget = null;
-      p.dash = { t: 0, dur: 0.16, sx: ox, sz: oz, ex: to.x, ez: to.z, hit: new Set(), dmg: 0, refunded: true, slot, frost: 0, deflect: false, width: 0, empower: null };
-      return { foes, at: [ox, oz], o: { sig: 'lance', k: 'dive', x: ox, z: oz, tx: r2(to.x), tz: r2(to.z), dir: b, len: L, width: S.w } };
+      if (n === 0) return { foes: this.sigLaneFoes(p.x, p.z, a, S.len, S.w), at: [p.x, p.z], o: { sig: 'lance', k: 'thrust', x: p.x, z: p.z, dir: a, len: S.len, width: S.w, n } };
+      if (n === 1) return { foes: this.aheadFoes(p.x, p.z, a, S.sweep, S.arc), at: [p.x, p.z], o: { sig: 'lance', k: 'sweep', x: p.x, z: p.z, dir: a, r: S.sweep, arc: S.arc, n } };
+      const foes = this.aheadFoes(p.x, p.z, a, S.rise, S.riseArc), ids = foes.filter((e) => !fixed(e)).map((e) => e.id); if (ids.length) this.delayed.push({ t: 0.001, kind: 'mender', k: 'toss', pid: this.cur.pid, ids, secs: S.air }); // (up once the blow has landed: a heavy one brings down what is in the air)
+      return { foes, at: [p.x, p.z], o: { sig: 'lance', k: 'rise', x: p.x, z: p.z, dir: a, r: S.rise, arc: S.riseArc, n } };
     }
     return null;
   },
@@ -152,12 +153,13 @@ export const menderKitMethods = {
     else if (sig === 'rainsong' || sig === 'redstring' || sig === 'mantle') this.pathGift(slot, sig, dmg, say);
     // ---------------------------------------------------------------- Dawnwing
     else if (sig === 'snatch') this.snatch(slot, x, z, a, dmg, say);
-    else if (sig === 'sunwheel') { p.sunwheel = { until: this.time + MPK.wheel.secs, end: this.time + MPK.wheel.longest, next: 0, dmg, slot, seen: {} }; say('cast', { secs: MPK.wheel.secs, r: MPK.wheel.r }); }
+    else if (sig === 'sunflash') { const S = MPK.flash, foes = this.aheadFoes(p.x, p.z, a, S.r, S.arc); for (const e of foes) this.hitEnemy(e, dmg, { source: slot }); say('cast', { dir: a, r: S.r, arc: S.arc, pts: foes.slice(0, 10).map((e) => [r2(e.x), r2(e.z)]) }); }
+    else if (sig === 'sunwheel') { p.sunwheel = { until: this.time + MPK.wheel.secs, end: this.time + MPK.wheel.longest, next: 0, dmg, slot, up: 0 }; say('cast', { secs: MPK.wheel.secs, r: MPK.wheel.r }); }
     else if (sig === 'larksrise') this.larksRise(slot, dmg, say);
     else if (sig === 'noon') {
-      const N = MPK.noon, to = this.clampToArena(ax, az, p.radius);
+      const N = MPK.noon, to = this.clampToArena(ax, az, p.radius), n = this.liftTake(slot, N.up + 0.3), r = N.r + n * LIFT.wide;
       p.hideT = Math.max(p.hideT || 0, N.up); p.castLock = N.up; p.moveTarget = null; p.dash = null;
-      this.delayed.push({ t: N.up, kind: 'mender', k: 'noon', pid, slot, dmg, x: to.x, z: to.z }); say('cast', { tx: to.x, tz: to.z, r: N.r, secs: N.up });
+      this.delayed.push({ t: N.up, kind: 'mender', k: 'noon', pid, slot, dmg, n, r, x: to.x, z: to.z }); say('cast', { tx: to.x, tz: to.z, r, secs: N.up, n });
     }
   },
   /** (sigRecast) a second press. */
@@ -242,15 +244,28 @@ export const menderKitMethods = {
     } else if (d.k === 'noon') {
       if (p.dead) return;
       p.x = p.px = d.x; p.z = p.pz = d.z; p.hideT = 0; this.pushOut(p, p.radius); p.castLock = 0.1;
-      const foes = this.sigRingFoes(p.x, p.z, MPK.noon.r); for (const e of foes) { this.hitEnemy(e, d.dmg, { source: d.slot, heavy: true }); if (!e.dead && !fixed(e)) this.launch(e, 0.7); }
-      for (let i = 0; i < 4; i++) { const b = p.facing + Math.PI / 4 + (i * Math.PI) / 2; this.roadLay(p.x, p.z, p.x + dCos(b) * 7, p.z + dSin(b) * 7, 'b3', true); }
-      p.updraftT = Math.max(p.updraftT || 0, 3);
-      this.emit('sig', { k: 'land', slot: d.slot, sig: 'noon', x: p.x, z: p.z, r: MPK.noon.r, n: foes.length });
+      const N = MPK.noon, foes = this.sigRingFoes(p.x, p.z, d.r); for (const e of foes) { this.hitEnemy(e, d.dmg, { source: d.slot, heavy: true }); if (!e.dead && !fixed(e)) this.launch(e, 0.7); }
+      this.emit('sig', { k: 'land', slot: d.slot, sig: 'noon', x: p.x, z: p.z, r: d.r, n: foes.length });
+      this.landed(d.slot, p.x, p.z, d.n, d.dmg, d.r);
+      // and the spears after her: on whoever is there, else round where she stands
+      for (let i = 0; i < N.spears + d.n; i++) { const b = p.facing + i * 2.4, e = foes.length ? foes[i % foes.length] : null, q = e && !e.dead && i < foes.length ? e : { x: p.x + dCos(b) * d.r * 0.55, z: p.z + dSin(b) * d.r * 0.55 }; this.delayed.push({ t: 0.22 + i * N.gap, kind: 'mender', k: 'spear', pid, slot: d.slot, dmg: d.dmg * N.share, x: r2(q.x), z: r2(q.z), r: N.sr }); }
+    } else if (d.k === 'spear') {
+      for (const e of this.sigRingFoes(d.x, d.z, d.r)) this.hitEnemy(e, d.dmg, { source: d.slot, chainEcho: true });
+      this.emit('mender', { k: 'spear', x: d.x, z: d.z, r: d.r, big: d.big ? 1 : 0, pid });
+    } else if (d.k === 'toss') { for (const id of d.ids) { const e = this.enemyById(id); if (e && !e.dead) this.launch(e, d.secs); }
+    } else if (d.k === 'landed') { if (!p.dead) this.landed(d.slot, p.x, p.z, d.n, d.dmg, d.r);
+    } else if (d.k === 'again') {
+      for (const e of this.sigRingFoes(d.x, d.z, d.r)) this.hitEnemy(e, d.dmg, { source: d.slot, chainEcho: true });
+      this.emit('mender', { k: 'answer', x: d.x, z: d.z, r: d.r, pid });
+    } else if (d.k === 'lark') {
+      const foes = this.sigRingFoes(p.x, p.z, MPK.lark.r + 0.8); for (const e of foes) this.hitEnemy(e, d.dmg, { source: d.slot });
+      this.emit('sig', { k: 'run', slot: d.slot, sig: 'larksrise', x: r2(p.x), z: r2(p.z), i: d.i, pts: foes.slice(0, 8).map((e) => [r2(e.x), r2(e.z)]) });
     } else if (d.k === 'drop') {
       const e = this.enemyById(d.id), at = e && !e.dead ? e : d;
-      for (const o of this.sigRingFoes(at.x, at.z, MPK.snatch.r)) this.hitEnemy(o, d.dmg, { source: d.slot, heavy: true });
+      for (const o of this.sigRingFoes(at.x, at.z, d.r || MPK.snatch.r)) this.hitEnemy(o, d.dmg, { source: d.slot, heavy: true });
+      this.landed(d.slot, at.x, at.z, d.n || 0, d.dmg, d.r || MPK.snatch.r);
       if (e && !e.dead && !fixed(e)) this.stun(e, 0.8);
-      this.emit('sig', { k: 'drop', slot: d.slot, sig: 'snatch', x: at.x, z: at.z, r: MPK.snatch.r }); this.menderXEnd(d.slot, at.x, at.z, d.dmg);
+      this.emit('sig', { k: 'drop', slot: d.slot, sig: 'snatch', x: at.x, z: at.z, r: d.r || MPK.snatch.r }); this.menderXEnd(d.slot, at.x, at.z, d.dmg);
     } else if (d.k === 'fall') { // Leviathan, the Red Thread, the Pillar of Noon (their second blow)
       const spec = p.spec, foes = this.sigRingFoes(d.x, d.z, d.r);
       for (const e of foes) { this.hitEnemy(e, d.dmg, { source: 'en2', heavy: true }); this.menderMark(e, spec, 8); }
@@ -433,46 +448,52 @@ export const menderKitMethods = {
   },
 
   // ================================================================ Dawnwing
-  roadSecs() { const p = this.player; return (TRAIL.secs + (this.mods.trailTime || 0)) * (p.form && p.form.id === 'dawnwing' ? 2 : 1); },
-  onRoad(x, z, pad = 0) { const p = this.player; return (p.roads || []).some((R) => R.until > this.time && segDist(x, z, R.a[0], R.a[1], R.b[0], R.b[1]) <= TRAIL.w / 2 + pad); },
-  /** A dive's road; and where it crosses one already there, a flare, and Wingbeat nearer to ready. */
-  roadLay(x0, z0, x1, z1, slot, quiet = false) {
-    const p = this.player, to = this.clampToArena(x1, z1, 0.3), a = [r2(x0), r2(z0)], b = [r2(to.x), r2(to.z)], roads = p.roads || (p.roads = []);
-    if (dist(a[0], a[1], b[0], b[1]) < 1) return;
-    let hit = null; if (!quiet) for (const R of roads) if (R.until > this.time) { const c = crossAt(a, b, R.a, R.b); if (c) { hit = c; break; } }
-    roads.push({ id: this.nextId++, a, b, until: this.time + this.roadSecs(), next: this.time + 0.35, slot }); while (roads.length > TRAIL.most) roads.shift();
-    p.updraftT = Math.max(p.updraftT || 0, 3);
-    this.emit('mender', { k: 'road', x: a[0], z: a[1], tx: b[0], tz: b[1], secs: this.roadSecs(), pid: this.cur.pid });
-    if (!hit) return;
-    const twice = this.mods.trailFlare ? 2 : 1;
-    p.cd.e = Math.max(0, (p.cd.e || 0) * (1 - TRAIL.cross)); this.job3Blast(hit[0], hit[1], 3.2, this.job3Dmg('q') * 0.7 * twice, 'e'); if (twice > 1) this.mendWorst(0.02);
-    this.emit('mender', { k: 'cross', x: r2(hit[0]), z: r2(hit[1]), r: 3.2, pid: this.cur.pid });
+  /** Everything within `r` of (x, z), inside an arc `w` wide (radians) facing `a`. What stands on top of her is always in it. */
+  aheadFoes(x, z, a, r, w) { return this.sigRingFoes(x, z, r).filter((e) => { const d = dist(e.x, e.z, x, z); if (d <= e.radius + 0.7) return true; const g = dAtan2(e.z - z, e.x - x) - a; return Math.abs(dAtan2(dSin(g), dCos(g))) <= w / 2 + Math.min(0.5, e.radius / d); }); },
+  liftAlways() { const p = this.player; return !!(p.form && p.form.id === 'dawnwing'); },
+  /** One step higher, once for each press of a skill (once a second from one that goes on by itself). */
+  liftUp(slot, n = 1) {
+    const p = this.player, at = p.liftAt || (p.liftAt = {}); if (slot && (slot === 'b1' ? at.b1 > this.time : at[slot] === this.castSeq)) return; if (slot) at[slot] = slot === 'b1' ? this.time + 1 : this.castSeq;
+    const was = p.lift || 0; p.lift = Math.min(LIFT.most, was + n); p.liftT = this.time + LIFT.secs;
+    if (p.lift > was) this.emit('mender', { k: 'climb', n: p.lift, full: p.lift >= LIFT.most ? 1 : 0, x: r2(p.x), z: r2(p.z), pid: this.cur.pid });
   },
-  trailStep() {
-    const p = this.player, roads = p.roads; if (!roads || !roads.length) return;
-    if (p.dead) { p.roads = null; return; }
-    for (const R of roads) {
-      if (R.until <= this.time || R.next > this.time) continue; R.next = this.time + TRAIL.every;
-      const dmg = this.job3Dmg('q') * TRAIL.share * (1 + (this.mods.trailDmg || 0));
-      for (const e of this.enemies) if (live(e) && segDist(e.x, e.z, R.a[0], R.a[1], R.b[0], R.b[1]) <= TRAIL.w / 2 + e.radius && !(e.roadAt > this.time)) { e.roadAt = this.time + TRAIL.every - 0.05; this.hitEnemy(e, dmg, { source: 'e', dot: true, canCrit: false }); }
-      for (const h of this.menderNear(p.x, p.z, 40)) { const q = h.player; if (segDist(q.x, q.z, R.a[0], R.a[1], R.b[0], R.b[1]) > TRAIL.w / 2 + 0.5 || q.roadAt > this.time) continue; q.roadAt = this.time + TRAIL.every - 0.05; q.roadT = this.time + 0.8; if (this.mods.pr && this.mods.pr.dwWarm) { q.warm = this.prK('dwWarm').share; q.warmT = q.roadT; } this.mendHero(h, TRAIL.mend); }
+  liftStep() {
+    const p = this.player; if (p.dead) { p.lift = 0; return; }
+    if (this.liftAlways()) { if (p.lift !== LIFT.most) p.lift = LIFT.most; p.liftT = this.time + LIFT.secs; } else if (p.lift > 0 && p.liftT <= this.time) p.lift = 0;
+    if (p.dive && p.dive.until <= this.time) p.dive = null;
+  },
+  /** Coming down in `slot`: all of it spent, and what that blow gains by it. Returns how many steps. */
+  liftTake(slot, secs = 1.2) {
+    const p = this.player, n = p.lift || 0; if (!this.liftAlways()) p.lift = 0;
+    p.dive = n ? { slot, k: 1 + n * (LIFT.more + (this.mods.liftMore || 0)), until: this.time + secs } : null;
+    if (n && p.sunwheel) p.sunwheel.until = Math.min(p.sunwheel.end, p.sunwheel.until + MPK.wheel.more);
+    return n;
+  },
+  /** She is down: a wing over whoever is near, and the ground's answer. */
+  landed(slot, x, z, n, dmg, r) {
+    const p = this.player, pid = this.cur.pid, pr = this.mods.pr;
+    if (n) {
+      p.updraftT = Math.max(p.updraftT || 0, pr && pr.dwUpdraft ? this.prK('dwUpdraft').lasts : 3); const to = [];
+      for (const h of this.menderNear(x, z, LIFT.reach)) {
+        const q = h.player, v = q.stats.maxHp * n * (LIFT.halo + (this.mods.liftHalo || 0)); if (q.dead) continue;
+        if (!(q.halo > v)) { q.halo = v; q.haloMax = v; } q.haloUntil = Math.max(q.haloUntil || 0, this.time + LIFT.keep); to.push([r2(q.x), r2(q.z)]);
+        if (pr && pr.dwWarm) { q.warm = this.prK('dwWarm').share; q.warmT = this.time + this.prK('dwWarm').lasts; }
+      }
+      this.emit('mender', { k: 'under', x: r2(x), z: r2(z), n, to, pid });
     }
-    p.roads = roads.filter((R) => R.until > this.time);
+    if (n >= LIFT.most && this.mods.landTwice) this.delayed.push({ t: 0.45, kind: 'mender', k: 'again', pid, slot, dmg: dmg * this.mods.landTwice, x: r2(x), z: r2(z), r });
+    if (slot === 'w' && this.mods.job && !(p.form && p.form.id)) this.delayed.push({ t: 0.3, kind: 'mender', k: 'again', pid, slot, dmg: dmg * 0.5, x: r2(x), z: r2(z), r: 7 });
   },
-  /** (movePlayer) quicker on a road of light, a friend too. */
-  roadPace() { const p = this.player; return p.roadT > this.time ? 1 + TRAIL.ms : 1; },
   wheelStep(dt) {
     const p = this.player, H = p.sunwheel, S = MPK.wheel; if (p.dead || this.time > Math.min(H.until, H.end)) { p.sunwheel = null; if (!p.dead) this.emit('sig', { k: 'end', slot: H.slot, sig: 'sunwheel', x: p.x, z: p.z }); return; }
-    for (const R of p.roads || []) if (!H.seen[R.id] && R.until > this.time && segDist(p.x, p.z, R.a[0], R.a[1], R.b[0], R.b[1]) <= TRAIL.w / 2) { H.seen[R.id] = 1; H.until += S.more; }
     if ((H.next -= dt) > 0) return; H.next += S.every;
     for (const e of this.sigRingFoes(p.x, p.z, S.r)) this.hitEnemy(e, H.dmg * S.share, { source: H.slot });
   },
   larksRise(slot, dmg, say) {
-    const p = this.player, S = MPK.lark, roads = (p.roads || []).filter((R) => R.until > this.time).slice(-S.most), k = 1 + S.more * Math.max(0, roads.length - 1);
-    if (!roads.length) { const foes = this.sigRingFoes(p.x, p.z, 4); for (const e of foes) this.hitEnemy(e, dmg, { source: slot }); say('cast', { pts: [], r: 4 }); return; }
-    const hit = new Map(); for (const R of roads) for (const e of this.enemies) if (live(e) && segDist(e.x, e.z, R.a[0], R.a[1], R.b[0], R.b[1]) <= S.w / 2 + e.radius) hit.set(e, (hit.get(e) || 0) + 1);
-    for (const [e, n] of hit) { this.hitEnemy(e, dmg * k * (1 + 0.35 * (n - 1)), { source: slot, heavy: true }); if (!e.dead && !fixed(e)) this.launch(e, 0.6); }
-    p.roads = (p.roads || []).filter((R) => !roads.includes(R)); say('cast', { pts: roads.map((R) => [...R.a, ...R.b]) });
+    const p = this.player, S = MPK.lark, foes = this.sigRingFoes(p.x, p.z, S.r), pid = this.cur.pid;
+    for (const e of foes) { this.hitEnemy(e, dmg * S.first, { source: slot, heavy: true }); if (!e.dead && !fixed(e)) this.launch(e, S.air); }
+    for (let i = 0; i < S.n; i++) this.delayed.push({ t: 0.26 + i * S.gap, kind: 'mender', k: 'lark', pid, slot, i, dmg: dmg * S.each });
+    this.liftUp(null, LIFT.most); p.castLock = 0.26; say('cast', { r: S.r, n: foes.length, pts: foes.slice(0, 10).map((e) => [r2(e.x), r2(e.z)]) });
   },
   snatch(slot, x, z, a, dmg, say) {
     const p = this.player, S = MPK.snatch, reach = S.reach; let e = this.rkFoe(x, z, reach), h = null, best = e ? dist(e.x, e.z, x, z) - e.radius : 1e9;
@@ -480,9 +501,9 @@ export const menderKitMethods = {
     const t = h ? h.player : e, b = t ? dAtan2(t.z - p.z, t.x - p.x) : a, near = t ? dist(t.x, t.z, p.x, p.z) : 0, ox = p.x, oz = p.z, end = this.clampToArena(p.x + dCos(b) * (t ? near + S.carry : 8), p.z + dSin(b) * (t ? near + S.carry : 8), p.radius);
     p.facing = b; p.moveTarget = null; p.castLock = 0; const dur = Math.max(0.16, dist(end.x, end.z, ox, oz) / 42);
     p.dash = { t: 0, dur, sx: ox, sz: oz, ex: end.x, ez: end.z, hit: new Set(), dmg: 0, refunded: true, slot, frost: 0, deflect: false, width: 0, empower: null };
-    this.roadLay(ox, oz, end.x, end.z, slot);
-    if (h) { const q = h.player; q.halo = Math.max(q.halo || 0, q.stats.maxHp * S.halo); q.haloMax = q.halo; q.haloUntil = this.time + 6; q.moveTarget = null; q.x = q.px = end.x - dCos(b) * 0.9; q.z = q.pz = end.z - dSin(b) * 0.9; this.mendHero(h, 0.04); }
-    else if (e) { this.hitEnemy(e, dmg * 0.6, { source: slot }); if (!e.dead && !fixed(e)) { this.stun(e, dur + 0.6); this.pullTo(e, end.x, end.z, 0.3, slot); } this.delayed.push({ t: dur + 0.06, kind: 'mender', k: 'drop', pid: this.cur.pid, slot, dmg: dmg * 0.8, id: fixed(e) ? null : e.id, x: end.x, z: end.z }); }
+    const n = this.liftTake(slot, dur + 0.4), r = S.r + n * LIFT.wide;
+    if (h) { this.delayed.push({ t: dur + 0.02, kind: 'mender', k: 'landed', pid: this.cur.pid, slot, n, dmg: 0, r }); const q = h.player; q.halo = Math.max(q.halo || 0, q.stats.maxHp * S.halo); q.haloMax = q.halo; q.haloUntil = this.time + 6; q.moveTarget = null; q.x = q.px = end.x - dCos(b) * 0.9; q.z = q.pz = end.z - dSin(b) * 0.9; this.mendHero(h, 0.04); }
+    else if (e) { this.hitEnemy(e, dmg * 0.6, { source: slot }); if (!e.dead && !fixed(e)) { this.stun(e, dur + 0.6); this.pullTo(e, end.x, end.z, 0.3, slot); } this.delayed.push({ t: dur + 0.06, kind: 'mender', k: 'drop', pid: this.cur.pid, slot, n, r, dmg: dmg * 0.8, id: fixed(e) ? null : e.id, x: end.x, z: end.z }); }
     say('cast', { tx: end.x, tz: end.z, id: e ? e.id : undefined, to: h ? h.pid : undefined });
   },
 
@@ -508,7 +529,7 @@ export const menderKitMethods = {
     if (s === 'whalesinger' && !end) this.mendWorst(0.02, p.x, p.z, 8);
     if (!end) return; p.menderXAt = this.time;
     if (s === 'soulstitcher') for (const e of this.sewn()) if (!fixed(e)) this.pullTo(e, p.x, p.z, 1.6, 'en1');
-    if (s === 'dawnwing') for (let i = 0; i < 4; i++) { const b = p.facing + (i * Math.PI) / 2; this.roadLay(p.x, p.z, p.x + dCos(b) * 7, p.z + dSin(b) * 7, 'en1', true); }
+    if (s === 'dawnwing') { this.liftUp(null, LIFT.most); for (const e of this.sigRingFoes(p.x, p.z, 5)) if (!fixed(e)) { const k = dAtan2(e.z - p.z, e.x - p.x); e.kx = dCos(k) * 13; e.kz = dSin(k) * 13; } }
   },
   menderLinked() { const p = this.player; return p.xGuardT > 0 || this.time - (p.menderXAt ?? -99) <= 4; },
 
@@ -531,12 +552,12 @@ export const menderKitMethods = {
     const p = this.player, s = p.spec, d = this.job3Dmg('r') * 0.3 * ((this.kit.r && this.kit.r.finaleMult) || 1), pid = this.cur.pid;
     if (s === 'whalesinger') for (let i = 0; i < 2; i++) this.delayed.push({ t: 0.6 + 0.35 * i, kind: 'mender', k: 'pod', i, pid, x: r2(x), z: r2(z), dmg: d });
     else if (s === 'soulstitcher') for (const e of this.sewn()) this.delayed.push({ t: 0.4, kind: 'kitHit', id: e.id, dmg: d * 1.33, slot: 'r' });
-    else if (s === 'dawnwing') for (let i = 0; i < 6; i++) { const b = (i * Math.PI) / 3; this.roadLay(x, z, x + dCos(b) * 8, z + dSin(b) * 8, 'r', true); }
+    else if (s === 'dawnwing') for (let i = 0; i < 6; i++) { const b = (i * Math.PI) / 3; this.delayed.push({ t: 0.5 + i * 0.09, kind: 'mender', k: 'spear', big: 1, pid, slot: 'r', dmg: d, x: r2(x + dCos(b) * 5), z: r2(z + dSin(b) * 5), r: 4 }); }
   },
   menderCombo(s) {
     const p = this.player, q = this.job3Dmg('q');
     if (s === 'whalesinger') { const W = this.whaleOf(); this.job3Blast(p.x, p.z, 6, q * 0.75, 'q'); this.job3Blast(W.x, W.z, 6, q * 0.75, 'q'); this.emit('sig', { k: 'again', slot: 'q', sig: 'whalesong', x: p.x, z: p.z, wx: r2(W.x), wz: r2(W.z), r: 6 }); }
     else if (s === 'soulstitcher') { const L = this.sewn(); for (const e of L) this.hitEnemy(e, q * 1.2, { source: 'q', job: true, chainEcho: true }); this.emit('mender', { k: 'seam', x: p.x, z: p.z, to: L.slice(0, 8).map((o) => [r2(o.x), r2(o.z)]), pid: this.cur.pid }); }
-    else if (s === 'dawnwing') { const pts = []; for (const R of p.roads || []) { pts.push([...R.a, ...R.b]); for (const e of this.enemies) if (live(e) && segDist(e.x, e.z, R.a[0], R.a[1], R.b[0], R.b[1]) <= 1.6 + e.radius) this.hitEnemy(e, q, { source: 'q', job: true, chainEcho: true }); } this.emit('sig', { k: 'cast', slot: 'b2', sig: 'larksrise', x: p.x, z: p.z, pts, r: 4 }); }
+    else if (s === 'dawnwing') { this.liftUp(null, LIFT.most); this.job3Near(p.x, p.z, 8).slice(0, 12).forEach((e, i) => this.delayed.push({ t: 0.12 + i * 0.05, kind: 'mender', k: 'spear', pid: this.cur.pid, slot: 'q', dmg: q, x: r2(e.x), z: r2(e.z), r: 1.2 })); }
   },
 };

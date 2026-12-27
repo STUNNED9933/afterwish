@@ -6881,7 +6881,7 @@ if (!open) covers.push(cover(at, true));
     leymage: 'Draws a circle and fights from inside it: there every spell is faster and stronger.',
     whalesinger: 'A great whale of light fights beside her. Whatever stands between the two of them is struck twice.',
     soulstitcher: 'Sews enemies together: strike one, and all the others feel it. Then pull the thread.',
-    dawnwing: 'Dives where it is worst, and leaves roads of light that burn enemies and mend friends.',
+    dawnwing: 'A spear and a pair of wings, up close: she climbs with every blow, and comes down with a shield for everyone near.',
   };
   // (1.74.29) Ko Ko: "class descriptions need more readability, and an option to view detailed information, with simple
   // version as the default". Simple: the line above, and three plain facts. Details (the button, or Shift held, as on
@@ -12296,7 +12296,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
           if (ev.k === 'full') sfx.note('bells', 88, { vol: 0.16, dur: 0.6 });
           else if (ev.k === 'echo') sfx.note('bells', 64, { vol: ev.n ? 0.09 : 0.05, dur: 0.5 });
           else if (ev.k === 'cross' || ev.k === 'breach') sfx.named(ev.k === 'cross' ? 'First Light' : 'Leviathan', { burst: true });
-          const lesson = ev.k === 'full' ? 'grace' : ev.k === 'echo' && ev.n ? 'whaleecho' : ev.k === 'seam' ? 'seam' : ev.k === 'road' && world.player.spec === 'dawnwing' ? 'roads' : null;
+          const lesson = ev.k === 'full' ? 'grace' : ev.k === 'echo' && ev.n ? 'whaleecho' : ev.k === 'seam' ? 'seam' : ev.k === 'climb' && ev.full ? 'lift' : null;
           if (lesson && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(900, () => { if (mode === 'play') teach(lesson); });
         }
         break;

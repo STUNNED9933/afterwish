@@ -480,9 +480,9 @@ export function createOpening(env) {
     const left = w.enemies.filter((e) => !e.dead).length, tell = (key, text) => { if (D.told !== key) { D.told = key; hint(text); } };
     if (D.at === 'fight') {
       if (D.t > 1.6 && D.q < 3) tell('q', `Press ${k(K.q)}. Again. Again.`);
-      if (D.q >= 3 || D.t > 11) { D.at = 'all'; D.t = 0; dsay(DREAM.mid); p.cd.r = 0; }
+      if (D.q >= 3 || D.t > 11) { D.at = 'all'; D.t = 0; dsay(DREAM.mid); p.cd.r = 0; O.dreamFoes(w, 0); } // (more of them, close in, for what comes next)
     } else if (D.at === 'all') {
-      if (D.t > 0.5 && !D.r) tell('r', `Now ${k(K.r)}.`);
+      if (D.t > 1.1 && !D.r) tell('r', `Now ${k(K.r)}.`);
       if (D.r || D.t > 8) { D.at = 'more'; D.t = 0; hint(''); }
     } else if (D.at === 'more') {
       if (D.t > 1.6 && !D.more) { D.more = true; O.dreamFoes(w, 1); tell('any', `All of them: ${k(K.q)} ${k(K.w)} ${k(K.e)} ${k(K.r)}`); for (const s of ['w', 'e', 'r']) p.cd[s] = 0; }

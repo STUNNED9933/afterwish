@@ -3566,8 +3566,13 @@ body.op-dreaming #world-ui > *:not(#dmg-lines):not(.float) { opacity: 0 !importa
 #opening .op-dream.dark .op-white { background: #07060a; transition: background 0.5s ease; }
 #opening .op-dream.dark .op-dline { top: 44vh; }
 #opening .op-dream .op-star { width: 6px; height: 6px; left: 74%; top: -4%; z-index: 1; }
+body.op-dreaming #opening .op-tip .op-n { display: none; }
+body.op-dreaming #world-ui .float.word { display: none; }
+#opening .op-dline, #opening .op-line { text-wrap: balance; }
+#opening .op-dream .op-star { box-shadow: 0 0 14px 6px rgba(255, 246, 220, 0.95), 0 0 70px 26px rgba(255, 214, 140, 0.55); }
+#opening .op-dream .op-star::after { left: 3px; top: -3px; width: 7vw; height: 12px; margin-top: 0; background: linear-gradient(90deg, rgba(255, 250, 232, 0.95), rgba(255, 224, 160, 0.4) 35%, rgba(255, 210, 140, 0)); clip-path: polygon(0 0, 100% 42%, 100% 58%, 0 100%); transform-origin: 0 50%; transform: rotate(-58deg); filter: blur(0.6px); }
 #opening .op-dream .op-star.fall { animation: opStarBig 3.4s cubic-bezier(0.5, 0, 0.8, 0.6) both; }
-@keyframes opStarBig { 0% { opacity: 0; transform: translate(0, 0) scale(1); } 10% { opacity: 1; } 100% { opacity: 1; transform: translate(-24vw, 54vh) scale(9); } }
+@keyframes opStarBig { 0% { opacity: 0; transform: translate(0, 0) scale(1); } 10% { opacity: 1; } 100% { opacity: 1; transform: translate(-24vw, 54vh) scale(8); } }
 #opening .op-star { position: absolute; left: 62%; top: 6%; width: 3px; height: 3px; border-radius: 50%; background: #fff8e0; box-shadow: 0 0 10px 4px rgba(255, 238, 190, 0.9), 0 0 40px 12px rgba(255, 220, 150, 0.45); opacity: 0; }
 /* (1.74.26) Ko Ko: "The shooting star in one of the scenes is also flying the wrong way": its tail ran ahead of it (down
    and left, the way it falls). Now it streams behind, up and to the right, along the line it came down. */

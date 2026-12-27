@@ -52,6 +52,6 @@ about 7% damage for it. Nothing else about Mastery changes. Whoever has Mastery 
 
 ## For Ko Ko to decide
 1. The figures above, and whether the whole thing goes in.
-2. Its name. "Union" is MapleStory's old word for the same thing. Ours could be **the Long Table** (Keeper Isao lays a place for every one of your lives; the pieces are seats), or **the Constellation** (each
+2. Its name. "Union" is MapleStory's old word for the same thing. Ours could be **the Long Table** (the Hearth has a place laid for every one of your lives; the pieces are seats), or **the Constellation** (each
    character a star, the pieces drawn between them, on a board of night sky). I would take the Constellation: the game is about a wish on a star, and the board would look like nothing else.
 3. When: after the Mender opens, or before.

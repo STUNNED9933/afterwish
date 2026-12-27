@@ -8,7 +8,7 @@ import { F } from './vfx.js';
 
 const TAU = Math.PI * 2, R = Math.random;
 const pic = (s, k) => `f5_${s}_${k}`;
-export const PAINTED5 = new Set(['berserker', 'bulwark', 'sharpshooter', 'windrunner', 'assassin', 'shadowdancer', 'pyromancer', 'frostbinder', 'samurai', 'grovekeeper', 'leymage', 'corsair', 'whalesinger', 'soulstitcher', 'dawnwing']);
+export const PAINTED5 = new Set(!globalThis.__painted5 ? [] : ['berserker', 'bulwark', 'sharpshooter', 'windrunner', 'assassin', 'shadowdancer', 'pyromancer', 'frostbinder', 'samurai', 'grovekeeper', 'leymage', 'corsair', 'whalesinger', 'soulstitcher', 'dawnwing']);
 /** The two pictures of a subclass, asked for before they are wanted (skillfx.js, when a hero's path is known). */
 export function warmFifth(spec) { if (PAINTED5.has(spec)) for (const k of ['great', 'hit']) paint(pic(spec, k)); }
 

@@ -581,7 +581,7 @@ export const TUTORIALS = {
     about: 'Optional, for damage chasers. One minute, with your own skills.',
     where: 'a place of its own',
     steps: () => [
-      { title: 'Animation cancelling', text: '<b>Press a skill the moment another one lands, and it has no cast time.</b> A slow skill hides inside a quick one.', next: true },
+      { title: 'Animation cancelling', text: '<b>Press a skill the moment another one goes off, and it has no cast time.</b> It does not matter if you hit anyone.', next: true },
     ],
   },
   magekit: { // (2.11.0) sim/magekit.js

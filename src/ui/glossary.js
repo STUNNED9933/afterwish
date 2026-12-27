@@ -59,7 +59,7 @@ const pill = (word, color) => `<i class="gl-pill" style="--c:${color}">${esc(wor
 function fightWords() {
   return [
     item('Parry', 'Press Space as an enemy flashes white: that attack does you no harm. Right on the flash is a perfect parry.', 'A parry wears down a boss\'s guard (the bar under its name); a perfect one twice as fast. With the guard broken, the boss is stunned.'),
-    item('Animation cancel', 'Press a different skill the moment one lands and it has no cast time: a slow skill hides inside a quick one. Attacks and skills cut into each other the same way.', 'Too early spoils it, and too late the skill casts as usual. The lesson is under Tutorials.'),
+    item('Animation cancel', 'Press a different skill the moment one goes off and it has no cast time: a slow skill hides inside a quick one. Only the timing counts, not whether you hit anyone. Attacks and skills cut into each other the same way.', 'Too early spoils it, and too late the skill casts as usual. The lesson is under Tutorials.'),
     item('E cuts it short', `Press ${slotKey('e') || 'E'} in the middle of any skill: it goes off at once and you are already moving. The first skill after it needs no wind-up.`, 'It also makes your next Q ready at once. The slower your skills, the more it saves.'),
     item('Red attack', 'Cannot be parried. Walk out of the red area, or dash through it.'),
     item('Amber attack', 'A Dominion, from the bosses of Caelum. Only a perfect parry turns it; a dash slips it.'),

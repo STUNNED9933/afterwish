@@ -31,7 +31,7 @@ export function createCancelLesson({ skillOf, world, leave, keepBar, barKept, so
   let on = false, page = 0, seq = [], mine = [], got = 0, wait = 0, plain = null, best = null, run = null, state = 'idle', st = 0, len = 1, home = { x: 0, z: 0 };
   const q = (c) => el.querySelector(c), S = (slot) => skillOf(slot) || { name: slot, key: slot, icon: '' };
   const chip = (slot, i) => { const s = S(slot); return `<span class="cl-skill" data-i="${i}"><img alt="" src="${s.icon}" draggable="false"><kbd>${s.key}</kbd></span>`; };
-  const LINE = [() => 'Press them one after the other.', () => `Press <kbd>${S(seq[1]).key}</kbd> the moment <kbd>${S(seq[0]).key}</kbd> lands.`, () => 'Now three. Each as the last one lands.'];
+  const LINE = [() => 'Press them one after the other.', () => `Press <kbd>${S(seq[1]).key}</kbd> the moment <kbd>${S(seq[0]).key}</kbd> goes off.`, () => 'Now three. Each as the last one goes off.'];
 
   function draw() {
     const P = PAGES[page];

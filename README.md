@@ -170,6 +170,8 @@ also keeps its own beat instead of the frame that noticed it.
 - **The lesson, again** (`src/ui/cancellesson.js`). In the path teacher's place, not the Practice Yard, with nothing else on the screen. Two skills one after the other, then on the beat three times, then three in a row. Both tries are drawn as damage over time from what really landed. It picks each path's own quick skill and its slowest ones that stand still and strike (`lessonList`).
 - **The timing bar** (`src/ui/cancelbar.js`) changes as a whole: blue while a blow is on its way, gold when it is time, green for a clean one. The white line is gone.
 - **The combo orb "freeze"** was a tutorial: it lit the combo's count, was put by when the count faded, and came back and held the hero every time the count did. Only a tutorial lit inside a window is put by now (`src/ui/tutor.js`), and the orb is told in one line.
+- **The opening, tried again and again** (`src/ui/opening.js`). The dream's falling star was left on the screen where it fell, so the second path tried began with a beam on the hero. It shows one thing to press at a time now: Q, then the path's own sweep on a crowd close in (`dreamArea`, `test/dream.test.mjs`), then the great one.
+- **No opening after signing in**: it is for trying the game. A character made on an account goes straight to Haven, and is given there what the opening gives. Back from choosing a path to try goes to the front page.
 - **The skill bar** (`src/style.css`, the last block): one plate, one middle line; square tiles are pressed, round ones work by themselves.
 
 ### Your graphics card, awake (2.75.0)

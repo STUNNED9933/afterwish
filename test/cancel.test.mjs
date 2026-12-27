@@ -62,6 +62,10 @@ for (const spec of ['berserker', 'samurai', 'windrunner', 'frostbinder']) {
     ok(need >= 0.3 && on < 0.1, `${spec}: on the beat, no cast time`, `${need} ${on}`); ok(late >= need - 0.05, `${spec}: late, all of it`, `${need} ${late}`);
   }
 }
+{ // (2.76.0) the timing alone: nobody hit, nobody even there. Ko Ko: "in league it never had anything to do with whether the skill hits an enemy or not, just the timing alone and skill combination was what mattered"
+  for (const spec of ['berserker', 'frostbinder', 'sharpshooter', 'samurai']) { const g = make(spec); g.p.autoAttack = false; g.p.targetId = null; g.w.enemies.length = 0; for (const k in g.p.cd) g.p.cd[k] = 0; g.step(0.4); g.w.command({ type: 'cast', slot: 'q', x: g.p.x + 4, z: g.p.z }); g.step(0.06); g.w.command({ type: 'cast', slot: 'z', x: g.p.x + 4, z: g.p.z }); g.step(0.1);
+    ok(g.last('cancel') && g.last('cancel').grade === 'clean' && g.last('blow').k === 'z', `${spec}: with nobody there at all`, JSON.stringify(g.last('cancel'))); }
+}
 { // hands that never cancel lose nothing by it, and hands that always do gain what a good weapon's roll would, not a second hero
   const run = (spec, on) => { const g = make(spec, 60); g.p.stats.as = 1.4; let acted = null; const w0 = CANCEL.window; if (on === 'off') CANCEL.window = -1;
     for (let t = 0; t < 30; t += T) { const D = g.p.down, s = D ? g.w.time - D.at : 9, busy = g.p.atkWind > 0 || g.p.casting;

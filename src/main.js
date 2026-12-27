@@ -11573,7 +11573,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   function openLesson() {
     if (lesson.on || !world || !world.player || switching || (net && net.role === 'host') || opening.active || trialRun) return;
     const p = world.player, who = { cls: world.cls, spec: p.path || p.spec || specsFor(world.cls)[0], appearance: p.appearance };
-    if (world.cls === 'mender') { hud.hint('A Mender casts everything at once: there is nothing slow to hide.', 5); return; }
+    if (world.cls === 'mender') { hud.hint('A Mender has no slow skills to hide.', 5); return; }
     if (!(net && net.server)) { if (!net && world.mode === 'explore' && mode !== 'title') persist(); lessonBack = mode === 'title' || net ? null : { here: true }; return enterLesson(who); }
     if (world.enemies.some((e) => !e.dead && !e.ally && e.aggro && Math.hypot(e.x - p.x, e.z - p.z) < 14)) { hud.hint('Finish this fight first.', 4); return; }
     const was = net, el = document.createElement('div'); el.id = 'lesson-ask'; el.dataset.esc = '1'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');

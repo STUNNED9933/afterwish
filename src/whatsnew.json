@@ -3,9 +3,9 @@
   "version": "2.76.0",
   "title": "One skill inside another",
   "items": [
-   "Animation cancelling, done right: press a different skill the moment one lands, and it has no cast time. It works with every skill you have.",
-   "A new one-minute lesson for it, with your own skills. It draws both tries for you, one at a time and cancelled, so you can see what you gained.",
-   "The timing bar turns gold when it is time to press, and green when you got it. No more white line.",
+   "Animation cancelling, done right: press a different skill the moment one goes off, and it has no cast time. Only the timing counts.",
+   "A new one-minute lesson for it, with your own skills. It draws both tries, so you can see what you gained. The timing bar turns gold when it is time.",
+   "Trying a second path no longer breaks its opening, and once you sign in, a new character goes straight to Haven.",
    "Fixed: the game holding you still when a combo orb dropped.",
    "The skill bar has been redrawn: one plate, square tiles for what you press, round ones for what works by itself."
   ]

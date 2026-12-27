@@ -1349,7 +1349,7 @@ export const QUESTS = {
   or_w5: {
     giver: 'bram', cls: 'warrior', origin: 'warrior', level: 9, after: 'or_w4', name: 'The One Who Kept Walking', goal: { kill: 8, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "leader", "name": "The Relief", "affix": "shielded"},
     offer: "There's a Husk who comes down to the fence every evening with a watchman's helmet on. He gets all the others lined up and then he just stands there waiting, like he's come to take over from whoever's on duty.\n\nNobody's had the heart to do anything about it, but you're on the watch now so I'm afraid it's you. He'll have his guard up, so let him swing, block it, and that'll open him up.\n\nBe nice about it, will you? I made that helmet for him.",
-    done: "So it's done. He'll be up again by morning, but somebody took over his watch for once and he got a night off.\n\nOh, before I forget, there's a woman waiting for you by the well and she looks like a soldier to me. She asked who'd taught you to stand like that and I said nobody had, and she said that's exactly what she'd been hoping.",
+    done: "So it's done. He'll be up again by morning, but somebody took over his watch for once and he got a night off.\n\nOh, before I forget, there's a woman waiting for you by the well and she looks like a soldier to me. She asked who taught you to stand like that and I said nobody did, and she said that's exactly what she was hoping.",
     reward: { exp: 0.7, gold: 120 },
   },
 
@@ -1408,7 +1408,7 @@ export const QUESTS = {
   or_r4: {
     giver: 'pip', cls: 'rogue', origin: 'rogue', level: 7, after: 'or_r3', name: 'Chalk', goal: { sign: 'green_toll' },
     offer: "I know where you go. You go up to the toll-house and you put a chalk mark on the doorpost so you know how far you got. I haven't told anybody! I only know because I watch the gate.\n\nBut somebody else came in last night, and they used the gap in the fence. Your gap! It was a lady and she didn't make the loose board creak, and EVERYBODY makes the loose board creak. Even you do.\n\nGo and look at your marks, because I bet she's been there.",
-    done: "There's one that isn't yours? And it's further up than yours is?\n\nSo she's been further than you. ...I don't think she's a robber. Robbers wouldn't leave a mark to say they'd been.",
+    done: "There's one that isn't yours? And it's further up than yours is?\n\nSo she's been further than you. ...I don't think she's a robber. Robbers wouldn't leave a mark to say they were there.",
     reward: { exp: 0.4, gold: 60, tickets: 1 },
   },
   or_r5: {
@@ -1475,7 +1475,7 @@ export const QUESTS = {
   cw_smoulder: {
     giver: 'cw_bran', level: 50, name: 'Where the Ground Smokes', goal: { reach: 'smoulder' },
     offer: "When I was on the Keep's wall, I could see a place on the far side where the ground was smoking. We called it the Smoulder. Something had come up from underneath, and it didn't belong here. My captain said I was imagining it.\n\nDon't go there until you're much stronger. When you are, go and look, and tell me I wasn't lying.",
-    done: "So it's real. And I can see from your face that it's worse than it looked.\n\nThank you. I'd started to think I really had imagined it. Take this. I saved it up over eleven years on that wall, and I've got nothing to spend it on.",
+    done: "So it's real. And I can see from your face that it's worse than it looked.\n\nThank you. I was starting to think I really did imagine it. Take this. I saved it up over eleven years on that wall, and I've got nothing to spend it on.",
     reward: { exp: 0.6, gold: 320, item: 4, dust: 2 },
   },
   hs_pack: {
@@ -1705,7 +1705,7 @@ export const QUESTS = {
   },
   unmade: {
     giver: 'wren', level: 100, after: 'stair', name: 'Let Her Rest', goal: { kill: 1, boss: 'boss3' },
-    offer: "The creature in the Sanctum is your mother.\n\nThe star poured everything it had into you, and you were too small and too sick to hold it. It came out of you all at once and rolled down the mountain like light. It should have killed everyone. But she'd wished that nothing she loved would be taken from her, and she loved the whole kingdom. So nobody died. They stayed like this instead.\n\nPut her to rest, child. There's nobody else I can ask.",
+    offer: "The creature in the Sanctum is your mother.\n\nThe star poured everything it had into you, and you were too small and too sick to hold it. It came out of you all at once and rolled down the mountain like light. It should have killed everyone. But she wished that nothing she loved would ever be taken from her, and she loved the whole kingdom. So nobody died. They stayed like this instead.\n\nPut her to rest, child. There's nobody else I can ask.",
     done: "She'll get up again. The wish holds for as long as there's something left that she loves, and she'll never stop loving you, and you can't die.\n\nSo I don't think it ever ends. All we can do is let her sleep, two minutes at a time.\n\nI should have told you when you were small. I'm sorry, love.",
     reward: { exp: 0, gold: 2000, item: 6, keys: 3, skill: 3 },
   },
@@ -1793,13 +1793,13 @@ export const QUESTS = {
   deep6q: {
     giver: 'wren', level: 100, act3: true, after: 'deep5', name: 'Enough', goal: { kill: 1, boss: 'stillness' },
     offer: "There are six of them down there: Wanting, Ending, Forgetting, Growing, Remembering, and one more, right at the bottom.\n\nYou'll have noticed that none of them fights as if it hates you. They're made of what people in this land wanted, and they want to give it to you. Each one has offered you something, and it was something you really did want. They don't lie. That's what makes them more dangerous than the Husks.\n\nThe last one will be the kindest of all. Answer it honestly. Nobody alive has ended and started again as often as you have.",
-    done: "You told it that you'd carry Ending yourself, so that it never has to break out of the mountain again.\n\nDo you know what they offered you, love? Forgetting would have taken away every death you remember, and you remember all of them. Remembering would have given you your mother's voice, and you've never once heard it. Growing would have given you back your childhood.\n\nAnd the last one offered you a rest. No more waking up in Haven. You've earned that more than anyone. If you'd said yes, I would have lit the lamps for you myself, and I wouldn't have said a word against it.\n\nBut you said \"enough\". You wanted it, I could see it in your face when you came up the stair, and you still said no.\n\nSo it's over, love. It's really over. And I've known your name the whole time. I think it's time you heard it.",
+    done: "You told it that you'd carry Ending yourself, so that it never has to break out of the mountain again.\n\nDo you know what they offered you, love? Forgetting would have taken away every death you remember, and you remember all of them. Remembering would have given you your mother's voice, and you've never once heard it. Growing would have given you back your childhood.\n\nAnd the last one offered you a rest. No more waking up in Haven. You've earned that more than anyone. If you said yes, I would have lit the lamps for you myself, and I wouldn't have said a word against it.\n\nBut you said \"enough\". You wanted it, I could see it in your face when you came up the stair, and you still said no.\n\nSo it's over, love. It's really over. And I've known your name the whole time. I think it's time you heard it.",
     reward: { exp: 0, gold: 15000, item: 6, keys: 8, tickets: 8, glow: 'primordial' },
   },
   // (0.63) After Enough: Mastery. The Choir sings every life the wish kept of you; learn from the others.
   lives: {
     giver: 'wren', level: 100, act3: true, after: 'deep6q', name: 'The Other Lives', goal: { reach: 'deep9' },
-    offer: "There's something I haven't told you, because it made no sense to me until you came back from the bottom.\n\nThe Choir sings every voice the star ever took, and yours is one of them. \"All your yous,\" it said to you. I thought it meant lives you'd had before. It doesn't. It means every shape the wish has kept of you: the one with the sword, the one with the bow, the one in the shadows, and the one who calls down fire.\n\nGo back to the Glass Choir. You don't have to fight. Just listen.",
+    offer: "There's something I haven't told you, because it made no sense to me until you came back from the bottom.\n\nThe Choir sings every voice the star ever took, and yours is one of them. \"All your yous,\" it said to you. I thought it meant lives you had before. It doesn't. It means every shape the wish has kept of you: the one with the sword, the one with the bow, the one in the shadows, and the one who calls down fire.\n\nGo back to the Glass Choir. You don't have to fight. Just listen.",
     done: "So you heard them. There are four of you, and each one has learned something the others never had to.\n\nThis is what I think it means. When one of you beats one of the old powers in the Deep, all of you remember it. If you beat the Cinder with a bow, the one with the sword learns from it too.\n\nIt only counts if you were strong enough to be there yourself, with enough Resonance of your own. Being carried by somebody else doesn't teach you anything.\n\nThere are others above the mountain, people whose wishes were granted completely. To face them you'll need everything that every one of you has learned. But not today, love. There's something closer that I want you to look at first.",
     reward: { exp: 0, gold: 20000, keys: 4, tickets: 6 },
   },
@@ -1926,7 +1926,7 @@ export const QUESTS = {
   },
   l_east: {
     giver: 'juni', level: 100, ch2: true, after: 'l_hogs', name: 'Word Gets Around: The East Road', goal: { kill: 8, enemy: 'ashwolf' }, twist: {"kind": "streak", "k": 4, "gap": 6},
-    offer: "Corve gave me the map. I'm coming. Don't argue.\n\nI keep thinking: what if we'd gone back to the glade a week sooner? What if somebody had noticed the ash on that first wolf?\n\n...Anyway. Eight ashen wolves, wherever they turn up. Let's go.\n\nAnd Sorrel bet me that you can't put four down in a row before the pack scatters. Please prove him wrong. For me.",
+    offer: "Corve gave me the map. I'm coming. Don't argue.\n\nI keep thinking: what if we went back to the glade a week sooner? What if somebody had noticed the ash on that first wolf?\n\n...Anyway. Eight ashen wolves, wherever they turn up. Let's go.\n\nAnd Sorrel bet me that you can't put four down in a row before the pack scatters. Please prove him wrong. For me.",
     done: "Every single one of them was full of ash. Sorrel drew a line from the glade to the cairns to Brightwater to the east road, and it makes a ring. Right round Sunmere.\n\nAnd there's a woman in a grey coat who's been watching you from the plaza all week. She left this on our step. It's addressed to you, and it's signed T.",
     reward: { exp: 0, gold: 34000, keys: 5, tickets: 7, dust: 25 },
   },
@@ -2023,7 +2023,7 @@ export const QUESTS = {
   nv_thaw: {
     giver: 'neve', level: 100, after: 'unwish', side: true, name: 'A Bucket of Snow', goal: { reach: 'longnight' },
     offer: "Look at my hand. No, that water isn't from the well. It's from me.\n\nIt started on the night you took Wren's glass up to the star. Odile says that a snow rabbit is supposed to melt in March. I should have gone nineteen years ago, but nothing could go, back then.\n\nI'd like to stay. Fresh snow would help, only not Haven's, because it's half mud. There's a valley north of the pass where the sun never comes up. Could you bring me some from there?",
-    done: "Oh, that's cold. That's properly cold. Put it here. And here.\n\nThere's a list on the well now, for whose turn it is to fetch it. Tomas is next. Pip has put his name down twice.\n\nYou're at the top. I wrote it in ink before you'd even said yes.",
+    done: "Oh, that's cold. That's properly cold. Put it here. And here.\n\nThere's a list on the well now, for whose turn it is to fetch it. Tomas is next. Pip has put his name down twice.\n\nYou're at the top. I wrote it in ink before you even said yes.",
     reward: { exp: 0.4, gold: 3000, dust: 10, keys: 2, tickets: 2 },
   },
   spit: {
@@ -2409,7 +2409,7 @@ export const QUESTS = {
   r_hammers: {
     giver: 'bram', level: 24, name: 'Borrowed Hammers', goal: { kill: 5, enemy: 'brute' }, twist: {"kind": "parry", "n": 3},
     offer: "The Crushers up on the Ridge used to work in the quarry. I know that because I sold half that quarry their hammers, and nobody ever paid me for the second half. I don't even want the money. I'd just like them to be able to put those hammers down for a bit. Five of them, please.\n\nA quarry hammer's really slow, so block three of them.",
-    done: "Five, that's good. I went up there myself once to ask for my hammers back, and one of them looked at me like he'd almost got my name. I came straight home and I didn't sleep at all. Here, this is for your trouble.",
+    done: "Five, that's good. I went up there myself once to ask for my hammers back, and one of them looked at me like he almost had my name. I came straight home and I didn't sleep at all. Here, this is for your trouble.",
     reward: { exp: 0.8, gold: 130, scrap: 24, item: 2, slot: 'chest' },
   },
   r_ridgewords: {
@@ -2432,7 +2432,7 @@ export const QUESTS = {
   },
   r_coals: {
     giver: 'bram', level: 56, name: 'A Cart of Nails', goal: { kill: 10, map: 'dunes' }, twist: {"kind": "streak", "k": 4, "gap": 6},
-    offer: "The Sunscar road used to be the trade road. I had a cart on it the night the light came down, with four thousand nails I'd cut by hand. Clear ten of the creatures off that road, would you? I don't expect to get the nails back. I'd just like to think that the road was open for one afternoon.\n\nTake four of them one after another, without stopping.",
+    offer: "The Sunscar road used to be the trade road. I had a cart on it the night the light came down, with four thousand nails that I cut by hand. Clear ten of the creatures off that road, would you? I don't expect to get the nails back. I'd just like to think that the road was open for one afternoon.\n\nTake four of them one after another, without stopping.",
     done: "So the road was clear? For how long? ...An hour. Well, somebody could have driven a cart through in an hour, if there was anybody left to drive one. Here. I made this out of the last of the same iron.",
     reward: { exp: 1, gold: 280, scrap: 50, item: 4, slot: 'weapon' },
   },
@@ -2444,7 +2444,7 @@ export const QUESTS = {
   },
   r_colossus: {
     giver: 'bram', level: 67, name: 'A Long Way From the City', goal: { kill: 4, enemy: 'golem', map: 'hollow' }, twist: {"kind": "riposte", "n": 2}, // (1.92) four and two (six and three): one or two golems walk the Hollow at a time
-    offer: "Those walking statues have got as far as the Hollow now. They're from Asterfell, and they've nowhere left to stand. Please break four of them, and do it cleanly, at the joints. That's how I'd want somebody to do it if I'd made them.\n\nBlock the blow, and then answer it straight away. Finish two like that.",
+    offer: "Those walking statues have got as far as the Hollow now. They're from Asterfell, and they've nowhere left to stand. Please break four of them, and do it cleanly, at the joints. That's how I'd want somebody to do it if I was the one who made them.\n\nBlock the blow, and then answer it straight away. Finish two like that.",
     done: "You broke them cleanly? Good. Whoever cut that stone meant it to hold up the roof of somebody's house. It wasn't supposed to go wandering about under mushrooms. Take this, and keep it dry.",
     reward: { exp: 1, gold: 360, scrap: 60, item: 4, slot: 'chest' },
   },
@@ -2463,7 +2463,7 @@ export const QUESTS = {
   r_embers: {
     giver: 'odile', level: 85, name: 'Something for the Fever', goal: { kill: 9, map: 'maw' }, twist: {"kind": "streak", "k": 4, "gap": 6},
     offer: "There's a fever going round the lower houses. The only thing that still helps is a grey moss that grows on the slopes of the Maw, and I can't send anyone up there the way it is now. If you clear nine of the creatures, somebody can go. I wouldn't ask, but one of them's a child.\n\nThe moss closes up behind you as you walk. If you take four of them quickly, one after another, the path will stay open for long enough.",
-    done: "We got up there and back with two full baskets. The little girl's fever broke before I'd even finished mixing it. You'll probably never meet her, but I wanted you to know.",
+    done: "We got up there and back with two full baskets. The little girl's fever broke before I even finished mixing it. You'll probably never meet her, but I wanted you to know.",
     reward: { exp: 1, gold: 520, item: 5, slot: 'boots' },
   },
   r_oathbound: {
@@ -2759,7 +2759,7 @@ Object.assign(SIGNS, {
 Object.assign(QUESTS, {
   l4_maelis: {"giver": "ilse", "level": 100, "ch2": true, "after": "l4_fourth", "name": "What Maelis Wanted", "goal": {"sign": "l4_held"}, "offer": "Maelis is still in there, at the edge of the last moment, held like everyone else. I went to look at her. She's not hurt. She's... stuck, mid-thought.\n\nShe's trying to say something, by the look of her. She knows more about what's behind that wall than any of us. Go and listen. Be kind about it. Whatever she did, she's been very alone for a very long time.", "done": "\"It isn't a god. It's a question. Whoever answers it first.\" And then nothing.\n\nA healer's whole life, and you learn what someone sounds like when they're warning you about something they couldn't stop themselves.\n\nShe didn't finish. Maybe she couldn't. Maybe she didn't want to.", "reward": {"exp": 0, "gold": 70000, "keys": 8, "tickets": 10, "dust": 46, "skein": 170}},
   l4_kept: {"giver": "rowan", "level": 100, "ch2": true, "after": "l4_maelis", "name": "What She Kept", "goal": {"kill": 1, "boss": "weight"}, "offer": "Past the last moment there's a place where she holds the wall. Sorrel calls it Where She Holds, because Sorrel is no good at names. The thing on the other side has started pushing through.\n\nWe don't know what it is. Thessaly doesn't, and she knows everything. It fights with everything we've seen in that keep: threads, the floor coming apart, the ticking, your own footsteps.\n\nBut she's helping. When it shuts itself away, light opens on the floor. Stand in it. That's her, holding the door for you this time.", "done": "It went back through. Not gone. Back.\n\nAnd she opened her eyes. It was only for a moment, but she looked straight at you.\n\nGo to her. We'll wait here. I mean it. We'll wait.", "reward": {"exp": 0, "gold": 120000, "keys": 14, "tickets": 16, "dust": 70, "item": 6, "skein": 300, "thread": "regent"}},
-  l4_letgo: {"giver": "rowan", "level": 100, "ch2": true, "after": "l4_kept", "name": "Letting Go", "goal": {"sign": "l4_far2"}, "offer": "She's still there, holding the wall, but she's tired. You can see it from the door.\n\nNobody can tell you what to do. Not me, not Thessaly, not the Ninth Hand. All anyone knows is she looked at you, and nobody else.\n\nThere's something on the floor near her. Go and see.", "done": "We waited at the door, like we said we would. We saw the light go out.\n\nWhen it came back, she wasn't there. Nobody saw her go. Juni swears she heard someone laugh, very soft, like they'd been holding their breath for years.\n\nAnd Maelis's footprints, in the ash. They go across the floor to where she stood, and then they stop.\n\nThe door behind the throne closed on its own. Thessaly went straight to the archive, and came back very pale. There's a page in the locked case that wasn't there before. She won't say what it says.\n\nWe're going home. All of us. That part's sure.\n\n(End of Chapter 2.)", "reward": {"exp": 0, "gold": 150000, "keys": 16, "tickets": 20, "dust": 90, "item": 6, "skein": 400, "thread": "regent"}},
+  l4_letgo: {"giver": "rowan", "level": 100, "ch2": true, "after": "l4_kept", "name": "Letting Go", "goal": {"sign": "l4_far2"}, "offer": "She's still there, holding the wall, but she's tired. You can see it from the door.\n\nNobody can tell you what to do. Not me, not Thessaly, not the Ninth Hand. All anyone knows is she looked at you, and nobody else.\n\nThere's something on the floor near her. Go and see.", "done": "We waited at the door, like we said we would. We saw the light go out.\n\nWhen it came back, she wasn't there. Nobody saw her go. Juni swears she heard someone laugh, very soft, like they were holding their breath for years.\n\nAnd Maelis's footprints, in the ash. They go across the floor to where she stood, and then they stop.\n\nThe door behind the throne closed on its own. Thessaly went straight to the archive, and came back very pale. There's a page in the locked case that wasn't there before. She won't say what it says.\n\nWe're going home. All of us. That part's sure.\n\n(End of Chapter 2.)", "reward": {"exp": 0, "gold": 150000, "keys": 16, "tickets": 20, "dust": 90, "item": 6, "skein": 400, "thread": "regent"}},
 });
 Object.assign(MOMENTS, {
   "arrive:holding": [["", "Past the last moment, the floor is pale and bare. In front of you stands the woman in white and gold, eyes shut, arms raised, holding a wall that is made of light, and of her."], ["", "On the other side of it, something leans. Not a face. A weight. The wall bends towards you, very slightly."], ["juni", "(from the door, very quietly) Rowan. Rowan, it's coming through."]],

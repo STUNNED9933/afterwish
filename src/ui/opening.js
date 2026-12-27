@@ -178,7 +178,7 @@ const LINES = {
     dodge: "Ha, well done! If the ground goes red you can't block it, mind, so get out of the way.",
     red: ["Get off the red, sailor!", "You can't block that one! Move!", "It's like a big wave. You don't fight it, you get out of the way!"],
     doneHit: "You took a few hits, but I've had worse falling out of a hammock. You'll be fine.",
-    doneClean: "Not one hit! And I'd bet against you as well, so that's cost me a silver.",
+    doneClean: "Not one hit! And I bet against you as well, so that's cost me a silver.",
     husk: "There's a Husk climbing the fence! That's no training dummy, go and stop it!",
     pack: "It's up again! They never stay down, sailor, and here come all its friends!",
     big: "I've fought ships smaller than that! Keep moving and don't let it pin you down!",

@@ -623,7 +623,7 @@ export const SETTLERS = {
   liesl: {
     tier: 2, name: 'Liesl', role: 'Gardener and brewer',
     look: { robe: 0x4a7a4a, trim: 0xe8e0b0, hair: 0xc89048, scale: 0.96 },
-    greet: "\"Things grow here properly. They grow slowly, and then they die, and then something else comes up. I'd forgotten how much I missed that.\"",
+    greet: "\"Things grow here properly. They grow slowly, and then they die, and then something else comes up. I forgot how much I missed that.\"",
   },
   corwin: {
     tier: 2, name: 'Corwin', role: 'Wants to be you',

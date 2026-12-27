@@ -26,7 +26,7 @@ export const HALL_PRE = {
         reward: { exp: 0.25, gold: 6000, item: 5, dust: 6 } },
       { id: 'hp_lantern3', level: 99, after: 'hp_lantern2', name: "The Matron's Bell-Ringer", goal: { kill: 10, enemy: 'brineborn', map: 'shallows' }, twist: { kind: 'leader', name: 'The Bell-Ringer', affix: 'shielded' },
         offer: "There's one more thing. One of the drowned out in the Shallows rings a bell every hour, the way a lighthouse does in fog, and the others walk towards it. Find the Bell-Ringer and make it stop.\n\nWhen the bell stops she'll know that someone is coming, and I think she'll let you in.",
-        done: "It's stopped. I'd got so used to it that the quiet woke me up.\n\nShe'll be expecting you now. Go to the Boss Hall's door, in any town, and say her name. It will take you out to Farhold. When you see her, tell her that all the ships are in.",
+        done: "It's stopped. I got so used to it that the quiet woke me up.\n\nShe'll be expecting you now. Go to the Boss Hall's door, in any town, and say her name. It will take you out to Farhold. When you see her, tell her that all the ships are in.",
         reward: { exp: 0.35, gold: 9000, item: 6, dust: 10 } },
     ],
   },
@@ -37,7 +37,7 @@ export const HALL_PRE = {
     quests: [
       { id: 'hp_grind1', level: 121, name: 'Heard It Turn', goal: { sign: 'hp_grind_s' },
         offer: "Come and sit down. I have to, so you might as well.\n\nI cut rock in these tunnels for fifty years, and I never once heard the mountain grinding. Now the young ones say they hear it every night down in the Rail Tunnels. They say it sounds like a mill.\n\nThe night shift keeps a tally on the wall down there. Would you read it for me? I'd like you to come back and tell me I'm wrong.",
-        done: "So the wall was warm, and those marks were deeper than a pick could make.\n\nThe old city was built out of a quarry under this mountain. My grandad told me that the quarry was angry about it. I thought he'd made that up to keep us children out of the old seams.",
+        done: "So the wall was warm, and those marks were deeper than a pick could make.\n\nThe old city was built out of a quarry under this mountain. My grandad told me that the quarry was angry about it. I thought he made that up to keep us children out of the old seams.",
         reward: { exp: 0.15, gold: 6000 } },
       { id: 'hp_grind2', level: 123, after: 'hp_grind1', name: 'Grit in the Rails', goal: { kill: 12, enemy: 'railgolem', map: 'railtunnels' }, twist: { kind: 'streak', k: 3, gap: 8 },
         offer: "The rail-golems are walking out of the deep seams, and they're carrying fresh-cut stone. They're taking it somewhere, a ton at a time.\n\nPlease break twelve of them. Get three in a row before they can bunch up. They're slow to start, but you won't stop one once it's moving.",

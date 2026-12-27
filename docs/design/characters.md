@@ -35,6 +35,7 @@ Ko Ko read the first record of `reveal.md` and said it "felt really AI, but i co
 - **Sentences joined.** "Tomas put his report up this morning. He says the check..." became "...this morning and says the check...". Mine were all short, all the same length, each with a full stop. People run on, and
   then stop short.
 - **Feeling let in.** "That isn't true" became "That's absolutely not true"; "I deleted it" became "immediately deleted it". A plain statement of fact reads as a report. People exaggerate a little when they mind.
+- **Never "I'd" for "I had"**: nobody says it (`test/voice.test.mjs` looks for it). "I'd like" is fine.
 - **Fewer commas**, and "that's not" sooner than "that isn't".
 - **Ordinary phrases.** "At the end he said" became "he finished off by saying"; "I'm going to lunch" became "I'm off to lunch". A phrase people really say beats a tidy one.
 

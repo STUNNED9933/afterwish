@@ -38,7 +38,7 @@ export const DEEP_SIDE = {
     reward: { exp: 0.2, gold: 12000 } }),
   // ---- The Glass Choir (Depth IX, level 172)
   ds_choir: Q({ giver: 'wren', level: 170, after: 'deep4', name: 'Stalkers in the Choir', goal: { kill: 12, enemy: 'stalker', map: 'deep9' }, twist: { kind: 'streak', k: 3, gap: 8 },
-    offer: "Aldo went down to write out the words of the Choir's songs, the silly old man. He'd got four lines when something with a lot of teeth went for his notebook. He came back as white as a sheet and very pleased with himself.\n\nThey're called stalkers, and they hunt anyone who stops to listen. I'd like to go and listen myself, once, before my knees give out. Clear twelve of them for me, and take three quickly, before they can surround you.",
+    offer: "Aldo went down to write out the words of the Choir's songs, the silly old man. He was four lines in when something with a lot of teeth went for his notebook. He came back as white as a sheet and very pleased with himself.\n\nThey're called stalkers, and they hunt anyone who stops to listen. I'd like to go and listen myself, once, before my knees give out. Clear twelve of them for me, and take three quickly, before they can surround you.",
     done: "Then I'll go down. I won't go far. Just to the first pane of glass, with Aldo holding my arm.\n\nI've buried so many people, love. I'd like to hear them once more. Here. It isn't much, but it's yours.",
     reward: { exp: 0.3, gold: 17000, item: 6, dust: 16 } }),
   ds_choir_read: Q({ giver: 'wren', level: 171, after: 'ds_choir', name: 'The Fifth Line', goal: { sign: 'ds_choir_s' },

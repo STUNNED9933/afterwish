@@ -1,0 +1,94 @@
+{
+  "id": "bk2_ashmother",
+  "prompt": "undefined. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-27T22:17:07.059Z",
+  "creditsBefore": 470,
+  "steps": {
+    "views": {
+      "task": "950496d4-7b59-4893-99a4-a09b9c69014d",
+      "result": {
+        "task_id": "950496d4-7b59-4893-99a4-a09b9c69014d",
+        "type": "generate_multiview_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/bk2_ashmother/0-views/tripo-out/tools-models-concepts-boss-ashmo-950496d4",
+        "files": [
+          "generate_multiview_image.front_view.jpeg",
+          "generate_multiview_image.left_view.jpeg",
+          "generate_multiview_image.back_view.jpeg",
+          "generate_multiview_image.right_view.jpeg",
+          "preview.png"
+        ],
+        "preview": "out/models/bk2_ashmother/0-views/tripo-out/tools-models-concepts-boss-ashmo-950496d4/preview.png"
+      }
+    },
+    "model": {
+      "task": "e78f228d-363a-4d2f-939a-383355af4267",
+      "result": {
+        "task_id": "e78f228d-363a-4d2f-939a-383355af4267",
+        "type": "multiview_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/bk2_ashmother/1-model/tripo-out/950496d4-7b59-4893-99a4-a09b9c69-e78f228d",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/bk2_ashmother/1-model/tripo-out/950496d4-7b59-4893-99a4-a09b9c69-e78f228d/model.glb",
+        "preview": "out/models/bk2_ashmother/1-model/tripo-out/950496d4-7b59-4893-99a4-a09b9c69-e78f228d/preview.png"
+      }
+    },
+    "check": {
+      "task": "5a489640-c4ef-4bd3-afa6-7099c4d1800b",
+      "result": {
+        "task_id": "5a489640-c4ef-4bd3-afa6-7099c4d1800b",
+        "type": "animate_prerigcheck",
+        "status": "success",
+        "credits_consumed": 0,
+        "output_dir": "out/models/bk2_ashmother/2-check/tripo-out/rig-check-5a489640",
+        "files": []
+      }
+    },
+    "rig": {
+      "task": "d6655184-b16d-4bd5-8a4c-7ca263bd4147",
+      "rigType": "quadruped",
+      "result": {
+        "task_id": "d6655184-b16d-4bd5-8a4c-7ca263bd4147",
+        "type": "animate_rig",
+        "status": "success",
+        "credits_consumed": 25,
+        "output_dir": "out/models/bk2_ashmother/3-rig/tripo-out/rig-d6655184",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/bk2_ashmother/3-rig/tripo-out/rig-d6655184/model.glb",
+        "preview": "out/models/bk2_ashmother/3-rig/tripo-out/rig-d6655184/preview.png"
+      }
+    },
+    "animations": []
+  },
+  "creditsAfter": 405,
+  "creditsUsed": 65,
+  "finished": "2026-12-27T22:19:07.900Z",
+  "files": [
+    "0-views/tripo-out/tools-models-concepts-boss-ashmo-950496d4/generate_multiview_image.back_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-boss-ashmo-950496d4/generate_multiview_image.front_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-boss-ashmo-950496d4/generate_multiview_image.left_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-boss-ashmo-950496d4/generate_multiview_image.right_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-boss-ashmo-950496d4/preview.png",
+    "0-views/tripo-out/tools-models-concepts-boss-ashmo-950496d4/task.json",
+    "1-model/tripo-out/950496d4-7b59-4893-99a4-a09b9c69-e78f228d/model.glb",
+    "1-model/tripo-out/950496d4-7b59-4893-99a4-a09b9c69-e78f228d/preview.png",
+    "1-model/tripo-out/950496d4-7b59-4893-99a4-a09b9c69-e78f228d/rendered_image.webp",
+    "1-model/tripo-out/950496d4-7b59-4893-99a4-a09b9c69-e78f228d/task.json",
+    "2-check/tripo-out/rig-check-5a489640/task.json",
+    "3-rig/tripo-out/rig-d6655184/model.glb",
+    "3-rig/tripo-out/rig-d6655184/preview.png",
+    "3-rig/tripo-out/rig-d6655184/rendered_image.webp",
+    "3-rig/tripo-out/rig-d6655184/task.json",
+    "manifest.json"
+  ]
+}

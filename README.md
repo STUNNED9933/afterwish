@@ -164,6 +164,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every boss its own, every path its great skill (2.78.0)
+
+- **Bosses' bodies**: fourteen that wore another boss's in other colours have their own (`assets/models/bk_*.glb`). Most are built out of our own bodies by `tools/models/kitbash.mjs` (recipes, with the line of the story each comes from, in `kitbash-recipes.mjs`); the Cairn, the Ash Mother and the Name-caller were made new. Rule: nothing that is furniture (a chair, a gate) is part of a body. The One You Did Not Become is the hero's own class on its other path (`creatures.js` `reflect`), and each player of a party sees their own.
+- **The skill on 3**, painted (`render/fifthpaint.js`, `render/paintfx.js`, `assets/fx/f5_*`): one great thing and one blow for each path, over the whole land in sight. Same damage and the same six minutes.
+- **What falls starts falling in the cast** (`sim/casttime.js` `FALLS`): a skill with a cast time and then a wait of its own goes off that much sooner, so the blow lands as the cast would have ended; the hero is as long about it as before.
+- **Resonance has a lesson** (`tutorials.js` `resonance`), with the land's own numbers, the first time a land asks for more than you have or a Sigil is found.
+- **E out of a stepping swing** (`signature.js` `strideIn`): the step is dropped, not waited for.
+
 ### Bosses bite, and runes with a gift (2.77.4)
 
 - **Boss blows** (`sim/bossing.js` BITE, `bossBite`): measured with `node tools/bossbite.mjs`, an ordinary boss blow took 1 to 4% of a hero's health from level 100 up. It takes at least a share now, by its wind-up and the boss's level (about 10 to 20%; a third more on Hard). Armour does not soften that floor; damage reduction does.

@@ -773,6 +773,11 @@ function start(hot = {}) {
       if (o && Math.hypot(o.x - world.player.x, o.z - world.player.z) < 8) { talkTo = who; talkNote = ''; setMode('talk'); return; }
       const rd = trailAim && trailAim.t.read && world.interactables().find((x) => x.id === trailAim.t.read);
       if (rd && st && st.s === 'active') { startGuideWalk(rd); guideWalk.auto = true; return; } // (2.61.0)
+      { // (2.77.4) already where the fight is: Go said "This is the place" and left the hero standing with their back to it. The nearest of what the quest is after is walked up to and struck
+        const G = st && st.s === 'active' && QUESTS[id].goal; let best = null, bd = 60;
+        if (G && G.kill && !bossOn() && (!G.map || G.map === world.map.id)) for (const e of world.enemies) { if (e.dead || e.ally || e.dormant || e.asleep || (G.enemy && e.type !== G.enemy)) continue; const d = Math.hypot(e.x - world.player.x, e.z - world.player.z); if (d < bd) { bd = d; best = e; } }
+        if (best) { applyNow({ type: 'attack', id: best.id }); return; }
+      }
       const giver = !st && world.questOpen(id) && NPCS[world.questTaker(QUESTS[id].giver)];
       hud.hint(bossOn() ? 'A boss is awake here: Go waits until the fight is over.' : notReadyWhy(world, id) || ((questWants(world, id) || []).length && !(questWants(world, id) || []).some((q) => q.map === world.map.id) ? `Go does not lead out of ${world.map.name || 'here'}. Leave first, then press it again.` /* (2.61.1) the Spirit Realm said "This is the place" of a quest in Haven */ : st ? `This is the place. ${goalText(QUESTS[id])}.` : giver ? `${giver.name} has "${QUESTS[id].name}" for you, in ${MAPS[giver.map || 'town'].name}.` : `${QUESTS[id].name} is not open to you yet.`), 7);
     });

@@ -1324,52 +1324,52 @@ export const QUESTS = {
   // Warrior: The Dusk Watch. Ines keeps the watch roll; Bram made everything the watch carries.
   or_w1: {
     giver: 'registrar', cls: 'warrior', origin: 'warrior', level: 1, name: 'Name on the Roll', goal: { kill: 5, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "parry", "n": 1},
-    offer: "I have kept a line for you on the watch roll for nineteen years, with nothing written on it. This morning Elder Wren told me that I may fill it in.\n\nThis is your first watch. Five Husks will come down the Greenwood road, and I would like you to stop them. Please do not follow the others up the road. Three people on this roll did that, and they did not come back.\n\nBlock one of their blows, too. I am told that you can, and I would like to write it down.",
-    done: "You stopped five, and you came back through the gate. I will put it in ink.\n\nThere. You are on the second watch, at the east fence. Bastian can tell you who you are replacing.",
+    offer: "I have kept a line for you on the watch roll for nineteen years and it has been empty the entire time, which has bothered me more than I like to admit. This morning Elder Wren finally said that I may fill it in.\n\nSo this is your first watch. Five Husks will come down the Greenwood road, and I would like you to stop them. Please do not go chasing the others up the road afterwards. Three people on this roll did that, and they did not come back.\n\nBlock one of their blows as well. I am told that you can, and I would very much like to write it down.",
+    done: "You stopped all five and you came back through the gate. That goes down in ink.\n\nThere. You are on the second watch now, at the east fence. Bastian can tell you who you are replacing, if you really want to know.",
     reward: { exp: 0.5, gold: 40, item: 1, slot: 'helm' },
   },
   or_w2: {
     giver: 'bram', cls: 'warrior', origin: 'warrior', level: 3, after: 'or_w1', name: 'What the Forge Eats', goal: { gather: 4, item: 'Bent Blade', enemy: 'grunt', map: 'greenwood', chance: 0.6 },
-    offer: "You're on the watch now, so you'll need better gear than the things I made when you were small.\n\nThe Husks on the road are still carrying what they had on the day it happened. Bring me four of their bent blades. It's good steel under the rust, and I can use it.\n\nDon't look at the maker's marks. I always do, and I always wish I hadn't.",
-    done: "These will do nicely. That one was made at the Keep. That one's a kitchen knife that somebody picked up on their way out of the door.\n\nIt all goes in the same fire. I'll have made it into hinges by the end of the week.",
+    offer: "So you're on the watch now, which means you can't keep running around with the stuff I made you when you were little.\n\nThe Husks are still carrying whatever they had on them the day it happened, so bring me four of their bent blades. It's really good steel once you get the rust off.\n\nJust don't look at the maker's marks. I always do and I always end up wishing I hadn't.",
+    done: "Oh, these are great. This one was made up at the Keep, and that one's just a kitchen knife. Somebody must've grabbed it on their way out the door.\n\nWell, it all goes in the same fire. It'll be hinges by the end of the week.",
     reward: { exp: 0.4, gold: 50 },
   },
   or_w3: {
     giver: 'registrar', cls: 'warrior', origin: 'warrior', level: 5, after: 'or_w2', name: "Hold, Don't Chase", goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "parry", "n": 2},
-    offer: "Wenna Thistlewood has sent a report from the meadow. By that I mean she shouted it over the fence. They are coming in from both sides up there.\n\nPlease deal with eight of them. Bastian says that you should let two of them attack first, block it, and then answer. He says it is the only difficult part of the job.",
-    done: "Eight, with two blows blocked, and Wenna says that you did not step on her clover. I have written down all three. Bastian will be most interested in the second.",
+    offer: "Wenna Thistlewood has sent me a report from the meadow, and by that I mean she stood at the fence and shouted. They are coming in from both sides up there.\n\nPlease deal with eight of them. Bastian says you should let two of them swing first, block it, and then answer. He says that is the only difficult part of the whole job, and he has said it to me four times now.",
+    done: "Eight of them, two blows blocked, and Wenna says you did not step on her clover even once. I have written down all three. Bastian is going to be unbearable about the second one.",
     reward: { exp: 0.6, gold: 70, item: 1, slot: 'chest' },
   },
   or_w4: {
     giver: 'registrar', cls: 'warrior', origin: 'warrior', level: 7, after: 'or_w3', name: 'The Old Post', goal: { sign: 'green_post' },
-    offer: "There is a watch post on the Greenwood trail, just inside the trees. According to my roll, nobody has stood there for nineteen years.\n\nThe watchmen used to cut their names into the beam. Would you go and read them to me? I have the same names here, and I would like to know that nobody has been forgotten.",
-    done: "They all match. Good. I am glad.\n\n...There is one more? And it was cut recently? Would you say it again, slowly?\n\nThat name is not on my roll, and I have written down every person who ever came through this gate. Somebody has been standing at that post, and they did not come through Haven to get there.",
+    offer: "There is a watch post on the Greenwood trail, just inside the trees, and according to my roll nobody has stood there for nineteen years.\n\nThe watchmen used to cut their names into the beam. Would you go up and read them for me? I have the same names in here, and I would sleep better if I knew that I had not missed anybody.",
+    done: "They all match. Oh, that is a relief.\n\n...There is one more? And it looks new? Could you say it again for me, slowly?\n\nThat name is not on my roll. I have written down every single person who ever came through this gate, so whoever has been standing at that post, they did not come through Haven to get there.",
     reward: { exp: 0.4, gold: 60, tickets: 1 },
   },
   or_w5: {
     giver: 'bram', cls: 'warrior', origin: 'warrior', level: 9, after: 'or_w4', name: 'The One Who Kept Walking', goal: { kill: 8, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "leader", "name": "The Relief", "affix": "shielded"},
-    offer: "One of the Husks comes down to the fence every evening in a watchman's helmet. He lines the others up and then he waits, as if he's come to take over from whoever is on duty.\n\nNobody's had the heart to stop him. You're on the watch now, so it's your job. He'll have his guard up. Let him swing, block it, and his guard will drop.\n\nBe kind about it. I made that helmet for him.",
-    done: "It's done, then. He'll be back up by morning. But for one night, somebody took over his watch, and he got to rest.\n\nBefore I forget, there's a woman waiting by the well. She looks like a soldier. She asked me who taught you to stand the way you do, and I said nobody did. She said that was what she'd hoped.",
+    offer: "There's a Husk who comes down to the fence every evening with a watchman's helmet on. He gets all the others lined up and then he just stands there waiting, like he's come to take over from whoever's on duty.\n\nNobody's had the heart to do anything about it, but you're on the watch now so I'm afraid it's you. He'll have his guard up, so let him swing, block it, and that'll open him up.\n\nBe nice about it, will you? I made that helmet for him.",
+    done: "So it's done. He'll be up again by morning, but somebody took over his watch for once and he got a night off.\n\nOh, before I forget, there's a woman waiting for you by the well and she looks like a soldier to me. She asked who'd taught you to stand like that and I said nobody had, and she said that's exactly what she'd been hoping.",
     reward: { exp: 0.7, gold: 120 },
   },
 
   // Archer: Something for the Pot. Pip fetches the arrows; Hobb taught the waiting; Wenna's hives were kept clear.
   or_a1: {
     giver: 'pip', cls: 'archer', origin: 'archer', level: 1, name: 'Count Your Arrows', goal: { kill: 5, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "streak", "k": 2, "gap": 10},
-    offer: "Are you going shooting? Can I count your arrows? I'm good at counting. Last time you took eleven and only brought nine back, and Hobb said that was two days of work lost in the grass.\n\nGet five Husks on the Greenwood road, and get two of them one straight after the other. I'll count the arrows when you're back. All of them.",
-    done: "...nine, ten, eleven. Eleven! You got them all back!\n\nHobb says an arrow is worth more than a Husk, because the Husk gets up again and the arrow doesn't. I think that's the cleverest thing he's ever said.",
+    offer: "Are you going shooting? Can I count your arrows when you get back? I'm really good at counting! Last time you took eleven and only brought nine back and Hobb said that was two whole days of work lost in the grass.\n\nGet five Husks on the Greenwood road, and get two of them really quick, one after the other. And then I'm counting ALL of them.",
+    done: "...nine, ten, eleven. Eleven! You got every single one back!\n\nHobb says an arrow's worth more than a Husk, because the Husk gets back up and the arrow doesn't. I think that's the cleverest thing he's ever said.",
     reward: { exp: 0.5, gold: 40, item: 1, slot: 'helm' },
   },
   or_a2: {
     giver: 'gw_hobb', cls: 'archer', origin: 'archer', level: 3, after: 'or_a1', name: 'Fletching', goal: { gather: 4, item: 'Grey Feather', enemy: 'grunt', map: 'greenwood', chance: 0.6 },
-    offer: "Sit down, you're frightening the fish. You feed half this town, do you know that?\n\nI make your arrows, and I've run out of feathers. No bird's come near this road in nineteen years. But some of the Husks used to be hunters, and they still have feathers in their hats. Four grey ones will do.\n\nYou'll have to put them down to reach the hats. I'm sorry about that.",
-    done: "These are goose feathers. Real grey goose! I haven't seen a goose fly over since before you could walk.\n\nI'll have the arrows ready by tomorrow. You just keep bringing the food home. We all know who it comes from.",
+    offer: "Sit down, would you, you're scaring the fish. You do know you feed half this town, don't you?\n\nI'm the one who makes your arrows and I've completely run out of feathers. There hasn't been a bird anywhere near this road in nineteen years, but some of those Husks used to be hunters and they've still got feathers in their hats. Four grey ones should do it.\n\nYou'll have to put them down to get at the hats, though. Sorry about that.",
+    done: "These are goose! Real grey goose! I haven't seen a goose go over since before you could walk.\n\nI'll have the arrows done by tomorrow. You just keep bringing the food home, because we all know who it comes from.",
     reward: { exp: 0.4, gold: 50 },
   },
   or_a3: {
     giver: 'gw_hobb', cls: 'archer', origin: 'archer', level: 5, after: 'or_a2', name: 'Three in a Breath', goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "streak", "k": 3, "gap": 8},
-    offer: "You've been keeping the Husks away from Wenna's hives for years, haven't you? Shooting from the trees, so she wouldn't know. She thinks it's luck. I haven't told her.\n\nThere are more of them than usual this week. Take down eight on Thistledown Meadow, and get three of them quickly, one after another. You can't stop to admire each shot when there's a crowd.",
-    done: "Three in a row, that fast? You used to shoot holes in my fishing floats, and look at you now.\n\nDid you know that you blink just before you let go of the string? I only mention it because a stranger said so to me yesterday. I didn't tell them where you live.",
+    offer: "You've been keeping the Husks off Wenna's hives for years, haven't you? Shooting from up in the trees so she wouldn't notice. She thinks she's just been lucky. I haven't said a word.\n\nThere's a lot more of them this week. Take down eight up on Thistledown Meadow and get three of those one right after the other, because you can't stand around admiring your shot when there's a crowd coming at you.",
+    done: "Three in a row, that fast? You used to put holes in all my fishing floats, and now look at you.\n\nDid you know you blink right before you let go? I only mention it because some stranger came up and told me that yesterday. I didn't say where you live.",
     reward: { exp: 0.6, gold: 70, item: 1, slot: 'chest' },
   },
   or_a4: {
@@ -1380,8 +1380,8 @@ export const QUESTS = {
   },
   or_a5: {
     giver: 'gw_hobb', cls: 'archer', origin: 'archer', level: 9, after: 'or_a4', name: "The Shot You Don't Take", goal: { kill: 8, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "leader", "name": "The Horn-Caller", "affix": "swift"},
-    offer: "There's a Husk up the trail with a hunting horn. He hasn't any breath to blow it with, but he lifts it every evening, and all the others come to him. He used to be the master of the hunt. I carried his bags when I was a boy.\n\nPut eight of them down, and then him. He's quick, so keep moving, or he'll be on top of you before you can draw.\n\nAnd please leave the horn where it falls. He'll be looking for it tomorrow.",
-    done: "You left it there? Good. Thank you.\n\nNow, don't be frightened. There's an arrow with black feathers stuck in your door. And there's somebody sitting on Wren's roof who's been there since noon and hasn't moved once. I think they're waiting for you.",
+    offer: "There's a Husk up the trail with a hunting horn. He hasn't got any breath to blow it with, but he lifts it up every evening anyway and all the others come to him. He was the master of the hunt, before. I used to carry his bags when I was a boy.\n\nPut eight of them down and then him. He's really quick, so keep moving or he'll be on you before you've even drawn.\n\nAnd leave the horn where it lands, please, because he'll be looking for it tomorrow.",
+    done: "You left it there for him? Good. Thank you, I mean it.\n\nNow, don't panic, but there's an arrow with black feathers stuck in your front door. And somebody's been sitting on Wren's roof since noon and hasn't moved once. I'm fairly sure they're waiting for you.",
     reward: { exp: 0.7, gold: 120 },
   },
 
@@ -1389,32 +1389,32 @@ export const QUESTS = {
   // gate. (Merrow and Aldo give no quests: a shop is only a shop, test/use.test.mjs.)
   or_r1: {
     giver: 'odile', cls: 'rogue', origin: 'rogue', level: 1, name: 'After Dark', goal: { kill: 5, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "riposte", "n": 1},
-    offer: "Pull the shutter closed, would you, love?\n\nThere are five Husks standing around my seed cart on the Greenwood road, and it's planting week. They turn towards noise and they turn towards light, but they never seem to notice you. I've been watching.\n\nGo quietly. If one of them does swing at you, block it, and then hit back.",
-    done: "I never even heard the gate. One of these days you'll make me jump into the pickles.\n\nAnd you didn't step on a single plant. Everybody steps on the marjoram.",
+    offer: "Pull that shutter closed behind you, would you, love?\n\nThere are five Husks just standing around my seed cart on the Greenwood road and it's planting week. They'll turn round for a noise and they'll turn round for a light, but they never seem to notice you at all. I've been watching.\n\nSo go quietly. If one of them does swing at you, block it and then hit it right back.",
+    done: "I didn't even hear the gate! One of these days you're going to make me jump straight into the pickles.\n\nAnd you didn't step on a single plant, either. Everybody steps on the marjoram.",
     reward: { exp: 0.5, gold: 40, item: 1, slot: 'helm' },
   },
   or_r2: {
     giver: 'odile', cls: 'rogue', origin: 'rogue', level: 3, after: 'or_r1', name: 'Bottles', goal: { gather: 4, item: 'Stoppered Bottle', enemy: 'grunt', map: 'greenwood', chance: 0.6 },
-    offer: "Merrow's nearly out of bottles, and he's too proud to ask anybody for help. So I'm asking you, and he's not to know.\n\nSome of the Husks used to be traders. They wear aprons, and they still have their sample bottles on them. Bring me four, with the stoppers in.",
-    done: "There isn't a chip on any of them. I'll leave them on his doorstep and I won't say a word. He'll know it was us, and he won't say a word either.\n\nThen he'll charge me half price for a month. That's how Merrow says thank you.",
+    offer: "Merrow's nearly out of bottles and he's far too proud to ask anybody for help, so I'm asking you, and he's not to know about it.\n\nSome of the Husks used to be traders. They're the ones in aprons and they've still got all their little sample bottles on them. Bring me four, and make sure the stoppers are still in.",
+    done: "There isn't even a chip on them! I'll leave them on his doorstep and I won't say anything. He'll know it was us, of course, and he won't say anything either.\n\nBut then he'll charge me half price for about a month, because that's how Merrow says thank you.",
     reward: { exp: 0.4, gold: 50 },
   },
   or_r3: {
     giver: 'odile', cls: 'rogue', origin: 'rogue', level: 5, after: 'or_r2', name: 'Let Them Swing First', goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "riposte", "n": 2},
-    offer: "I grow my fever medicine up on Thistledown Meadow, and this week I can't get near it. Would you clear eight of them for me?\n\nTwice, I want you to wait. Let them attack first, block it, and then hit back. I've been setting broken bones for thirty years, love, and it's nearly always the ones who rush in.",
-    done: "You got all eight, and there's nothing for me to bandage. I'll be out of work at this rate.\n\nA strange thing happened, though. A woman bought some ointment from me this morning. She paid, and she thanked me, and now I can't remember what she looked like. I never forget a face.",
+    offer: "All of my fever medicine grows up on Thistledown Meadow and I can't get anywhere near it this week. Would you clear out eight of them for me?\n\nAnd I want you to wait for it, twice. Let them have the first swing, block it, and then hit back. I've been setting broken bones for thirty years, love, and it's nearly always the ones who rushed in.",
+    done: "You got all eight and there's nothing for me to bandage! I'll be out of a job at this rate.\n\nSomething really odd happened, though. A woman came and bought some ointment this morning, and she paid and she was very polite, and I can't for the life of me remember what she looked like. I never forget a face.",
     reward: { exp: 0.6, gold: 70, item: 1, slot: 'chest' },
   },
   or_r4: {
     giver: 'pip', cls: 'rogue', origin: 'rogue', level: 7, after: 'or_r3', name: 'Chalk', goal: { sign: 'green_toll' },
-    offer: "I know where you go. You go to the toll-house, and you put a chalk mark on the doorpost so you know how far you got. I haven't told anybody! I only know because I watch the gate.\n\nBut somebody else came in last night, through the gap in the fence. Your gap. It was a lady. And she didn't make the loose board creak, and everybody makes the loose board creak. Even you do.\n\nGo and look at your marks. I bet she's been there.",
-    done: "There's a mark that isn't yours? And it's further up than yours?\n\nSo she's been further than you have. ...I don't think she's a robber. Robbers don't leave a mark to say they were there.",
+    offer: "I know where you go. You go up to the toll-house and you put a chalk mark on the doorpost so you know how far you got. I haven't told anybody! I only know because I watch the gate.\n\nBut somebody else came in last night, and they used the gap in the fence. Your gap! It was a lady and she didn't make the loose board creak, and EVERYBODY makes the loose board creak. Even you do.\n\nGo and look at your marks, because I bet she's been there.",
+    done: "There's one that isn't yours? And it's further up than yours is?\n\nSo she's been further than you. ...I don't think she's a robber. Robbers wouldn't leave a mark to say they'd been.",
     reward: { exp: 0.4, gold: 60, tickets: 1 },
   },
   or_r5: {
     giver: 'odile', cls: 'rogue', origin: 'rogue', level: 9, after: 'or_r4', name: 'The Carter', goal: { kill: 8, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "leader", "name": "The Carter", "affix": "vampiric"},
-    offer: "The trader who led that caravan still walks the road every night, with all the others behind him. He's between you and the last of my crates.\n\nPut him down, and don't let him hit you. He gets stronger every time he does.\n\nAnd don't bring me anything of his. He was a cruel man when he was alive, and I don't want it in my house.",
-    done: "You didn't take anything? Good.\n\nGo home, love. I walked past, and your door was unlocked from the inside. I don't think you'll find anything missing. I think somebody wanted to show you that they could.\n\nThen go and stand by the well for a while, and see who's pretending not to look at you.",
+    offer: "That trader still walks the road every night with his whole caravan of Husks trailing along behind him, and he's right between you and the last of my crates.\n\nPut him down and don't let him hit you, because he gets stronger every time he does.\n\nAnd don't bring me anything of his. He was a horrible man when he was alive and I'm not having it in my house.",
+    done: "You didn't take anything? Good.\n\nNow go home, love. I walked past just now and your door was unlocked from the inside. I don't think you'll find anything missing. I think somebody just wanted you to know that they could.\n\nThen go and stand by the well for a bit and see who's pretending not to look at you.",
     reward: { exp: 0.7, gold: 120 },
   },
 
@@ -1422,32 +1422,32 @@ export const QUESTS = {
   // apprentice once, knows more than she says.
   or_m1: {
     giver: 'registrar', cls: 'mage', origin: 'mage', level: 1, name: 'Not Near the Rolls', goal: { kill: 5, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "many", "k": 2, "n": 1},
-    offer: "Would you stand back from the desk, please? A little further.\n\nI keep a second book, called Occurrences. There is something about you on nearly every page. A candle that lit itself when you looked at it. A kettle that boiled too early.\n\nI would like to see you do it on purpose. Please go and practise on five Husks on the Greenwood road, where there is nothing left to burn. Try to hit two of them with one spell.",
-    done: "You hit two at once, and you meant to. I have started a new column for that. It is called Intended.\n\nYours is the first line in it. Aldo Vane has a book about magic that he says he should not lend to anyone. I have told him that he is lending it to you.",
+    offer: "Would you stand back from the desk, please? A little further. Thank you.\n\nI keep a second book, called Occurrences, and I am sorry to say that you are on nearly every page of it. There is a candle that lit itself when you looked at it. There is a kettle that boiled before I had filled it.\n\nI would like to see you do it on purpose for once. Please go and practise on five Husks on the Greenwood road, where there is nothing left to burn, and try to hit two of them with one spell.",
+    done: "You hit two of them at once, and you actually meant to? I have started a whole new column for that. It is called Intended.\n\nYours is the first line in it. Aldo Vane has a book about magic that he says he should never lend to anyone, and I have told him that he is lending it to you.",
     reward: { exp: 0.5, gold: 40, item: 1, slot: 'helm' },
   },
   or_m2: {
     giver: 'registrar', cls: 'mage', origin: 'mage', level: 3, after: 'or_m1', name: 'Borrowed Light', goal: { gather: 4, item: 'Mote of Light', enemy: 'grunt', map: 'greenwood', chance: 0.6 },
-    offer: "I have a question for my second book. The Husks have a small light around their hands. When they fall, it comes loose, and it does not go out.\n\nWould you bring me four of those lights in a jar? Any jar will do.\n\nI know the name of every person who ever came down that road. I do not know what that light is, and I do not like it when I cannot write something down.",
-    done: "Four of them. And they lean towards you through the glass. They don't do that for me. I checked twice.\n\nI am going to write them down as \"unclaimed\". For now.",
+    offer: "I have a question for my second book, and it is keeping me up at night. The Husks have a small light around their hands. When they fall it comes loose, and it does not go out.\n\nWould you bring me four of those lights in a jar? Any jar will do.\n\nI know the name of every person who ever came down that road, and I have no idea what that light is. I do not like it when I cannot write something down.",
+    done: "Four of them. And they all lean towards you through the glass, look. They do not do that for me. I checked twice.\n\nI am going to put them down as \"unclaimed\". For now.",
     reward: { exp: 0.4, gold: 50 },
   },
   or_m3: {
     giver: 'odile', cls: 'mage', origin: 'mage', level: 5, after: 'or_m2', name: 'Keep Your Head', goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "parry", "n": 2},
-    offer: "Ines has had you setting fire to things. Don't look so surprised, half the town knows about that book of hers.\n\nI'll tell you the part she can't write down. Making the magic happen is easy. Keeping hold of it while somebody's swinging at your head is hard, and that's when people end up in my chair.\n\nFight eight of them on Thistledown Meadow. Block two blows, and don't lose your concentration.",
-    done: "You've still got both eyebrows! Merrow owes me a penny.\n\nThere was a man at my stall asking about you. A tall man. He said the ground has been humming under Haven for nineteen years, and this week the note changed. I told him I only sell herbs.",
+    offer: "Ines has got you setting fire to things, hasn't she? Don't look so surprised, half the town knows about that book.\n\nI'll tell you the bit she can't write down. Making the magic happen is the easy part. It's keeping hold of it while somebody's swinging at your head that's hard, and that's how people end up in my chair.\n\nSo go and fight eight of them up on Thistledown Meadow, and block two while you're doing it, and don't you dare lose your concentration.",
+    done: "You've still got both your eyebrows! Merrow owes me a penny.\n\nThere was a man at my stall asking about you, by the way. Very tall. He said the ground's been humming under Haven for nineteen years and this week it's changed its note. I told him I only do herbs.",
     reward: { exp: 0.6, gold: 70, item: 1, slot: 'chest' },
   },
   or_m4: {
     giver: 'registrar', cls: 'mage', origin: 'mage', level: 7, after: 'or_m3', name: 'The Line Under the Road', goal: { sign: 'green_stone' },
-    offer: "The oldest book I have belonged to a surveyor. It shows every road there ever was. Under each of them there is a second line, in red, that doesn't follow any road at all.\n\nOne of those red lines goes under the standing stone on the Greenwood trail, and then under this desk.\n\nPlease put your hand on that stone and tell me what you feel. I would like to know whether I have been keeping a mistake for nineteen years.",
-    done: "It hums, and it's warm. So the red lines are real.\n\nAnd you say that somebody had been standing there before you? I have nobody in my books who would know about this. I find that I don't like it.",
+    offer: "The oldest book I have belonged to a surveyor, and it shows every road there ever was. But under each of them there is a second line, in red, and it does not follow any road at all.\n\nOne of those red lines goes right under the standing stone on the Greenwood trail, and then it goes under this desk.\n\nPlease put your hand on that stone and tell me what you feel. I would like to know if I have been carefully looking after a mistake for nineteen years.",
+    done: "It hums, and it is warm. So the red lines are real.\n\nAnd you say somebody had been standing there before you? I have nobody in any of my books who would know about this, and I find that I do not like it one bit.",
     reward: { exp: 0.4, gold: 60, tickets: 1 },
   },
   or_m5: {
     giver: 'registrar', cls: 'mage', origin: 'mage', level: 9, after: 'or_m4', name: 'What Answers', goal: { kill: 8, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "leader", "name": "The Lecturer", "affix": "reflective"},
-    offer: "One of the Husks wears a scholar's hood. Every evening the others gather around it, as if it were reading to them. It used to be the reader at the Keep. I know its name, but I would rather not tell you.\n\nPlease put eight of them down, and then the reader. If you hit it with your staff, it hits you back just as hard. Use two spells on it first. I think it would have liked that.\n\nWalk home past the stone when you have finished.",
-    done: "The hum had stopped? And there was a man there, with his hand flat on the stone, listening?\n\nHe came through my gate an hour ago. He gave me his name before I asked for it, and he told me why he had come. It was because of you. He is waiting by the well.\n\nGo and learn from him properly. All I have ever been able to do is write things down.",
+    offer: "One of the Husks wears a scholar's hood, and every evening the others gather round it as if it were reading to them. It was the reader up at the Keep. I know its name, but I would rather not say it out loud.\n\nPlease put eight of them down, and then the reader. If you hit it with your staff it will hit you back just as hard, so use two spells on it first. I think it would have enjoyed that.\n\nAnd walk home past the stone when you are done.",
+    done: "The humming had stopped? And there was a man there with his hand flat on the stone, listening to it?\n\nHe came through my gate an hour ago. He gave me his name before I had even asked for it, and then he told me that he had come here for you. He is waiting by the well.\n\nGo and learn from him properly. All I have ever been able to do is write things down.",
     reward: { exp: 0.7, gold: 120 },
   },
 
@@ -1455,21 +1455,21 @@ export const QUESTS = {
   // a look at its side map, and its danger map (a quest for much later, at the danger map's own level).
   cw_kilns: {
     giver: 'cw_marta', level: 22, name: 'Cold Kilns', goal: { kill: 10, enemy: 'imp', map: 'ridge' }, twist: {"kind": "parry", "n": 3},
-    offer: "There are little burning creatures on the Ridge. At night they come down and sit in our cold kilns, as if they remember them. If you put ten of them out, we can light the east row again.\n\nThey swing wildly. Block three of their blows, and don't let them burn you. A bad burn means a week off work.",
-    done: "The east row's lit. Do you hear it crackling? I haven't heard that sound in years.\n\nPlease take this. We've always paid people properly here.",
+    offer: "There's these little burning creatures up on the Ridge, and at night they come down and sit in our cold kilns like they remember them. If you could put ten of them out then we can finally get the east row lit again.\n\nThey swing all over the place, so block three of them and don't let them burn you, whatever you do. A bad burn's a week off work.",
+    done: "The east row's lit! Can you hear it crackling? I haven't heard that in years.\n\nHere, please take this. We've always paid people properly here and I'm not about to stop.",
     reward: { exp: 0.8, gold: 120, scrap: 20, item: 2 },
   },
   cw_hollow: {
     giver: 'cw_odo', level: 26, name: 'The Back Way', goal: { reach: 'cinderhollow' },
-    offer: "The main road to the Keep is all out in the open. There's another way, through Cinder Hollow, and carts used to go through there when the wind was bad. Nobody's used it in years.\n\nWould you go and see if it still comes out the other side? I don't want to send a cart in until somebody's looked.",
-    done: "So it still goes through? Well, that's one thing the star didn't take from us.\n\nHere. It's what I'd have paid you to drive a load.",
+    offer: "The main road up to the Keep is completely out in the open. There's another way through Cinder Hollow and the carts always used to go through there when the wind was bad, but nobody's used it in years.\n\nWould you go and see if it still comes out the other side? I'm not sending a cart in there until somebody's had a look.",
+    done: "So it still goes all the way through? Well, that's one thing the star didn't manage to take off us.\n\nHere, it's what I'd have paid you to drive a load.",
     reward: { exp: 0.3, gold: 100, scrap: 15 },
   },
   // (1.92) and once the side map is found, something to do on it: the second half of a region's levels had no quest at all
   cw_ruts: {
     giver: 'cw_odo', level: 27, after: 'cw_hollow', name: 'Clear Running', goal: { kill: 10, map: 'cinderhollow' }, twist: {"kind": "streak", "k": 3, "gap": 8},
-    offer: "The back road's still there, but it's no use to me while it's full of creatures. One person can sneak past them. A cart can't.\n\nClear ten of them out of the Hollow. Take three of them quickly, one after another, and the rest will find somewhere else to live.",
-    done: "Ten of them, and you didn't stop once? Thank you.\n\nI know the cart still isn't going anywhere. But now it could, if somebody needed it. That makes a difference to me.",
+    offer: "So the back road's still there, but that's no use to me at all while it's full of creatures. One person can sneak past them. A cart really can't.\n\nClear ten of them out of the Hollow and get three of those quickly, one after another, and I reckon the rest will go and live somewhere else.",
+    done: "You got ten of them and you didn't even stop? Thank you.\n\nI know the cart's still not going anywhere. But it could now, if somebody needed it to, and that makes a difference to me.",
     reward: { exp: 0.8, gold: 140, scrap: 20, item: 3 },
   },
   cw_smoulder: {
@@ -2004,8 +2004,8 @@ export const QUESTS = {
   // (2.42.0) Neve's
   nv_lamps: {
     giver: 'neve', level: 8, side: true, name: 'Four Lamps on the Low Road', goal: { kill: 8, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "thief", "name": "The Lamp-Taker"},
-    offer: "Are you going out of the gate? Good. I can't go past the second milestone. It's too sunny, and I don't do well in the sun.\n\nThere used to be four lamps along the low road, and now there are none. One of the Husks takes them off their hooks and walks away with them. If you put down about eight of them, I think it'll come past you with its arms full.",
-    done: "That's my lamp. The glass is cracked, but it'll still work.\n\nWas it carrying anything else? Only the lamp? ...Oh. I thought it was doing it to annoy me. I'll hang the next one lower, so it can reach.",
+    offer: "Are you going outside the gate? Oh, good. I can't go past the second milestone because it's too sunny and I don't do very well in the sun.\n\nThere used to be four lamps on the low road and now there aren't any. One of the Husks keeps taking them off their hooks and just walking away with them. If you put down about eight, I think it'll come past you with its arms full.",
+    done: "That's my lamp! The glass is cracked but it'll still work.\n\nWas it carrying anything else? Only the lamp? ...Oh. I thought it was doing it to annoy me. I'll hang the next one a bit lower, so it can reach.",
     reward: { exp: 0.8, gold: 80, item: 2 },
   },
   nv_coat: {
@@ -2028,14 +2028,14 @@ export const QUESTS = {
   },
   spit: {
     giver: 'bram', level: 10, name: 'Scrap for the Forge', goal: { kill: 6, enemy: 'spitter' }, twist: {"kind": "thief", "name": "The Wire-Gut"},
-    offer: "Spitters have good wire inside them. I don't know why, and I try not to think about it. Bring down six of them and I can mend every bow in Haven.\n\nOne of them got into my store and swallowed a whole coil of wire. You'll know which one it is, because it rattles. It'll run away from you, too.",
-    done: "That'll do. It's a strange thing. This wire came from the Queen's own orchards. I think those creatures used to be the people who worked there.",
+    offer: "Spitters are full of really good wire. I've got no idea why and I try very hard not to think about it. If you bring down six of them then I can mend every single bow in Haven.\n\nOne of them got into my store and swallowed a whole coil. You'll know which one because it rattles, and it'll run off when it sees you, so be quick.",
+    done: "That'll do nicely. It's a funny thing, though. This wire's from the Queen's own orchards. I think those things used to be the people who worked there.",
     reward: { exp: 0.7, gold: 70, scrap: 14, item: 2, slot: 'weapon' },
   },
   imps: {
     giver: 'bram', level: 22, name: 'Cinders', goal: { kill: 9, enemy: 'imp' }, twist: {"kind": "riposte", "n": 3}, // (1.92) was: three caught by one skill, three times. The Ridge holds three imps at a time, far apart: none of the four test heroes could do it in eight minutes of trying
-    offer: "There are little burning creatures up on the Ridge. People say they used to be the charcoal burners' children. Please put nine of them out. They've been burning long enough.\n\nBlock when they attack, and answer straight away. Finish three of them like that, as quick as snuffing a candle.",
-    done: "It should be quiet up there for an hour or so. Take this. I made it on the night my brother didn't come home.",
+    offer: "There's these little burning creatures up on the Ridge, and people say they used to be the charcoal burners' children. Please put nine of them out. They've been burning long enough.\n\nBlock when they go for you and then hit back straight away. Finish three of them like that and it'll be as quick as snuffing out a candle.",
+    done: "It should be nice and quiet up there for an hour or so. Here, take this. I made it the night my brother didn't come home.",
     reward: { exp: 0.8, gold: 110, scrap: 20, item: 2, slot: 'helm' },
   },
   knights: {
@@ -2070,22 +2070,22 @@ export const QUESTS = {
   },
   anvil: {
     giver: 'bram', level: 10, minLevel: 10, name: 'The Anvil', goal: { upgrade: 1 }, give: { scrap: 30, gold: 100 },
-    offer: "That weapon's seen a bit of the road already. If you bring it to my anvil, I can make it cut deeper.\n\nHere's some scrap and some coin to start you off. Find your weapon below and press Upgrade.",
-    done: "Can you feel the difference? Every upgrade stays with that piece. It's cheap on gear like yours, and it gets more expensive as the steel gets better.\n\nEvery piece has a limit, too, and I'll tell you when we've reached it. Scrap whatever you don't wear, and bring me the rest.",
+    offer: "That thing's been up and down the road a bit, hasn't it? Bring it over to my anvil and I can make it hit a lot harder.\n\nHere's some scrap and some coin to get you going. Find your weapon down below and press Upgrade.",
+    done: "See, you can feel the difference, can't you? Anything you do to a piece stays on that piece. It's cheap on gear like yours, but it does get pricier as the steel gets better.\n\nEverything's got a limit as well, and I'll tell you when we've hit it. If you're not wearing something then scrap it, and bring me what's left.",
     reward: { exp: 0.6, gold: 80, scrap: 40 },
   },
   // (2.4) The roads' own quests (their people above). One-time, each worth about half a level at its own level; the
   // second (or first) of each person's gives a piece of the road's gear. Kills before taking one count, as ever.
   angler: {
     giver: 'gw_hobb', level: 6, name: 'A Line in the Water', goal: { fish: 1 }, give: { angler: true }, tutor: true, // (2.4.2) its guide guards you (world.js tutorGuard)
-    offer: "Have you ever been fishing? Don't be embarrassed if you haven't. I fell in on my first day.\n\nHere's a spare line. Throw it into the pool up the road, wait until the float dips, and then pull it in. Catch me one fish, any fish, and you can keep the line.",
-    done: "There it is! It isn't the biggest one I've seen, but it's your first, and you'll always remember it.\n\nKeep the line. There are pools all over the place, and there's something different in every one.",
+    offer: "Have you ever been fishing? Don't be embarrassed if you haven't, I fell in on my first day.\n\nHere, this is my spare line. Throw it in the pool up the road and wait for the float to dip, and then pull. Catch me one fish, I really don't mind what kind, and you can keep it.",
+    done: "There it is! I'm not going to say it's the biggest one I've ever seen, but it's your first, and you never forget your first.\n\nYou hang on to that line. There's pools all over the place and there's something different in every one of them.",
     reward: { exp: 0.9, gold: 90 },
   },
   angler2: {
     giver: 'gw_hobb', level: 12, after: 'angler', name: 'Three for the Pot', goal: { fish: 3 },
-    offer: "My sister's coming to visit, and she expects supper. I need three fish, from any pool you like. If you bring them, you're welcome to eat with us. If you're in a hurry, I'll pay you instead.",
-    done: "Three! That's supper sorted, with some left over. Here, take this. Please don't tell her I didn't catch them myself.",
+    offer: "My sister's coming to visit and she's expecting supper, and I've got nothing. I need three fish, from any pool you like. If you bring them you're more than welcome to stay and eat with us, or I'll just pay you if you're in a hurry.",
+    done: "Three! That's supper sorted and there'll even be some left over. Here, take this. And please, please don't tell her I didn't catch them myself.",
     reward: { exp: 1.0, gold: 160, item: 2, slot: 'boots' },
   },
   th_hives: {
@@ -2108,51 +2108,51 @@ export const QUESTS = {
   },
   fn_reeds: {
     giver: 'fn_mabry', level: 11, name: 'Cutting Season', goal: { kill: 12, enemy: 'spitter', map: 'fen' }, twist: {"kind": "parry", "n": 3},
-    offer: "I can't cut reeds while there are spitters in them. If you clear twelve of them out of the beds near the path, I can finish my work.\n\nThey jump out at you. Block three of their blows, and they'll be more careful.",
-    done: "That's a lovely clear bed. Here, this is for you. And if you ever need a roof mended, come and find me.",
+    offer: "I can't cut any reeds while there's spitters living in them. If you could get twelve of them out of the beds by the path then I can actually finish my job.\n\nThey jump right out at you, so block three of them and they'll start being a bit more careful.",
+    done: "Oh, that's a lovely clear bed. Here, this is for you, and if you ever need a roof mending then come and find me.",
     reward: { exp: 1.0, gold: 90 },
   },
   // (2.47.0) The quest that shows what some monsters leave behind (sim/lastbreath.js; its lesson is ui/tutorials.js `lastbreath`)
   fn_burst: {
     giver: 'fn_mabry', level: 12, after: 'fn_reeds', name: 'Stood Too Close', goal: { kill: 8, enemy: 'spitter', map: 'fen' }, twist: { kind: 'breath', n: 3 },
-    offer: "Have you noticed that spitters explode when they die? I lost a good rake that way. The spitter standing next to it wasn't very happy either.\n\nThat gave me an idea. If you hit one in the middle of a crowd and then step back, the others get caught in it. Get rid of eight, and let the explosions do three of them for you.",
-    done: "I heard that from here. I think everybody did.\n\nThere are other creatures up the road that do the same thing, so remember that trick. Here, this is for clearing the bed.",
+    offer: "Have you noticed that spitters explode when they die? I lost a really good rake that way. The spitter standing next to it wasn't too happy about it either.\n\nSo that got me thinking. If you hit one right in the middle of a crowd and then step back, the others all get caught in it. Get rid of eight, and let the explosions do three of them for you.",
+    done: "I heard that from here! I think everybody did.\n\nThere's other things further up the road that go off like that as well, so don't forget that trick. Here, this is for clearing the bed.",
     reward: { exp: 1.0, gold: 95 },
   },
   fn_bundles: {
     giver: 'fn_mabry', level: 13, after: 'fn_reeds', name: 'Lost Bundles', goal: { gather: 6, item: 'Reed bundle', enemy: 'grunt', map: 'fen', chance: 0.5 },
-    offer: "Those big slow creatures walked off with my reeds. I don't know what they want them for. If you can get me six bundles back, I can finish my roof before it rains.",
-    done: "They're a bit squashed, but they'll do. A traveller gave me this helmet once, because he couldn't pay for his supper. It'll fit you better than it fits my shelf.",
+    offer: "One of those big slow things walked off with all my reeds! What does it even want them for? If you can get six bundles back for me then I might still finish my roof before it rains.",
+    done: "They're a bit squashed but they'll do. Some traveller gave me this helmet once because he couldn't pay for his supper, and it'll fit you a lot better than it fits my shelf.",
     reward: { exp: 1.1, gold: 80, item: 2, slot: 'helm' },
   },
   rd_tongs: {
     giver: 'rd_corwin', level: 20, name: "Da's Tongs", goal: { gather: 5, item: 'Kiln tongs', enemy: 'imp', map: 'ridge', chance: 0.45 },
-    offer: "The little burning creatures steal anything made of metal. They took my da's tongs, and I can't work a kiln with my bare hands.\n\nCould you get five pairs back? His mark is on the handles.",
-    done: "That's his mark. Thank you. He'll want to hear all about it. I'm not going to tell him that I sent somebody else.",
+    offer: "Those little burning things steal anything that's made of metal. They took my da's tongs, and I can't work a kiln with my bare hands, can I?\n\nCould you get five pairs back? They've got his mark on the handles.",
+    done: "That's his mark! Thank you. He's going to want to hear all about it, so I'm not telling him I sent somebody else.",
     reward: { exp: 1.0, gold: 160 },
   },
   rd_brutes: {
     giver: 'rd_corwin', level: 22, after: 'rd_tongs', name: 'Heavy Feet', goal: { kill: 10, enemy: 'brute', map: 'ridge' }, twist: {"kind": "parry", "n": 4},
-    offer: "Something heavy walks over our kilns at night and crushes them. It takes me a week to build one. If ten of the big creatures were gone, I think the kilns would survive.\n\nDa says you should never just trade blows with one. Block four of them, and they'll get tired.",
-    done: "The kilns are still standing! That's the first time this month. Da was saving this for somebody who deserved it, and I told him about you.",
+    offer: "Something really heavy walks all over our kilns at night and flattens them. It takes me a week to build just one! If ten of those big ones were gone then I think the kilns might actually survive.\n\nDa says you should never just stand there trading blows with one. Block four of them and they'll start to get tired.",
+    done: "They're still standing! That hasn't happened once this month. Da was saving this for somebody who deserved it, so I told him about you.",
     reward: { exp: 1.1, gold: 140, item: 3, slot: 'chest' },
   },
   rd_cur: {
     giver: 'rd_corwin', level: 25, after: 'rd_brutes', name: 'The Cinder-Cur', goal: { kill: 14, enemy: 'stalker', map: 'ridge' }, twist: {"kind": "leader", "name": "The Cinder-Cur", "affix": "swift"},
-    offer: "There's a stalker that follows me home every night. It's fast, and it's burned completely black. Da says it was here before he was.\n\nPlease get rid of fourteen of them, and that one. I'd like to be able to walk home without looking behind me.",
-    done: "It's gone? ...Thank you. I'll tell Da tonight. It'll make him laugh, and then he'll cough, but it'll be worth it.",
+    offer: "There's a stalker that follows me home every single night. It's so fast, and it's burned completely black. Da says it was here before he was.\n\nPlease get rid of fourteen of them, and get that one as well. I'd just like to walk home without looking behind me the whole way.",
+    done: "It's really gone? ...Thank you. I'll tell Da tonight. It'll make him laugh, and then it'll make him cough, but it'll be worth it.",
     reward: { exp: 1.2, gold: 200 },
   },
   ch_bells: {
     giver: 'ch_hale', level: 26, name: 'The Shrine Bells', goal: { gather: 6, item: 'Shrine bell', enemy: 'imp', map: 'cinderhollow', chance: 0.45 },
-    offer: "This shrine used to have six bells, and the little fire creatures took all of them. I think they like the sound. I do, too.\n\nWould you bring them back? Then people passing by would hear them, and they'd know that somebody was here.",
-    done: "Listen to that. All six. Thank you, traveller. Somebody gave this to the shrine a long time ago, and I'd like you to have it.",
+    offer: "This shrine used to have six bells, and the little fire creatures took every single one. I think they just like the sound, and to be fair, so do I.\n\nWould you bring them back? Then when people go past they'll hear it, and they'll know there's somebody here.",
+    done: "Listen to that! All six of them. Thank you, traveller. Somebody gave this to the shrine a very long time ago and I'd like you to have it.",
     reward: { exp: 1.0, gold: 150, item: 3, slot: 'ring' },
   },
   ch_knights: {
     giver: 'ch_hale', level: 28, after: 'ch_bells', name: 'Armour on the Path', goal: { kill: 10, enemy: 'knight', map: 'cinderhollow' }, twist: {"kind": "parry", "n": 4},
-    offer: "There are suits of armour walking up and down this path, and every time I build a wall, they knock it over. If you put ten of them to rest, I could finish before the snow comes.\n\nThey always attack in the same way. Block four of those attacks, and you'll see them hesitate.",
-    done: "The walls are going up. I've said a prayer for you, and I've said one for them as well.",
+    offer: "There are suits of armour marching up and down this path, and every time I build a wall they knock it straight back over. If you put ten of them to rest then I might get it finished before the snow comes.\n\nThey always attack in exactly the same way. Block four of those and you'll see them start to hesitate.",
+    done: "The walls are going up! I've said a prayer for you, and I said one for them as well, because it didn't seem fair not to.",
     reward: { exp: 1.2, gold: 180 },
   },
   og_wolves: {
@@ -2346,8 +2346,8 @@ export const QUESTS = {
   // --- Sister Odile -----------------------------------------------------------
   stalk: {
     giver: 'odile', level: 12, name: 'Bitter Roots', goal: { kill: 6, enemy: 'stalker' }, twist: {"kind": "thief", "name": "The Ferryman's Hound"},
-    offer: "The stalkers in the Fen used to be the ferrymen's dogs. They still run up and down the same banks, and they run straight through my herbs. Six of them, please.\n\nOne of them is still wearing the ferryman's bell. Try to catch it before it runs away. His family would like the bell back.",
-    done: "This will bring a fever down. It tastes like an old boot, and that's how you know it's good.\n\nIt wouldn't have helped the Queen's child. We tried everything, and nothing did. It was never that kind of illness.",
+    offer: "The stalkers out in the Fen were the ferrymen's dogs. They still run up and down the same banks all day, and they run straight through my herbs. Get rid of six of them, please.\n\nOne of them's still got the ferryman's bell on. Try and catch it before it runs off, would you? His family would really like that back.",
+    done: "This'll bring a fever down in no time. It tastes like an old boot, but that's how you know it's working.\n\nIt wouldn't have helped the Queen's child, though. We tried absolutely everything and none of it did a thing. It was never that kind of illness.",
     reward: { exp: 0.7, gold: 80, item: 2, slot: 'ring' },
   },
   rime: {
@@ -2364,8 +2364,8 @@ export const QUESTS = {
   },
   ringglass: { // (2.3.1) the Echo Ring is gone: never offered; a hero already on it may hand it in (world.js)
     retired: true, giver: 'odile', level: 6, name: 'What the Glass Remembers', goal: { wave: 5 },
-    offer: "There's a ring of standing stones on the hill behind Haven. We call it the Echo Ring. My master put pieces of starglass into the stones years ago, so that he could study the star. Now the glass remembers things.\n\nPut a starglass shard into the ring, and it will show you copies of everything the mountain has made, one wave after another. You'll find shards on the road. Get through five waves, and then come and tell me if you recognised anyone.",
-    done: "Husks and spitters, and at the end something in a captain's armour. Tobin wanted those stones to show him the star. All they ever showed him was what it did to people.\n\nKeep any shards you find. Every one of those poor creatures has a little piece of the star inside it.",
+    offer: "There's a ring of standing stones up on the hill behind Haven, and we call it the Echo Ring. My master put bits of starglass in the stones years ago so he could study the star, and now the glass remembers things.\n\nIf you put a starglass shard in the ring then it'll show you copies of everything the mountain ever made, one wave after another. You'll find shards out on the road. Get through five waves for me, and then come and tell me if you recognised anybody.",
+    done: "Husks and spitters, and then something in a captain's armour right at the end. Tobin wanted those stones to show him the star. All they ever showed him was what it did to people.\n\nHang on to any shards you find. Every one of those poor things has got a little bit of the star inside it.",
     reward: { exp: 0.6, gold: 80, tickets: 2 },
   },
   ringlast: { // (2.3.1) the Echo Ring is gone: never offered; a hero already on it may hand it in (world.js)
@@ -2390,8 +2390,8 @@ export const QUESTS = {
   // --- Side stories (0.47): each ends with someone letting go. Choices cannot be undone. ---
   scarf2: {
     giver: 'pip', level: 25, after: 'scarf', name: 'Red Scarf, Part Two', side: true, goal: { choose: 'scarf' },
-    offer: "The others all lay down in the night. Da didn't. He still walks down the Greenwood road every evening, like he's coming home, and then he forgets the last part.\n\nHe's still got the red scarf. My mum knitted it. Could you... I don't know what I'm asking you to do. I think you'll know when you see him.",
-    done: "You brought it. It still smells like the fire at home. So that's... that's him, then. That's all of him.\n\nI'm going to keep it on. Even in summer. Don't tell Wren.",
+    offer: "All the others lay down in the night. Da didn't. He still comes down the Greenwood road every evening like he's coming home, and then he forgets the last bit.\n\nHe's still got the red scarf on. My mum knitted it. Could you... I don't know what I'm asking you to do. I think you'll know when you see him.",
+    done: "You brought it. It still smells like our fire. So that's... that's him, then. That's all of him.\n\nI'm going to keep it on. Even in summer. Don't tell Wren.",
     doneAlt: "You let him keep walking. Good. I mean... good. Long as he's walking, he's going somewhere.\n\nGoing to stop waving at him from far away. Tomorrow I'll walk next to him a bit.",
     reward: { exp: 0.9, gold: 400, keys: 2 },
   },
@@ -2402,20 +2402,20 @@ export const QUESTS = {
   // there were whole stretches with nothing to follow but "a map to grow on". These are what the tracker pins there.
   r_fenwords: {
     giver: 'pip', level: 14, name: 'What the Fen Says', goal: { signs: ['fen1', 'fen2'], what: "Read the Fen's 2 glimmers" },
-    offer: "There are two of those little lights out in the Fen. Wren says they're words that somebody left there. I can't read yet. Well, I can read 'Pip'. Could you go and read them for me? You don't have to tell me the sad bits.",
-    done: "You read both? ...You've got the face Wren gets. It's all right. Just tell me the bits with animals in.",
+    offer: "There's two of those little lights out in the Fen and Wren says they're words that somebody left there. I can't read yet. Well, I can read 'Pip'. Could you go and read them for me? You don't have to tell me the sad bits.",
+    done: "You read both of them? ...You've got the same face Wren gets. It's all right, you can just tell me the bits with animals in.",
     reward: { exp: 0.7, gold: 90, item: 2, slot: 'helm' },
   },
   r_hammers: {
     giver: 'bram', level: 24, name: 'Borrowed Hammers', goal: { kill: 5, enemy: 'brute' }, twist: {"kind": "parry", "n": 3},
-    offer: "The Crushers on the Ridge used to work in the quarry. I believe it, too, because I sold half that quarry their hammers, and nobody ever paid me the second half. I don't want the money. I'd just like them to be able to put the hammers down for a while. Five of them, please.\n\nA quarry hammer swings slowly. Block three of them.",
-    done: "Five. Good. I went up there myself once, to ask for my hammers back. One of them looked at me as though he nearly remembered my name. I came home and I didn't sleep. Here, take this for your trouble.",
+    offer: "The Crushers up on the Ridge used to work in the quarry. I know that because I sold half that quarry their hammers, and nobody ever paid me for the second half. I don't even want the money. I'd just like them to be able to put those hammers down for a bit. Five of them, please.\n\nA quarry hammer's really slow, so block three of them.",
+    done: "Five, that's good. I went up there myself once to ask for my hammers back, and one of them looked at me like he'd almost got my name. I came straight home and I didn't sleep at all. Here, this is for your trouble.",
     reward: { exp: 0.8, gold: 130, scrap: 24, item: 2, slot: 'chest' },
   },
   r_ridgewords: {
     giver: 'bram', level: 27, name: 'Whether They Are Kind', goal: { signs: ['ridge1', 'ridge2'], what: "Read the Ridge's 2 glimmers" },
-    offer: "There are two of those glimmers on the Ashen Ridge, and one of them is a letter. I know whose writing it is, because the man who found it tried very hard not to tell me.\n\nI can't go up there and read it. Would you read them both? Then tell me just one thing: whether it's kind.",
-    done: "Don't tell me what it says. Just yes or no. ...It's kind. Of course it is. My brother never wrote an unkind line in his life. Take this. Go on, before I ask you for the rest.",
+    offer: "There's two of those glimmers on the Ashen Ridge and one of them's a letter. I know whose writing it is, because the man who found it tried so hard not to tell me.\n\nI can't go up there and read it. I just can't. Would you read them both? And then only tell me one thing, tell me if it's kind.",
+    done: "Don't tell me what it says, just yes or no. ...It's kind. Of course it is. My brother never wrote a nasty word in his life. Here, take this and go, before I ask you for the rest of it.",
     reward: { exp: 0.8, gold: 150, scrap: 26, item: 3, slot: 'boots' },
   },
   r_posts: {
@@ -2488,22 +2488,22 @@ export const QUESTS = {
   // --- Pip --------------------------------------------------------------------
   scarf: {
     giver: 'pip', level: 3, name: 'Red Scarf', goal: { kill: 5, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "parry", "n": 2},
-    offer: "My da's out on the Greenwood road. He's got a red scarf on. He doesn't know me any more. Could you put five of the Husks down? Then maybe the road will be quieter for him.\n\nDon't just hit them. Block them first, like you're catching somebody who's falling. Can you do that twice? For me?",
-    done: "Five? ...Thank you. I'm going to go and wave at Da tomorrow. From far away. Here, I found this. You can have it.",
+    offer: "My da's out on the Greenwood road and he's got a red scarf on. He doesn't know who I am any more. Could you put five of the Husks down? Then it might be a bit quieter for him.\n\nDon't just hit them, though. Block them first, like you're catching somebody who's falling over. Can you do that twice? For me?",
+    done: "All five? ...Thank you. I'm going to go and wave at Da tomorrow, from really far away. Here, I found this, you can have it.",
     reward: { exp: 0.8, gold: 30, item: 2, slot: 'ring' },
   },
   // (1.20) the Special Quest that brings the Wishkin
   wishkin: {
     giver: 'pip', level: 4, after: 'scarf', special: true, name: "The Bunny That Wasn't", goal: { kill: 4, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "thief", "name": "A Husk Chasing the Bunny"},
-    offer: "There's a bunny on the Greenwood road. A white one. Only sometimes it isn't a bunny. Sometimes it's a little light, or a fox, and then it's a bunny again. The Husks frighten it. If you chase four of them away, I think it'll come to you. It won't come to me. I tried.\n\nThere's one Husk that keeps chasing it round and round. Get THAT one. It'll run away when it sees you.",
-    done: "It came! It followed you all the way to the gate! Look, now it's a little light again. ...It likes you. Wren says it's a wish that hasn't decided what to be yet. I think it's yours. You should give it a name.",
+    offer: "There's a bunny on the Greenwood road! A white one! Only sometimes it isn't a bunny, sometimes it's a little light or a fox and then it's a bunny again. The Husks keep scaring it. If you chase four of them away then I bet it comes to you. It won't come to me, I tried and tried.\n\nThere's one Husk that just keeps chasing it round and round. Get THAT one. It'll run away when it sees you.",
+    done: "It came! It followed you all the way to the gate! Look, now it's a little light again. ...It likes you! Wren says it's a wish that hasn't decided what it wants to be yet. I think it's yours, so you should give it a name.",
     reward: { exp: 0.4, gold: 20, wishkin: true },
   },
   // (1.73) for a hero who met the Wishkin in the opening (sim/opening.js): Pip keeps his part in its story
   kinshape: {
     giver: 'pip', level: 4, after: 'scarf', needKin: true, side: true, name: 'Shapes in the Grass', goal: { kill: 4, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "many", "n": 2, "k": 2},
-    offer: "Your bunny was a little light last night! It was over the well for ages. Wren says a wish learns its shapes from the things it sees. Take it out on the Greenwood road and chase four Husks away, and I bet it learns a new one.\n\nDo something big where it can see. Hit two at once with one skill! Twice! It copies everything.",
-    done: "It was a light the whole way back, wasn't it? Wren says it's still choosing. I hope it stays a bunny mostly. ...You can choose which shape it has, you know. It's in your Inventory, where your looks are. You can change its name there, too.",
+    offer: "Your bunny was a little light last night! It was over the well for AGES. Wren says it learns its shapes from things it sees, so take it out on the Greenwood road and chase four Husks away and I bet it learns a new one.\n\nDo something big where it can see! Hit two at once with one skill! Twice! It copies everything.",
+    done: "It was a light the whole way back, wasn't it? Wren says it's still choosing. I hope it's mostly a bunny. ...You can pick which shape it is, you know! It's in your Inventory, where all your looks are, and you can change its name there as well.",
     reward: { exp: 0.4, gold: 20 },
   },
   wolves: {

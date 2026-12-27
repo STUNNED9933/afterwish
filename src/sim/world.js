@@ -7811,7 +7811,7 @@ export class World {
       // Act III (0.54): after the Unwish ending, at level 100 ((level 200) it asked for a rebirth too: there are none now).
       // (0.70.5) Or once any class of the account has done both: the next class goes straight on.
       const p = this.player;
-      if (!this.actThreeReady(p) || p.level < q.level) return false;
+      if (!this.actThreeReady(p) || p.level < (q.raised ?? q.level)) return false;
     }
     if (q.minLevel && this.player.level < q.minLevel) return false; // (1.28) not a level early (Bram's anvil)
     // (2.15.0) never a quest whose map the hero cannot go to yet (Stalkers in the Choir was offered while the Glass
@@ -7822,7 +7822,7 @@ export class World {
     // story, and everything from level 11 up, keeps the four levels' lead.
     // (1.92) two levels' lead, where it was four: a level takes minutes now, not seconds, and a quest handed out four
     // levels early sends a hero onto a map four levels above them for a quarter of an hour
-    return this.player.level >= questOpensAt(q);
+    return this.player.level >= (q.raised != null ? Math.min(q.raised, questOpensAt(q)) : questOpensAt(q)); // (2.77.2) raised: its level only says when the one before it is done
   }
 
   /** (1.28) Bram's anvil is open once The Anvil is taken (level 100). */
@@ -8102,8 +8102,12 @@ export class World {
       this.giveOre(oreId(oreTierOf(q.level)), QUEST_ORE);
     } else if (r.item !== null) {
       // Gear of your own level (within reason), so a quest handed in late is still worth having.
-      const ilvl = Math.max(q.level, Math.min(p.level, q.level + 12));
+      const at = Math.max(q.level, Math.min(p.level, q.level + 12));
+      // (2.77.2) within five levels of the next tier it is that tier's, made to fit its owner now: a reward earned at 47 was a level 30 piece
+      // that nobody would wear past 50 (Ko Ko: "a new strong weapon for the player to use for a while")
+      const next = GEAR_TIERS.find((t) => t > at), ahead = !!next && at >= 25 && next - at <= 5, ilvl = ahead ? next : at;
       item = rollItem(this.rng, ilvl, { minRarity: r.item, weights: RARITY_ONLY(r.item), slot: r.slot, cls: this.cls });
+      if (ahead) item.fit = at;
       this.giveItem(item);
     }
     if (q.reward.unique) {

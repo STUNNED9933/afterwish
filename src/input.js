@@ -1,7 +1,7 @@
 // Mouse and keyboard -> commands. This is the only place that knows about
 // input devices. For multiplayer, the same commands would also be sent to
 // the server instead of only to the local World.
-import { canAim, canPreview } from './ui/aim.js';
+import { canAim, canPreview, previewKind } from './ui/aim.js';
 
 import { DEFAULT_SKILL_KEYS, keyToSlot } from './ui/skillkeys.js'; // (1.33) which key casts which skill
 import { CLASS_SLOTS } from './sim/classskills.js';
@@ -83,7 +83,11 @@ export class Input {
     canvas.addEventListener('mousedown', (e) => this.onMouseDown(e));
     window.addEventListener('mouseup', (e) => {
       if (e.button === 2) this.mouse.right = false;
+      if (e.button === 0 && this.holdCast && this.holdCast.key === 'mouse') this.letGoHold(); // (2.77.2)
     });
+    // (2.77.2) a right click anywhere (over the bar, say) puts down a skill picked with the mouse
+    window.addEventListener('mousedown', (e) => { if (e.button === 2 && this.held && this.held.mouse && e.target !== canvas) { e.preventDefault(); this.release(false); } });
+    window.addEventListener('contextmenu', (e) => { if (e.target && e.target.closest && e.target.closest('#abilities')) e.preventDefault(); });
     window.addEventListener('mousemove', (e) => {
       this.mouse.x = e.clientX;
       this.mouse.y = e.clientY;
@@ -167,6 +171,11 @@ export class Input {
     if (!fire || !this.isPlaying()) return;
     const world = this.getWorld();
     const g = this.ground() || { x: world.player.x, z: world.player.z };
+    if (h.mouse) { // (2.77.2) picked on the bar and aimed by hand: it goes where the click was. One that is held burns for as long as the button is
+      world.command({ type: 'cast', slot: h.slot, x: g.x, z: g.z, free: true, ...(h.hold ? { hold: true } : {}) });
+      if (h.hold) this.holdCast = { slot: h.slot, key: 'mouse', next: 0 };
+      return;
+    }
     world.command({ type: 'cast', slot: h.slot, x: g.x, z: g.z, free: !h.preview || this.freeAim(h.slot) || undefined }); // (1.73) a shot aimed while held goes where it was aimed
   }
   /** (1.73) Does the player aim every skill by hand (Settings: "Aim skill-shots for me" off)? */
@@ -176,6 +185,32 @@ export class Input {
   /** (0.99.4) Is a skill held to preview it (let go to cast), and is that wanted? */
   previewOn(world, slot) {
     return canPreview(world, slot) && (!this.actions.skillPreview || this.actions.skillPreview(slot, world)); // (1.8) slot by slot
+  }
+
+  /**
+   * (2.77.2) A skill picked on the bar with the mouse. Ko Ko: "i would love the spell to be castable by clicking on them with just the mouse. The indicators will work just like in league (click
+   * once with left click to start aiming with indicator, the 2nd left click fires, if the 2nd click is right click it cancels)". What has nothing to aim goes at once.
+   */
+  pickSkill(slot) {
+    if (!this.isPlaying()) return false;
+    const world = this.getWorld(), p = world.player;
+    if (slot === 'parry') { this.release(false); world.command({ type: 'parry' }); return true; }
+    if (slot === 'potion' || slot === 'mana') { world.command({ type: slot === 'mana' ? 'manaPotion' : 'potion' }); return true; }
+    const def = world.kit && world.kit[slot];
+    if (!def || def.passive || (world.abilityUnlocked && !world.abilityUnlocked(slot))) return false;
+    if (BORROW_SLOTS.includes(slot) && masterySwitchKind(def)) { world.command({ type: 'masteryAuto', slot }); return true; }
+    const again = this.held && this.held.slot === slot;
+    this.release(false);
+    if (again) return true; // clicked again: put down
+    const ready = !(p.cd && p.cd[slot] > 0) && !p.dead;
+    const hold = !!def.hold, kind = previewKind(world, slot);
+    if (ready && (hold || canAim(world, slot) || (kind && kind !== 'self' && canPreview(world, slot))) && !(def.sig === 'leywalk')) {
+      this.held = { slot, key: 'mouse', mouse: true, preview: !canAim(world, slot), hold };
+      return true;
+    }
+    const g = this.ground() || p;
+    world.command({ type: 'cast', slot, x: kind === 'self' ? p.x : g.x, z: kind === 'self' ? p.z : g.z });
+    return true;
   }
 
   onMouseDown(e) {
@@ -381,6 +416,8 @@ export class Input {
       // (0.70) D and F are the borrowed skills (passives have nothing to press)
       e.preventDefault();
       if (e.repeat) return;
+      if (this.held && this.held.mouse && this.held.slot === sk) { this.held.mouse = false; this.held.key = key; return; } // (2.77.2) picked with the mouse, then its key pressed: the key has it now
+      if (this.held && this.held.mouse) this.release(false);
       if (this.held && this.held.slot === sk) return; // other abilities still work while aiming (roll, then loose)
       if (this.held && this.held.preview) this.release(true); // (0.99.4) another skill while one is held: the held one goes first
       const kdef = world.kit && world.kit[sk];

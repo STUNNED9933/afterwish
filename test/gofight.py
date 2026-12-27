@@ -37,7 +37,8 @@ with sync_playwright() as pw:
     check('Go starts the walk', J(walking))
     pg.mouse.click(700, 420, button='right'); pg.wait_for_timeout(1200)
     check('one right-click does not end it', J(walking))
-    pg.mouse.click(700, 420, button='right'); pg.wait_for_timeout(120); pg.mouse.click(700, 420, button='right'); pg.wait_for_timeout(700)
+    # (two presses 120 ms apart, made in the page: a click from outside waits for a frame, and a frame here can take half a second)
+    J("() => new Promise((r) => { const c = document.getElementById('game'), press = () => c.dispatchEvent(new PointerEvent('pointerdown', { button: 2, buttons: 2, clientX: 700, clientY: 420, bubbles: true, pointerId: 1, pointerType: 'mouse' })); press(); setTimeout(() => { press(); r(); }, 120); })"); pg.wait_for_timeout(700)
     check('two quick ones do', not J(walking))
     J("() => { const w = game.world; w.loadMap('greenwood', 'town'); }"); pg.wait_for_timeout(2500); pg.wait_for_function("() => !game.scene.state().load && game.mode === 'play'", timeout=90000); pg.wait_for_timeout(1500)
     J(go); hit = False

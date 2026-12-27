@@ -6864,3 +6864,7 @@ body.lesson-on > *:not(canvas#game):not(#world-ui):not(#cancel-lesson):not(#boot
 @media (max-height: 820px) { #abilities > .slot[data-slot="r"] { width: 64px; height: 64px; } #abilities > .slot.parry { width: 54px; height: 54px; } #passive-strip#passive-strip > .slot { width: 29px; height: 29px; } #skill-grid#skill-grid { gap: 5px; padding: 0; } }
 #cancel-lesson .cl-axis { display: block; height: 0; text-align: left; padding-left: 12px; transform: translateY(22px); font: 600 14px/1.4 var(--body); color: #8f98ab; }
 @media (max-width: 1160px) { .cm-strip { gap: 1em; padding-left: 1em; padding-right: 1em; } } /* (2.77.0) twelve paths, and no scrollbar under them */
+
+/* (2.77.2) a skill picked with the mouse, waiting for its second click */
+#abilities .slot:not(.passive):not(.traits-cell):not(.locked) { cursor: pointer; }
+#abilities .slot.picked { box-shadow: 0 0 0 2px #fff2c4, 0 0 16px 3px rgba(255, 224, 140, 0.85); }

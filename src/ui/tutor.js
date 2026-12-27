@@ -50,6 +50,7 @@ export function createTutor(env) {
     const win = top.closest('section.screen, dialog, [role="dialog"], .menu-card, #inventory');
     return !!win && !win.contains(el);
   }
+  const behind = (t) => { const el = !t ? null : typeof t === 'function' ? t() : document.querySelector(t); return el && el.isConnected ? el : null; }; // what a step is about, even with a window over it
   function find(t) {
     if (!t) return null;
     const el = typeof t === 'function' ? t() : document.querySelector(t);
@@ -266,7 +267,7 @@ export function createTutor(env) {
     }
     // (2.77.2) Ko Ko: "tutorial open while in well stone tab, so can't press L or open skills tab with mouse (need to close with esc first)". A step about something on the
     // screen itself waits, out of sight, while any window is open, and is back when it closes.
-    const at = find(S.target) || (S.lost ? find(S.lost.target) : null);
+    const at = find(S.target) || (S.lost ? find(S.lost.target) : null) || behind(S.target) || (S.lost ? behind(S.lost.target) : null);
     const away = !!at && !!env.windowOpen && env.windowOpen() && !!at.closest('#hud, #quest-track, #minimap, #skillbar, #kin-chip, #rank-panel, #guide-switch, #fish-hud, #combo-count');
     root.classList.toggle('hidden', away); if (away) { run.since = performance.now(); return; }
     if (S.each && !run.read && (run.eachAt = (run.eachAt || 0) + 1) % 20 === 1) S.each(); // (2.6.3) a third of a second: e.g. walk on once a new map is in

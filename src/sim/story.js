@@ -2110,7 +2110,7 @@ export const QUESTS = {
     giver: 'th_wenna', level: 8, after: 'th_hives', name: 'Stolen Comb', goal: { gather: 6, item: 'Honeycomb', enemy: 'stalker', map: 'thistledown', chance: 0.5 },
     offer: "Now the stalkers have found the honeycomb! They rip it right out of the hives and run off with it.\n\nCould you please get me six good pieces back? Ones that haven't been chewed, if you can possibly help it.",
     done: "Six! There's a bit of fluff on that one but I'll give it a wash. Here, these were my mother's boots, and she'd much rather somebody was walking in them than have them sat in a chest.",
-    reward: { exp: 1.0, gold: 60, item: 2, slot: 'boots' },
+    reward: { exp: 1.0, gold: 95, item: 2, slot: 'boots' },
   },
   th_wrecker: {
     giver: 'th_wenna', level: 11, after: 'th_comb', name: 'The Hive-Wrecker', goal: { kill: 12, enemy: 'grunt', map: 'thistledown' }, twist: {"kind": "leader", "name": "The Hive-Wrecker", "affix": "shielded"},
@@ -2819,8 +2819,18 @@ export function questOpensAt(q) {
 // does. They paid none: Lacuna was all level 200, and the Deep's were written when 100 was the top. A boss's quest pays
 // 0.4 of a level's share and any other 0.2 (times CONFIG.QUEST_EXP): about six and a half of Lacuna's twenty-four levels,
 // the share the road's quests are of the first hundred (pace.test.mjs: 28 in 100).
+// (2.77.2) And so do the last of the road's own (Let Her Rest to Unwish) and Caelum's four: written when 100 was the top, and still
+// paying nothing with a hundred levels above them, the biggest fights of the first story moved nobody's bar.
+// (2.77.2) A quest done once gives gear worth putting on at its level: Rare at least on the first roads, Epic from 30, Mythic from 60, Ancient
+// from 90. Some of the road's errands at 87 still gave the Epic that the same person gave at 46.
+for (const q of Object.values(QUESTS)) {
+  const r = q.reward, L = q.level || 1;
+  if (r && r.item != null && L >= 10 && !q.repeat && !q.daily && !q.weekly && !q.perTier) r.item = Math.max(r.item, L >= 90 ? 5 : L >= 60 ? 4 : L >= 30 ? 3 : 2);
+}
+const AT_THE_TOP = ['unmade', 'w', 'sand', 'survey', 'court', 'starwell', 'breath', 'unwish', 'sky1', 'sky2', 'sky3', 'sky4'];
 for (const [id, q] of Object.entries(QUESTS)) {
   if (!q.reward || q.reward.exp) continue;
+  if (AT_THE_TOP.includes(id)) { q.reward.exp = q.goal && q.goal.boss && !q.repeat ? 0.4 : 0.2; continue; }
   const lacuna = q.ch2 || /^l\d?_/.test(id), deep = /^deep\d/.test(id) || id === 'lives' || id === 'crack';
   if (!lacuna && !deep) continue;
   q.reward.exp = q.goal && q.goal.boss ? 0.4 : 0.2;

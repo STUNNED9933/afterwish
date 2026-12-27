@@ -20,7 +20,7 @@
 // A quest that sends a hero to one of these places opens two levels below it. Resonance (sigils.js) is what the Deep
 // and Caelum ask.
 import { MAPS } from './maps.js';
-import { QUESTS } from './story.js';
+import { QUESTS, SIGNS } from './story.js';
 import { DEEP, CAELUM } from './endgame.js';
 import { LACUNA_POWER } from './maps.js';
 import { expToNext, enemyScale } from './defs.js';
@@ -112,6 +112,18 @@ for (let pass = 0; pass < 40; pass++) {
   for (const [id, q] of Object.entries(QUESTS)) {
     const a = inLacuna(id, q) && q.after && QUESTS[q.after];
     if (a && inLacuna(q.after, a) && (q.level || 1) < (a.level || 1)) { q.level = a.level; moved = true; }
+  }
+  if (!moved) break;
+}
+// (2.77.2) signs spread over several maps: from two below the highest of them, as one place is (Sorrel's Notebook sent a 177 to 181)
+for (const q of Object.values(QUESTS)) for (const s of (q.goal && !q.far && !q.hallPre && q.goal.signs) || []) { const m = SIGNS[s] && SIGNS[s].map; if (m && LEVELS_200[m] != null) q.level = Math.min(200, Math.max(q.level || 1, LEVELS_200[m] - 2)); }
+// (2.77.2) and so is every other quest that follows one: Unwish was marked 100 and waits for a door at 158, and The Other
+// Lives 170 behind the last Primordial at 176, so the journal promised them long before they could be had
+for (let pass = 0; pass < 40; pass++) {
+  let moved = false;
+  for (const q of Object.values(QUESTS)) {
+    const a = q.after && !q.far && QUESTS[q.after];
+    if (a && !a.repeat && (q.level || 1) < (a.level || 1)) { if (q.raised == null) q.raised = q.level || 1; q.level = a.level; moved = true; } // (raised: a hero who has done what came before it is never told to wait: world.js questOpen)
   }
   if (!moved) break;
 }

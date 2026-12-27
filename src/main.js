@@ -9617,6 +9617,13 @@ if (!open) covers.push(cover(at, true));
     world.command({ type: 'ping', slot: s.dataset.slot });
   }, true);
   $('abilities').addEventListener('click', (e) => { if (e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  let pickLit = null;
+  // (2.77.2) a plain click on a skill picks it up to aim (input.js pickSkill); its + is still its +
+  $('abilities').addEventListener('mousedown', (e) => {
+    const s = e.button === 0 && !e.altKey && !e.shiftKey && !e.target.closest('button') && e.target.closest('.slot[data-slot]');
+    if (!s || !input.pickSkill(s.dataset.slot)) return;
+    e.preventDefault(); if (hud.tooltip) hud.tooltip.hide();
+  });
   const input = new Input({
     canvas,
     renderer,
@@ -15170,6 +15177,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
     const tSim = performance.now(); // (1.56)
     caseScan(now);
     input.update(now);
+    { const pick = input.held && input.held.mouse && mode === 'play' ? input.held.slot : null; if (pick !== pickLit) { pickLit = pick; for (const el of document.querySelectorAll('#abilities .slot.picked')) el.classList.remove('picked'); const el = pick && document.querySelector(`#abilities .slot[data-slot="${pick}"]`); if (el) el.classList.add('picked'); } }
     if (!net && mode === 'play') alpha = Math.min(1, acc / CONFIG.TICK);
     // (0.61.2) a held skill shot: where it would go, on the ground and on the minimap
     let aim = null;
@@ -15191,7 +15199,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
     if (input.held && input.held.preview && mode === 'play' && world && world.player) {
       const g = input.ground();
       const hp = renderer.hero && renderer.hero.group ? renderer.hero.group.position : world.player;
-      if (g) { const [ax, az] = aimedAt(input.held.slot, g); sk = skillPreview(world, input.held.slot, ax, az, hp.x, hp.z); } // (1.73) where it will really go
+      if (g) { const [ax, az] = input.held.mouse ? [g.x, g.z] : aimedAt(input.held.slot, g); sk = skillPreview(world, input.held.slot, ax, az, hp.x, hp.z); } // (1.73) where it will really go
     } else if (mode === 'play' && world && world.player && world.player.form && world.kit && world.kit.q && world.kit.q.sweet && !world.player.dead) {
       // (1.16.2) a skill with a sweet spot (Dawnbreaker): always shown while its form is up, toward the cursor
       const g = input.ground();

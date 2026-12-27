@@ -38,10 +38,10 @@ HEADS = {
  'm9': H('m', 'spec_assassin', ((-38, 162), (28, 162)), (14.5, 5.6, 5.2, 7.0), 48, 90, 115, 173, 216, 'dark', (.40, .30), hairlow=118),
  # (2.77.0) five more made as heads, from the pictures Ko Ko was shown on 27 Dec 2026 (Man A3, B3, C1, D1, Woman A1)
  'f13': H('f', 'hero_hime', ((-42.5, 174), (41, 174)), (19, 7.0, 7.4, 9.0), 47, 92, 116, 197, 245, 'dark', (.40, .30), hairlow=-330, tail=-30, sides=1, up=0, fine=1, lash=(1.7, 14)),
- 'm10': H('m', 'hero_fringe', ((-40, 167.5), (41, 167.5)), (19.5, 6.6, 6.8, 8.2), 23, 79, 107, 188, 248, 'dark', (.40, .30), hairlow=40, sides=1, up=0, fine=1),
+ 'm10': H('m', 'hero_fringe', ((-40, 167.5), (41, 167.5)), (19.5, 6.6, 6.8, 8.2), 23, 79, 107, 188, 248, 'dark', (.40, .30), hairlow=40, sides=1, up=0, fine=1, dots=((-8, 222, 5),)),
  'm11': H('m', 'hero_wolf', ((-36, 171), (42, 171)), (17.5, 5.6, 6.6, 7.7), 34, 84, 109, 188, 240, 'grey', (.20, .10), hairlow=-330, tail=-30, sides=1, up=0, fine=1),
- 'm12': H('m', 'hero_tail', ((-37.5, 149), (36, 149)), (17, 5.2, 5.6, 7.4), 18, 66, 91, 167, 215, 'dark', (.40, .30), hairlow=-330, tail=-30, sides=1, up=0, fine=1),
- 'm13': H('m', 'hero_swept', ((-35, 167.5), (42.5, 167.5)), (17.8, 6.0, 6.6, 7.8), 20, 76, 105, 188, 252, 'dark', (.36, .26), hairlow=110, up=0, fine=1),
+ 'm12': H('m', 'hero_tail', ((-37.5, 149), (36, 149)), (17, 5.2, 5.6, 7.4), 18, 66, 91, 167, 215, 'dark', (.40, .30), hairlow=-330, tail=-30, sides=1, up=0, fine=1, skinbox=((-70, 72, 154, 178, 20, 1e4),)),
+ 'm13': H('m', 'hero_swept', ((-35, 167.5), (42.5, 167.5)), (17.8, 6.0, 6.6, 7.8), 20, 76, 105, 188, 252, 'dark', (.36, .26), hairlow=110, up=0, fine=1, skinbox=((-73, -8, 177, 193, 20, 1e4), (10, 78, 176, 200, 20, 1e4)), dots=((39, 229, 7),)),
 }
 FACE, PX = 1024, 5.6      # the face's own sheet, and its pixels a millimetre (seen from the front)
 def lin(c): return (np.asarray(c, float)/255)**2.2
@@ -136,6 +136,7 @@ def build(n, W=2048):
     gx, gy = np.meshgrid(x0+(np.arange(FACE)+.5)/PX, y1-(np.arange(FACE)+.5)/PX); ax = np.abs(gx)
     sx0, sx1, sy0, sy1 = c['skin']; skinpx = lin(C[(ax < 52) & (gy > c['chin']+8) & (gy < c['brow']-4) & ok]); skl = skinpx@[.3, .59, .11]; ref = np.median(skinpx[(skl > np.percentile(skl, 72)) & (skl < np.percentile(skl, 94))], 0)*1.04; print(n, 'skin', (ref**(1/2.2)*255).round(), 'triangles', len(F), 'front', fr.sum())
     if c.get('fine'): hz_ = hairness(C/255., c); hz_ = gaussian_filter(hz_, 1.5); w_ = (hz_ < .08)*ok*(np.hypot(gx/33, (gy-c['mouth'])/17) > 1)*1.; bl_ = [gaussian_filter(C*w_[..., None], (q, q, 0))/np.maximum(gaussian_filter(w_, q), 1e-5)[..., None] for q in (6, 22)]; tr_ = np.clip(gaussian_filter(w_, 6)*4, 0, 1)[..., None]; fill = bl_[0]*tr_+bl_[1]*(1-tr_); mo_ = sm(1., 1.3, np.hypot(gx/33, (gy-c['mouth'])/17))*sm(1., 1.25, np.hypot(gx/20, (gy-c['nose']-4)/12)); g_h = (sm(.10, .4, hz_)*(gy < c['brow']-9)*(gy > c['chin'])*mo_)[..., None]; C = C*(1-g_h)+fill*g_h   # (hair painted on the face under the hair itself: skin again)
+    for dx_, dy_, dr_ in c.get('dots', ()): g_h = sm(1.3, .9, np.hypot(gx-dx_, gy-dy_)/dr_)[..., None]; C = C*(1-g_h)+fill*g_h   # (2.77.0) a dark speck at a seam of her paint, which read as a mole
     def split(rgb, facey=None):
         """paint -> (tint, how much of it is hair)"""
         h = hairness(rgb/255., c)
@@ -171,9 +172,10 @@ def build(n, W=2048):
     hmid = np.percentile(Lh[hp & used], 55); print('hair mid', round(float(hmid), 3))
     def hairtone(rgb): q = lin(rgb)@[.3, .59, .11]/hmid; tn = c.get('tone'); return np.clip(.62*q**(tn[0] if tn else .80 if c['hue'] == 'grey' else .42 if hmid < .02 else .62), tn[1] if tn else .02, 1.0)
     ta = np.clip(lin(A)/ref*even, 0, 1.15)**c.get('soft', 1.); ta = ta*(1-mask[..., None])+hairtone(A)[..., None]*mask[..., None]; ta = np.where(used[..., None], ta, .3); bw = brow*1.
+    if c.get('fine') and c['sex'] == 'm': bw = sm(15, 11, np.abs(gy-c['brow']-1))*sm(76, 66, ax)*(1-around)   # (2.77.0) their brows run further out than 66, and ended there in a straight cut
     if c.get('draw'):   # brows drawn again: hers were a smear, or white on white
         q0 = (ax-(ex-ew*1.12))/(ew*2.5); by = c['brow']-3.4+7.4*np.sin(clip(q0, 0, 1)**.85*pi*.62)-1.6*clip(q0, 0, 1); th_ = (2.5 if c['sex'] == 'f' else 3.4)*(1-.72*clip(q0, 0, 1)**1.6); dr_ = sm(th_+.9, th_-.5, np.abs(gy-by))*sm(-.02, .07, q0)*sm(1.02, .9, q0)*(.80+.20*sin(gx*1.9+gy*.9)); wb_ = sm(1.2, .95, np.abs(gy-c['brow'])/12)*(ax < 66)*(1-(hF > .4)); h0 = ((1-(wb_ > .02))*(hF < .2)*ok*np.clip(tint@[.3, .59, .11], .02, 1)**3)[..., None]; s0 = sum(gaussian_filter(tint*h0, (q, q, 0))*w for q, w in ((30, 1), (90, .02)))/np.maximum(sum(gaussian_filter(h0, (q, q, 0))*w for q, w in ((30, 1), (90, .02))), 1e-9); keep_ = np.maximum(gone_e, plain)[..., None]; k = wb_[..., None]*(1-keep_); tint = tint*(1-k)+s0*k; bw = 0*bw; hF = np.maximum(hF, dr_*.82)
-    hm = np.maximum(hF, bw*sm(.62, .36, (lin(C)/ref)@[.3, .59, .11])*c.get('brows', .9))*(1-plain); tf = tint*(1-hm[..., None])+np.where((hF > .3)[..., None], (np.where(dr_ > .02, .34, hairtone(C)) if c.get('draw') else hairtone(C))[..., None], np.clip(tint@[.3, .59, .11], 0, .5)[..., None])*hm[..., None]
+    hm = np.maximum(hF, bw*sm(*((.40, .22) if c.get('fine') and c['sex'] == 'm' else (.62, .36)), (lin(C)/ref)@[.3, .59, .11])*c.get('brows', .9))*(1-plain); tf = tint*(1-hm[..., None])+np.where((hF > .3)[..., None], (np.where(dr_ > .02, .34, hairtone(C)) if c.get('draw') else hairtone(C))[..., None], np.clip(tint@[.3, .59, .11], 0, .5)[..., None])*hm[..., None]
     colr = np.concatenate([ta, tf], 1); dat = np.concatenate([np.stack([mask*used, 0*mask, 0*mask], -1), np.stack([hm, inside*(1-dk)*(np.abs(e) < .985), plain], -1)], 1)
     # where every corner is on the sheet
     P0 = V[F]; u2 = np.stack([(P0[..., 0]-x0)*PX, (y1-P0[..., 1])*PX], -1); uv = np.where(fr[:, None, None], (u2+[1024, 0])/[2048, 1024], UV*[.5, 1]); flat_ = np.concatenate([F.reshape(-1, 1).astype(float), (uv.reshape(-1, 2)*8192).round()], 1); _, first, inv = np.unique(flat_, axis=0, return_index=True, return_inverse=True); inv = inv.ravel(); src = F.reshape(-1)[first]; X = V[src]; uvs = uv.reshape(-1, 2)[first]; tri = inv.reshape(-1, 3)

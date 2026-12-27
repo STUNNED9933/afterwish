@@ -14,9 +14,9 @@ export const HEADS = {
 };
 export const STYLES = HEADS.f;
 /** (2.68.0) The heads offered. Ko Ko, 26 Dec 2026: "fix them, or at least remove the ones that are not worth the effort so the game can look presentable first". A hero who has one of the others keeps it. */
-export const HEADS_OPEN = { f: [2, 3, 6, 9, 10, 11, 12, 13], m: [1, 4, 7, 9, 10, 11, 12, 13] }; // (2.74.0) fewer again: "fix some head too that are off". Beside the three new ones these were the ones that held up
+export const HEADS_OPEN = { f: [2, 3, 6, 9, 10, 11, 12, 13], m: [10, 11, 12, 13] }; // (2.74.0) fewer again: "fix some head too that are off". Beside the three new ones these were the ones that held up
 /** The nearest one offered, for a body it is not offered on. */
-const NEAR = { f: { 1: 3, 4: 2, 5: 2, 7: 9, 8: 12 }, m: { 2: 1, 3: 4, 5: 7, 6: 9, 8: 1 } };
+const NEAR = { f: { 1: 3, 4: 2, 5: 2, 7: 9, 8: 12 }, m: { 1: 10, 2: 12, 3: 13, 4: 11, 5: 13, 6: 13, 7: 13, 8: 10, 9: 10 } };
 export const headFor = (body, n) => (HEADS_OPEN[body].includes(n) ? n : NEAR[body][n] || HEADS_OPEN[body][0]);
 const base = { body: 'f', hair: 5, skin: 2, cloth: 1, eyes: 1, style: 1,
   ...Object.fromEntries(SLIDERS.map(k => [k, 50])) };

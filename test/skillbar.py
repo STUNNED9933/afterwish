@@ -31,11 +31,12 @@ with sync_playwright() as pw:
         pg.wait_for_timeout(1200); pg.wait_for_function("() => game.mode === 'play' && document.getElementById('boot').classList.contains('gone')", timeout=200000); pg.wait_for_timeout(1500)
         v = pg.evaluate(LOOK); name = f'{spec or cls} {level}'
         check(f'{name}: nothing locked or empty on the bar', not v['dead'], v['dead'] or ' '.join(v['keys']))
-        snug = True # every tray ends just past its last skill, and rows close up from the left
-        for t in v['trays']:
-            row = sorted(s for s in v['slots'] if t[1] - 1 <= s[1] <= t[3])
-            if not row or t[2] - row[-1][2] > 14 or row[0][0] - t[0] > 14 or any(y[0] - x[2] > 14 for x, y in zip(row, row[1:])): snug = False
-        check(f'{name}: each row is as long as its skills', snug and len(v['trays']) == (len({round(s[1]) for s in v['slots']})), v['trays'])
+        # (2.76.0) the bar has no trays any more: every row starts at the same place, and closes up with no hole in it
+        rows = {}
+        for b_ in v['slots']: rows.setdefault(round(b_[1] / 6), []).append(b_)
+        rows = [sorted(r) for r in rows.values()]; first = min(r[0][0] for r in rows) if rows else 0
+        snug = all(abs(r[0][0] - first) < 3 and all(y[0] - x[2] < 20 for x, y in zip(r, r[1:])) for r in rows)
+        check(f'{name}: its rows start together, with no hole in them', snug, [[round(b_[0]) for b_ in r] for r in rows])
         check(f'{name}: at least as many as before', len(v['keys']) >= last, len(v['keys'])); last = len(v['keys'])
     check('a hero of 120 has the bar in full', last >= 10, last)
     check('no page errors', not errs, errs[:3])

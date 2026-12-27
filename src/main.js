@@ -7980,7 +7980,7 @@ if (!open) covers.push(cover(at, true));
       $('acct-import-desc').textContent = `Once only, so do it from the browser with your most progress. This browser has: ${here.join(', ')}; ${account.gold} gold and ${account.tickets} shards. They become your online characters (any you have started online are replaced), and copies stay in this browser for playing offline.`;
     }
     const online = Object.entries(a.chars || {}).map(([c, v]) => `${CLASSES[c] ? CLASSES[c].name : c} ${v.level}`);
-    $('acct-chars').textContent = online.length ? `Your online characters: ${online.join(' · ')} · ${a.wallet.gold} gold, ${a.wallet.tickets} shards.` : 'No online characters yet. Join to start one, or bring yours from this browser.';
+    $('acct-chars').textContent = online.length ? `Your online characters: ${online.join(' · ')} · ${a.wallet.gold} gold, ${a.wallet.tickets} shards.` : `No online characters yet. Join to start one${canImport ? ', or bring yours from this browser' : ''}.`; // (2.77.0) it offered what the server no longer takes
     for (const c in a.chars || {}) Online.cacheChar(acct.base, c, a.chars[c]);
     if (a.chars) Online.keepChars(acct.base, Object.keys(a.chars)); // (2.62.0) one deleted is not on the select page
     for (const c in a.chars || {}) tutMark(a.chars[c].tut); // (2.4) every tutorial any of the account's characters has seen

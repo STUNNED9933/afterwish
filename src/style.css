@@ -1737,8 +1737,11 @@ body.keep-guest #abilities > * { opacity: 0.35; filter: grayscale(0.8); }
   .pot-pair { flex-direction: column; gap: 4px; margin-left: 6px; }
   .pot-pair .slot.potion { width: 46px; height: 46px; }
   .pot-pair .slot.potion svg { width: 22px; height: 22px; }
-  #hero-box { width: 170px; flex-shrink: 0; }
+  #hero-box { width: clamp(190px, 16.5vw, 240px); flex-shrink: 0; } /* (2.77.0: 170) beside a Wishkin's button there were 62 left for the bars, and "2090 / 2090" was cut to "2090 /" */
 }
+#bars { container-type: inline-size; }
+@container (max-width: 92px) { #hp-text, #mp-text { font-size: 10.5px; letter-spacing: -0.02em; white-space: nowrap; } }
+@container (max-width: 74px) { #hp-text, #mp-text { font-size: 9.5px; } }
 .slot.nomana { animation: nomana 0.35s ease-out; }
 @keyframes nomana { 0% { box-shadow: 0 0 0 2px #6a9aff, 0 0 18px #4a78f0; } 100% { box-shadow: none; } }
 .use-cell .use-key { position: absolute; left: 3px; top: 1px; font: 700 11px var(--body); color: #fff; background: rgba(0, 0, 0, 0.55); border-radius: 3px; padding: 0 3px; line-height: 13px; }

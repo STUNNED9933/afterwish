@@ -12,7 +12,7 @@ token = subprocess.check_output(['node', '-e', f"""
 import('{ROOT}/game-server/accounts.mjs').then(({{ AccountStore }}) => {{
   const st = new AccountStore('{data}'); const a = st.signIn('google', 'g-test', 'Ko'); const t = st.newSession(a.id); st.flush(); console.log(t);
 }});"""]).decode().strip()
-env = dict(os.environ, AFTERWISH_PASSCODE='stun', PORT='8787', GOOGLE_CLIENT_ID='test-client.apps.googleusercontent.com', DATA_DIR=data)
+env = dict(os.environ, AFTERWISH_PASSCODE='stun', PORT='8787', GOOGLE_CLIENT_ID='test-client.apps.googleusercontent.com', IMPORT='on', DATA_DIR=data)  # (the one-time import is closed on the live server: opened here to be checked)
 srv = subprocess.Popen(['node', 'game-server/server.mjs'], cwd=str(ROOT), env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 web = subprocess.Popen(['python3', '-m', 'http.server', '8771', '--directory', str(ROOT / 'dist')], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 time.sleep(1.5)

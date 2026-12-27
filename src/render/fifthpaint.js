@@ -10,7 +10,7 @@ const TAU = Math.PI * 2, R = Math.random;
 const pic = (s, k) => `f5_${s}_${k}`;
 export const PAINTED5 = new Set(['berserker', 'bulwark', 'sharpshooter', 'windrunner', 'assassin', 'shadowdancer', 'pyromancer', 'frostbinder', 'samurai', 'grovekeeper', 'leymage', 'corsair', 'whalesinger', 'soulstitcher', 'dawnwing']);
 /** The two pictures of a subclass, asked for before they are wanted (skillfx.js, when a hero's path is known). */
-export function warmFifth(spec) { if (PAINTED5.has(spec)) for (const k of ['great', 'hit']) paint(pic(spec, k)); }
+export function warmFifth(spec) { if (PAINTED5.has(spec)) for (const n of [pic(spec, 'great'), HIT[spec].pic || pic(spec, 'hit')]) paint(n); }
 
 /** How each one's blow lands on one enemy: w, h (m); feet: it stands on the ground; from: it falls from this high; way: how it is drawn on. */
 const HIT = {
@@ -88,8 +88,8 @@ const CALL = {
   whalesinger(r, V, x, z) { behind(V, 'whalesinger', x, z, { w: 9.4, h: 11.3, back: 4.5, rise: [-13, 0], way: 'none', draw: 0.55, dur: 2.1, out: 0.6 }); V.later(0.35, () => { kick(r, 0.8); for (let i = 0; i < 9; i++) paintedStrike(V, 'whalesinger', x - 6 + i * 1.5, z - 4 + Math.abs(i - 4) * 0.3, i, 0.8 + R() * 0.4); }); land(V, 'whalesinger', x, z, { n: 14, over: 1.2, at: 0.5 }); },
   // one needle, and every thread on the land pulled from it
   soulstitcher(r, V, x, z) { behind(V, 'soulstitcher', x, z, { w: 12, h: 12, back: 3.5, rise: [14, 0], fall: true, draw: 0.28, dur: 1.9, out: 0.62 }); V.later(0.28, () => kick(r, 0.8)); land(V, 'soulstitcher', x, z, { n: 18, over: 1.2, at: 0.35 }); },
-  // the sky opens like a wing, and the light comes down in feathers
-  dawnwing(r, V, x, z) { for (const s of [1, -1]) sprite(V, 'dw_wing', { x: x + s * 4, z: z - 1.6, y: heightAt(x, z) + 4.2, w: 7.6 * s, h: 9.6, stand: true, order: 4, way: 'up', draw: 0.35, dur: 1.9, out: 0.62, glow: 0.9, grow: [0.8, 1.15] }); sprite(V, 'dw_pillar', { x, z: z - 3, y: heightAt(x, z), w: 4.4, h: 12, stand: true, feet: true, rise: [9, 0], fall: true, draw: 0.3, dur: 1.4, out: 0.5, glow: 0.8, order: 4 }); V.later(0.3, () => kick(r, 0.8)); land(V, 'dawnwing', x, z, { n: 24, over: 1.3, at: 0.35 }); },
+  // the dawn itself stands up behind her: two wings and a spear between them, and the light comes down over the land
+  dawnwing(r, V, x, z) { behind(V, 'dawnwing', x, z, { w: 16, h: 14, back: 4, way: 'up', draw: 0.35, dur: 1.9, out: 0.62, glow: 1, grow: [0.86, 1.08] }); V.later(0.3, () => kick(r, 0.8)); land(V, 'dawnwing', x, z, { n: 24, over: 1.3, at: 0.35 }); },
 };
 /** The skill is called. False: nothing painted for this subclass (fifthfx.js draws it as it did). */
 export function paintedCall(r, V, spec, x, z, dir) { if (!CALL[spec]) return false; CALL[spec](r, V, x, z, dir); return true; }

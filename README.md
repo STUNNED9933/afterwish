@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The sound is back (2.71.1)
+
+Every sound effect was silent on the live game: a name left in `Sfx.unlock()` when the path recordings were replaced threw, and the catch round it took that for a browser with no audio. `test/sfxclip.test.mjs`
+now starts the whole sound system in a stand-in browser and fails if anything in it throws; a failure is also written to the console.
+
 ### Bugs pay, and Moonpetals (2.71.0)
 
 Ko Ko (27 December): an "OR" between Google and Steam on the login page; "give the players re-assurance why hackers won't be able to find their IP address"; real-money gold trading not policed "as long as it does not become too excessive"; "rewards for players who find bugs"; "premium currency".

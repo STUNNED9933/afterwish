@@ -107,11 +107,13 @@ export class Sfx {
         // (1.9.39) a watchdog: a stalled context is resumed, and a poisoned output (one bad value has left it silent
         // for good: a hundred level-up fanfares at once did it) is rebuilt, so the sound never stays gone
         this.watch = setInterval(() => this.heal(), 1500);
-        for (const n of ['metalClick', 'metalLatch', 'cloth2', 'knifeSlice', 'knifeSlice2', 'bookOpen', 'bookFlip2', 'bookFlip3', 'ui_confirmation_002', ...Object.values(PICK_MIX).flat().map(([n]) => n)]) this.clipReady(n); // (1.36.1) the recorded sounds the first screen needs
+        for (const n of ['metalClick', 'metalLatch', 'cloth2', 'knifeSlice', 'knifeSlice2', 'bookOpen', 'bookFlip2', 'bookFlip3', 'ui_confirmation_002', ...PICK_CLIPS]) this.clipReady(n); // (1.36.1) the recorded sounds the first screen needs
         for (const k of ['harp', 'celesta', 'glock', 'bells', 'horn', 'taiko', 'cello', 'woodblock', 'strings', 'choir', 'flute']) this.sampler.load(k);
       }
       if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
     } catch (err) {
+      this.failed = err; // (2.71.1) kept, and said: this once left every sound in the game off, and nothing anywhere showed it
+      if (typeof console !== 'undefined') console.error('Sound could not start:', err);
       this.ctx = null; // no audio available; the game plays silently
     }
   }

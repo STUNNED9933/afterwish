@@ -171,6 +171,7 @@ also keeps its own beat instead of the frame that noticed it.
   to the player's own browser. `test/carry.test.mjs` compares everything a hero owns before and after four doors. To give someone theirs back: the account's `stash` in a backup from before (`game-server/deploy/backup.sh`).
 - **The Loom was unpicked by E.** `sim/weave.js` kept a note in `p.woven`, where the Loom keeps its threads (since 26 December): now `p.wove`. `test/contract/saveloop.test.mjs`: heroes of every class do 500 things, are saved and read
   back the same; and fifteen seconds of fighting on every path changes nothing that a fight does not pay.
+- `test/dupes.test.mjs`: four players trade, store, list, buy, collect, travel, vanish and come back in any order; after each of 1500 actions every piece is in exactly one place and the gold adds up. Nothing found.
 - The look window (`<dialog class="wardrobe">`) keeps the keyboard: after a click on the hero in it, Esc went to the game behind and opened its menu. Found by the crawler.
 - One crystal geometry for every glimmer (`buildGlimmer`): 3 to 6 were left on the graphics card for each map walked into.
 - What floats under the minimap is set again in the same frame a window closes. A goal's star has a style of its own.

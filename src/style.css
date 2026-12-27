@@ -6868,3 +6868,32 @@ body.lesson-on > *:not(canvas#game):not(#world-ui):not(#cancel-lesson):not(#boot
 /* (2.77.2) a skill picked with the mouse, waiting for its second click */
 #abilities .slot:not(.passive):not(.traits-cell):not(.locked) { cursor: pointer; }
 #abilities .slot.picked { box-shadow: 0 0 0 2px #fff2c4, 0 0 16px 3px rgba(255, 224, 140, 0.85); }
+
+/* (2.77.2) rewards on one line, a picture to each; the Sleeping Blade's day and its grades */
+.rewards.rw-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rewards.rw-line > span:first-child:not(.rw-chips) { color: #aeb7ca; font-size: 14px; }
+.sp-day { padding: 14px 16px; margin-bottom: 12px; border: 1px solid rgba(255, 210, 122, 0.55); border-radius: 6px; background: linear-gradient(180deg, rgba(255, 200, 100, 0.12), rgba(255, 200, 100, 0.03)); }
+.sp-day.done { border-color: rgba(140, 220, 160, 0.45); background: rgba(120, 220, 160, 0.06); }
+.sp-day-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 18px; }
+.sp-day-head b { color: #ffe3a6; }
+.sp-daily { padding: 3px 11px; border-radius: 12px; background: #ffd27a; color: #221803; font-size: 13.5px; font-weight: 700; }
+.sp-day p { margin: 10px 0 0; font-size: 14.5px; color: #cdd5e6; }
+.sp-day p b { color: #ffe3a6; }
+.sp-marks { display: grid; grid-template-columns: 1fr 1fr 1.5fr; gap: 8px; margin-top: 11px; }
+.sp-mark { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 10px; border-radius: 6px; background: rgba(255, 255, 255, 0.05); font-size: 15px; }
+.sp-mark i { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; border: 2px solid #8b93a8; font: 700 13px var(--body); color: #cdd5e6; }
+.sp-mark.got { opacity: 0.75; } .sp-mark.got i { background: #6fcf8e; border-color: #6fcf8e; color: #06210f; }
+.sp-mark.next { box-shadow: 0 0 0 1.5px #ffd27a; } .sp-mark.next i { border-color: #ffd27a; color: #ffd27a; }
+.sp-mark em { display: inline-flex; align-items: center; gap: 4px; font-style: normal; color: #bfe6ff; font-size: 14px; }
+.sp-grades { display: grid; gap: 5px; margin: 10px 0; }
+.sp-grade { display: grid; grid-template-columns: 34px 92px repeat(3, minmax(0, auto)) 1fr; align-items: center; gap: 14px; padding: 5px 12px; border-radius: 6px; background: rgba(255, 255, 255, 0.04); }
+.sp-grade.mine { box-shadow: 0 0 0 1.5px rgba(255, 210, 122, 0.75); }
+.sp-grade > em { font-style: normal; justify-self: end; color: #ffd27a; font-size: 13.5px; }
+.sp-g { font: 700 25px var(--display, serif); text-align: center; }
+.g-S .sp-g { color: #ffd25e; } .g-A .sp-g { color: #ff9d6b; } .g-B .sp-g { color: #8ec7ff; } .g-C .sp-g { color: #b7bfcc; }
+.sp-by { color: #cdd5e6; font-size: 14.5px; }
+.sp-pay { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; white-space: nowrap; }
+.sp-pay b { color: #fff; font-size: 18px; } .sp-pay small { color: #aeb7ca; font-size: 13.5px; }
+.sp-note { margin: 4px 0 10px; font-size: 14px; color: #aeb7ca; }
+.sp-depth:not(.on) .rewards { margin-bottom: 8px; }
+@media (max-width: 620px) { .sp-pay small { display: none; } .sp-marks { grid-template-columns: 1fr; } .sp-grade { gap: 9px; } }

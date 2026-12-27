@@ -5,7 +5,7 @@ import { QUESTS } from '../src/sim/story.js';
 import { ENEMIES } from '../src/sim/defs.js';
 let pass = 0, fail = 0;
 const check = (name, ok, why = '') => { if (ok) pass++; else { fail++; console.log('FAIL', name, why); } };
-const DO = /^(Defeat|Travel|Find|Read|Bring|Look|Ask|Clear|Upgrade|Catch|Take|Choose|Draw|Reach|Finish|Open|Beat|Give|Press|Weave|Make|Mend|Win|Spend|Raise|Use|Learn|Fight|Wear|Build|Talk|Walk|Collect|Lay)\b/;
+const DO = /^(Defeat|Travel|Find|Read|Bring|Look|Ask|Clear|Upgrade|Catch|Take|Choose|Draw|Reach|Finish|Open|Beat|Give|Press|Weave|Make|Mend|Win|Spend|Raise|Use|Learn|Fight|Wear|Build|Talk|Walk|Collect|Lay|Help)\b/;
 for (const [id, q] of Object.entries(QUESTS)) {
   const t = goalText({ ...q, id });
   check(`${id} begins with what to do`, DO.test(t), t);

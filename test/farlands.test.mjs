@@ -40,7 +40,7 @@ for (const r of FAR_IDS) {
   ok(T && T.safe && T.theme === 'town' && T.far === r && T.farOpen === R.from && REGION_TOWN[r] === R.town.id && regionOf(R.town.id) === r && mapKind(R.town.id) === 'town' && TOWN_IDS.includes(R.town.id) && T.blurb && TOWN_LAYOUT[R.town.id], `${T && T.name}: a safe town, opening at level ${R.from}`);
   ok(T.portals.length === 1 && T.portals[0].to === first && MAPS[first].portals.some((g) => g.to === R.town.id), `${T.name}: a way to its first land, and back`);
   const people = Object.keys(NPCS).filter((k) => NPCS[k].map === R.town.id);
-  ok(people.length === 4 && people.filter((k) => NPCS[k].provisioner).length === 1 && people.every((k) => NPCS[k].greet && NPCS[k].idle && NPCS[k].name), `${T.name}: four people, one of them a provisioner`, people.join());
+  ok(people.length === 5 /* (2.77.2) and the storage keeper */ && people.filter((k) => NPCS[k].provisioner).length === 1 && people.every((k) => NPCS[k].greet && NPCS[k].idle && NPCS[k].name), `${T.name}: five people, one of them a provisioner`, people.join());
 }
 
 // ---- the lands

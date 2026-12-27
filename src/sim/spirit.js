@@ -84,8 +84,14 @@ export function spiritGrade(secs) {
 /** What a clear pays, before the day's thinning: { sand, starfire, chest }. */
 export function spiritPay(tier, grade, heroes = 1) {
   const m = (SPIRIT.pay[grade] || 1) * (1 + SPIRIT.party * (Math.max(1, Math.min(4, heroes)) - 1));
-  return { sand: Math.max(1, Math.round((2.4 + tier * 0.6) * m)), starfire: tier >= 4 ? Math.max(0, Math.round((tier / 5) * m - 0.25)) : 0, chest: grade === 'C' ? 'wooden' : 'gilded' };
+  return { sand: Math.max(1, (grade === 'S' ? Math.ceil : Math.round)((2.4 + tier * 0.6) * m)) /* (2.77.2) an S is always worth more than an A: at depth 2 both paid 5 */, starfire: tier >= 4 ? Math.max(0, Math.round((tier / 5) * m - 0.25)) : 0, chest: grade === 'C' ? 'wooden' : 'gilded' };
 }
+/**
+ * (2.77.2) The day's set: the last of the three full-pay clears gives an Anvil Ward as well, at a depth that is still a fight for the hero. Ko Ko, 28 December 2026: "highlight that it should be
+ * cleared daily for players who want to min max ... also make sure the daily rewards are worthwhile (i think it is if the anvil ward is like the maple starforcing item ... which prevents gear from
+ * being destroyed)". The Ward came once a depth, ever. A Ward is used up only when it saves a piece (1 to 10% of failed passes), so one a day helps the patient and hurries nobody.
+ */
+export const spiritDayWard = (runsNow, tier, level) => runsNow === SPIRIT.daily && spiritFit(tier, level) !== 'easy';
 /** Whose enemies stand in the realm for a hero of this level: the field nearest below it (never the Lacuna's or Caelum's). */
 export function spiritFoes(level) {
   let best = null;
@@ -226,13 +232,14 @@ export const spiritMethods = {
       if (best) rec.best[D.tier] = secs;
       rec.top = Math.max(rec.top, D.tier);
       if (D.tier >= rec.open) rec.open = Math.min(SPIRIT.maxTier, D.tier + (SPIRIT.opens[grade] || 1));
-      const sand = Math.max(1, Math.round(base.sand * k)), starfire = Math.round(base.starfire * k), ward = first ? 1 : 0;
+      const sand = Math.max(1, Math.round(base.sand * k)), starfire = Math.round(base.starfire * k);
+      const dayWard = spiritDayWard(rec.runs, D.tier, p.level), ward = (first ? 1 : 0) + (dayWard ? 1 : 0);
       this.giveMisc('sand', sand);
       if (starfire > 0) this.giveMisc('starfire', starfire);
-      if (ward) this.giveMisc('ward', 1);
+      if (ward) this.giveMisc('ward', ward);
       this.safeArrive(p); // the run is over: whatever was still in the air (a circle about to burst, a last shot) does not fell a hero who has just won
       this.questEvent('spirit', { tier: D.tier });
-      this.emit('spiritEnd', { won: true, tier: D.tier, grade, secs, first, best, sand, starfire, ward, full, runs: rec.runs, daily: SPIRIT.daily, open: spiritOpen(rec, p.level), heroes: this.heroes.length });
+      this.emit('spiritEnd', { won: true, tier: D.tier, grade, secs, first, best, sand, starfire, ward, dayWard, full, runs: rec.runs, daily: SPIRIT.daily, open: spiritOpen(rec, p.level), heroes: this.heroes.length });
     });
   },
 };

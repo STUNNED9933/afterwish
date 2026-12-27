@@ -202,10 +202,10 @@ export class Input {
     const again = this.held && this.held.slot === slot;
     this.release(false);
     if (again) return true; // clicked again: put down
-    const ready = !(p.cd && p.cd[slot] > 0) && !p.dead;
+    // (still cooling counts: it is picked up all the same and its indicator comes when it is ready. Cast at once, it flew at the bar.)
     const hold = !!def.hold, kind = previewKind(world, slot);
-    if (ready && (hold || canAim(world, slot) || (kind && kind !== 'self' && canPreview(world, slot))) && !(def.sig === 'leywalk')) {
-      this.held = { slot, key: 'mouse', mouse: true, preview: !canAim(world, slot), hold };
+    if (!p.dead && (hold || canAim(world, slot) || (kind && kind !== 'self')) && def.sig !== 'leywalk') {
+      this.held = { slot, key: 'mouse', mouse: true, get preview() { return !canAim(world, slot); }, hold };
       return true;
     }
     const g = this.ground() || p;

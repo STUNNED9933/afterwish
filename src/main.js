@@ -1359,7 +1359,9 @@ function start(hot = {}) {
    * combo, a first sigil), waits until the hero has stopped of their own accord; one that is about where they stand waits until they stop there.
    */
   const lessonDue = []; let holdNow = false, dueAt = 0;
-  const LESSON_HERE = { brush: (p) => !!p.hidden, starlit: () => !!(world.map && world.map.starlit), fishing: () => true };
+  // (2.77.2) lessons that begin at a button on the screen: taken in a talk, they wait until it is over. The Sleeping Blade's came up over Elder Wren with its button behind her window
+  const LESSON_OUTSIDE = new Set(['spirit', 'expedition', 'lastbreath']);
+  const LESSON_HERE = { spirit: () => true, expedition: () => true, brush: (p) => !!p.hidden, starlit: () => !!(world.map && world.map.starlit), fishing: () => true };
   function lessonDueTick(now) {
     if (!lessonDue.length || now < dueAt) return;
     dueAt = now + 250;
@@ -3426,7 +3428,9 @@ if (!open) covers.push(cover(at, true));
   }
 
   /** (2.52.0) A quest's reward as chips, a picture to each. */
-  const rewardChips = (id) => `<span class="rw-chips">${rewardText(id).split(' · ').map((t) => `<span class="rw">${goodImg(t.replace(/<[^>]+>/g, ''), 'small')}${t}</span>`).join('')}</span>`;
+  const rewardChips = (id) => chipsOf(rewardText(id));
+  /** (2.77.2) Any line of rewards ("4 Recasting Sand · an Anvil Ward") as chips, a picture to each. */
+  const chipsOf = (line) => `<span class="rw-chips">${line.split(' · ').map((t) => `<span class="rw">${goodImg(t.replace(/<[^>]+>/g, ''), 'small')}${t}</span>`).join('')}</span>`;
 
   /** The travelling merchant (0.31), once he has gone; while he is here he is a shop like any other ((2.64.0) ui/counter.js). */
   function renderMerchant() {
@@ -4138,7 +4142,7 @@ if (!open) covers.push(cover(at, true));
     p.bounties.forEach((b, i) => {
       const el = document.createElement('div');
       el.className = 'quest' + (b.done ? ' ready done-bounty' : '');
-      el.innerHTML = `<h4>${esc(b.text)}</h4><div class="bounty-prog">${b.done ? 'Done: take the reward' : b.need > 1 ? `${b.n} / ${b.need}` : 'Not yet'}${b.pre ? ` <span class="muted">(${b.pre} from what you had already done)</span>` : ''}</div><div class="rewards">Reward: ${rewardLine(b.reward)}</div>`;
+      el.innerHTML = `<h4>${esc(b.text)}</h4><div class="bounty-prog">${b.done ? 'Done: take the reward' : b.need > 1 ? `${b.n} / ${b.need}` : 'Not yet'}${b.pre ? ` <span class="muted">(${b.pre} from what you had already done)</span>` : ''}</div><div class="rewards rw-line"><span>Reward</span>${chipsOf(rewardLine(b.reward))}</div>`;
       const row = document.createElement('div');
       row.className = 'bounty-btns';
       const btn = document.createElement('button');
@@ -4193,6 +4197,7 @@ if (!open) covers.push(cover(at, true));
   // (2.21.0) The Sleeping Blade's window: the depths this hero has opened, the best time at each, what a clear pays
   // today, and the button that draws it (sim/spirit.js). Ko Ko, 22 December 2026: "dungeons to be a fun and simple
   // gameplay loop that players could enjoy and also get to feel their strength".
+  let spiritPick = 0; // (2.77.2) the depth looked at
   function renderSpirit() {
     const p = world.player, rec = cleanSpirit(p.spirit);
     let why = null;
@@ -4202,17 +4207,45 @@ if (!open) covers.push(cover(at, true));
     $('talk-name').textContent = 'The Sleeping Blade';
     $('talk-keys').classList.add('hidden');
     const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-    $('talk-line').textContent = talkNote || `Draw it, and you and your party are pulled into the Spirit Realm: three halls of packs, the keepers, then the heart of the blade.\n\n${clock(SPIRIT.time)} and ${SPIRIT.lives} lives. The faster, the better it pays; each friend you bring adds ${Math.round(SPIRIT.party * 100)}% for everyone.\n\n${left > 0 ? `Full pay for ${left} more clear${left === 1 ? '' : 's'} today.` : 'Today\'s three full-pay clears are done: more clears pay a third (and still count for your best times).'}${why ? '\n\n' + why : ''}`;
+    $('talk-line').textContent = talkNote || `Draw it, and you and your party are pulled into the Spirit Realm: three halls of packs, the keepers, then the heart of the blade. You have ${clock(SPIRIT.time)} and ${SPIRIT.lives} lives.${why ? '\n\n' + why : ''}`;
     const list = $('talk-quests');
     list.innerHTML = '';
+    // (2.77.2) Ko Ko: "The grade pay is hard to read. no icons for the rewards either ... Also highlight that it should be cleared daily for players who want to min max by emphasizing that the
+    // rewards are refreshed daily". The day's three clears first, as three marks to fill, then the depths; the one picked shows what each grade pays, in pictures.
+    const now = new Date(), wait = Math.max(1, Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now.getTime()) / 60000));
+    const day = document.createElement('div');
+    day.className = `sp-day${left ? '' : ' done'}`;
+    day.innerHTML = `<div class="sp-day-head"><b>${left ? 'Full rewards today' : 'All of today\'s full rewards taken'}</b><span class="sp-daily">New every day</span></div>
+      <div class="sp-marks">${Array.from({ length: SPIRIT.daily }, (_, i) => `<div class="sp-mark${i < today ? ' got' : i === today ? ' next' : ''}"><i>${i < today ? '✓' : i + 1}</i><span>Clear ${i + 1}</span>${i === SPIRIT.daily - 1 ? `<em>${goodImg('ward', 'small')}and an Anvil Ward</em>` : ''}</div>`).join('')}</div>
+      <p>${left ? `${left} of ${SPIRIT.daily} left.` : 'More clears pay a third, and still count for your best times.'} Three more in <b>${wait >= 60 ? `${Math.floor(wait / 60)}h ${wait % 60}m` : `${wait}m`}</b>. The Anvil Ward needs a depth that is still a fight for you.</p>`;
+    list.appendChild(day);
     const leader = !net || net.role === 'host' || !!net.server;
     const open = spiritOpen(rec, p.level), from = Math.max(1, open - 7), FIT = { easy: 'You are well past this one', even: 'About your strength: hard alone, but it can be done', party: 'Best with a party' };
+    const deepest = Array.from({ length: open }, (_, i) => i + 1).filter((t) => spiritFit(t, p.level) !== 'party').pop() || open;
+    const pick = spiritPick >= from && spiritPick <= open ? spiritPick : Math.max(from, deepest);
+    const third = left ? 1 : SPIRIT.thin, party = Math.max(1, Math.min(4, (world.heroes || []).length || 1));
+    const amount = (g, t, thin = third) => { const y = spiritPay(t, g, party); return { sand: Math.max(1, Math.round(y.sand * thin)), starfire: Math.round(y.starfire * thin), chest: y.chest }; };
     for (let t = open; t >= from; t--) {
-      const best = rec.best[t], pay = spiritPay(t, 'A'), fit = spiritFit(t, p.level);
+      const best = rec.best[t], fit = spiritFit(t, p.level), on = t === pick, mine = best ? spiritGrade(best) : null;
       const el = document.createElement('div');
-      el.className = 'quest sp-depth';
+      el.className = `quest sp-depth${on ? ' on' : ''}`;
       el.dataset.depth = String(t);
-      el.innerHTML = `<h4>Depth ${t} <span class="sp-lv">level ${spiritLevel(t)}</span><small>${best ? `best ${clock(best)} · ${spiritGrade(best)}` : 'not cleared yet'}</small></h4><div class="goal"><b class="sp-fit ${fit}">${FIT[fit]}</b> · an A pays ${pay.sand} Recasting Sand${pay.starfire ? ` and ${pay.starfire} Starfire` : ''}${rec.top >= t ? '' : ' · an Anvil Ward the first time'}</div>`;
+      const head = `<h4>Depth ${t} <span class="sp-lv">level ${spiritLevel(t)}</span><small>${best ? `your best ${clock(best)}` : 'not cleared yet'}</small></h4>`;
+      if (!on) {
+        const A = amount('A', t);
+        el.innerHTML = `${head}<div class="rewards rw-line"><span class="sp-fit ${fit}">${fit === 'easy' ? 'Easy for you' : fit === 'even' ? 'About your strength' : 'Best with a party'}</span>${chipsOf(`${A.sand} Recasting Sand${A.starfire ? ` · ${A.starfire} Starfire` : ''}`)}</div>`;
+        const see = document.createElement('button');
+        see.type = 'button'; see.className = 'ghost tiny'; see.textContent = `Look at depth ${t}`;
+        see.addEventListener('click', () => { spiritPick = t; renderSpirit(); });
+        el.appendChild(see);
+        list.appendChild(el);
+        continue;
+      }
+      el.innerHTML = `${head}<div class="goal"><b class="sp-fit ${fit}">${FIT[fit]}</b></div>
+        <div class="sp-grades" role="table" aria-label="What each grade pays">${SPIRIT.grades.map(([g, at]) => { const y = amount(g, t); return `<div class="sp-grade g-${g}${mine === g ? ' mine' : ''}" role="row"><b class="sp-g">${g}</b><span class="sp-by">${g === 'C' ? 'in time' : `under ${clock(SPIRIT.time * at)}`}</span>
+          <span class="sp-pay">${goodImg('sand')}<b>${y.sand}</b><small>Recasting Sand</small></span>${y.starfire ? `<span class="sp-pay">${goodImg('starfire')}<b>${y.starfire}</b><small>Starfire</small></span>` : ''}<span class="sp-pay">${goodImg('cache')}<small>${y.chest === 'gilded' ? 'Gilded chest' : 'Wooden chest'}</small></span>${mine === g ? '<em>Your best</em>' : ''}</div>`; }).join('')}</div>
+        ${rec.top >= t ? '' : `<div class="rewards rw-line sp-first"><span>First clear</span>${chipsOf('an Anvil Ward')}</div>`}
+        <p class="sp-note">${party > 1 ? `With your party of ${party}, everyone is paid ${Math.round(SPIRIT.party * 100 * (party - 1))}% more (counted above).` : `Each friend you bring adds ${Math.round(SPIRIT.party * 100)}% for everyone.`}</p>`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'primary';
@@ -4237,7 +4270,7 @@ if (!open) covers.push(cover(at, true));
       const rooms = 3 + (t >= 3 ? 1 : 0) + (t >= 5 ? 1 : 0);
       const el = document.createElement('div');
       el.className = 'quest';
-      el.innerHTML = `<h4>${tierLabel(t)} · ${TIERS[t].name}<small>${rooms} rooms</small></h4><div class="goal">${(p.delveBest || 0) >= t ? 'Cleared' : 'Not cleared yet: a Lucky Star and an Unwishing Glass the first time'}</div>`;
+      el.innerHTML = `<h4>${tierLabel(t)} · ${TIERS[t].name}<small>${rooms} rooms</small></h4>${(p.delveBest || 0) >= t ? '<div class="goal">Cleared</div>' : `<div class="rewards rw-line"><span>First clear</span>${chipsOf('a Lucky Star · an Unwishing Glass')}</div>`}`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'primary';
@@ -5398,7 +5431,7 @@ if (!open) covers.push(cover(at, true));
       void prog; // (1.104) the counts are the steps' own
       const offerSteps = questSteps(world, id, q, world.player.quests[id] || null);
       if (pre > 0 && offerSteps[0]) Object.assign(offerSteps[0], { n: pre, note: 'the ones you have read already count' });
-      el.innerHTML = `${catBadge(q)}<h4>${esc(q.name)}<small>level ${q.level}${outgrown ? ' · outgrown: little in it for you now' : ''}</small></h4><p>${esc(st === 'ready' ? (id === 'scarf2' && world.player.choices && world.player.choices.scarf === 'walk' ? q.doneAlt : q.done) : st === 'active' && q.waiting ? q.waiting : q.offer)}</p><div class="goal">${questStepsHtml(offerSteps, esc)}</div>${twist}<div class="rewards">Reward: ${rewardText(id)}</div>`;
+      el.innerHTML = `${catBadge(q)}<h4>${esc(q.name)}<small>level ${q.level}${outgrown ? ' · outgrown: little in it for you now' : ''}</small></h4><p>${esc(st === 'ready' ? (id === 'scarf2' && world.player.choices && world.player.choices.scarf === 'walk' ? q.doneAlt : q.done) : st === 'active' && q.waiting ? q.waiting : q.offer)}</p><div class="goal">${questStepsHtml(offerSteps, esc)}</div>${twist}<div class="rewards rw-line"><span>Reward</span>${rewardChips(id)}</div>`;
       const btn = document.createElement('button');
       btn.type = 'button';
       if (st === 'ready') {
@@ -12711,7 +12744,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         // (1.9.48) every step a quest takes, near the top of the screen (no need to open the journal)
         if (ev.what === 'progress' || ev.what === 'ready') hud.progress('q:' + ev.id, ev.name, ev.n, ev.need, ev.what === 'ready');
         if (ev.what === 'progress') sfx.questTick(); // (the ready chime plays below)
-        if (ev.what === 'accepted' && QUEST_TEACHES[ev.id]) later(500, () => teach(QUEST_TEACHES[ev.id])); // (2.4) a system's own quest: its guide
+        if (ev.what === 'accepted' && QUEST_TEACHES[ev.id]) later(500, () => { const id = QUEST_TEACHES[ev.id]; if (mode !== 'play' && LESSON_OUTSIDE.has(id)) { if (!tutSeenSet().has(id) && !lessonDue.some((l) => l.id === id)) lessonDue.push({ id, at: performance.now() }); } else teach(id); }); // (2.4) a system's own quest: its guide
         if (ev.what === 'accepted') {
           hud.feedText(`Quest accepted: ${ev.name}${ev.pre ? ` (${ev.pre} already done from before${ev.state === 'ready' ? ': ready to hand in' : ''})` : ''}`);
           // (1.7) once the talk panel has closed; (1.11.5) a boss's own scene waits until you are in its room
@@ -13008,7 +13041,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (ev.won && net && ev.hero !== undefined && ev.hero !== net.pid) break; // (a clear: each hero's own result; a loss is everyone's)
         if (ev.won) {
           const t = `${Math.floor(ev.secs / 60)}:${String(Math.floor(ev.secs % 60)).padStart(2, '0')}`;
-          hud.banner(`Grade ${ev.grade} · depth ${ev.tier} in ${t}`, `${ev.sand} Recasting Sand${ev.starfire ? `, ${ev.starfire} Starfire` : ''}${ev.ward ? ', an Anvil Ward' : ''}, and a chest.${ev.best && !ev.first ? ' Your best time here.' : ''}${ev.first ? ` Depths open to ${ev.open}.` : ''}${ev.heroes > 1 ? ` (${Math.round(SPIRIT.party * 100 * (Math.min(4, ev.heroes) - 1))}% more, for coming together.)` : ''}${ev.full ? '' : ' (A third: today\'s full-pay clears are done.)'} The tear leads back.`);
+          hud.banner(`Grade ${ev.grade} · depth ${ev.tier} in ${t}`, `${ev.sand} Recasting Sand${ev.starfire ? `, ${ev.starfire} Starfire` : ''}${ev.ward > 1 ? `, ${ev.ward} Anvil Wards` : ev.ward ? ', an Anvil Ward' : ''}, and a chest.${ev.dayWard ? ' That was the third today: the day\'s Ward is yours.' : ''}${ev.best && !ev.first ? ' Your best time here.' : ''}${ev.first ? ` Depths open to ${ev.open}.` : ''}${ev.heroes > 1 ? ` (${Math.round(SPIRIT.party * 100 * (Math.min(4, ev.heroes) - 1))}% more, for coming together.)` : ''}${ev.full ? '' : ' (A third: today\'s full-pay clears are done.)'} The tear leads back.`);
           sfx.levelUp();
           hud.screenFlash(0.5);
         } else {

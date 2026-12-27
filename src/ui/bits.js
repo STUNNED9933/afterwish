@@ -8,6 +8,7 @@ import { goodOf } from './goods.js';
 const SEP = ' · ';
 const NAMES = 'gold|faith|wishstone|(?:ascension )?sigils?|starglass shards?|shards?|(?:anvil )?scrap|skeins?|wishdust|night-glass|tearglass|moonleaf|(?:hearth )?iron|recasting sand|starfire|starseals?|seals?|dull prisms?|gilded prisms?|sealed prisms?|wishglass|lucky stars?|(?:immortal|eternal) fragments?|fragments?|wish tokens?|warden keys?|boss coins?|(?:frostlight )?lanterns?|unwishing glass|remnant sigils?|exp|(?:wardensteel )?ore|potions?|anvil wards?|wards?|tokens?';
 const COST = new RegExp(`^[+−-]?[\\d][\\d,.]*[KMBT]?(?: / [\\d,.]+[KMBT]?)? (?:${NAMES})$`, 'i');
+const ONE = /^(?:an? )(?:anvil ward|lucky star|unwishing glass|warden key|bag expansion token|skill shard|starglass shard|boss coin|starfire|sealed prism|gilded prism|dull prism|thread)$/i;
 const COSTS = new RegExp(`(?:[+−-]?\\d[\\d,.]*[KMBT]? (?:${NAMES}))(?:(?:, | and |, and )[+−-]?\\d[\\d,.]*[KMBT]? (?:${NAMES}))+`, 'gi');
 const HAS = new RegExp(`\\d (?:${NAMES})(?:,| and )`, 'i');
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'OPTION', 'SELECT', 'TITLE', 'KBD', 'U-BIT', 'U-DOT']);
@@ -16,6 +17,7 @@ const AWAY = '#world-ui, #chat, #chat-log, .chat, [contenteditable], [data-asis]
 /** The picture for a piece that is an amount of something ('' for any other). */
 export function bitIcon(t) {
   const s = t.trim();
+  if (ONE.test(s)) return goodOf('', s); // (2.77.2) "an Anvil Ward", "a Lucky Star": one of a thing has its picture too
   if (!COST.test(s)) return '';
   if (/\b(?:ascension )?sigils?$/i.test(s) && !/remnant/i.test(s)) return 'keepSigil';
   if (/shards?$/i.test(s) && !/skill/i.test(s)) return 'tickets';

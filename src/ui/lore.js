@@ -172,7 +172,7 @@ const IMMORTAL = {
   'The Unwished Crown': 'Maren\'s crown, with the wish taken out of it. It weighs almost nothing now. The Doom that falls across the Sanctum floor was only ever the crown remembering what it was asked for. Worn by her child, it flinches from the memory, and it remembers who climbed the mountain to take it from her: it bites hardest at the things that wait at the tops of roads.',
   "Edric's Sword": 'Bram made it when he was fifteen, badly, and Edric would not carry anything else. The hare on the guard, their mother\'s mark, is crooked. Edric wore it on the far side of the gate for nineteen years, counting. It is the only thing Bram ever made that he will not take back to the forge.',
   "Edric's Bow": 'The steel of his sword, drawn out thin along the back of a bow, with the blue cloth wound round the grip. The hare from the guard is still on it, and still crooked. Bram said he would only do this once.',
-  "Edric's Daggers": 'One sword made into two. Bram would not say which half has the hare on it. It is the left one.',
+  "Edric's Daggers": 'One sword made into two. Bram would not say which half has the hare on it. It is the left one, and he keeps asking whether you have looked yet.',
   "Edric's Staff": 'The blade of his sword sits at the head of it, point up, with the blue cloth tied underneath. Bram says it is the only staff he has ever made and it shows.',
   "Edric's Colours": 'A strip of the Keep\'s blue, knotted round a band of gate iron. Edric tied it on before the gate shut, so that somebody below would know which one was him. Bram knew. He kept the forge lit.',
 

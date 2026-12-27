@@ -63,8 +63,16 @@ export function menderSig(R, ev) {
   const V = R.vfx, k = ev.k, shake = (v) => { R.shake = Math.max(R.shake || 0, v); };
   if (ev.sig === 'peal') {
     const g = Math.max(0, Math.min(1, ((ev.grace || 1) - 1) / 1.5));
-    if (k === 'ring') { wave(R, ev.x, ev.z, ev.r, { dir: ev.dir, arc: ev.arc }); peal(V, ev.x, ev.z, ev.r, ev.dir, ev.arc, { n: 18 }); }
+    // (2.77.3) Ko Ko: "i think the q is lacking a little somewhere for additional satisfaction": everybody it strikes rings. A star of light on each, one after another as the wave goes through them, and on the
+    // third a stroke of light down on whom it was meant for, before the ring goes out from them
+    const rung = (L, big) => (L || []).slice().sort((a, b) => Math.hypot(a[0] - ev.x, a[1] - ev.z) - Math.hypot(b[0] - ev.x, b[1] - ev.z)).forEach(([x, z], i) => R.later(0.02 + i * 0.03, () => {
+      V.emit({ x, y: 1.3, z, n: big ? 8 : 5, frame: F.STAR, color: 0xffffff, color2: GOLD, size: big ? 0.62 : 0.44, size1: 0.1, life: 0.4, speed: big ? 6 : 4.2, up: big ? 5 : 2.4, grav: 9 }); V.ring({ x, z, y: 0.9, r0: 0.25, r1: big ? 1.7 : 1.15, color: WARM, dur: 0.26, thick: 0.2 });
+      if (big) V.emit({ x, y: 0.4, z, n: 4, frame: F.GLOW, color: 0xffffff, color2: GOLD, size: 0.8, size1: 0.2, life: 0.34, speed: 0.3, up: 11, stretch: 2.5 });
+    }));
+    if (k === 'ring') { wave(R, ev.x, ev.z, ev.r, { dir: ev.dir, arc: ev.arc }); peal(V, ev.x, ev.z, ev.r, ev.dir, ev.arc, { n: 18 }); rung(ev.pts, false); if (ev.n) shake(0.06); }
     else {
+      if (ev.fx != null && Math.hypot(ev.fx - ev.x, ev.fz - ev.z) > 1.5) V.wake({ x0: ev.fx, z0: ev.fz, x1: ev.x, z1: ev.z, y: 1.2, width: 0.9, color: 0xffffff, color2: GOLD, dur: 0.3, draw: 0.06 });
+      V.emit({ x: ev.x, y: 5.5, z: ev.z, n: 12, frame: F.GLOW, color: 0xffffff, color2: GOLD, size: 1.2, size1: 0.3, life: 0.22, speed: 0.2, up: -24, stretch: 4, spread: 0.35 }); V.impact({ x: ev.x, z: ev.z, radius: ev.r * 0.5, color: GOLD, color2: DEEP, kind: 'crack' }); rung(ev.pts, true);
       peal(V, ev.x, ev.z, ev.r, 0, 0, { n: 32, size: 0.42 + 0.35 * g, dur: 0.38 }); wave(R, ev.x, ev.z, ev.r, { color: WARM, dur: 0.5 });
       if (g > 0.05) { R.later(0.07, () => peal(V, ev.x, ev.z, ev.r * 1.05, 0, 0, { n: 30 + Math.round(30 * g), size: 0.7 + 0.5 * g, c1: 0xffffff, c2: DEEP, dur: 0.42, y: 1.5 })); V.emit({ x: ev.x, y: 1.4, z: ev.z, n: 10 + Math.round(36 * g), frame: F.STAR, color: 0xffffff, color2: GOLD, size: 0.6, life: 0.7, speed: 8, up: 5, grav: 9 }); }
       shake(0.14 + 0.3 * g);

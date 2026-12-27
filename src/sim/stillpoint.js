@@ -7,14 +7,18 @@
 //           Nothing answers a hero who does nothing.
 //   Still   V sets a still point down where you aim. It strikes everything round it, again and again, until it goes out; then the cooldown, counted from the press.
 //
-// (2.54.0: one still point that followed the hero and fought by itself for 45 to 120 seconds; before that, a stopped moment.) A boss hardly feels either, and nothing of a
+// (2.54.0: one still point that followed the hero and fought by itself for 45 to 120 seconds; before that, a stopped moment.) A boss feels little of either, and nothing of a
 // boss's fight can be skipped with them. The Loom's Skeins make Echo answer sooner and Still stay longer (loom.js STEP). Methods of the World, mixed in at the end of world.js.
 import { dHypot } from './dmath.js';
 import { STEP, stepSecs, stepHas, echoSecs } from './loom.js';
 
 export const STILL = {
-  echo: { r: 8, n: 8, mob: 0.6, elite: 0.2, boss: 0.1 }, // how far round the enemy struck, how many; a share of an ordinary enemy's health, of an elite's; seconds of your boss damage
-  set: { every: 1, r: 10, n: 14, reach: 16, mob: 0.4, elite: 0.12, boss: 0.03 }, // `reach`: how far off it can be set down
+  // (2.77.3) Ko Ko, 28 December 2026: "dimension step does %hp dmg for mobs. instead it be dealing normal dmg, which is what makes it good for mobbing (the other form can be for bossing or helping players finish
+  // of mobs they can't barely can't 1 hit with their q yet to get more farming efficiency)". It took 60% and 40% of an ordinary enemy's health, whoever was behind it. Now a blow is worth so many seconds of the
+  // hero's own damage (`foe`), the same to everything it finds: at its level Echo about fells an ordinary enemy (tools: 0.5 to 1.9 of one, the twelve paths), and it grows as the hero does. Still is the other
+  // one: it finishes what is nearly down (`finish`), and it wears a boss.
+  echo: { r: 8, n: 8, foe: 0.6, boss: 0.1 }, // how far round the enemy struck, how many; seconds of your damage to anything; to a boss
+  set: { every: 1, r: 10, n: 14, reach: 16, foe: 0.35, boss: 0.08, finish: 0.15 }, // `reach`: how far off it can be set down
   more: { reach: 2, all: 3, allN: 8 }, // the Loom's levels: metres further at 20, further still at 50 and as many more struck
   slow: 0.3, twice: 0.4, twiceIn: 0.3,
 };
@@ -90,7 +94,7 @@ export const stillMethods = {
       pts.push([Math.round(e.x * 10) / 10, Math.round(e.z * 10) / 10]);
       const boss = e.def.boss || e.def.dummy;
       if (held && !boss) { e.slowT = Math.max(e.slowT || 0, 1.6); e.slow = Math.max(e.slow || 0, STILL.slow); }
-      this.hitEnemy(e, Math.max(1, (boss ? rate * K.boss : e.maxHp * (e.elite || e.rare || e.remnant ? K.elite : K.mob)) * share * four), { source: 'limit', limit: true, canCrit: false, raw: true });
+      this.hitEnemy(e, Math.max(1, K.finish && !boss && !(e.elite || e.rare || e.remnant) && e.hp <= e.maxHp * K.finish ? e.hp + 1 : rate * (boss ? K.boss : K.foe) * share * four), { source: 'limit', limit: true, canCrit: false, raw: true });
     }
     this.emit('stillStrike', { x, z, r: W.r, pts, hold: set, again: share < 1 || undefined, hero: this.cur.pid });
     return true;

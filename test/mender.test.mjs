@@ -38,13 +38,13 @@ const hurt = (p, f) => { p.hp = p.stats.maxHp * f; };
   ok(p.equipped.weapon && p.equipped.weapon.cls === 'mender', 'with a weapon of her own', JSON.stringify(p.equipped.weapon && [p.equipped.weapon.cls, p.equipped.weapon.name]));
   const long = Object.values(CLASSES.mender.abilities).filter((d) => d.desc.length > 420); ok(!long.length, 'no skill says too much', long.map((d) => `${d.name} ${d.desc.length}`).join());
 }
-{ // Peal: two before her, one all round, and Grace goes into the third
-  const A = setup([[2.4, 0], [-6.5, 0]]);
+{ // Peal: two before her, one round whom she strikes (2.77.3: it was all round her, though it locked on somebody), and Grace goes into the third
+  const A = setup([[2.4, 0], [8.4, 0]]);
   A.press('q', 5, 0); A.run(0.6); ok(A.took(A.foes[0]) > 0 && A.took(A.foes[1]) === 0, 'Peal: the first ring strikes what is before her');
   A.press('q', 5, 0); A.run(0.6); const t1 = A.took(A.foes[0]);
   ok(A.p.grace > 0.02, 'unhurt, its mends are Grace', A.p.grace);
   A.p.grace = 0; A.press('q', 5, 0); A.run(0.1); const plain = A.took(A.foes[0]) - t1;
-  ok(A.took(A.foes[1]) > 0 && A.sig('peal', 'great').length === 1, 'the third is all round her');
+  ok(A.took(A.foes[1]) > 0 && A.sig('peal', 'great').length === 1, 'the third is a ring round whom she strikes, past where she could reach herself');
   const B = setup([[2.4, 0]]); for (let i = 0; i < 2; i++) { B.press('q', 5, 0); B.run(0.6); } const t2 = B.took(B.foes[0]); B.p.grace = MENDER.grace.max; B.p.graceAt = B.w.time; B.press('q', 5, 0); B.run(0.1);
   const full = B.took(B.foes[0]) - t2; ok(Math.abs(full / plain - 2.5) < 0.1 && B.p.grace < 0.05, 'and with all her Grace it is two and a half times as hard, and the Grace is spent', (full / plain).toFixed(2));
 }

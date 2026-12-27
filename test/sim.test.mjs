@@ -6750,18 +6750,18 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const foes = w.enemies.slice(0, 3), far = w.enemies[3], still = (e, x, z) => { e.x = e.px = x; e.z = e.pz = z; e.state = 'recover'; e.t = 1e9; };
   const hold = () => { foes.forEach((e, i) => still(e, p.x + 3 + i, p.z + (i - 1) * 2)); still(far, p.x + 30, p.z); p.hp = p.stats.maxHp; };
   for (const e of w.enemies.slice(4)) e.dead = true;
-  for (const e of [...foes, far]) { e.elite = null; e.rare = null; e.hp = e.maxHp = 1e9; }
+  for (const e of [...foes, far]) { e.elite = null; e.rare = null; e.hp = e.maxHp = 1e9; } p.bossDps = 1e8; // (what the hero deals a second, as measured)
   const run1 = (n) => { for (let i = 0; i < n; i++) { hold(); w.step(CONFIG.TICK); } };
   p.autoAttack = false; p.target = null; run1(600);
   check('...Echo: a hero who does nothing strikes nothing', foes.every((e) => e.hp === e.maxHp));
   w.hitEnemy(foes[0], 10, { source: 'burn', dot: true }); w.hitEnemy(foes[0], 10, { source: 'kin', kin: true }); run1(30);
   check('...nor does a burn or a pet set it off', foes[1].hp === foes[1].maxHp);
   w.events.length = 0; w.hitEnemy(foes[0], 10, { source: 'q' }); run1(20);
-  check('...a blow of your own is answered, wide, round the enemy it found, and the far one is left alone', foes.every((e) => Math.abs(e.hp / e.maxHp - (1 - STILL.echo.mob)) < 0.02) && far.hp === far.maxHp && w.events.filter((e) => e.type === 'stillStrike').length === 1, foes.map((e) => (e.hp / e.maxHp).toFixed(2)).join());
+  check('...a blow of your own is answered, wide, round the enemy it found, and the far one is left alone', foes.every((e) => Math.abs((e.maxHp - e.hp) / (p.bossDps * STILL.echo.foe) - 1) < 0.05) && far.hp === far.maxHp && w.events.filter((e) => e.type === 'stillStrike').length === 1, foes.map((e) => (e.hp / e.maxHp).toFixed(2)).join());
   w.hitEnemy(foes[0], 10, { source: 'q' }); run1(60);
-  check('...and not again for a few seconds', foes[1].hp / foes[1].maxHp > 0.35);
+  check('...and not again for a few seconds', foes[1].maxHp - foes[1].hp < p.bossDps * STILL.echo.foe * 1.5); // (2.77.3: seconds of the hero's damage, not a share of its health)
   run1(Math.ceil(echoSecs(0) * 60)); w.hitEnemy(foes[0], 10, { source: 'q' }); run1(20);
-  check('...then again: two answers fell anything ordinary', foes.every((e) => e.dead));
+  check('...then again, as much (2.77.3: what your own damage is worth, to anything)', foes.every((e) => Math.abs((e.maxHp - e.hp) / (p.bossDps * STILL.echo.foe) - 2) < 0.1), foes.map((e) => ((e.maxHp - e.hp) / (p.bossDps * STILL.echo.foe)).toFixed(2)).join());
   p.limit = 100; w.command({ type: 'limit', x: p.x + 5, z: p.z }); w.step(CONFIG.TICK); check('...V has nothing to do in Echo, and spends nothing', !p.still && p.limit === 100);
   p.tether = { srcId: 0, t: 9, dmg: 0 }; w.command({ type: 'limit' }); w.runCommands(); check('...but cut a thread', !p.tether && p.limit < 1);
   // Still: set down where you aim, a cooldown from the press
@@ -6771,9 +6771,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const at = [p.still.x, p.still.z]; far.hp = far.maxHp;
   check('...set down as far as it reaches toward where you aim; time goes on, for you too', Math.hypot(at[0] - p.x, at[1] - p.z) <= STILL.set.reach + 0.1 && Math.hypot(at[0] - p.x, at[1] - p.z) > 8 && !(w.stopT > 0) && p.limit < 1);
   for (let i = 0; i < 80; i++) { still(far, at[0] + 4, at[1]); p.hp = p.stats.maxHp; w.step(CONFIG.TICK); }
-  check('...it strikes what is round it there, by itself, and stays', p.still.x === at[0] && Math.abs(far.hp / far.maxHp - (1 - STILL.set.mob * 2)) < 0.03, (far.hp / far.maxHp).toFixed(2));
+  check('...it strikes what is round it there, by itself, and stays', p.still.x === at[0] && Math.abs((far.maxHp - far.hp) / (p.bossDps * STILL.set.foe * 2) - 1) < 0.05, ((far.maxHp - far.hp) / (p.bossDps * STILL.set.foe)).toFixed(2));
+  far.hp = far.maxHp * 0.14; for (let i = 0; i < 70; i++) { still(far, at[0] + 4, at[1]); w.step(CONFIG.TICK); } check('...and finishes what is nearly down (2.77.3)', far.dead);
   for (let i = 0; i < 60 * 20; i++) { p.hp = p.stats.maxHp; w.step(CONFIG.TICK); }
-  check('...it goes out, and the cooldown runs from the press', !p.still && Math.abs(w.stepLeft() - (CONFIG.LIMIT.cd - 21.35)) < 0.6, String(w.stepLeft()));
+  check('...it goes out, and the cooldown runs from the press', !p.still && Math.abs(w.stepLeft() - (CONFIG.LIMIT.cd - 22.52)) < 0.6, String(w.stepLeft()));
   // a boss hardly feels either, and is never held by them
   for (const mode of ['echo', 'still']) {
     const v = mk(), q = v.player, b = v.enemies[0]; q.stepLv = 100; q.stepMode = mode; q.bossDps = 1e6; q.dps = 1e5; v.enemies = [b]; b.def = Object.assign({}, b.def, { boss: true }); b.hp = b.maxHp = 1e12; q.limit = 100; q.autoAttack = false;

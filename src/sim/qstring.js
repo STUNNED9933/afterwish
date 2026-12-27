@@ -76,7 +76,7 @@ const typeOf = (def) => (def && QSTR_STEPS[def.type] ? def.type : 'line');
 /** The Q as step `n` (1 to 3) of its string. */
 export function qStepDef(base, cls, n) {
   if (!base) return base;
-  const t = typeOf(base), S = QSTR_STEPS[t][Math.max(0, Math.min(2, n - 1))], N = QSTR_NAMES[cls];
+  const t = typeOf(base), S = QSTR_STEPS[t][Math.max(0, Math.min(2, n - 1))], N = base.qNames || QSTR_NAMES[cls]; // (`qNames`: a path whose Q is its own throughout)
   const own = N && N.type === t;
   const d = Object.assign({}, base, { qStep: n, qBase: base.name, icon: (QSTR_ICONS[base.icon] || [])[Math.max(0, Math.min(2, n - 1))] || base.icon });
   const dmg = base.dmg;

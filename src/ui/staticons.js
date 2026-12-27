@@ -19,7 +19,7 @@ const P = {
   main: ['#ffe9b0', '<path d="M12 4v16M4 12h16M7 7l10 10M17 7L7 17"/>'],
   fel: ['#a8e0c0', '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M3 19c0-3 2-5 5-5s5 2 5 5M13 15c1-.7 2-1 3-1 3 0 5 2 5 5"/>'],
 };
-const OF = { level: 'level', power: 'power', ad: 'atk', atk: 'atk', sp: 'sp', hp: 'hp', hpPct: 'hp', armor: 'armor', as: 'as', ms: 'ms', haste: 'haste', crit: 'crit', str: 'main', dex: 'main', int: 'main', luk: 'main', allStat: 'star', allPct: 'star', boss: 'boss', dmg: 'dmg', ied: 'ied', mp: 'mp', critd: 'critd', level: 'level', fel: 'fel' };
+const OF = { level: 'level', power: 'power', ad: 'atk', atk: 'atk', sp: 'sp', hp: 'hp', hpPct: 'hp', armor: 'armor', as: 'as', ms: 'ms', haste: 'haste', crit: 'crit', str: 'main', dex: 'main', int: 'main', luk: 'main', allStat: 'star', allPct: 'star', boss: 'boss', dmg: 'dmg', ied: 'ied', mp: 'mp', critd: 'critd', fel: 'fel' };
 /** The picture for a stat's key ('' when it has none). */
 export function statIcon(key) {
   const d = P[OF[key]];

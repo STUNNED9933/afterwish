@@ -9,6 +9,7 @@
 // sim decide what it hits exactly as before. The hit test below copies fireDeadeye (src/sim/world.js).
 
 import { MPK } from '../sim/menderpaths.js';
+import { MENDER } from '../sim/mender.js';
 import { bankPath, rayHit, bankObstacles, bankAuto, TRIP, BANK, EVO_ARCHER } from '../sim/archerkit.js'; // (2.7.1); (2.8.0) the Evolutions
 import { FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
 import { RKEY } from '../sim/rkeys.js'; // (2.68.0)
@@ -73,6 +74,7 @@ export function aimPreview(world, slot, gx, gz) {
 
 const SHAPE = {
   cone: 'cone', nova: 'self', dash: 'path', leap: 'circle', line: 'line', barrage: 'target', zone: 'circle', strike: 'target',
+  waves: 'line', broadside: 'line', // (2.77.3) great waves out from you, and shells walked along a line: they showed one circle by the cursor
   bolt: 'line', orb: 'circle', meteor: 'circle',
   // (1.14) the new kits
   feed: 'cone', arc: 'cone', combo: 'cone', shot: 'target', chain: 'target', requiem: 'target', verdict: 'target', fan: 'cone', lance: 'line',
@@ -95,7 +97,9 @@ function shapeOf(def) {
   if (!def) return null;
   if (def.type === 'sig') return 'sig'; // (1.36) an indicator of its own parts (sigParts)
   if (def.noAim) return null; // (1.16.5) nothing to aim (Searing Chain hits all within reach): it goes at once
+  if (def.at && def.range && def.radius) return 'circle'; // (2.77.3) a nova set down where you aim, not round you (the giant's Great Fluke, a form's last blow): it showed nothing at all
   if (SHAPE[def.type]) return SHAPE[def.type];
+  if (def.type === 'peal') return 'circle'; // (the Mender's Q: pealShape says what each step of it covers)
   if (def.radius && def.range) return 'circle';
   if (def.range) return 'target';
   if (def.radius) return 'self';
@@ -156,9 +160,36 @@ export function canPreview(world, slot) {
  * What a held skill would cover, aimed at (gx, gz) from (hx, hz) (where the hero is drawn).
  * @returns {{ shape, hx, hz, dir, range, radius, width, len, angle, tx, tz } | null}
  */
+/**
+ * (2.77.3) What the Mender's Q will cover, step by step: the sim's own shapes (mender.js castPeal, menderkit.js pealPath). Ko Ko, 28 December 2026: "the whalesinger low level q indicator is wrong. it makes players
+ * thin[k] the skill is supposed to hit when it doesn't, also it confuses them why a curve is thrown out rather than a full circle". It drew a full circle round the cursor for a wave thrown before her.
+ */
+function pealShape(world, def, gx, gz, hx, hz) {
+  const p = world.player, n = Math.max(0, (def.qStep || 1) - 1), last = def.qStep === 3, range = def.range || 0;
+  let dir = Math.atan2(gz - hz, gx - hx); if (!Number.isFinite(dir)) dir = p.facing || 0;
+  const near = (pick, reach) => { let best = null, bd = pick; for (const e of world.enemies || []) { if (e.dead || e.state === 'spawn' || Math.hypot(e.x - p.x, e.z - p.z) - (e.radius || 0) > reach) continue; const d = Math.hypot(e.x - gx, e.z - gz) - (e.radius || 0); if (d < bd) { bd = d; best = e; } } return best; };
+  const base = { hx, hz, dir, range, radius: 0, width: 1.2, tx: gx, tz: gz };
+  const at = (r) => { const t = near(2.5, range), L = Math.min(range, Math.hypot(gx - hx, gz - hz)); return { ...base, shape: 'circle', radius: r, tx: t ? t.x : hx + Math.cos(dir) * L, tz: t ? t.z : hz + Math.sin(dir) * L }; };
+  const line = (len, w) => ({ ...base, shape: 'line', range: len, len, width: w, tx: hx + Math.cos(dir) * len, tz: hz + Math.sin(dir) * len });
+  if (def.peal === 'whale') return at(MPK.fluke.r[n]);
+  if (def.peal === 'needle') return line(MPK.needle.len[n], MPK.needle.w[n]);
+  if (def.peal === 'lance') {
+    const S = MPK.lance; if (!last) return line(S.len, S.w);
+    const t = near(3.5, S.dive + 2); if (t) dir = Math.atan2(t.z - hz, t.x - hx); // (it dives at whom you mean, and comes out behind them)
+    base.dir = dir; return line(t ? Math.min(S.dive, Math.hypot(t.x - hx, t.z - hz)) + (t.radius || 0) + S.past : Math.min(S.dive, Math.max(3, Math.hypot(gx - hx, gz - hz))), S.w + 0.6);
+  }
+  if (last) return at(MENDER.peal.last.r);
+  const S = MENDER.peal.first; return { ...base, shape: 'cone', range: S.r, len: S.r, angle: S.arc, tx: hx + Math.cos(dir) * S.r, tz: hz + Math.sin(dir) * S.r };
+}
+
 export function skillPreview(world, slot, gx, gz, hx, hz) {
   const p = world.player;
   if (!p) return null;
+  // (2.77.3) a Q that will lunge first (sim/lunge.js) is shown from where the lunge ends, at whom it goes for: that is what it strikes
+  if (slot === 'q' && world.qLungePlan) {
+    let L = null; try { L = world.qLungePlan(gx, gz, null); } catch { /* an older world */ }
+    if (L) { hx = L.end.x; hz = L.end.z; gx = L.x; gz = L.z; }
+  }
   const M = miracleOf(world, slot);
   if (M) return { shape: 'circle', hx, hz, dir: 0, range: 0, radius: M.radius || 3, tx: gx, tz: gz, free: true };
   // (1.4.1) the Shadowdancer's swap: a line to the afterimage, and a ring on it (the camera goes to it: main.js)
@@ -172,6 +203,7 @@ export function skillPreview(world, slot, gx, gz, hx, hz) {
   let R = { range: 1, radius: 1 };
   try { if (world.skillReach) R = world.skillReach(slot); } catch { /* an older world */ }
   const m = Object.assign({}, world.mods || {}, { [slot + 'Range']: ((world.mods && world.mods[slot + 'Range']) || 1) * R.range, [slot + 'Radius']: ((world.mods && world.mods[slot + 'Radius']) || 1) * R.radius });
+  if (def.type === 'peal') return pealShape(world, def, gx, gz, hx, hz);
   if (def.type === 'kunai') {
     // (1.4.1) a kunai: it flies at the enemy nearest the cursor (within its seek) and follows it; a Long Kunai that
     // pierces flies its whole range. The line it takes, and a ring on the one it will chase
@@ -205,6 +237,8 @@ export function skillPreview(world, slot, gx, gz, hx, hz) {
   const out = { shape, hx, hz, dir, range, radius, width: def.width || def.line || 1.2, angle: Math.min(Math.PI * 2, (def.angle || 1.6) * (m[slot + 'Angle'] || 1)), tx: hx + Math.cos(dir) * reach, tz: hz + Math.sin(dir) * reach };
   if (shape === 'path') out.len = Math.max(def.minRange || 0, Math.min(range, d));
   if (shape === 'line') out.len = range;
+  if (def.type === 'waves') out.width = radius * 2;
+  if (def.type === 'broadside') { out.width = radius * 2; out.len = reach + radius; }
   if (shape === 'cone') out.len = range;
   if (shape === 'self') [out.tx, out.tz] = [hx, hz];
   return out;

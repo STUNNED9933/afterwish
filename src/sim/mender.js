@@ -5,7 +5,7 @@
 // What makes one fun alone is one rule: a mend is never wasted. Whatever goes past full health is kept as Grace, and the next Peal's last ring spends it as damage. And no skill
 // is aimed at a health bar: every mend comes of striking or crossing something, and goes to whoever near is hurt most, the Mender among them.
 //
-//   Q Peal         three swings of the bell: two waves of sound before her, then a great ring that spends Grace
+//   Q Peal         three swings of the bell: two waves of sound before her, then a great ring round whom she strikes, that spends Grace
 //   W Lantern      a light set down: it strikes what comes near once a second, and mends one who stands in it
 //   E Lift         a gliding step: what it crosses is struck, and each enemy or friend crossed is a mend
 //   R Farbell      the bell is thrown and rings where it lands; press again and you are where it is, and it rings again
@@ -21,7 +21,7 @@ export const MENDER = {
   grace: { max: 0.3, keep: 10, fade: 0.05, power: 5 }, // kept up to 30% of her health, whole for `keep` seconds, then fading by `fade` a second; each share of it spent adds `power` times itself to the ring (all of it: 2.5 times)
   cap: 0.08, // what one Mender can mend in one hero, a second (the rest is Grace)
   reach: 14, // how far a mend finds a friend
-  peal: { mend: 0.012, first: { r: 6.5, arc: 1.7 }, last: { r: 7.5 }, shove: 0.8 },
+  peal: { mend: 0.012, first: { r: 6.5, arc: 1.7 }, last: { r: 6.4 }, shove: 0.8, lift: 0.45 },
   lantern: { secs: 6, r: 3.4, every: 1, share: 0.42, mend: 0.012, most: 2 },
   lift: { mend: 0.02, most: 3 },
   farbell: { speed: 26, hang: 3, r: 3.2, land: 0.55, again: 1, mend: 0.03, stun: 0.5 },
@@ -45,7 +45,7 @@ export const MENDER_CLASS = {
     q: {
       key: 'Q', name: 'Peal', type: 'peal', icon: 'md_peal', unlock: 1, cd: 3, range: M.peal.first.r, radius: M.peal.first.r,
       dmg: (s, lvl) => 1.8 * s.ad + 22 + 6 * lvl,
-      desc: `Swing the bell: a wave of sound strikes everything before you, up to ${M.peal.first.r} m. The third is a great ring all round you, ${M.peal.last.r} m, that throws enemies back and spends your Grace. Each ring that strikes something mends ${pct(M.peal.mend)}.`,
+      desc: `Swing the bell: a wave of sound strikes everything before you, up to ${M.peal.first.r} m. The third is a great ring round the enemy you strike (or where you aim, up to 7.5 m away), ${M.peal.last.r} m wide each way, that lifts them off their feet and spends your Grace. Each ring that strikes something mends ${pct(M.peal.mend)}.`,
     },
     z: {
       name: 'Lantern Seed', type: 'sig', sig: 'lantern', icon: 'md_lantern_seed', unlock: 2, cd: 7, range: 12, radius: M.lantern.r, rankOf: 'q',
@@ -147,19 +147,23 @@ export const menderMethods = {
       const P = this.pealPath(slot, def, x, z, a, dmg), grace = last && P.foes.length ? this.graceSpend() : 1;
       for (const e of P.foes) { this.hitEnemy(e, dmg * grace, { source: slot, heavy: last || undefined }); if (last && def.peal === 'whale') this.menderShove(e, P.at[0], P.at[1], M.peal.shove * 9); }
       if (P.foes.length) this.mendWorst(M.peal.mend);
-      this.emit('sig', { slot, ...P.o, n: P.foes.length, grace: r2(grace) });
+      this.emit('sig', { slot, ...P.o, n: P.foes.length, grace: r2(grace), ...(def.peal === 'whale' ? { pts: this.menderPts(P.foes) } : {}) });
       return;
     }
     p.facing = a; p.castLock = def.lock ?? 0.1;
-    const foes = last ? this.sigRingFoes(p.x, p.z, S.r) : this.sigRingFoes(p.x, p.z, S.r).filter((e) => { const d = dist(e.x, e.z, p.x, p.z); if (d <= e.radius + p.radius + 0.4) return true; const b = dAtan2(e.z - p.z, e.x - p.x) - a; return Math.abs(dAtan2(dSin(b), dCos(b))) <= S.arc / 2; });
+    // (2.77.3) Ko Ko, 28 December 2026: "the 3rd q should deal dmg from the locked on target, not from the player as the indicator locks onto the enemy (allowing players to reach enemies beyond the q range)"
+    const T = last ? this.enemyNear(x, z, 2.5, def.range) : null, k0 = Math.min(1, def.range / Math.max(0.01, dist(x, z, p.x, p.z))), cx = T ? T.x : last ? p.x + (x - p.x) * k0 : p.x, cz = T ? T.z : last ? p.z + (z - p.z) * k0 : p.z;
+    const foes = last ? this.sigRingFoes(cx, cz, S.r) : this.sigRingFoes(p.x, p.z, S.r).filter((e) => { const d = dist(e.x, e.z, p.x, p.z); if (d <= e.radius + p.radius + 0.4) return true; const b = dAtan2(e.z - p.z, e.x - p.x) - a; return Math.abs(dAtan2(dSin(b), dCos(b))) <= S.arc / 2; });
     const grace = last && foes.length ? this.graceSpend() : 1;
     for (const e of foes) {
       this.hitEnemy(e, dmg * grace, { source: slot, heavy: last || undefined });
-      if (last) this.menderShove(e, p.x, p.z, M.peal.shove * 9);
+      if (last) { this.menderShove(e, p.x, p.z, M.peal.shove * 5); if (!e.dead && !e.def.boss && !e.def.dummy) this.launch(e, M.peal.lift); }
     }
     if (foes.length) this.mendWorst(M.peal.mend);
-    this.emit('sig', { k: last ? 'great' : 'ring', slot, sig: 'peal', x: p.x, z: p.z, dir: a, r: S.r, arc: last ? undefined : S.arc, n: foes.length, grace: r2(grace) });
+    this.emit('sig', { k: last ? 'great' : 'ring', slot, sig: 'peal', x: r2(cx), z: r2(cz), dir: a, r: S.r, arc: last ? undefined : S.arc, n: foes.length, grace: r2(grace), pts: this.menderPts(foes), ...(last ? { fx: r2(p.x), fz: r2(p.z) } : {}) });
   },
+  /** Where those struck stood, for the picture (a crowd's first ten). */
+  menderPts(foes) { return foes.slice(0, 10).map((e) => [r2(e.x), r2(e.z)]); },
   menderShove(e, x, z, v) {
     if (e.dead || e.def.boss || e.def.heavy || e.def.dummy) return;
     const d = dist(e.x, e.z, x, z) || 1;

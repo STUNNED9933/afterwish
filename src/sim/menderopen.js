@@ -37,7 +37,7 @@ export function openMender() {
   for (const T of Object.values(POWER)) if (T.base) T.base[id] = T.base.mage * 1.15;
   NOSPEC_POWER.mid[id] = NOSPEC_POWER.mid.mage; NOSPEC_POWER.late[id] = NOSPEC_POWER.late.mage;
   Q_PACE[id] = 0.56; Q_WEIGHT[id] = 1.12;
-  QSTR_NAMES[id] = { type: 'peal', names: ['Peal', 'Peal', 'Great Peal'], says: ['a wave of sound before you', 'a second, back across', 'a great ring all round you that throws enemies back and spends your Grace'] };
+  QSTR_NAMES[id] = { type: 'peal', names: ['Peal', 'Peal', 'Great Peal'], says: ['a wave of sound before you', 'a second, back across', 'a great ring round whom you strike, that lifts them off their feet and spends your Grace'] };
   ETERNAL.weapon[id] = 'Everbell';
   CONFIG.START_TOWN[id] = 'town';
 }

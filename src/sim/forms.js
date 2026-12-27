@@ -1253,7 +1253,7 @@ export const formMethods = {
             this.applyHit2(e, dmg, slot, def, cc.x, cc.z);
           }
         }
-        this.emit('cast', { slot, fx: def.fx || 'nova2', x: at.x, z: at.z, radius: c.radius, centres: centres.length > 1 ? centres : undefined });
+        this.emit('cast', { slot, fx: def.fx || 'nova2', x: at.x, z: at.z, radius: c.radius, centres: centres.length > 1 ? centres : undefined, ...((def.whaleTo || def.fx === 'allcannons') && this.menderPts ? { pts: this.menderPts(this.enemies.filter((e) => struck.has(e.id))) } : {}) });
         if (def.finale && !this.recasting) this.delayed.push({ t: 0.4, kind: 'formEnd', pid: this.cur.pid });
         return true;
       }

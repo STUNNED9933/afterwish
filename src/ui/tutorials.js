@@ -136,13 +136,23 @@ export const TUTORIALS = {
   },
   /** (2.15.5) The Q lunge (sim/lunge.js): played the first time a melee hero's Q lunges in. */
   /** (2.63.0) X and C (sim/enlight.js GUARD, BIND): once X is learnt. */
-  guard: {
-    name: 'X and C',
-    about: 'X: nothing can touch you for a few seconds. C holds a boss still.',
+  // (2.77.3) Ko Ko, 28 December 2026: "please seperate the 2 skills within 2 different tutorials": it was one lesson for both keys (guard)
+  safekey: {
+    name: 'Nothing can touch you',
+    about: 'The first skill of your 4th Job. For a few seconds nothing can touch you.',
     soft: true,
+    was: 'guard', // seen already as part of the old one: not again
     steps: () => [
-      { target: () => [...document.querySelectorAll('.enl-skill[data-slot="en1"]')].find((e) => e.offsetParent), title: 'X keeps you safe', text: '<b>For a few seconds nothing can touch you</b>, and everything near you is struck. Keep it for the blow you can\'t get out of.', next: true },
-      { target: () => [...document.querySelectorAll('.enl-skill[data-slot="en2"]')].find((e) => e.offsetParent), title: 'C holds a boss', text: '<b>A boss struck by C stops where it is.</b> It can\'t be held again for a while: the chain by its health counts down.', next: true },
+      { target: () => [...document.querySelectorAll('.enl-skill[data-slot="en1"]')].find((e) => e.offsetParent), title: `${kbd(slotKey('en1') || 'X')} keeps you safe`, text: '<b>For a few seconds nothing can touch you</b>, and everything near you is struck. Keep it for the blow you can\'t get out of.', next: true },
+    ],
+  },
+  holdkey: {
+    name: 'Hold a boss still',
+    about: 'The second skill of your 4th Job. A boss it strikes stops where it is.',
+    soft: true,
+    was: 'guard',
+    steps: () => [
+      { target: () => [...document.querySelectorAll('.enl-skill[data-slot="en2"]')].find((e) => e.offsetParent), title: `${kbd(slotKey('en2') || 'C')} holds a boss`, text: '<b>A boss struck by this stops where it is.</b> It can\'t be held again for a while: the chain by its health counts down.', next: true },
     ],
   },
   /** (2.67.0) The storage (sim/altgear.js): the first quiet moment in town after a piece for another character has gone there. */
@@ -648,7 +658,17 @@ export const TUTORIALS = {
     where: 'the skill bar',
     soft: true,
     steps: () => [
-      { target: '.slot[data-slot="q"]', title: 'Your whale', text: '<b>It goes where you point.</b> Point past an enemy and the enemy is left standing between you: every skill you use then strikes it twice. Left alone, your whale finds that side by itself.', next: true },
+      { target: '.slot[data-slot="q"]', title: 'Your whale', text: '<b>It goes where you point, and stays there a while.</b> Each press of this sends it somewhere else.', next: true },
+    ],
+  },
+  whaleecho: { // what the whale and every other skill do together: a lesson of its own (AGENTS.md)
+    cls: 'mender',
+    name: 'Between you and the whale',
+    about: 'Why it matters which side of an enemy your whale is on.',
+    where: 'the skill bar',
+    soft: true,
+    steps: () => [
+      { target: '.slot[data-slot="q"]', title: 'The Echo', text: '<b>That enemy was between you and your whale, so it was struck twice.</b> Point past an enemy to put it there. Left alone, your whale finds that side by itself.', next: true },
     ],
   },
   seam: { // the first thread between two
@@ -659,7 +679,16 @@ export const TUTORIALS = {
     soft: true,
     steps: () => [
       { target: '.slot[data-slot="q"]', title: 'Sewn together', text: '<b>The red thread joins everything you have struck.</b> Hit any one of them and all the others are hurt too, however far apart they are.', next: true },
-      { target: '.slot[data-slot="w"]', title: 'Pull Tight', text: '<b>And this drags them all into one place.</b> A boss does not move. The rest come to it.', next: true },
+    ],
+  },
+  pulltight: { // the first Pull Tight
+    cls: 'mender',
+    name: 'Pull Tight',
+    about: 'Every sewn enemy, dragged into one place.',
+    where: 'the skill bar',
+    soft: true,
+    steps: () => [
+      { target: '.slot[data-slot="w"]', title: 'Pull Tight', text: '<b>It drags everything you have sewn into one place.</b> A boss does not move. The rest come to it.', next: true },
     ],
   },
   roads: { // the first road of light

@@ -22,7 +22,7 @@ export const MPK = {
   fluke: { r: [3, 3.4, 5], reach: 12 },
   song: { r: 6.5, slow: 0.4, secs: 3, sleep: 1.6, mend: 0.03 },
   spout: { r: 2.8, delay: 0.35, air: 0.9 },
-  ride: { secs: 2, speed: 13, turn: 3.2, width: 1.9, share: 0.5, knock: 14, stun: 0.4, off: 0.9, offR: 4.2 },
+  ride: { secs: 2.4, speed: 19, turn: 4.4, /* (2.77.3) Ko Ko: "the r skill should be faster and travel a further distance for how hard it is to control": 26 m became 45 */ width: 1.9, share: 0.5, knock: 14, stun: 0.4, off: 0.9, offR: 4.2 },
   deep: { secs: 5, r: 4.6, every: 0.5, share: 0.11, pull: 3.2, burst: 0.9 },
   bubble: { share: 0.14, secs: 6, r: 4, burst: 1, throw: 14 },
   tide: { len: 16, w: 7, speed: 13, push: 1 },
@@ -64,7 +64,7 @@ export const M_SPECS = {
       apply: (m) => { m.whale = 1; },
     },
     kit: {
-      q: { key: 'Q', name: 'Fluke', type: 'peal', peal: 'whale', icon: 'md_fluke', unlock: 1, cd: 2.4, range: MPK.fluke.reach, radius: MPK.fluke.r[0], dmg: ad(1.35, 14, 5),
+      q: { key: 'Q', name: 'Fluke', type: 'peal', peal: 'whale', qNames: { type: 'peal', names: ['Fluke', 'Fluke', 'Great Fluke'], says: ['the whale\'s tail', 'again, wider', 'its whole weight, and it spends your Grace'] }, icon: 'md_fluke', unlock: 1, cd: 2.4, range: MPK.fluke.reach, radius: MPK.fluke.r[0], dmg: ad(1.35, 14, 5),
         desc: `Your whale goes where you point (${MPK.fluke.reach} m) and brings its tail down: everything within ${MPK.fluke.r[0]} m is struck. The third is a great blow, ${MPK.fluke.r[2]} m, that throws enemies back and spends your Grace. The whale stays there for ${WHALE.hold} seconds.` },
       w: { key: 'W', name: 'Whalesong', type: 'sig', sig: 'whalesong', icon: 'md_whalesong', unlock: 2, cd: 9, range: 0, radius: MPK.song.r, dmg: ad(1.8, 20, 7),
         desc: `You and your whale call together. Enemies within ${MPK.song.r} m of either are struck and slowed by ${pct(MPK.song.slow)} for ${MPK.song.secs} seconds, and whoever is hurt near is mended ${pct(MPK.song.mend)}. Where the two calls meet, enemies fall asleep for ${MPK.song.sleep} seconds (not bosses).` },
@@ -91,7 +91,7 @@ export const M_SPECS = {
       apply: (m) => { m.seam = 1; },
     },
     kit: {
-      q: { key: 'Q', name: 'Needlework', type: 'peal', peal: 'needle', icon: 'md_needlework', unlock: 1, cd: 2.2, range: 11, width: 1.3, dmg: ad(1.35, 14, 5),
+      q: { key: 'Q', name: 'Needlework', type: 'peal', peal: 'needle', qNames: { type: 'peal', names: ['Needlework', 'Needlework', 'Long Needle'], says: ['a needle through three of them', 'three more', 'through six, and it spends your Grace'] }, icon: 'md_needlework', unlock: 1, cd: 2.2, range: 11, width: 1.3, dmg: ad(1.35, 14, 5),
         desc: `Throw the needle ${MPK.needle.len[0]} m: it goes through up to ${MPK.needle.most[0]} enemies and sews them together. The third is a heavy one, ${MPK.needle.len[2]} m, through ${MPK.needle.most[2]}, and spends your Grace.` },
       w: { key: 'W', name: 'Pull Tight', type: 'sig', sig: 'tight', icon: 'md_pull_tight', unlock: 2, cd: 9, range: 0, dmg: ad(1.9, 21, 7),
         desc: `Pull the thread: every enemy you have sewn within ${MPK.tight.reach} m is struck and dragged into the middle of them, stunned for ${MPK.tight.stun} seconds. A boss stays where it is, and the rest come to it. With nobody sewn, it sews and strikes the three nearest.` },
@@ -118,7 +118,7 @@ export const M_SPECS = {
       apply: (m) => { m.trail = 1; },
     },
     kit: {
-      q: { key: 'Q', name: 'Dawn Lance', type: 'peal', peal: 'lance', icon: 'md_dawn_lance', unlock: 1, cd: 2.2, range: MPK.lance.dive, width: MPK.lance.w, dmg: ad(1.45, 15, 5.4),
+      q: { key: 'Q', name: 'Dawn Lance', type: 'peal', peal: 'lance', qNames: { type: 'peal', names: ['Dawn Lance', 'Dawn Lance', 'Dawn Dive'], says: ['a thrust', 'a second', 'a dive right through them, and it spends your Grace'] }, icon: 'md_dawn_lance', unlock: 1, cd: 2.2, range: MPK.lance.dive, width: MPK.lance.w, dmg: ad(1.45, 15, 5.4),
         desc: `Thrust your spear through what is before you, ${MPK.lance.len} m. The third is a dive: straight through the enemy nearest where you aim (${MPK.lance.dive} m), leaving a road of light behind you, and it spends your Grace.` },
       w: { key: 'W', name: 'Alight', type: 'leap', icon: 'md_alight', fx2: 'alight', unlock: 2, cd: 8, range: 10, radius: MPK.alight.r, duration: 0.42, stun: 0.5, dmg: ad(1.9, 21, 7),
         desc: `Up on your wings and down on your cursor, up to 10 m away: everything within ${MPK.alight.r} m is struck and stunned for half a second. You leave a road of light under you as you go.` },
@@ -147,7 +147,7 @@ export const M_FORMS = {
       q: { key: 'Q', name: 'Great Fluke', type: 'nova2', icon: 'md_great_fluke', fx: 'flukefall', unlock: 1, cd: 1.8, radius: 5, at: true, range: 14, whaleTo: true, dmg: ad(2.0, 20, 7), desc: 'The giant\'s tail comes down by your cursor (14 m): everything within 5 m is struck.' },
       w: { key: 'W', name: 'Undersong', type: 'sig', sig: 'whalesong', icon: 'md_undersong', unlock: 2, cd: 7, range: 0, radius: 9, big: true, dmg: ad(3, 32, 11), desc: 'The call of the whole sea, 9 m round you both: struck, slowed, and mended; and asleep where the calls meet.' },
       e: { key: 'E', name: 'Slipstream', type: 'dash', icon: 'md_slipstream', unlock: 3, cd: 4, range: 10, minRange: 3, duration: 0.2, width: 3, dmg: ad(1, 12, 4.5), desc: 'Glide 10 m, or all the way to your whale (16 m).' },
-      r: { key: 'R', name: 'Whalefall', type: 'nova2', icon: 'md_whalefall', fx: 'whalefall', unlock: 6, cd: 7, radius: 9, at: true, range: 20, finale: true, finaleMult: 4.5, dmg: ad(9, 100, 30), desc: 'It leaps, out of sight, and comes down by your cursor (20 m): everything within 9 m takes a great deal. It ends the Tide.' },
+      r: { key: 'R', name: 'Whalefall', type: 'nova2', icon: 'md_whalefall', fx: 'whalefall', unlock: 6, cd: 7, radius: 9, at: true, range: 20, finale: true, finaleMult: 4.5, dmg: ad(9, 100, 30), desc: 'Your whale swells to its full size and crashes down by your cursor (20 m): everything within 9 m takes a great deal. It ends the Tide.' },
     },
   },
   soulstitcher: {

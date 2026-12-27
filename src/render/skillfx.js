@@ -394,8 +394,8 @@ export function skillFx(r, ev, world, an, fx) {
         else if (fx === 'z_bash') { V.emit({ x: x + dx * 0.8, y: 1, z: z + dz * 0.8, n: 22, frame: F.SPARK, color: 0xfff6d0, color2: 0xffb42a, size: 0.3, life: 0.45, speed: 14, dir: ev.dir, cone: 0.45, up: 2, drag: 3, stretch: 1.5 }); V.emit({ x: x + dx, y: 0.5, z: z + dz, n: 10, frame: F.SMOKE, smoke: true, color: 0xa89878, alpha: 0.45, size: 1, size1: 2.4, life: 0.8, speed: 9, dir: ev.dir, cone: 0.5, up: 0.4, drag: 3 }); V.impact({ x: x + dx * ev.range * 0.75, z: z + dz * ev.range * 0.75, radius: w * 0.6, color: 0xffe9a8, color2: 0xffb42a, kind: 'crack', dust: true }); r.shake = Math.max(r.shake || 0, 0.25); }
         else if (fx === 'z_draw') { cut({ w: 0.45, c: 0xffffff, c2: 0x9fc0ff, dur: 0.22, draw: 0.05 }); V.later(0.09, () => cut({ w: 0.9, c: 0xdfe8ff, c2: 0x6a8aff, dur: 0.4, draw: 0.02 })); bits(F.BLADE, 0xdfe8ff, 6); }
         else if (fx === 'z_pierce') { V.dragon({ x, z, tx: ex, tz: ez, y: 1.3, color: 0xffd24a, color2: 0xff8a1e, speed: 90, scale: 0.3, len: 8 }); cut({ w: 0.3, c: 0xfff2c0, c2: 0xffb42a, dur: 0.25, draw: 0.08 }); bits(F.SPARK, 0xffe9a8, 10); }
-        else if (fx === 'z_gale') { for (const o of [-0.35, 0.35]) cut({ w: 0.6, c: 0xeafff4, c2: 0x5ad0b0, dur: 0.4, draw: 0.16 }, 0, 1, o * w); for (const at of [0.35, 0.7, 1]) bits(F.FEATHER, 0xdfffee, 5, at); }
-        else if (fx === 'z_thorn') { cut({ w: 0.8, c: 0xd8ffb0, c2: 0x3a8a2a, dur: 0.4, draw: 0.2 }, 0.06); cut({ w: 0.4, c: 0x9ad04a, c2: 0x2a5a1a, dur: 0.45, draw: 0.24 }, -0.06); for (const at of [0.4, 0.75, 1]) bits(F.LEAF, 0x7ac04a, 5, at); }
+        else if (fx === 'z_gale') { for (const o of [-0.35, 0.35]) cut({ w: 0.6, c: 0xeafff4, c2: 0x5ad0b0, dur: 0.4, draw: 0.08 }, 0, 1, o * w); for (const at of [0.35, 0.7, 1]) bits(F.FEATHER, 0xdfffee, 5, at); }
+        else if (fx === 'z_thorn') { cut({ w: 0.8, c: 0xd8ffb0, c2: 0x3a8a2a, dur: 0.4, draw: 0.08 }, 0.06); cut({ w: 0.4, c: 0x9ad04a, c2: 0x2a5a1a, dur: 0.45, draw: 0.11 }, -0.06); for (const at of [0.4, 0.75, 1]) bits(F.LEAF, 0x7ac04a, 5, at); }
         else if (fx === 'z_needle') { cut({ w: 0.22, c: 0xe8d8ff, c2: 0x5a2a8a, dur: 0.2, draw: 0.04 }); V.inkPool({ x: ex, z: ez, dur: 0.7, radius: 0.9 }); bits(F.WISP, 0x9a6ad0, 6); }
         else if (fx === 'z_sun') { cut({ w: 0.8, c: 0xffffff, c2: 0xffc040, dur: 0.4, draw: 0.05 }); cut({ w: 0.25, c: 0xffffff, c2: 0xfff4c0, dur: 0.5, draw: 0.05 }); for (const at of [0.4, 0.75, 1]) bits(F.FEATHER, 0xffe6a0, 3, at); bits(F.SPARK, 0xffd060, 10); }
         else if (fx === 'z_stitch') { for (const o of [-0.42, -0.14, 0.14, 0.42]) cut({ w: 0.2, c: 0xffffff, c2: 0xff3a62, dur: 0.34, draw: 0.05 + Math.abs(o) * 0.1 }, 0, 1 - Math.abs(o) * 0.12, o * w); bits(F.WISP, 0xff8aa4, 10); }
@@ -545,7 +545,8 @@ export function skillFx(r, ev, world, an, fx) {
       // (1.31.3) the Ghost Captain's R: every gun at once, shells falling across the area
       swing(0.25, 'order');
       const R = ev.radius || 9;
-      for (let i = 0; i < 12; i++) {
+      for (const [px, pz] of (ev.pts || []).slice(0, 10)) V.impact({ x: px, z: pz, radius: 1.8, color: 0xffd08a, color2: 0x5affd8, kind: 'scorch', dust: true }); // (2.77.3) a shell on whoever it hurts, as it hurts them; the rest fall after
+      for (let i = 0; i < (ev.pts && ev.pts.length ? 7 : 12); i++) {
         const a = Math.random() * Math.PI * 2, d = R * Math.sqrt(Math.random());
         const px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d;
         V.later(i * 0.04, () => { V.impact({ x: px, z: pz, radius: 2, color: 0xffd08a, color2: 0x5affd8, kind: 'scorch', dust: true }); });

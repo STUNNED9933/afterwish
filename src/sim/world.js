@@ -1063,7 +1063,7 @@ export class World {
       pet: typeof save?.pet === 'string' && COMPANION_BY_ID[save.pet] ? save.pet : save?.pet === null ? null : 'wisp', // (1.9.8) the companion out (a Wisp to start)
       appearance: appearanceOf(save?.appearance),
       outfit: save?.outfit === 'u' ? 'u' : null, // (1.20.1) u: a subclass's earned look; (1.21.3) the Sworn outfits are gone
-      tut: Array.isArray(save?.tut) ? save.tut.filter((t) => typeof t === 'string' && /^[a-z0-9]{1,24}$/.test(t)).slice(-64) : [], // (2.4) guided tutorials seen
+      tut: Array.isArray(save?.tut) ? save.tut.filter((t) => typeof t === 'string' && /^[a-z0-9]{1,24}$/.test(t)).slice(-160) : [], // (2.4) guided tutorials seen
       angler: save?.angler === true || !!(save?.fish && save.fish.casts > 0), // (2.4) fishing, taught (a hero who already fished keeps it)
       looksSeen: Array.isArray(save?.looksSeen) ? save.looksSeen.filter((s) => typeof s === 'string').slice(0, 20) : null, // (1.21.3) earned looks already announced
       emotesUsed: Math.max(0, Math.floor(Number(save?.emotesUsed) || 0)), // (1.9.3) for Chatterbox
@@ -2013,7 +2013,7 @@ export class World {
       if (c.type === 'tutorGuard') { this.tutorGuard(!!c.on); continue; } // (2.4.2) a guided tutorial's protection (only for a quest that asks for one)
       if (c.type === 'tutSeen') { // (2.4) a guided tutorial seen (finished or skipped): kept with the hero, for the account
         const id = typeof c.id === 'string' && /^[a-z0-9]{1,24}$/.test(c.id) ? c.id : null;
-        if (id && !(p.tut || []).includes(id)) p.tut = [...(p.tut || []), id].slice(-64);
+        if (id && !(p.tut || []).includes(id)) p.tut = [...(p.tut || []), id].slice(-160);
         continue;
       }
       if (c.type === 'petName') {

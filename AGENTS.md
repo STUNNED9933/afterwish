@@ -76,6 +76,8 @@ python3 -I test/tutor.py dist   # a browser test (needs Playwright's Chromium); 
   `look` colours, and `greet` / `idle` / `after` lines. Natural speech, no spoilers.
 - **An enemy**: `ENEMIES` in `src/sim/defs.js`, and its attacks in `KITS`. Every attack shows its wind-up; set
   `parryable` truthfully (red = cannot be parried).
+- **One skill, one tutorial.** Never two skills in one lesson. What two skills do together is a third lesson of its own (Ko Ko, 28 December 2026).
+- **A blow and its picture agree.** What an indicator shows is what the skill hits (`node tools/indicators.mjs`), and nothing is hurt before something is seen to reach it.
 - **A guided tutorial**: an entry in `src/ui/tutorials.js` (steps with a `target`, `title`, `text`, and `next`,
   `click` or `until`), started by a quest through `QUEST_TEACHES` in `main.js`, or by `teach(id)`. Every system should
   have one, skippable and remembered for the account.

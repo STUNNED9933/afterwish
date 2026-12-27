@@ -963,7 +963,7 @@ function start(hot = {}) {
     featHello(now); // (2.64.0)
     burnHello(now); // (2.66.0)
     // (2.63.0) X and C, once X is learnt (tutorials.js guard): in a quiet moment
-    if (lessonsOn && CONFIG.SYSTEM_TUTORIALS && mode === 'play' && now >= guardAskAt) { guardAskAt = now + 2000; const gp = world && world.mode === 'explore' && !world.trial && !world.practice && world.player; if (gp && !gp.dead && !tutSeenSet().has('guard') && !bossOn() && !tutor.active && world.time - (gp.combatAt ?? -99) > 4 && world.kit.en1 && world.abilityUnlocked('en1')) teach('guard');
+    if (lessonsOn && CONFIG.SYSTEM_TUTORIALS && mode === 'play' && now >= guardAskAt) { guardAskAt = now + 2000; const gp = world && world.mode === 'explore' && !world.trial && !world.practice && world.player; if (gp && !gp.dead && !bossOn() && !tutor.active && world.time - (gp.combatAt ?? -99) > 4 && ((world.kit.en1 && world.abilityUnlocked('en1') && !tutDone('safekey')) || (world.kit.en2 && world.abilityUnlocked('en2') && !tutDone('holdkey')))) teach(!tutDone('safekey') ? 'safekey' : 'holdkey');
       else if (gp && !gp.dead && net && !tutSeenSet().has('pings') && !bossOn() && !tutor.active && world.time - (gp.combatAt ?? -99) > 4 && world.allies().some((a) => a.mate && !a.dead)) teach('pings'); /* (2.65.0) someone of your party is here */ }
     if (!settings.autoPot || now < autoPotAt || now < autoPotRest || mode !== 'play' || sceneOn || !world || world.mode !== 'explore' || world.trial) return;
     autoPotAt = now + 250;
@@ -1146,8 +1146,8 @@ function start(hot = {}) {
   function tutMark(ids) {
     const all = tutSeenSet(), n = all.size;
     for (const id of ids || []) if (typeof id === 'string' && /^[a-z0-9]{1,24}$/.test(id)) all.add(id);
-    if (all.size !== n && realmOn) realmKeep({ tutSeen: [...all].slice(-64) });
-    else if (all.size !== n) { settings.tutSeen = [...all].slice(-64); storeSettings(settings); }
+    if (all.size !== n && realmOn) realmKeep({ tutSeen: [...all].slice(-160) });
+    else if (all.size !== n) { settings.tutSeen = [...all].slice(-160); storeSettings(settings); }
   }
   // (2.15.0) Divine Providence: a tutorial (not a replay, not one that walks you itself) starting out in the world
   // lights the ground, strikes the enemies near you from it, and holds you still (and safe) while you read (sim
@@ -1266,7 +1266,7 @@ function start(hot = {}) {
    * its own tutorial)". Every tutorial, ticked when seen, with Replay. From Help (?), and the pause menu's Help.
    */
   // (2.15.0) and every other tutorial after these (Ko Ko: "make an option to revisit all tutorials"): none left off
-  const TUT_ORDER = ['quests', 'stats', 'gear', 'storage', 'skills', 'jobadv', 'guard', 'pings', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'keep', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'starlit', 'counter', 'feat', 'cashshop'];
+  const TUT_ORDER = ['quests', 'stats', 'gear', 'storage', 'skills', 'jobadv', 'safekey', 'holdkey', 'pings', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'keep', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'starlit', 'counter', 'feat', 'cashshop'];
   for (const id of Object.keys(TUTORIALS)) if (id !== 'tutpage' && !TUT_ORDER.includes(id)) TUT_ORDER.push(id); // (2.57.0) every one: nine were on no list, though the page says it has them all
   for (const id of Object.keys(TUTORIALS)) if (!TUT_ORDER.includes(id) && id !== 'tutpage') TUT_ORDER.push(id);
   /** (2.52.0) Where a lesson is played: its place in the world, or its window. */
@@ -1278,11 +1278,11 @@ function start(hot = {}) {
     stats: { play: true }, skills: { play: true }, keep: { want: () => ({ map: KEEP.map }), name: 'the Wishkeep' },
     cubes: { open: () => { openBag('potential'); } }, flames: { open: () => { openBag('gear'); const b = document.querySelector('#equipped .eq-row .ench-btn:not(.lock-btn)'); if (b) b.click(); } },
     links: { open: () => openLinks() }, hyper: { open: () => openHyper() }, expedition: { open: () => setMode('expedition') }, cashshop: { open: () => setMode('cashshop') },
-    pings: { play: true }, guard: { play: true }, feat: { play: true }, counter: { want: () => ({ map: 'town', npc: 'merrow' }), name: "Merrow's shop" }, // (2.64.1)
+    pings: { play: true }, safekey: { play: true }, holdkey: { play: true }, feat: { play: true }, counter: { want: () => ({ map: 'town', npc: 'merrow' }), name: "Merrow's shop" }, // (2.64.1)
   };
   /** (2.56.0) Not open to this hero yet: when it is, in a word or two. "Try it" for the Wishkeep did nothing at all below its level. */
   const TUT_SHUT = {
-    guard: () => world.kit.en1 && world.abilityUnlocked('en1') ? '' : 'When X is learnt', feat: () => world.player.level >= FEAT.from ? '' : `Level ${FEAT.from}`,
+    safekey: () => world.kit.en1 && world.abilityUnlocked('en1') ? '' : 'When X is learnt', holdkey: () => world.kit.en2 && world.abilityUnlocked('en2') ? '' : 'When C is learnt', feat: () => world.player.level >= FEAT.from ? '' : `Level ${FEAT.from}`,
     keep: () => world.keepOpen() ? '' : `Level ${KEEP.from}`,
     hyper: () => world.player.level > HYPER_FROM ? '' : `Level ${HYPER_FROM + 1}`,
     expedition: () => $('btn-exped').classList.contains('hidden') ? `Level ${EXPEDITION.from}` : '',
@@ -12247,7 +12247,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
           if (ev.k === 'full') sfx.note('bells', 88, { vol: 0.16, dur: 0.6 });
           else if (ev.k === 'echo') sfx.note('bells', 64, { vol: ev.n ? 0.09 : 0.05, dur: 0.5 });
           else if (ev.k === 'cross' || ev.k === 'breach') sfx.named(ev.k === 'cross' ? 'First Light' : 'Leviathan', { burst: true });
-          const lesson = ev.k === 'full' ? 'grace' : ev.k === 'seam' ? 'seam' : ev.k === 'road' && world.player.spec === 'dawnwing' ? 'roads' : null;
+          const lesson = ev.k === 'full' ? 'grace' : ev.k === 'echo' && ev.n ? 'whaleecho' : ev.k === 'seam' ? 'seam' : ev.k === 'road' && world.player.spec === 'dawnwing' ? 'roads' : null;
           if (lesson && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(900, () => { if (mode === 'play') teach(lesson); });
         }
         break;
@@ -12260,6 +12260,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         if (!ev.ally && ev.k === 'grab' && ev.sig === 'flail' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(2600, () => { if (mode === 'play') teach('flailswing'); }); // (2.9.0)
         if (!ev.ally && ((ev.k === 'cast' && /^(fault|rampage|shield|ice|breath|curtain|orrery|whaleride|cradle)$/.test(ev.sig)) || ev.sig === 'flick' || (ev.sig === 'tripline' && ev.k === 'cast' && world.kit.x && world.kit.x.rope)) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(2200, () => { if (mode === 'play') teach('rkey'); }); // (2.68.0) (once it is over)
         if (!ev.ally && ev.sig === 'fluke' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(900, () => { if (mode === 'play') teach('whale'); }); // sim/menderkit.js
+        if (!ev.ally && ev.sig === 'tight' && ev.k === 'cast' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(900, () => { if (mode === 'play') teach('pulltight'); });
         if (!ev.ally && ev.sig === 'sigil' && ev.k === 'mark' && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(400, () => { if (mode === 'play') teach('magekit'); }); // (2.11.0)
         if (!ev.ally && ev.sig === 'sigil' && ev.k === 'close') sfx.hit(true); // (2.11.0)
         if (!ev.ally && ev.sig === 'pick' && ev.k === 'steal') hud.feedText(`You lifted its ${ev.name || 'blow'}: press ${slotKey(ev.slot) || 'it'} again to throw it back.`); // (2.10.0)

@@ -156,6 +156,19 @@ export class MenderPathView {
 const view = (R) => R.menderPaths || (R.menderPaths = new MenderPathView(R));
 const whaleOf = (R, ev) => view(R).whales.get(ev.pid ?? ev.hero ?? 0) || (view(R).whales.size === 1 ? [...view(R).whales.values()][0] : null);
 
+/**
+ * (2.77.3) Water flung from the whale at whoever is struck before it has got there. Ko Ko, 28 December 2026: "whalesinger q deals dmg before the whale lands ... perhaps if enemies are where the whale is going to move,
+ * the whale could shoot a projection and damage the enemies before it lands (same total damage though)". The blow lands the moment it is asked for, as it should; this is where it came from. At most ten, one ribbon each.
+ */
+function waterTo(R, ev, x, z, pts, k = 1) {
+  const g = whaleOf(R, ev), V = R.vfx; if (!g) return;
+  const wx = g.position.x, wz = g.position.z; if (Math.hypot(wx - x, wz - z) < 2.2) return; // (it is there already)
+  const to = pts && pts.length ? pts : [[x, z]];
+  for (const [px, pz] of to.slice(0, 10)) {
+    V.slashLine({ x0: wx, z0: wz, x1: px, z1: pz, y: 1.3, width: 1.15 * k, color: SEA, color2: DEEP, dur: 0.36, draw: 0.06 }); V.slashLine({ x0: wx, z0: wz, x1: px, z1: pz, y: 1.42, width: 0.22 * k, color: FOAM, color2: SEA, dur: 0.24, draw: 0.05 });
+    V.emit({ x: px, y: 1, z: pz, n: 10, frame: F.DOT, color: 0xffffff, color2: SEA, size: 0.36, size1: 0.1, life: 0.42, speed: 5, up: 4, grav: 14 }); V.ring({ x: px, z: pz, y: 0.2, r0: 0.2, r1: 1.3 * k, color: FOAM, dur: 0.24, thick: 0.18 });
+  }
+}
 /** 'mender' events of the paths. */
 export function menderPathEv(R, ev) {
   const V = R.vfx, k = ev.k;
@@ -177,7 +190,7 @@ export function menderPathSig(R, ev) {
   const dome = (col, col2, frame) => { V.emit({ x: ev.x, y: 1, z: ev.z, n: 26, frame, color: 0xffffff, color2: col, size: 0.5, life: 0.7, speed: 5, up: 3, drag: 3, spin: 3 }); V.ring({ x: ev.x, z: ev.z, r0: 0.5, r1: 4, color: col2, dur: 0.4, thick: 0.12 }); };
   switch (s) {
     // ------------------------------------------------ Whalesinger
-    case 'fluke': { const g = whaleOf(R, ev); if (g) { g.userData.slap = 0; g.userData.glow = 0.7; } splash(R, ev.x, ev.z, ev.r, k === 'great' ? 1.5 : 0.9); if (k === 'great') { V.impact({ x: ev.x, z: ev.z, radius: ev.r * 0.7, color: SEA, color2: DEEP, kind: 'crack' }); shake(0.3); } else shake(0.1); break; }
+    case 'fluke': { waterTo(R, ev, ev.x, ev.z, ev.pts, k === 'great' ? 1.35 : 1); const g = whaleOf(R, ev); if (g) { g.userData.slap = 0; g.userData.glow = 0.7; } splash(R, ev.x, ev.z, ev.r, k === 'great' ? 1.5 : 0.9); if (k === 'great') { V.impact({ x: ev.x, z: ev.z, radius: ev.r * 0.7, color: SEA, color2: DEEP, kind: 'crack' }); shake(0.3); } else shake(0.1); break; }
     case 'whalesong': for (const [x, z] of [[ev.x, ev.z], [ev.wx, ev.wz]]) for (let i = 0; i < 4; i++) R.later(i * 0.1, () => V.ring({ x, z, y: 0.15 + i * 0.05, r0: 0.6, r1: ev.r * (1 - i * 0.13), color: i % 2 ? SEA : FOAM, dur: 0.6, thick: 0.055 })); { const g = whaleOf(R, ev); if (g) g.userData.glow = 1.6; } if (ev.asleep) R.later(0.2, () => V.emit({ x: (ev.x + ev.wx) / 2, y: 1.8, z: (ev.z + ev.wz) / 2, n: 14, frame: F.NOTE ?? F.STAR, color: 0xffffff, color2: 0xa0c8ff, size: 0.5, life: 1.2, speed: 1.4, up: 1.4, spread: 1.8 })); break;
     case 'spout': if (k === 'cast') V.ring({ x: ev.tx, z: ev.tz, r0: ev.r, r1: ev.r * 0.3, color: SEA, dur: ev.secs, thick: 0.08 }); else { splash(R, ev.x, ev.z, ev.r, 1); V.emit({ x: ev.x, y: 0.2, z: ev.z, n: 34, frame: F.DOT, color: 0xffffff, color2: SEA, size: 0.42, size1: 0.12, life: 0.85, speed: 1.6, up: 15, grav: 20, stretch: 1.1, spread: 0.7 }); V.emit({ x: ev.x, y: 1.6, z: ev.z, n: 8, frame: F.SMOKE, color: FOAM, color2: 0xa8e0f4, size: 1.2, size1: 2.2, life: 0.7, speed: 1.2, up: 4, alpha: 0.4 }); shake(0.14); } break;
     case 'whaleride': if (k === 'cast') splash(R, ev.x, ev.z, 2.4, 0.9); else if (k === 'ram') splash(R, ev.x, ev.z, 1.6, 0.5); else if (k === 'off') { splash(R, ev.tx, ev.tz, ev.r, 1.4); shake(0.28); } break;
@@ -208,4 +221,4 @@ export function menderPathSig(R, ev) {
   }
 }
 /** The four that a plain cast draws (casts of type 'nova2' in the forms: `fx`, and Alight's landing). */
-export const PATH_CAST = { flukefall: (R, ev) => { splash(R, ev.x, ev.z, ev.radius, 1.6); const g = whaleOf(R, ev); if (g) g.userData.slap = 0; }, whalefall: (R, ev) => { splash(R, ev.x, ev.z, ev.radius, 2.4); R.vfx.impact({ x: ev.x, z: ev.z, radius: ev.radius * 0.8, color: SEA, color2: DEEP, kind: 'crack' }); const g = whaleOf(R, ev); if (g) { g.position.set(ev.x, 5, ev.z); g.userData.jump = 0.55; } }, unravel: (R, ev) => { for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU; thread(R.vfx, ev.x + Math.cos(a) * ev.radius, ev.z + Math.sin(a) * ev.radius, ev.x - Math.cos(a) * ev.radius * 0.4, ev.z - Math.sin(a) * ev.radius * 0.4, { w: 0.2, dur: 0.6 }); } R.vfx.impact({ x: ev.x, z: ev.z, radius: ev.radius * 0.8, color: 0xff8aa4, color2: WINE, kind: 'crack' }); }, highmorning: (R, ev) => { dawn(R, ev.x, ev.z, ev.radius, 2.2); R.vfx.impact({ x: ev.x, z: ev.z, radius: ev.radius * 0.7, color: SUN, color2: EMBER, kind: 'crack' }); }, alight: (R, ev) => dawn(R, ev.x, ev.z, ev.radius || 4.4, 1) };
+export const PATH_CAST = { flukefall: (R, ev) => { waterTo(R, ev, ev.x, ev.z, ev.pts, 1.4); splash(R, ev.x, ev.z, ev.radius, 1.6); const g = whaleOf(R, ev); if (g) g.userData.slap = 0; }, whalefall: (R, ev) => { splash(R, ev.x, ev.z, ev.radius, 2.4); R.vfx.impact({ x: ev.x, z: ev.z, radius: ev.radius * 0.8, color: SEA, color2: DEEP, kind: 'crack' }); const g = whaleOf(R, ev); if (g) { g.position.set(ev.x, 5, ev.z); g.userData.jump = 0.55; } }, unravel: (R, ev) => { for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU; thread(R.vfx, ev.x + Math.cos(a) * ev.radius, ev.z + Math.sin(a) * ev.radius, ev.x - Math.cos(a) * ev.radius * 0.4, ev.z - Math.sin(a) * ev.radius * 0.4, { w: 0.2, dur: 0.6 }); } R.vfx.impact({ x: ev.x, z: ev.z, radius: ev.radius * 0.8, color: 0xff8aa4, color2: WINE, kind: 'crack' }); }, highmorning: (R, ev) => { dawn(R, ev.x, ev.z, ev.radius, 2.2); R.vfx.impact({ x: ev.x, z: ev.z, radius: ev.radius * 0.7, color: SUN, color2: EMBER, kind: 'crack' }); }, alight: (R, ev) => dawn(R, ev.x, ev.z, ev.radius || 4.4, 1) };

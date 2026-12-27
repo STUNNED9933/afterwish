@@ -76,7 +76,7 @@ def shut(g, base, where):
     report('stuck', where, f"Esc five times, and still {left} mode {g.evaluate('() => document.body.dataset.mode')}", '', g); g.evaluate("() => game.panel('play')"); idle(g, 200)
 def press_all(g, w, where, again, most):
     """every button of the window `w`, once each by its words; `again` opens it anew when a press closed it"""
-    look(g, where, w); pressed, lost = set(), 0
+    print('..', where, flush=True); look(g, where, w); pressed, lost = set(), 0
     for _ in range(most):
         nxt = next(((i, on, t) for i, on, t in g.evaluate(BTNS, w) if t not in pressed and not NEVER.search(t)), None)
         if not nxt: break

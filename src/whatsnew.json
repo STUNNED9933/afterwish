@@ -1,5 +1,13 @@
 [
  {
+  "version": "2.71.1",
+  "title": "The sound is back",
+  "items": [
+   "Sound effects had gone silent for everyone: hits, skills, monsters, coins. They play again.",
+   "If it is louder than you like, the slider is in Settings, Sound volume."
+  ]
+ },
+ {
   "version": "2.71.0",
   "title": "Bugs pay",
   "items": [

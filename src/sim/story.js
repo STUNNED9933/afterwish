@@ -403,9 +403,9 @@ Object.assign(NPCS, {
   rowan: {
     name: 'Rowan', role: 'Leader of the Iron Hounds', map: 'sunmere', at: [-4.2, -2.6],
     look: { robe: 0x4a4e58, trim: 0xa02a2a, hair: 0x3a2a20, scale: 1.05 },
-    greet: 'Awake, then. Good. Stay behind me, and tell Ilse if anything hurts. Water first, questions after.',
+    greet: 'Awake, then. Good. Stay behind me, and tell Ilse if anything hurts. Drink some water first, and then I\'ll answer your questions.',
     idle: 'Nothing on the board for you today. Find some shade and get your strength back. Don\'t wander past the wall.',
-    greetBy: [['l_sprout', "Morning. Eaten yet? No? Ilse'll have words about that. What do you need?"], ['l_asking', "Drills at sun-up in the Guild yard, same as yesterday. And nobody goes to the glade alone. What do you need?"], ['l_vesper', "Those rows of them behind the tear. Can't stop seeing them. ...Never mind. Sit in the shade a minute, then go and do something useful. Ilse's orders, not mine."], ['l_letter', "The Ninth Hand. The whole pack of us. Ilse laughed till she had to sit down. What do you need, partner?"]],
+    greetBy: [['l_sprout', "Morning. Eaten yet? No? Ilse'll have words about that. What do you need?"], ['l_asking', "Drills at sun-up in the Guild yard, same as yesterday. And nobody goes to the glade alone. What do you need?"], ['l_vesper', "I keep seeing them, standing in rows behind that tear. ...Never mind. Sit in the shade for a minute. Ilse says we both have to."], ['l_letter', "The Ninth Hand. The whole pack of us. Ilse laughed till she had to sit down. What do you need, partner?"]],
   },
   ilse: {
     name: 'Ilse', role: "The Hounds' healer", map: 'sunmere', at: [-6.6, 0.2],
@@ -417,7 +417,7 @@ Object.assign(NPCS, {
   juni: {
     name: 'Juni', role: "The Hounds' scout", map: 'sunmere', at: [-2.0, 2.8],
     look: { robe: 0x4f7a3a, trim: 0xa02a2a, hair: 0x2a1c14, scale: 0.97 },
-    greet: 'Hey! One good dust-devil\'d knock you flat. Meant kindly. Hungry? Got a biscuit. Bit squashed.',
+    greet: 'Hey! You look like a strong wind would knock you over. I mean that nicely! Are you hungry? I\'ve got a biscuit. It\'s a bit squashed.',
     idle: 'If you see anything on the roads that shouldn\'t be there, tell me first. Before Rowan. He worries.',
     greetBy: [['l_sprout', "Hey! Race you to the gate. No? Coward.\n\nWhat's up?"], ['l_telling', "A three! You got a THREE. Want to know what I got? Five. Don't tell Linnet.\n\nWhat's up?"], ['l_vesper', "Hey. Fine. Really. That eye's just there, every time mine close. Race you to the gate later? Not now. Later."], ['l_east', "There's a ring of ash round the whole town. Hate this. Hate being good at finding it. What's up?"]],
   },
@@ -459,13 +459,13 @@ Object.assign(NPCS, {
   tam: {
     name: 'Tam Abbot', role: 'missing from the watch roll', where: 'cairnfold', hide: [24, -8], find: true,
     look: { robe: 0x6a5a3a, trim: 0x8a3a2a, hair: 0xc0501e, scale: 0.7 },
-    greet: 'Is it gone? The big stone one? It looked at me. No\' going back out there while it\'s looking.',
+    greet: 'Is it gone? The big stone one? It looked at me. I\'m no\' going back out there while it\'s looking.',
     idle: 'You\'ll walk me back? The whole way? ...Aye. Okay.',
   },
   elsie: {
     name: 'Elsie Crane', role: 'missing from the watch roll', where: 'brightwater', hide: [26, 7], find: true,
     look: { robe: 0x5a7a9a, trim: 0xd8c8a0, hair: 0x6a4a2a, scale: 0.62 },
-    greet: 'Water went grey, see, so I followed it to where the grey come from. Then I\'d no notion where I was.\n\nYou from the town? You look tired too, love.',
+    greet: 'The water went grey, see, so I followed it to find out where it came from. Then I didn\'t know where I was.\n\nAre you from the town, love? You look tired too.',
     idle: 'Is it far? My leg gets that tired.',
   },
   hesta: {
@@ -477,9 +477,9 @@ Object.assign(NPCS, {
   benno: {
     name: 'Captain Harrow', role: 'Sunmere watch', map: 'sunmere', at: [8.6, 0.6],
     look: { robe: 0x3a4a6a, trim: 0xb8a060, hair: 0x8a8a8a, scale: 1.02 },
-    greet: 'The Hounds\' stray. Checked, you know. Every watch roll from here to the coast. Nobody\'s reported you missing on any of them.\n\nSorry. That came out wrong. Nobody\'s lost you, is what it means. That\'s different.',
-    idle: 'Quiet day. I like quiet days.',
-    greetBy: [['l_vesper', "Heard about the glade. The watch is keeping an eye on the Hounds' house now. Quietly. We're good at quiet."]],
+    greet: 'So you\'re the one the Hounds found. I\'ve checked every list from here to the coast, and nobody has reported you missing.\n\nI\'m sorry. That came out badly. I only meant that I\'m still looking.',
+    idle: 'It\'s been a quiet day. I like those.',
+    greetBy: [['l_vesper', "I heard about what happened in the glade. My people are keeping an eye on the Hounds' house now. You won't notice them."]],
   },
   // (2.51.0) The opening's teachers: retired fighters, one for each path, each in their yard on Haven's edge (sim/opening.js TRAINERS, ui/opening.js LINES). No `at`: they
   // stand only where the opening puts them.
@@ -1866,8 +1866,8 @@ export const QUESTS = {
   // Through the crack on the Verge ((2.17.0) open after the Deep; it was once all four Granted had fallen). ch2: shown as Chapter 2 in the journal.
   l_wake: {
     giver: 'rowan', level: 100, ch2: true, name: 'Waking Up', goal: { kill: 4, enemy: 'ashwolf', map: 'glade' }, twist: {"kind": "leader", "name": "Greymuzzle", "affix": "swift"},
-    offer: "Easy. Easy! We're not wolves.\n\nRowan. We're the Iron Hounds. That's Ilse, Juni, and Sorrel. Heard the howling from the road.\n\nThere's grey in their fur. Ash. Wolves don't roll in ash. Help us put them down, if you can stand, and then we'll talk.\n\nWatch the big one with the grey muzzle. He's the one keeping them at it.",
-    done: "You can barely hold that weapon up, and you still fight like a veteran. Where'd you learn that?\n\n...You don't know. Your name? No. Where you're from? Ilse, look at their eyes. Like there's fog in them.\n\nAll right. Nobody gets left alone in a glade. Sunmere's east of here. Come on.",
+    offer: "Easy. Easy! We're not wolves.\n\nRowan. We're the Iron Hounds. That's Ilse, Juni, and Sorrel. We heard the howling from the road.\n\nThere's grey in their fur. Ash. Wolves don't roll in ash. Help us put them down, if you can stand, and then we'll talk.\n\nWatch the big one with the grey muzzle. He's the one keeping them at it.",
+    done: "You can barely hold that weapon up, and you still fight like a veteran. Where'd you learn that?\n\n...You don't know. Your name? No. Where you're from? Ilse, look at their eyes. It's like there's fog in them.\n\nAll right. Nobody gets left alone in a glade. Sunmere's east of here. Come on.",
     reward: { exp: 0, gold: 20000, keys: 3, tickets: 4, dust: 15 },
   },
   l_sprout: {
@@ -1878,7 +1878,7 @@ export const QUESTS = {
   },
   l_asking: {
     giver: 'ilse', level: 100, ch2: true, after: 'l_sprout', name: 'Someone Must Be Looking', goal: { signs: ['l_roll', 'l_temple', 'l_records', 'l_board'], what: 'Ask at the 4 places' },
-    offer: "Rowan's gone to the watch-house. The temple's mine, Juni has the records hall, Sorrel the Guild board. Come along with each of us and read what they've got.\n\nCan't explain your memory. Can't explain why your cuts heal so slow either, or why someone built like you can barely lift a pack. But this much is sure: somebody, somewhere, is sick with missing you.",
+    offer: "Rowan's gone to the watch-house. The temple's mine, Juni has the records hall, Sorrel the Guild board. Come along with each of us and read what they've got.\n\nI can't explain your memory. I can't explain why your cuts heal so slowly either, or why someone built like you can barely lift a pack. But this much is sure: somebody, somewhere, is sick with missing you.",
     done: "Five days. The watch, the temple, the records hall, the Guild. Nothing. Nobody.\n\n...So here's what we do instead. Rowan drills you every morning till your arms remember what they're for. Whatever he breaks, I patch. Juni shows you every road out of town, and Sorrel asks you questions you can't answer. Sorrel says you're \"interesting\", which from Sorrel is high praise.\n\nWe'll get you back on your feet. The rest will come.",
     reward: { exp: 0, gold: 22000, keys: 3, tickets: 4, dust: 15 },
   },
@@ -1891,43 +1891,43 @@ export const QUESTS = {
   l_run: {
     giver: 'rowan', level: 100, ch2: true, after: 'l_herbs', name: "Rowan's Morning Run", goal: { reach: 'cairnfold' },
     offer: "Every morning before the market opens, it's a run to the cairns on the east hills and back. You're coming. No, no breakfast first. Breakfast is the reward.\n\nIf you see the cairn that walks, leave it be. That's a Guild contract, and you're not on the Guild's books. Yet.",
-    done: "You beat me there. Don't tell Juni.\n\nThere was ash on the cairns. Same as on the wolves. Don't like it.\n\nGo and see Sorrel. He wants you at the glade.",
+    done: "You beat me there. Don't tell Juni.\n\nThere was ash on the cairns, the same as on the wolves. I don't like it.\n\nGo and see Sorrel. He wants you at the glade.",
     reward: { exp: 0, gold: 24000, keys: 3, tickets: 5, dust: 18 },
   },
   l_lesson: {
     giver: 'sorrel', level: 100, ch2: true, after: 'l_run', name: "Sorrel's Lesson", goal: { sign: 'l_tear' },
-    offer: "A lesson. Magic here in Lacuna is simple. Everyone's born with an element and a strength, and the Guild's Telling Glass reads both. After that you can sharpen your technique, but nobody gets stronger. Nobody. That's the sand's one rule.\n\nNow, the tear in the glade where we found you. Go and look at it. Properly. Then come back and say what you feel. A week of study, and it's given me nothing. Suspect it won't give you nothing.",
-    done: "You knew it. Not remembered it. Knew it. Like hearing your own tongue in a foreign market.\n\nThat tear isn't natural, and you came out of it. And your strength: Ilse says you've the frame of a soldier and the grip of someone just out of a sickbed. Theory: the tear kept something of yours. It's still on the other side.\n\nTomorrow the Guild reads you at the Telling Glass. Rowan says it's routine. Rowan's lying, but nicely.",
+    offer: "A lesson. Magic here in Lacuna is simple. Everyone's born with an element and a strength, and the Guild's Telling Glass reads both. After that you can sharpen your technique, but nobody gets stronger. Nobody. That's the sand's one rule.\n\nNow, the tear in the glade where we found you. Go and look at it. Properly. Then come back and say what you feel. I've studied it for a week and it's told me nothing. I suspect that it'll tell you something.",
+    done: "You knew it. I don't mean you remembered it. I mean you knew it, the way you'd know your own language if you heard it in a foreign market.\n\nThat tear isn't natural, and you came out of it. And your strength: Ilse says you've the frame of a soldier and the grip of someone just out of a sickbed. I have a theory. I think the tear kept something of yours. It's still on the other side.\n\nTomorrow the Guild reads you at the Telling Glass. Rowan says it's routine. Rowan's lying, but nicely.",
     reward: { exp: 0, gold: 24000, keys: 3, tickets: 5, dust: 18 },
   },
   l_telling: {
     giver: 'corve', level: 100, ch2: true, after: 'l_lesson', name: 'The Telling Glass', goal: { sign: 'l_glass' },
     offer: "Hands on the glass. Both of them. Don't push. It's not a door.\n\nThe sand takes a colour for your element and rises to show your strength. Three is a farmhand. Nine is a court mage. Whatever it says, it says for life: where you may work, what you may be paid, who will have you at their table. That's the law in Solenne. Most people find it a comfort. Nobody has to wonder what they are.",
-    done: "Three. And the sand didn't take a colour. Twenty years reading this glass, and the sand has always picked something.\n\n(Behind you, Linnet starts to laugh. Then the glass rings, and she stops.)\n\n...It turned to look at you. Every grain. And then it made a shape nobody in this room is going to say out loud, and it broke.\n\nDo you understand what this glass is? Every law in Solenne that says who a person may be stands on it never being wrong. It read my grandmother. It read the Queen. If it broke on you, then either it has been wrong about all of us for four hundred years, or you are something it has no sand for. There are people in this city who would kill to prove the first, and people who would kill to hide the second.\n\nSo. 'Three' goes in the book. The Guild hears the glass was old and the frost got into it. And then the page gets lost somewhere sensible, because there are also people who collect pages like that.\n\nGo on. Walk out like a farmhand. And don't put your hands on anything else.",
+    done: "Three. And the sand didn't take a colour. I\'ve read this glass for twenty years, and the sand has always picked something.\n\n(Behind you, Linnet starts to laugh. Then the glass rings, and she stops.)\n\n...It turned to look at you. Every grain. And then it made a shape nobody in this room is going to say out loud, and it broke.\n\nDo you understand what this glass is? Every law in Solenne that says who a person may be stands on it never being wrong. It read my grandmother. It read the Queen. If it broke on you, then either it has been wrong about all of us for four hundred years, or you are something it has no sand for. There are people in this city who would kill to prove the first, and people who would kill to hide the second.\n\nSo. 'Three' goes in the book. The Guild hears the glass was old and the frost got into it. And then the page gets lost somewhere sensible, because there are also people who collect pages like that.\n\nGo on. Walk out like a farmhand. And don't put your hands on anything else.",
     reward: { exp: 0, gold: 26000, keys: 4, tickets: 5, dust: 20, item: 5 },
   },
   l_vesper: {
     giver: 'rowan', level: 100, ch2: true, after: 'l_telling', name: 'When It Counts', goal: { kill: 1, boss: 'vesper' },
-    offer: "A year. Can you believe it? Stronger than the day we found you, even if you're nowhere near what you look like you should be. Still no name, but you've got a reputation now, and that's a start.\n\nThe ashen wolves are back at the glade, worse than before, and Sorrel says the tear's been humming. We go together, all four of us and you, like the first day.\n\n(The Waygate will take you to the Tear.)",
+    offer: "It's been a year. Can you believe it? You're stronger than the day we found you, even if you're still not as strong as you ought to be. You still don't have a name, but you've got a reputation now, and that's a start.\n\nThe ashen wolves are back at the glade, worse than before, and Sorrel says the tear's been humming. We go together, all four of us and you, like the first day.\n\n(The Waygate will take you to the Tear.)",
     done: "That was an army. Hundreds of them, standing in rows, waiting for a door. And something behind them there's no word for.\n\nVesper wasn't their general. He was the one they sent ahead to hold the door open.\n\nAnd you. Whatever came back into you through that tear, it wasn't a three. ...We're going to need it. Go and eat something. Ilse's orders.",
     reward: { exp: 0, gold: 40000, keys: 6, tickets: 8, dust: 30, item: 6 },
   },
   l_cairn: {
     giver: 'corve', level: 100, ch2: true, after: 'l_vesper', name: 'Word Gets Around: The Walking Cairn', goal: { kill: 1, boss: 'cairnlord' },
-    offer: "The Guild has your name on its books now. Earned by deeds, not by the glass. Wrote it in myself.\n\nThree contracts within a day's walk of Sunmere. First: the cairn on Cairnfold that walks. It's stopped staring at the town. It's started walking towards it.",
+    offer: "The Guild has your name on its books now. You earned it by what you've done, and not by what the glass said. I wrote it in myself.\n\nThree contracts within a day's walk of Sunmere. First: the cairn on Cairnfold that walks. It's stopped staring at the town. It's started walking towards it.",
     done: "Ash packed into the gaps between its stones, like mortar. Somebody built that thing.\n\nThe second contract's on the Brightwater road. The thornhogs out there have gone strange.",
     reward: { exp: 0, gold: 32000, keys: 5, tickets: 6, dust: 25, item: 6 },
   },
   l_hogs: {
     giver: 'corve', level: 100, ch2: true, after: 'l_cairn', name: 'Word Gets Around: Brightwater', goal: { kill: 8, enemy: 'thornhog', map: 'brightwater' }, twist: {"kind": "thief", "name": "The Belled Hog"},
-    offer: "Brightwater's farmers say the thornhogs have stopped running from their dogs. Put down eight of them. And look at their eyes while you're at it.\n\nOne's wearing a dog's bell. Took the collar off a farm dog, and the dog's dinner with it. When it bolts, run it down.",
+    offer: "Brightwater's farmers say the thornhogs have stopped running from their dogs. Put down eight of them. And look at their eyes while you're at it.\n\nOne of them's wearing a dog's bell. It stole the collar off a farm dog, and it stole the dog's dinner as well. When it bolts, run it down.",
     done: "Grey. Of course they were.\n\nThe third contract is the wolves on the east road. Juni's asked to go with you. She was told it was your contract. She said that's exactly why.",
     reward: { exp: 0, gold: 32000, keys: 5, tickets: 6, dust: 25 },
   },
   l_east: {
     giver: 'juni', level: 100, ch2: true, after: 'l_hogs', name: 'Word Gets Around: The East Road', goal: { kill: 8, enemy: 'ashwolf' }, twist: {"kind": "streak", "k": 4, "gap": 6},
-    offer: "Corve gave me the map. I'm coming. Don't argue.\n\nKeep thinking: what if we'd gone back to the glade a week sooner? What if somebody had noticed the ash on that first wolf?\n\n...Anyway. Eight ashen wolves, wherever they turn up. Let's go.\n\nAnd Sorrel bet me you can't put four down in a row before the pack scatters. Prove her wrong. For me.",
-    done: "Every single one full of ash. Sorrel drew a line from the glade to the cairns to Brightwater to the east road, and it makes a ring. Right round Sunmere.\n\nAnd there's a woman in a grey coat who's been watching you from the plaza all week. Left this on our step. It's addressed to you. Signed T.",
+    offer: "Corve gave me the map. I'm coming. Don't argue.\n\nI keep thinking: what if we'd gone back to the glade a week sooner? What if somebody had noticed the ash on that first wolf?\n\n...Anyway. Eight ashen wolves, wherever they turn up. Let's go.\n\nAnd Sorrel bet me that you can't put four down in a row before the pack scatters. Please prove him wrong. For me.",
+    done: "Every single one of them was full of ash. Sorrel drew a line from the glade to the cairns to Brightwater to the east road, and it makes a ring. Right round Sunmere.\n\nAnd there's a woman in a grey coat who's been watching you from the plaza all week. She left this on our step. It's addressed to you, and it's signed T.",
     reward: { exp: 0, gold: 34000, keys: 5, tickets: 7, dust: 25 },
   },
   l_letter: {
@@ -1953,19 +1953,19 @@ export const QUESTS = {
   l_notebook: {
     giver: 'sorrel', level: 100, side: true, after: 'l_lesson', name: "Sorrel's Notebook", goal: { signs: ['l_n1', 'l_n2', 'l_n3', 'l_n4'], what: 'Look at the 4 strange things' },
     offer: "A theory, and no evidence. Four things reported that don't fit. Grey sand at the Brightwater bend that won't wash white. A thread caught on a thorn on Cairnfold, white and gold, like the scrap of cloth you woke up with. A mark burned into the watchtower stairs. And a spot in the glade the shepherds call \"where the birds won't sing\".\n\nGo and look at them. Don't write anything down. There will be questions.",
-    done: "Black sand that stands up on its own. Thread from the same cloth you woke up beside. The Unbound's mark, carved over a crown. And a place in the glade where nothing sings, exactly where you were found.\n\nHere's the theory. The tear isn't a door. It's a wound, and a wound has to be on somebody. It's on you.\n\nStill thinking. Tell me if anything hurts.",
+    done: "Black sand that stands up on its own. Thread from the same cloth you woke up beside. The Unbound's mark, carved over a crown. And a place in the glade where nothing sings, exactly where you were found.\n\nHere's the theory. The tear isn't a door. It's a wound, and a wound has to be on somebody. It's on you.\n\nI\'m still thinking about it. Tell me if anything hurts.",
     reward: { exp: 0, gold: 30000, keys: 4, tickets: 6, dust: 25, item: 6 },
   },
   l_flowers: {
     giver: 'juni', level: 100, side: true, after: 'l_vesper', name: 'Six Steps', goal: { sign: 'l_fell' },
-    offer: "Can't stop thinking about them. The ones behind the tear. Standing in rows, waiting.\n\nThere's a burnt line in the glade where it opened. Want to look at it properly, in daylight. Not alone, though. Will you go first?",
+    offer: "I can't stop thinking about them. The ones behind the tear, standing in rows, waiting.\n\nThere's a burnt line in the glade where it opened. I want to look at it properly, in daylight. I just don't want to go on my own. Will you go first?",
     done: "Bootprints. Coming out. ...So they can cross. They just haven't, yet.\n\nThanks for going first. Really.",
     reward: { exp: 0, gold: 24000, keys: 3, tickets: 4, dust: 20 },
   },
   l_hesta: {
     giver: 'ilse', level: 100, side: true, after: 'l_vesper', name: 'Dear Hesta', goal: { find: ['hesta'], what: 'letter delivered' },
     offer: "You can write, can't you? Properly. Letters the right way round.\n\nMy sister Hesta lives out at Brightwater, by the lake. After what we saw at the glade, she belongs in town, behind walls. She won't come because I ask. She might come because a stranger walked all that way to ask for me.\n\nI'll say it, you write it. These hands still shake a bit.",
-    done: "She's coming? ...She's coming. Good.\n\n(You give her the doll.)\n\nOh, look at these stitches. They're awful. Look, they get better.\n\nThank you. Go on. Need a minute.",
+    done: "She's coming? ...She's coming. Good.\n\n(You give her the doll.)\n\nOh, look at these stitches. They're awful. Look, they get better.\n\nThank you. Go on. I need a minute.",
     reward: { exp: 0, gold: 26000, keys: 3, tickets: 5, dust: 20 },
   },
   l_unwritten: {
@@ -2108,219 +2108,219 @@ export const QUESTS = {
   },
   fn_reeds: {
     giver: 'fn_mabry', level: 11, name: 'Cutting Season', goal: { kill: 12, enemy: 'spitter', map: 'fen' }, twist: {"kind": "parry", "n": 3},
-    offer: "Can't cut reeds with spitters in them. Well, you can, but you'll smell of it for a week. Twelve out of the beds near the path, and I'll get my bundles in.\n\nMind, they come at you sudden. Catch three of their blows on your guard and they'll think twice.",
-    done: "That's a clear bed if ever I saw one. Here, for your trouble. And if you ever need a roof thatched, you know who to ask.",
+    offer: "I can't cut reeds while there are spitters in them. If you clear twelve of them out of the beds near the path, I can finish my work.\n\nThey jump out at you. Block three of their blows, and they'll be more careful.",
+    done: "That's a lovely clear bed. Here, this is for you. And if you ever need a roof mended, come and find me.",
     reward: { exp: 1.0, gold: 90 },
   },
   // (2.47.0) The quest that shows what some monsters leave behind (sim/lastbreath.js; its lesson is ui/tutorials.js `lastbreath`)
   fn_burst: {
     giver: 'fn_mabry', level: 12, after: 'fn_reeds', name: 'Stood Too Close', goal: { kill: 8, enemy: 'spitter', map: 'fen' }, twist: { kind: 'breath', n: 3 },
-    offer: "You'll have noticed they go off. Spitters. Full of it to the neck, and when one drops, the lot comes out.\n\nI lost a good rake that way. But so did the spitter next to it. Lose, I mean. Hit one where they're bunched and stand back. Eight of them, and let three be the neighbours' doing.",
-    done: "I heard that from here. The ducks heard it.\n\nThere's others do the same, up the road. Not all of it's muck. Here, for the bed you cleared.",
+    offer: "Have you noticed that spitters explode when they die? I lost a good rake that way. The spitter standing next to it wasn't very happy either.\n\nThat gave me an idea. If you hit one in the middle of a crowd and then step back, the others get caught in it. Get rid of eight, and let the explosions do three of them for you.",
+    done: "I heard that from here. I think everybody did.\n\nThere are other creatures up the road that do the same thing, so remember that trick. Here, this is for clearing the bed.",
     reward: { exp: 1.0, gold: 95 },
   },
   fn_bundles: {
     giver: 'fn_mabry', level: 13, after: 'fn_reeds', name: 'Lost Bundles', goal: { gather: 6, item: 'Reed bundle', enemy: 'grunt', map: 'fen', chance: 0.5 },
-    offer: "The big slow ones walked off with my bundles. Don't ask me what they want with reeds. Six bundles back, and I'll have the roof done before the rain.",
-    done: "Bit trampled, but they'll do. Here: I had a helm off a traveller who couldn't pay for his supper. Fits you better than it fits my shelf.",
+    offer: "Those big slow creatures walked off with my reeds. I don't know what they want them for. If you can get me six bundles back, I can finish my roof before it rains.",
+    done: "They're a bit squashed, but they'll do. A traveller gave me this helmet once, because he couldn't pay for his supper. It'll fit you better than it fits my shelf.",
     reward: { exp: 1.1, gold: 80, item: 2, slot: 'helm' },
   },
   rd_tongs: {
     giver: 'rd_corwin', level: 20, name: "Da's Tongs", goal: { gather: 5, item: 'Kiln tongs', enemy: 'imp', map: 'ridge', chance: 0.45 },
-    offer: "The little burning ones carry off anything metal. Da's tongs, his rakes, the lot. I can't work a kiln with my hands.\n\nFive pairs of tongs. They're Da's: his mark's on the handle.",
-    done: "That's his mark, all right. He'll want to hear about this. He'll want to hear I didn't do it myself, too, but I'm not telling him that.",
+    offer: "The little burning creatures steal anything made of metal. They took my da's tongs, and I can't work a kiln with my bare hands.\n\nCould you get five pairs back? His mark is on the handles.",
+    done: "That's his mark. Thank you. He'll want to hear all about it. I'm not going to tell him that I sent somebody else.",
     reward: { exp: 1.0, gold: 160 },
   },
   rd_brutes: {
     giver: 'rd_corwin', level: 22, after: 'rd_tongs', name: 'Heavy Feet', goal: { kill: 10, enemy: 'brute', map: 'ridge' }, twist: {"kind": "parry", "n": 4},
-    offer: "Something heavy walks over the kiln mounds at night and caves them in. A mound takes a week to build. Ten of the big ones off the ridge and the mounds might stand.\n\nDa says never trade blows with one. Turn four aside and they tire.",
-    done: "Mounds are standing. First time this month. Take this: Da kept it for 'whoever earns it', and I reckon that's you.",
+    offer: "Something heavy walks over our kilns at night and crushes them. It takes me a week to build one. If ten of the big creatures were gone, I think the kilns would survive.\n\nDa says you should never just trade blows with one. Block four of them, and they'll get tired.",
+    done: "The kilns are still standing! That's the first time this month. Da was saving this for somebody who deserved it, and I told him about you.",
     reward: { exp: 1.1, gold: 140, item: 3, slot: 'chest' },
   },
   rd_cur: {
     giver: 'rd_corwin', level: 25, after: 'rd_brutes', name: 'The Cinder-Cur', goal: { kill: 14, enemy: 'stalker', map: 'ridge' }, twist: {"kind": "leader", "name": "The Cinder-Cur", "affix": "swift"},
-    offer: "There's one stalker that follows me home every night. Fast, and burnt black. Da says it's been on this ridge longer than he has. Put down fourteen of the stalkers and the Cinder-Cur too. I'd like to stop looking over my shoulder.",
-    done: "It's done? ...Thank you. I'll tell Da. He'll laugh, and then he'll cough, and then he'll laugh again.",
+    offer: "There's a stalker that follows me home every night. It's fast, and it's burned completely black. Da says it was here before he was.\n\nPlease get rid of fourteen of them, and that one. I'd like to be able to walk home without looking behind me.",
+    done: "It's gone? ...Thank you. I'll tell Da tonight. It'll make him laugh, and then he'll cough, but it'll be worth it.",
     reward: { exp: 1.2, gold: 200 },
   },
   ch_bells: {
     giver: 'ch_hale', level: 26, name: 'The Shrine Bells', goal: { gather: 6, item: 'Shrine bell', enemy: 'imp', map: 'cinderhollow', chance: 0.45 },
-    offer: "The shrine had six bells, and the little fire-things took every one. They like the sound, I think. So do I.\n\nBring them back and they'll ring again, and anyone passing will know someone is keeping this place.",
-    done: "Listen to that. All six. Thank you, traveller. Wear this: it was given to the shrine, and the shrine gives it on.",
+    offer: "This shrine used to have six bells, and the little fire creatures took all of them. I think they like the sound. I do, too.\n\nWould you bring them back? Then people passing by would hear them, and they'd know that somebody was here.",
+    done: "Listen to that. All six. Thank you, traveller. Somebody gave this to the shrine a long time ago, and I'd like you to have it.",
     reward: { exp: 1.0, gold: 150, item: 3, slot: 'ring' },
   },
   ch_knights: {
     giver: 'ch_hale', level: 28, after: 'ch_bells', name: 'Armour on the Path', goal: { kill: 10, enemy: 'knight', map: 'cinderhollow' }, twist: {"kind": "parry", "n": 4},
-    offer: "Old armour walks the path through the hollow, as if it still has somewhere to be. It knocks down every wall I raise.\n\nTen of them laid to rest, and I'll have the shrine's walls up before the snow.\n\nThey strike as if on parade, always the same. Meet four of those strikes squarely, and they falter.",
-    done: "The walls are rising. Peace on your road, and on theirs.",
+    offer: "There are suits of armour walking up and down this path, and every time I build a wall, they knock it over. If you put ten of them to rest, I could finish before the snow comes.\n\nThey always attack in the same way. Block four of those attacks, and you'll see them hesitate.",
+    done: "The walls are going up. I've said a prayer for you, and I've said one for them as well.",
     reward: { exp: 1.2, gold: 180 },
   },
   og_wolves: {
     giver: 'og_fennick', level: 33, name: 'Wolves on the Marks', goal: { kill: 12, enemy: 'wolf', map: 'oldgrowth' }, twist: {"kind": "parry", "n": 4},
-    offer: "Wolves have taken to the marked trails. I can't walk my marks with a pack at my heels. Twelve of them gone and I'll finish the eastern stand.\n\nThey test you first. Turn four of their snaps aside and the rest keep their distance.",
-    done: "Eastern stand's marked. That's two hundred trees that'll stand another fifty years. Not bad for a morning's work. Yours and mine.",
+    offer: "I can't check on my trees with a pack of wolves following me. If twelve of them were gone, I could finish the eastern side.\n\nThey snap at you first, to see what you'll do. Block four of those, and the rest will stay back.",
+    done: "I've finished the eastern side. That's two hundred trees that nobody will cut down for fifty years. That's as much your work as mine.",
     reward: { exp: 1.0, gold: 200 },
   },
   og_axes: {
     giver: 'og_fennick', level: 35, after: 'og_wolves', name: 'Marking-Axes', goal: { gather: 6, item: 'Marking-axe', enemy: 'brute', map: 'oldgrowth', chance: 0.45 },
-    offer: "My marking-axes went missing from the store, and I've seen the brutes carrying them like clubs. Six back, and I can send the apprentices out again.",
-    done: "Blunt as spoons, every one. I'll grind them. Here: these were my father's, and he walked every trail in this wood in them.",
+    offer: "Somebody took my axes out of the store, and I've seen those big brutes using them as clubs. If you bring six back, my apprentices can go back to work.",
+    done: "They're as blunt as spoons, but I can sharpen them. These boots belonged to my father. He walked every path in this wood in them, and I'd like them to keep walking.",
     reward: { exp: 1.1, gold: 180, item: 3, slot: 'boots' },
   },
   og_greyjaw: {
     giver: 'og_fennick', level: 38, after: 'og_axes', name: 'Old Greyjaw', goal: { kill: 10, enemy: 'wolf', map: 'oldgrowth' }, twist: {"kind": "leader", "name": "Old Greyjaw", "affix": "vampiric"},
-    offer: "There's one wolf grey to the muzzle who leads the rest. I've seen it watching me mark. It knows the trails better than I do. Ten of the pack, and it.",
-    done: "Old Greyjaw. I'd half a mind to leave it be. But the wood's quiet now, and I'll take quiet.",
+    offer: "The wolves have a leader, an old one with a grey face. I've seen him watching me while I work. I think he knows these woods better than I do. Please deal with ten of the pack, and with him.",
+    done: "So he's gone. I nearly asked you to leave him alone. He's been here as long as I have. But my apprentices can come home safely now, and that matters more.",
     reward: { exp: 1.3, gold: 260 },
   },
   fr_shamans: {
     giver: 'fr_tamsin', level: 41, name: 'Clearing the Path', goal: { kill: 12, enemy: 'shaman', map: 'frost' }, twist: {"kind": "parry", "n": 4},
-    offer: "The shamans up the pass call down the snow on anyone climbing. Charming. Twelve of them quiet, and I'll get my party down before the next fall.\n\nThey swing their staves when you close in. Turn four of those aside; the cold does the rest.",
-    done: "Path's clear. I'll have them down by dark. They'll want to thank you, but they'll mostly want soup.",
+    offer: "The shamans on the pass make it snow on anybody who tries to climb. If you stop twelve of them, I can bring my party down before the next storm.\n\nThey swing their staffs at you if you get close. Block four of those.",
+    done: "The path's clear, so I'll have everyone down before dark. They'll want to thank you, but they'll want soup first.",
     reward: { exp: 1.0, gold: 260 },
   },
   fr_ropes: {
     giver: 'fr_tamsin', level: 43, after: 'fr_shamans', name: 'Good Rope', goal: { gather: 6, item: 'Climbing rope', enemy: 'brute', map: 'frost', chance: 0.45 },
-    offer: "The brutes broke into the rope store at the halfway hut. I need six good coils for the last stretch. They'll be dragging them about somewhere.",
-    done: "Frayed, but sound. A guide knows the difference. This is for you: it's kept me warm on worse days than this.",
+    offer: "Those big brutes broke into our hut and took the ropes. I need six good ones to get my party down the last part. They'll have them with them.",
+    done: "They're a bit worn, but they'll hold. I've checked every one. Take this. It's kept me warm on some very bad days.",
     reward: { exp: 1.1, gold: 240, item: 3, slot: 'chest' },
   },
   fr_wolves: {
     giver: 'fr_tamsin', level: 46, after: 'fr_ropes', name: 'Down Safe', goal: { kill: 14, enemy: 'wolf', map: 'frost' }, twist: {"kind": "leader", "name": "The Pass-Hound", "affix": "swift"},
-    offer: "Last thing: the pass wolves follow anything that's tired, and my party is very tired. Fourteen of them out of the way and we walk down without looking back. One runs ahead of the rest, bigger than any I've seen: the others follow it.",
-    done: "All down, all whole. That's a good day on the mountain. The best kind.",
+    offer: "There's one last thing. The wolves on the pass follow anybody who's tired, and my party is very tired. If you clear fourteen of them, we can walk down safely.\n\nThere's one that runs ahead, and it's bigger than any wolf I've ever seen. The others all follow it.",
+    done: "They're all down, and nobody's hurt. My aunt always asks me how many I took up and how many I brought back. Tonight I can tell her it was the same number.",
     reward: { exp: 1.2, gold: 320 },
   },
   tn_knights: {
     giver: 'tn_ide', level: 45, name: 'Armour on the Bank', goal: { kill: 10, enemy: 'knight', map: 'tarn' }, twist: {"kind": "parry", "n": 4},
-    offer: "Walking armour, clanking up and down my bank. The fish don't mind. I mind. Ten of them gone and I can hear myself think again.\n\nThey're slow, but they hit like a falling tree. Turn four of those blows aside and they stand there, puzzled.",
-    done: "Quiet as a held cup. Thank you, friend.",
+    offer: "There are suits of armour walking up and down my shore, and the noise never stops. If you got rid of ten of them, I could hear myself think again.\n\nThey're slow, but they hit very hard. Block four of those blows, and they just stand there for a moment.",
+    done: "Listen to that. There's nothing to hear at all. Thank you, friend.",
     reward: { exp: 1.0, gold: 280 },
   },
   tn_nets: {
     giver: 'tn_ide', level: 47, after: 'tn_knights', name: 'Torn Nets', goal: { gather: 6, item: 'Fishing net', enemy: 'shaman', map: 'tarn', chance: 0.45 },
-    offer: "The ones with the sticks and the chanting took my nets off the drying racks. Use them as cloaks, I think. Six nets back and I'll mend them myself.",
-    done: "Torn every one, and I'll mend every one. Here: my grandmother's ring. She'd want it on someone who's patient.",
+    offer: "The ones who chant took my fishing nets off the racks. I think they're wearing them. If you bring six back, I'll mend them.",
+    done: "They're all torn, but I like mending. This was my grandmother's ring. She was the most patient person I ever knew, and I think she'd have liked you.",
     reward: { exp: 1.1, gold: 260, item: 3, slot: 'ring' },
   },
   dn_scarabs: {
     giver: 'dn_rasha', level: 51, name: 'Eaten Markers', goal: { kill: 14, enemy: 'scarab', map: 'dunes' }, twist: {"kind": "leader", "name": "The Pole-Eater", "affix": "swift"},
-    offer: "I mark the way with poles. The scarabs eat the poles. I don't know why. I've stopped asking. Fourteen of them gone and my markers might last till the caravan passes. One of them's twice the size of the rest and fast with it. I call it the Pole-Eater.",
-    done: "Markers standing. The caravan comes through tomorrow. They'll never know how close they came to wandering in circles.",
+    offer: "I mark the safe path with wooden poles, and the beetles eat them. I don't know why. If you got rid of fourteen, the poles might last until my caravan comes through.\n\nOne of them is twice as big as the others, and much faster. I call it the Pole-Eater.",
+    done: "The poles are still standing, and the caravan comes through tomorrow. They'll never know how close they came to walking in circles.",
     reward: { exp: 1.0, gold: 320 },
   },
   dn_water: {
     giver: 'dn_rasha', level: 53, after: 'dn_scarabs', name: 'Water Skins', goal: { gather: 6, item: 'Water skin', enemy: 'imp', map: 'dunes', chance: 0.45 },
-    offer: "My cached water's gone, and the burning ones have it. They don't even drink it: they just like the slosh. Six skins back, before the caravan arrives thirsty.",
-    done: "Six! Warm, but wet. Take this, from the caravan's own stock. You've earned a share.",
+    offer: "I hid water along the path, and the burning creatures found it. They don't even drink it. They just like the way it splashes. Please get six of the skins back before my caravan runs dry.",
+    done: "Six! It's warm, but it's water. Please take this from our supplies. You've earned a share of them.",
     reward: { exp: 1.1, gold: 300, item: 3, slot: 'helm' },
   },
   dn_sentinel: {
     giver: 'dn_rasha', level: 56, after: 'dn_water', name: 'The Sand-Buried Sentinel', goal: { kill: 10, enemy: 'golem', map: 'dunes' }, twist: {"kind": "leader", "name": "The Sand-Buried Sentinel", "affix": "shielded"},
-    offer: "There's a stone giant that wakes when the wind uncovers it and walks straight across the caravan road. I'd rather it didn't do that tomorrow.",
-    done: "Buried again, for good this time. The road's open. Ride with us some day: the stars out here are worth the sand in your boots.",
+    offer: "There's a giant made of stone, buried in the sand. When the wind uncovers it, it gets up and walks straight across our road. The caravan's coming tomorrow, and I'd like it to be gone before then. There are others with it.",
+    done: "It won't be getting up again. Thank you. You should travel with us one day. You can see more stars out here than anywhere else.",
     reward: { exp: 1.3, gold: 420 },
   },
   gf_shards: {
     giver: 'gf_vell', level: 55, name: 'Clear as a Breath', goal: { gather: 8, item: 'Piece of clear glass', enemy: 'scarab', map: 'glassflats', chance: 0.5 },
-    offer: "The scarabs swallow glass. Don't ask me why: I think it's the shine. The clearest pieces end up inside them. Eight clear pieces, and I'll make something worth carrying.",
-    done: "Look at these. Look! Not a bubble in them. Here: I made this from the last lot. Hold it up to the light some time.",
+    offer: "The beetles here swallow glass. I think they like the way it shines. The clearest pieces end up inside them. If you bring me eight, I'll make you something.",
+    done: "Look at these! There isn't a single bubble in them. Here, I made this out of the last ones. Hold it up to the light some time.",
     reward: { exp: 1.1, gold: 360, item: 3, slot: 'ring' },
   },
   gf_shamans: {
     giver: 'gf_vell', level: 58, after: 'gf_shards', name: 'A Quiet Furnace', goal: { kill: 12, enemy: 'shaman', map: 'glassflats' }, twist: {"kind": "leader", "name": "The Glass-Cracker", "affix": "volatile"},
-    offer: "The chanting ones crack my glass with their noise. You'd think it was nothing. A whole kiln-load, cracked. Twelve of them quiet and I'll fire again. The loudest of them carries a staff of black glass. That one first.",
-    done: "Kiln's firing, and not a crack. That's the sweetest sound on the flats.",
+    offer: "The ones who chant crack my glass. A whole batch, broken, because of a noise! Please make twelve of them stop, so that I can light the furnace again.\n\nThe loudest one carries a staff made of black glass. Do that one as well, please.",
+    done: "I've lit the furnace, and nothing has cracked. I stood there for an hour just listening to it.",
     reward: { exp: 1.2, gold: 400 },
   },
   ln_wraiths: {
     giver: 'ln_dorrit', level: 63, name: 'Snuffers', goal: { kill: 12, enemy: 'wraith', map: 'longnight' }, twist: {"kind": "parry", "n": 5},
-    offer: "The pale ones put my lamps out as fast as I light them. Twelve of them gone, and I'll have the first twenty lit before I lose count again.\n\nThey drift close and strike cold. Turn five of those strikes aside and they lose interest.",
-    done: "Twenty lamps! Look down the road. Bit cheerful, isn't it? For here.",
+    offer: "Those pale creatures put my lamps out as fast as I can light them. If twelve of them were gone, I might get to the end of the road for once.\n\nThey drift up close and hit you with cold. Block five of those.",
+    done: "That's twenty lamps, all at once! Look down there. It's almost cheerful.",
     reward: { exp: 1.0, gold: 440 },
   },
   ln_oil: {
     giver: 'ln_dorrit', level: 65, after: 'ln_wraiths', name: 'Lamp Oil', goal: { gather: 6, item: 'Oil flask', enemy: 'shaman', map: 'longnight', chance: 0.45 },
-    offer: "My oil flasks went from the store. The shamans have them; I've seen them sniffing at them. Six flasks, and the far end of the road gets its light.",
-    done: "Six flasks, and every lamp lit. Here: I've no use for a helm, standing under my own light all day.",
+    offer: "Somebody took my lamp oil, and I think it was the shamans. I've seen them sniffing at the bottles. If I had six of them back, I could light the far end of the road too.",
+    done: "Six bottles, and every lamp's lit! Take this helmet. I'm hardly ever in the dark now, so I don't need it.",
     reward: { exp: 1.1, gold: 420, item: 3, slot: 'helm' },
   },
   ln_dark: {
     giver: 'ln_dorrit', level: 68, after: 'ln_oil', name: 'Something in the Dark', goal: { kill: 12, enemy: 'wolf', map: 'longnight' }, twist: {"kind": "leader", "name": "The Lampsnuffer", "affix": "swift"},
-    offer: "One of them never comes into the light. It just waits past the last lamp, and the wolves follow it. Twelve of its pack, and it, and maybe I'll stop counting backwards.",
-    done: "Forty lamps. All forty, all lit. I don't think that's happened since I was a girl.",
+    offer: "There's one of them that never comes into the light. It waits just past the last lamp, and the wolves follow it. Please deal with twelve of the pack, and with that one. I don't like walking past it.",
+    done: "All forty of them are lit. I don't think that's happened since I was a girl. I stood at the end of the road and I counted them, and I didn't lose my place once.",
     reward: { exp: 1.3, gold: 560 },
   },
   sp_wraiths: {
     giver: 'sp_wynn', level: 71, name: 'All Clear', goal: { kill: 14, enemy: 'wraith', map: 'spire' }, twist: {"kind": "parry", "n": 5},
-    offer: "I can't fly 'all clear' with the pale ones drifting along the cliff path. Fourteen of them gone and the flags go up honest.\n\nThey drift in close on the wind. Turn five of their strikes aside; they don't like being refused.",
-    done: "Red over white. All clear. The valley will know by breakfast, and they'll never know who to thank.",
+    offer: "I can't tell the valley it's safe while there are ghosts on the cliff path. If you clear fourteen of them, I can raise that flag and mean it.\n\nThey come in close on the wind. Block five of their attacks.",
+    done: "There it goes. Red over white. Everyone in the valley will see it at breakfast. I've waited years to do that.",
     reward: { exp: 1.1, gold: 520 },
   },
   sp_flags: {
     giver: 'sp_wynn', level: 73, after: 'sp_wraiths', name: 'Signal Flags', goal: { gather: 6, item: 'Signal flag', enemy: 'knight', map: 'spire', chance: 0.45 },
-    offer: "The walking armour pulled my spare flags down and wears them like capes. Six flags back, and I can send the full code again.",
-    done: "Muddy, but they'll fly. This is for you, from the post's own stores: nobody's come for it in years.",
+    offer: "The walking armour took my spare flags, and now they're wearing them as capes. If you bring me six, I'll be able to send proper messages again.",
+    done: "They're muddy, but they'll fly. Somebody left this here years ago, and nobody's ever come back for it. I'd like you to have it.",
     reward: { exp: 1.2, gold: 500, item: 4, slot: 'chest' },
   },
   tt_brutes: {
     giver: 'tt_brask', level: 74, name: 'Heavy Weather', goal: { kill: 14, enemy: 'brute', map: 'thunderhead' }, twist: {"kind": "leader", "name": "The Gauge-Sitter", "affix": "shielded"},
-    offer: "The big ones knock over my instruments. Forty years of records, and a brute sits on the rain gauge. Fourteen of them off the shelf, please. There's one that sits on the gauge on purpose, I swear it. It'll be among them.",
-    done: "Gauge is upright, vane's turning. I'll write you in the log: 'Clear, after a visitor.'",
+    offer: "Those big creatures keep knocking over my instruments. I have forty years of weather records, and one of them is sitting on my rain gauge. Please move fourteen of them. The one on the gauge does it on purpose, I'm sure of it.",
+    done: "The gauge is standing up again. I'll write you into the records. \"Clear sky, after a visitor.\"",
     reward: { exp: 1.1, gold: 560 },
   },
   tt_vanes: {
     giver: 'tt_brask', level: 76, after: 'tt_brutes', name: 'Weather Vanes', goal: { gather: 6, item: 'Weather vane', enemy: 'wraith', map: 'thunderhead', chance: 0.45 },
-    offer: "The pale ones like the vanes. They spin them. Then they take them. Six back, and the record stays unbroken.",
-    done: "Forty-one years of records, unbroken. Take this: an old storm-watcher's gift for a young one.",
+    offer: "The pale creatures like my weather vanes. They spin them round, and then they take them away. If you bring six back, I won't have to leave a gap in my records.",
+    done: "Forty-one years, and there isn't a day missing. Please take this. I wanted to give it to my son, but he moved somewhere with better weather.",
     reward: { exp: 1.2, gold: 540, item: 4, slot: 'helm' },
   },
   mw_golems: {
     giver: 'mw_ilka', level: 81, name: 'The Ground Walks', goal: { kill: 14, enemy: 'golem', map: 'maw' }, twist: {"kind": "parry", "n": 5},
-    offer: "The stone in the Maw gets up and walks, and it walks right over my cuts. Fourteen of the walking ones broken up, and I'll finish the order.\n\nThey swing like a falling cut. Turn five of those swings aside and they crumble faster.",
-    done: "Good black stone. Some of it was walking about an hour ago. I won't tell the buyer.",
+    offer: "The stone in the Maw gets up and walks about, and it walks right over my work. If you break fourteen of them, I can finish this order.\n\nThey swing very hard. Block five of those swings, and they'll start to crumble.",
+    done: "This is good stone. Some of it was walking about an hour ago, but I won't tell the customer.",
     reward: { exp: 1.1, gold: 640 },
   },
   mw_picks: {
     giver: 'mw_ilka', level: 83, after: 'mw_golems', name: 'Dropped Picks', goal: { gather: 6, item: 'Quarry pick', enemy: 'imp', map: 'maw', chance: 0.45 },
-    offer: "My crew dropped their picks when they ran. The burning ones took them. Six picks, and if the crew comes back, they'll have no excuse.",
-    done: "Six picks. Now I'm out of excuses for them too. Here: cut from Maw stone, and it'll outlast us both.",
+    offer: "My crew dropped their picks when they ran away, and the burning creatures took them. If I had six picks here, and the crew came back, they could start work straight away.",
+    done: "Six picks. I've cleaned them and hung them up by the door, where people will see them. Here, I cut this from the Maw's own stone.",
     reward: { exp: 1.2, gold: 620, item: 4, slot: 'ring' },
   },
   mw_heart: {
     giver: 'mw_ilka', level: 86, after: 'mw_picks', name: 'The Heart of the Cut', goal: { kill: 12, enemy: 'knight', map: 'maw' }, twist: {"kind": "leader", "name": "The Quarry-Warden", "affix": "reflective"},
-    offer: "There's one in armour that stands in the deepest cut, the best stone in the Maw, and won't move. Twelve of its sort, and it, and the order's done.",
-    done: "Order's done. Cart's loaded. I'll be back next season. So, I suppose, will they.",
+    offer: "There's a knight standing in the deepest part of the quarry, right where the best stone is, and he won't move. Please deal with twelve of them, and with him. Then I'll have everything I need.",
+    done: "That's the order finished, and the cart's loaded. I told the customer I'd do it, and I did it. I think I might sit down for a while.",
     reward: { exp: 1.4, gold: 820 },
   },
   gl_stakes: {
     giver: 'gl_senna', level: 85, name: 'Survey Stakes', goal: { gather: 6, item: 'Survey stake', enemy: 'shaman', map: 'glassfields', chance: 0.45 },
-    offer: "Every stake I drive, something pulls up. The shamans, I'm fairly sure: they seem to dislike straight lines. Six stakes back, and my baseline holds.",
-    done: "Baseline holds. You've no idea what that means to a surveyor. Here: I don't need it, and you look like you walk further than I do.",
+    offer: "Every time I put a stake in the ground, something pulls it out again. I think it's the shamans. They don't seem to like straight lines. If you bring back six of my stakes, I can carry on.",
+    done: "It's a perfectly straight line. You have no idea how happy this makes me. Please, take this. You walk a lot further than I do.",
     reward: { exp: 1.2, gold: 700, item: 4, slot: 'boots' },
   },
   gl_wraiths: {
     giver: 'gl_senna', level: 88, after: 'gl_stakes', name: 'A True Map', goal: { kill: 14, enemy: 'wraith', map: 'glassfields' }, twist: {"kind": "parry", "n": 5},
-    offer: "Last stretch: the pale ones drift across my sightlines and I lose my count. Fourteen of them gone, and this will be the first true map of the fields.\n\nThey'll strike at you from the glare. Turn five aside and the rest drift off.",
-    done: "Done. Signed and dated. Wrong by spring, of course. But true today.",
+    offer: "I'm nearly finished. But the ghosts keep drifting in front of me, and I lose count and have to begin again. If you clear fourteen of them, this will be the first correct map of these fields that anyone has ever made.\n\nThey attack out of the glare. Block five of those.",
+    done: "It's done. I've signed it and put the date on it. It'll be wrong by the spring. But today it's exactly right.",
     reward: { exp: 1.3, gold: 780 },
   },
   ds_knights: {
     giver: 'ds_callum', level: 92, name: 'The Way Down', goal: { kill: 14, enemy: 'knight', map: 'drownedstair' }, twist: {"kind": "parry", "n": 5},
-    offer: "Armour stands guard on the upper landings, as if someone told it to. Fourteen of them out of the way, and I can dive the lower stair.\n\nThey guard as they were told: hard and straight. Turn five of their blows aside and they give way.",
-    done: "Clear to the waterline. Now for the cold part.",
+    offer: "There are suits of armour guarding the upper steps, as if somebody had told them to. If fourteen of them were out of the way, I could dive from the lower stair.\n\nThey do exactly what they were trained to do. Block five of their blows, and they'll step back.",
+    done: "It's clear all the way down to the water. Now comes the cold part.",
     reward: { exp: 1.1, gold: 820 },
   },
   ds_keepsakes: {
     giver: 'ds_callum', level: 94, after: 'ds_knights', name: 'Keepsakes', goal: { gather: 8, item: 'Drowned keepsake', enemy: 'wraith', map: 'drownedstair', chance: 0.45 },
-    offer: "The pale ones hoard what I'm after: rings, lockets, letters in jars. Eight keepsakes, and eight families will have something back.",
-    done: "Eight. I'll take them up the hill myself. Here: this one has no name on it, and no one to ask after it. It should be worn.",
+    offer: "The ghosts keep the things that I'm looking for: rings, lockets, letters in jars. If you bring me eight of them, then eight families will get something back.",
+    done: "Eight. I'll take them up to the village myself. This one hasn't got a name on it, and nobody's ever asked about it. I think somebody should wear it.",
     reward: { exp: 1.2, gold: 800, item: 4, slot: 'ring' },
   },
   ds_golem: {
     giver: 'ds_callum', level: 97, after: 'ds_keepsakes', name: 'The Stair-Keeper', goal: { kill: 12, enemy: 'golem', map: 'drownedstair' }, twist: {"kind": "leader", "name": "The Stair-Keeper", "affix": "shielded"},
-    offer: "At the bottom of the stair there's a stone thing that sits on the last landing like a lid on a jar. Twelve of its kind, and it, and I'll see what's under.",
-    done: "The last landing. Nobody's stood there in a hundred years. I'll go down tomorrow. Tonight, I'm going to sit in the sun.",
+    offer: "At the very bottom of the stair there's a stone creature sitting on the last step. I've never been able to get past it. Please deal with twelve of its kind, and with that one. I'd like to know what's underneath.",
+    done: "So the last step is clear. Nobody has stood there for a hundred years. I'll go down tomorrow. Tonight I'm going to sit in the sun and be a bit frightened about it.",
     reward: { exp: 1.4, gold: 1000 },
   },
   glass: {
@@ -2654,17 +2654,17 @@ Object.assign(SIGNS, {
   l2_book3: { map: "archive", spot: [6, 18], title: "A spelling book", text: "A child's spelling book. Inside the cover, a name in big wobbly letters, half washed away: M, then a smudge.\n\nEvery page has the same word practised over and over. CROWN. CROWN. CROWN.\n\nWhoever she was, she wanted it very badly.", id: "l2_book3" },
 });
 Object.assign(QUESTS, {
-  l2_dusk: { giver: "sorrel", level: 100, ch2: true, after: "l_letter", name: "Where the Birds Won't Sing", goal: {"sign": "l2_hollow"}, offer: "You remember the hollow in the glade? Where you were found, where the birds won't sing? Been going back every evening, out of stubbornness, and because there's no social life to speak of.\n\nAt dusk the air there goes thin. Last night there was a line in it, like a hinge.\n\nIt opens for you, not for me. Go and stand there when the sun goes down? I'll be behind you. Quite far behind you.", done: "A wall of white stone. A door. Your face when you saw it.\n\nA year of writing \"the tear is a wound on you\" in the notebook as a joke. Would like it to go back to being a joke, please.\n\nWe're not going in tonight. Rowan's orders. Tomorrow, all of us.", reward: {"exp": 0, "gold": 40000, "keys": 6, "tickets": 8, "dust": 30} },
-  l2_keep: { giver: "sorrel", level: 100, ch2: true, after: "l2_dusk", name: "The Keep That Isn't There", goal: {"reach": "palekeep"}, offer: "It's on no map of Lacuna. It isn't there by day. It casts a shadow facing away from the sun.\n\nThessaly has given it a name for her reports: the Pale Keep. She's very proud of it.\n\nThe Waygate can find it now. Asked it nicely. Go in. We'll be right behind you.", done: "You walked straight up the steps without looking. Stepped over the third one, the cracked one, before any of us had seen it.\n\nThis is your house, isn't it.\n\n...It's all right. You don't have to know. It's written down for you, for when you do.", reward: {"exp": 0, "gold": 42000, "keys": 6, "tickets": 8, "dust": 30, "item": 6} },
-  l2_apart: { giver: "juni", level: 100, ch2: true, after: "l2_keep", name: "What Comes Apart", goal: {"kill": 10, "enemy": "unwoven"}, twist: {"kind": "parry", "n": 3}, offer: "The thread people. Sorrel calls them the Unwoven. I call them really, really sad.\n\nThey're not angry. Ilse watched one for an hour. It was trying to do up a button it doesn't have any more. But when we get close they come apart and fight, like they can't help it.\n\nTen of them, Rowan says, to clear a path to the inner doors. I'll count. Good at counting, me.\n\nTry turning them aside before you hit them. Three, at least. Ilse thinks they stop for a moment when you do, like they remember something.", done: "Ten. Every one of them made a little sound when it came apart. Like a sigh.\n\nNot crying. There's thread in my eye. There's thread everywhere in here.\n\nThe inner doors are clear. There's somebody standing in front of them. Hasn't moved since we got here.", reward: {"exp": 0, "gold": 44000, "keys": 6, "tickets": 8, "dust": 32, "skein": 60} },
-  l2_seneschal: { giver: "rowan", level: 100, ch2: true, after: "l2_apart", name: "No Name at the Door", goal: {"kill": 1, "boss": "seneschal"}, offer: "He's tall, he's made of thread, and he's holding a staff like it's the most important job under the sun. Juni tried to say hello. He asked her name, she told him, and he said she wasn't expected.\n\nThen he looked past her, at you. Asked for yours.\n\nWe all know you don't have one. Whatever he does when you can't answer, we'll be right there. Stay clear of his threads. If one catches you, run till it snaps.", done: "He knelt. Did you see? After all that, he knelt to you, and said one word. \"Highness.\"\n\nThen he said, \"You're late. She is still waiting.\" And he came apart, like the others.\n\nNo idea what to do with that. Don't think you have either. Let's get you out of here and get some food in you. Then we'll think.", reward: {"exp": 0, "gold": 60000, "keys": 8, "tickets": 10, "dust": 40, "item": 6, "skein": 120} },
-  l2_loom: { giver: "sorrel", level: 100, ch2: true, after: "l2_seneschal", name: "The Loom", goal: {"weave": true}, offer: "Behind the doors he guarded there's a loom the size of a house. One of its threads runs straight into you. Checked three times, with three different lamps.\n\nWhen you touched it, you remembered how to hold your sword. Not strength. Lacuna's rule still holds: nobody gets more than they're born with. Technique. Something someone taught you, a long time ago.\n\nThe Loom gives those threads back. Take one, weave it into how you fight, and say what it feels like. (Open your gear and choose the Loom.)", done: "A thread of how you used to fight, back in your hands. And more than that: you said your Step feels longer. Like the strings it walks on go further now.\n\nThe Loom can lengthen it. Give it the threads you don't need, unravel them for skeins, and the Step will reach further and land harder.\n\nThe others think you've learned something. Remembered, more like. Being right is nice, but so are they.", reward: {"exp": 0, "gold": 50000, "keys": 6, "tickets": 8, "dust": 36, "skein": 150, "thread": "boss"} },
+  l2_dusk: { giver: "sorrel", level: 100, ch2: true, after: "l_letter", name: "Where the Birds Won't Sing", goal: {"sign": "l2_hollow"}, offer: "You remember the hollow in the glade? Where you were found, where the birds won't sing? I've been going back every evening, because I'm stubborn, and because I don't have many friends.\n\nAt dusk the air there goes thin. Last night there was a line in it, like a hinge.\n\nIt opens for you, not for me. Go and stand there when the sun goes down? I'll be behind you. Quite far behind you.", done: "A wall of white stone. A door. Your face when you saw it.\n\nA year of writing \"the tear is a wound on you\" in the notebook as a joke. I\'d like it to go back to being a joke, please.\n\nWe're not going in tonight. Rowan's orders. Tomorrow, all of us.", reward: {"exp": 0, "gold": 40000, "keys": 6, "tickets": 8, "dust": 30} },
+  l2_keep: { giver: "sorrel", level: 100, ch2: true, after: "l2_dusk", name: "The Keep That Isn't There", goal: {"reach": "palekeep"}, offer: "It's on no map of Lacuna. It isn't there by day. It casts a shadow facing away from the sun.\n\nThessaly has given it a name for her reports: the Pale Keep. She's very proud of it.\n\nThe Waygate can find it now. I asked it nicely. Go in. We'll be right behind you.", done: "You walked straight up the steps without looking. Stepped over the third one, the cracked one, before any of us had seen it.\n\nThis is your house, isn't it.\n\n...It's all right. You don't have to know. It's written down for you, for when you do.", reward: {"exp": 0, "gold": 42000, "keys": 6, "tickets": 8, "dust": 30, "item": 6} },
+  l2_apart: { giver: "juni", level: 100, ch2: true, after: "l2_keep", name: "What Comes Apart", goal: {"kill": 10, "enemy": "unwoven"}, twist: {"kind": "parry", "n": 3}, offer: "The thread people. Sorrel calls them the Unwoven. I call them really, really sad.\n\nThey're not angry. Ilse watched one for an hour. It was trying to do up a button it doesn't have any more. But when we get close they come apart and fight, like they can't help it.\n\nTen of them, Rowan says, to clear a path to the inner doors. I'll count. I'm good at counting.\n\nTry turning them aside before you hit them. Three, at least. Ilse thinks they stop for a moment when you do, like they remember something.", done: "Ten. Every one of them made a little sound when it came apart. It sounded like a sigh.\n\nI'm not crying. There's thread in my eye. There's thread everywhere in here.\n\nThe inner doors are clear. There's somebody standing in front of them. He hasn't moved since we got here.", reward: {"exp": 0, "gold": 44000, "keys": 6, "tickets": 8, "dust": 32, "skein": 60} },
+  l2_seneschal: { giver: "rowan", level: 100, ch2: true, after: "l2_apart", name: "No Name at the Door", goal: {"kill": 1, "boss": "seneschal"}, offer: "He's tall, he's made of thread, and he's holding a staff like it's the most important job under the sun. Juni tried to say hello. He asked her name, she told him, and he said she wasn't expected.\n\nThen he looked past her, at you, and he asked for yours.\n\nWe all know you don't have one. Whatever he does when you can't answer, we'll be right there. Stay clear of his threads. If one catches you, run till it snaps.", done: "He knelt. Did you see? After all that, he knelt to you, and said one word. \"Highness.\"\n\nThen he said, \"You're late. She is still waiting.\" And he came apart, like the others.\n\nI don't know what to do with that. I don't think you do either. Let's get you out of here and get some food in you. Then we'll think.", reward: {"exp": 0, "gold": 60000, "keys": 8, "tickets": 10, "dust": 40, "item": 6, "skein": 120} },
+  l2_loom: { giver: "sorrel", level: 100, ch2: true, after: "l2_seneschal", name: "The Loom", goal: {"weave": true}, offer: "Behind the doors he guarded there's a loom the size of a house. One of its threads runs straight into you. I\'ve checked three times, with three different lamps.\n\nWhen you touched it, you remembered how to hold your sword. It didn't make you stronger. Lacuna's rule still holds: nobody gets more than they're born with. It gave you back a technique, something that somebody taught you a long time ago.\n\nThe Loom gives those threads back. Take one, weave it into how you fight, and say what it feels like. (Open your gear and choose the Loom.)", done: "A thread of how you used to fight, back in your hands. And more than that: you said your Step feels longer. It\'s as if the strings it walks on go further now.\n\nThe Loom can lengthen it. Give it the threads you don't need, unravel them for skeins, and the Step will reach further and land harder.\n\nThe others think you've learned something. I think you've remembered it. I like being right, but I've decided not to argue.", reward: {"exp": 0, "gold": 50000, "keys": 6, "tickets": 8, "dust": 36, "skein": 150, "thread": "boss"} },
   l2_archive: { giver: "thessaly", level: 100, ch2: true, after: "l2_loom", name: "The Drowned Archive", goal: {"signs": ["l2_rec1", "l2_rec2", "l2_rec3"], "what": "Read the 3 old records"}, offer: "The man of thread called you Highness. Whose highness, is the question.\n\nThe Crown's old archive went under Brightwater's lake in the great flood. Everyone forgot about it. The Ninth Hand didn't. Someone was sent in last spring. They came back saying \"someone's been reading here\" and wouldn't say anything else.\n\nThree records: the old register, the last ledger of the house that lost the throne, and whatever is in the locked case. Read them. Don't drink the water.", done: "The Quintaines. Of course it's the Quintaines.\n\nForty years ago they lost the throne. Their last heir read a two at the Glass and vanished. And now someone wants a door that is \"a child of wishes\", to reach whatever made the old gods.\n\nThe Unbound's mark is a ring with a gap in it. Under it, on every old stone, a crown with five points. A whole year of staring at it. Embarrassing.", reward: {"exp": 0, "gold": 55000, "keys": 8, "tickets": 10, "dust": 40, "item": 6, "skein": 80} },
   l2_ink: { giver: "corve", level: 100, ch2: true, after: "l2_archive", name: "Ink in the Water", goal: {"kill": 8, "enemy": "inkwraith", "map": "archive"}, twist: {"kind": "thief", "name": "The Page-Eater"}, offer: "Thessaly tells me nothing and that suits everyone. But the Guild has a contract for the archive: something is eating the ink. Pages coming out blank. The ink rises out of the water and walks.\n\nEight of those things, and the board pays. And while you're there, look at what's been read lately. The Guild would like to know who else has a library card.\n\nOne of them's carrying a whole chapter. The Page-Eater, the archivists call it. It runs. Catch it and the book gets its ink back.", done: "Eight, and the ink's lying still again. Good.\n\nThe pages that went blank? All about the same thing. The door, the drinking, the crown that doesn't end. Someone came to read them, then let the ink eat them so nobody else could.\n\nYou're on the Guild's books as rank D now. The Glass still says three. Writing both down is the best part of the week.", reward: {"exp": 0, "gold": 55000, "keys": 8, "tickets": 10, "dust": 40, "skein": 100} },
-  l2_follow: { giver: "rowan", level: 100, ch2: true, after: "l2_ink", name: "They Followed Us In", goal: {"kill": 3, "enemy": "spindle", "map": "palekeep"}, twist: {"kind": "leader", "name": "The Thread-Carrier", "affix": "shielded"}, offer: "Juni saw them first. Knights in black and violet, inside the Pale Keep. Unbound. Came in behind us through the hollow, while we were busy with the archive.\n\nSpindle Knights, they call themselves. They're cutting the Loom's threads and carrying them off.\n\nThree of them. Hit them hard, and stay behind me when they rush. That's not worrying. That's an order. ...It's also worrying.\n\nOne's carrying more thread than the rest, and it's made a shield of it. Turn its blow and the shield comes apart.", done: "Three, and the one with the thread. It said something before it went down: \"The Regent is already at the throne.\"\n\nThere's a throne room at the top of the keep. None of us has been up there. Its doors were shut.\n\nThey're open now.", reward: {"exp": 0, "gold": 60000, "keys": 8, "tickets": 10, "dust": 42, "item": 6, "skein": 120} },
+  l2_follow: { giver: "rowan", level: 100, ch2: true, after: "l2_ink", name: "They Followed Us In", goal: {"kill": 3, "enemy": "spindle", "map": "palekeep"}, twist: {"kind": "leader", "name": "The Thread-Carrier", "affix": "shielded"}, offer: "Juni saw them first. Knights in black and violet, inside the Pale Keep. They're Unbound. They came in behind us through the hollow, while we were busy with the archive.\n\nSpindle Knights, they call themselves. They're cutting the Loom's threads and carrying them off.\n\nThree of them. Hit them hard, and stay behind me when they rush. I'm not saying that because I'm worried. It's an order. ...All right, I'm also worried.\n\nOne's carrying more thread than the rest, and it's made a shield of it. Turn its blow and the shield comes apart.", done: "Three, and the one with the thread. It said something before it went down: \"The Regent is already at the throne.\"\n\nThere's a throne room at the top of the keep. None of us has been up there. Its doors were shut.\n\nThey're open now.", reward: {"exp": 0, "gold": 60000, "keys": 8, "tickets": 10, "dust": 42, "item": 6, "skein": 120} },
   l2_regent: { giver: "thessaly", level: 100, ch2: true, after: "l2_follow", name: "The Regent of Ash", goal: {"kill": 1, "boss": "regent"}, offer: "Maelis Quintaine. The heir who read a two, who walked out of the records forty years ago. She leads the Unbound. She has always led the Unbound.\n\nShe's in the Pale Keep's throne room, sitting on a throne that isn't hers, waiting for you. She'll try to bind you with thread, and she'll try to take what lets you step between things. If she gets her hand on it, parry her and take it back.\n\nThe Ninth Hand would go itself. It isn't good enough, and she knows that. She's waiting for you because she thinks you are.", done: "She's gone. Not dead. Gone, into the door, and she took a thread of you with her. It came out of your chest like a hair caught on a nail.\n\nSorrel's furious. Ilse wants to look at you right now. Juni's asking if you're all right every half minute. Rowan hasn't said a word. He's standing between you and the door.\n\nA home with no name, and a name nobody will tell you. And now someone has a piece of you on the other side.\n\nWe'll get it back. That's not a promise from the Ninth Hand. That's from me.\n\n(End of Chapter 2, Act II.)", reward: {"exp": 0, "gold": 90000, "keys": 12, "tickets": 14, "dust": 60, "item": 6, "skein": 200, "thread": "regent"} },
-  l2_library: { giver: "sorrel", level: 100, side: true, after: "l2_archive", name: "Sorrel's Library", goal: {"signs": ["l2_book1", "l2_book2", "l2_book3"], "what": "Find the 3 books worth saving"}, offer: "Thessaly said the Hand has a library. She did NOT say it was underwater.\n\nThree books in the archive are worth a finger. One of the less useful fingers. A cookbook with notes in the margins, a treatise on why sand stands up, and a child's spelling book someone kept for a very long time.\n\nFind them. Carry them flat. They'll be dried page by page if it takes a year.", done: "\"A pinch of patience.\" That's going on a sampler.\n\nThe treatise is blank, which makes it the most honest science book in the house.\n\nAnd the spelling book. CROWN, over and over. Whoever she was, she practised that word until it was all she knew how to spell.\n\nThank you. Truly. Here: skeins. Unravelled my socks for them. Don't tell Ilse.", reward: {"exp": 0, "gold": 40000, "keys": 5, "tickets": 7, "dust": 30, "skein": 100} },
-  l2_dance: { giver: "juni", level: 100, side: true, after: "l2_seneschal", name: "The Last Dance", goal: {"sign": "l2_ballroom"}, offer: "There's a ballroom in the Pale Keep with thread people dancing in it. Coming apart a bit more every time they turn.\n\nDon't want to fight them. Just want somebody to watch. Feels like somebody should.\n\nWill you go? I'll come too. Stand at the back.", done: "They finished. Did you see? The music stopped and they bowed, all of them, to the doorway where you were standing. Then they just let go, all at once, and the thread floated up like snow going the wrong way.\n\nSaddest, prettiest thing under the sun. Going to need a minute. And a biscuit.", reward: {"exp": 0, "gold": 38000, "keys": 5, "tickets": 6, "dust": 28, "skein": 60, "thread": "elite"} },
+  l2_library: { giver: "sorrel", level: 100, side: true, after: "l2_archive", name: "Sorrel's Library", goal: {"signs": ["l2_book1", "l2_book2", "l2_book3"], "what": "Find the 3 books worth saving"}, offer: "Thessaly said the Hand has a library. She did NOT say it was underwater.\n\nThree books in the archive are worth a finger. One of the less useful fingers. A cookbook with notes in the margins, a treatise on why sand stands up, and a child's spelling book someone kept for a very long time.\n\nFind them. Carry them flat. They'll be dried page by page if it takes a year.", done: "\"A pinch of patience.\" That's going on a sampler.\n\nThe treatise is blank, which makes it the most honest science book in the house.\n\nAnd the spelling book. CROWN, over and over. Whoever she was, she practised that word until it was all she knew how to spell.\n\nThank you. I mean it. Here, have some skeins. I unravelled my socks for them. Don't tell Ilse.", reward: {"exp": 0, "gold": 40000, "keys": 5, "tickets": 7, "dust": 30, "skein": 100} },
+  l2_dance: { giver: "juni", level: 100, side: true, after: "l2_seneschal", name: "The Last Dance", goal: {"sign": "l2_ballroom"}, offer: "There's a ballroom in the Pale Keep with thread people dancing in it. Coming apart a bit more every time they turn.\n\nI don't want to fight them. I just want somebody to watch. I feel like somebody should.\n\nWill you go? I'll come too. I'll stand at the back.", done: "They finished. Did you see? The music stopped and they bowed, all of them, to the doorway where you were standing. Then they just let go, all at once, and the thread floated up like snow going the wrong way.\n\nThat was the saddest, prettiest thing I\'ve ever seen. I\'m going to need a minute. And a biscuit.", reward: {"exp": 0, "gold": 38000, "keys": 5, "tickets": 6, "dust": 28, "skein": 60, "thread": "elite"} },
   l2_loose: { giver: "corve", level: 100, side: true, repeat: true, after: "l2_loom", name: "Loose Threads", goal: {"kill": 15, "enemy": "unwoven"}, twist: {"kind": "streak", "k": 5, "gap": 6}, offer: "The Guild's had a run of strange complaints: thread in the river, thread in the bread, a horse wearing a white scarf it definitely didn't own.\n\nIt's coming from the Pale Keep. Fifteen of the Unwoven, and the board pays in whatever you like. Word is you like skeins.\n\nThe board pays extra for tidiness. Five in a row. No loose ends.", done: "Paid in full. The horse has given the scarf back. Come back when the board fills up again. It always does.", reward: {"exp": 0, "gold": 20000, "keys": 2, "tickets": 3, "dust": 20, "skein": 150, "thread": "elite"} },
 });
 Object.assign(MOMENTS, {
@@ -2676,8 +2676,8 @@ Object.assign(MOMENTS, {
   "l2_regent:start": [["", "The throne room is open to the sky. Ash is falling, very gently, on a throne of white stone. A woman in grey sits on it as if she was born there."], ["", "\"So you're the door.\" Maelis Quintaine looks you over, the way you look at a key. \"Smaller than I hoped. They always are.\""], ["", "\"I read a two, you know. They laughed. Then they took my mother's crown and called it peace.\""], ["", "\"Behind you is what made the old gods. I don't want to be a god. I just want them to stop laughing.\" She stands. \"Hold still.\""]],
   "l2_regent:ready": [["", "Maelis staggers. She doesn't fall. She laughs, and puts her hand flat against your chest, and pulls."], ["", "Something comes out of you like a hair caught on a nail: one bright thread, long and thin. She winds it round her finger."], ["", "\"That will do.\" Behind the throne the air folds open. She steps backwards through it, still smiling, and is gone."], ["rowan", "Hounds! On me! ...She's gone. She's gone. Are you hurt? Look at me. Are you hurt?"], ["sorrel", "She took a thread. Of you. Out of you. No idea what that means, and not knowing is the worst part."]],
 });
-NPCS.rowan.greetBy = [...(NPCS.rowan.greetBy || []), ...[["l2_seneschal", "Morning. A whole year of 'the stranger'. Not starting on 'Highness' now. Unless you want it? Do you? ...No. Sun's mercy. What do you need?"], ["l2_regent", "Keep looking at that door. Every blink, checking it's shut. What do you need?"]]];
-NPCS.ilse.greetBy = [...(NPCS.ilse.greetBy || []), ...[["l2_keep", "Came back from that keep with dust on your boots that's no sand of ours. Sit. Let's look at you."], ["l2_regent", "Show me where she pulled it. ...No mark. Nothing. That's worse than a mark, if you ask a healer."]]];
+NPCS.rowan.greetBy = [...(NPCS.rowan.greetBy || []), ...[["l2_seneschal", "Morning. I've called you 'the stranger' for a whole year, so I'm not going to start calling you 'Highness'. Unless you'd like me to? ...No? Thank goodness. What do you need?"], ["l2_regent", "I keep looking at that door to make sure it's still shut. I can't help it. What do you need?"]]];
+NPCS.ilse.greetBy = [...(NPCS.ilse.greetBy || []), ...[["l2_keep", "You came back from that keep with dust on your boots, and it isn't our sand. Sit down and let me look at you."], ["l2_regent", "Show me where she pulled it. ...No mark. Nothing. That's worse than a mark, if you ask a healer."]]];
 NPCS.juni.greetBy = [...(NPCS.juni.greetBy || []), ...[["l2_seneschal", "Highness Stranger. Stranger Highness. I'm trying them out. Neither of them's very good.\n\nWhat's up?"], ["l2_regent", "I'm fine. I'm fine! I'm just going to stand here. Next to you. For a bit.\n\nWhat's up?"]]];
 NPCS.sorrel.greetBy = [...(NPCS.sorrel.greetBy || []), ...[["l2_loom", "Bring me any thread you won't use. I'm making a chart. It's a very important chart. No, you can't see it yet."], ["l2_regent", "A thread of you, on the other side. Which means there's a way across that she knows and we don't. I intend to fix that."]]];
 NPCS.corve.greetBy = [...(NPCS.corve.greetBy || []), ...[["l2_ink", "Rank D. Earned by deeds. The capital's sent three letters about it. I've framed them."]]];
@@ -2697,14 +2697,14 @@ Object.assign(SIGNS, {
 });
 Object.assign(QUESTS, {
   l3_door: {"giver": "sorrel", "level": 100, "ch2": true, "after": "l2_regent", "name": "The Door Won't Shut", "goal": {"sign": "l3_doorsign"}, "offer": "Maelis went through the door behind the throne, and it hasn't closed since. We've tried. Rowan tried quite hard, and then pretended he hadn't.\n\nThere's a theory, and it's a hateful one. The door is open because part of you is on the other side. The thread she took.\n\nGo and put your hand on it. If the theory's right, it'll know you. If it's wrong, a page of this notebook gets eaten. A small page.", "done": "It knew you. Of course it knew you.\n\nSo: a door that stays open as long as a piece of you is through it. Which means the only way to shut it is to go and get that piece back.\n\nThe notebook stays whole. Every page. Rowan's going to want to talk to you.", "reward": {"exp": 0, "gold": 60000, "keys": 8, "tickets": 10, "dust": 40, "skein": 120}},
-  l3_through: {"giver": "rowan", "level": 100, "ch2": true, "after": "l3_door", "name": "Through", "goal": {"reach": "seam"}, "offer": "Sorrel says the door won't close till you get back what Maelis took. Been turning it over all night, and there's no way round it.\n\nSo here's how it goes. The Hounds go through together, or nobody goes. You don't put one foot past that door before I do.\n\n...That's not worrying. Fine. It is. Walk with me.", "done": "Everything's stopped. The ash. The fire. Those people. Like walking into a painting somebody forgot to finish.\n\nStay close. If anything here starts moving, I want to see it before it sees you.", "reward": {"exp": 0, "gold": 62000, "keys": 8, "tickets": 10, "dust": 40, "item": 6, "skein": 120}},
-  l3_held: {"giver": "ilse", "level": 100, "ch2": true, "after": "l3_through", "name": "Held Still", "goal": {"kill": 11, "enemy": "stilled"}, "twist": {"kind": "riposte", "n": 3}, "offer": "Sat with one of the people here for an hour. Listened for a heartbeat. There was one. Just one, and then nothing, and then another, a long time later.\n\nThey're not dead. They're waiting for the next second, and it never comes. Go near and it's like it hurts them, and they lurch at you.\n\nWhen you strike them, their second finally arrives. They finish what they were doing, and they rest. Eleven of them, between here and the clock. Be gentle with them. As gentle as anyone can be with a sword.\n\nWhen one lurches, turn it and answer at once. Three like that. Quick is kinder.", "done": "One of them finished a sentence. Out loud, after who knows how long. \"...and then we'll go home.\" Then she lay down and closed her eyes.\n\nI'm all right. Healers see people rest all the time.\n\nNever been this glad about it, that's all.", "reward": {"exp": 0, "gold": 64000, "keys": 8, "tickets": 10, "dust": 42, "skein": 140}},
-  l3_clockless: {"giver": "juni", "level": 100, "ch2": true, "after": "l3_held", "name": "Every Moment at Once", "goal": {"kill": 1, "boss": "clockless"}, "offer": "There's a thing in the middle of the Seam with a clock where its face should be. No hands on the clock. No numbers. It just stands there going tick. Tick. TICK.\n\nCounted. Every five seconds. And whenever it swings at you, the swing doesn't happen. It just waits, glowing on the floor, until the tick. Then everything happens at once!\n\nSo don't watch the arm. Watch the floor, and count with me. And the moment it ticks, hit it as hard as you can: it has to wind itself back up. Very good at counting, me.", "done": "It stopped ticking. And then, all over the Seam, really quietly, all the other clocks started.\n\nThat was you. That was us! Did you hear them?\n\nGoing to remember that sound forever. Tick. Tick. In a nice way now.", "reward": {"exp": 0, "gold": 80000, "keys": 10, "tickets": 12, "dust": 50, "item": 6, "skein": 200, "thread": "boss"}},
-  l3_patterns: {"giver": "sorrel", "level": 100, "ch2": true, "after": "l3_clockless", "name": "Patterns", "goal": {"pattern": true}, "offer": "The chart is finished. The very important chart. You may now see the chart.\n\nWeave the same kind of thread onto two of your skills and they start talking to each other. Two keen threads make all of you a little keener. Put the same kind on all four, and it becomes a habit, a whole way of fighting.\n\nTechnique has a shape. Calling it a Pattern. Weave one and say if the chart's right. (The Loom shows your Patterns. Green means it's on.)", "done": "Right! So rarely right this quickly. Let me enjoy it.\n\nAlso: the Loom will mend now, if you ask it. Three threads you don't need, the same rarity, and some Skeins, and it twists them into one better one. Three of my socks went that way. It worked. The socks are gone, but it worked.", "reward": {"exp": 0, "gold": 60000, "keys": 8, "tickets": 10, "dust": 40, "skein": 160, "thread": "elite"}},
+  l3_through: {"giver": "rowan", "level": 100, "ch2": true, "after": "l3_door", "name": "Through", "goal": {"reach": "seam"}, "offer": "Sorrel says the door won't close till you get back what Maelis took. I've been turning it over all night, and I can't see a way round it.\n\nSo here's how it goes. The Hounds go through together, or nobody goes. You don't put one foot past that door before I do.\n\n...I'm not worrying. Fine. I am. Walk with me.", "done": "Everything's stopped. The ash, the fire, those people. It's like walking into a painting that somebody forgot to finish.\n\nStay close. If anything here starts moving, I want to see it before it sees you.", "reward": {"exp": 0, "gold": 62000, "keys": 8, "tickets": 10, "dust": 40, "item": 6, "skein": 120}},
+  l3_held: {"giver": "ilse", "level": 100, "ch2": true, "after": "l3_through", "name": "Held Still", "goal": {"kill": 11, "enemy": "stilled"}, "twist": {"kind": "riposte", "n": 3}, "offer": "I sat with one of the people here for an hour, and I listened for a heartbeat. There was one. Just one, and then nothing, and then another, a long time later.\n\nThey're not dead. They're waiting for the next second, and it never comes. Go near and it's like it hurts them, and they lurch at you.\n\nWhen you strike them, their second finally arrives. They finish what they were doing, and they rest. Eleven of them, between here and the clock. Be gentle with them. As gentle as anyone can be with a sword.\n\nWhen one lurches, turn it and answer at once. Three like that. Quick is kinder.", "done": "One of them finished a sentence. Out loud, after who knows how long. \"...and then we'll go home.\" Then she lay down and closed her eyes.\n\nI'm all right. I see people go to sleep all the time.\n\nI've just never been this glad about it.", "reward": {"exp": 0, "gold": 64000, "keys": 8, "tickets": 10, "dust": 42, "skein": 140}},
+  l3_clockless: {"giver": "juni", "level": 100, "ch2": true, "after": "l3_held", "name": "Every Moment at Once", "goal": {"kill": 1, "boss": "clockless"}, "offer": "There's a thing in the middle of the Seam with a clock where its face should be. No hands on the clock. No numbers. It just stands there going tick. Tick. TICK.\n\nI counted. It\'s every five seconds. And whenever it swings at you, the swing doesn't happen. It just waits, glowing on the floor, until the tick. Then everything happens at once!\n\nSo don't watch the arm. Watch the floor, and count with me. And the moment it ticks, hit it as hard as you can: it has to wind itself back up. I\'m very good at counting.", "done": "It stopped ticking. And then, all over the Seam, really quietly, all the other clocks started.\n\nThat was you. That was us! Did you hear them?\n\nI\'m going to remember that sound forever. Tick. Tick. In a nice way now.", "reward": {"exp": 0, "gold": 80000, "keys": 10, "tickets": 12, "dust": 50, "item": 6, "skein": 200, "thread": "boss"}},
+  l3_patterns: {"giver": "sorrel", "level": 100, "ch2": true, "after": "l3_clockless", "name": "Patterns", "goal": {"pattern": true}, "offer": "The chart is finished. The very important chart. You may now see the chart.\n\nWeave the same kind of thread onto two of your skills and they start talking to each other. Two keen threads make all of you a little keener. Put the same kind on all four, and it becomes a habit, a whole way of fighting.\n\nTechnique has a shape, and I'm calling it a Pattern. Weave one, and tell me if the chart's right. (The Loom shows your Patterns. Green means it's on.)", "done": "I was right! I\'m hardly ever right this quickly. Please let me enjoy it.\n\nAlso: the Loom will mend now, if you ask it. Three threads you don't need, the same rarity, and some Skeins, and it twists them into one better one. Three of my socks went that way. It worked. The socks are gone, but it worked.", "reward": {"exp": 0, "gold": 60000, "keys": 8, "tickets": 10, "dust": 40, "skein": 160, "thread": "elite"}},
   l3_fire: {"giver": "thessaly", "level": 100, "ch2": true, "after": "l3_patterns", "name": "What the Fire Was", "goal": {"signs": ["l3_officials", "l3_bed", "l3_light"], "what": "Look into the 3 held moments"}, "offer": "The Ninth Hand has one rule for old places. Don't just fight through them. Read them.\n\nThe Seam isn't a place. It's one day, held still. Votum's last day. And if it's held, then everything that happened on it is still there to see.\n\nThree moments, Juni says, that the light seems to gather around. Look at them. Then come and say what you saw. Take your time with it.", "done": "Grown-ups at a door, wanting. A small bed, empty. And light coming down a mountain, with nobody running.\n\nThat story's known here. Pieces of it, from the Drowned Archive, in pages the ink hadn't eaten yet. The court wanted the heir gone, so badly that the wanting itself made the child sick. And somebody made a wish to save them.\n\nYou don't need to say anything. Just going to stand here a moment, if that's all right.", "reward": {"exp": 0, "gold": 66000, "keys": 8, "tickets": 10, "dust": 44, "item": 6, "skein": 140}},
-  l3_knights: {"giver": "corve", "level": 100, "ch2": true, "after": "l3_fire", "name": "Knights in the Seam", "goal": {"kill": 6, "enemy": "spindle", "map": "seam"}, "twist": {"kind": "leader", "name": "Maelis's Second", "affix": "vampiric"}, "offer": "Maelis didn't go through alone. Ten of her Spindle Knights followed her in, and they're guarding the way to the last of it, wherever that is.\n\nThe Guild doesn't take contracts in places that aren't on any map. An exception's been made. Several, today.\n\nSix, and her Second. Then the road's yours.\n\nHer Second leads them. It drinks from every blow it lands, so don't let it land many.", "done": "Six, and her Second, and the way's open. There's one moment left at the far end of the Seam. The knights called it the Last Moment, like it was a place.\n\nShe's in there. Rowan's already standing by the door, very politely not going through it without you.", "reward": {"exp": 0, "gold": 70000, "keys": 8, "tickets": 10, "dust": 46, "item": 6, "skein": 160}},
-  l3_maelis: {"giver": "rowan", "level": 100, "ch2": true, "after": "l3_knights", "name": "The Last Moment", "goal": {"kill": 1, "boss": "threadbearer"}, "offer": "She's in there with your thread wound round her finger. Sorrel thinks she can stop time with it. Your Step, stolen and turned round.\n\nIf she stops time on you, you won't be able to move. Don't panic. Wait for it to start again and parry the instant it does. And if your Step's ready, Sorrel thinks you can Step right inside her stopped moment, and cut it open from the inside.\n\nTried to go in first. Couldn't. The Last Moment only lets in the one it's waiting for, and that isn't me. Hate it. I'll be at the door the whole time. Go and get it back.", "done": "Got it back. It shows. You're standing the way you used to, before she took it.\n\nAnd the woman at the end, in white and gold. No need to explain. Your face said enough.\n\nWe'll find a way to her. All of us, together. That's not a promise from the Ninth Hand. That's from me.\n\n(End of Chapter 2, Act III.)", "reward": {"exp": 0, "gold": 110000, "keys": 14, "tickets": 16, "dust": 70, "item": 6, "skein": 300, "thread": "regent"}},
-  l3_mended: {"giver": "ilse", "level": 100, "side": true, "after": "l3_patterns", "name": "Mended", "goal": {"mend": true}, "offer": "Sorrel says the Loom can mend now. Three loose threads, twisted into one stronger one.\n\nWould like to see that. A whole life of stitching things back together, and not once has one come out stronger than it started.\n\nMend something, and show me?", "done": "Stronger than it started. Look at that.\n\nThank you. Needed to see something come back better today.", "reward": {"exp": 0, "gold": 40000, "keys": 5, "tickets": 7, "dust": 30, "skein": 120, "thread": "elite"}},
+  l3_knights: {"giver": "corve", "level": 100, "ch2": true, "after": "l3_fire", "name": "Knights in the Seam", "goal": {"kill": 6, "enemy": "spindle", "map": "seam"}, "twist": {"kind": "leader", "name": "Maelis's Second", "affix": "vampiric"}, "offer": "Maelis didn't go through alone. Ten of her Spindle Knights followed her in, and they're guarding the way to the last of it, wherever that is.\n\nThe Guild doesn't take contracts in places that aren't on any map. I've made an exception. I've made several, today.\n\nSix, and her Second. Then the road's yours.\n\nHer Second leads them. It drinks from every blow it lands, so don't let it land many.", "done": "Six, and her Second, and the way's open. There's one moment left at the far end of the Seam. The knights called it the Last Moment, like it was a place.\n\nShe's in there. Rowan's already standing by the door, very politely not going through it without you.", "reward": {"exp": 0, "gold": 70000, "keys": 8, "tickets": 10, "dust": 46, "item": 6, "skein": 160}},
+  l3_maelis: {"giver": "rowan", "level": 100, "ch2": true, "after": "l3_knights", "name": "The Last Moment", "goal": {"kill": 1, "boss": "threadbearer"}, "offer": "She's in there with your thread wound round her finger. Sorrel thinks she can stop time with it. Your Step, stolen and turned round.\n\nIf she stops time on you, you won't be able to move. Don't panic. Wait for it to start again and parry the instant it does. And if your Step's ready, Sorrel thinks you can Step right inside her stopped moment, and cut it open from the inside.\n\nI tried to go in first, and I couldn't. The Last Moment only lets in the person it's waiting for, and that isn't me. I hate it. I'll be at the door the whole time. Go and get it back.", "done": "You got it back. I can tell. You're standing the way you used to, before she took it.\n\nAnd there\'s the woman at the end, in white and gold. You don\'t have to explain. I saw your face.\n\nWe'll find a way to her. All of us, together. That's not a promise from the Ninth Hand. That's from me.\n\n(End of Chapter 2, Act III.)", "reward": {"exp": 0, "gold": 110000, "keys": 14, "tickets": 16, "dust": 70, "item": 6, "skein": 300, "thread": "regent"}},
+  l3_mended: {"giver": "ilse", "level": 100, "side": true, "after": "l3_patterns", "name": "Mended", "goal": {"mend": true}, "offer": "Sorrel says the Loom can mend now. Three loose threads, twisted into one stronger one.\n\nI'd like to see that. I've spent my whole life stitching things back together, and not one of them ever came out stronger than it started.\n\nMend something, and show me?", "done": "Stronger than it started. Look at that.\n\nThank you. I needed to see something come back better today.", "reward": {"exp": 0, "gold": 40000, "keys": 5, "tickets": 7, "dust": 30, "skein": 120, "thread": "elite"}},
   l3_clocks: {"giver": "corve", "level": 100, "side": true, "repeat": true, "after": "l3_clockless", "name": "Stopped Clocks", "goal": {"kill": 15, "enemy": "stilled"}, "twist": {"kind": "many", "n": 3, "k": 3}, "offer": "The Seam keeps catching people's seconds and holding on to them. Every one you let go makes it a little quieter in there.\n\nFifteen of the Stilled, and the board pays in Skeins and thread. It always has a few more.\n\nThey stand close, waiting. Let three go at once, a few times, and the Seam quiets faster.", "done": "Paid in full. Come back when the board fills up. In the Seam, it always does.", "reward": {"exp": 0, "gold": 22000, "keys": 2, "tickets": 3, "dust": 22, "skein": 180, "thread": "elite"}},
 });
 Object.assign(MOMENTS, {
@@ -2716,12 +2716,12 @@ Object.assign(MOMENTS, {
   "l3_maelis:start": [["", "Maelis stands between you and the woman in white and gold, winding your thread round and round her finger."], ["", "\"Do you know what this is? It's the Step. Your Step. With it I can walk between seconds.\" She smiles. \"I've been practising.\""], ["", "\"The wish is long gone, you know. You gave it back. She's held this moment anyway, longer than anyone remembers, with nothing but her own two hands.\" Maelis lifts her hand. \"Let's see how you like being held.\""]],
   "l3_maelis:ready": [["", "Maelis stumbles. Your thread slips off her finger and comes back to you like a sigh: into your chest, warm, and the strings you walk go further than ever."], ["", "She looks past you at the woman in white and gold, and something on her face gives way. \"I only wanted them to stop laughing,\" she says, very quietly."], ["", "Then she steps backwards into the held light, and is still."], ["", "The woman in white and gold doesn't open her eyes. But her hands, very slightly, relax."], ["", "She is still waiting."]],
 });
-NPCS.rowan.greetBy = [...(NPCS.rowan.greetBy || []), ...[["l3_through", "The Seam, then. Stopped asking if you're sure. Asking if you've eaten instead. Have you? What do you need?"], ["l3_maelis", "Got your Step back. Standing like yourself again. Hard not to notice. What do you need?"]]];
+NPCS.rowan.greetBy = [...(NPCS.rowan.greetBy || []), ...[["l3_through", "So we're going into the Seam. I've stopped asking you if you're sure. I'm going to ask you if you've eaten instead. Have you?"], ["l3_maelis", "You\'ve got your Step back. You\'re standing like yourself again. I noticed it straight away. What do you need?"]]];
 NPCS.ilse.greetBy = [...(NPCS.ilse.greetBy || []), ...[["l3_held", "When it's quiet, that one heartbeat's still there. Not a bad sound. Sit down, let's look at you."]]];
-NPCS.juni.greetBy = [...(NPCS.juni.greetBy || []), ...[["l3_clockless", "Tick. Tick. Can't stop doing it. Sorrel says it's a habit now. What's up?"], ["l3_maelis", "She's holding the door closed. The lady at the end. She looks so tired. We're going to help her, right? ...Right. What's up?"]]];
-NPCS.sorrel.greetBy = [...(NPCS.sorrel.greetBy || []), ...[["l3_patterns", "The chart has a second page now. Don't ask what's on it. Fine, ask. No, don't."], ["l3_maelis", "All that time, holding one moment. Been trying to work out how long. The numbers don't help. Doing them anyway."]]];
+NPCS.juni.greetBy = [...(NPCS.juni.greetBy || []), ...[["l3_clockless", "Tick. Tick. I can't stop doing it! Sorrel says it's a habit now. What's up?"], ["l3_maelis", "She's holding the door closed. The lady at the end. She looks so tired. We're going to help her, right? ...Right. What's up?"]]];
+NPCS.sorrel.greetBy = [...(NPCS.sorrel.greetBy || []), ...[["l3_patterns", "The chart has a second page now. Don't ask what's on it. Fine, ask. No, don't."], ["l3_maelis", "She held one single moment, all that time. I've been trying to work out how long it was. The numbers don't make me feel any better, but I'm doing them anyway."]]];
 NPCS.corve.greetBy = [...(NPCS.corve.greetBy || []), ...[["l3_knights", "The Guild's rules don't cover places that aren't on maps. I've written some. You're in most of them."]]];
-NPCS.thessaly.greetBy = [...(NPCS.thessaly.greetBy || []), ...[["l3_fire", "Read about that day in pages the ink had half eaten. Never thought to stand in it. Don't mind me."], ["l3_maelis", "Maelis is held now, at the edge of it. Waiting, like everyone else in there. I didn't expect to feel sorry for her."]]];
+NPCS.thessaly.greetBy = [...(NPCS.thessaly.greetBy || []), ...[["l3_fire", "I've only ever read about that day, in books that were falling to pieces. I never thought I'd stand in it. Don't mind me. I just need a moment."], ["l3_maelis", "Maelis is held now, at the edge of it. Waiting, like everyone else in there. I didn't expect to feel sorry for her."]]];
 
 // ============================================================================
 // (Act IV, part one, on the act-iv branch: docs/design/chapter-2-act-iv.md) The Loosening: the parts that hold for any
@@ -2744,8 +2744,8 @@ Object.assign(MOMENTS, {
   "l4_first:start": [["", "It comes through the light at the far end, folding itself out like a letter. It has no face, only a thin ring of light above where one should be. Its hands are pressed together, the way you'd hold them to ask for something."], ["", "Where you stand, it watches. Where you stood, it remembers."], ["corve", "Keep moving. Hit it when you can. That's the whole plan, and the Guild is very proud of it."]],
   "l4_first:ready": [["", "Orison folds back into the light, hands still pressed together. The sound behind the wall goes quiet for a moment, as if it's listening."], ["", "Far away, on the Loom in the Pale Keep, a fourth string goes taut."], ["sorrel", "Feel that? The Loom. Something's opened. Going to look. Nobody stop me. ...Somebody come with me."]],
 });
-NPCS.rowan.greetBy = [...(NPCS.rowan.greetBy || []), ...[["l4_morning", "It's moving in there now. Better or worse, who knows. Watching it anyway. What do you need?"]]];
-NPCS.juni.greetBy = [...(NPCS.juni.greetBy || []), ...[["l4_steps", "Started walking in circles everywhere, just in case. Ilse says it's exhausting to watch. What's up?"]]];
+NPCS.rowan.greetBy = [...(NPCS.rowan.greetBy || []), ...[["l4_morning", "It's started moving in there. I don't know if that's better or worse, so I'm keeping an eye on it. What do you need?"]]];
+NPCS.juni.greetBy = [...(NPCS.juni.greetBy || []), ...[["l4_steps", "I've started walking in circles everywhere, just in case. Ilse says it makes her tired to watch. What's up?"]]];
 NPCS.thessaly.greetBy = [...(NPCS.thessaly.greetBy || []), ...[["l4_behind", "Something has been pushing on that wall for longer than our kingdom has had a name. I'd like to know its name."]]];
 NPCS.corve.greetBy = [...(NPCS.corve.greetBy || []), ...[["l4_first", "Orison. The board's started a new column for things from behind the wall. I'd like it to stay short."]]];
 NPCS.sorrel.greetBy = [...(NPCS.sorrel.greetBy || []), ...[["l4_fourth", "Page three of the chart is just a drawing of you standing very still, looking competent. It's my favourite page."]]];
@@ -2768,7 +2768,7 @@ Object.assign(MOMENTS, {
   "l4_letgo:ready": [["", "You pick up the ribbon. When you look up, she's watching you, and her hands are shaking."], ["", "You don't remember deciding. You just say it: you can stop now. It's all right. You can let go."], ["", "She smiles. It's the smile from the painting."], ["", "Then the light goes out, gently, like a breath let go."], ["", "When it comes back, she isn't there."], ["", "Far away, in a room of white stone in the Pale Keep, nobody sees the painting change: the hole is gone. The woman holds a baby in her arms again. Its face is turned away."]],
 });
 NPCS.ilse.greetBy = [...(NPCS.ilse.greetBy || []), ...[["l4_maelis", "She said it was a question. Who asked it, though? Sit. Let's look at you."]]];
-NPCS.ilse.greetBy = [...(NPCS.ilse.greetBy || []), ...[["l4_letgo", "Everyone came home. Counted at the gate, and again at supper. ...Every time, one more than there were. Sit down. Let's look at you."]]]; // (1.12.1)
+NPCS.ilse.greetBy = [...(NPCS.ilse.greetBy || []), ...[["l4_letgo", "Everyone came home. I counted you all at the gate, and again at supper. ...Both times I counted one too many. Sit down and let me look at you."]]]; // (1.12.1)
 NPCS.rowan.greetBy = [...(NPCS.rowan.greetBy || []), ...[["l4_letgo", "Morning. Have you eaten? ...No? Me neither. Let's fix that before Ilse finds out. What do you need?"]]];
 NPCS.thessaly.greetBy = [...(NPCS.thessaly.greetBy || []), ...[["l4_letgo", "I'm not going to tell you what the page says. Not yet. Partly because I don't understand it. Mostly because I do."]]];
 NPCS.juni.greetBy = [...(NPCS.juni.greetBy || []), ...[["l4_letgo", "I definitely heard someone laugh. Definitely! Ilse says it was the wind. There's no wind in there. What's up?"]]];

@@ -53,7 +53,7 @@ with sync_playwright() as pw:
     pos2 = pg.evaluate("() => [game.world.player.x, game.world.player.z]")
     check(abs(pos[0] - pos2[0]) + abs(pos[1] - pos2[1]) < 0.05, 'and cannot be moved while the scene plays', f'{pos} {pos2}')
     check(pg.evaluate("() => document.getElementById('moment').classList.contains('on')"), 'a line waits on screen')
-    for _ in range(4):
+    for _ in range(5):
         pg.wait_for_timeout(1300); pg.keyboard.press('Space')
     pg.wait_for_timeout(900)
     check(not pg.evaluate("() => game.scene.on") and pg.evaluate("() => game.mode") == 'talk', 'Space reads it through; then Wren\'s panel opens', pg.evaluate("() => game.mode"))

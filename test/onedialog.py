@@ -65,7 +65,7 @@ with sync_playwright() as pw:
                 if r and not (r[1] and r[2]): bad.append((page, id, n, r))
                 nx = pg.query_selector('#tutor:not(.hidden) .tu-next:not(.hidden)')
                 if not nx: break
-                nx.click(); pg.wait_for_timeout(160)
+                nx.evaluate('(e) => e.click()'); pg.wait_for_timeout(160)  # (2.77.4) pressed in the page: a click from outside waits for two still frames, nine seconds each here
             J("() => game.tutor.cancel()"); pg.wait_for_timeout(60)
     check('every tutorial, read through from the game and from a window: what is lit is on the screen', not bad, bad[:6])
     # a picture that does not come is asked for again

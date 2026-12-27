@@ -469,10 +469,9 @@ export const TUTORIALS = {
       return [
         { target: () => (talking() ? accept() : null), title: 'A quest for you', text: '<b>Somebody wants something done.</b> Read what it is.', do: `Press Accept, or ${kbd('F')}`, until: () => taken() > n0, lost: { target: null, text: `Talk to them again to take it: walk up and ${kbd('Right-click')} them. The light over their head marks them.` } },
         { target: () => (talking() ? document.getElementById('btn-talk-close') : null), title: 'Off you go', text: '<b>It is yours now.</b>', do: `${kbd('Esc')} closes this window`, until: () => !talking() },
-        { target: '#quest-track', title: 'Your quests', text: '<b>What you are doing, and what is next, is kept here.</b> Click a quest to follow it, or <b>Go</b> to walk there.', next: true },
-        { target: null, title: 'Follow the arrows', text: '<b>The glowing arrows lead to your next step.</b> A beam of light stands where they end.', next: true },
-        { target: '#btn-guide', title: 'The Guide', text: `<b>${kbd('H')} opens the Guide</b>: what to do next, where to level, and your next job.`, next: true },
-        { target: '#btn-help', title: 'Seen it before?', text: `<b>Every tutorial can be played again</b>: ${kbd('?')} Help, then <b>Tutorials</b>.`, next: true },
+        { target: '#btn-guide', title: 'Lost? Press H', text: `<b>${kbd('H')} opens the Guide</b>: what to do next, and where to level.`, next: true },
+        // (2.75.0) Ko Ko: "i would love this specific tutorial to end by letting the player try pressing go, as it is a powerful tool and should be the main way of navigation": it ends in the walk
+        { target: () => document.querySelector('#quest-track .qt-go[data-go-quest]:not(.no)') || document.querySelector('#quest-track .qt-go:not(.no)'), title: 'Press Go', text: `<b>Your hero walks there, all the way.</b> Through portals too. ${kbd('Esc')} stops the walk.`, do: 'Press <b>Go</b>', click: true },
       ];
     },
   },
@@ -575,26 +574,15 @@ export const TUTORIALS = {
       { target: '.slot[data-slot="q"]', title: 'A string of three', text: '<b>Q is three presses, and the third is a finisher.</b> Press again within 2.5 seconds to go on. The pips on the key turn gold when the finisher is next.', next: true },
     ],
   },
-  // (2.72.0) sim/cancel.js, with its timing drawn under the hero (ui/cancelbar.js). Ko Ko: "i want the timing to be precise, just like in league ... update the tutorial". It was "Weaving" (2.68.0),
-  // which taught E alone; E is its last step now. Each step counts only presses that were on the beat.
+  // (2.72.0) sim/cancel.js. (2.75.0) Ko Ko: "with a long tutorial ... considering that this is only for competitive players who want to min max their dmg, it should be optional and be different from other
+  // tutorials with its own dedicated environment": it is played in the Practice Yard now (ui/cancellesson.js) and opened by hand; this is its line in the list, and its one page to read.
   cancel: {
-    name: 'Animation cancelling',
-    about: 'Cut the end off every blow with a well timed press.',
-    where: 'the skill bar',
-    soft: true,
-    steps: () => {
-      const C = cancels, q = kbd(slotKey('q').toUpperCase()), e = kbd(slotKey('e').toUpperCase()), at = { ...C.by }, n = (k) => (C.by[k] || 0) - (at[k] || 0), weaves = weavesMade.n;
-      const left = (k, of) => `${Math.min(of, n(k))} of ${of}`;
-      let run0 = null;
-      return [
-        { clear: true, title: 'Every blow has a tail', text: 'The bar under you is one blow. <b>It lands on the white line.</b> What comes after is only your hero putting the weapon away. Do something else in the <b>gold</b>, and that part is skipped.', next: true },
-        { clear: true, title: 'Attack, then Q', text: () => `Right-click an enemy. <b>Press ${q} just after the blow lands.</b> Too early and the attack is lost. Press once: mashing spoils it.`, do: () => `Attack, ${q} in the gold: ${left('aa>q', 3)}`, until: () => n('aa>q') >= 3 },
-        { clear: true, title: 'Q, then attack', text: () => `Now the other way. <b>As ${q} lands, right-click the enemy again.</b> Your next attack starts at once instead of waiting its turn.`, do: () => `${q}, right-click in the gold: ${left('skill>aa', 3)}`, until: () => n('skill>aa') >= 3 },
-        { clear: true, title: 'Keep it going', text: () => `Attack, ${q}, attack, ${q}. <b>Each one as the last one lands.</b> It works with every skill, and a step away after an attack costs you nothing.`, do: () => `Four clean in a row: ${Math.min(4, run0 == null ? 0 : C.run)} of 4`, until: () => { if (run0 == null) { run0 = 1; C.run = 0; } return C.run >= 4; } },
-        { target: () => document.querySelector('.slot[data-slot="e"]'), clear: true, title: 'E needs no timing', text: `<b>${e} cuts anything short, at any moment</b>, even a skill you are still casting: it lands, and you are gone. It costs you the dash.`, do: `Press a skill, then ${e} straight away`, until: () => weavesMade.n > weaves },
-        { title: 'Want to practise?', text: 'Settings, <b>Show cancel timing</b> keeps the bar on. The Practice Yard on the title screen has dummies that do not mind.', next: true },
-      ];
-    },
+    name: 'Hit faster',
+    about: 'Optional, for damage chasers: animation cancelling, in the Practice Yard.',
+    where: 'the Practice Yard',
+    steps: () => [
+      { title: 'Hit faster', text: `<b>After a blow lands, your hero puts the weapon away.</b> Do something else right then, and that part is skipped: attack, ${kbd(slotKey('q').toUpperCase())}, attack, ${kbd(slotKey('q').toUpperCase())}. The lesson is in the Practice Yard.`, next: true },
+    ],
   },
   magekit: { // (2.11.0) sim/magekit.js
     cls: 'mage', // (2.55.0) whose it is: the others find it folded away

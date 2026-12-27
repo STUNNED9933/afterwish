@@ -139,6 +139,7 @@ import { weavesMade } from './ui/woven.js'; // (2.68.0)
 import { createDmgLines } from './ui/dmglines.js'; // (2.72.0)
 import { hitStyle, linesOf, splitLines, LineShare, HIT_KEYS } from './hitstyle.js'; // (2.72.0)
 import { createCancelBar, noteCancel } from './ui/cancelbar.js'; // (2.72.0)
+import { createCancelLesson } from './ui/cancellesson.js'; // (2.75.0)
 import { PingLayer, PingWheel, pingsMade, pingSays, PING_ICONS } from './ui/pings.js'; import { PINGS } from './sim/pings.js'; // (2.65.0)
 import { featCard, featRow } from './ui/featcard.js'; // (2.64.0) the Feat of the Month
 import { FEAT, RANKS as FEAT_RANKS, featOf, monthOf, monthName } from './sim/feats.js';
@@ -182,7 +183,7 @@ import { openingWorld, TRAINERS } from './sim/opening.js';
 import { replay } from './ui/replay.js';
 import { makeSteady } from './ui/steady.js';
 import { gpuKind, gpuSay, autoStart } from './ui/gpu.js'; // (2.74.0)
-import { flagHome, guideFits, guideAfter, openGpuGuide } from './ui/gpuguide.js'; // (2.74.0)
+import { flagHome, guideFits, guideAfter, gateDue, openGpuGate, openGpuGuide } from './ui/gpuguide.js'; // (2.74.0)
 import { makeBossCine } from './ui/bosscine.js'; // (1.83) boss fights, more like a film
 import { makeRankings } from './ui/rankings.js'; // (2.20.0) the Rankings
 import { STANCES as KIN_STANCES } from './sim/kin.js'; // (1.84) the Wishkin's stance colours
@@ -528,12 +529,17 @@ function start(hot = {}) {
     w.classList.remove('hidden');
   }
 
+  let gpuGate = (go) => go(); // (2.75.0) `go`, unless the small chip is drawing and there is likely a card: then the stop at the door first
   { // (2.74.0) What is drawing the game: said in the settings, and to a laptop whose browser has only the small chip, an offer to use the gaming card (ui/gpuguide.js). Automatic makes the small one do, so it is only an offer
     const el = $('graphics-chip'), home = DESKTOP ? '' : flagHome(navigator.userAgent, ((navigator.userAgentData && navigator.userAgentData.brands) || []).map((b) => b.brand).concat(navigator.brave ? ['Brave'] : [])), offer = $('gpu-offer'), fits = guideFits(gpuIs, home), was = guideAfter(settings.gpuAsked, gpuIs);
-    const guide = () => { sfx.ui && sfx.ui(); openGpuGuide({ gpu: gpuIs, home, sound: () => sfx.ui && sfx.ui(), onCopied: () => { settings.gpuAsked = { gpu: gpuIs, t: Date.now() }; storeSettings(settings); } }); };
+    const guide = (e, then = null) => { sfx.ui && sfx.ui(); openGpuGuide({ gpu: gpuIs, home, then, sound: () => sfx.ui && sfx.ui(), onCopied: () => { settings.gpuAsked = { gpu: gpuIs, t: Date.now() }; storeSettings(settings); } }); };
     if (gpuIs && gpuKind(gpuIs) !== 'soft') { el.textContent = `Drawn by: ${gpuSay(gpuIs)}. `; el.classList.remove('hidden'); if (fits) { const b = document.createElement('button'); b.type = 'button'; b.className = 'link-btn'; b.textContent = 'Use my gaming card instead'; b.addEventListener('click', guide); el.append(b); } }
     if (was === 'worked') { offer.textContent = `It worked: ${gpuSay(gpuIs)} is drawing the game now.`; offer.className = 'said'; } else if (fits && was === 'same') { offer.textContent = 'Still the small chip. This computer may have only that one, and the game is set up for it.'; offer.className = 'said same'; } else if (fits) { offer.textContent = 'Gaming laptop? Get the best graphics'; offer.className = ''; offer.addEventListener('click', guide); }
-    if (was) { delete settings.gpuAsked; storeSettings(settings); }
+    if (was) { delete settings.gpuAsked; if (was === 'same') settings.gpuGate = { n: 9, t: Date.now() }; storeSettings(settings); } // (tried, and there is only the small one: never asked again)
+    gpuGate = (go) => {
+      if (!gateDue(gpuIs, home, navigator.hardwareConcurrency || 0, settings.gpuGate, Date.now())) return go();
+      openGpuGate({ gpu: gpuIs, home, onFix: () => guide(null, go), onPlay: () => { settings.gpuGate = { n: ((settings.gpuGate && settings.gpuGate.n) || 0) + 1, t: Date.now() }; storeSettings(settings); go(); } });
+    };
   }
   // One character per class, used in both exploration and the arena.
   if (!CLASSES[settings.cls]) settings.cls = 'warrior';
@@ -1211,6 +1217,7 @@ function start(hot = {}) {
   for (const id of Object.keys(TUTORIALS)) if (!TUT_ORDER.includes(id) && id !== 'tutpage') TUT_ORDER.push(id);
   /** (2.52.0) Where a lesson is played: its place in the world, or its window. */
   const TUT_AT = {
+    cancel: { lesson: true }, // (2.75.0) played in the Practice Yard (openLesson)
     anvil: { want: () => ({ map: 'town', npc: 'bram' }), name: 'Bram and the anvil' },
     fishing: { want: () => ({ map: 'greenwood' }), name: 'the water on the Greenwood Trail' },
     jobadv: { want: () => ({ map: 'town', npc: Object.keys(NPCS).find((k) => NPCS[k].masterCls === world.cls) }), name: 'your instructor' },
@@ -1233,6 +1240,7 @@ function start(hot = {}) {
     const T = TUTORIALS[id], A = TUT_AT[id];
     if (!T || !A || tutShut(id)) return;
     if (tutor.active) tutor.skip(); // (one being read is put down)
+    if (A.lesson) { if (mode !== 'play') setMode('play'); openLesson(); return; }
     if (A.play) { if (mode !== 'play') setMode('play'); later(250, () => teach(id, true)); return; }
     if (A.open) { if (T.where) tutReplay.add(id); A.open(); later(400, () => { if (tutor.active !== id) teach(id, true); }); return; }
     const want = A.want();
@@ -9609,7 +9617,7 @@ if (!open) covers.push(cover(at, true));
   function clearTrial(sp) { clearSave(sp); if (sp !== clsOfKey(sp)) clearSave(clsOfKey(sp)); giveSavesBack(); }
   const guestNew = () => LIVE_SITE && !acct.info && !Online.signedIn(Online.baseOf(DEFAULT_SERVER)) && !settings.openingSeen && !settings.guest && !listSaveKeys().length && !onlineChars().length;
   let haveAccount = false;
-  $('btn-play-now').addEventListener('click', () => { if (TRYING) return openChars('offline'); sfx.unlock && sfx.unlock(); sfx.ui(); charsNext = 'guest'; makePick = TRYING ? 'whalesinger' : null; makeAppearance = null; setMode('charmake'); });
+  $('btn-play-now').addEventListener('click', () => { if (TRYING) return openChars('offline'); sfx.unlock && sfx.unlock(); sfx.ui(); gpuGate(() => { charsNext = 'guest'; makePick = null; makeAppearance = null; setMode('charmake'); }); });
   $('btn-have-account').addEventListener('click', () => { sfx.ui(); haveAccount = true; loginView(); });
   /**
    * (2.74.0) The graphics card's work, begun early. Each thing the world is drawn with needs a shader, made by the graphics driver the first time this browser meets it (it keeps
@@ -9870,7 +9878,7 @@ if (!open) covers.push(cover(at, true));
     if (LIVE_SITE && !acct.cfg) { loginMsg('Cannot reach the account server. Check your connection and try again.'); return; }
     if (acct.cfg && !acct.info) { loginMsg('Sign in to your Afterwish account first.'); return; }
     loginMsg('');
-    openWorlds();
+    gpuGate(() => openWorlds());
   }
   $('btn-login').addEventListener('click', doLogin);
   $('login-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); doLogin(); } });
@@ -10643,6 +10651,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   }
   function leavePractice() {
     if (!world || !world.practice) return;
+    if (lesson.on) lesson.stop(); // (2.75.0)
     $('practice-bar').classList.add('hidden');
     $('practice-panel').classList.add('hidden'); // (1.74.26)
     if (practiceSnap) { const was = JSON.parse(practiceSnap); for (const k of Object.keys(account)) delete account[k]; Object.assign(account, was); }
@@ -10893,6 +10902,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   }
   window.addEventListener('keydown', (e) => { if (e.key === 'F7' && !e.repeat && realmOn && mode === 'play') { e.preventDefault(); toggleRealmPower($('realm-power').classList.contains('hidden')); } });
   $('btn-title-practice').addEventListener('click', () => openPracticeChooser());
+  $('practice-lesson').addEventListener('click', () => { $('practice').classList.add('hidden'); lessonBack = null; enterLesson({ cls: practicePick.cls, spec: practicePick.spec, appearance: null }); }); // (2.75.0)
   $('btn-practice').addEventListener('click', () => {
     if (LIVE_SITE || (world && world.practice)) return; // (2.56.0) Ko Ko: "practice yard should not be accessible for normal players"
     // (1.74.26) Ko Ko: "give a warning when players try to enter the practice room that it will exit them from the server"
@@ -11330,6 +11340,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       $(`${id}-at`).addEventListener('change', (e) => { settings[`drink${k}At`] = Number(e.target.value); if (!settings[`drink${k}`]) $(id).click(); storeSettings(settings); });
     }
     const cbx = $('cancel-timing'); // (2.72.0)
+    { const b = $('btn-cancel-lesson'); if (b) b.addEventListener('click', () => { if (mode === 'pause') setMode('play'); openLesson(); }); } // (2.75.0)
     if (cbx) { cbx.checked = !!settings.cancelBar; cbx.addEventListener('change', () => { settings.cancelBar = cbx.checked; storeSettings(settings); }); }
     const qtr = $('quest-trail'); // (1.26)
     if (qtr) {
@@ -11556,12 +11567,68 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   // (2.72.0) the timing of a cancel under the hero (ui/cancelbar.js): while its tutorial plays, or for good in Settings. The world is asked to tell early and late presses too.
   const cancelBar = createCancelBar();
   let cancelAsked = null, cancelAskAt = 0;
+  // (2.75.0) The lesson in how to hit faster (ui/cancellesson.js): in the Practice Yard, on straw men, and only when it is asked for. From the server world the hero is saved and leaves, and comes back after.
+  let lessonBack = null;
+  const lesson = createCancelLesson({ keyName: () => skillKeys(settings.skillKeys).q || 'Q', world: () => world, leave: () => leaveLesson(), barKept: () => !!settings.cancelBar, keepBar: (v) => { settings.cancelBar = v; storeSettings(settings); const c = $('cancel-timing'); if (c) c.checked = v; }, sound: (k) => { if (k === 'good') { sfx.weave(1); sfx.ui(); } else sfx.ui(); } });
+  function openLesson() {
+    if (lesson.on || !world || !world.player || switching || (net && net.role === 'host') || opening.active || trialRun) return;
+    const p = world.player, who = { cls: world.cls, spec: p.path || p.spec || specsFor(world.cls)[0], appearance: p.appearance };
+    if (!(net && net.server)) { if (!net && world.mode === 'explore' && mode !== 'title') persist(); lessonBack = mode === 'title' || net ? null : { here: true }; return enterLesson(who); }
+    if (world.enemies.some((e) => !e.dead && !e.ally && e.aggro && Math.hypot(e.x - p.x, e.z - p.z) < 14)) { hud.hint('Finish this fight first.', 4); return; }
+    const was = net, el = document.createElement('div'); el.id = 'lesson-ask'; el.dataset.esc = '1'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    el.innerHTML = '<div><h2>Hit faster</h2><p>Two minutes in the Practice Yard, with straw men to hit. Your hero is saved, and you come straight back here after.</p><button type="button" class="primary" data-go>Go to the yard</button><button type="button" class="ghost" data-no>Not now</button></div>';
+    document.body.appendChild(el);
+    const shut = () => { el.remove(); window.removeEventListener('keydown', key, true); }, key = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); } };
+    window.addEventListener('keydown', key, true);
+    el.addEventListener('click', (e) => {
+      if (e.target === el || e.target.closest('[data-no]')) return shut();
+      if (!e.target.closest('[data-go]')) return;
+      shut(); if (net !== was) return;
+      loading.show('The Practice Yard');
+      finalSave(was).then(() => { if (net !== was) { loading.hide(); return; } lessonBack = { url: was.url, alone: !!was.alone, channel: was.channel || 0 }; leaveRoom('You left the server world. Your progress is saved.'); enterLesson(who); });
+    });
+    el.querySelector('[data-go]').focus();
+  }
+  function enterLesson({ cls, spec, appearance }) {
+    if (world && world.practice) leavePractice();
+    practiceSnap = JSON.stringify(account); practiceOn = true; practicePick = { cls, spec };
+    world = makeWorld({ save: { ...practiceSave({ cls, appearance }, cls, spec), appearance }, cls, mode: 'arena', practice: true });
+    world.practice.god = true; world.manaCost = () => 0;
+    renderer.setEnvironment('arena'); resetViews(); sfx.unlock(); setMode('play');
+    const p = world.player; for (const [dx, dz] of [[3.4, 0], [4.2, -2.6], [4.2, 2.6]]) applyNow({ type: 'practice', do: 'dummy', x: p.x + dx, z: p.z + dz });
+    arrive('The Practice Yard', { min: 400 });
+    lesson.start();
+  }
+  function leaveLesson() {
+    const back = lessonBack; lessonBack = null;
+    if (back) loading.show('Back to where you were', 'town');
+    leavePractice();
+    if (back && back.here) return startExplore();
+    if (back) goOnline(back.alone, back.url, back.channel);
+  }
   function cancelFrame(dt) {
-    const p = world && world.player, want = !!p && !p.dead && mode === 'play' && (!!settings.cancelBar || tutor.active === 'cancel');
+    const p = world && world.player, want = !!p && !p.dead && mode === 'play' && !!settings.cancelBar && !lesson.on;
+    if (lesson.on) lesson.tick(dt);
     if (want !== cancelBar.on) cancelBar.set(want);
-    const told = want || !!settings.cancelBar || tutor.active === 'cancel', t = performance.now();
+    const told = want || !!settings.cancelBar || lesson.on, t = performance.now();
     if (p && (cancelAsked !== told || (told && t > cancelAskAt))) { cancelAsked = told; cancelAskAt = t + 4000; world.command({ type: 'cancelWatch', on: told }); }
     if (want) cancelBar.tick(dt, renderer.project(p.x, -0.2, p.z + 1.1));
+  }
+  /**
+   * (2.75.0) Whether what the renderer has built is the place this world is. Ko Ko: "when loading, a split second frame appears of what i think as an empty echo ring map. This is a constant bug". Every hero's
+   * world, before it is anywhere, is an empty ring (it is what a World is made as), and between leaving one place and the next there is a moment when that is all there is: changing channel or hero, being
+   * dropped by the server, coming home from the Ring. Those frames are not drawn: the last picture stays until there is a place. A second and a half at most, then the land is put back by force.
+   */
+  let outAt = 0;
+  const emptyRing = () => LIVE_SITE && world.mode === 'arena' && !world.practice && !world.trial && !realmOn && !(net && net.role === 'client') && mode !== 'watch';
+  function inPlace() {
+    if (!world) return false;
+    const wrong = world.mode === 'explore' && renderer.exploreGroup && renderer.arenaGroup.visible, out = wrong || emptyRing();
+    if (!out) { outAt = 0; return true; }
+    window.game.unseen = (window.game.unseen || 0) + 1; // (for the checks)
+    const now = performance.now(); if (!outAt) outAt = now;
+    if (now - outAt < 1500 || !wrong) return false;
+    renderer.setEnvironment('explore'); outAt = 0; return true;
   }
   function handleEvent(ev) {
     if (opening.active) opening.event(ev); // (1.73)
@@ -11983,12 +12050,12 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'qStep': // (2.7.0) Q's string (sim/qstring.js): taught the first time it is pressed
         if (!ev.ally && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(600, () => { if (mode === 'play') teach('qstring'); });
-        if (!ev.ally && ev.n === 3 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.abilityUnlocked('e')) later(900, () => { if (mode === 'play') teach('cancel'); });
+        if (!ev.ally && ev.n === 3 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.abilityUnlocked('e')) { if (p.level >= 20 && !world.practice) hintOnce('hitfaster', 'Optional: a two minute lesson in hitting faster. Menu, Tutorials, "Hit faster".', 9); } // (2.75.0) Ko Ko: it opened by itself, in Haven, and held people still. It is asked for now
         break;
       case 'swing': case 'castStart': case 'blow': case 'cancel': // (2.72.0) sim/cancel.js
         if (ev.ally || (net && ev.hero !== undefined && ev.hero !== net.pid)) { if (ev.type !== 'swing') break; } else {
           if (ev.type === 'cancel') { noteCancel(ev); if (ev.grade === 'clean' && (ev.saved >= 0.03 || cancelBar.on)) { sfx.weave(cancelBar.on ? 1 : 0.5); if (ev.to !== 'aa' && ev.to !== 'move') hud.weave(ev.to, true); renderer.afterimage(ev.x, ev.z, true); } else if (ev.grade === 'early' && cancelBar.on) sfx.denied(); }
-          cancelBar.event(ev);
+          cancelBar.event(ev); lesson.event(ev);
         }
         if (ev.type === 'swing') sfx.swing();
         break;
@@ -15014,7 +15081,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
     unpackGate.rush = loading.open; // (1.58) and models are unpacked as fast as they come; in play, one a frame
     if (loading.open) preloadGate.shownAt = performance.now(); // (2.5.3) ahead-of-need loading keeps clear of the first seconds after it
     cine.frame(world, dt); // (1.83) the camera's lean and breath in a boss fight, before the picture is drawn
-    if (!MENU_SCREENS.has(mode) && !rehearsing) renderer.render(world, alpha, dt); // (2.3.1) nothing behind the menus
+    if (!MENU_SCREENS.has(mode) && !rehearsing && inPlace()) renderer.render(world, alpha, dt); // (2.3.1) nothing behind the menus
     const tDraw1 = performance.now();
     hud.update(world, renderer, dt);
     cancelFrame(dt); // (2.72.0)

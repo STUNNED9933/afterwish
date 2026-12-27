@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.75.0",
+  "title": "Your graphics card, awake",
+  "items": [
+   "On a laptop, your browser may leave your graphics card asleep. The game spots it now and shows you how to wake it, in three pictures.",
+   "The quest lesson ends with you pressing Go: your hero walks the whole way there.",
+   "Hitting faster has its own lesson in the Practice Yard. It is optional, mostly pictures, and never opens by itself.",
+   "Fixed: an empty ring flashing by for a moment while the game loads.",
+   "Your instructor sees when half of the trial is done, and says what is left."
+  ]
+ },
+ {
   "version": "2.74.0",
   "title": "Easier on your computer",
   "items": [

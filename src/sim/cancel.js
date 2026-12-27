@@ -18,7 +18,8 @@ export const CANCEL = { window: 0.2, spoil: 0.25, down: 0.35, qFloor: 0.75, aaFl
 const r3 = (v) => Math.round(v * 1000) / 1000;
 export const cancelMethods = {
   /** How long after a blow a press is on the beat: online, the player's own delay is added (up to `lag`), for they see the blow that much later. */
-  cancelWindow() { return CANCEL.window + Math.min(CANCEL.lag, (this.cur && this.cur.lag) || 0); },
+  cancelWindow() { return CANCEL.window + ((this.practice && this.practice.easy) || 0) + // (2.75.0: the yard's lesson, ui/cancellesson.js)
+    Math.min(CANCEL.lag, (this.cur && this.cur.lag) || 0); },
   /** A blow of the player's own has landed: 'aa' or a skill's key; `down`: how long its wind-down is. */
   blowLanded(k, down) {
     const p = this.player;

@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Your graphics card, awake (2.75.0)
+
+- **The stop at the door** (`openGpuGate`, `gateDue` in `src/ui/gpuguide.js`): pressing Play on a built-in chip, in a Chromium browser on Windows, on a processor of eight threads or more, asks for the card to be turned on, with the same place on Low and on High side by side (`assets/art/gfx_compare.webp`). Turned down, it comes back after three days, three times in all; tried and still the small chip, never. The guide draws the browser's own page as it looks there and explains its red warning.
+- **The lesson in hitting faster** (`src/ui/cancellesson.js`): animation cancelling in the Practice Yard, opened from Help, Tutorials, from Settings or from the Practice Yard page. From the server world the hero is saved, leaves, and joins again after (`openLesson`, `leaveLesson` in main.js). The window is kinder in it (`world.practice.easy`, sim/cancel.js).
+- **No empty ring** (`inPlace`, main.js): a world that is not anywhere yet is not drawn.
+- The quest lesson ends in a press of Go.
+
 ### The first visit, and laptops with two graphics chips (2.74.0)
 
 Ko Ko's laptop (an RTX 3060 with an Intel UHD chip beside it) showed a grey land with four lamps on it and had to have its browser closed. Two causes, both ours:

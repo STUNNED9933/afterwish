@@ -12,10 +12,12 @@ is('begins on High', autoStart(N3070, null, 5e12), 'high'); is('...and low on th
 is('what ran well is kept', autoStart(N3070, { gpu: N3070, level: 'medium', t: 5e12 - 1e6 }, 5e12), 'medium'); is('...for three days', autoStart(N3070, { gpu: N3070, level: 'medium', t: 5e12 - 4 * 864e5 }, 5e12), 'high');
 is('...and only for that card', autoStart(UHD, { gpu: N3070, level: 'lowest', t: 5e12 - 1 }, 5e12), 'low'); is('...and never lifts a chip over its start', autoStart(UHD, { gpu: UHD, level: 'high', t: 5e12 - 1 }, 5e12), 'low');
 is('said plainly', gpuSay(UHD), 'Intel UHD Graphics 630'); is('said plainly (2)', gpuSay(N3070), 'NVIDIA GeForce RTX 3070');
-import { flagHome, flagAddress, guideFits, guideAfter } from '../src/ui/gpuguide.js';
+import { flagHome, flagAddress, guideFits, guideAfter, gateDue } from '../src/ui/gpuguide.js';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36';
 is('Chrome', flagHome(UA), 'chrome'); is('Edge', flagHome(`${UA} Edg/140.0`), 'edge'); is('Brave', flagHome(UA, ['Brave']), 'brave'); is('Firefox has no such switch', flagHome('Mozilla/5.0 (Windows NT 10.0; rv:140.0) Gecko/20100101 Firefox/140.0'), ''); is('nor a Mac', flagHome(UA.replace('Windows NT 10.0; Win64; x64', 'Macintosh')), '');
 is('the address', flagAddress('chrome'), 'chrome://flags/#force-high-performance-gpu');
 is('offered to the small chip', guideFits(UHD, 'chrome'), true); is('...never to a card', guideFits(N3070, 'chrome'), false); is('...nor where there is no switch', guideFits(UHD, ''), false);
-is('after it: the card', guideAfter({ gpu: UHD }, N3070), 'worked'); is('after it: the same chip', guideAfter({ gpu: UHD }, UHD), 'same'); is('never tried: nothing said', guideAfter(null, N3070), null);
+is('after it: the card', guideAfter({ gpu: UHD }, N3070), 'worked'); is('after it: the same chip', guideAfter({ gpu: UHD }, UHD), 'same'); is('stopped at the door', gateDue(UHD, 'chrome', 12, null, 5e12), true); is('...not with a card', gateDue(N3070, 'chrome', 12, null, 5e12), false); is('...nor on a small processor', gateDue(UHD, 'chrome', 4, null, 5e12), false);
+is('...nor again the same day', gateDue(UHD, 'chrome', 12, { n: 1, t: 5e12 - 1e6 }, 5e12), false); is('...but after three', gateDue(UHD, 'chrome', 12, { n: 1, t: 5e12 - 4 * 864e5 }, 5e12), true); is('...three times in all', gateDue(UHD, 'chrome', 12, { n: 3, t: 0 }, 5e12), false);
+is('never tried: nothing said', guideAfter(null, N3070), null);
 process.exit(bad ? 1 : 0);

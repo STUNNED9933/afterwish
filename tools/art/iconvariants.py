@@ -18,7 +18,7 @@ V={ # new: (painting, hue 0..360, mirrored, share of the old colours' spread kep
 SW={'shield_stomp':('groundbreaker',44,1,.35,.7),'vault':('skyfall',214,1,.35,.85),'shield_thrust':('riposte',40,1,.6,1.15),'dawn_wheel':('sun_wheel',46,1,.35,.95),'dawnquake':('frost_ring',44,0,.4,1.2),'falling_dawn':('falling_sun',46,1,.4,.9),'dawns_grip':('storm_eye',45,1,.35,1.7),'orbit_shield':('eye_of_the_storm',45,1,.4,2.4)}
 if '--only=shield' in sys.argv: V=SW; sys.argv.remove('--only=shield')
 # (2.81.0) the Berserker's reworked skills (sim/redwork.js): --only=red
-RW={'blood_tether':('searing_chain',356,1,.35,1.1),'hellrush':('flamestep',6,1,.5,1.2)}
+RW={'pirouette':('snow_waltz',268,0,.35,1.1),'iai_2':('frozen_cross',212,1,.3,.7),'iai_3':('rising_cut',212,1,.3,.7),'blood_tether':('searing_chain',356,1,.35,1.1),'hellrush':('flamestep',6,1,.5,1.2)}
 if '--only=red' in sys.argv: V=RW; sys.argv.remove('--only=red')
 def turn(n,h,flip,keep,sat):
     a=np.asarray(Image.open(D+n+'.webp').convert('HSV')).astype(np.float32); H,S,L=a[...,0]*360/255,a[...,1],a[...,2]

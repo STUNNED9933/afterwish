@@ -30,7 +30,7 @@ export const AIM = {
 export const LEAD = { time: 1.2, max: 6, fast: 25 }; // (1.84) at most 1.2 s or 6 m ahead; a step faster than 25 m/s is a blink
 
 /** (1.84) The kinds that fly to their mark (a line, a cone, a strike lands at once: its `speed` is only its look). */
-export const FLY_KINDS = new Set(['bolt', 'kunai', 'orb', 'ricochet', 'shot', 'crescent', 'returning', 'bounce', 'wheel', 'plough', 'hook', 'chain', 'tether', 'hush']);
+export const FLY_KINDS = new Set(['bolt', 'kunai', 'orb', 'ricochet', 'shot', 'crescent', 'returning', 'bounce', 'wheel', 'plough', 'hook', 'chain', 'tether']);
 /** (1.84) And those that come down after a wait (a meteor, a cross of cuts, a fall from the sky). */
 export const LATE_KINDS = new Set(['meteor', 'cataclysm', 'xmark', 'skyfall', 'backdraft', 'wounds', 'double', 'gather']);
 
@@ -80,7 +80,7 @@ export const FREE_AIM = new Set([
  * a kick sent somewhere (Send Off), and moves of your own (Crimson Rush, Hundred Blossoms, Shadow Swap, Eclipse Gate).
  * By the skill's name without its rank (Ricochet III is Ricochet).
  */
-export const HAND_AIM = new Set(['Tripline', 'Zipline', 'Kite', 'Slingvine', 'Shield Ride', 'Skate', 'Chain Axe', 'Bank Shot', 'Wyrm Snare', 'Seedfall', 'Sunwall', 'Mirror Ice', 'Turning Wind', 'Tailwind Trail', 'Send Off', 'Crimson Rush', 'Hundred Blossoms', 'Shadow Swap', 'Eclipse Gate']);
+export const HAND_AIM = new Set(['Tripline', 'Zipline', 'Kite', 'Slingvine', 'Shield Ride', 'Skate', 'Chain Axe', 'Hanging Cut', 'Moon on Water', 'Bank Shot', 'Wyrm Snare', 'Seedfall', 'Sunwall', 'Mirror Ice', 'Turning Wind', 'Tailwind Trail', 'Send Off', 'Crimson Rush', 'Hundred Blossoms', 'Shadow Swap', 'Eclipse Gate']);
 export const handAimByDefault = (def) => !!def && HAND_AIM.has(String(def.name || '').replace(/ [IVX]+$/, ''));
 
 /** Does this skill aim itself? */

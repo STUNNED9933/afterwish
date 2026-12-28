@@ -1,4 +1,7 @@
 import { shieldFx } from './shieldfx.js';
+import { veilFx } from './veilfx.js'; // (2.82.0) the Shadowdancer's
+import { nightFx } from './nightfx.js'; // (2.82.0) the Assassin's
+import { hangFx } from './hangfx.js'; // (2.82.0) the Samurai's
 import { redFx, kickFx } from './redfx.js'; // (2.81.0) the Berserker's, reworked
 import { aimCircleMat, aimBandMat, aimColour } from './aimfx.js'; // (1.71.5)
 // (1.36) How the signature skills (sim/signature.js) look: what flies (a projectile of kind 'sig', by its `fx`), what
@@ -471,11 +474,8 @@ export function sigEvent(R, ev, S) {
       if (k === 'cast') { for (const [fx, fz, tx, tz] of ev.pts || []) { band(fx, fz, Math.atan2(tz - fz, tx - fx), Math.hypot(tx - fx, tz - fz), 0.14, { y: 1.6, dur: ev.flight, color: 0xd6ffd8, opacity: 0.9 }); puff(fx, fz, 12, { y: 0.2, color: 0x7a5a38, speed: 4, up: 6 }); circ(tx, tz, 2.6, 0.4, { dur: ev.flight, opacity: 0.8 }); } }
       else if (k === 'land') { circ(ev.x, ev.z, 0.3, ev.radius, { dur: 0.35 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x3f7a3a, from: ev.radius * 0.4, to: ev.radius, dur: 0.4, opacity: 0.5 }); puff(ev.x, ev.z, 18, { y: 0.2, color: 0x7a5a38, speed: 6, up: 7 }); puff(ev.x, ev.z, 8, { y: 0.6, color: 0xb8ffb0, speed: 2, up: 5 }); R.shake = Math.max(R.shake || 0, 0.07); }
       break;
-    case 'hush':
-      if (k === 'cast') band(ev.x, ev.z, ev.dir, ev.len, 0.06, { dur: 0.16, opacity: 0.5, y: 1.2 });
-      else if (k === 'hop') { circ(ev.x, ev.z, 0.2, 1.6, { dur: 0.22, color: 0xffffff }); circ(ev.x, ev.z, 1.5, 1.5, { dur: ev.secs, opacity: 0.55 }); for (const t of [0.6, 2.2]) band(ev.x - Math.cos(t) * 1.2, ev.z - Math.sin(t) * 1.2, t, 2.4, 0.09, { y: 1.5, color: 0xffffff, dur: 0.25, opacity: 1 }); puff(ev.x, ev.z, 12, { speed: 5, up: 3 }); }
-      else if (k === 'ready') { circ(ev.x, ev.z, 1.6, 0.4, { dur: 0.25, color: 0xffffff }); puff(ev.x, ev.z, 8, { y: 1.4, speed: 2, up: 3, gravity: -1 }); }
-      break;
+    case 'scissor': case 'pirouette': veilFx(R, ev); break; // (2.82.0) veilfx.js
+    case 'hush': case 'needles': nightFx(R, ev); break; // (2.82.0) nightfx.js
     case 'eclipse':
       if (k === 'strike') { band(ev.x, ev.z, ev.dir, ev.len, S2.eclipse.width, { dur: 0.4, opacity: 0.5, color: 0x2a1a5a }); band(ev.x, ev.z, ev.dir, ev.len, S2.eclipse.width * 0.5, { dur: 0.3, opacity: 0.55 }); band(ev.x, ev.z, ev.dir, ev.len, 0.16, { y: 1.1, color: 0xffffff, dur: 0.3, opacity: 1 }); for (const [x, z] of [[ev.x, ev.z], [ev.tx, ev.tz]]) { circ(x, z, 1.8, 0.3, { dur: 0.3, color: 0xffffff }); R.flash(disc, { x, z, y: 0.1, color: 0x120a2a, from: 1.3, to: 0.2, dur: 0.45, opacity: 0.8 }); puff(x, z, 16, { color: 0x6a4ae0, speed: 4, up: 4 }); } R.shake = Math.max(R.shake || 0, 0.08); }
       break;
@@ -665,6 +665,7 @@ export function sigEvent(R, ev, S) {
       else if (k === 'drag') { circ(ev.x, ev.z, 4, 0.6, { color: 0xf0e2b8, dur: 0.35 }); puff(ev.x, ev.z, 10, { y: 0.4, color: 0xc9b89a, speed: 3, up: 2 }); }
       else if (k === 'volley' && ev.pts) for (const [x1, z1] of ev.pts) { R.vfx.slash({ x0: ev.x, z0: ev.z, x1, z1, y: 1.2, width: 0.3, color: 0xffffff, color2: 0xe8c070, dur: 0.28, draw: 0.1 }); puff(x1, z1, 6, { y: 1.1, color: 0xffe8a0, speed: 3, up: 2 }); }
       break;
+    case 'hang': case 'moon': hangFx(R, ev); break; // (2.82.0) hangfx.js
     case 'rend': case 'axe': case 'comet': redFx(R, ev); break; // (2.81.0) redfx.js
     case 'fault': case 'shield': case 'ice': case 'breath': case 'flick': case 'curtain': case 'orrery': rkeyFx(R, ev, { band, circ, puff }); break; // (2.68.0) the R key's (rkeyfx.js)
     case 'sw_wheel': case 'sw_orbit': case 'sw_grip': shieldFx(R, ev); break; // (2.80.0) shieldfx.js

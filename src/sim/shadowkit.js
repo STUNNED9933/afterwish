@@ -13,7 +13,6 @@ const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
 export const DANCE = {
   most: 3, // shadows standing at once
   stay: 9, cast: 15, // seconds: one she stepped out of; one she threw
-  fang: 0.5, // Twin Fangs from a shadow, of hers
   gap: 0.14, past: 2.5, width: 2.8, reach: 22, // Eclipse: between one shadow's rush and the next; how far through the enemy they go; how near a shadow must be to come
   each: 0.75, burst: 1.25, burstR: 4.5, hide: 0.7, // each shadow's cut and the burst of three, of the skill's damage; seconds nothing can touch her
 };
@@ -34,19 +33,6 @@ export const shadowKitMethods = {
   trimShadows() {
     const mine = this.myShadows();
     for (let i = 0; i < mine.length - DANCE.most; i++) { const id = mine[i].id; this.shadows = this.shadows.filter((s) => s.id !== id); }
-  },
-  /** Twin Fangs: every shadow cuts too, from where it stands toward where she aims. */
-  shadowFangs(slot, dmg, x, z, range, width) {
-    if (this.player.spec !== 'shadowdancer' || this.player.form || this.recasting) return;
-    const lanes = [];
-    for (const s of this.myShadows()) {
-      let a = dAtan2(z - s.z, x - s.x);
-      if (!Number.isFinite(a) || dist(x, z, s.x, s.z) < 0.4) a = s.facing || 0;
-      s.facing = a; s.throwT = 0.25;
-      for (const e of this.sigLaneFoes(s.x, s.z, a, range, width)) this.hitEnemy(e, dmg * DANCE.fang, { source: slot });
-      lanes.push([Math.round(s.x * 100) / 100, Math.round(s.z * 100) / 100, Math.round(a * 1000) / 1000]);
-    }
-    if (lanes.length) this.emit('dancer', { k: 'fangs', slot, x: this.player.x, z: this.player.z, lanes, len: range, width });
   },
   /** Eclipse: every shadow within reach rushes through where she aims, one after another, and is gone. */
   castEclipse(slot, dmg, x, z, a, range) {

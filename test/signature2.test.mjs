@@ -95,11 +95,9 @@ function setup(spec, spots, seed = 5) {
   const n = A.w.turrets.length; A.foes[0].hp = HP; A.cast('b3', 11, 0); A.run(0.7);
   ok(n >= 1 && A.w.turrets.every((t) => Math.hypot(t.x - (A.p.x + 11), t.z - A.p.z) < 3) && A.took(A.foes[0]) > 0, 'every spirit leaps to where she aims and strikes where it lands', `${n} spirits`);
 }
-{ // Assassin: Hush
-  const A = setup('assassin', [[6, 0]]); A.cast('b1', 8, 0); A.run(0.4);
-  ok(A.foes[0].exposedT > 0 && A.foes[0].state === 'stunned' && A.took(A.foes[0]) > 0, 'Hush: the knife cuts short what its mark was doing and lays it Open');
-  A.p.cd.b1 = 7; A.foes[0].hp = 1; A.w.as(A.w.cur, () => A.w.hitEnemy(A.foes[0], 50, { source: 'q' })); A.run(0.1);
-  ok(A.p.cd.b1 === 0, 'if the mark dies while Open, Hush is ready again', String(A.p.cd.b1));
+{ // Assassin: Hush (2.82.0: the dark; more in test/darkwork.test.mjs)
+  const A = setup('assassin', [[6, 0]]); A.cast('b1', 6, 0); A.run(0.4);
+  ok(A.foes[0].exposedT > 0 && A.foes[0].state === 'stunned' && A.took(A.foes[0]) > 0, 'Hush cuts short what is done in it, and lays them Open');
 }
 { // Shadowdancer: Eclipse. (2.42.0) The rule changed: it traded places with her one shadow; now every shadow standing rushes in and is spent (sim/shadowkit.js)
   const A = setup('shadowdancer', [[3, 3]]); A.cast('w', 6, 6); A.run(0.5);
@@ -118,8 +116,8 @@ function setup(spec, spots, seed = 5) {
   ok(n() === 3 && !A.w.shadows.some((s) => s.id === oldest), 'three stand at once: the fourth sends the oldest away');
   const C = setup('shadowdancer', [[3, 0]]), D = setup('shadowdancer', [[3, 0]]); // Twin Fangs with and without a shadow beside it
   for (const S of [C, D]) S.p.stats.crit = 0;
-  C.w.as(C.w.cur, () => C.w.stepShadow(1, 1, 0)); C.cast('z', 3, 0); D.cast('z', 3, 0); let fangs = 0; for (let i = 0; i < 12; i++) { C.w.step(1 / 60); fangs += C.w.events.filter((e) => e.type === 'dancer' && e.k === 'fangs').length; C.w.events.length = 0; } D.run(0.2);
-  ok(fangs === 1 && C.took(C.foes[0]) > D.took(D.foes[0]) * 1.2, 'her shadows cut with her Twin Fangs', `${fangs} ${C.took(C.foes[0])} ${D.took(D.foes[0])}`);
+  C.w.as(C.w.cur, () => C.w.stepShadow(1, 1, 0)); C.cast('z', 3, 0); D.cast('z', 3, 0); C.run(0.6); D.run(0.6); // (2.82.0) they cross where she points: sim/veilwork.js
+  ok(C.took(C.foes[0]) > D.took(D.foes[0]) * 1.2, 'her shadows throw her Twin Fangs too', `${C.took(C.foes[0])} ${D.took(D.foes[0])}`);
   const E = setup('shadowdancer', [[8, 0]]), F1 = setup('shadowdancer', [[8, 0]]); // three in: the burst
   E.w.as(E.w.cur, () => { for (const [x, z] of [[1, 3], [1, -3], [2, 0]]) E.w.stepShadow(x, z, 0); }); F1.w.as(F1.w.cur, () => F1.w.stepShadow(1, 3, 0));
   let burst = 0; E.cast('b3', 8, 0); F1.cast('b3', 8, 0); for (let i = 0; i < 70; i++) { E.w.step(1 / 60); burst += E.w.events.filter((e) => e.type === 'dancer' && e.k === 'burst').length; E.w.events.length = 0; } F1.run(1.1);

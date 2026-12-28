@@ -38,8 +38,7 @@ export const SIG2 = {
   stream: { dur: 0.68, reach: 9, first: 0.12, gap: 0.052, arrows: 10, arrow: 0.07, seek: 10, land: 0.45, radius: 4, launch: 0.9, gale: 3 },
   // Grovekeeper, Uproot: every spirit leaps to where she aims and roots again.
   uproot: { flight: 0.45, ring: 2.2, radius: 3.2, share: 0.55, mend: 0.25 },
-  // Assassin, Hush: a thrown knife that cuts short what its mark was doing and lays it Open.
-  hush: { speed: 36, radius: 0.75, open: 5, stun: 1 },
+  hush: { radius: 5 }, // (2.82.0) the dark: sim/darkwork.js NIGHT
   // Shadowdancer, Eclipse: her shadows rush in, one after another (sim/shadowkit.js). (These two are kept for the picture of it.)
   eclipse: { width: 2.6, blink: 8, daze: 0.6 },
   // Corsair, Double or Nothing: her next skill is cast twice. On a one, only once, and it comes back in half the time.
@@ -123,8 +122,7 @@ export const sig2Methods = {
         break;
       }
       case 'hush':
-        this.sigShot({ sig: 'hush', fx: 'knife', slot, dmg, a, vx: cos * S.speed, vz: sin * S.speed, life: range / S.speed, radius: S.radius });
-        say('cast', { len: range });
+        this.castDark(slot, x, z, a, dmg, say); // (2.82.0) sim/darkwork.js
         break;
       case 'eclipse': {
         this.castEclipse(slot, dmg, x, z, a, range); // (2.42.0) sim/shadowkit.js
@@ -455,12 +453,6 @@ export const sig2Methods = {
       }
       p.sigIce = p.sigIce.filter((I) => !I.done);
     }
-    const H = p.sigHush;
-    if (H) {
-      const e = this.enemyById(H.id);
-      if (this.time > H.until) p.sigHush = null;
-      else if (!e || e.dead) { p.sigHush = null; p.cd[H.slot] = 0; this.emit('sig', { k: 'ready', slot: H.slot, sig: 'hush', x: p.x, z: p.z }); }
-    }
     const L = p.ley2;
     if (L) {
       const S = SIG2.circle2;
@@ -480,24 +472,7 @@ export const sig2Methods = {
   stepSig2(pr, dt) {
     pr.px = pr.x; pr.pz = pr.z;
     pr.t += dt;
-    if (pr.sig === 'hush') {
-      const S = SIG2.hush, p = this.player;
-      pr.x += pr.vx * dt; pr.z += pr.vz * dt;
-      pr.life -= dt;
-      for (const e of this.enemies) {
-        if (e.dead || e.state === 'spawn' || dist(e.x, e.z, pr.x, pr.z) > pr.radius + e.radius) continue;
-        pr.dead = true;
-        this.hitEnemy(e, pr.dmg, { source: pr.slot });
-        if (!e.dead) {
-          e.exposedT = Math.max(e.exposedT || 0, S.open); e.exposedPid = this.cur.pid;
-          if (!e.def.boss && !e.def.dummy) this.stun(e, S.stun); // whatever it was doing is cut short
-          p.sigHush = { id: e.id, until: this.time + S.open, slot: pr.slot };
-        } else { p.cd[pr.slot] = 0; this.emit('sig', { k: 'ready', slot: pr.slot, sig: 'hush', x: p.x, z: p.z }); }
-        this.emit('sig', { k: 'hop', slot: pr.slot, sig: 'hush', x: e.x, z: e.z, id: e.id, secs: S.open });
-        break;
-      }
-      if (pr.life <= 0) pr.dead = true;
-    } else if (pr.sig === 'fan') {
+    if (pr.sig === 'fan') {
       // a small fire left where a tongue ended
       const S = SIG2.fan;
       pr.life -= dt; pr.next -= dt;

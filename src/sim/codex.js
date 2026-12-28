@@ -38,7 +38,7 @@ export const CODEX_ENTRIES = {
     P('q', 'e', 'Second Draw', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'land' }, 'Draw, then step: the blade is out again as you land.', 'Swift Step within a moment of Iai Slash cuts a ring where you land (4 m, 80% of Iai Slash).'),
     P('w', 'q', 'Moonlit Draw', 'spread', { most: 3, reach: 8, share: 0.5, wound: true }, 'After the moon, a draw cuts wider.', 'Iai Slash right after Crescent Moon cuts on to 3 more enemies within 8 m (50%), wounding them.'),
     P('e', 'w', 'Wind and Moon', 'burst', { r: 5, mult: 1, src: 'w', wound: true }, 'Step, then the moon falls where you stand.', 'Crescent Moon straight after Swift Step falls round you: everything within 5 m takes 100% of it and an Open Wound.'),
-    P('z', 'e', 'Flash Step', 'nova', { r: 4, mult: 1, src: 'z', at: 'land', wound: true }, 'Flash, then step: the flash follows.', 'Swift Step after Flash Draw flashes again where you land (4 m, 100% of Flash Draw, an Open Wound).'),
+    P('z', 'e', 'Flash Step', 'nova', { r: 4, mult: 1, src: 'z', at: 'land', wound: true }, 'Flash, then step: the flash follows.', 'Swift Step after Hanging Cut flashes again where you land (4 m, 100% of Hanging Cut, an Open Wound).'),
   ],
   sharpshooter: [
     P('q', 'e', 'Parting Volley', 'burst', { r: 4, mult: 1, src: 'q', at: 'target' }, 'Loose, then roll: the arrows follow you down.', 'Evasive Roll within a moment of Ricochet brings its arrows down on its target (4 m, 100% of Ricochet).'),

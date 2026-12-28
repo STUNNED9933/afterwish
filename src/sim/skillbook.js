@@ -115,9 +115,9 @@ export const BOOK = {
   },
   // ---- the Rogue's paths
   assassin: {
-    b1: sig('b1', 'hush', { name: 'Hush', icon: 'scissor', cd: 9, range: 14,
-      rule: 'Openings: the one it strikes is Exposed for 5 seconds. If it dies in that time, Hush is ready again at once.',
-      desc: 'Throw a knife, 14 m, at the first enemy on its line: whatever that enemy was doing is cut short (1 second; a boss keeps its feet).' }),
+    b1: sig('b1', 'hush', { name: 'Hush', icon: 'scissor', cd: 11, range: 12, radius: 5,
+      rule: 'Openings: everything in the dark is Exposed for as long as it is in it.',
+      desc: 'Throw down the dark, up to 12 m to where you aim: everything within 5 m is struck, and whatever it was doing is cut short (1 second; a boss keeps its feet). It stays for 4.5 seconds. Enemies in it are slowed by 30%, and while you stand in it blows find you 40% less.' }),
     b2: sig('b2', 'phantom', { name: 'There and Back', icon: 'there_and_back', cd: 12, range: 7,
       rule: 'Openings: everything the phantom passes is Exposed for 4 seconds.',
       desc: 'Dash 7 m through everything in your way. A moment later your phantom runs from where you began to wherever you are by then: everything between is cut again and stunned for 1 second. Step aside after the dash and it sweeps a new line. Slip (Assassin): for 0.45 s as you blink, no blow reaches you.' }),

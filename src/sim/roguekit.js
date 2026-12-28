@@ -143,13 +143,16 @@ export const rogueKitMethods = {
     p.x = p.px = at.x; p.z = p.pz = at.z; p.dash = null; p.moveTarget = null;
     if (this.pushOut) this.pushOut(p, p.radius);
     if (e && !e.dead) p.facing = dAtan2(e.z - p.z, e.x - p.x);
-    if (e && !e.dead && this.evoOn(slot, 'mark')) { e.critMarkN = ROGUE_UP.markN; e.critMarkT = this.time + ROGUE_UP.markFor; e.critMarkPid = this.cur.pid; } // (2.13.2) Shadow Mark (3rd Job)
-    if (!D.back && this.evoOn(slot, 'back')) { p.swapBack = { x: fx, z: fz, until: this.time + ROGUE_UP.backFor }; p.sigRe = { slot, until: this.time + ROGUE_UP.backFor, back: true }; } // (2.13.2) Swap Back (2nd Job)
+    if (e && !e.dead && this.evoOn(slot, 'mark')) this.markSure(e); // (2.13.2) Shadow Mark (3rd Job)
+    if (!D.back && this.evoOn(slot, 'back')) this.wayBack(slot, fx, fz); // (2.13.2) Swap Back (2nd Job)
     this.stepShadow(fx, fz, dAtan2(p.z - fz, p.x - fx)); // (2.42.0) a Shadowdancer's step
     this.pathSwap(slot, D.dmg, fx, fz, e); // (2.42.0) sim/pathkit.js
     this.emit('sig', { k: 'swap', slot, sig: 'swap', x: fx, z: fz, tx: p.x, tz: p.z, id: e ? e.id : null });
     return true;
   },
+  /** (2.82.0) the Rogue's two upgrades of S, for whichever S she has. */
+  markSure(e) { e.critMarkN = ROGUE_UP.markN; e.critMarkT = this.time + ROGUE_UP.markFor; e.critMarkPid = this.cur.pid; },
+  wayBack(slot, x, z) { const p = this.player; p.swapBack = { x, z, until: this.time + ROGUE_UP.backFor }; p.sigRe = { slot, until: this.time + ROGUE_UP.backFor, back: true }; },
   /** (2.13.2) Swap Back: home to where the swap took you from. */
   swapHome(slot) {
     const p = this.player, B = p.swapBack;

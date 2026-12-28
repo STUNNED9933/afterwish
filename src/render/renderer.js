@@ -7120,7 +7120,8 @@ export class Renderer {
       if (pr.kind === 'kunai') {
         // A thin blade pointing where it flies.
         this.asKunai(m);
-        if (pr.x !== pr.px || pr.z !== pr.pz) m.rotation.set(0, Math.atan2(pr.x - pr.px, pr.z - pr.pz), 0);
+        if (pr.x !== pr.px || pr.z !== pr.pz) m.rotation.set(0, Math.atan2(pr.x - pr.px, pr.z - pr.pz), pr.star ? this.time * 22 : 0);
+        if (pr.star) { m.scale.setScalar(2.7); if (this.vfx) this.vfx.emit({ x: m.position.x, y: 1.2, z: m.position.z, n: 2, frame: VF.WISP, color: 0xffffff, color2: 0xb488ff, size: 0.7, size1: 0.1, life: 0.28, speed: 1.2 }); } // (2.82.0) every third throw
       }
       if (pr.kind === 'orb') {
         m.rotation.y += 0.12;
@@ -8198,7 +8199,7 @@ export class Renderer {
     this.syncSnare(world); // (2.7.1) the Archer's Tripline
     this.syncTraps(world); // (2.8.0) Two Stakes' trap lines
     menderBells(this); // sim/mender.js
-    if (world.player && world.player.spec && this.warm5 !== world.player.spec && world.player.level >= 180) warmFifth(this.warm5 = world.player.spec); // (2.77.5) the pictures of their largest skill, asked for before it is pressed
+    if (world.player && world.player.spec && this.warm5 !== world.player.spec /* (2.82.0) at any level: the reworked skills are drawn with them too */) warmFifth(this.warm5 = world.player.spec); // (2.77.5) the pictures of their largest skill, asked for before it is pressed
     (this.menderPaths || (this.menderPaths = new MenderPathView(this))).update(world, this.lastDt || 1 / 60); // sim/menderkit.js
     (this.chainView || (this.chainView = new ChainView(this))).update(world, dt);
     (this.orbitView || (this.orbitView = new OrbitFx(this))).update(world, dt);
@@ -8886,14 +8887,14 @@ export class Renderer {
         }
         this.scene.add(model.group);
         v = { model, cls: a.cls, look, walk: 0 };
-        this.allyViews.set(a.pid, v);
+        this.allyViews.set(a.pid, v); if (a.spec) warmFifth(a.spec);
       }
       if (!v) {
         const model = buildHero(a.cls);
         upgradeHero(model, a.cls, look);
         this.scene.add(model.group);
         v = { model, cls: a.cls, look, walk: 0 };
-        this.allyViews.set(a.pid, v);
+        this.allyViews.set(a.pid, v); if (a.spec) warmFifth(a.spec);
       }
       if (!a.troop && a.gear) dressHero(v.model, a.cls, a.appearance, a.gear, null, a.plain);
       if (!v.model.keep && (a.glow || null) !== (v.model.glowId ?? null)) this.applyGlow(v.model, a.glow);

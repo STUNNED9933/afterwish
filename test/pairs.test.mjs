@@ -53,7 +53,7 @@ for (const spec of Object.keys(PAIRS)) {
 }
 { // more damage than without the mark
   const spec = 'assassin', P = PAIRS[spec];
-  const dealt = (withMark) => { const { w, a } = hero(spec); if (withMark) { cast(w, P.from[0], a); } const h = a.hp; cast(w, P.to[0], a); return h - a.hp; };
+  const dealt = (withMark) => { const { w, a } = hero(spec); w.player.stats.crit = 0; /* (2.82.0) one crit on one side alone told them apart */ if (withMark) { cast(w, P.from[0], a); } const h = a.hp; cast(w, P.to[0], a); return h - a.hp; };
   const plain = dealt(false), marked = dealt(true);
   ok(marked > plain * 1.4, `assassin: Death's Cross on the venom is much harder`, `${Math.round(plain)} vs ${Math.round(marked)}`);
 }

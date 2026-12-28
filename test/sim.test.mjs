@@ -2662,7 +2662,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   {
     const { w, p } = setup('assassin');
     const e = dummy(w, 3, 0); // facing the hero (it faces -x): we are in front of it
-    cast(w, 'w', 0, 0);
+    cast(w, 'w', 3, 0); // (2.82.0) thrown where she aims, and it draws them to its middle
     check('Death Lotus: Exposes everything it hits', e.exposedT > 3.5);
     run(w, 0.2); // let the spin finish
     w.events.length = 0;

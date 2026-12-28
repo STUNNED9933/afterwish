@@ -81,10 +81,10 @@ export const OPTS = {
       ],
     },
     c: {
-      skill: 'Shadow Swap',
+      skill: 'Shadow Swap', skills: ['Shadow Swap', 'Pirouette'], // (2.82.0) each path's own S
       tiers: [
-        [{ id: 'back', name: 'Swap Back', text: 'For 2 seconds after a swap, press again to step back to where you swapped from: in, a cut from behind, and out.', behaviour: ['swaps home'] }],
-        [{ id: 'mark', name: 'Shadow Mark', text: 'The enemy you trade places with is marked for 5 seconds: your next three blows on it are sure critical hits.', behaviour: ['sure crits on the swapped'] }],
+        [{ id: 'back', name: 'Swap Back', text: 'For 2 seconds after it, press again and you are back where you pressed it: in, and out.', behaviour: ['swaps home'] }],
+        [{ id: 'mark', name: 'Shadow Mark', text: 'The enemy you trade places with (or, after a Pirouette, the one nearest you) is marked for 5 seconds: your next three blows on it are sure critical hits.', behaviour: ['sure crits on the swapped'] }],
       ],
     },
   },
@@ -114,10 +114,10 @@ export const OPTS = {
       ],
     },
     c: {
-      skill: 'Flail Swing',
+      skill: 'Flail Swing', skills: ['Flail Swing', 'Vault', 'Moon on Water'], // (2.82.0) each path's own S
       tiers: [
-        [{ id: 'gather', name: 'Gathering Swing', text: 'While you swing, enemies within 7 m are drawn in toward you, into the path of the foe you swing.', behaviour: ['draws enemies in'] }],
-        [{ id: 'crash', name: 'Crash Landing', text: 'The thrown foe bursts where it comes down: everything within 3 m of it is struck for 60% and thrown into the air.', behaviour: ['bursts on landing'] }],
+        [{ id: 'gather', name: 'Gathering Swing', text: 'As it begins, enemies within 7 m are drawn in toward you (a Bulwark: toward where she comes down), into its way.', behaviour: ['draws enemies in'] }],
+        [{ id: 'crash', name: 'Crash Landing', text: 'Where it ends, it bursts: everything within 3 m is struck for 60% and thrown into the air.', behaviour: ['bursts on landing'] }],
       ],
     },
   },
@@ -145,11 +145,11 @@ export const JOB_UPGRADES = {
   },
   rogue: {
     x: { skill: 'Pickpocket', steps: [opt('rogue', 'x', 'sleight'), opt('rogue', 'x', 'shatter'), null] },
-    c: { skill: 'Shadow Swap', steps: [opt('rogue', 'c', 'back'), opt('rogue', 'c', 'mark'), null] },
+    c: { skill: 'Shadow Swap', skills: ['Shadow Swap', 'Pirouette'], steps: [opt('rogue', 'c', 'back'), opt('rogue', 'c', 'mark'), null] },
   },
   warrior: {
     x: { skill: 'Faultline', skills: ['Faultline', 'Chain Axe', 'Shield Ride', 'One Breath'], steps: [opt('warrior', 'x', 'aftershock'), opt('warrior', 'x', 'upheaval'), null] },
-    c: { skill: 'Flail Swing', steps: [opt('warrior', 'c', 'gather'), opt('warrior', 'c', 'crash'), null] },
+    c: { skill: 'Flail Swing', skills: ['Flail Swing', 'Vault', 'Moon on Water'], steps: [opt('warrior', 'c', 'gather'), opt('warrior', 'c', 'crash'), null] },
   },
   archer: {
     // Tripline: Through and Into first (one shot trips a whole line of a pack: the trick most fights use), then Snap

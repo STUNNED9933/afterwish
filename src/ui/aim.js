@@ -12,6 +12,9 @@ import { MPK } from '../sim/menderpaths.js';
 import { MENDER } from '../sim/mender.js';
 import { bankPath, rayHit, bankObstacles, bankAuto, TRIP, BANK, EVO_ARCHER } from '../sim/archerkit.js'; // (2.7.1); (2.8.0) the Evolutions
 import { FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
+import { VEIL, bowed } from '../sim/veilwork.js'; // (2.82.0)
+import { DARKS } from '../sim/darkwork.js'; // (2.82.0)
+import { STILL } from '../sim/stillwork.js'; // (2.82.0)
 import { RED } from '../sim/redwork.js'; // (2.81.0)
 import { RKEY } from '../sim/rkeys.js'; // (2.68.0)
 import { PICK, SWAP } from '../sim/roguekit.js'; // (2.10.0)
@@ -306,9 +309,10 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       if (!mine.length) ring(ax, az, S.radius, 0.35);
       break;
     }
-    case 'hush':
-      lane(hx, hz, dir, range, S.radius * 2); arrow(hx + cos * range, hz + sin * range, dir, 0.8);
-      break;
+    case 'hush': { const d = Math.min(range, Math.hypot(gx - hx, gz - hz)); ring(hx, hz, range, 0.3, 0xb890ff); ring(hx + cos * d, hz + sin * d, DARKS.hush.r, 1, 0xb890ff); break; } // (2.82.0)
+    case 'scissor': { const d = Math.max(3, Math.min(VEIL.cross.reach, Math.hypot(gx - hx, gz - hz))), x = hx + cos * d, z = hz + sin * d; ring(x, z, VEIL.cross.r, 1, 0xd8c0ff); const from = [[hx, hz], ...(world.shadows || []).filter((s) => world.cur && s.pid === world.cur.pid).map((s) => [s.x, s.z])]; for (const [ox, oz] of from) for (const o of [-1, 1]) { const P = bowed(ox, oz, x, z, o, 5); for (let i = 1; i < P.length; i++) lane(P[i - 1][0], P[i - 1][1], Math.atan2(P[i][1] - P[i - 1][1], P[i][0] - P[i - 1][0]), Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]), 0.5, 0xb488ff); } break; } // (2.82.0)
+    case 'pirouette': ring(hx, hz, VEIL.spin.r, 1, 0xd8c0ff); for (const s of world.shadows || []) if (world.cur && s.pid === world.cur.pid) ring(s.x, s.z, VEIL.spin.r, 0.6, 0x9a78d8); break;
+    case 'needles': for (const o of [-1, 0, 1]) lane(hx, hz, dir + o * DARKS.needle.spread, DARKS.needle.len, DARKS.needle.width, 0xd8c0ff); if (p && p.sigRe && p.sigRe.needles) for (const e of foes) if (e.ndl) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); break;
     case 'eclipse': {
       let sh = null, best = 1e9;
       for (const q of world.shadows || []) { if (q.pid !== pid) continue; const d = Math.hypot(q.x - gx, q.z - gz); if (d < best) { best = d; sh = q; } }
@@ -515,6 +519,8 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
     // ---- (2.68.0) the R key (sim/rkeys.js): where each will go, or what the second press will reach
     case 'fault': { const S = RKEY.fault, F = p && p.rk; if (F && F.k === 'fault') { ring(F.x, F.z, S.r, 1, 0xffb070); break; } lane(hx, hz, dir, S.len, S.width, 0xffb070); ring(hx + cos * S.len, hz + sin * S.len, S.r, 0.8, 0xffb070); break; }
     case 'rend': { lane(hx, hz, dir, RED.rend.len, RED.rend.width, 0xff6a4a); if (p && p.rend) for (const e of foes) if (p.rend.ids.includes(e.id)) { ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); arrow((e.x + hx) / 2, (e.z + hz) / 2, Math.atan2(hz - e.z, hx - e.x), 0.8, 0.9, 0xff8a6a); } break; }
+    case 'hang': lane(hx, hz, dir, STILL.hang.len, STILL.hang.burst, 0xdfe8ff); for (const L of (p && p.hang) || []) lane(L.x, L.z, L.a, L.len, STILL.hang.burst, 0xffffff); break; // (2.82.0)
+    case 'moon': ring(hx, hz, STILL.moon.r, 0.7, 0xdfe8ff); lane(hx, hz, dir, STILL.moon.len, STILL.moon.width, 0x9fb8e8); break;
     case 'comet': { const d = Math.min(range, Math.hypot(gx - hx, gz - hz)), x = hx + cos * d, z = hz + sin * d, C = p && p.sigRe && p.sigRe.comet; if (C) { ring(C.x, C.z, RED.comet.r, 1, 0xff6a4a); break; } ring(hx, hz, range, 0.3, 0xff6a4a); ring(x, z, 5.4, 1, 0xff6a4a); for (const e of foes) if (Math.hypot(e.x - x, e.z - z) <= 5.4 + (e.radius || 0.6)) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); break; }
     case 'axe': {
       const S = RED.axe, F = p && p.rk && p.rk.k === 'axe' ? p.rk : null, d = Math.min(S.reach, Math.hypot(gx - hx, gz - hz)), x = F ? F.x : hx + cos * d, z = F ? F.z : hz + sin * d;

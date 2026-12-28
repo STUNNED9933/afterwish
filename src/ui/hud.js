@@ -1853,6 +1853,12 @@ export class Hud {
   updateEnemyBars(world, renderer) {
     const seen = new Set();
     const qk = this.questKillTargets(world); // (1.26.3)
+    // (2.78.2) the place's name and the boss's bar at the top: what an enemy up there has over its head goes under them, not through them (measured twice a second)
+    const tn0 = performance.now(); if (!this.topAt || tn0 - this.topAt > 500) {
+      this.topAt = tn0; const R = ['wave-box', 'rift-box', 'event-box', 'boss-box'].map((id) => { const el = $(id); return el && !el.classList.contains('hidden') ? el.getBoundingClientRect() : null; }).filter((r) => r && r.width > 0 && r.height > 0);
+      this.topRow = R.length ? { l: Math.min(...R.map((r) => r.left)), r: Math.max(...R.map((r) => r.right)), b: Math.max(...R.map((r) => r.bottom)) } : null;
+    }
+    const top = this.topRow;
     for (const e of world.enemies) {
       if (e.dead || e.state === 'spawn') continue;
       const view = renderer.views.get(e.id);
@@ -1921,7 +1927,7 @@ export class Hud {
       const pos = view.model.group.position;
       const s = renderer.project(pos.x, e.def.height + 0.55, pos.z);
       bar.el.style.visibility = s.visible ? '' : 'hidden'; // (0.85)
-      bar.el.style.transform = `translate(${Math.round(s.x - bar.width / 2)}px, ${Math.round(s.y)}px)`;
+      bar.el.style.transform = `translate(${Math.round(s.x - bar.width / 2)}px, ${Math.round(top && s.y > 0 && s.x > top.l - 50 && s.x < top.r + 50 ? Math.max(s.y, top.b + (e.rare || e.wyrmId ? 44 : 26)) : s.y)}px)`;
       if (bar.hp !== e.hp) {
         const k = Math.max(0, e.hp / e.maxHp);
         bar.fill.style.transform = `scaleX(${k})`;
@@ -2960,6 +2966,25 @@ export class Hud {
       el.remove();
       this.floatCount--;
     });
+  }
+
+  /**
+   * (2.78.2) What a hero loses and gets back, each on its own side of them (lost on the left, health back on the right, mana above that), and what comes within half a second of the last added to it: one number that
+   * grows, where five lay on top of each other. `key`: whose, and which kind; `say(sum)`: the words for it.
+   */
+  tally(renderer, key, amount, x, y, z, cls, side, say) {
+    if (!(amount > 0)) return;
+    const s = renderer.project(x, y, z); if (!s.visible) return;
+    const T = this.tallies || (this.tallies = new Map()), now = performance.now(), was = T.get(key), place = (el) => { el.style.transform = `translate(${Math.round(s.x + side * 52)}px, ${Math.round(s.y - (cls.includes('mana') ? 24 : 0))}px) translate(-50%, -50%)`; };
+    if (was && was.el.isConnected && now - was.at < 550 && now - was.from < 3000) {
+      was.sum += amount; was.at = now; was.el.firstChild.textContent = say(was.sum); place(was.el);
+      const a = was.el.getAnimations()[0]; if (a) a.currentTime = 110; // (back to where it stands full, not faded in again)
+      return;
+    }
+    if (this.floatCount > 40) return;
+    const el = document.createElement('div'), inner = document.createElement('span'); el.className = 'float ' + cls; inner.textContent = say(amount); el.appendChild(inner); place(el);
+    this.worldUi.appendChild(el); this.floatCount++; T.set(key, { el, sum: amount, at: now, from: now }); if (T.size > 40) T.clear();
+    el.addEventListener('animationend', (e) => { if (e.target !== el) return; el.remove(); this.floatCount--; });
   }
 
   /**

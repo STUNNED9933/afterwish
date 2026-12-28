@@ -1214,6 +1214,7 @@ function start(hot = {}) {
     return true;
   }
   /** A boss, a run, or anything alive close by: nothing that can wait is laid over it. */
+  const whoseEv = (ev) => (net ? ev.hero ?? ev.pid ?? net.pid : ev.ally ? ev.hero ?? 'ally' : 0); // (2.78.2) whose loss or mend this is, for the number over them (hud.tally)
   function inFight() { return !!(world && world.player && ((world.bossFightNear && world.bossFightNear()) || (world.instanced && world.instanced()) || (!world.inTown() && world.enemies.some((e) => !e.dead && !e.ally && Math.hypot(e.x - world.player.x, e.z - world.player.z) < 14)))); } // (2.77.4) (2.78.1) nor in a run, nor with anything near: "The anvil waits" lay over the middle of a whole Spirit Realm run
   function drawBossHeld() {
     const el = $('tut-bosshold'); if (!el) return;
@@ -12106,15 +12107,15 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         } else {
           if (autoWalk && !ev.ally) { autoWalk.struck = (autoWalk.struck || 0) + 1; const P = world.player; if (autoWalk.struck >= 3 || (P && P.hp < P.stats.maxHp * 0.6)) stopAutoWalk('The walk stopped: you are under attack.'); } // (2.14.6; 2.14.18: a graze on the way does not stop it, a fight does)
           sfx.hurt();
-          hud.float(renderer, ev.x, 2.6, ev.z, '-' + shortNum(ev.amount), 'hurt');
+          hud.tally(renderer, 'hurt' + whoseEv(ev), ev.amount, ev.x, 2.6, ev.z, 'hurt', -1, (n) => '-' + shortNum(Math.round(n)));
         }
         break;
       case 'heal':
-        hud.float(renderer, ev.x, 2.8, ev.z, '+' + ev.amount, 'heal');
+        hud.tally(renderer, 'heal' + whoseEv(ev), Number(ev.amount), ev.x, 2.6, ev.z, 'heal', 1, (n) => '+' + shortNum(Math.round(n)));
         break;
       case 'mend': { // (1.104) a skill's chance to restore health or mana came up (sim/mend.js)
-        if (ev.hp > 0) hud.float(renderer, ev.x, 3.0, ev.z, '+' + shortNum(ev.hp), 'heal mend');
-        if (ev.mp > 0) hud.float(renderer, ev.x, 3.4, ev.z, '+' + shortNum(ev.mp), 'mana mend');
+        if (ev.hp > 0) hud.tally(renderer, 'heal' + whoseEv(ev), ev.hp, ev.x, 2.6, ev.z, 'heal', 1, (n) => '+' + shortNum(Math.round(n)));
+        if (ev.mp > 0) hud.tally(renderer, 'mana' + whoseEv(ev), ev.mp, ev.x, 2.6, ev.z, 'mana mend', 1, (n) => '+' + shortNum(Math.round(n)));
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         const k = world.kit && world.kit[ev.key];
         hintOnce('mend', `${k ? k.name : 'That skill'} restored ${[ev.hp > 0 ? 'health' : '', ev.mp > 0 ? 'mana' : ''].filter(Boolean).join(' and ')}: some skills have a small chance to, each time they land. Your Passives (beside the skill bar) list which.`, 9);
@@ -12283,7 +12284,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'woundHeal': // (2.15.4) an Open Wound mended the Berserker: a green number over him, a soft wet chime
         if (ev.ally || (net && ev.hero !== undefined && ev.hero !== net.pid)) break;
-        hud.float(renderer, ev.hx, 3.2, ev.hz, `+${ev.amount}`, 'heal');
+        hud.tally(renderer, 'heal' + whoseEv(ev), ev.amount, ev.hx, 2.6, ev.hz, 'heal', 1, (n) => '+' + shortNum(Math.round(n)));
         sfx.note('bells', 72, { vol: 0.16, dur: 0.3 });
         break;
       case 'pair': // (2.15.2) a skill pair (sim/pairs.js): its name over the enemy, a heavy sound; its blow after, a lighter one
@@ -12319,7 +12320,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         sfx.weave(); hud.weave(ev.slot); if (!ev.out) renderer.afterimage(ev.x, ev.z, true);
         break;
       case 'mender': // sim/mender.js: who is mended, and her Grace
-        if (ev.k === 'mend') hud.float(renderer, ev.x, 3.0, ev.z, '+' + shortNum(ev.amount), 'heal mend');
+        if (ev.k === 'mend') hud.tally(renderer, 'heal' + whoseEv(ev), ev.amount, ev.x, 2.6, ev.z, 'heal', 1, (n) => '+' + shortNum(Math.round(n)));
         else if ((ev.pid ?? 0) === (net ? net.pid : 0)) { // hers
           if (ev.k === 'full') sfx.note('bells', 88, { vol: 0.16, dur: 0.6 });
           else if (ev.k === 'echo') sfx.note('bells', 64, { vol: ev.n ? 0.09 : 0.05, dur: 0.5 });
@@ -12373,7 +12374,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         sfx.deathMark();
         break;
       case 'bloodCost':
-        hud.float(renderer, ev.x, 2.6, ev.z, '-' + ev.amount, 'blood');
+        hud.tally(renderer, 'blood' + whoseEv(ev), ev.amount, ev.x, 2.6, ev.z, 'blood', -1, (n) => '-' + shortNum(Math.round(n)));
         break;
       case 'bloodied':
         if (ev.on) hud.float(renderer, ev.x, 3.2, ev.z, 'Bloodied', 'word blood');

@@ -89,7 +89,7 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   const c = chains(evs, "Wyrm's Roar");
   const wyrms = A.w.projectiles.filter((pr) => pr.sig === 'hound' && !pr.dead);
   ok(c.length === 1 && c[0].big && c[0].n >= 3, "Wyrm's Roar: Deadeye through the circled enemy roars over everything near", JSON.stringify(c.map((x) => x.n)));
-  ok(wyrms.length >= 3 && wyrms.filter((w) => w.brood).every((w) => w.fixed), '...and each enemy it strikes gets a wyrm of its own', String(wyrms.length));
+  ok(wyrms.length >= 3 && wyrms.filter((w) => w.brood).every((w) => w.fixed), '...and each enemy it strikes burns with dragonfire of its own', String(wyrms.length));
   ok(A.took(A.foes[3]) === before[3], '...but not one far away');
   const share = reactionOf('sharpshooter', 'r').share; ok(share > reactionOf('sharpshooter', 'q').share, 'the biggest skill has the biggest share');
 }

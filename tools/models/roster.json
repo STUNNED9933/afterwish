@@ -4572,6 +4572,26 @@
    ],
    "style": "",
    "prompt": "The same young man as in the reference picture, same face, same windswept dark ash-green hair with feathers in it, same white and sky-blue sleeveless tunic with long pale scarf, brown leather belts, bracers and boots, grey-white trousers, the same carved recurve bow, in a new and stronger pose. He has just landed at a full run and slid to a stop side-on, low and wide like a sprinter braking: his front leg reaches far forward, almost straight, heel dug into bare rock and throwing up dust and leaves; his back knee is only a little bent and drives the ground behind him. Both feet are on the ground, legs wide apart in one long diagonal line, weight low, stance solid and masculine. His back is straight, chest turned to us, the bow held out level at full draw past the picture's edge, string to his cheek, an arrow of bright wind on it; he looks along it at us with an easy, dangerous half-smile. The wind arrives a moment after him: scarf, hair and leaves whip forward past him in long pale curls. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp eyes, dramatic rim light. One original character, an adult of twenty-six, athletic, broad-shouldered, East Asian features, fair skin. He is large and close to us, seen from slightly below, head to boots, his whole face visible. Low-key lighting, strong contrast, deep shadows, a limited palette. Very dark background of black and deep teal with wind and torn leaves. Vertical composition, the face in the upper third, clearly lit. No text, no logo, no watermark, no border."
+  },
+  "pc_dragon_ember": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "style": "",
+   "prompt": "A golden dragon that has chosen one archer and will never leave her: old, proud, quick, and kind in the eyes. A long serpent's body, thickest at the chest and tapering finely to the tail, about twelve times as long as it is thick. A noble head shaped like a wolf's crossed with a lion's: strong brow, long clean muzzle, mouth a little open with neat fangs, bright amber eyes that look at you with humour. Two swept-back antler horns of dark polished bronze with pale tips. A thick mane of deep ember-red fur like flame runs from its cheeks down the neck and thins to a ridge along the spine all the way to a great flame-shaped tail plume of the same red. Overlapping scales of warm burnished gold, darker bronze along the back, broad smooth cream-gold plates along the belly. Two long whiskers. Four short powerful legs with four black claws each. It lies in the air in exact side profile, facing left, its whole body in one long level line from the nose at the left edge to the tail tip at the right edge: no coil, no curve, legs folded back flat against the body, whiskers and mane blown straight back, nothing cut off by the frame. Exactly one dragon. Creature design sheet for an action role-playing game: polished painterly semi-realistic illustration in the manner of East Asian online-game key art, crisp confident shapes, sharp readable silhouette, rich hand-painted detail on every scale, soft even light from above so that all of it can be seen, plain flat light grey background, no ground, no shadow on the ground, no text, no other characters. An original design."
+  },
+  "pc_dragon_star": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "style": "",
+   "prompt": "A golden dragon out of an age nobody remembers, bound to one archer: half living creature, half something that was forged. A long serpent's body, thickest at the chest and tapering finely to the tail, about twelve times as long as it is thick. A sleek arrowhead-shaped skull of layered pale-gold plates with a sharp hooked beak-like snout, narrow glowing amber eyes and three blade-like horns swept straight back. Its scales are long overlapping plates like the fletching of arrows, pale gold edged in dark steel blue, and between them a warm amber light glows softly in thin lines, brightest in the throat and along the belly. In place of a mane a row of slender blade-shaped fins runs down the spine, translucent amber like stained glass, growing into a long arrowhead-shaped tail fin. Two long thin ribbon-like whiskers. Four slim legs with curved steel-dark talons. Elegant, fast, a little frightening, never robotic. It lies in the air in exact side profile, facing left, its whole body in one long level line from the nose at the left edge to the tail tip at the right edge: no coil, no curve, legs folded back flat against the body, whiskers and mane blown straight back, nothing cut off by the frame. Exactly one dragon. Creature design sheet for an action role-playing game: polished painterly semi-realistic illustration in the manner of East Asian online-game key art, crisp confident shapes, sharp readable silhouette, rich hand-painted detail on every scale, soft even light from above so that all of it can be seen, plain flat light grey background, no ground, no shadow on the ground, no text, no other characters. An original design."
   }
  }
 }

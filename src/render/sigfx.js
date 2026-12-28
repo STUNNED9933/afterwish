@@ -157,6 +157,8 @@ export function sigShotView(R, pr) {
     m.add(reachMark(R, 'crack', 0xff8a3a, pr.radius || 1.4)); // (2.21.0) glowing cracks, where a flat ring was
   } else if (fx === 'dragon') {
     m = new THREE.Object3D(); m.geometry = geo(R, 'coal', () => new THREE.IcosahedronGeometry(0.26, 0)); m.material = mat(R, 0xffb04a, 1); // (28 Dec) her own dragon: drawn by renderer.js guardDragon, nothing here
+  } else if (fx === 'dragonfire') {
+    m = new THREE.Object3D(); m.geometry = geo(R, 'coal', () => new THREE.IcosahedronGeometry(0.26, 0)); m.material = mat(R, 0xffb04a, 1); m.userData.at = 0; // (28 Dec) fire on an enemy: only what it sheds is seen (sigShotStep)
   } else if (fx === 'wyrm') {
     // a small golden wyrm flying a tight circle: a ring on the ground under it, and its body a curl with a head
     m = new THREE.Mesh(geo(R, 'wyrmring', () => new THREE.RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2)), HIDDEN); // (28 Dec) no ring on the ground: six of a roar's brood drew six of them over the whole fight
@@ -260,6 +262,14 @@ export function sigShotStep(R, pr, m, alpha, S) {
     m.scale.setScalar(0.85 + 0.2 * Math.sin(R.time * 9 + pr.id));
     if (R.vfx && Math.random() < 0.35) R.vfx.emit({ x: pr.x, y: 0.35, z: pr.z, n: 1, frame: 3, color: 0xffd36a, color2: 0xff4a10, size: 0.55, size1: 0.1, life: 0.45, speed: 0.3, up: 1.4, grav: -0.5 }); // (1.74.5) a live cinder
     if (Math.random() < 0.2) R.burst(pr.x, 0.4, pr.z, { count: 1, color: 0xffd36a, speed: 0.6, up: 1.8, gravity: -1, life: 0.5, size: 1 });
+  } else if (fx === 'dragonfire') {
+    // golden fire licking up round whoever it holds: tongues in a slow ring, low at the feet, sparks going up, and a warm light
+    m.position.set(x, 0, z);
+    const V = R.vfx, t = R.time; if (!V || t < m.userData.at) return; m.userData.at = t + 0.055;
+    const r = 0.75, q = t * 2.6 + (pr.id % 7);
+    for (let i = 0; i < 3; i++) { const b = q + (i * Math.PI * 2) / 3, k = r * (0.75 + 0.4 * Math.random()); V.emit({ x: x + Math.cos(b) * k, y: 0.25 + 0.35 * Math.random(), z: z + Math.sin(b) * k, n: 1, frame: VF.FLAME, color: 0xffe48a, color2: 0xff5a08, size: 0.85, size1: 0.12, life: 0.55, speed: 0.3, up: 2.6, grav: -1 }); }
+    if (Math.random() < 0.6) V.emit({ x, y: 0.9, z, n: 1, frame: VF.EMBER, color: 0xfff2c0, color2: 0xff8a20, size: 0.17, life: 0.9, speed: 1.4, up: 3, spread: 0.6 });
+    if (Math.random() < 0.3) V.emit({ x, y: 1.0, z, n: 1, frame: VF.GLOW, color: 0xffa030, size: 1.9, size1: 1.2, life: 0.22 });
   } else if (fx === 'dragon') { m.position.set(x, 0, z); }
   else if (fx === 'wyrm') {
     m.position.set(x, 0.1, z);
@@ -617,6 +627,7 @@ export function sigEvent(R, ev, S) {
       break;
     case 'hound':
       if (k === 'strafe') strafeFx(R, ev);
+      else if (k === 'burn') { if (R.vfx) R.vfx.emit({ x: ev.x, y: 0.9, z: ev.z, n: 3, frame: VF.FLAME, color: 0xfff0b0, color2: 0xff6a10, size: 0.7, size1: 0.1, life: 0.3, speed: 2.4, up: 2 }); }
       else if (k === 'bite') {
         puff(ev.x, ev.z, ev.big ? 9 : 5, { speed: ev.big ? 7 : 4, up: 2, life: 0.3 });
         if (R.vfx) { R.vfx.emit({ x: ev.x, y: 1.1, z: ev.z, n: ev.big ? 7 : 3, frame: VF.FLAME, color: 0xffd27a, color2: 0xff5a10, size: ev.big ? 1.1 : 0.6, size1: 0.1, life: 0.35, speed: ev.big ? 5 : 3, up: 1.5 }); if (ev.big) R.vfx.ring({ x: ev.x, z: ev.z, r0: 1, r1: 5, color: 0xffb040, dur: 0.3, thick: 0.08 }); }

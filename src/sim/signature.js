@@ -874,7 +874,7 @@ export const sigMethods = {
     } else if (pr.keep) {
       this.dragonStep(pr, dt); // (28 Dec) her own dragon (dragonkit.js)
     } else if (pr.sig === 'hound') {
-      // (a brood wyrm, of Wyrm's Roar)
+      // (the dragonfire a Wyrm's Roar leaves on an enemy: it stays with them, and passes to nobody)
       // it flies to whatever its owner struck last, and bites everything round it twice a second
       pr.life -= dt;
       const own = this.heroByPid(pr.pid), hp = own ? own.player : this.player;
@@ -887,7 +887,7 @@ export const sigMethods = {
         let n = 0;
         for (const e of this.sigRingFoes(pr.x, pr.z, pr.radius)) { this.hitEnemy(e, pr.dmg / pr.n, { source: pr.slot, sigPet: true }); n++; }
         if (n && t && !t.dead && (pr.bites = (pr.bites || 0) + 1) % BIND.wyrmEvery === 0) this.addWyrmmark(t, 1); // (1.42) every third bite leaves a Wyrmmark on the one it circles
-        if (n) this.emit('sig', { k: 'bite', slot: pr.slot, sig: 'hound', x: pr.x, z: pr.z, n });
+        if (n) this.emit('sig', { k: 'burn', slot: pr.slot, sig: 'hound', x: pr.x, z: pr.z, n });
       }
       if (pr.life <= 0) pr.dead = true;
     } else if (pr.sig === 'hook' || pr.sig === 'chain') {

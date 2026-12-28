@@ -2,7 +2,7 @@
 // her". It was a key: there for six seconds in ten, and all that her other skills do with it (chains.js REACTIONS) waited for it to be circling that very enemy. Now it never leaves. An arrow is an order: it goes for whatever she
 // struck last and bites everything round it; she stops shooting, and it comes home to her shoulder. D sends it down a line in fire. All that it strikes feeds its Hunger, and when that is full, R calls it to its full size
 // (Dragonsight, forms.js), when she chooses: three Wyrmmarks on ONE enemy never came in a pack, where every arrow marks somebody else. She is never a dragon herself.
-// The dragon is one of her projectiles (kind 'sig', sig 'hound', keep: true), so that a friend online sees it as she does; the short-lived ones of Wyrm's Roar's brood are the same thing without `keep` (signature.js).
+// The dragon is one of her projectiles (kind 'sig', sig 'hound', keep: true), so that a friend online sees it as she does; the dragonfire of Wyrm's Roar is the same thing without `keep`, drawn as fire (signature.js, render/sigfx.js).
 import { dCos, dSin } from './dmath.js';
 
 export const DRAGON = {

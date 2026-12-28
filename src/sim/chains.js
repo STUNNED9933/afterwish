@@ -137,9 +137,9 @@ export const REACTIONS = {
       b2: { name: 'Dragonfall', share: 0.6, radius: 4, stun: 0.6, text: 'the dragon dives with the arrow: everything within 4 m takes 60% of the hit and is stunned for 0.6 seconds.' },
       b3: { name: 'Wyrmbrand', marks: 2, feed: 8, text: 'the dragon brands it: 2 Wyrmmarks at once, and 8 more Hunger.',
         then: (w, { e, rx }) => { if (e && !e.dead) w.addWyrmmark(e, rx.marks); w.dragonFeed(w.player, rx.feed); } },
-      r: { name: "Wyrm's Roar", share: 0.7, radius: 6, brood: 4, big: true, text: 'the dragon rides the shot and roars: everything within 6 m takes 70% of the hit, and each enemy it strikes gets a wyrm of its own for 4 seconds. The biggest of them.',
-        // a wyrm of its own for each (not the one already circled), biting as the first does, for a little while
-        then: (w, { d, struck, rx, prime }) => { if (!prime || prime.dead) return; let n = 0; for (const o of struck) { if (o.dead || o.id === d.id || ++n > 6) continue; w.sigShot({ sig: 'hound', fx: 'wyrm', slot: prime.slot, dmg: prime.dmg * (rx.brood / (prime.n * 0.5)), x: o.x, z: o.z, px: o.x, pz: o.z, targetId: o.id, life: rx.brood, tick: 0.25, n: Math.round(rx.brood / 0.5), radius: Math.min(4, prime.radius), brood: true, fixed: true }); } } },
+      r: { name: "Wyrm's Roar", share: 0.7, radius: 6, brood: 4, big: true, text: 'the dragon rides the shot and roars: everything within 6 m takes 70% of the hit, and up to 6 of the enemies it strikes catch dragonfire, which burns them and anything within 3 m of them twice a second for 4 seconds. The biggest of them.',
+        // (28 Dec) dragonfire on each (not on the one already circled). It was a small dragon for each, and Ko Ko: "it looks like the dragon cloned itself. can dragons in our world do that?" There is one dragon: what it leaves on them is its fire. The same blows as before
+        then: (w, { d, struck, rx, prime }) => { if (!prime || prime.dead) return; let n = 0; for (const o of struck) { if (o.dead || o.id === d.id || ++n > 6) continue; w.sigShot({ sig: 'hound', fx: 'dragonfire', slot: prime.slot, dmg: prime.dmg * (rx.brood / (prime.n * 0.5)), x: o.x, z: o.z, px: o.x, pz: o.z, targetId: o.id, life: rx.brood, tick: 0.25, n: Math.round(rx.brood / 0.5), radius: Math.min(4, prime.radius), brood: true, fixed: true }); } } },
     },
   },
   // (1.56) The Pyromancer: an enemy well alight (3 burns or more). Fire spreads: each reaction carries it to others.

@@ -36,7 +36,7 @@ export const wyrmGift = (rarity) => 3 + 2 * rarity;
 /**
  * fx (what it changes in her dragon skills): bite (+share of her dragon's bite), far (+m of Strafing Fire), leap (+enemies for
  * Wyrmfire), reach (+m for Wyrmfire), slow (reactions slow by this for 2 s), marks (+Wyrmmarks from Wyrmbrand),
- * roar (+m for Wyrm's Roar), brood (+s for its brood), share (+ to every reaction's share), wide (+m to the bite's reach).
+ * roar (+m for Wyrm's Roar), brood (+s for the dragonfire it leaves), share (+ to every reaction's share), wide (+m to the bite's reach).
  * maps: where it is met; tier: how far past The Unmade its hunter must have come (endgame.js reachOf; it was a World Tier).
  */
 export const WYRMS = [
@@ -49,7 +49,7 @@ export const WYRMS = [
   { id: 'sunmane', name: 'Sunmane', rarity: 2, fx: { roar: 1.5 }, text: "Wyrm's Roar is 1.5 m wider.", maps: ['spire', 'maw'], tint: 0xffd24a },
   { id: 'glasswing', name: 'Glasswing', rarity: 3, fx: { share: 0.1 }, text: "Every chain reaction's share is 10 points higher.", maps: ['sanctum', 'asterfell'], tint: 0xd8fff6 },
   { id: 'nightplume', name: 'Nightplume', rarity: 4, fx: { bite: 0.25, wide: 1 }, text: 'Its bites are 25% harder and reach 1 m further.', maps: ['maw', 'sanctum'], tier: 3, tint: 0x4a3a5a },
-  { id: 'dawnsail', name: 'Dawnsail', rarity: 4, fx: { roar: 3, brood: 2 }, text: "Wyrm's Roar is 3 m wider and its brood lasts 2 seconds longer.", maps: ['spire', 'dunes'], tier: 3, tint: 0xff9aa8 },
+  { id: 'dawnsail', name: 'Dawnsail', rarity: 4, fx: { roar: 3, brood: 2 }, text: "Wyrm's Roar is 3 m wider and its dragonfire burns 2 seconds longer.", maps: ['spire', 'dunes'], tier: 3, tint: 0xff9aa8 },
   { id: 'jadeplume', name: 'Jadeplume', rarity: 4, fx: { leap: 2, reach: 3 }, text: 'Wyrmfire reaches 2 more enemies and leaps 3 m further.', maps: ['greenwood', 'fen'], tier: 3, tint: 0x4ad08a },
   { id: 'trine', name: 'Trine', rarity: 4, fx: { bite: 0.15, share: 0.1 }, text: "Three heads: its bites are 15% harder, and every chain reaction's share is 10 points higher.", maps: ['asterfell', 'wilds'], tier: 4, tint: 0xa85ac0 },
   { id: 'starveil', name: 'Starveil', rarity: 4, fx: { far: 6, marks: 2 }, text: 'Strafing Fire flies 6 m further, and Wyrmbrand leaves 2 more Wyrmmarks.', maps: ['frost', 'skyroad'], tier: 4, tint: 0x4a7aff },

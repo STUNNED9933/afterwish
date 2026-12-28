@@ -272,8 +272,8 @@ export const TUTORIALS = {
     steps: ({ world }) => {
       const p = () => world().player;
       // (2.78.1) the weapon, or, that at its limit, the first piece that is not: it said "Press Upgrade" where there was no such button
-      const open = (s) => { const it = p().equipped[s]; return !!it && (it.plus || 0) < plusCap(it); }, on = ['weapon', 'helm', 'armor', 'boots', 'ring'].find(open) || null;
-      const w0 = on && p().equipped[on], plus0 = (w0 && w0.plus) || 0, word = { weapon: 'weapon', helm: 'helm', armor: 'armor', boots: 'pair of boots', ring: 'ring' }[on];
+      const open = (s) => { const it = p().equipped[s]; return !!it && (it.plus || 0) < plusCap(it); }, on = ['weapon', 'helm', 'chest', 'boots', 'ring'].find(open) || null;
+      const w0 = on && p().equipped[on], plus0 = (w0 && w0.plus) || 0, word = { weapon: 'weapon', helm: 'helm', chest: 'armor', boots: 'pair of boots', ring: 'ring' }[on];
       return [
         // (2.5.2) the anvil is its own window now (its own station by the forge, or Bram's "Use the anvil")
         { target: () => document.querySelector('#talk [data-open-anvil]') || document.querySelector('#anvil .av-card'), title: 'The anvil', text: '<b>Each pass adds +1 to a piece you wear</b>, and every +1 makes all its stats stronger.', do: 'Open the anvil', click: true, until: () => !!document.querySelector('#anvil:not(.hidden) .av-card'), lost: { target: () => document.querySelector('#talk [data-open-anvil]'), text: 'The anvil stands by the forge in Haven (the guide line leads there): <b>right-click</b> it, or talk to the smith and press <b>Use the anvil</b>.' } },

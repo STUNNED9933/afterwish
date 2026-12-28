@@ -2113,7 +2113,7 @@ body.timestop::after { content: ''; position: fixed; inset: 0; pointer-events: n
 .qt.qt-overflow { pointer-events: auto; cursor: pointer; flex-shrink: 0; padding: 3px 9px; border-left-color: rgba(255, 255, 255, 0.22); background: rgba(10, 13, 22, 0.6); font-size: 12.5px; text-align: center; }
 .qt.qt-overflow:hover { color: var(--bone); }
 .qt.qt-overflow kbd { font-size: 12.5px; } #quest-track .qt-overflow u-bit { display: inline; } #quest-track .qt-overflow kbd { margin-left: 6px; } /* (2.78.0) on one line */
-.qt-note { font-size: 12.5px; color: var(--muted); padding: 0 4px 2px; pointer-events: none; }
+.qt-note { font-size: 12.5px; color: #c9cede; padding: 5px 9px; border-radius: 2px; background: rgba(10, 13, 22, 0.72); pointer-events: none; } /* (2.78.1) on a ground of its own: it could not be read over snow */
 
 /* (1.9.48) a quest's progress as it happens, near the top of the screen */
 #progress-pops { position: fixed; left: 50%; top: 92px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; z-index: 7; pointer-events: none; }

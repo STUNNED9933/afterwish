@@ -172,6 +172,7 @@ What a bot found, playing from level 30, 60, 100 and 160 (`tools/playtest/newpla
 - **Go**: a quest's thief or leader is run down first (`questFoe`); pressed in a Spirit Realm run that is over, it leads out by the tear.
 - **The anvil's lesson** said Press Upgrade to a hero whose weapon was at its limit: it takes the first piece that can still be worked, and the quest is done if none can.
 - **Words**: the four instructors' waiting lines and every Wishkeep wish were still in the old clipped half-sentences, two in a dialect nobody here speaks.
+- **At level 200** the quest list said "Nothing pinned" and a Guide to "where to level": the next goal (ui/goals.js) stands there again when Focus is empty.
 - The Dawnwing's shares and balance are laid for her new kit (not open yet).
 
 ### Every boss its own, every path its great skill (2.78.0)

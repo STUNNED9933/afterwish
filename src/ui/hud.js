@@ -2682,8 +2682,10 @@ export class Hud {
         huntRow = `<div class="qt job hunt" data-roost role="button" tabindex="0" style="--job:${WYRM_COLOR[H.W.rarity]}"><b>Wyrm hunt: ${escT(H.W.name)}</b><span>Sign ${pct}% · ${escT(note)}</span><i style="width:${pct}%"></i></div>`;
       } }
     // (2.5.1) the job and the next goal live on the Guide page (H) now: one row here opens it
-    const guideRow = world && world.mode === 'explore' && !world.trial && !world.practice ? `<div class="qt job goal" data-guide role="button" tabindex="0" title="Click: the Guide (H): where to level, your next job, bosses to beat" style="--job:#ffd98a"><b>Guide <kbd>H</kbd> <small>where to level, your next job</small></b></div>` : '';
-    jobRow = ''; goalRow = '';
+    const guideRow = world && world.mode === 'explore' && !world.trial && !world.practice ? `<div class="qt job goal" data-guide role="button" tabindex="0" title="Click: the Guide (H): where to level, your next job, bosses to beat" style="--job:#ffd98a"><b>Guide <kbd>H</kbd> <small>${world.player.level >= CONFIG.MAX_LEVEL ? 'what to do at the top' : 'where to level, your next job'}</small></b></div>` : '';
+    // (2.78.1) at the top level, with nothing in Focus, the next goal stands in the list again: a hero of 200 saw "Nothing pinned" and a Guide to "where to level"
+    const top200 = world && world.player && world.player.level >= CONFIG.MAX_LEVEL;
+    jobRow = ''; if (!(top200 && !focus.length)) goalRow = '';
     // (2.6.7) Ko Ko: job advancement "should be displayed on the right side like all quests". With no job advancement's
     // quest in hand or open to take, the next job waits on levels: a row says which, at what level, and how far along
     // (a click opens the Guide). Once its quest opens, that quest's own row (with its trial) takes over.

@@ -27,6 +27,7 @@ export class Loading {
   /** Show it again (a journey: through the crack, to another map): `title` over the bar. */
   show(title = '', prefer = null) {
     if (!this.el) return;
+    if (prefer && this.roomOf && !(window.AW_ART || []).some((a) => a.where === prefer)) prefer = this.roomOf(prefer) || prefer; // (29 Dec) a boss's room without a painting of its own: the road its door is on (the way to The Shut Door showed Frostfall)
     // (1.13.5) a new painting each journey (sometimes of where you are going). (1.13.6) But only one per journey: a
     // journey opens it more than once (once to build the map behind it, again until its people are drawn), so while it
     // is still up, fading, or was only just let go, the painting already showing stays

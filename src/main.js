@@ -291,6 +291,7 @@ function start(hot = {}) {
     'Forgotten how something works? Every tutorial is in Help, the ? key.',
     'Text too small, or too big? Settings, then Display.',
   ]);
+  loading.roomOf = (id) => MAPS[id] && MAPS[id].lairOf;
   // (2.77.1) the look window lies over everything, so the keys are its own, wherever the last click left the keyboard: after a click on the hero in it, Esc opened the menu behind it and left it standing
   window.addEventListener('keydown', (e) => {
     const d = document.querySelector('dialog[open]'); if (!d || d.querySelector('.cm-flame')) return;
@@ -10965,7 +10966,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     if (practiceSnap) { const was = JSON.parse(practiceSnap); for (const k of Object.keys(account)) delete account[k]; Object.assign(account, was); }
     practiceSnap = null;
     practiceOn = false;
-    save = loadSave(charKey()) || save;
+    // (29 Dec) from the Test Realm: its own hero, kept as it went in. It took this browser's own hero here, and the title screen after it closed the realm: Ko Ko went in a level 200 Bulwark and came out a level 1 Mage
+    save = (realmOn && (realmLoad() || {}).save) || loadSave(charKey()) || save;
     world = makeWorld({ save });
     renderer.setEnvironment('arena');
     resetViews();
@@ -11888,7 +11890,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     if (lesson.on || !world || !world.player || switching || (net && net.role === 'host') || opening.active || trialRun) return;
     const p = world.player, who = { cls: world.cls, spec: p.path || p.spec || specsFor(world.cls)[0], appearance: p.appearance };
     if (world.cls === 'mender') { hud.hint('A Mender has no slow skills to hide.', 5); return; }
-    if (!(net && net.server)) { if (!net && world.mode === 'explore' && mode !== 'title') persist(); lessonBack = mode === 'title' || net ? null : { here: true }; return enterLesson(who); }
+    if (!(net && net.server)) { if (!net && world.mode === 'explore' && mode !== 'title') persist(); const M = world.map && MAPS[world.map.id]; lessonBack = mode === 'title' || net ? null : { here: true, realm: realmOn, map: M ? (M.lairOf || (M.bossOnly ? null : world.map.id)) : null }; return enterLesson(who); }
     if (world.enemies.some((e) => !e.dead && !e.ally && e.aggro && Math.hypot(e.x - p.x, e.z - p.z) < 14)) { hud.hint('Finish this fight first.', 4); return; }
     const was = net, el = document.createElement('div'); el.id = 'lesson-ask'; el.dataset.esc = '1'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
     el.innerHTML = '<div><h2>Animation cancelling</h2><p>One minute, with straw men to hit. Your hero is saved, and you come straight back here after.</p><button type="button" class="primary" data-go>Start</button><button type="button" class="ghost" data-no>Not now</button></div>';
@@ -11921,7 +11923,12 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     const back = lessonBack; lessonBack = null;
     if (back) loading.show('Back to where you were', 'town');
     leavePractice();
-    if (back && back.here) return startExplore();
+    if (back && back.here) {
+      const kept = back.realm && realmLoad();
+      if (kept && kept.save) enterRealm(kept.save, kept); else startExplore();
+      if (back.map && back.map !== (world.map && world.map.id) && MAPS[back.map]) world.goMap(back.map, null); // where you were, not the town
+      return;
+    }
     if (back) goOnline(back.alone, back.url, back.channel);
   }
   function cancelFrame(dt) {

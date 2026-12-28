@@ -44,6 +44,21 @@ with sync_playwright() as pw:
     pg.wait_for_timeout(3000)
     check('back in the server world, the same hero with the same things', pg.evaluate(me) == was, f"{was} then {pg.evaluate(me)}")
     check('the lesson is put away', pg.evaluate("() => document.getElementById('cancel-lesson').classList.contains('hidden') && !document.body.classList.contains('lesson-on')"))
+    # (29 Dec 2026) and from the Test Realm. Ko Ko: "when i left the tutorial room for the animation cancelling, I was logged into a different character entirely (mage lv 1) and not my initial character which was a lv 200 bulwark"
+    pg2 = b.new_context(viewport={'width': 1100, 'height': 700}).new_page(); pg2.on('pageerror', lambda e: errs.append(str(e)))
+    pg2.add_init_script("localStorage.getItem('stunned-arena-settings-v1') || localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'lowest', volume:0, muted:true, cls:'mage', openingSeen:true}))")
+    pg2.goto('http://localhost:8773/index.html'); pg2.wait_for_function("() => typeof game !== 'undefined' && game.mode === 'title'", timeout=90000); pg2.wait_for_timeout(1500)
+    real = pg2.evaluate("() => JSON.stringify(Object.keys(localStorage).filter((k) => /save/.test(k)).map((k) => [k, localStorage[k]]))")
+    pg2.evaluate("() => game.realmMake({ cls: 'warrior', spec: 'bulwark', level: 200, gear: 'typical', story: 'done' }, { map: 'amberwood' })")
+    gone = "() => game.mode === 'play' && document.getElementById('boot').classList.contains('gone')"
+    pg2.wait_for_function(gone, timeout=120000); pg2.wait_for_timeout(2500)
+    who = "() => { const p = game.world.player; return [game.world.cls, p.spec, p.level, Object.keys(p.equipped || {}).filter((k) => p.equipped[k]).length, !!game.world.realm, game.world.map && game.world.map.id].join() }"
+    w0 = pg2.evaluate(who); pg2.evaluate("() => game.tutor.tryIt('cancel')")
+    pg2.wait_for_function("() => game.world.practice", timeout=90000); pg2.wait_for_function(gone, timeout=90000); pg2.wait_for_timeout(800)
+    pg2.click('.cl-leave'); pg2.wait_for_function("() => game.mode === 'play' && !game.world.practice", timeout=90000); pg2.wait_for_timeout(6000)
+    check('from the Test Realm: the same test hero, in the same place', pg2.evaluate(who) == w0, f"{w0} then {pg2.evaluate(who)}")
+    now = pg2.evaluate("() => JSON.stringify(Object.keys(localStorage).filter((k) => /save/.test(k)).map((k) => [k, localStorage[k]]))")
+    check('and the real heroes of this browser are untouched', now == real)
     check('no page errors', not errs, errs[:3])
     b.close()
 srv.terminate()

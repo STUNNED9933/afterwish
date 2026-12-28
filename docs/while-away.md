@@ -17,3 +17,4 @@ His own requests first. Then: 1 play it as a player (most important), 2 readable
   (`tools/playtest/monkey_online.py`: in a party, trading, reloading in the middle of anything; nothing lost, nothing in two hands): clean. Every command with every wrong thing in it (`test/hostile.test.mjs`).
   Rogue 1 to 34: the Ember Road's gear never claimed (2.78.2: said, and first on the knocked-out card).
   Next: out of order; a slow connection; then readable UI.
+- 28 December 2026, evening: 2.79.0 live (the Sharpshooter's dragon as a companion, `sim/dragonkit.js`; friends see signature skills). Films made after it: her new one and the Mender's three (`assets/art/clip_*.mp4`), for the next release. Next: the Mender's collection pictures (when he is asleep), her S skills with two heroes, trainer portraits, opening chapter; then round 1 where it stopped (out of order, slow connection, readable UI).

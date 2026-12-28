@@ -7,7 +7,7 @@ await page.route('**/*',r=>{const u=new URL(r.request().url()),f=path.resolve(ro
 await page.addInitScript(()=>{ window.__noWarm=true; localStorage.setItem('stunned-arena-settings-v1',JSON.stringify({graphics:'high',muted:true,openingSeen:true,sizesTold:true,questTrail:false}));
  const rn=performance.now.bind(performance); let now=0; const q=[]; performance.now=()=>window.__hold?now:rn(); window.__real=window.requestAnimationFrame.bind(window); window.requestAnimationFrame=f=>{ if(window.__hold){q.push(f);return q.length;} return window.__real(f); };
  window.__sync=()=>{now=rn()+20;}; window.__holdOn=()=>{now=rn();window.__hold=true;}; window.__step=(n)=>{ for(let i=0;i<n;i++){ now+=1000/60; const c=q.splice(0); for(const f of c) f(now);} }; });
-await page.goto('http://g.local/index.html'); await page.waitForFunction(()=>window.game,null,{timeout:300000});
+await page.goto('http://g.local/index.html'+(process.env.Q||'')); await page.waitForFunction(()=>window.game,null,{timeout:300000});
 await page.evaluate(([cls,spec,map,LV])=>game.realmMake({cls,spec,level:+LV,gear:'typical',story:'done'},{map}),[cls,spec,map,level]);
 await page.waitForFunction(()=>game.mode==='play'&&game.renderer.hero&&game.renderer.hero.rig,null,{timeout:400000}); await page.waitForFunction((m)=>game.world&&game.world.map&&game.world.map.id===m,map,{timeout:300000});
 await page.waitForFunction(()=>document.getElementById('boot').classList.contains('gone'),null,{timeout:300000}); await page.waitForTimeout(5000);

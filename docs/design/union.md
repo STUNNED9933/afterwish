@@ -30,8 +30,9 @@ are playing counts too. Moving pieces is free and may be done any time in a town
 | Boss Damage | 10 | +1% | +10% |
 | Damage | 10 | +1% | +10% |
 | Attack | 10 | +0.5% | +5% |
-| Ignore Defence | 10 | +1% | +10% |
-| Health and Guard | 20 | +1% health, or +0.3% less damage taken | +10%, +3% |
+| Armor Penetration | 10 | +1% | +10% |
+| Health | 10 | +1% | +10% |
+| Resonance | 10 | +2 | +20 |
 
 48 squares of 100: the biggest account there can be fills less than half.
 
@@ -50,8 +51,7 @@ So links stay the big step for a second and third character, and the Union is a 
 Mastery's +25% EXP a class mastered (+75% at the most, with nothing given up for it) goes, and Bonus EXP is a land of the board: 4 characters at 200 can put all 16 squares there for +32%, and give up
 about 7% damage for it. Nothing else about Mastery changes. Whoever has Mastery now sees the change named in What's new, and the board opens for them already filled in for EXP, so they lose the least.
 
-## For Ko Ko to decide
-1. The figures above, and whether the whole thing goes in.
-2. Its name. "Union" is MapleStory's old word for the same thing. Ours could be **the Long Table** (the Hearth has a place laid for every one of your lives; the pieces are seats), or **the Constellation** (each
-   character a star, the pieces drawn between them, on a board of night sky). I would take the Constellation: the game is about a wish on a star, and the board would look like nothing else.
-3. When: after the Mender opens, or before.
+## Decided (Ko Ko, 28 December 2026)
+- MapleStory's Union is the guide for how it works. The name was left to Claude: **the Constellation**. It is built after the Mender is complete.
+- Guard is gone ("way too unpopular (frankly quite weak too)"); Resonance in its place, about two days of the missions when all ten are filled. Ignore Defence is Armor Penetration, in the whole game (2.78.3).
+- Measure the damage again before it goes in.

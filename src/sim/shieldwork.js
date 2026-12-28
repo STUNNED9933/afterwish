@@ -39,7 +39,7 @@ export const BLADE = {
 
 /** Her A and S. (W, D, F and Z keep their own; their texts are where they always were.) */
 export const STOMP = {
-  type: 'nova', name: 'Shield Stomp', icon: 'groundbreaker', cd: 8, radius: 5.5, hold: undefined, charge: undefined, slow: 0,
+  type: 'nova', name: 'Shield Stomp', icon: 'shield_stomp', cd: 8, radius: 5.5, hold: undefined, charge: undefined, slow: 0,
   desc: 'Drive the rim of your shield into the ground: everything within 5.5 m is struck, dragged toward you, and must fight you for 3 seconds.',
 };
 export const VAULT = {

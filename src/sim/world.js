@@ -4209,7 +4209,7 @@ export class World {
         const end = def.leapAim ? this.slamAim(x, z, a, range, radius) : def.qStep === 3 ? this.slamTo(x, z, a, range, radius) : aimPoint();
         p.leap = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, dmg, radius, stun: def.stun || 0, launch: def.launch || 0, slot, vault: def.vault || undefined, qFin: def.qStep === 3 || undefined /* (2.7.0) Q's Falling Slam: a dash calls it off */, burn: def.burnLand || 0, fx2: def.fx2 || null }; // (1.14) a form's leaps: their own slot, burns
         p.moveTarget = null;
-        const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: end.x, z: end.z, dir: 0, radius, t: 0, dur: def.duration, parryable: false, ...(def.fx2 === 'alight' ? { soft: true } : {}) /* (a painted ring of her own: render/menderpathfx.js) */ };
+        const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: end.x, z: end.z, dir: 0, radius, t: 0, dur: def.duration, parryable: false, ...(def.fx2 === 'alight' || def.fx2 === 'shieldslam' ? { soft: true } : {}) /* (a painted ring of her own: render/menderpathfx.js) */ };
         this.telegraphs.push(tele);
         p.leap.tele = tele;
         this.emit('cast', { slot, fx: 'leap', x: p.x, z: p.z, ex: end.x, ez: end.z });

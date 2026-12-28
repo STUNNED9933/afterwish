@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.80.0",
+  "title": "Sword, then shield",
+  "items": [
+   "Bulwark, remade: hit something with Q and your other keys light up. Press one and it comes out as something stronger, with Q ready again behind it.",
+   "Knocked out by a boss? Get up and fight on: it keeps every wound you gave it. Caelum's four bosses have rooms of their own now.",
+   "Press M to look at Caelum, Lacuna and the Deep from anywhere, and click a map to be walked there.",
+   "Track a quest that is not open yet, and the guide says why and takes you to the one that opens it.",
+   "A bar shows the Resonance a map asks for and how much you have. Shield Ride and Whale Ride go much faster and further."
+  ]
+ },
+ {
   "version": "2.79.2",
   "title": "One dragon",
   "items": [

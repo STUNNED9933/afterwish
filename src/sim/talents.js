@@ -74,7 +74,7 @@ export const SPECS = {
     },
     kit: {
       // (1.16) the Bulwark's Cleave reaches nearly twice as far; Whirlwind is wound up while held
-      q: Object.assign({}, ABILITIES.q, { type: 'cone', range: 9, angle: 2.3, qNames: BLADE.names, qSteps: BLADE.steps, desc: 'Sword and shield, three blows, each its own. The moment one lands, W, A, S, D or F comes out as something more, at once, and Q is ready again behind it.' }), // (2.80.0) sim/shieldwork.js
+      q: Object.assign({}, ABILITIES.q, { type: 'cone', range: 9, angle: 2.3, qNames: BLADE.names, qSteps: BLADE.steps, desc: 'Sword and shield, three blows, each its own. The moment one lands your other skills light up: pressed then, each comes out as something more, at once, and this is ready again right behind it.' }), // (2.80.0) sim/shieldwork.js
       w: Object.assign({}, ABILITIES.w, STOMP), // (2.80.0) it was the Whirlwind, held for 1.2 seconds, every 30
       r: {
         key: 'R', name: 'Hold the Line', type: 'bastion', icon: 'hold_line', unlock: 6, cd: 40, radius: 8, duration: 5, dr: 0.35, taunt: 4, stun: 0.75,

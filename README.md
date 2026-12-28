@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Sword, then shield (2.80.0)
+
+- **The Bulwark** (`src/sim/shieldwork.js`, `src/render/shieldfx.js`, `test/shieldwork.test.mjs`). One rule: a skill pressed within 0.8 s of Q landing is cast as its combination (`COMBOS`: a definition laid over the skill for one cast, so mods, ranks and cooldowns read it as the same skill), with no cast time, a guard of 5% of her health, her Reckoning spent on it, and Q ready behind it. Q's three blows are her own (`BLADE`), A is a stomp, S a vault; in the Aegis every combination is open. The keys wear their combination's picture while the moment lasts (`hud.js`), and every path's Limit Break keys glow.
+- A ride (Shield Ride, Skate, Whale Ride) ends when a leap or a dash takes the hero off it: they hung in the air for good.
+- **Bosses:** a boss in its room keeps its wounds while anyone who fought it is alive there; the knocked-out card says how many lives are left, and gets you up in the same map. Caelum's four stand in rooms of their own (`LAIRS`, `src/sim/maps.js`).
+- **Finding your way:** `unlockFirst` (`src/ui/guide.js`) walks back from a quest that is not open to the one that can be done now (`test/tracking.test.mjs` asks it of every quest at four levels). The look-only map (M) opens the Deep, Caelum and Lacuna. Resonance: `src/ui/resbar.js`, asked before going in short of it (`test/resonance.test.mjs`), and set from the Test Realm's bar.
+- Leaving the animation-cancelling lesson from the Test Realm brings the test hero back (it opened this browser's own hero). Nothing of either was ever written over.
+- The five classes' pictures, before a path is chosen, are their weapons (`tools/art/emblems/`): a female Archer no longer turned into a male Windrunner.
+
 ### One dragon (2.79.2)
 
 - Wyrm's Roar (what T sets off when her dragon has its target within reach) put a small copy of the dragon on up to six enemies. Ko Ko: "it looks like the dragon cloned itself. can dragons in our world do that?" They burn instead (`fx: 'dragonfire'`, drawn by `sigShotStep` in `src/render/sigfx.js`): the same blows, one dragon. Both of T's descriptions say it.

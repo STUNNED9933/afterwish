@@ -676,10 +676,10 @@ function combosHtml(world, slot, detail) {
 }
 /** (2.80.0) The Bulwark: what a skill comes out as just after Q; on Q, all five of them. */
 function shieldworkHtml(world, slot) {
-  const row = (k) => { const C = COMBOS[k]; return `<div class="tt-combo sw"><span class="tt-cseq">${comboChip(world, 'q', slot === 'q')}<i>&rarr;</i>${comboChip(world, k, slot === k)}<i>=</i><span class="tt-swic">${svg(C.icon)}</span></span><span class="tt-ceff"><b>${escT(C.name)}</b>${slot === 'q' ? '' : ` ${escT(C.text)}`}</span></div>`; };
+  const row = (k) => { const C = COMBOS[k]; return `<div class="tt-combo swk"><span class="tt-cseq">${comboChip(world, 'q', slot === 'q')}<i>&rarr;</i>${comboChip(world, k, slot === k)}<i>=</i><span class="tt-swic">${svg(C.icon)}</span></span><span class="tt-ceff"><b>${escT(C.name)}</b>${slot === 'q' ? '' : ` ${escT(C.text)}`}</span></div>`; };
   const on = (k) => COMBOS[k] && world.kit[k] && world.abilityUnlocked(k) && !(k === 'z' && world.kit.z.name !== 'Shield Bash') && !(k === 'c' && world.kit.c.name !== 'Vault');
   const L = slot === 'q' ? COMBO_SLOTS.filter(on) : COMBOS[slot] ? [slot] : [];
-  return L.length ? `<div class="tt-combos sw"><b>${slot === 'q' ? 'The moment Q lands, press' : 'Right after Q'}</b>${L.map(row).join('')}</div>` : '';
+  return L.length ? `<div class="tt-combos swk"><b>${slot === 'q' ? 'The moment Q lands, press' : 'Right after Q'}</b>${L.map(row).join('')}</div>` : '';
 }
 export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const a = world.kit[slot];
@@ -1294,8 +1294,8 @@ export class Hud {
     if (world.comboOf) for (const s of COMBO_SLOTS) {
       const slot = this.slots[s]; if (!slot) continue;
       const C = world.kit[s] && world.abilityUnlocked(s) && !(p.cd[s] > 0) ? world.comboOf(s) : null;
-      if (C !== (slot.sw || null)) {
-        slot.sw = C; setIcon(slot.el, C ? C.icon : world.kit[s] ? world.kit[s].icon || 'hero' : 'hero'); slot.el.classList.toggle('sw', !!C);
+      if (C !== (slot.sw || null) || (C && slot.swKit !== world.kit)) { // (the kit made again, as a Limit Break does, puts the plain picture back)
+        slot.sw = C; slot.swKit = world.kit; setIcon(slot.el, C ? C.icon : world.kit[s] ? world.kit[s].icon || 'hero' : 'hero'); slot.el.classList.toggle('swk', !!C);
         if (C) slot.el.dataset.sw = C.name; else delete slot.el.dataset.sw;
       }
       if (C) slot.el.style.setProperty('--sw', p.comboT > world.time ? Math.min(1, (p.comboT - world.time) / COMBO.window).toFixed(2) : '1');

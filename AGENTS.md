@@ -30,6 +30,8 @@ own. Never copy MapleStory's (or anyone's) names, art, music or sounds.
    credits on generators. When unsure, ask him rather than guess. He likes pushback and better ideas: say so.
 7. **No spoilers here.** This repository is public. Where the story is going (notes, drafts, lines not yet released) is kept in Ko Ko's
    private docs and private repository, never in a file, a commit message or a comment here before the chapter is out.
+8. **Long texts carry icons** (Ko Ko, 28 Dec 2026: "all long texts should have icons to support the context, even in detailed mode"): a skill, a cost, a warning, a place is shown beside its words. What T opens is called the
+   **Limit Break**.
 
 ## Map of the code
 

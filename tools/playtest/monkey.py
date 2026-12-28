@@ -17,9 +17,10 @@ i = src.index("    while game_t < a.minutes"); src = src[:i] + '''
       for (const it of p.bag || []) see(it, 'bag'); for (const k in p.equipped || {}) see(p.equipped[k], 'worn ' + k); for (const it of (p.stash && p.stash.items) || []) see(it, 'storage');
       for (const k in p.misc || {}) if (typeof p.misc[k] === 'number' && !(p.misc[k] >= 0)) bad.push(k + ' ' + p.misc[k]); if (!w.map && w.mode === 'explore' && !w.practice) bad.push('no map');
       const t = document.body.innerText.match(/.{0,50}\\\\b(undefined|NaN)\\\\b.{0,50}/); if (t) bad.push('words: ' + t[0].replace(/\\\\s+/g, ' ')); return bad; }"""
+    CLEAR = "() => [[900,300],[380,420],[640,180],[640,520]].some(([x, y]) => { const e = document.elementFromPoint(x, y); return !!e && (e.tagName === 'CANVAS' || e.id === 'game' || !!e.closest('#world-ui')); })"
     BUTTON = """(r) => { const v = [...document.querySelectorAll('button, [role=tab], [role=button], summary, label')].filter((e) => { if (e.disabled || !e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return false; const q = e.getBoundingClientRect(); return q.width > 4 && q.x + q.width / 2 > 0 && q.x + q.width / 2 < innerWidth && q.y + q.height / 2 > 0 && q.y + q.height / 2 < innerHeight && !/download|discord|steam|google|export|import|report|send|full ?screen|record|clip|reload|install|upload|privacy|terms|leave|log ?out|start menu|main menu|title screen|delete|change character|character select/i.test(e.textContent + e.title); });
       if (!v.length) return null; const e = v[Math.floor(r * v.length)], q = e.getBoundingClientRect(); return [q.x + q.width / 2, q.y + q.height / 2, (e.id || '') + ' ' + e.textContent.trim().slice(0, 30)]; }"""
-    keys = list('qwerasdfgzxcvtlhjmkuoinpby123') + ['Tab', 'Escape', 'Space', 'Enter', 'Shift+U', 'Shift+X', 'F', 'ArrowUp', '?']; past = []; told = set(); rounds = 0
+    keys = list('qwerasdfgzxcvtlhjmkuoinpby123') + ['Tab', 'Escape', 'Space', 'Enter', 'Shift+U', 'Shift+X', 'F', 'ArrowUp', '?']; past = []; told = set(); rounds = 0; was_ = 'play'
     def did(x): past.append(x); del past[:-40]
     def bad_(kind, what):
         k = kind + re.sub(r'[0-9]+', '#', str(what))[:80]
@@ -32,6 +33,8 @@ i = src.index("    while game_t < a.minutes"); src = src[:i] + '''
         for _ in range(R.randint(4, 14)):
             k = R.random(); s = J(STATE)
             if not s: step(0.3); continue
+            if s['mode'] == 'pause' and k < 0.95: did('Escape'); pg.keyboard.press('Escape'); step(0.3); continue # (its last button goes to the start page)
+            if s['mode'] in ('title', 'charmake', 'chars', 'worlds', 'channels'): did('back in'); J("([c, s, l]) => game.realmMake({ cls: c, spec: s || undefined, level: l, gear: 'typical' }, { map: 'town' })", [a.cls, a.spec, a.level]); J('() => __holdOff()'); pg.wait_for_timeout(4000); J('() => __holdOn()'); continue
             if s['load']: J('() => __holdOff()'); pg.wait_for_timeout(500); J('() => __holdOn()'); continue
             try:
                 if k < 0.5: key = R.choice(keys); did(key); pg.keyboard.press(key)
@@ -42,7 +45,8 @@ i = src.index("    while game_t < a.minutes"); src = src[:i] + '''
                 elif k < 0.98 and s['near']: did('kill me'); J("() => { const p = game.world.player; p.hp = Math.min(p.hp, 1); }")
                 else: m = R.choice(['town', 'greenwood', 'fen', 'keep', 'thistledown', 'ridge']); did('map ' + m); J("(m) => game.world.loadMap(m, 'town')", m)
             except Exception as e: did('!' + str(e)[:40])
-            step(R.choice([0.05, 0.1, 0.3, 0.8]))
+            step(R.choice([0.05, 0.1, 0.3, 0.8])); m_ = J('() => game.mode + (document.activeElement && document.activeElement !== document.body ? "/" + (document.activeElement.id || document.activeElement.textContent.trim().slice(0, 14)) : "")')
+            if m_ != was_: past.append('>' + m_); was_ = m_
         for x in J(FINE): bad_('WRONG', x)
         if rounds % 3: continue
         s = J(STATE)
@@ -50,7 +54,7 @@ i = src.index("    while game_t < a.minutes"); src = src[:i] + '''
         for _ in range(9):
             s = J(STATE)
             if s and s['load']: J('() => __holdOff()'); pg.wait_for_timeout(900); J('() => __holdOn()'); continue
-            if s and s['mode'] == 'play' and not s['tut'] and not s['moment'] and not s['pop']: break
+            if s and s['mode'] == 'play' and not s['tut'] and not s['moment'] and not s['pop'] and J(CLEAR): break
             pg.keyboard.press('Escape'); step(0.5)
         s = J(STATE)
         if s and s['mode'] == 'pause': pg.keyboard.press('Escape'); step(0.4); s = J(STATE)

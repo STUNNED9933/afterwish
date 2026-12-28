@@ -10,6 +10,7 @@
 // same World can run on a server.
 import { weaveMethods } from './weave.js'; // (2.68.0) Q's pace, and E cutting a cast short
 import { cancelMethods, CANCEL } from './cancel.js'; // (2.72.0) animation cancelling, timed
+import { redworkMethods, RED } from './redwork.js'; // (2.81.0) the Berserker
 import { shieldworkMethods, withCombos } from './shieldwork.js'; // (2.80.0) the Bulwark: a skill pressed just after Q comes out as something more
 import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
 import { archerKitMethods } from './archerkit.js'; // (2.7.1) Tripline and Bank Shot
@@ -3819,6 +3820,10 @@ export class World {
     const p = this.player;
     if (p.ride && p.ride.k === 'shield' && p.rk && p.rk.slot !== slot && !this.castDepth && !p.dead && this.kit[slot] && !(p.cd[slot] > 0) && this.abilityUnlocked(slot)) { this.rkKick(p.ride.a); p.castLock = 0; } // (2.80.0) any other skill while she rides: the shield is kicked on, and she is off it with the blow
     if (slot === 'q' && p.sigBrace && !this.castDepth && this.braceShove(x, z)) return; // (2.80.0) Q behind the raised shield: a shove
+    if (p.spec === 'berserker' && !this.castDepth && !p.dead) { // (2.81.0)
+      if (slot === 'r' && p.frenzyOn && p.form && this.time - (p.j3oathAt ?? 0) > 1) { this.oathEnd(); this.leaveForm('oath'); return; }
+      if (p.rend && p.rend.slot === slot) { if (this.time - p.rend.at < RED.rend.gap) return; if (this.time <= p.rend.until) { this.rendBack(); return; } p.rend = null; }
+    }
     if (!this.comboNow && !this.castDepth && !this.recasting && !this.castNow && p.spec === 'bulwark' && slot !== 'q' && this.comboCast(slot, () => this.castAbility(slot, x, z))) return;
     // (1.71.5) Ko Ko: "The laymage should have a way to disable her ley circle for QoL (with it up she can't use her dash skill
     // to move around maps)". While her circle stands and Ley Circle is still coming back, its key puts the circle away (Ley
@@ -4116,7 +4121,8 @@ export class World {
           for (let k = 1; k <= strikes; k++) this.delayed.push({ t: 0.28 * k, kind: 'cleave', dir: a, range, angle, dmg: dmg * mult });
         }
         if (slot === 'q' && m.job === 'bulwark') this.delayed.push({ t: 0.22, kind: 'jobWave', pid: this.cur.pid, dir: a, range: range * 1.1, angle, dmg: dmg * 0.6, slot }); // (1.24) Dawnwarden: Sunder Wave
-        this.emit('cast', { slot, fx: 'cone', x: p.x, z: p.z, dir: a, range, angle });
+        if (def.feed && !this.recasting) this.feedSpin(def); // (2.81.0) the Berserker's Q, a string now
+        this.emit('cast', { slot, fx: def.castFx || 'cone', x: p.x, z: p.z, dir: a, range, angle, step: def.qStep || undefined, spin: !!p.spin });
         break;
       }
       case 'nova': {
@@ -4201,13 +4207,13 @@ export class World {
         if (def.turretBuff) { p.turretBuffT = def.turretBuff.dur; p.turretBuffD = def.turretBuff.dmg; p.rushT = Math.max(p.rushT || 0, def.turretBuff.dur); p.rushAs = Math.max(p.rushAs || 0, def.turretBuff.as); this.recalcStats(); } // (1.31) Rocket Dash
         p.dash = { t: 0, dur: def.duration, carry: def.carry || undefined, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg, refunded: !!def.noRefund, slot, frost: def.frost || 0, deflect: !!def.deflect, width: def.width || 0, empower: def.empower || null, rush: def.rush || null, motes: def.motes || null, veil: def.veil || 0, faceId, quick: def.quick || null, stunAll: def.stunAll || 0 };
         p.moveTarget = null;
-        this.emit('cast', { slot, fx: 'dash', x: p.x, z: p.z, dir: a, ex: end.x, ez: end.z });
+        this.emit('cast', { slot, fx: 'dash', x: p.x, z: p.z, dir: a, ex: end.x, ez: end.z, hell: def.fx2 === 'hellrush' || undefined });
         break;
       }
       case 'leap': {
         p.facing = a;
         const end = def.leapAim ? this.slamAim(x, z, a, range, radius) : def.qStep === 3 ? this.slamTo(x, z, a, range, radius) : aimPoint();
-        p.leap = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, dmg, radius, stun: def.stun || 0, launch: def.launch || 0, slot, vault: def.vault || undefined, qFin: def.qStep === 3 || undefined /* (2.7.0) Q's Falling Slam: a dash calls it off */, burn: def.burnLand || 0, fx2: def.fx2 || null }; // (1.14) a form's leaps: their own slot, burns
+        p.leap = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, dmg, radius, stun: def.stun || 0, launch: def.launch || 0, slot, vault: def.vault || undefined, comet: def.comet || undefined, qFin: def.qStep === 3 || undefined /* (2.7.0) Q's Falling Slam: a dash calls it off */, burn: def.burnLand || 0, fx2: def.fx2 || null }; // (1.14) a form's leaps: their own slot, burns
         p.moveTarget = null;
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: end.x, z: end.z, dir: 0, radius, t: 0, dur: def.duration, parryable: false, ...(def.fx2 === 'alight' || def.fx2 === 'shieldslam' ? { soft: true } : {}) /* (a painted ring of her own: render/menderpathfx.js) */ };
         this.telegraphs.push(tele);
@@ -4242,6 +4248,7 @@ export class World {
         if (slot === 'q' && m.job === 'bulwark') this.delayed.push({ t: 0.22, kind: 'jobWave', pid: this.cur.pid, dir: a, range: range * 1.1, angle: 1.2, dmg: dmg * 0.6, slot }); // (2.80.0) Sunder Wave off her thrust too
         if (slot === 'z') this.shadowFangs(slot, dmg, x, z, range, def.width); // (2.42.0) a Shadowdancer's shadows cut with her
         if (lineFirst) this.sparkLeap(slot, dmg, lineFirst, lineHit); // (2.13.3) the spark leaps on (sim/magekit.js)
+        if (def.feed && !this.recasting) this.feedSpin(def); // (2.81.0)
         if (def.stride) this.strideIn(a, def.stride, slot, def.width); // (2.77.5)
         if (def.recoil) this.sigRecoil(a, def.recoil, slot, 'line'); // (1.53) and the hero the other way
         break;
@@ -4647,12 +4654,8 @@ export class World {
       case 'frenzy': {
         // Crimson Oath (Berserker): pay in blood, then you cannot fall for a while.
         // (0.71.2) A toggle: on until you turn it off, and while it is on you are held at 40% health.
-        p.cd[slot] = def.toggleCd || 3;
-        if (p.frenzyOn) {
-          p.frenzyOn = false;
-          this.emit('buffEnd', { name: 'Crimson Oath' });
-          break;
-        }
+        // (2.81.0) thirty seconds every two minutes: his Limit Break, and T again sends it out early
+        p.j3oathAt = this.time;
         p.frenzyOn = true;
         dmg *= 1 + (m.oathRoar || 0);
         const floor = p.stats.maxHp * def.hpTo;
@@ -5224,7 +5227,7 @@ export class World {
       else if (lp.launch > 0) this.launch(e, lp.launch); // (2.13.0) Skyfall, Falling Slam: up they go
       else if (lp.stun > 0) this.stun(e, lp.stun);
     }
-    if (lp.last) this.rkLanded(lp); // (2.68.0) sim/rkeys.js
+    if (lp.comet) this.sigBlood(Math.min(6, this.sigRingFoes(p.x, p.z, lp.radius).length)); // (2.81.0) Red Comet
     this.emit('impact', { x: p.x, z: p.z, radius: lp.radius, kind: lp.fx2 || 'skyfall' });
     if (this.mods.rAftershock > 0) {
       const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: p.x, z: p.z, dir: 0, radius: lp.radius, t: 0, dur: 1, parryable: false };
@@ -6380,7 +6383,7 @@ export class World {
   restoreToggles(on) {
     const p = this.player;
     if (!on || p.dead) return;
-    if (on.frenzy && (this.spine || this.kit).r && (this.spine || this.kit).r.type === 'frenzy') p.frenzyOn = true;
+    if (on.frenzy && !((this.spine || this.kit).r && (this.spine || this.kit).r.timed) && (this.spine || this.kit).r && (this.spine || this.kit).r.type === 'frenzy') p.frenzyOn = true;
     if (on.oath && p.borrowed && (p.borrowed.d === 'berserker' || p.borrowed.f === 'berserker')) p.oathOn = true;
     if (Number.isFinite(on.limit)) p.limit = Math.max(0, Math.min(100, on.limit));
     p.still = null; // (2.62.0) a still point stays where it was set
@@ -18376,6 +18379,7 @@ Object.assign(World.prototype, enlightMethods); // (1.75) sim/enlight.js
 Object.assign(World.prototype, awakenMethods); // (1.76) sim/awaken.js
 Object.assign(World.prototype, weaveMethods); // (2.68.0) sim/weave.js
 Object.assign(World.prototype, cancelMethods); // (2.72.0) sim/cancel.js
+Object.assign(World.prototype, redworkMethods); // (2.81.0) sim/redwork.js
 Object.assign(World.prototype, shieldworkMethods); // (2.80.0) sim/shieldwork.js
 Object.assign(World.prototype, qStringMethods); // (2.7.0) sim/qstring.js
 Object.assign(World.prototype, archerKitMethods); // (2.7.1) sim/archerkit.js

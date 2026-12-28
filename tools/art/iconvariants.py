@@ -17,6 +17,9 @@ V={ # new: (painting, hue 0..360, mirrored, share of the old colours' spread kep
 # (2.80.0) the Bulwark's Vault, her thrust, and what her skills become just after Q (sim/shieldwork.js): python3 tools/art/iconvariants.py --only=shield [sheet.jpg]
 SW={'vault':('skyfall',214,1,.35,.85),'shield_thrust':('riposte',40,1,.6,1.15),'dawn_wheel':('sun_wheel',46,1,.35,.95),'dawnquake':('frost_ring',44,0,.4,1.2),'falling_dawn':('falling_sun',46,1,.4,.9),'dawns_grip':('storm_eye',45,1,.35,1.7),'orbit_shield':('eye_of_the_storm',45,1,.4,2.4)}
 if '--only=shield' in sys.argv: V=SW; sys.argv.remove('--only=shield')
+# (2.81.0) the Berserker's reworked skills (sim/redwork.js): --only=red
+RW={'blood_tether':('searing_chain',356,1,.35,1.1),'hellrush':('flamestep',6,1,.5,1.2)}
+if '--only=red' in sys.argv: V=RW; sys.argv.remove('--only=red')
 def turn(n,h,flip,keep,sat):
     a=np.asarray(Image.open(D+n+'.webp').convert('HSV')).astype(np.float32); H,S,L=a[...,0]*360/255,a[...,1],a[...,2]
     w=S*L; ang=np.deg2rad(H); mid=np.rad2deg(np.arctan2((np.sin(ang)*w).sum(),(np.cos(ang)*w).sum())); d=(H-mid+180)%360-180

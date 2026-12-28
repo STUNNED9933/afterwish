@@ -90,7 +90,8 @@ export function qStepDef(base, cls, n) {
   if (S.shove) d.shove = Math.max(base.shove || 0, S.shove);
   if (S.gap) { d.gap = true; d.behind = !!S.behind; }
   if (S.become === 'leap') Object.assign(d, { type: 'leap', range: S.leapRange, duration: S.leapDur, radius: Math.max(S.radius, (base.range || 0) * (S.reachShare || 0)), stun: S.stun, launch: S.launch || 0 });
-  if (S.become === 'line') Object.assign(d, { type: 'line', range: S.range, width: S.width, stride: S.stride || 0, shove: S.shove || 0, castFx: S.castFx });
+  if (S.become !== 'line' && base.qSteps) { if (S.range) d.range = S.range; if (S.castFx) d.castFx = S.castFx; } // (2.81.0)
+  if (S.become === 'line') Object.assign(d, { type: 'line', range: S.range, width: S.width, stride: S.stride || 0, shove: S.shove || 0, castFx: S.castFx, ...(S.launch ? { launch: S.launch } : {}) });
   if (S.aim) d.leapAim = true;
   if (S.icon) d.icon = S.icon;
   if (S.fx2) d.fx2 = S.fx2;

@@ -1,5 +1,6 @@
 // (1.74.38) Job Advancement v3's effects (sim/jobs3.js emits 'jobFx' with these kinds). Particles, light and rings
 // only: no drawn lines (Ko Ko, 11 December 2026: "i don't really like these lines as skill effect").
+import { tetherFx, rushFx, rushSlamFx } from './redfx.js'; // (2.81.0)
 import * as THREE from 'three';
 import { F } from './vfx.js';
 
@@ -303,20 +304,13 @@ export function enlFx(r, ev) {
     case 'zoneEnd': (r.enlEnded || (r.enlEnded = new Set())).add(ev.id); return true;
     // ---- Berserker
     case 'tether':
-      for (const id of ev.ids || []) {
-        const at = enemyAt(r, id);
-        lasting(r, null, ev.secs || 6, () => {
-          const g = at(), h = hero();
-          if (!g || Math.random() > 0.55 * (V.quality || 1)) return;
-          const k = Math.random();
-          V.emit({ x: h.x + (g.x - h.x) * k, y: 1.2 + Math.sin(k * Math.PI) * 0.6, z: h.z + (g.z - h.z) * k, n: 1, frame: F.EMBER, color: 0xff4a3a, color2: 0x6a0808, size: 0.35, life: 0.35, always: true });
-        });
-        riding(r, id, ev.secs || 6, { kind: 'ink', c1: 0xff5a4a, c2: 0x8a0a0a, frame: F.EMBER, size: 2.2 });
-      }
-      burst(V, x, z, 3, { c1: 0xff6a5a, c2: 0x8a0a0a, frame: F.EMBER, n: 20 });
+      // (2.81.0) redfx.js: a wave, a spike under each, and a chain from one to the next for as long as it holds
+      tetherFx(r, ev, (id) => enemyAt(r, id)());
+      for (const id of ev.ids || []) riding(r, id, ev.secs || 6, { kind: 'ink', c1: 0xff5a4a, c2: 0x8a0a0a, frame: F.EMBER, size: 2.2 });
+      if (r.chainView) r.chainView.bind(ev.ids || [], ev.secs || 6, ev.hero);
       return true;
-    case 'rush': V.wake({ x0: x, z0: z, x1: ev.ex, z1: ev.ez, style: 'rend', dur: 0.4, width: 1.6 }); return true;
-    case 'slam': burst(V, x, z, ev.r || 6, { c1: 0xff6a5a, c2: 0xa00a0a, frame: F.EMBER, n: 36, up: 3 }); V.decal({ x, z, kind: 'crack', size: 9, color: 0x4a0606, dur: 2, alpha: 0.7, additive: false }); r.shake = Math.max(r.shake, 0.45); return true;
+    case 'rush': rushFx(r, ev); return true;
+    case 'slam': rushSlamFx(r, ev); return true;
     // ---- Bulwark
     case 'sunwall': {
       const a = ev.dir || 0, ox = -Math.sin(a), oz = Math.cos(a), hw = ev.hw || 4.5;

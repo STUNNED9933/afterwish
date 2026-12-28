@@ -25,6 +25,7 @@ export const PROPS = {
   lamp: { url: 'models/aw_lamp.glb', turn: 0, paint: 'props' }, firepit: { url: 'models/aw_firepit.glb', turn: 0, paint: 'props' }, fountain: { url: 'models/aw_fountain.glb', turn: 0, paint: 'props' }, // (2.41.0) the towns' own (tools/models/props.py)
   dummy: { url: 'models/q_dummy.glb', turn: 0 }, herbstall: { url: 'models/aw_stall.glb', turn: 0, paint: 'props' },
   bench: { url: 'models/aw_bench.glb', turn: 0, paint: 'props' }, // (1.71.8) the Wishkeep plaza's benches
+  chain_axe: { url: 'models/w_beraxe.glb', turn: 0 }, // (2.81.0) the Berserker's, on its chain (redfx.js)
   shield: { url: 'models/q_heater.glb', turn: 0 }, // (1.74.24) Lucian Pavel's CC0 heater shield, engraved steel in the Bulwark's dark steel and gold (1.74.17's KayKit one is in the archive; Ko Ko: "more sharp and with more details")
   kunai: { url: 'models/w_kunai.glb', turn: 0 }, dagger: { url: 'models/w_dagger.glb', turn: 0 }, icespire: { url: 'models/t_icespire.glb', turn: 0 }, swordrise: { url: 'models/w_sword_fine.glb', turn: 0 }, // (1.74.5) what signature skills throw and raise (sigfx.js)
   board: { url: 'models/q_board.glb', turn: 0 }, plinth: { url: 'models/q_plinth.glb', turn: 0 }, glassbase: { url: 'models/q_glassbase.glb', turn: 0 }, // (1.71.8) the notice boards, the Seraph's plinth, the Telling Glass's foot

@@ -12,6 +12,7 @@ import { MPK } from '../sim/menderpaths.js';
 import { MENDER } from '../sim/mender.js';
 import { bankPath, rayHit, bankObstacles, bankAuto, TRIP, BANK, EVO_ARCHER } from '../sim/archerkit.js'; // (2.7.1); (2.8.0) the Evolutions
 import { FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
+import { RED } from '../sim/redwork.js'; // (2.81.0)
 import { RKEY } from '../sim/rkeys.js'; // (2.68.0)
 import { PICK, SWAP } from '../sim/roguekit.js'; // (2.10.0)
 import { SIGIL, inTriangle, triArea } from '../sim/magekit.js'; // (2.11.0)
@@ -436,18 +437,6 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       } else ring(A.x, A.z, S.reach, 0.3, 0xc9a8ff); // nobody near enough to bind it to
       break;
     }
-    case 'carry': {
-      const c = world.clampToArena ? world.clampToArena(hx + cos * range, hz + sin * range, (p.radius || 0.5) + 1.6) : { x: hx + cos * range, z: hz + sin * range };
-      const L = Math.hypot(c.x - hx, c.z - hz), wall = Math.hypot(hx + cos * range - c.x, hz + sin * range - c.z) > 0.5;
-      lane(hx, hz, dir, L, S.width * 2, 0xff9a7a);
-      let first = null, fd = 1e9;
-      for (const e of foes) { const rx = e.x - hx, rz = e.z - hz, along = rx * cos + rz * sin, across = Math.abs(-rx * sin + rz * cos); if (along > 0 && along <= L && across <= S.width * 0.5 + (e.radius || 0.6) && along < fd) { fd = along; first = e; } }
-      const heavy = first && first.def && (first.def.boss || first.def.heavy || first.def.dummy), ex = heavy ? first.x : c.x + cos * 1.2, ez = heavy ? first.z : c.z + sin * 1.2;
-      if (first) ring(first.x, first.z, (first.radius || 0.6) + 0.35, 1, 0xffffff); // whom you would carry (or stop on)
-      for (let i = 1; i <= 3; i++) arrow(hx + cos * (heavy ? fd : L) * i / 3.4, hz + sin * (heavy ? fd : L) * i / 3.4, dir, 0.9, 0.85, 0xff9a7a);
-      ring(ex, ez, S.slam, 0.9, wall && !heavy ? 0xffffff : 0xff9a7a); disc(ex, ez, S.slam, wall && !heavy ? 0.24 : 0.13, 0xff5a3a); // where it is thrown down (white: against the edge, harder)
-      break;
-    }
     case 'gather':
       ring(hx, hz, range, 0.3); ring(ax, az, S.radius, 0.9, 0xffe9a8); disc(ax, az, S.radius, 0.1, 0xffe9a8); ring(ax, az, S.pullTo, 0.9, 0xffffff); disc(ax, az, S.pullTo, 0.3, 0xffe9a8);
       for (let i = 0; i < 6; i++) { const t = (i / 6) * Math.PI * 2; arrow(ax + Math.cos(t) * S.radius * 0.6, az + Math.sin(t) * S.radius * 0.6, t + Math.PI, 0.7, 0.8, 0xffe9a8); } // inward: it draws them in
@@ -525,10 +514,10 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
     }
     // ---- (2.68.0) the R key (sim/rkeys.js): where each will go, or what the second press will reach
     case 'fault': { const S = RKEY.fault, F = p && p.rk; if (F && F.k === 'fault') { ring(F.x, F.z, S.r, 1, 0xffb070); break; } lane(hx, hz, dir, S.len, S.width, 0xffb070); ring(hx + cos * S.len, hz + sin * S.len, S.r, 0.8, 0xffb070); break; }
-    case 'rampage': {
-      const S = RKEY.rampage, n = p && p.rk && p.rk.k === 'rampage' ? p.rk.n : 0, r = S.r[n] || S.r[0], d = Math.min(S.reach, Math.hypot(gx - hx, gz - hz)), x = hx + cos * d, z = hz + sin * d;
-      ring(hx, hz, S.reach, 0.3, 0xff7a5a); ring(x, z, r, 1, 0xff7a5a);
-      for (const e of foes) if (Math.hypot(e.x - x, e.z - z) <= r + (e.radius || 0.6)) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff);
+    case 'rend': { lane(hx, hz, dir, RED.rend.len, RED.rend.width, 0xff6a4a); if (p && p.rend) for (const e of foes) if (p.rend.ids.includes(e.id)) { ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); arrow((e.x + hx) / 2, (e.z + hz) / 2, Math.atan2(hz - e.z, hx - e.x), 0.8, 0.9, 0xff8a6a); } break; }
+    case 'axe': {
+      const S = RED.axe, F = p && p.rk && p.rk.k === 'axe' ? p.rk : null, d = Math.min(S.reach, Math.hypot(gx - hx, gz - hz)), x = F ? F.x : hx + cos * d, z = F ? F.z : hz + sin * d;
+      if (F) { const a = Math.atan2(z - hz, x - hx); lane(hx, hz, a, Math.hypot(x - hx, z - hz), S.width, 0xff6a4a); ring(x, z, S.burstR, 1, 0xff6a4a); } else { ring(hx, hz, S.reach, 0.3, 0xff6a4a); ring(x, z, S.r, 1, 0xff6a4a); }
       break;
     }
     case 'shield': { const S = RKEY.shield; if (p && p.ride) { lane(hx, hz, dir, S.kick, S.kickWidth, 0xffd36a); break; } lane(hx, hz, dir, S.secs * S.speed * 0.7, S.width * 2, 0xffd36a); for (let i = 1; i <= 3; i++) arrow(hx + cos * i * 3.4, hz + sin * i * 3.4, dir, 0.9, 0.8, 0xffd36a); break; }

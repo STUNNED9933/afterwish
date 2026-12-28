@@ -76,7 +76,7 @@ const C = (o) => ({ type: 'enl', enl: o.kind, enlN: 2, unlock: 70, cd: 22, rankO
 /** Each subclass's X (en1) and C (en2). `desc`: the whole of it; `short`: the bar's line; `withX`: C's chain. */
 export const ENL_SKILLS = {
   berserker: {
-    en1: X({ kind: 'tether', k: 0.8, move: 'nova', name: 'Blood Tether', icon: 'blood_pact', range: 9,
+    en1: X({ kind: 'tether', k: 0.8, move: 'nova', name: 'Blood Tether', icon: 'blood_tether', range: 9,
       desc: 'Bind the three enemies nearest you (within 9 m) to each other with blood for 6 seconds: they are Gashed while bound, and a quarter of every blow you land on one is dealt to each of the others.',
       short: 'Bind three enemies in blood: a quarter of every blow on one falls on the others.' }),
     en2: C({ kind: 'rush', k: 0.3, move: 'dash', name: 'Crimson Rush', icon: 'tempest', range: 12,

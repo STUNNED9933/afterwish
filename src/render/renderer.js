@@ -96,6 +96,7 @@ import { bossBlow, bossGather, STUFF } from './bossfx.js'; // (2.39.0) the bosse
 import { SOFT } from './vfx.js'; // (2.38.0)
 import { RunView } from './runfx.js'; // (2.68.0)
 import { RKeyView } from './rkeyfx.js';
+import { ChainView } from './redfx.js'; // (2.81.0) the Berserker's chains
 import { OrbitFx, slamFx } from './shieldfx.js'; // (2.80.0) the Bulwark's circling shield
 import { menderBells, menderFx } from './menderfx.js';
 import { warmFifth } from './fifthpaint.js';
@@ -4916,7 +4917,6 @@ export class Renderer {
       case 'impact': {
         // Skyfall lands hard; its aftershock and the Retribution shockwave are lighter.
         if (ev.kind === 'alight') { PATH_CAST.alight(this, ev); this.shake = Math.max(this.shake || 0, 0.2); break; }
-        if (/^rampage/.test(ev.kind || '')) { sigEvent(this, { sig: 'rampage', k: 'land', x: ev.x, z: ev.z, radius: ev.radius, n: +ev.kind.slice(7) }); break; } // (2.68.0) rkeyfx.js
         if (ev.kind === 'shieldslam') { slamFx(this, ev); break; } // (2.80.0) shieldfx.js
         const big = ev.kind === 'skyfall';
         const tint = ev.kind === 'retribution' ? COLORS.immortal : ev.kind === 'aftershock' ? 0xffe2a0 : ev.kind === 'starfall' ? 0xfff0a0 : ev.kind === 'leyfall' ? 0xa98cff : ev.kind === 'cinderfall' ? 0xff7a2a : 0x7fd8ff;
@@ -8173,6 +8173,7 @@ export class Renderer {
     menderBells(this); // sim/mender.js
     if (world.player && world.player.spec && this.warm5 !== world.player.spec && world.player.level >= 180) warmFifth(this.warm5 = world.player.spec); // (2.77.5) the pictures of their largest skill, asked for before it is pressed
     (this.menderPaths || (this.menderPaths = new MenderPathView(this))).update(world, this.lastDt || 1 / 60); // sim/menderkit.js
+    (this.chainView || (this.chainView = new ChainView(this))).update(world, dt);
     (this.orbitView || (this.orbitView = new OrbitFx(this))).update(world, dt);
     (this.rkView || (this.rkView = new RKeyView(this))).update(world, dt); // (2.68.0) the R key's (rkeyfx.js)
     this.syncDaggers(world); // (2.10.0) Shadow Swap's dagger, while it waits

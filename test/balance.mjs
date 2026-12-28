@@ -25,13 +25,14 @@ const BAR = process.env.FARMBAR ? process.env.FARMBAR.split(',') : ['q', 'w', 'r
 /** (skills rework) a kit on the 2-minute rotation (sim/rotation.js): the burst first, the finisher kept for its end, the filler between */
 const ROT_BAR = ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3'];
 /** (2.11.0) The recasts the bot presses: the class skills of 2.7 to 2.11 (Tripline is left out to trip; the R key has its own rule, rkWait). */
-const BOT_RECAST = new Set(['flail', 'pick', 'swap', 'sigil']);
+const BOT_RECAST = new Set(['flail', 'pick', 'swap', 'sigil', 'rend']);
 /** (2.68.0) The R key's second press (sim/rkeys.js) as an ordinary player makes it: is it too soon? (It was Earthsplitter's rule, fissureWait.) */
 export function rkWait(w, p) {
   const R = p.rk, t = w.time - R.at, near = (r) => w.enemies.filter((e) => !e.dead && e.state !== 'spawn' && Math.hypot(e.x - p.x, e.z - p.z) - e.radius < r).length;
   if (p.leap || p.dash || R.riding || R.go) return true;
   if (R.k === 'fault') return !R.hit.length; // out of the crack once it has met someone
-  if (R.k === 'rampage' || R.k === 'flick') return !near(R.k === 'flick' ? 9 : 7);
+  if (R.k === 'flick') return !near(9);
+  if (R.k === 'axe') return t < 2.6; // (2.81.0) most of its grinding first
   if (R.k === 'shield') return t < 0.5 || (p.ride && p.ride.hit.length < 2 && t < 1.1);
   if (R.k === 'ice') return t < 0.9;
   if (R.k === 'breath') return t < RKEY.breath.close + (Math.floor(R.at * 7) % 3 === 0 ? -0.2 : 0.02); // (two of three in time)

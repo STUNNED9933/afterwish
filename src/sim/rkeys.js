@@ -3,7 +3,7 @@
 // while being a fun additional mobility tool)". Each is pressed twice or more, and the second press is a choice of when or where:
 //
 //   Warrior        Faultline       a crack races off along the ground; press again and you ride it: out you burst where it has got to (left alone, it bursts at its end)
-//   Berserker      Rampage         three leaps, each where you point, each harder and wider than the last; the third throws up everything under it
+//   Berserker      Chain Axe       thrown, it stands grinding; press again and its chain hauls him to it (sim/redwork.js; it was Rampage, three leaps)
 //   Bulwark        Shield Ride     onto the shield and away, steering: what you ram is thrown aside and half of every blow glances off; press again to kick it on ahead of you
 //   Samurai        One Breath      a ring closes on you; press as it closes and the cut is twice as hard, twice as long, and Iai Slash is ready
 //   Archers        the Tripline, and what its rope does for each when it is snapped back in the ground, wood or something heavy:
@@ -25,7 +25,6 @@ const heavy = (e) => !!(e.def.boss || e.def.heavy || e.def.dummy);
 
 export const RKEY = {
   fault: { len: 13, speed: 17, width: 2.4, share: 0.6, r: 3.4, burst: 0.9, air: 0.7, ride: 38 },
-  rampage: { reach: 7.5, dur: 0.27, wait: 2.2, r: [2.8, 3.4, 4.8], share: [0.4, 0.55, 1.15], air: 0.9 },
   shield: { secs: 2.3, speed: 21, turn: 4.2, /* (2.80.0) Ko Ko: "her r should slide her faster to cover a longer distance, even longer than the current whalesinger r" (that was 45 m; this was 17 m, and is 48) */ width: 1.5, share: 0.55, knock: 16, stun: 0.6, guard: 0.5, kick: 9, kickWidth: 2.6, kickShare: 0.95 },
   breath: { close: 0.55, early: 0.09, late: 0.13, end: 0.95, len: 6, share: 0.8, perfectLen: 11, perfect: 1.6, width: 2.2, wounds: 2 },
   zip: { shots: 3, reach: 14, share: 0.5 },
@@ -47,9 +46,6 @@ export const rkeyMethods = {
     if (kind === 'fault') {
       open(S.len / S.speed, { x: p.x, z: p.z, a, hit: [] });
       say('cast', { dir: a, len: S.len, speed: S.speed });
-    } else if (kind === 'rampage') {
-      open(S.wait, { n: 0 });
-      this.rkLeap(x, z); say('cast', { n: 1 });
     } else if (kind === 'shield' || kind === 'ice') {
       open(S.secs, {});
       p.ride = { k: kind, a, aim: null, hit: [], pts: [[r2(p.x), r2(p.z)]] };
@@ -73,6 +69,7 @@ export const rkeyMethods = {
   rkAgain(slot, x, z) {
     const p = this.player, R = p.rk;
     if (!R || R.slot !== slot) { if (p.sigRe && p.sigRe.rk) p.sigRe = null; return false; }
+    if (R.k === 'axe') { if (p.leap || p.dash) { R.next = { x, z }; return true; } this.axeAgain(R); return true; } // (2.81.0) sim/redwork.js
     if (p.leap || p.dash) { R.next = { x, z }; return true; } // (pressed in the air: as soon as the feet are down)
     const S = RKEY[R.k], a = dist(x, z, p.x, p.z) > 0.05 ? dAtan2(z - p.z, x - p.x) : p.facing;
     if (R.k === 'fault') {
@@ -81,7 +78,7 @@ export const rkeyMethods = {
       R.riding = true; R.until = this.time + 1; p.sigRe = null; p.facing = R.a; p.moveTarget = null;
       p.dash = { t: 0, dur: Math.max(0.06, L / S.ride), sx: p.x, sz: p.z, ex: to.x, ez: to.z, hit: new Set(), dmg: 0, refunded: true, slot, frost: 0, deflect: false, width: 0, empower: null };
       this.emit('sig', { k: 'ride', slot, sig: 'fault', x: p.x, z: p.z, tx: to.x, tz: to.z });
-    } else if (R.k === 'rampage') this.rkLeap(x, z);
+    }
     else if (R.k === 'shield') this.rkKick(a);
     else if (R.k === 'ice') this.rkShatter();
     else if (R.k === 'whale') this.whaleOff();
@@ -111,6 +108,7 @@ export const rkeyMethods = {
     if (p.dead) { this.rkEnd(); return; }
     const S = RKEY[R.k];
     if (R.next && !p.leap && !p.dash) { const n = R.next; R.next = null; this.rkAgain(R.slot, n.x, n.z); if (p.rk !== R) return; }
+    if (R.k === 'axe') { this.axeTick(R); return; }
     if (R.k === 'fault') {
       if (R.riding) { if (!p.dash) { this.rkBurst(p.x, p.z, R); this.rkEnd(); } return; }
       const go = S.speed * dt, nx = R.x + dCos(R.a) * go, nz = R.z + dSin(R.a) * go;
@@ -141,8 +139,6 @@ export const rkeyMethods = {
     for (const e of foes) { this.hitEnemy(e, d.dmg, { source: d.slot }); if (!e.dead && !heavy(e)) this.stun(e, 0.4); }
     this.emit('sig', { k: 'after', slot: d.slot, sig: 'fault', x: A.x, z: A.z, r: A.r, dir: A.a, len: A.len, width: A.w });
   },
-  /** (leapLand) Rampage's third comes down: red ground, and its aftershock. */
-  rkLanded(lp) { const p = this.player; if (!lp.last) return; const at = [[r2(p.x), r2(p.z)]]; this.pathGround(at, lp.radius, lp.last, lp.slot); this.rkAfter(lp.slot, lp.dmg, { x: at[0][0], z: at[0][1], r: lp.radius }); },
   // ---- Warrior: Faultline
   rkBurst(x, z, R) {
     const S = RKEY.fault, up = this.evoOn(R.slot, 'upheaval');
@@ -151,22 +147,6 @@ export const rkeyMethods = {
     this.rkAfter(R.slot, R.dmg * S.burst, { x: r2(x), z: r2(z), r: S.r });
     this.emit('sig', { k: 'burst', slot: R.slot, sig: 'fault', x, z, radius: S.r, n, rode: !!R.riding });
   },
-  // ---- Berserker: Rampage
-  rkLeap(x, z) {
-    const p = this.player, R = p.rk, S = RKEY.rampage, n = R.n, r = S.r[n], a = dist(x, z, p.x, p.z) > 0.05 ? dAtan2(z - p.z, x - p.x) : p.facing;
-    const t = this.foeFor(x, z, 3.5, S.reach + r, S.reach + r, S.reach + r);
-    let len = Math.min(dist(x, z, p.x, p.z), S.reach), dir = a;
-    if (t) { const d = dist(t.x, t.z, p.x, p.z); if (d > 0.05) dir = dAtan2(t.z - p.z, t.x - p.x); len = Math.max(0, Math.min(S.reach, d - t.radius - p.radius - 0.5)); }
-    const end = this.clampToArena(p.x + dCos(dir) * len, p.z + dSin(dir) * len, p.radius);
-    p.facing = dir; p.moveTarget = null; p.castLock = 0;
-    const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: end.x, z: end.z, dir: 0, radius: r, t: 0, dur: S.dur, parryable: false };
-    this.telegraphs.push(tele);
-    p.leap = { t: 0, dur: S.dur, sx: p.x, sz: p.z, ex: end.x, ez: end.z, dmg: R.dmg * S.share[n], radius: r, stun: 0.35, launch: n === 2 ? S.air + (this.evoOn(R.slot, 'upheaval') ? 0.4 : 0) : 0, slot: R.slot, burn: 0, fx2: `rampage${n + 1}`, tele, weave: true };
-    R.n = n + 1;
-    this.emit('sig', { k: 'leap', slot: R.slot, sig: 'rampage', x: p.x, z: p.z, tx: end.x, tz: end.z, n: n + 1 });
-    if (R.n >= 3) { p.leap.last = R.dmg; p.rk = null; if (p.sigRe && p.sigRe.rk) p.sigRe = null; } else { R.until = this.time + S.dur + S.wait; p.sigRe = { slot: R.slot, until: R.until, rk: true }; }
-  },
-
   // ---- riding: the Bulwark's shield, the Frostbinder's ice
   /** (stepPlayer) where the ride has got to; true while there is one. */
   rideStep(dt) {

@@ -107,7 +107,7 @@ export const OPTS = {
   // (2.13.0) the Warrior's (sim/warriorkit.js reads them)
   warrior: {
     x: {
-      skill: 'Faultline', skills: ['Faultline', 'Rampage', 'Shield Ride', 'One Breath'], // (2.68.0) sim/rkeys.js
+      skill: 'Faultline', skills: ['Faultline', 'Chain Axe', 'Shield Ride', 'One Breath'], // (2.68.0) sim/rkeys.js
       tiers: [
         [{ id: 'aftershock', name: 'Aftershock', text: 'A moment after its last blow, the ground it struck erupts again, for half.', behaviour: ['erupts twice'] }],
         [{ id: 'upheaval', name: 'Upheaval', text: 'Its last blow throws what it strikes into the air, or keeps it there longer: launched, they cannot act, and each blow that lands holds them up.', behaviour: ['launches'] }],
@@ -148,7 +148,7 @@ export const JOB_UPGRADES = {
     c: { skill: 'Shadow Swap', steps: [opt('rogue', 'c', 'back'), opt('rogue', 'c', 'mark'), null] },
   },
   warrior: {
-    x: { skill: 'Faultline', skills: ['Faultline', 'Rampage', 'Shield Ride', 'One Breath'], steps: [opt('warrior', 'x', 'aftershock'), opt('warrior', 'x', 'upheaval'), null] },
+    x: { skill: 'Faultline', skills: ['Faultline', 'Chain Axe', 'Shield Ride', 'One Breath'], steps: [opt('warrior', 'x', 'aftershock'), opt('warrior', 'x', 'upheaval'), null] },
     c: { skill: 'Flail Swing', steps: [opt('warrior', 'c', 'gather'), opt('warrior', 'c', 'crash'), null] },
   },
   archer: {

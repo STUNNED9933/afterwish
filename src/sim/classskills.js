@@ -1,4 +1,5 @@
 import { VAULT } from './shieldwork.js';
+import { RED } from './redwork.js'; // (2.81.0)
 import { on, M_CLASS_SKILLS } from './menderpaths.js';
 import { dHypot } from './dmath.js';
 // Class skills: skills every hero of a class has beyond the four of the kit, the same for each of its subclasses and
@@ -173,8 +174,11 @@ const line = (base, o) => {
 /** (1.71.10) How much harder the Assassin's Black Needle (z) and Whirl of Blades (x) strike than the Rogue's (set on the bench). */
 export const ASSASSIN_QUICK = { z: 2.4, x: 2.4, needleRange: 14, whirlRadius: 4.4 }; // (1.72.2) Ko Ko: "the assassin's skills which has little damage and range": 1.8 to 2.4 each, and reach (11 m to 14, 3.4 m to 4.4): 9.32M to 9.83M on the bench, Requiem as it was // (bench, an average player, five fights: 8.76M to 9.57M a second, Requiem a fifth lighter to pay for it; Black Needle 1% to 4%, Whirl 2% to 6%)
 export const SPEC_CLASS_SKILLS = {
-  berserker: { z: line(W.z, { name: 'Rend', icon: 'reap', range: 7, width: 2.6, stride: 4, castFx: 'z_rend', desc: 'Three claws of red steel tear through everything in front of you, 7 m long and wide, and you go in behind them, up to 4 m. Quick to come back. It leaves an Open Wound for 6 seconds: your blows on it have a chance to mend you.' }),
-    x: { ...W.x, name: 'Rampage', sig: 'rampage', icon: 'frenzy', range: 7.5, desc: 'Leap up to 7.5 m and come down on them. Press again within 2 seconds for a second leap, harder and wider, and again for the third: it strikes everything within 4.8 m, throws it into the air, and leaves red ground for 5 seconds that bleeds what stands on it and has you attacking 25% faster. Nothing touches you in the air.' },
+  berserker: {
+    // (2.81.0) sim/redwork.js. Ko Ko: "w as it is too short range is not fun to use", "r skill is a little lame"
+    z: { ...W.z, name: 'Rend', type: 'sig', sig: 'rend', icon: 'reap', range: RED.rend.len, width: RED.rend.width, minRange: undefined, duration: undefined, carry: undefined, launch: 0.9,
+      dmg: (s, lvl) => SWAP_UP * W.z.dmg(s, lvl), desc: 'Three claws of red steel tear through everything in a line 14 m long, and the first they meet is thrown into the air. Press again within 2.6 seconds and they are torn back, for three quarters as much: what they caught is dragged up to 7 m to you, and what is too heavy to drag is torn deeper. Rend leaves an Open Wound for 6 seconds: your blows on it have a chance to mend you.' },
+    x: { ...W.x, name: 'Chain Axe', sig: 'axe', icon: 'blood_pact', range: RED.axe.reach, desc: 'Throw a chained axe up to 14 m. It stands there spinning for 3.6 seconds, dragging in and cutting everything within 3.4 m; in a boss, it goes where the boss goes. Press again and its chain hauls you to it, through everything between, and you tear it out: everything within 5 m is struck and thrown into the air, and the ground stays red for 5 seconds. Left alone, it bursts where it is, half as hard.' },
   },
   bulwark: { c: { ...W.c, sig: undefined, ...VAULT }, z: line(W.z, { name: 'Shield Bash', icon: 'shield_bash', range: 8, width: 3.4, stride: 5, shove: 0.4, castFx: 'z_bash', dmg: (s, lvl) => 1.1 * s.ad + 10 + 4 * lvl, desc: 'Drive your shield through everything 8 m in front of you, wide as a door, and shove it back. You go in behind it, up to 5 m. Quick to come back.' }), // (1.74.17) Ko Ko: "extremely low range, make it more powerful or just extend its range": both (4.5 m and 0.85 AD before)
     x: { ...W.x, name: 'Shield Ride', sig: 'shield', icon: 'shield_ride', range: 9, desc: 'Ride your shield for 2.3 seconds, far faster than you run, steering toward your cursor. Whatever you ram is struck, thrown aside and counted as a Reckoning, and you take half damage on the way. Press again (or run into something too heavy to ram) and you kick the shield on: 9 m through everything ahead, and the ground it crossed is held for 5 seconds: you and friends on it take 25% less damage.' },

@@ -1,5 +1,6 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
+import { SPEC_CARDS, cardsHtml } from './ui/traitcards.js'; // (2.81.0)
 import { RUNES } from './sim/runes.js'; // (2.77.4)
 import { watchBits } from './ui/bits.js'; // (2.62.0) facts in pieces, prices with pictures
 import './ui/toggle.js'; // (2.61.1) first: a class asked for with nothing is off
@@ -7081,7 +7082,7 @@ if (!open) covers.push(cover(at, true));
         const card = document.createElement('div');
         card.className = 'spec-card';
         if (SPEC_ACCENT[id]) card.style.setProperty('--sc', SPEC_ACCENT[id]); // (1.85) each path its own colour: the frame, the name's glow, its ratings
-        const trait = sp.perk ? `<div class="spec-trait"><div><b>Trait · ${sp.perk.name}</b> <small>from the start</small></div>${traitParts(sp.perk.desc)}</div>` : '';
+        const trait = sp.perk ? `<div class="spec-trait"><div><b>Trait · ${sp.perk.name}</b> <small>from the start</small></div>${SPEC_CARDS[id] ? cardsHtml(SPEC_CARDS[id]) : traitParts(sp.perk.desc)}</div>` : '';
         const R = SPEC_RATINGS[id];
         const facts = R ? RATING_KEYS.map(([k, label]) => `<div class="sr-row"><span>${label}</span><i class="sr-stars" style="--v:${R[k]}" role="img" aria-label="${label} ${R[k]} out of 5">★★★★★</i><b>${R[k]}</b></div>`).join('') : '';
         card.innerHTML = keyed(`<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false" style="object-position:${PORTRAIT_FOCUS_X[id] ?? 50}% ${PORTRAIT_FOCUS[id] ?? 8}%"></div><h3>${sp.name}</h3>${SPEC_SHORT[id] ? `<p class="spec-short">${esc(SPEC_SHORT[id])}</p>` : ''}${facts ? `<div class="spec-rates">${facts}</div>` : ''}<div class="x-detail spec-more"><p>${sp.blurb}</p>${trait}<h4>Talents</h4><ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul></div>`); // (1.32) and its portrait
@@ -12087,6 +12088,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         hud.float(renderer, ev.x, 3.0, ev.z, 'Last Breath', 'word perfect');
         sfx.levelUp();
         hud.screenFlash(0.45);
+        freeze = Math.max(freeze, 0.12); // (2.81.0) long enough to know what it did
+        hintOnce('save_bz', 'Last Breath: that blow should have knocked you out. The star by your health lights when it can do it again (30 seconds).', 9);
         break;
       case 'frostShatter':
         hud.float(renderer, ev.x, 3.0, ev.z, 'Shatter', 'word');
@@ -14366,10 +14369,10 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if ((ev.hero ?? 0) === (net ? net.pid : 0)) sfx.whiff();
         break;
       case 'dragonGuard': // (1.21.3) her dragon took a blow that would have hurt badly (or felled her)
-        if ((ev.hero ?? 0) === (net ? net.pid : 0)) { sfx.parry ? sfx.parry() : sfx.whiff(); hud.feedText(`The dragon takes the blow (${(ev.amount || 0).toLocaleString('en-US')})${ev.tx != null ? ' and bites back' : ''}`); }
+        if ((ev.hero ?? 0) === (net ? net.pid : 0)) { sfx.parry ? sfx.parry() : sfx.whiff(); hud.feedText(`The dragon takes the blow (${(ev.amount || 0).toLocaleString('en-US')})${ev.tx != null ? ' and bites back' : ''}`); hud.float(renderer, ev.x, 3, ev.z, 'Dragon Guard', 'word perfect'); hintOnce('save_dg', 'Dragon Guard: your dragon took that blow for you. The picture by your health lights when it can do it again.', 9); }
         break;
       case 'closeCall': // (2.78.0) sim/closecall.js
-        if ((ev.hero ?? 0) === (net ? net.pid : 0)) { sfx.whiff(); hud.float(renderer, ev.x, 2.9, ev.z, ev.kind === 'coin' ? 'Close call' : 'Only a shadow', 'word perfect'); }
+        if ((ev.hero ?? 0) === (net ? net.pid : 0)) { sfx.whiff(); hud.float(renderer, ev.x, 2.9, ev.z, ev.kind === 'coin' ? 'Close call' : 'Only a shadow', 'word perfect'); hintOnce('save_cc', ev.kind === 'coin' ? 'Close Call: your luck halved that blow. The picture by your health lights while one waits.' : 'That blow cut one of your shadows, not you. The picture by your health lights when it can happen again.', 9); }
         break;
       case 'dragonGuardBack':
         if ((ev.hero ?? 0) === (net ? net.pid : 0) && ev.bar) hud.feedText('A bar broken: the dragon is back');

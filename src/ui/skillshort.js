@@ -12,10 +12,10 @@ export const SKILL_SHORT = {
   'Lunge': 'A quick straight thrust through everything in a line.',
   'Rising Cut': 'Cut upward in front of you and slow what you hit.',
   'Groundbreaker': 'Break the ground around you: hits and slows everything nearby.',
-  'Bloodletter': 'A red cleave that makes your Whirlwind spin longer and harder.',
-  'Crimson Oath': 'Switch on: trade health for harder hits that heal you. Switch off to end it.',
+  'Bloodletter': 'Three blows, the last 11 m long. Each makes Whirlwind spin longer and harder.',
+  'Crimson Oath': 'Your Limit Break: 30 seconds as the Crimson Fiend, then a great wave.',
   'Hold the Line': 'Pull nearby enemies in and make them fight you, while you and your friends take less damage.',
-  'Rend': 'Three claws tear through everything in front of you.',
+  'Rend': 'Claws fly 14 m. Again: torn back, with what they caught.',
   'Shield Bash': 'Shove everything in front of you back with your shield.',
   'Flash Draw': 'One lightning-fast cut through everything in a line.',
   // ---- Archer
@@ -33,7 +33,7 @@ export const SKILL_SHORT = {
   'Shadow Swap': 'Throw a dagger, then trade places with it (an enemy is left facing away).', // (2.10.0)
 // (2.68.0) the R key (sim/rkeys.js)
   Faultline: 'A crack runs off along the ground; press again to burst out of it.',
-  Rampage: 'Three leaps in a row, each bigger than the last.',
+  'Chain Axe': 'Throw it to grind them down. Again: its chain hauls you in.',
   'Shield Ride': 'Ride your shield, ramming what you meet; press again to kick it on.',
   'One Breath': 'A ring closes on you: press as it closes for a cut twice as hard.',
   Zipline: 'A rope that trips; press again to ride it, loosing arrows as you go.',
@@ -110,12 +110,12 @@ export const SKILL_SHORT = {
   'Grapple Hook': 'Pull yourself to an enemy. Your next skill hits harder and always crits.',
   'Ghost Tide': 'Call your ghost ship for 12 seconds; its cannons fire on their own.',
   // ---- Skill book: Berserker
-  'Red Road': 'Charge and carry the first enemy, then slam it down, stunned.',
+  'Red Comet': 'Leap up to 12 m and come down on all of it.',
   'Blood Frenzy': 'Every hit costs a little health and builds stacks; press again to leap down with them.',
   'Send Off': 'Kick an enemy into the others; each it crashes into is knocked down.',
   'Red Mist': 'Passive: the lower your health, the harder you hit.',
   'Bloodlust': 'Passive: each kill makes you attack faster for a while.',
-  'No Mercy': 'Passive: Gashed enemies take more from you, and their deaths reset Lunge.',
+  'No Mercy': 'Passive: Gashed enemies take more from you, and their deaths reset Rend.',
   // ---- Bulwark
   'Shield Toss': 'Throw your shield: it bounces between enemies and comes back. They must fight you.',
   "Dawn's Call": 'Light falls on a spot and pulls the enemies there together.',
@@ -196,7 +196,7 @@ export const SKILL_SHORT = {
   // ---- Bossing forms
   'Hellcleave': 'A heavy cleave of hellfire in front of you.',
   'Inferno': 'A fiery Whirlwind you can run with; it throws crescents at enemies.',
-  'Demon Leap': 'Leap and crash down, stunning everything around you.',
+  Hellrush: 'Run 11 m straight through them, fire behind you.',
   'Dawnbreaker': 'Three blows in a row, each reaching further. Hits hardest at the far end.',
   'Aegis Charge': 'Charge behind your shield, stunning everything you run through, even bosses.',
   'Judgment': 'A column of light hits and stuns everything around you. Ends the Aegis.',

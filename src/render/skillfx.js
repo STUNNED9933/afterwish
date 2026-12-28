@@ -2,6 +2,7 @@
 // vfx.js. skillFx() answers true for what it drew, and the renderer then skips its old flat shapes for it.
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
 import { stompFx } from './shieldfx.js';
+import { redBlow, redBurst, hellrushFx } from './redfx.js'; // (2.81.0)
 import { PATH_CAST, sunThrust, alightRing } from './menderpathfx.js';
 import * as THREE from 'three';
 import { shipFires } from './ghostship.js'; // (2.44.0)
@@ -196,6 +197,7 @@ export function skillFx(r, ev, world, an, fx) {
     if (move && !ev.echo && !ev.noMove) an.move = move;
   };
   const shake = (s) => { if (!ev.echo) r.shake = Math.max(r.shake, s); };
+  if (fx && fx.startsWith('red_') && redBlow(r, ev, fx)) return true; // (2.81.0) redfx.js
   switch (fx) {
     // ---------------------------------------------------------------- blades
     case 'cone': {
@@ -362,6 +364,7 @@ export function skillFx(r, ev, world, an, fx) {
     case 'rimestep':
     case 'castShadow': {
       const ex = ev.ex == null ? x : ev.ex, ez = ev.ez == null ? z : ev.ez;
+      if (ev.hell) { hellrushFx(r, ev, ex, ez); swing(0.2, 'dash'); return true; } // (2.81.0)
       const L = Math.hypot(ex - x, ez - z) || 1;
       const dir = Math.atan2(ez - z, ex - x);
       const col = { flamestep: 0xffa040, wyrmstep: 0xffc23a, rimestep: 0xd8f6ff, castShadow: 0x8a6aff }[fx] || c1;
@@ -1182,7 +1185,7 @@ case 'stepMode': V.ring({ x: ev.x, z: ev.z, r0: 3, r1: 0.5, color: 0xc8a4ff, dur
       return true;
     }
     case 'impact':
-      if (ev.kind === 'demonleap') { V.impact({ x: ev.x, z: ev.z, radius: ev.radius || 4.5, color: 0xff5a2a, color2: 0x8a0008, kind: 'crack' }); r.shake = Math.max(r.shake, 0.5); return true; }
+      if (ev.kind === 'demonleap') { redBurst(r, ev, ev.x, ev.z, ev.radius || 5.4, true); return true; } // (2.81.0)
       if (ev.kind === 'phoenixdive') {
         // (1.16) it lands as a sun: a pillar of flame, a ring of fire racing out, embers raining back down
         const R = ev.radius || 5;

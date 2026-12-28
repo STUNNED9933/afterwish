@@ -38,15 +38,7 @@ const D = (p) => Math.hypot(p.x, p.z);
   const B = setup(null, [[12.5, 1]], { cls: 'warrior', level: 25 }); B.press(12, 0); B.run(1.2);
   ok(B.sig('burst').length === 1 && !B.sig('burst')[0].rode && B.took(B.foes[0]) > 0 && B.foes[0].airT > 0 && D(B.p) < 0.5, 'left alone it bursts at its end, throwing up what is there');
 }
-{ // Rampage
-  const A = setup('berserker', [[6, 0], [12, 0], [16, 0]]); const got = [];
-  for (let i = 0; i < 3; i++) { const h = A.foes.map(A.took), n = A.all.length; A.press(A.foes[i].x, A.foes[i].z); A.run(0.45); got.push(Math.max(...A.foes.map((e, j) => A.took(e) - h[j]))); void n; }
-  ok(A.sig('leap').length === 3 && A.p.x > 11, 'Rampage: three leaps, each where he points', A.p.x.toFixed(1));
-  ok(got[0] > 0 && got[1] > got[0] && got[2] > got[1] * 1.5, 'each harder than the last', got.map((v) => Math.round(v)).join(' '));
-  ok(A.foes[2].airT > 0 && !A.p.rk && A.all.some((e) => e.type === 'path' && e.k === 'ground'), 'the third throws them up and leaves red ground'); A.run(0.1); ok(A.p.redGround, 'and he is quicker on it');
-  const B = setup('berserker', [[6, 0]]); B.press(6, 0); B.run(RKEY.rampage.wait + 0.8); ok(!B.p.rk && !B.p.sigRe, 'left alone after one, it is over');
-  const C = setup('berserker', [[6, 0]]); C.press(6, 0); C.press(6, 0); C.run(0.4); ok(C.sig('leap').length === 2, 'pressed in the air, the next goes as he lands');
-}
+// (2.81.0) the Berserker's Rampage is Chain Axe now: test/redwork.test.mjs
 { // Shield Ride
   const A = setup('bulwark', [[4, 0], [14, 9]]); A.p.reck = 0; A.press(10, 0); A.w.command({ type: 'aim', x: 14, z: 9 }); A.run(0.5);
   ok(A.p.ride && A.p.x > 3 && A.took(A.foes[0]) > 0 && Math.hypot(A.foes[0].x - 4, A.foes[0].z) > 0.8, 'Shield Ride: away she goes, ramming what she meets aside', A.p.x.toFixed(1));

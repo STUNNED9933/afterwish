@@ -28,7 +28,7 @@ export const SKILLS = {
   'Mercy Stroke': ['s_knife', null, 0.9], 'Fan of Knives': ['s_knives'], Nightstep: ['s_blink', null, 0.9], 'Last Rites': ['s_shadow', 's_knife', 0.85], 'Flying Dagger': ['s_knife', null, 1.15], Pickpocket: ['s_dash', 's_knife', 1.3], 'Shadow Swap': ['s_knife', 's_blink', 0.8],
   'Fire Bolt': ['s_fire', null, 1.2], 'Frozen Orb': ['s_ice', 's_iceburst', 0.85], Starwake: ['s_blink', null, 1.15], Meteor: ['s_flare', 's_fireburst', 0.75], 'Spark Lance': ['s_ley', null, 1.35], 'Flame Fan': ['s_fire', null, 0.9], 'Threefold Sigil': ['s_ley', 's_leyburst', 0.8],
   // (2.68.0) the R key (sim/rkeys.js)
-  Rampage: ['s_dash', 's_groundburst', 0.8], 'Shield Ride': ['s_shieldtoss', 's_ground', 0.8], 'One Breath': ['s_sheath', 's_katana', 0.85], Zipline: ['s_rope', null, 1.05], Kite: ['s_rope', 's_windburst', 1.15], Slingvine: ['s_rope', 's_roots', 0.85], 'Curtain Call': ['s_shadow', 's_shadowburst', 1.1], Skate: ['s_ice', 's_iceburst', 0.95], Orrery: ['s_ley', 's_leyburst', 1.1],
+  'Chain Axe': ['s_chain', 's_groundburst', 0.8], 'Shield Ride': ['s_shieldtoss', 's_ground', 0.8], 'One Breath': ['s_sheath', 's_katana', 0.85], Zipline: ['s_rope', null, 1.05], Kite: ['s_rope', 's_windburst', 1.15], Slingvine: ['s_rope', 's_roots', 0.85], 'Curtain Call': ['s_shadow', 's_shadowburst', 1.1], Skate: ['s_ice', 's_iceburst', 0.95], Orrery: ['s_ley', 's_leyburst', 1.1],
   // the Mender and her three (made of what there is until they have their own: docs/design/mender.md)
   Peal: ['s_holy', null, 1.3], 'Great Peal': ['s_holy', 's_holyburst', 0.95], 'Through Them All': ['s_knives', 's_chain', 1.05], 'Dawn Dive': ['s_windburst', 's_holyburst', 1.2], 'Lantern Seed': ['s_flare', 's_holy', 1.5], Lift: ['s_wind', null, 1.3], Farbell: ['s_guard', 's_holyburst', 0.7], 'Kindly Light': ['s_holy', 's_holy', 1.6], 'Second Wind': ['s_breath', 's_holy', 0.9], Evensong: ['s_holy', 's_holyburst', 0.65],
   Rainsong: ['s_roar', 's_heart', 1.7], 'Red String': ['s_rope', 's_chain', 1.15], 'Under My Wing': ['s_windburst', 's_guard', 1.3],
@@ -39,8 +39,8 @@ export const SKILLS = {
   'Dawn Lance': ['s_swing', null, 1.4], Sunflash: ['s_flare', null, 1.35], Snatch: ['s_dash', 's_ground', 1.25], Alight: ['s_windburst', 's_groundburst', 1.25], 'First Light': ['s_holyburst', null, 1.1], Sunwheel: ['s_shieldtoss', null, 1.3], "Lark's Rise": ['s_leaf', 's_holyburst', 1.45], Noonfall: ['s_flare', 's_holyburst', 0.7], 'Folded Wings': ['s_breath', 's_wind', 1.25], 'Pillar of Noon': ['s_holy', 's_holyburst', 0.8], 'A Thousand Mornings': ['s_holyburst', 's_holyburst', 0.6],
   Sunspear: ['s_flare', null, 1.15], 'High Morning': ['s_holyburst', 's_groundburst', 0.8],
   // Berserker
-  Bloodletter: ['s_greatswing', null, 1.05], 'Crimson Oath': ['s_roar', null, 0.9], Rend: ['s_greatswing', null, 1.2], 'Red Road': ['s_dash', 's_ground', 0.7], 'Blood Frenzy': ['s_roar', 's_groundburst', 1.1], 'Send Off': ['s_swing', 's_ground', 0.7], 'Blood Tether': ['s_chain', 's_chain', 0.75], 'Crimson Rush': ['s_roar', 's_groundburst', 0.8], 'Red Horizon': ['s_roar', 's_groundburst', 0.65],
-  Hellcleave: ['s_greatswing', null, 0.75], Inferno: ['s_fireburst', null, 0.85], 'Demon Leap': ['s_roar', 's_groundburst', 1.2],
+  Bloodletter: ['s_greatswing', null, 1.05], 'Crimson Oath': ['s_roar', null, 0.9], Rend: ['s_greatswing', 's_ground', 1.2], 'Red Comet': ['s_roar', 's_groundburst', 1.2], 'Blood Frenzy': ['s_roar', 's_groundburst', 1.1], 'Send Off': ['s_greatswing', 's_groundburst', 0.7], 'Blood Tether': ['s_chain', 's_chain', 0.75], 'Crimson Rush': ['s_roar', 's_groundburst', 0.8], 'Red Horizon': ['s_roar', 's_groundburst', 0.65],
+  Hellcleave: ['s_greatswing', null, 0.75], Inferno: ['s_fireburst', null, 0.85], Hellrush: ['s_dash', 's_fireburst', 0.8],
   // Bulwark
   'Shield Stomp': ['s_ground', 's_groundburst', 1.1], Vault: ['s_dash', 's_groundburst', 0.95],
   // (2.80.0) and what they come out as just after Q

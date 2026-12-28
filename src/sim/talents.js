@@ -17,6 +17,7 @@
 // the other into staying alive or controlling the fight.
 
 import { BLADE, STOMP } from './shieldwork.js';
+import { CLAWS } from './redwork.js'; // (2.81.0)
 import { on, M_SPECS } from './menderpaths.js';
 import { CONFIG } from '../config.js';
 import { ABILITIES } from './defs.js';
@@ -40,9 +41,9 @@ export const SPECS = {
     },
     kit: {
       q: {
-        key: 'Q', name: 'Bloodletter', type: 'feed', icon: 'bloodletter', unlock: 1, cd: 4, range: 4, angle: 2.6, feed: { add: 1.5, max: 6, mult: 0.5 },
+        key: 'Q', name: 'Bloodletter', type: 'cone', icon: 'bloodletter', unlock: 1, cd: 4, range: 5.5, angle: 2.6, qNames: CLAWS.names, qSteps: CLAWS.steps, feed: { add: 1.5, max: 6, mult: 0.5 },
         dmg: (s, lvl) => 1.9 * s.ad + 16 + 6 * lvl,
-        desc: 'A red cleave in front of you that feeds Whirlwind. Pressed while you spin: the spin lasts 1.5 seconds longer (up to 6 more in all), deals 50% more, and throws a red crescent at the nearest enemy on every beat. Pressed first: the next Whirlwind within 4 seconds starts that way. Two presses a spin, no more.',
+        desc: 'Three red blows, and each feeds Whirlwind. Pressed while you spin: the spin lasts 1.5 seconds longer (up to 6 more in all), deals 50% more, and throws a red crescent at the nearest enemy on every beat. Pressed first: the next Whirlwind within 4 seconds starts that way. Two presses a spin, no more.',
       },
       w: {
         key: 'W', name: 'Whirlwind', type: 'spin', icon: 'red_whirl', unlock: 2, cd: 9, radius: 4.2, duration: 3, tick: 0.5, tickMult: 0.22, interrupt: true,
@@ -50,9 +51,9 @@ export const SPECS = {
         desc: 'Spin for 3 seconds while you keep moving, hitting everything around you for 22% on every beat. Red Tempo sets the beat: one for each basic attack you could make in that time. The first hit interrupts normal enemies. Bloodletter feeds it.',
       },
       r: {
-        key: 'R', name: 'Crimson Oath', type: 'frenzy', icon: 'oath', unlock: 6, cd: 3, toggleCd: 3, toggle: true, radius: 4.5, duration: 6, hpTo: 0.4,
+        key: 'R', name: 'Crimson Oath', type: 'frenzy', icon: 'oath', unlock: 6, cd: 120, timed: true, radius: 6, duration: 30, hpTo: 0.4,
         dmg: (s, lvl) => 1.4 * s.ad + 25 + 7 * lvl,
-        desc: 'A toggle. Turn it on and the oath takes its price: you feel no pain and drop to 40% health at once (if you are above it), with a roar that damages everything near you. Until you turn it off nothing takes you above 49%. You live by the wounds you open: every blow on an enemy your Rend has opened (its Open Wound) has a 35% chance to mend 4% of your health (20% without the Oath), Red Embrace rises to 50% more up close, and Crimson Reach burns brighter: crescents fly 9.5 m and cut wider (80% to those behind), Bloodletter reaches 75% further and 40% wider, and Whirlwind spins 75% wider. The Crimson Fiend wakes with it (Q, W and E change) and sleeps when you turn it off.',
+        desc: 'Your Limit Break, for 30 seconds. The Crimson Fiend wakes with a roar that strikes everything near you: Q, A and E change, and all of them reach further. The oath takes its price: you drop to 40% health at once, and nothing takes you above 49% while it lasts. You live by the wounds you open: every blow on an enemy Rend has opened has a 35% chance to mend 4% of your health (20% without it), and Red Embrace rises to 50% more up close. When it ends, or when you press it again, it goes out in a great wave ahead of you: the longer it burned, the harder.',
       },
     },
     talents: [

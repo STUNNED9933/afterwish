@@ -4204,8 +4204,7 @@ body:not([data-mode="play"]) #playtest-pill { display: none; }
 #traits-panel .tp-sub { margin: 0 0 10px; color: #9aa4b8; }
 #traits-panel .tr-group { margin-top: 14px; }
 #traits-panel .tr-head { font-size: 13px; letter-spacing: 0.04em; border-bottom: 1px solid rgba(242, 213, 138, 0.25); padding-bottom: 3px; margin-bottom: 6px; }
-#traits-panel .tr-line { margin: 0 0 10px; }
-#traits-panel .tr-line span { max-width: 68ch; }
+#traits-panel .tp-num { margin: 0 0 4px; padding: 6px 14px; border: 0; border-radius: 999px; background: rgba(242, 213, 138, 0.14); color: #f2d58a; font: inherit; font-size: 14px; cursor: pointer; } #traits-panel .tp-num:hover, #traits-panel .tp-num:focus-visible { background: rgba(242, 213, 138, 0.26); }
 #traits-panel .tp-x { position: absolute; top: 10px; right: 12px; width: 32px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: #cfd6e4; font-size: 24px; cursor: pointer; }
 #traits-panel .tp-x:hover, #traits-panel .tp-x:focus-visible { background: rgba(255, 255, 255, 0.08); }
 
@@ -7031,3 +7030,20 @@ body:has(.screen:not(.hidden)) #realm-note { display: none; }
 #tooltip .tt-swic, .tt-swic { display: inline-flex; width: 26px; height: 26px; } .tt-swic > * { width: 100%; height: 100%; border-radius: 4px; box-shadow: 0 0 0 1.5px #ffe08a, 0 0 8px rgba(255, 190, 70, 0.7); }
 .tt-combos.swk > b { width: auto; white-space: nowrap; }
 .tt-combos.swk .tt-ceff b { color: #ffe6a8; }
+
+/* (2.81.0) Traits as cards: a picture, a name, one line (ui/traitcards.js) */
+.tc { display: grid; grid-template-columns: 46px 1fr; gap: 12px; align-items: center; padding: 7px 0; }
+.tc img { width: 46px; height: 46px; border-radius: 9px; box-shadow: 0 0 0 1px rgba(242, 213, 138, 0.35); }
+.tc b { color: #fff; font-size: 16px; margin-right: 8px; } .tc span { display: block; color: #d6dcea; line-height: 1.38; } .tc small { display: block; color: #9fb0cc; font-size: 13.5px; line-height: 1.4; margin-top: 2px; }
+.tc em { font-style: normal; font-size: 12px; color: #17331f; background: #8ff0a4; border-radius: 999px; padding: 1px 8px; vertical-align: 2px; }
+.tc.save img { box-shadow: 0 0 0 2px #8ff0a4; }
+#tooltip .tc { grid-template-columns: 30px 1fr; gap: 9px; padding: 3px 0; } .tooltip .tc img, #tooltip .tc img { width: 30px; height: 30px; border-radius: 6px; } .tooltip .tc b, #tooltip .tc b { font-size: 14px; } .tooltip .tc span, #tooltip .tc span { font-size: 13px; }
+.spec-trait .tc { grid-template-columns: 34px 1fr; gap: 9px; text-align: left; } .spec-trait .tc img { width: 34px; height: 34px; } .spec-trait .tc b { font-size: 14.5px; }
+/* what keeps you standing, beside the health bar */
+#save-chip { position: relative; flex: none; align-self: center; width: 38px; height: 38px; padding: 0; margin: 0 2px 0 6px; border: 0; border-radius: 50%; background: #0c111c; cursor: pointer; } #save-chip.hidden { display: none; }
+#save-chip img { width: 100%; height: 100%; border-radius: 50%; display: block; filter: grayscale(0.85) brightness(0.5); }
+#save-chip i { position: absolute; inset: 0; border-radius: 50%; background: conic-gradient(rgba(6, 9, 16, 0.62) calc(var(--k, 0) * 360deg), transparent 0); }
+#save-chip b { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 15px; font-weight: 700; text-shadow: 0 1px 3px #000, 0 0 5px #000; }
+#save-chip.ready { box-shadow: 0 0 0 2px #8ff0a4, 0 0 10px rgba(120, 240, 150, 0.45); } #save-chip.ready img { filter: none; } #save-chip:hover, #save-chip:focus-visible { outline: 2px solid #f2d58a; outline-offset: 2px; }
+#save-chip.now { box-shadow: 0 0 0 2px #fff, 0 0 16px 3px rgba(255, 110, 80, 0.9); } #save-chip.back { animation: save-back 0.7s ease-out; } @keyframes save-back { 0% { transform: scale(1); } 30% { transform: scale(1.45); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { #save-chip.back { animation: none; } }

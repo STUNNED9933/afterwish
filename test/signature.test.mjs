@@ -27,7 +27,7 @@ function setup(spec, spots) {
 {
   let n = 0;
   for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig') { n++; ok((SIG[B[k].sig] || SIG2[B[k].sig] || MENDER_SIGS.has(B[k].sig)) && typeof B[k].dmg === 'function' && B[k].desc.length > 40, `${spec} ${B[k].name}: a known mechanic with a text`); }
-  ok(n === 3 * Object.keys(BOOK).length && Object.keys(BOOK).every((sp) => ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length >= 2) && Object.keys(BOOK).every((sp) => new Set(['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').map((k) => BOOK[sp][k].sig)).size === ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length), 'thirty-six signature skills: every subclass has three, and no bar has two of a kind', String(n) + ' ' + Object.keys(BOOK).filter((sp) => !['b1', 'b2', 'b3'].some((k) => BOOK[sp][k].type === 'sig')).join(','));
+  ok(n === 3 * Object.keys(BOOK).length - 1 /* (2.81.0) the Berserker's D: a leap, no signature */ && Object.keys(BOOK).every((sp) => ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length >= 2) && Object.keys(BOOK).every((sp) => new Set(['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').map((k) => BOOK[sp][k].sig)).size === ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length), 'thirty-six signature skills: every subclass has three, and no bar has two of a kind', String(n) + ' ' + Object.keys(BOOK).filter((sp) => !['b1', 'b2', 'b3'].some((k) => BOOK[sp][k].type === 'sig')).join(','));
   ok(inLane(5, 0.5, 0, 0, 1, 0, 8, 2) && !inLane(5, 1.5, 0, 0, 1, 0, 8, 2) && !inLane(9, 0, 0, 0, 1, 0, 8, 2), 'a lane is a lane');
   const c = { sx: 0, sz: 0, cx: 5, cz: 5, ex: 10, ez: 0 }, mid = curveAt(c, 0.5);
   ok(mid[0] === 5 && mid[1] === 2.5 && curveAt(c, 1)[0] === 10, 'a curve bows through its middle');
@@ -177,23 +177,7 @@ function setup(spec, spots) {
   ok(foes[1].dead && foes[0].state === 'stunned' && foes[2].state === 'stunned' && ev2.some((e) => e.type === 'sig' && e.k === 'drag'), '...and when one of them dies the rest are dragged down');
   run(5.2); ok(!(foes[0].linkT > 0), '...the chain lasts 5 seconds');
 }
-{ // Berserker, Red Road: carries the first enemy met and throws it down where the charge ends
-  const { p, foes, run, cast, took } = setup('berserker', [[3, 0], [9, 2], [9, 9]]);
-  run(0.05); const x0 = p.x, e0 = foes[0].x; cast('b1', 11, 0); const evs = run(1);
-  ok(p.x - x0 > 9 && foes[0].x - e0 > 6 && foes[0].x > p.x && took(foes[0]) > 0 && foes[0].state === 'stunned' && evs.some((e) => e.type === 'sig' && e.k === 'grab') && evs.some((e) => e.type === 'sig' && e.k === 'slam'), 'Red Road: the first enemy met is carried in front of you and thrown down, stunned', `${(p.x - x0).toFixed(1)} m, carried ${(foes[0].x - e0).toFixed(1)} m`);
-  ok(took(foes[1]) > 0 && took(foes[1]) < took(foes[0]) && took(foes[2]) === 0, '...those where it ends are struck too (less), the far one not');
-  const B = setup('berserker', [[5, 0]]); B.foes[0].def = Object.assign({}, B.foes[0].def, { boss: true }); B.run(0.05);
-  const bx = B.foes[0].x, px = B.p.x; B.cast('b1', 11, 0); B.run(1);
-  ok(Math.abs(B.foes[0].x - bx) < 0.01 && B.took(B.foes[0]) > 0 && B.p.x - px < 5 && B.p.x < B.foes[0].x, '...a boss is not carried: the charge ends on it', `${(B.p.x - px).toFixed(1)} m`);
-  // into the edge of the map: half as much again
-  const open = took(foes[0]);
-  const W = setup('berserker', [[3, 0]]); W.run(0.05);
-  const R = W.w.radius, d0 = Math.hypot(W.p.x, W.p.z); const ux = W.p.x / (d0 || 1), uz = W.p.z / (d0 || 1);
-  W.p.x = W.p.px = ux * (R - 8) || R - 8; W.p.z = W.p.pz = uz * (R - 8) || 0; const dir = Math.atan2(W.p.z, W.p.x);
-  W.foes[0].x = W.foes[0].px = W.p.x + Math.cos(dir) * 3; W.foes[0].z = W.foes[0].pz = W.p.z + Math.sin(dir) * 3;
-  W.cast('b1', Math.cos(dir) * 11, Math.sin(dir) * 11); const ev2 = W.run(1);
-  ok(ev2.some((e) => e.type === 'sig' && e.k === 'slam' && e.wall) && W.took(W.foes[0]) > open * 1.25, '...driven into the edge of the map it takes half as much again', `${Math.round(open)} in the open, ${Math.round(W.took(W.foes[0]))} at the edge`);
-}
+// (2.81.0) the Berserker's D is a leap now, Red Comet (Ko Ko: "d skill is just a dash"): test/redwork.test.mjs
 { // Bulwark, Dawn's Call: struck after a moment, and drawn to the middle
   const { p, foes, run, cast, took } = setup('bulwark', [[9, 4.5], [9, -5], [13, 0], [9, 9]]);
   run(0.05); cast('b2', 9, 0); run(0.3); const early = took(foes[0]); const evs = run(1.2);

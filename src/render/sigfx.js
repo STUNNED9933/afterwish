@@ -1,4 +1,5 @@
 import { shieldFx } from './shieldfx.js';
+import { redFx, kickFx } from './redfx.js'; // (2.81.0) the Berserker's, reworked
 import { aimCircleMat, aimBandMat, aimColour } from './aimfx.js'; // (1.71.5)
 // (1.36) How the signature skills (sim/signature.js) look: what flies (a projectile of kind 'sig', by its `fx`), what
 // each `sig` event draws, and the aim indicator made of parts (ui/aim.js, `sigParts`): lanes with their edges, rings,
@@ -551,13 +552,7 @@ export function sigEvent(R, ev, S) {
       else if (k === 'wound') { for (const t of [0.6, -0.6]) band(ev.x - Math.cos(t) * 1.3, ev.z - Math.sin(t) * 1.3, t, 2.6, 0.14, { y: 1.1, color: 0xffffff, dur: 0.3, opacity: 1 }); puff(ev.x, ev.z, 12, { color: 0xff5060, speed: 5, up: 3 }); }
       else if (k === 'after') circ(ev.tx, ev.tz, 1.6, 0.3, { color: 0xffffff, dur: 0.2 }); // the click of the blade going home
       break;
-    case 'kick':
-      if (k === 'crash') { circ(ev.x, ev.z, 0.3, 2, { color: 0xffffff, dur: 0.22 }); puff(ev.x, ev.z, 14, { speed: 7, up: 4 }); break; } // it struck someone on its way
-      if (k === 'land') { circ(ev.x, ev.z, 0.4, ev.wall ? 3 : 2.2, { dur: 0.3 }); puff(ev.x, ev.z, ev.wall ? 22 : 12, { y: 0.3, color: 0xc9b89a, speed: 5, up: 4 }); break; }
-      band(ev.tx, ev.tz, ev.dir, ev.len, S.kick.width, { opacity: 0.45, dur: 0.4 }); band(ev.tx, ev.tz, ev.dir, ev.len, 0.3, { y: 0.9, color: 0xffe0b0, dur: 0.3 });
-      circ(ev.tx, ev.tz, 0.4, 2.4, { color: 0xffffff }); puff(ev.tx, ev.tz, 18, { speed: 8 });
-      for (let i = 1; i <= 4; i++) R.later(i * 0.05, () => puff(ev.tx + Math.cos(ev.dir) * ev.len * i / 4, ev.tz + Math.sin(ev.dir) * ev.len * i / 4, 6, { speed: 3, up: 4, y: 0.3, color: 0xc9b89a }));
-      break;
+    case 'kick': kickFx(R, ev, S.kick.width); break; // (2.81.0) redfx.js
     case 'lifegift':
       circ(ev.x, ev.z, 0.6, ev.radius, { dur: 0.4 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x2f7a3a, from: ev.radius, to: ev.radius, dur: 0.35, opacity: 0.3 });
       for (let i = 0; i < 10; i++) { const t = (i / 10) * Math.PI * 2; puff(ev.x + Math.cos(t) * ev.radius * 0.8, ev.z + Math.sin(t) * ev.radius * 0.8, 3, { speed: 2, up: 4, y: 0.2 }); }
@@ -612,11 +607,6 @@ export function sigEvent(R, ev, S) {
       if (k === 'cast') { circ(ev.tx, ev.tz, 1.6, 0.6, { dur: 0.3 }); if (ev.pair) { const d = Math.atan2(ev.bz - ev.tz, ev.bx - ev.tx), L = Math.hypot(ev.bx - ev.tx, ev.bz - ev.tz); band(ev.tx, ev.tz, d, L, 0.22, { y: 1.0, color: 0xffffff, dur: 0.35, opacity: 1 }); band(ev.tx, ev.tz, d, L, 0.7, { y: 0.14, color: 0x9a6aff, dur: 0.4, opacity: 0.5 }); circ(ev.bx, ev.bz, 1.6, 0.6, { dur: 0.3 }); } else { circ(ev.tx, ev.tz, 0.4, 1.8, { dur: 0.4, color: 0xffffff }); puff(ev.tx, ev.tz, 10, { y: 0.3, speed: 2, up: 4 }); } band(ev.x, ev.z, Math.atan2(ev.tz - ev.z, ev.tx - ev.x), Math.hypot(ev.tx - ev.x, ev.tz - ev.z), 0.1, { y: 1.2, color: 0xc9a8ff, dur: 0.25 }); }
       else if (k === 'meet') { circ(ev.x, ev.z, 0.4, ev.radius, { dur: 0.35, color: 0xffffff }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x7a4ae0, from: ev.radius * 0.5, to: ev.radius, dur: 0.4, opacity: 0.5 }); puff(ev.x, ev.z, 28, { speed: 7, up: 7 }); R.shake = Math.max(R.shake || 0, 0.18); }
       else if (k === 'miss') puff(ev.tx, ev.tz, 6, { y: 0.4, speed: 2, up: 2 });
-      break;
-    case 'carry':
-      if (k === 'cast') { band(ev.x, ev.z, ev.dir, ev.len, S.carry.width * 2, { opacity: 0.3, dur: 0.35 }); band(ev.x, ev.z, ev.dir, ev.len, 0.3, { y: 0.9, color: 0xffd0b0, dur: 0.3 }); }
-      else if (k === 'grab') { circ(ev.x, ev.z, 0.3, 1.6, { color: 0xffffff, dur: 0.2 }); puff(ev.x, ev.z, 10, { speed: 6 }); }
-      else if (k === 'slam') { circ(ev.x, ev.z, 0.4, ev.radius, { dur: 0.35 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0xb02a1a, from: ev.radius * 0.4, to: ev.radius, dur: 0.4, opacity: 0.5 }); puff(ev.x, ev.z, ev.wall ? 40 : 24, { y: 0.3, color: 0xc9b89a, speed: 7, up: 6 }); if (ev.wall) { circ(ev.x, ev.z, 0.3, ev.radius * 1.5, { color: 0xffffff, dur: 0.3 }); puff(ev.x, ev.z, 16, { color: 0xffffff, speed: 9, up: 3 }); } R.shake = Math.max(R.shake || 0, ev.wall ? 0.4 : 0.22); }
       break;
     case 'gather':
       if (k === 'mark') { circ(ev.tx, ev.tz, ev.radius, 0.6, { dur: ev.delay, opacity: 0.95 }); circ(ev.tx, ev.tz, ev.radius, ev.radius, { dur: ev.delay, opacity: 0.5 }); R.flash(disc, { x: ev.tx, z: ev.tz, y: 0.1, color: 0xffe9a8, from: ev.radius, to: ev.radius, dur: ev.delay, opacity: 0.12 }); }
@@ -675,7 +665,8 @@ export function sigEvent(R, ev, S) {
       else if (k === 'drag') { circ(ev.x, ev.z, 4, 0.6, { color: 0xf0e2b8, dur: 0.35 }); puff(ev.x, ev.z, 10, { y: 0.4, color: 0xc9b89a, speed: 3, up: 2 }); }
       else if (k === 'volley' && ev.pts) for (const [x1, z1] of ev.pts) { R.vfx.slash({ x0: ev.x, z0: ev.z, x1, z1, y: 1.2, width: 0.3, color: 0xffffff, color2: 0xe8c070, dur: 0.28, draw: 0.1 }); puff(x1, z1, 6, { y: 1.1, color: 0xffe8a0, speed: 3, up: 2 }); }
       break;
-    case 'fault': case 'rampage': case 'shield': case 'ice': case 'breath': case 'flick': case 'curtain': case 'orrery': rkeyFx(R, ev, { band, circ, puff }); break; // (2.68.0) the R key's (rkeyfx.js)
+    case 'rend': case 'axe': redFx(R, ev); break; // (2.81.0) redfx.js
+    case 'fault': case 'shield': case 'ice': case 'breath': case 'flick': case 'curtain': case 'orrery': rkeyFx(R, ev, { band, circ, puff }); break; // (2.68.0) the R key's (rkeyfx.js)
     case 'sw_wheel': case 'sw_orbit': case 'sw_grip': shieldFx(R, ev); break; // (2.80.0) shieldfx.js
     case 'flail':
       if (k === 'grab') { circ(ev.tx, ev.tz, 0.3, 1.8, { color: 0xffffff, dur: 0.2 }); puff(ev.tx, ev.tz, 10, { y: 1, color: 0xffd0a0, speed: 4, up: 3 }); }

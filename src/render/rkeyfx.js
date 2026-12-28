@@ -24,14 +24,6 @@ export function rkeyFx(R, ev, { band, circ, puff }) {
     } else if (k === 'ride') { if (R.rkFault) R.rkFault.on = false; V.wake({ x0: ev.x, z0: ev.z, x1: ev.tx, z1: ev.tz, y: 0.7, width: 1.5, color: 0xfff0c8, color2: 0xff7a24, dur: 0.35, draw: 0.12 }); }
     else if (k === 'burst') { if (R.rkFault) R.rkFault.on = false; V.impact({ x: ev.x, z: ev.z, radius: ev.radius, color: 0xffb060, color2: 0xff5a10, kind: 'crack', dust: true }); circ(ev.x, ev.z, 0.5, ev.radius * 1.1, { color: 0xffffff, dur: 0.28 }); puff(ev.x, ev.z, ev.rode ? 40 : 28, { y: 0.3, color: 0x9a8670, speed: 8, up: 10, gravity: 16, size: 1.6 }); shake(ev.rode ? 0.5 : 0.32); }
     else if (k === 'after') { if (ev.len) { V.seam({ x0: ev.x, z0: ev.z, x1: ev.x + Math.cos(ev.dir) * ev.len, z1: ev.z + Math.sin(ev.dir) * ev.len, width: ev.width, color: 0xffe0b0, color2: 0xff7a24, dur: 0.7, draw: 0.08 }); along(ev.x, ev.z, ev.x + Math.cos(ev.dir) * ev.len, ev.z + Math.sin(ev.dir) * ev.len, 1.6, (x, z) => puff(x, z, 5, { y: 0.3, color: 0xb09a80, speed: 4, up: 6, gravity: 15 })); } else { V.impact({ x: ev.x, z: ev.z, radius: ev.r, color: 0xffc080, color2: 0xff6a20, kind: 'crack', dust: true }); } shake(0.22); }
-  } else if (ev.sig === 'rampage') {
-    if (k === 'leap') { circ(ev.x, ev.z, 0.4, 1.9, { color: 0xff6a4a, dur: 0.2 }); puff(ev.x, ev.z, 10, { y: 0.2, color: 0x8a6a5a, speed: 5, up: 3 }); V.wake({ x0: ev.x, z0: ev.z, x1: ev.tx, z1: ev.tz, y: 2.2, width: 0.7 + 0.35 * ev.n, color: 0xffd0b0, color2: 0xff2a18, dur: 0.38, draw: 0.24 }); }
-    else if (k === 'land') {
-      const n = ev.n, r = ev.radius;
-      V.impact({ x: ev.x, z: ev.z, radius: r, color: 0xff6a4a, color2: 0xc01010, kind: 'crack', dust: true }); circ(ev.x, ev.z, 0.5, r * 1.08, { color: n === 3 ? 0xffffff : 0xffb0a0, dur: 0.26 });
-      for (let i = 0; i < 3 + n * 2; i++) { const t = (i / (3 + n * 2)) * TAU + n, x = ev.x + Math.cos(t) * r * 0.35, z = ev.z + Math.sin(t) * r * 0.35; V.seam({ x0: x, z0: z, x1: ev.x + Math.cos(t) * r, z1: ev.z + Math.sin(t) * r, width: 0.6 + 0.2 * n, color: 0xffd0a0, color2: 0xff2a10, dur: 0.6 + 0.15 * n, draw: 0.08 }); }
-      puff(ev.x, ev.z, 14 + 12 * n, { y: 0.3, color: 0x8a6a5a, speed: 6 + 2 * n, up: 5 + 2 * n, gravity: 16, size: 1.5 }); if (n === 3) puff(ev.x, ev.z, 26, { y: 0.8, color: 0xff3a20, speed: 11, up: 6 }); shake(0.18 + 0.16 * n);
-    }
   } else if (ev.sig === 'shield') {
     if (k === 'cast') { circ(ev.x, ev.z, 0.5, 2.4, { color: 0xffe08a, dur: 0.22 }); puff(ev.x, ev.z, 16, { y: 0.2, color: 0xcbb994, speed: 6, up: 3 }); shake(0.14); }
     else if (k === 'ram') { circ(ev.x, ev.z, 0.3, 1.9, { y: 1, color: 0xffffff, dur: 0.18 }); puff(ev.x, ev.z, 14, { y: 0.9, color: 0xffd36a, speed: 8, up: 4 }); shake(0.24); }

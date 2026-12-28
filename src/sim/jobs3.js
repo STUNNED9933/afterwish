@@ -36,7 +36,7 @@ export const JOB3 = {
     dmg: 1.1,
     drop: ['Blood Moon'],
     perks: [{ name: 'Blood Tide', key: 'E', text: 'Breakthrough leaves a trail of blood behind you for 3 seconds: every enemy in it is Gashed (as Rend does) and slowed 30%.' }],
-    ult: { name: 'Oathbreaker', text: 'Turning Crimson Oath off is an attack: a crimson wave 10 m ahead of you, from half of Bloodletter to three times it, the longer the Oath burned (full at 20 seconds).' },
+    ult: { name: 'Oathbreaker', text: 'The wave Crimson Oath goes out in is twice as hard: from half of Bloodletter to three times it, the longer the Oath burned (full at 20 seconds).' },
     chain: { name: 'Blood Pool', text: 'Bloodletter or Whirlwind striking a Gashed enemy spills a pool of blood under it for 4 seconds: standing in it heals you 2% of your health a second, and your next Bloodletter strikes 30% harder.' },
     rot: { seq: ['z', 'q', 'w'], name: 'Red Requiem', text: 'Rend, Bloodletter, then Whirlwind: the spin ends in a slam that bursts every Gash within 9 m (each Gashed enemy takes 180% of Rend, and the Gash is spent).' },
   },
@@ -239,8 +239,7 @@ export const job3Methods = {
     if (fin && isMenderPath(spec)) this.menderFinale(x, z); // sim/menderkit.js
     // ---- the ultimates
     if (spec === 'berserker' && slot === 'r' && def.type === 'frenzy') {
-      if (p.frenzyOn) p.j3oathAt = this.time;
-      else if (pre.oath) this.job3Oathbreak(this.time - (p.j3oathAt ?? this.time));
+      if (p.frenzyOn) p.j3oathAt = this.time; // (2.81.0) its end is redwork.js oathEnd
     }
     if (spec === 'bulwark' && slot === 'r' && !pre.form && p.bastionT > 0) p.bastionT += 3;
     if (spec === 'samurai' && slot === 'q' && p.form) p.form.j3draws = Math.min(10, (p.form.j3draws || 0) + 1);
@@ -628,14 +627,14 @@ export const job3Methods = {
   job3Oathbreak(burned) {
     const p = this.player;
     if (p.dead) return;
-    const k = 0.5 + 2.5 * Math.min(1, Math.max(0, burned) / 20), a = p.facing || 0, L = 10, c = dCos(a), s = dSin(a), dmg = this.job3Dmg('q') * k;
+    const k = (0.5 + 2.5 * Math.min(1, Math.max(0, burned) / 20)) * (this.mods.job ? 1 : 0.5) /* (2.81.0) everybody's Oath goes out in it now; the 4th Job's twice as hard */, a = p.facing || 0, L = 10, c = dCos(a), s = dSin(a), dmg = this.job3Dmg('q') * k;
     for (const e of this.enemies) {
       if (e.dead || e.state === 'spawn') continue;
       const rx = e.x - p.x, rz = e.z - p.z, along = rx * c + rz * s;
       if (along < -1 || along > L + e.radius || Math.abs(rz * c - rx * s) > 2 + along * 0.3 + e.radius) continue;
       this.hitEnemy(e, dmg, { source: 'r', job: true });
     }
-    this.job3Name(`Oathbreaker ×${k.toFixed(1)}`, p.x + c * 3, p.z + s * 3, k >= 2);
+    if (this.mods.job) this.job3Name(`Oathbreaker ×${k.toFixed(1)}`, p.x + c * 3, p.z + s * 3, k >= 2);
     this.job3Fx('oathbreaker', { x: p.x, z: p.z, dir: a, len: L, k });
   },
 

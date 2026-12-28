@@ -79,7 +79,6 @@ export const SIG = {
   hook: { speed: 32, radius: 0.85, pull: 34, stun: 0.9 }, // the first enemy caught is hauled to your feet (a boss hauls you)
   chain: { speed: 26, radius: 1.0, reach: 6, n: 4, lasts: 5, others: 0.5, share: 0.35, slow: 0.3, drag: 1 }, // enemies chained together share what they take
   // (1.39) the third wave
-  carry: { speed: 26, width: 1.5, pass: 0.35, slam: 2.8, slamShare: 0.5, stun: 1.2, wall: 1.5, wallStun: 0.6 }, // a charge that carries the first enemy met; harder if it ends against the map's edge
   gather: { delay: 0.45, radius: 6, pullTo: 1.4, speed: 30, stun: 0.8 }, // everything round a spot is drawn to its middle
   anchor: { radius: 2.2, first: 0.4, lasts: 4, width: 2, burst: 2.6, burstShare: 0.5 }, // a blade left in the ground; again: you are there, having cut all between
   hound: { tick: 0.5, radius: 3, speed: 22, seek: 5, leash: 26 }, // (28 Dec) her dragon's own numbers are in dragonkit.js; these are a brood wyrm's (Wyrm's Roar), and how near D's aim a spent wild one must be // a small wyrm circles whatever you struck last, biting all near it
@@ -148,7 +147,7 @@ export const sigMethods = {
    * are primiarly the mobility tools": a Warrior's Lunge carried him forward, and a Berserker's Rend and a Bulwark's Shield Bash, in its place, did not.
    */
   strideIn(a, metres, slot, width = 2) {
-    const p = this.player, c = dCos(a), s = dSin(a); let far = metres; if (p.dead || p.dash || p.leap || p.rootT > 0 || p.sigCarry || p.sigWalk) return;
+    const p = this.player, c = dCos(a), s = dSin(a); let far = metres; if (p.dead || p.dash || p.leap || p.rootT > 0 || p.sigWalk) return;
     for (const e of this.enemies) { if (e.dead || e.state === 'spawn' || e.ally) continue; const x = e.x - p.x, z = e.z - p.z, along = x * c + z * s; if (along < 0 || Math.abs(z * c - x * s) > width / 2 + e.radius) continue; far = Math.min(far, along - e.radius - p.radius - 0.4); }
     if (far < 0.4) return;
     const to = this.clampToArena(p.x + c * far, p.z + s * far, p.radius);
@@ -156,7 +155,7 @@ export const sigMethods = {
   },
   sigRecoil(a, metres, slot, sig) {
     const p = this.player, to = this.clampToArena(p.x - dCos(a) * metres, p.z - dSin(a) * metres, p.radius);
-    if (p.dead || p.sigCarry || p.sigWalk || dist(to.x, to.z, p.x, p.z) < 0.3) return;
+    if (p.dead || p.sigWalk || dist(to.x, to.z, p.x, p.z) < 0.3) return;
     p.dash = { t: 0, dur: FLOW.recoilDur, sx: p.x, sz: p.z, ex: to.x, ez: to.z, hit: new Set(), dmg: 0, refunded: true, slot: 'recoil', width: 0 };
     p.moveTarget = null;
     this.emit('sig', { k: 'recoil', slot, sig, x: p.x, z: p.z, tx: to.x, tz: to.z });
@@ -330,16 +329,6 @@ export const sigMethods = {
         this.sigShot({ sig: 'plough', fx: 'glacier', slot, dmg, x: p.x + cos * S.start, z: p.z + sin * S.start, px: p.x + cos * (S.start - 1), pz: p.z + sin * (S.start - 1), a, left: range, radius: S.width / 2 });
         say('cast', { len: range, width: S.width });
         break;
-      case 'carry': {
-        // a charge: the first enemy met is carried along at arm's length, and thrown down where the charge ends
-        const rx = p.x + cos * range, rz = p.z + sin * range, end = this.clampToArena(rx, rz, p.radius + 1.6);
-        const L = dist(end.x, end.z, p.x, p.z);
-        p.dash = { t: 0, dur: Math.max(0.1, L / S.speed), sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg: dmg * S.pass, refunded: true, slot, frost: 0, deflect: false, width: S.width, empower: null };
-        p.moveTarget = null;
-        p.sigCarry = { slot, dmg, id: null, cos, sin, wall: dist(rx, rz, end.x, end.z) > 0.5 };
-        say('cast', { tx: end.x, tz: end.z, len: L });
-        break;
-      }
       case 'gather':
         this.delayed.push({ t: S.delay, kind: 'sig', sig: 'gather', slot, x: ax, z: az, dmg, pid: this.cur.pid });
         say('mark', { tx: ax, tz: az, delay: S.delay, radius: S.radius });
@@ -418,7 +407,9 @@ export const sigMethods = {
       case 'snatch': case 'sunflash': case 'sunwheel': case 'larksrise': case 'noon': this.castMenderPath(slot, def, x, z, a, dmg, range, ax, az, say); break; // sim/menderkit.js
       case 'lantern': case 'farbell': case 'kindly': case 'secondwind': case 'evensong': this.castMender(slot, def, x, z, a, dmg, range, ax, az, say); break; // sim/mender.js
       case 'tripline': this.castTripline(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's R (sim/archerkit.js)
-      case 'fault': case 'rampage': case 'shield': case 'ice': case 'breath': case 'curtain': case 'orrery': this.castRKey(def.sig, slot, def, x, z, a, dmg, range, say); break; // (2.68.0) the R key, path by path (sim/rkeys.js)
+      case 'rend': this.castRend(slot, def, x, z, a, dmg, say); break; // (2.81.0) sim/redwork.js
+      case 'axe': this.castAxe(slot, x, z, a, dmg, say); break;
+      case 'fault': case 'shield': case 'ice': case 'breath': case 'curtain': case 'orrery': this.castRKey(def.sig, slot, def, x, z, a, dmg, range, say); break; // (2.68.0) the R key, path by path (sim/rkeys.js)
       case 'pick': this.castPick(slot, def, x, z, a, dmg, range, say); break; // (2.10.0) the Rogue's R (sim/roguekit.js)
       case 'sigil': this.castSigil(slot, def, x, z, a, dmg, range, say); break; // (2.11.0) the Mage's S (sim/magekit.js)
       case 'swap': this.castSwap(slot, def, x, z, a, dmg, range, say); break; // (2.10.0) the Rogue's S
@@ -449,32 +440,6 @@ export const sigMethods = {
       if (e.hp <= 0 && !e.def.dummy) { e.linkT = 0; this.delayed.push({ t: 0.05, kind: 'sig', sig: 'chain', drag: true, pid: this.cur.pid, ids, x: e.x, z: e.z }); } // one falls: the rest are dragged down
     }
   },
-  /** (1.39) A carrying charge, step by step: whom it picks up, where it holds them, and the slam where it ends. */
-  stepSigCarry(p) {
-    const C = p.sigCarry, S = SIG.carry;
-    if (p.dead) { p.sigCarry = null; return; }
-    let e = C.id != null ? this.enemyById(C.id) : null;
-    if (p.dash && p.dash.slot === C.slot) {
-      if (!e) for (const o of this.enemies) {
-        if (o.dead || o.state === 'spawn' || (o.x - p.x) * C.cos + (o.z - p.z) * C.sin < -0.3 || dist(o.x, o.z, p.x, p.z) > p.radius + o.radius + 0.7) continue;
-        if (o.def.boss || o.def.heavy || o.def.dummy) { C.stopAt = o.id; p.dash = null; break; } // too heavy to carry: the charge ends against it
-        C.id = o.id; e = o;
-        this.stun(o, 1.4); o.kx = o.kz = 0;
-        this.emit('sig', { k: 'grab', slot: C.slot, sig: 'carry', x: o.x, z: o.z, id: o.id });
-        break;
-      }
-      if (e && p.dash) { const c = this.clampToArena(p.x + C.cos * (p.radius + e.radius + 0.25), p.z + C.sin * (p.radius + e.radius + 0.25), e.radius); e.x = c.x; e.z = c.z; e.kx = e.kz = 0; }
-      if (p.dash) return;
-    }
-    p.sigCarry = null;
-    const heavy = C.stopAt != null ? this.enemyById(C.stopAt) : null, t = e || heavy, wall = !!(C.wall && e);
-    const x = t ? t.x : p.x + C.cos * 1.2, z = t ? t.z : p.z + C.sin * 1.2;
-    if (t) { this.hitEnemy(t, C.dmg * (wall ? S.wall : 1), { source: C.slot }); if (!t.dead && !t.def.boss) this.stun(t, S.stun + (wall ? S.wallStun : 0)); }
-    let struck = t ? 1 : 0;
-    for (const o of this.sigRingFoes(x, z, S.slam)) if (o !== t) { this.hitEnemy(o, C.dmg * S.slamShare, { source: C.slot }); struck++; }
-    this.sigBlood(struck * (wall ? 2 : 1)); // (1.42) Bloodied: health back for each one struck, twice over against the edge
-    this.emit('sig', { k: 'slam', slot: C.slot, sig: 'carry', x, z, radius: S.slam, wall, id: t ? t.id : null });
-  },
   /** An enemy on the hook: hauled to the feet of the one who threw it. */
   stepSigPulled(dt) {
     const S = SIG.hook, mine = this.cur.pid, p = this.player;
@@ -495,6 +460,7 @@ export const sigMethods = {
   sigRecast(slot, x, z) {
     const p = this.player, re = p.sigRe;
     if (!re || re.slot !== slot || this.time > re.until) return false;
+    if (re.rend) return this.rendBack(); // (2.81.0) Rend: torn back
     if (re.snare) return this.triplineRecast(slot, x, z); // (2.7.1) Tripline: snapped back (sim/archerkit.js)
     if (re.farbell) return this.farbellGo(slot); // sim/mender.js
     if (re.cradle) return this.cradleClose(true); // sim/menderkit.js
@@ -593,7 +559,6 @@ export const sigMethods = {
     if (this.cls === 'mender' || p.bubble || p.rain || p.mantle || p.redT > 0) this.menderPathTick(dt); // sim/menderkit.js
     if (this.sigThrown && this.sigThrown.length) this.stepSigThrown(dt);
     if (this.sigPulled && this.sigPulled.length) this.stepSigPulled(dt);
-    if (p.sigCarry) this.stepSigCarry(p);
     if (p.sigWalk && (p.dead || (p.sigWalk.t -= dt) <= 0)) { if (p.dead) { p.sigWalk = null; p.sigRe = null; } else this.sigErupt(); }
     if (p.sigRe && this.time > p.sigRe.until) p.sigRe = null;
     this.stepSigHero2(p, dt); // (1.43)

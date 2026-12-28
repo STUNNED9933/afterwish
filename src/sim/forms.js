@@ -66,7 +66,7 @@ export const DRAGON_GUARD = { big: 0.2, regen: 10, bite: 2.5, sight: 6, sightBig
 export const FORMS = {
   // ------------------------------------------------------------------ Warrior
   berserker: {
-    name: 'Crimson Fiend', look: 'form_berserker', dur: Infinity, // for as long as Crimson Oath holds
+    name: 'Crimson Fiend', look: 'form_berserker', dur: 12, // (2.81.0) thirty seconds with the cycle's eighteen (rotation.js), and no switch: Ko Ko, "his t skill being toggle takes away the fun of the bossing mode"
     blurb: 'Crimson Oath wakes the demon in the blood: horns, embers under the skin, and three skills made for tearing.',
     kit: {
       // (1.65) Ko Ko, of the crescent: "Just weird to have it on his q". The cleave no longer throws one; what the crescent
@@ -80,8 +80,8 @@ export const FORMS = {
         desc: 'Three cleaves of hellfire, Q after Q, each wider than the last: a rising cut (4.6 m), a backhand (5.6 m, harder), then an overhead blow that splits the ground (6.8 m, harder still). Each feeds a Whirlwind that is spinning, as Bloodletter does.' },
       w: { key: 'W', name: 'Inferno', type: 'spin', icon: 'inferno', fx2: 'inferno', unlock: 2, cd: 8, radius: 5.6, duration: 4, tick: 0.5, tickMult: 0.25, interrupt: true, crescents: true, dmg: ad(1.2, 16, 5),
         desc: 'A Whirlwind of fire, 5.6 m, for 4 seconds, that you can run with; every beat throws a red crescent at the nearest enemy.' },
-      e: { key: 'E', name: 'Demon Leap', type: 'leap', icon: 'demon_leap', fx2: 'demonleap', unlock: 3, cd: 6, range: 9, radius: 4.5, duration: 0.42, stun: 0.6, dmg: ad(2.2, 28, 8),
-        desc: 'Leap 9 m and come down like a falling star: everything within 4.5 m is hit and stunned for a moment (bosses stagger).' },
+      e: { key: 'E', name: 'Hellrush', type: 'dash', icon: 'hellrush', fx2: 'hellrush', unlock: 3, cd: 4, range: 11, minRange: 3, duration: 0.24, width: 3.2, stunAll: 0.4, dmg: ad(2.2, 28, 8),
+        desc: 'Run 11 m straight through them, axe down, fire behind you: everything in the way is struck and staggered. Nothing can hit you on the way.' },
     },
   },
   bulwark: {
@@ -348,6 +348,7 @@ export const formMethods = {
     if (p.spec === 'berserker') {
       // the Crimson Fiend is Crimson Oath: on with it, off with it
       if (p.frenzyOn && !p.form) this.enterForm('berserker');
+      else if (p.frenzyOn && p.form && p.form.id === 'berserker' && p.form.t <= dt * 1.5) { this.oathEnd(); this.leaveForm('oath'); } // (2.81.0) its time is up: out it goes, in the wave (sim/redwork.js)
       else if (!p.frenzyOn && p.form && p.form.id === 'berserker') this.leaveForm('oath');
     } else if (p.form && p.form.id !== p.spec) this.leaveForm('respec');
     if (p.guardT > 0) {

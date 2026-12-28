@@ -16,7 +16,7 @@ const heavy = (e) => !!(e.def.boss || e.def.heavy || e.def.dummy);
 export const RED = {
   rend: { len: 14, width: 4.4, wait: 2.6, back: 0.75, drag: 7, stun: 0.5, gap: 0.12 },
   axe: { reach: 14, fly: 46, secs: 3.6, r: 3.4, every: 0.3, share: 0.09, haul: 52, width: 2.6, through: 0.5, burst: 0.95, burstR: 5, air: 0.8 },
-  comet: { heal: 0.03 },
+  comet: { dur: 0.42, stun: 0.6, air: 0.9, wait: 2, again: 0.5, r: 8.5, push: 9 },
   oath: { secs: 30 },
 };
 export const CLAWS = {
@@ -96,6 +96,27 @@ export const redworkMethods = {
     for (const o of this.sigRingFoes(x, z, S.burstR)) { n++; this.hitEnemy(o, R.dmg * S.burst * share, { source: R.slot, heavy: true }); if (!o.dead && !heavy(o)) this.launch(o, S.air); }
     if (share === 1) { this.sigBlood(Math.min(3, n)); this.pathGround([[r2(x), r2(z)]], 3.6, R.dmg, R.slot); this.rkAfter(R.slot, R.dmg * S.burst, { x: r2(x), z: r2(z), r: S.burstR }); }
     this.emit('sig', { k: 'burst', slot: R.slot, sig: 'axe', x: r2(x), z: r2(z), radius: S.burstR, n, own: share === 1 });
+  },
+  // ---- D: the leap, and what it leaves
+  castComet(slot, def, x, z, a, dmg, range) {
+    const p = this.player, S = RED.comet, r = def.radius || 5.4, L = Math.min(range, dist(x, z, p.x, p.z)), end = this.clampToArena(p.x + dCos(a) * L, p.z + dSin(a) * L, p.radius);
+    p.facing = a; p.moveTarget = null;
+    const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: end.x, z: end.z, dir: 0, radius: r, t: 0, dur: S.dur, parryable: false, soft: true };
+    this.telegraphs.push(tele);
+    p.leap = { t: 0, dur: S.dur, sx: p.x, sz: p.z, ex: end.x, ez: end.z, dmg, radius: r, stun: S.stun, launch: S.air, slot, comet: dmg, burn: 0, fx2: 'demonleap', tele };
+    this.emit('cast', { slot, fx: 'leap', x: p.x, z: p.z, ex: end.x, ez: end.z });
+    this.emit('fx2', { fx: 'demonleap', x: p.x, z: p.z, ex: end.x, ez: end.z, radius: r, dur: S.dur });
+  },
+  /** (leapLand) */
+  cometLand(lp) {
+    const p = this.player, S = RED.comet; this.sigBlood(Math.min(6, this.sigRingFoes(p.x, p.z, lp.radius).length));
+    p.sigRe = { slot: lp.slot, until: this.time + S.wait, comet: { x: p.x, z: p.z, dmg: lp.comet } };
+  },
+  cometErupt(re) {
+    const C = re.comet, S = RED.comet, p = this.player; p.sigRe = null; p.castLock = 0.1; let n = 0;
+    for (const e of this.sigRingFoes(C.x, C.z, S.r)) { n++; this.hitEnemy(e, C.dmg * S.again, { source: re.slot, heavy: true }); if (!e.dead && !heavy(e)) { const g = Math.max(0.1, dist(e.x, e.z, C.x, C.z)); this.stun(e, 0.4); e.kx = ((e.x - C.x) / g) * S.push; e.kz = ((e.z - C.z) / g) * S.push; } }
+    this.emit('sig', { k: 'erupt', slot: re.slot, sig: 'comet', x: r2(C.x), z: r2(C.z), radius: S.r, n });
+    return true;
   },
   // ---- T: the Limit Break
   /** Its thirty seconds are up, or T was pressed again: the oath goes out in a wave. */

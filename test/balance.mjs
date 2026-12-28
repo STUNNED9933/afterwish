@@ -25,7 +25,7 @@ const BAR = process.env.FARMBAR ? process.env.FARMBAR.split(',') : ['q', 'w', 'r
 /** (skills rework) a kit on the 2-minute rotation (sim/rotation.js): the burst first, the finisher kept for its end, the filler between */
 const ROT_BAR = ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3'];
 /** (2.11.0) The recasts the bot presses: the class skills of 2.7 to 2.11 (Tripline is left out to trip; the R key has its own rule, rkWait). */
-const BOT_RECAST = new Set(['flail', 'pick', 'swap', 'sigil', 'rend']);
+const BOT_RECAST = new Set(['flail', 'pick', 'swap', 'sigil', 'rend', 'comet']);
 /** (2.68.0) The R key's second press (sim/rkeys.js) as an ordinary player makes it: is it too soon? (It was Earthsplitter's rule, fissureWait.) */
 export function rkWait(w, p) {
   const R = p.rk, t = w.time - R.at, near = (r) => w.enemies.filter((e) => !e.dead && e.state !== 'spawn' && Math.hypot(e.x - p.x, e.z - p.z) - e.radius < r).length;

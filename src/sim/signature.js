@@ -10,6 +10,7 @@
 // it to everyone as it sends any shot; `fx` names its look) stepped by `stepSig`; what lands later is a delayed job
 // (`sigDelayed`); a second press while `player.sigRe` stands is `sigRecast`. Every one emits `sig` events for the
 // renderer (render/sigfx.js) and has its own aim indicator (ui/aim.js, `sigParts`).
+import { RED } from './redwork.js';
 import { SW_SIGS } from './shieldwork.js';
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { FORM } from './forms.js';
@@ -47,6 +48,7 @@ export const BASE_LINKS = [['e', 'q'], ['q', 'b1'], ['w', 'b2']];
 export const baseLinked = (from, to) => BASE_LINKS.some(([a, b]) => a === from && b === to);
 
 export const SIG = {
+  comet: RED.comet, // (2.81.0) sim/redwork.js
   crescent: { bow: 0.5, speed: 16, radius: 1.3, burst: 2.6, burstShare: 0.6 }, // a curved flight, a burst where it ends
   returning: { n: 5, arc: 1.2, reach: 7.5, speed: 18, hang: 0.7, radius: 0.9, out: 0.5, back: 0.7, each: 0.5 }, // out, hang, home; (1.74.34) each: one blade's share (all five up close: 2.5 times the old single cut)
   xmark: { delay: 0.55, len: 9, width: 1.7, execute: 0.25, boss: 1.5 }, // an X that executes; a kill readies it again
@@ -408,6 +410,7 @@ export const sigMethods = {
       case 'lantern': case 'farbell': case 'kindly': case 'secondwind': case 'evensong': this.castMender(slot, def, x, z, a, dmg, range, ax, az, say); break; // sim/mender.js
       case 'tripline': this.castTripline(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's R (sim/archerkit.js)
       case 'rend': this.castRend(slot, def, x, z, a, dmg, say); break; // (2.81.0) sim/redwork.js
+      case 'comet': this.castComet(slot, def, x, z, a, dmg, range); break;
       case 'axe': this.castAxe(slot, x, z, a, dmg, say); break;
       case 'fault': case 'shield': case 'ice': case 'breath': case 'curtain': case 'orrery': this.castRKey(def.sig, slot, def, x, z, a, dmg, range, say); break; // (2.68.0) the R key, path by path (sim/rkeys.js)
       case 'pick': this.castPick(slot, def, x, z, a, dmg, range, say); break; // (2.10.0) the Rogue's R (sim/roguekit.js)
@@ -460,6 +463,7 @@ export const sigMethods = {
   sigRecast(slot, x, z) {
     const p = this.player, re = p.sigRe;
     if (!re || re.slot !== slot || this.time > re.until) return false;
+    if (re.comet) return this.cometErupt(re);
     if (re.rend) return this.rendBack(); // (2.81.0) Rend: torn back
     if (re.snare) return this.triplineRecast(slot, x, z); // (2.7.1) Tripline: snapped back (sim/archerkit.js)
     if (re.farbell) return this.farbellGo(slot); // sim/mender.js

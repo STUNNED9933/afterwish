@@ -110,7 +110,7 @@ export const SKILL_SHORT = {
   'Grapple Hook': 'Pull yourself to an enemy. Your next skill hits harder and always crits.',
   'Ghost Tide': 'Call your ghost ship for 12 seconds; its cannons fire on their own.',
   // ---- Skill book: Berserker
-  'Red Comet': 'Leap up to 12 m and come down on all of it.',
+  'Red Comet': 'Leap 12 m and come down on all of it. Again: the crater erupts.',
   'Blood Frenzy': 'Every hit costs a little health and builds stacks; press again to leap down with them.',
   'Send Off': 'Kick an enemy into the others; each it crashes into is knocked down.',
   'Red Mist': 'Passive: the lower your health, the harder you hit.',

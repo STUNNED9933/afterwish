@@ -38,8 +38,9 @@ export const BOOK = {
   // ---- the Warrior's paths
   berserker: {
     // (2.81.0) Ko Ko: "d skill is just a dash could be on e"; "perhaps we can stick to leaping as a skill that does dmg in an aoe": the leap is here now, and the ground is his running
-    b1: skill('b1', { name: 'Red Comet', type: 'leap', icon: 'demon_leap', cd: 9, range: 12, radius: 5.4, duration: 0.42, stun: 0.6, launch: 0.9, fx2: 'demonleap', comet: true,
-      desc: 'Leap up to 12 m to where you aim and come down on all of it: everything within 5.4 m is struck and thrown into the air. Nothing touches you on the way. Blood: while you are Bloodied, every enemy under you gives back 3% of your health.' }),
+    b1: sig('b1', 'comet', { name: 'Red Comet', icon: 'demon_leap', cd: 9, range: 12, radius: 5.4,
+      rule: 'Blood: while you are Bloodied, every enemy under you gives back 3% of your health.',
+      desc: 'Leap up to 12 m to where you aim and come down on all of it: everything within 5.4 m is struck and thrown into the air. Nothing touches you on the way. Press again within 2 seconds of landing and the crater erupts: everything within 8.5 m of it is struck again, half as hard, and thrown back.' }),
     b2: sig('b2', 'trance', { name: 'Blood Frenzy', icon: 'butchers_wheel', cd: 14, range: 9, radius: 5.2,
       rule: 'Blood: the frenzy takes you down into the red, where your other skills feed you. What it takes from you is a Blood Debt: Send Off pays it.',
       desc: "A blood frenzy for up to 6 seconds, woken with a roar that strikes everything within 4.6 m: every blow you land costs 2% of your health (never below 12%) and is a stack, up to 12. Press again to end it with Reaver's Fall: you leap up to 9 m to where you aim and come down on everything within 5.2 m, 20% harder for each stack, and a quarter of the health the frenzy took comes back for each enemy struck. Left to run out, it falls where you stand." }),

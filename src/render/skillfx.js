@@ -197,8 +197,8 @@ export function skillFx(r, ev, world, an, fx) {
     if (move && !ev.echo && !ev.noMove) an.move = move;
   };
   const shake = (s) => { if (!ev.echo) r.shake = Math.max(r.shake, s); };
-  if (fx && fx.startsWith('red_') && redBlow(r, ev, fx)) return true; // (2.81.0) redfx.js
   switch (fx) {
+    case 'red_cut': case 'red_back': case 'red_sunder': return redBlow(r, ev, fx); // (2.81.0) redfx.js
     // ---------------------------------------------------------------- blades
     case 'cone': {
       swing(0.2, 'cone');

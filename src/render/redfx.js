@@ -47,6 +47,10 @@ export function redFx(R, ev) {
       const f = (ev.pts || [])[0], d = f ? Math.atan2(z - f[1], x - f[0]) : ev.dir + Math.PI, L = f ? Math.min(9, Math.hypot(x - f[0], z - f[1])) : 8;
       claws(V, x - Math.cos(d) * L, z - Math.sin(d) * L, d, { move: [Math.cos(d) * L * 0.8, Math.sin(d) * L * 0.8], flip: false, w: 8.4, h: 5.6, dur: 0.36 }); shake(R, ev, 0.42);
     }
+  } else if (ev.sig === 'comet') { // what he came down on goes up
+    swing(R, ev, 'heavyCut', 0.2); const r = ev.radius; V.impact({ x, z, radius: r * 0.6, color: 0xff7a50, color2: 0x9a1006, kind: 'crack', dust: true });
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU + 0.13, q = r * (i % 2 ? 0.5 : 0.85); V.later(i % 2 ? 0 : 0.07, () => spike(V, x + Math.cos(a) * q, z + Math.sin(a) * q, i % 2 ? 0.7 : 0.95)); }
+    stones(V, x, z, r * 0.7, 16, 11); dust(V, x, z, r, 18); embers(V, x, z, 30, { speed: r * 2 }); shake(R, ev, 0.65);
   } else if (ev.sig === 'axe') {
     if (k === 'cast') { swing(R, ev, 'discus', 0.24); shake(R, ev, 0.16); }
     else if (k === 'bite') { V.impact({ x, z, radius: 2.2, color: 0xff7a50, color2: 0x9a1006, kind: 'crack', dust: true }); stones(V, x, z, 1.1, 8); embers(V, x, z, 14); shake(R, ev, 0.34); }

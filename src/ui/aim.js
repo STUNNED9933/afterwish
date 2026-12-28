@@ -515,6 +515,7 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
     // ---- (2.68.0) the R key (sim/rkeys.js): where each will go, or what the second press will reach
     case 'fault': { const S = RKEY.fault, F = p && p.rk; if (F && F.k === 'fault') { ring(F.x, F.z, S.r, 1, 0xffb070); break; } lane(hx, hz, dir, S.len, S.width, 0xffb070); ring(hx + cos * S.len, hz + sin * S.len, S.r, 0.8, 0xffb070); break; }
     case 'rend': { lane(hx, hz, dir, RED.rend.len, RED.rend.width, 0xff6a4a); if (p && p.rend) for (const e of foes) if (p.rend.ids.includes(e.id)) { ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); arrow((e.x + hx) / 2, (e.z + hz) / 2, Math.atan2(hz - e.z, hx - e.x), 0.8, 0.9, 0xff8a6a); } break; }
+    case 'comet': { const d = Math.min(range, Math.hypot(gx - hx, gz - hz)), x = hx + cos * d, z = hz + sin * d, C = p && p.sigRe && p.sigRe.comet; if (C) { ring(C.x, C.z, RED.comet.r, 1, 0xff6a4a); break; } ring(hx, hz, range, 0.3, 0xff6a4a); ring(x, z, 5.4, 1, 0xff6a4a); for (const e of foes) if (Math.hypot(e.x - x, e.z - z) <= 5.4 + (e.radius || 0.6)) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); break; }
     case 'axe': {
       const S = RED.axe, F = p && p.rk && p.rk.k === 'axe' ? p.rk : null, d = Math.min(S.reach, Math.hypot(gx - hx, gz - hz)), x = F ? F.x : hx + cos * d, z = F ? F.z : hz + sin * d;
       if (F) { const a = Math.atan2(z - hz, x - hx); lane(hx, hz, a, Math.hypot(x - hx, z - hz), S.width, 0xff6a4a); ring(x, z, S.burstR, 1, 0xff6a4a); } else { ring(hx, hz, S.reach, 0.3, 0xff6a4a); ring(x, z, S.r, 1, 0xff6a4a); }

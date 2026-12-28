@@ -31,7 +31,7 @@ const seen = (w) => { const out = [], was = w.emit.bind(w); w.emit = (t, o) => {
 }
 { // E runs on the ground, D leaps
   const w = make(), p = w.player, f = foe(w, 4, 0), h = f.hp; press(w, 'e', 9, 0); run(w, 0.05); ok(p.dash && !p.leap, 'E is a run'); run(w, 0.6); ok(f.hp < h && p.x > 5, 'through them');
-  const w2 = make(), g = foe(w2, 9, 2), gh = g.hp; press(w2, 'b1', 9, 0); run(w2, 0.4); ok(!!w2.player.leap || w2.player.x > 6, 'D is a leap'); run(w2, 0.8); ok(g.hp < gh, 'and it strikes all round where he lands');
+  const w2 = make(), g = foe(w2, 9, 2), gh = g.hp; press(w2, 'b1', 9, 0); run(w2, 0.4); ok(!!w2.player.leap || w2.player.x > 6, 'D is a leap'); run(w2, 0.4); ok(g.hp < gh, 'and it strikes all round where he lands'); const g1 = g.hp; press(w2, 'b1', 0, 0); run(w2, 0.1); ok(g.hp < g1 && !w2.player.sigRe, 'pressed again, the crater erupts, once');
 }
 { // T: thirty seconds, two minutes
   const w = make(), p = w.player, ev = seen(w); press(w, 'r', 3, 0); run(w, 0.5, false); ok(p.frenzyOn && p.form && p.form.id === 'berserker', 'the Fiend wakes'); ok(p.hp <= p.stats.maxHp * 0.5, 'for its price');

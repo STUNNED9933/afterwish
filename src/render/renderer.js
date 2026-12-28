@@ -238,7 +238,7 @@ const GLOW_STYLE = {
 /** (1.62) The winged looks (sim/wyrms.js ids): `turn` if its nose was read as its tail, `roll` if it lies on its back. */
 const WING_LOOKS = { nightplume: {}, dawnsail: {}, jadeplume: {}, trine: { roll: true }, starveil: {}, evenstar: { len: 2.3 } };
 /**
- * (2.82.0) The Sharpshooter's own dragon. Ko Ko, 28 December 2026: "dragon looks like a worm", and of the drawing this model was made from, "yes! d looks good. it may be a challenge to make it work in game though". A serpent can be laid
+ * (2.81.0) The Sharpshooter's own dragon. Ko Ko, 28 December 2026: "dragon looks like a worm", and of the drawing this model was made from, "yes! d looks good. it may be a challenge to make it work in game though". A serpent can be laid
  * along its path like a rope; a beast with a chest, legs and shoulders cannot. `stiff`: from here to here along it nothing bends (shares of its length); the neck and the tail follow the path from there. It leans into its turns, and glides
  * between runs of wing-beats. axes: its length, its up, its side, and which end is its head.
  */
@@ -250,7 +250,7 @@ function wyrmBody(P, length = 2.3, wing = null) {
   const b = src.boundingBox, size = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z];
   const get = (attr, i, k) => (k === 0 ? attr.getX(i) : k === 1 ? attr.getY(i) : attr.getZ(i));
   let L = size.indexOf(Math.max(...size)), wUp = -1, wSide = -1;
-  if (wing && wing.axes) [L, wUp, wSide] = wing.axes; // (2.82.0) known, not read from its shape
+  if (wing && wing.axes) [L, wUp, wSide] = wing.axes; // (2.81.0) known, not read from its shape
   else if (wing) {
     // (1.62) a winged wyrm lies flat with its wings spread: up is its thinnest way, and of the other two the one it is
     // the same on both sides of (left wing, right wing) is across it; the other is its length, whichever is longer
@@ -326,7 +326,7 @@ function wyrmBody(P, length = 2.3, wing = null) {
   const K = 40;
   return { mesh, geo, n, along, up, side, nrm, len: length, look: wing && wing.stiff ? wing : null, lean: 0, K, c: new Float32Array(K * 3), t: new Float32Array(K * 3), s: new Float32Array(K * 3), u: new Float32Array(K * 3), wings: W2, axes: [L, upAxis, sideAxis, noseAtLo ? 1 : 0] };
 }
-/** (2.82.0) The beat of a dragon's wings: `b` where in the stroke they are, `a` how much of one it is (it beats a few times, then glides). */
+/** (2.81.0) The beat of a dragon's wings: `b` where in the stroke they are, `a` how much of one it is (it beats a few times, then glides). */
 function starBeat(time, fast) { if (fast) return { b: time * 9.5, a: 0.85 }; const g = 0.5 + 0.5 * Math.sin(time * 0.75); return { b: time * STAR_BODY.rate, a: 0.22 + 0.78 * Math.min(1, g * 1.5) }; }
 /** (1.59) Lay a wyrm's body along `trail` (points from the head back, metres apart by distance), swimming. */
 function wyrmBend(W, trail, time, fast) {
@@ -341,7 +341,7 @@ function wyrmBend(W, trail, time, fast) {
   }
   const Bd = W.look; let ln = 0, lk = 1;
   if (Bd) {
-    // (2.82.0) the trunk is one piece: it lies along the line from its hips to its neck, and the neck and tail go on from its two ends, turning toward the path bit by bit
+    // (2.81.0) the trunk is one piece: it lies along the line from its hips to its neck, and the neck and tail go on from its two ends, turning toward the path bit by bit
     const i0 = Math.round(Bd.stiff[0] * (K - 1)), i1 = Math.round(Bd.stiff[1] * (K - 1)), st = len / (K - 1), P0 = (i, o) => c[i * 3 + o];
     let dx = P0(i0, 0) - P0(i1, 0), dy = P0(i0, 1) - P0(i1, 1), dz = P0(i0, 2) - P0(i1, 2); const dl = Math.hypot(dx, dy, dz) || 1; dx /= dl; dy /= dl; dz /= dl;
     const m = (i0 + i1) >> 1, mx = (P0(i0, 0) + P0(i1, 0)) / 2, my = (P0(i0, 1) + P0(i1, 1)) / 2, mz = (P0(i0, 2) + P0(i1, 2)) / 2, tan = [];

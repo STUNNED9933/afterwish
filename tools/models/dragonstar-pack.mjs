@@ -1,4 +1,4 @@
-// (2.82.0) The Sharpshooter's dragon, posed in flight (p_dragon_star): node tools/models/dragonstar-pack.mjs fly.glb picture.webp out.glb
+// (2.81.0) The Sharpshooter's dragon, posed in flight (p_dragon_star): node tools/models/dragonstar-pack.mjs fly.glb picture.webp out.glb
 import fs from 'node:fs'; import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions'; import * as F from '@gltf-transform/functions'; import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 await MeshoptEncoder.ready; const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 const [src, pic, out] = process.argv.slice(2), d = await io.read(src); d.createExtension(EXTTextureWebP).setRequired(true);

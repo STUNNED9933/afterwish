@@ -1,0 +1,59 @@
+{
+  "id": "p_dragon_star",
+  "prompt": "undefined. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-28T16:04:19.537Z",
+  "creditsBefore": 275,
+  "steps": {
+    "views": {
+      "task": "00f9b6f0-630d-4644-9426-e1bfbc5973c5",
+      "result": {
+        "task_id": "00f9b6f0-630d-4644-9426-e1bfbc5973c5",
+        "type": "generate_multiview_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/p_dragon_star/0-views/tripo-out/tools-models-concepts-dragon-sta-00f9b6f0",
+        "files": [
+          "generate_multiview_image.front_view.jpeg",
+          "generate_multiview_image.left_view.jpeg",
+          "generate_multiview_image.back_view.jpeg",
+          "generate_multiview_image.right_view.jpeg",
+          "preview.png"
+        ],
+        "preview": "out/models/p_dragon_star/0-views/tripo-out/tools-models-concepts-dragon-sta-00f9b6f0/preview.png"
+      }
+    },
+    "model": {
+      "task": "da5219b9-3b4f-46bb-96fc-f5e5e91e8b0d",
+      "result": {
+        "task_id": "da5219b9-3b4f-46bb-96fc-f5e5e91e8b0d",
+        "type": "multiview_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/p_dragon_star/1-model/tripo-out/00f9b6f0-630d-4644-9426-e1bfbc59-da5219b9",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/p_dragon_star/1-model/tripo-out/00f9b6f0-630d-4644-9426-e1bfbc59-da5219b9/model.glb",
+        "preview": "out/models/p_dragon_star/1-model/tripo-out/00f9b6f0-630d-4644-9426-e1bfbc59-da5219b9/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 235,
+  "creditsUsed": 40,
+  "finished": "2026-12-28T16:05:35.040Z",
+  "files": [
+    "0-views/tripo-out/tools-models-concepts-dragon-sta-00f9b6f0/generate_multiview_image.back_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-dragon-sta-00f9b6f0/generate_multiview_image.front_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-dragon-sta-00f9b6f0/generate_multiview_image.left_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-dragon-sta-00f9b6f0/generate_multiview_image.right_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-dragon-sta-00f9b6f0/preview.png",
+    "0-views/tripo-out/tools-models-concepts-dragon-sta-00f9b6f0/task.json",
+    "1-model/tripo-out/00f9b6f0-630d-4644-9426-e1bfbc59-da5219b9/model.glb",
+    "1-model/tripo-out/00f9b6f0-630d-4644-9426-e1bfbc59-da5219b9/preview.png",
+    "1-model/tripo-out/00f9b6f0-630d-4644-9426-e1bfbc59-da5219b9/rendered_image.webp",
+    "1-model/tripo-out/00f9b6f0-630d-4644-9426-e1bfbc59-da5219b9/task.json",
+    "manifest.json"
+  ]
+}

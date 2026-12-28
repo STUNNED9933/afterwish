@@ -1,0 +1,29 @@
+{
+  "id": "pt5_windrunner",
+  "prompt": "The same young man as in the reference picture, same face, same windswept dark ash-green hair with feathers in it, same white and sky-blue sleeveless tunic with long pale scarf, brown leather belts, bracers and boots, grey-white trousers, the same carved recurve bow, in a new and stronger pose. He has just landed at a full run and slid to a stop side-on, low and wide like a sprinter braking: his front leg reaches far forward, almost straight, heel dug into bare rock and throwing up dust and leaves; his back knee is only a little bent and drives the ground behind him. Both feet are on the ground, legs wide apart in one long diagonal line, weight low, stance solid and masculine. His back is straight, chest turned to us, the bow held out level at full draw past the picture's edge, string to his cheek, an arrow of bright wind on it; he looks along it at us with an easy, dangerous half-smile. The wind arrives a moment after him: scarf, hair and leaves whip forward past him in long pale curls. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp eyes, dramatic rim light. One original character, an adult of twenty-six, athletic, broad-shouldered, East Asian features, fair skin. He is large and close to us, seen from slightly below, head to boots, his whole face visible. Low-key lighting, strong contrast, deep shadows, a limited palette. Very dark background of black and deep teal with wind and torn leaves. Vertical composition, the face in the upper third, clearly lit. No text, no logo, no watermark, no border.",
+  "creditsBefore": 335,
+  "steps": {
+    "image": {
+      "task": "b64d566f-9b6a-4bcb-acdd-4feab617ca47",
+      "result": {
+        "task_id": "b64d566f-9b6a-4bcb-acdd-4feab617ca47",
+        "type": "generate_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt5_windrunner/image/tripo-out/tools-models-concepts-portrait-w-b64d566f",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt5_windrunner/image/tripo-out/tools-models-concepts-portrait-w-b64d566f/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 325,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/tools-models-concepts-portrait-w-b64d566f/generated_image.png",
+    "image/tripo-out/tools-models-concepts-portrait-w-b64d566f/preview.png",
+    "image/tripo-out/tools-models-concepts-portrait-w-b64d566f/task.json"
+  ]
+}

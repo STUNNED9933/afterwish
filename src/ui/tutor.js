@@ -231,6 +231,9 @@ export function createTutor(env) {
     } else {
       card.style.width = ''; hole.classList.add('none'); // nothing to light (a window still to open): the card waits in the middle, the screen dim
       card.style.left = `${(vw - (card.offsetWidth || 340)) / 2}px`; card.style.top = `${Math.max(12, Math.min(vh * 0.62, vh - (card.offsetHeight || 160) - 24))}px`;
+      // (2.78.0) over an open window it stands beside it: the job's lesson lay on the skills it was about
+      const win = document.querySelector('.screen:not(.hidden) .menu-card'), wr = win && win.getBoundingClientRect();
+      if (wr && wr.width) { const right = vw - wr.right - 22, left = wr.left - 22, room = Math.max(right, left); if (room >= 270) { const w = Math.min(340, room); card.style.width = `${w}px`; card.style.left = `${right >= left ? wr.right + 10 : wr.left - 10 - w}px`; } }
     }
   }
   function frame() {

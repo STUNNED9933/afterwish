@@ -25,13 +25,13 @@ STATE = """() => { const g = game, w = g.world, p = w && w.player; if (!p) retur
  const Q = Object.fromEntries(Object.entries(p.quests || {}).filter(([, v]) => v && v.s !== 'done').map(([k, v]) => [k, v.s + ':' + (v.n || 0) + (v.i != null ? '/' + v.i : '')]));
  let near = null; for (const e of w.enemies) { if (e.dead || e.state === 'spawn') continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (!near || d < near.d) near = { d, x: e.x, z: e.z, id: e.id, type: e.type, hurt: e.hp < e.maxHp }; }
  const sc = g.scene && g.scene.state ? g.scene.state() : {}; const go = [...document.querySelectorAll('#quest-track .qt')].map((e) => ({ t: e.innerText.replace(/\\s+/g, ' ').slice(0, 110), go: vis(e.querySelector('.qt-go')) && !e.querySelector('.qt-go').classList.contains('no') }));
- const gw = document.getElementById('guide-walk'); return { mode: g.mode, map: w.map && w.map.id, x: p.x, z: p.z, hp: p.hp / p.stats.maxHp, lv: p.level, xp: p.xp, dead: !!p.dead, job: [!!p.job1, p.spec || '', p.talentPoints || 0], gold: p.gold, Q, near, load: !!sc.load, moment: !!document.querySelector('#moment.on'), go, walk: !!gw && !gw.classList.contains('hidden'), time: w.time, safe: !!(w.map && w.map.safe),
-  pop: [...document.querySelectorAll('.modal, [data-esc]')].filter(vis).map((e) => (e.id || e.className) + '').slice(0, 4), tut: g.tutor && g.tutor.active, tw: (document.querySelector('#tutor .tu-title') || {}).innerText || '', holes: /undefined|NaN|\\[object/.test(document.body.innerText) }; }"""
+ const gw = document.getElementById('guide-walk'); return { mode: g.mode, map: w.map && w.map.id, x: p.x, z: p.z, hp: p.hp / p.stats.maxHp, lv: p.level, xp: p.xp, dead: !!p.dead, job: [!!p.job1, p.spec || '', p.talentPoints || 0], gold: p.gold, Q, near, load: !!sc.load, moment: !!document.querySelector('#moment.on'), go, walk: (!!gw && !gw.classList.contains('hidden')) || /Stop/.test((document.getElementById('walk-there') || {}).textContent || ''), time: w.time, safe: !!(w.map && w.map.safe),
+  pop: [...document.querySelectorAll('.modal, [data-esc]')].filter(vis).map((e) => (e.id || e.className) + '').slice(0, 4), tut: g.tutor && g.tutor.active, tw: (document.querySelector('#tutor .tu-title') || {}).innerText || '', mem: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, holes: /undefined|NaN|\\[object/.test(document.body.innerText) }; }"""
 T0 = time.time(); log = []; stuck = []
 def say(*x):
     s = ' '.join(str(v) for v in x); log.append(s); print(s, flush=True)
 with sync_playwright() as pw:
-    b = pw.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader']); pg = b.new_context(viewport={'width': 1280, 'height': 720}).new_page(); J = pg.evaluate
+    b = pw.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-precise-memory-info']); pg = b.new_context(viewport={'width': 1280, 'height': 720}).new_page(); J = pg.evaluate
     pg.on('pageerror', lambda e: say('**ERROR**', str(e)[:300])); pg.route('**/*', handle); pg.add_init_script(CLOCK)
     pg.goto('http://g.local/index.html'); pg.wait_for_function('() => window.game', timeout=90000); pg.wait_for_timeout(1500)
     if a.level > 1: J("([c, s, l]) => game.realmMake({ cls: c, spec: s || undefined, level: l, gear: 'typical' }, { map: 'town' })", [a.cls, a.spec, a.level])
@@ -58,9 +58,10 @@ with sync_playwright() as pw:
         for q, v in s['Q'].items():
             if q not in began: began[q] = game_t; say(at(), 'quest', q, v, 'level', s['lv'], 'on', s['map'])
         for q in [q for q in began if q not in s['Q']]: say(at(), 'DONE', q, 'in', round(game_t - began.pop(q)), 's, level', s['lv'])
+        if int(game_t) // 60 != getattr(sys, '_m', -1): sys._m = int(game_t) // 60; say(at(), 'minute', s['map'], round(s['x']), round(s['z']), 'lv', s['lv'], round(s['xp'] or 0), s['mode'], 'near', s['near'] and (s['near']['type'], round(s['near']['d'])), 'walk', s['walk'], s['Q'], s['mem'], 'MB', round(time.time() - T0), 's real')
         if s['lv'] != lv: say(at(), 'level', s['lv']); lv = s['lv']
-        g = (s['Q'], s['lv'], s['map'], round(s['xp'] or 0), s['mode'])
-        if repr(g) != sig: sig = repr(g); moved = game_t
+        g = (s['Q'], s['lv'], s['map'], s['job'])
+        if repr(g) != sig: sig = repr(g); moved = game_t; giveup = {k: v for k, v in giveup.items() if ' / ' in k}
         if game_t - moved > 180:
             f = snap('stuck'); say(at(), '**STUCK**', s['mode'], s['map'], s['Q'], [x for x in s['go']][:3], 'near', s['near'], s['pop'], f); stuck.append(f); moved = game_t; nogo += 1
             if nogo > 6: break
@@ -91,6 +92,8 @@ with sync_playwright() as pw:
             pg.keyboard.press('f'); step(0.5)
             if J('() => game.mode') == 'talk' and J("() => document.querySelector('#talk .menu-card').innerText") == t:
                 giveup[k] = giveup.get(k, 0) + 1
+                tx = J("() => { const b = document.querySelector('#talk-quests button.primary:not([disabled])'); if (!b) return ''; const t = b.innerText; b.scrollIntoView({ block: 'center' }); b.click(); return t || '?'; }")
+                if tx: say(at(), '  pressed', tx.replace(chr(10), ' ')[:60]); step(0.6); continue
                 if giveup[k] > 1: pg.keyboard.press('Escape'); step(0.4)
             continue
         if s['mode'] != 'play':
@@ -113,16 +116,16 @@ with sync_playwright() as pw:
             if s['hp'] < 0.4 and ki % 5 == 0: pg.keyboard.press('1')
             continue
         if s['walk']: step(1); continue
-        done = False
-        for i, r in enumerate(s['go']):
-            if r['go'] and giveup.get(r['t'], 0) < 25:
-                giveup[r['t']] = giveup.get(r['t'], 0) + 1
-                try: pg.locator('#quest-track .qt').nth(i).locator('.qt-go').click(timeout=1500); done = True
-                except Exception as e: say(at(), 'Go could not be pressed:', r['t'], str(e)[:120].replace('\n', ' '))
-                break
-        step(0.8)
-        s2 = J(STATE)
-        if s2 and s2['mode'] == 'play' and not s2['walk']: pg.keyboard.press('f'); step(0.4)
+        r = next((r for r in s['go'] if r['go'] and giveup.get(r['t'] + s['map'], 0) < 12), None)
+        if r:
+            giveup[r['t'] + s['map']] = giveup.get(r['t'] + s['map'], 0) + 1
+            at_ = J("(t) => { const e = [...document.querySelectorAll('#quest-track .qt')].find((e) => e.innerText.replace(/\\s+/g, ' ').startsWith(t)), b = e && e.querySelector('.qt-go'); if (!b) return null; const r = b.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2, o = document.elementFromPoint(x, y); return [x, y, !!o && (o === b || b.contains(o)), o ? (o.id || o.className) + '' : '']; }", r['t'][:60])
+            if at_ and at_[2]: pg.mouse.click(at_[0], at_[1])
+            elif at_ and ('cover' + at_[3]) not in talked: talked.add('cover' + at_[3]); say(at(), '**Go is covered by**', at_[3], snap('covered'))
+        for _ in range(6):
+            step(0.4); s2 = J(STATE)
+            if not s2 or s2['walk'] or s2['mode'] != 'play' or s2['load']: break
+        if s2 and s2['mode'] == 'play' and not s2['walk'] and not s2['load']: pg.keyboard.press('f'); step(0.6)
     snap('end'); s = J(STATE); say(at(), 'end: level', s['lv'], s['map'], s['Q'], 'real', round((time.time() - T0) / 60, 1), 'min')
     b.close()
 (OUT / 'report.md').write_text('\n'.join('- ' + x for x in log) + '\n'); bad = sum('**' in x for x in log); print(bad, 'bad'); sys.exit(1 if bad else 0)

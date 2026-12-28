@@ -2,13 +2,13 @@
 
 Ko Ko, 26 December 2026: "please add the heal class with their 3 sub classes. they should be unique and fun to play, even solo."
 Status: the class and its three paths are built to level 200 and **closed**: no save, server or page knows them until `AW_MENDER=1` (a build: `AW_MENDER=1 npm run build`; a script or a test:
-the same variable, or `test/helpers/mender.mjs` imported first). Pictures of skills (`ui/phicon.js`), portraits, bodies and first sounds are stand-ins.
+the same variable, or `test/helpers/mender.mjs` imported first). Pictures of skills (`ui/phicon.js`), bodies and first sounds are stand-ins. The three portraits are done (28 December 2026, `pt4_*`): the bodies are to be made from them.
 
 Where it is: the class `sim/mender.js`; the paths' data, one part for every table, `sim/menderpaths.js` (each table takes its part with `...on(...)`); what their skills do `sim/menderkit.js`; her
 people, quests and first map `sim/menderstory.js`; how it looks `render/menderfx.js`, `render/menderpathfx.js`, `render/whale.js`, `render/bellstaff.js`; tests `test/mender.test.mjs`,
 `test/menderpaths.test.mjs`. The whole suite is run both ways before a release: as it is, and with `AW_MENDER=1`.
 
-To open it: pictures (tools/art/skills), portraits and films, three bodies and three forms, a recording for each path (`tools/sound/pathpicks.py`), then `CONFIG.MENDER` true everywhere, its own Burning.
+To open it: pictures (tools/art/skills), films, three bodies and three forms, a recording for each path (`tools/sound/pathpicks.py`), then `CONFIG.MENDER` true everywhere, its own Burning.
 
 ## What makes it fun alone
 

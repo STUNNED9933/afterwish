@@ -6262,6 +6262,8 @@ export class World {
     if (!M) return null;
     if (M.unlock && QUESTS[M.unlock]) return M.unlock;
     for (const d in DEEP.depths) if (DEEP.depths[d].map === id) { for (const qid in QUESTS) if (QUESTS[qid].deep === Number(d)) return qid; }
+    if (CAELUM.maps[id]) return this.questState(CAELUM.quest) ? null : CAELUM.quest; // (28 Dec) Caelum's story quest opens its first map; the others are walked to
+    if (M.fromTier) return 'unmade';
     return null;
   }
 

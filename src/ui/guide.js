@@ -127,16 +127,16 @@ function pointHere(world, w) {
  * (a quest, a world tier, a Beyond level). The trail never leads into one that isn't (nor through one): a quest
  * there waits, and the trail follows the next one in Focus.
  */
-export function mapReady(world, id) {
+export function mapReady(world, id, res = false /* (28 Dec) go anyway, short of Resonance: the way in warns, with the bar */) {
   const m = MAPS[id], p = world.player;
   if (!m) return false;
   if (world.map && world.map.id === id) return true; // here already
   const C = CAELUM.maps[id];
-  if (C && world.ember && world.ember(p) < caelumNeed(C.animus)) return false;
+  if (C && !res && world.ember && world.ember(p) < caelumNeed(C.animus)) return false;
   if (m.deep) {
     const D = DEEP.depths[m.deep];
     if (world.depthOpen && !world.depthOpen(p, m.deep)) return false;
-    if (D && world.ember && world.ember(p) < D.ember) return false;
+    if (D && !res && world.ember && world.ember(p) < D.ember) return false;
   }
   if (m.unlock && world.questState && world.questState(m.unlock) !== 'done') return false;
   if (m.fromTier && world.northOpen && !world.northOpen(p)) return false; // (1.89) once The Unmade has fallen
@@ -255,6 +255,29 @@ export function goBlock(world, id) {
   return 'Not open to you yet';
 }
 
+/**
+ * (28 Dec) What has to be done first. Ko Ko: "if the player tried to track a quest they have not unlocked, they should be informed that they are not ready and are instead rerouted to
+ * another quest to unlock the original one" (it had taken him in circles). The nearest quest on the way to this one that can be done now, following "after" and whatever opens the map its
+ * work is on: { id, why } (why: what this one waits for). Null when nothing but a level or strength is missing (no quest unlocks that: the row under it says where to grow), or nothing is.
+ */
+export function unlockFirst(world, id) {
+  const why = goBlock(world, id);
+  if (!why) return null;
+  const seen = new Set();
+  let cur = id;
+  while (cur && QUESTS[cur] && !seen.has(cur)) {
+    seen.add(cur);
+    const q = QUESTS[cur], s = world.questState(cur);
+    if (cur !== id && s !== 'done' && !goBlock(world, cur)) return { id: cur, why };
+    if (s === 'done') return null;
+    if (s !== 'active' && q.after && QUESTS[q.after] && world.questState(q.after) !== 'done') { cur = q.after; continue; }
+    if (s !== 'active' && world.player.level < questOpensAt(q)) return null;
+    const maps = s === 'active' ? (questWants(world, cur) || []).map((w) => w.map) : world.questGoalMaps(q), shut = maps.find((m) => m && !world.mapReachable(m));
+    cur = shut ? world.mapOpener(shut) : null;
+  }
+  return null;
+}
+
 /** Can the Waygate take you to this map now (one you've been to; not the special ones it opens by its own rules). */
 export function gateTo(world, id) {
   const m = MAPS[id], p = world.player;
@@ -278,7 +301,7 @@ function stonesHome(world, id) {
 }
 
 /** The first step from this map toward one of `goals` (map ids): { portal }, { gate } or (1.32) { stone }, by the fewest hops. */
-function firstStep(world, goals) {
+function firstStep(world, goals, res = false) {
   const here = world.map && world.map.id;
   if (!here || !MAPS[here]) return null;
   const want = new Set(goals);
@@ -296,7 +319,7 @@ function firstStep(world, goals) {
     if (stonesHome(world, id)) for (const tn of TOWN_IDS) if (tn !== id && gateTo(world, tn)) edges.push([tn, 1.5, { stone: tn }]);
     if (hasGate(id)) for (const to of new Set([...(world.player.visited || []), ...Object.keys(CAELUM.maps), ...Object.values(DEEP.depths).map((D) => D.map), 'glade', ...FAR_TOWNS])) if (to !== id && gateTo(world, to)) edges.push([to, 1.5, { gate: to }]); // (to anywhere you've been, then on foot)
     for (const [to, c, step] of edges) {
-      if (!MAPS[to] || !mapReady(world, to)) continue; // (1.26.1) never into a map you aren't ready for
+      if (!MAPS[to] || !mapReady(world, to, res)) continue; // (1.26.1) never into a map you aren't ready for
       const nd = d + c;
       if (dist.has(to) && dist.get(to) <= nd) continue;
       dist.set(to, nd);
@@ -320,10 +343,10 @@ export function guideTarget(world, questId) {
 }
 
 /** The same, for a list of wants (questWants' shape): e.g. [{ map, npc }] for whoever gives the next quest. */
-export function guideTo(world, wants) {
+export function guideTo(world, wants, res = false) {
   if (!world || !world.map || world.mode !== 'explore' || world.trial) return null;
   if (!wants || !wants.length) return null;
-  wants = wants.filter((w) => !w.map || mapReady(world, w.map)); // (1.26.1) not to what you aren't ready for
+  wants = wants.filter((w) => !w.map || mapReady(world, w.map, res)); // (1.26.1) not to what you aren't ready for
   if (!wants.length) return null;
   const here = world.map.id;
   const p = world.player;
@@ -336,7 +359,7 @@ export function guideTo(world, wants) {
   }
   if (best) return best;
   if (wants.some((w) => w.map === here)) return null; // on its map, but nothing standing to point at (it'll be back)
-  const step = firstStep(world, [...new Set(wants.map((w) => w.map).filter(Boolean))]);
+  const step = firstStep(world, [...new Set(wants.map((w) => w.map).filter(Boolean))], res);
   if (!step) return null;
   if (step.gate) { const g = world.map.waygate; return g ? { x: g.x, z: g.z, r: g.r, gate: step.gate } : null; }
   if (step.stone) {

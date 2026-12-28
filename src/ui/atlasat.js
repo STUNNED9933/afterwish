@@ -24,6 +24,6 @@ export const ATLAS_AT = {
   highcloud: { mistcup: [16, 38.1], lowerterraces: [36, 47.7], thousandsteps: [52, 25.7], kitewind: [68, 45.7], cloudgate: [84, 29.7], laststep: [92, 13.7], nightterrace: [86, 50] },
   bonefields: { ribcamp: [16, 37.8], grasssea: [36, 47.4], spineridge: [52, 25.4], skullhollow: [68, 45.6], marrowpits: [84, 29.4], hungerdeep: [92, 13.5], longspine: [70, 13] },
   deep: { deep6: [14, 17.7], deep7: [41, 6.3], deep8: [82, 17.0], deep9: [77, 48.4], deep10: [42, 31.1] },
-  caelum: { skyroad: [14, 49.3], answers: [37, 35.2], wants: [62, 23.3], zenith: [86, 14.1] },
+  caelum: { skyroad: [14, 49.3], answers: [37, 35.2], wants: [62, 23.3], zenith: [86, 14.1], shutdoor: [33, 53], lastquestion: [59, 43], fullhands: [84, 31], lastword: [63, 7] },
   lacuna: { sunmere: [38, 42.0], glade: [23, 29.6], tear: [8, 21.5], palekeep: [26, 13.6], throne: [45, 13.5], seam: [62, 16.9], lastmoment: [78, 11.9], holding: [93, 15.9], loosening: [76, 28.9], brightwater: [22, 48.4], archive: [7, 58.2], cairnfold: [51, 54.7], ashden: [70, 57.5], watchtower: [57, 38.6], ashcourt: [76, 44.5], brokencircle: [92, 50.5] },
 };

@@ -23,3 +23,17 @@
 5. Every Caelum boss in a room of its own, with a door and a mark on the map.
 
 (His dragon answer is waited for: A ember or B arrow, `pc_dragon_ember`, `pc_dragon_star`.)
+
+## Ko Ko, 29 December 2026, 00:17 (the Bulwark, the Whalesinger's R, the lesson that changed the character)
+
+> the animation cancelling guide was a little confusing, however i like what you did with the q w combo that causes a special attack when done in combination. its is like yasuo's e q combo to make the spin attack. we should have more combination skills for bulwark as it is a tank class, thus needs more fun inserted into this area.
+>
+> after further testing, i realized it was prob not intentional as i could not replicate it in game. also the bulwark's q is too boring as her q1 and q2 are the same slashes, with 3rd one just a leap on the spot. I want animation cancelling to be a core gameplay for bulwark so i think we need to rework her entire kit. she can keep just her r, e and "3" skill. Everything else should be reworked, with emphasis on animation cancelling with her q. her r should slide her faster to cover a longer distance, even longer than the current whalesinger r (buff the whalesinger r more too).
+>
+> her s skill seems to be similar to berserker but its just a downgrade as it does not allow her to reposition during a boss fight. perhaps instead it can be something to do combination attack with.
+>
+> her method of collection for the crest hall can also get annoying as the rare spawn is so slow to attack for her to block.
+>
+> side note: when i left the tutorial room for the animation cancelling, I was logged into a different character entirely at (mage lv 1) and not my initial character which was a lv 200 bulwark. please check that they return from the training room to as the same character. Also i realized a mage has a basic portrait and so do the first 3 classes but not mender. I think it will be best to remove the basic portrait to avoid confusions such as the female base archer becoming a male windrunner. otherwise if you disagree as the base characters all have the same skill so they should have the same portrait, I am also agreeable to that.
+
+Order: 1. the wrong character after a lesson. 2. what is in hand (finding your way) released with it. 3. the Bulwark's kit, with the Whalesinger's R and the Crest Hall. 4. the Berserker. 5. the dragon. 6. basic portraits out (the class's emblem in their place).

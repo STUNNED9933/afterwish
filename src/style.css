@@ -3111,6 +3111,11 @@ body.tags-bossing .ally-tag .arank { font-size: 11px; opacity: 0.6; }
 #guide-switch { position: fixed; right: 16px; top: 190px; width: 250px; min-height: 22px; z-index: 4; display: flex; align-items: center; gap: 6px; padding: 0 8px; border: 0; border-radius: 5px; background: rgba(7, 8, 13, 0.62); color: #cfd5e2; font: 500 12.5px var(--body); cursor: pointer; pointer-events: auto; text-align: left; }
 #guide-switch span { color: var(--gold); font-weight: 600; flex: none; }
 #guide-switch b { font-weight: 500; color: #eef1f6; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* (28 Dec) a quest being followed is named in full, on lines of its own */
+#guide-switch.quest { flex-wrap: wrap; padding: 4px 8px 5px; row-gap: 1px; border-left: 2px solid var(--gold); border-radius: 2px 5px 5px 2px; text-align: left; }
+#guide-switch.quest i { order: 1; } #guide-switch.quest b { order: 2; text-align: left; flex: 1 0 100%; white-space: normal; font-weight: 600; font-size: 13.5px; }
+#guide-switch small { order: 3; text-align: left; flex: 1 0 100%; font-size: 12px; color: #cfd5e2; }
+.jgo.first, .qt .qt-go.first { border-color: rgba(140, 200, 255, 0.7); background: rgba(90, 160, 230, 0.2); color: #d5ebff; }
 #guide-switch i { flex: none; margin-left: auto; width: 26px; height: 13px; border-radius: 7px; background: #3a4660; position: relative; transition: background 0.15s; }
 #guide-switch i::after { content: ''; position: absolute; top: 2px; left: 2px; width: 9px; height: 9px; border-radius: 50%; background: #aeb6c6; transition: transform 0.15s, background 0.15s; }
 #guide-switch[aria-pressed="true"] i { background: #7a6230; }
@@ -4416,6 +4421,9 @@ body.is-down #world-ui { filter: grayscale(1); }
 #lair-pick.hidden { display: none; }
 #lair-pick h2 { margin: 0 0 2px; font: italic 600 24px/1.15 var(--display); color: var(--bone); }
 #lair-pick .lp-note { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
+#lair-pick .lp-facts { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 6px 0 8px; padding: 0; }
+#lair-pick .lp-facts li { display: flex; align-items: baseline; gap: 6px; font-size: 14px; color: var(--muted); } #lair-pick .lp-facts b { color: var(--bone); } #lair-pick .lp-facts i { font-style: normal; color: #d9c2ff; } #lair-pick .lp-facts i.hp { color: #ff8a8a; }
+#lair-pick .lp-facts li.res { flex: 1 0 100%; display: block; }
 #lair-pick .lp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 #lair-pick button { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--bone); cursor: pointer; }
 #lair-pick button b { font: 700 17px var(--body); }
@@ -5373,6 +5381,8 @@ body.in-run #quest-track, body.in-run #guide-switch, body.op-on #quest-track, bo
 #guide-walk { position: fixed; left: 50%; bottom: 168px; transform: translateX(-50%); z-index: 40; padding: 9px 20px 10px; border-radius: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px;
   background: rgba(20, 24, 38, 0.92); border: 1px solid rgba(255, 214, 120, 0.7); color: #ffe9b8; font-size: 15px; pointer-events: none; white-space: nowrap; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4); }
 #guide-walk b { font-weight: 600; } #guide-walk > span { font-size: 14px; color: #f2f4fb; }
+#guide-walk em { font-style: normal; font-size: 13.5px; color: #cfd5e2; } #guide-walk em b { color: #ffe9b8; } #guide-walk em i { font-style: normal; color: #aeb6c6; }
+#guide-walk .why { max-width: 460px; white-space: normal; text-align: center; text-wrap: balance; }
 #guide-walk.hidden { display: none; }
 #guide-walk .k { display: inline-block; padding: 1px 7px; color: #ffe9b8; font-weight: 700; margin: 0 2px; border: 1px solid rgba(255, 233, 184, 0.6); border-radius: 4px; font-size: 12.5px; }
 /* (2.14.0) a Boss Hall boss's road, before its first fight */

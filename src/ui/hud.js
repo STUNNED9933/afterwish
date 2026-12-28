@@ -27,7 +27,7 @@ import { CLASSES } from '../sim/classes.js';
 import { titleOf } from '../sim/titles.js';
 import { echoSecs } from '../sim/loom.js'; // (1.10)
 import { QUEST_CATS } from '../sim/story.js';
-import { notReadyWhy, goBlock, nextMain, idlePick, trainMap, isJobQuest, jobQuest } from './guide.js';
+import { notReadyWhy, goBlock, unlockFirst, nextMain, idlePick, trainMap, isJobQuest, jobQuest } from './guide.js';
 import { TABS as JOB_TABS } from '../sim/skilltree.js'; // (2.6.7) the job ladder, for the tracker's Next job row
 import { LEY } from '../sim/newkits.js'; // (1.31) // (1.26.1); (1.29) the wait for the next main quest
 const qIcon = (q) => `<i class="qcat-${q.cat || 'side'}" title="${(QUEST_CATS[q.cat] || QUEST_CATS.side).name}">${(QUEST_CATS[q.cat] || QUEST_CATS.side).icon}</i> `;
@@ -2638,7 +2638,7 @@ export class Hud {
       if (!r.key.startsWith('q:')) return r.html;
       const on = this.trailOn === qid(r) || this.trailOn2 === qid(r); // (1.29) either of the two trails
       // (2.52.0) and a button that takes you there
-      const no = goBlock(world, qid(r)), go = `<button type="button" class="qt-go${no ? ' no' : ''}" data-go-quest="${escT(qid(r))}"${no ? ' aria-disabled="true"' : ''} title="${no ? escT(`Not yet. ${no}`) : 'Take me there: walks the whole way, Waygates and all. Esc stops it.'}">Go</button>`; // (2.68.0) grey while its place is not for you yet
+      const no = goBlock(world, qid(r)), first = no && unlockFirst(world, qid(r)), go = first ? `<button type="button" class="qt-go first" data-go-quest="${escT(qid(r))}" title="${escT(`Not yet. ${no}. This takes you to "${QUESTS[first.id].name}", which comes first.`)}">Unlock</button>` : `<button type="button" class="qt-go${no ? ' no' : ''}" data-go-quest="${escT(qid(r))}"${no ? ' aria-disabled="true"' : ''} title="${no ? escT(`Not yet. ${no}`) : 'Take me there: walks the whole way, Waygates and all. Esc stops it.'}">Go</button>`; // (2.68.0) grey while its place is not for you yet
       return r.html.replace('<b>', `${go}<b>`).replace('<div class="qt', `<div data-follow="${escT(r.key)}" title="${trailFollow === r.key ? 'Click: stop following this' : 'Click: follow this quest\'s trail'}" class="qt follow${on ? ' trail' : ''}`);
     };
     const tabs = `<div class="qt-tabs"><button type="button" data-tab="focus" class="${trackTab === 'focus' ? 'on' : ''}" title="What you've pinned (☆), or before you pin anything, what is suggested">Focus <i>${focus.length}</i></button><button type="button" data-tab="all" class="${trackTab === 'all' ? 'on' : ''}" title="Everything, by kind">All <i>${all.length}</i></button></div>`;
@@ -2755,6 +2755,7 @@ export class Hud {
         else if (e.target.closest('[data-follow]')) {
           // (1.26) follow this quest's trail (again: back to the first in Focus)
           const k = e.target.closest('[data-follow]').dataset.follow;
+          if (k.startsWith('q:') && trailFollow !== k && goBlock(this.world || world, k.slice(2))) { document.dispatchEvent(new CustomEvent('go-quest', { detail: { id: k.slice(2), look: true } })); return; } // (28 Dec) not open yet: what comes first is followed, and said
           trailFollow = trailFollow === k ? null : k;
           try {
             if (trailFollow) localStorage.setItem(scoped(FOLLOW_KEY), trailFollow);

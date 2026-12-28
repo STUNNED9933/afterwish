@@ -116,7 +116,7 @@ import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
 import { createTester } from './ui/tester.js'; // (1.105)
 import { goalText, questSteps, questStepsHtml, questStepsLine, setGearClass, townOf, questMaps, clearTrackScope, shortDesc, descBlocks } from './ui/hud.js';
 import { hitName } from './ui/hitnames.js';
-import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy, goBlock, trainMap, storiesStep } from './ui/guide.js'; // (1.26) the quest trail
+import { guideFallback, guideTarget, guideTo, guidePath, questWants, notReadyWhy, goBlock, unlockFirst, trainMap, storiesStep } from './ui/guide.js'; // (1.26) the quest trail
 import { fishSvg } from './ui/fishart.js'; // (1.69)
 import { CREDITS as GAME_CREDITS } from './ui/credits.js'; // (1.71.1)
 import { FISH, FISHES, FISH_BY_ID, FISH_RARITY, FISH_COLOR, FISH_WATER, WATER_NAME, fishStat, journalPower, pullPos } from './sim/fishing.js'; // (1.66)
@@ -750,11 +750,39 @@ function start(hot = {}) {
    * it always show a button to bring players to where they need to go ... many players will rely blindly on the guide". One press from the tracker, the Journal or the
    * Guide: the quest is followed and the whole way is walked, Waygates and portals and all, to whoever has it, whoever waits for it, or where its work is.
    */
-  function goQuest(id) {
+  /**
+   * (28 Dec) A quest asked for before it is open: what it waits for is said, and the quest that comes first is followed in its place, and the next after that, until the one asked for is open
+   * (`toward` stays till then, and is named with whatever is being followed).
+   */
+  let toward = null, towardAt = 0;
+  function reroute(id, walk) {
+    const F = unlockFirst(world, id), why = goBlock(world, id);
+    if (!F) { hud.hint(`"${QUESTS[id].name}": not yet. ${why}.`, 5); return false; }
+    toward = id;
+    hud.hint(`You are not ready for "${QUESTS[id].name}" yet. "${QUESTS[F.id].name}" comes first, so the guide takes you there. (${why}.)`, 8);
+    if (walk) goQuest(F.id, true); else followQuest(F.id);
+    return true;
+  }
+  function followQuest(id) {
+    if (world.player.quests[id] && world.player.quests[id].s !== 'done') { questSeek = null; questPins.follow('q:' + id); } else questSeek = id;
+    hud.trackHtml = null; hud.drawQuestTracker(world); trailFrame(performance.now(), true);
+  }
+  /** Is it open now, or is the next step another quest? Asked every second or so. */
+  function towardFrame(now) {
+    if (!toward || now < towardAt || !world || !world.player || autoWalk || mode !== 'play') return;
+    towardAt = now + 1200;
+    const st = world.questState(toward);
+    if (st === 'done') { toward = null; return; }
+    const F = unlockFirst(world, toward);
+    if (!F) { const id = toward, why = goBlock(world, id); toward = null; if (!why) { hud.hint(`"${QUESTS[id].name}" is open to you now. The guide leads there.`, 7); followQuest(id); } else hud.hint(`"${QUESTS[id].name}": ${why}.`, 6); return; }
+    if (questSeek !== F.id && hud.trailChosen !== F.id) followQuest(F.id);
+  }
+  function goQuest(id, on = false) {
     if (!world || !world.player || !QUESTS[id]) return;
+    if (!on) toward = null;
     // (2.68.0) not open, or not for this hero yet: Go says so and stays put. It led to another quest that would bring the level (2.61.1), and Ko Ko took that for "a random quest which is also very
     // wrong and confusing". What brings the level has a row of its own under it, with a Go of its own
-    { const why = goBlock(world, id); if (why) { hud.hint(`"${QUESTS[id].name}": not yet. ${why}.`, 5); return; } }
+    if (goBlock(world, id)) { reroute(id, true); return; }
     if (autoWalk) stopAutoWalk();
     placeSeek = null;
     if (world.player.quests[id] && world.player.quests[id].s !== 'done') { questSeek = null; questPins.follow('q:' + id); } else questSeek = id;
@@ -802,13 +830,18 @@ function start(hot = {}) {
   let goFor = null; // the quest a press of Go is walking for: the line is its own till the walk ends
   /** (2.52.0) The same for a place a lesson needs: { map, npc }, then `done` once the hero stands there. */
   let placeSeek = null;
-  function goPlace(want, name, done) {
+  function goPlace(want, name, done, note = '') {
     if (!world || world.mode !== 'explore') return;
     if (autoWalk) stopAutoWalk();
-    placeSeek = { want, name, done, until: performance.now() + 240000 };
+    placeSeek = { want, name, done, note, until: performance.now() + 240000 };
     if (mode !== 'play') setMode('play');
     trailFrame(performance.now(), true);
-    later(120, () => { if (placeSeek && walkAim() && !autoWalk && mode === 'play') startAutoWalk(); });
+    later(120, () => { if (placeSeek && trailAim && trailAim.id === 'place' && walkAim() && !autoWalk && mode === 'play') startAutoWalk(); else if (placeSeek && !autoWalk) { placeSeek = null; hud.hint(`There is no way to ${name} from here yet. ${notOpen(want.map)}`, 6); } }); // (28 Dec) never off after something else
+  }
+  /** Why a map cannot be walked to: the quest that opens it, or what the land asks. */
+  function notOpen(id) {
+    const q = world.mapOpener && !world.mapReachable(id) ? world.mapOpener(id) : null;
+    return q && QUESTS[q] && world.questState(q) !== 'done' ? `It opens with "${QUESTS[q].name}".` : '';
   }
   /** Is it there yet? Asked a few times a second. */
   function placeFrame(now) {
@@ -816,7 +849,8 @@ function start(hot = {}) {
     if (!S) return;
     if (now > S.until || !world || world.mode !== 'explore') { placeSeek = null; return; }
     const there = world.map && world.map.id === S.want.map && (S.want.npc ? (mode === 'talk' || mode === 'counter') && talkTo === S.want.npc : mode === 'play' && !loading.open);
-    if (there) { placeSeek = null; if (S.done) later(400, S.done); }
+    if (there) { placeSeek = null; if (S.done) later(400, S.done); return; }
+    if (S.from && world.map && world.map.id !== S.from && mode === 'play' && !loading.open && !autoWalk) { S.from = null; later(500, () => { if (placeSeek === S && !autoWalk && mode === 'play') { trailFrame(performance.now(), true); if (walkAim()) startAutoWalk(); } }); }
   }
   /**
    * (2.61.1) Where a walk goes next. A portal, a waystone or the Waygate a step away is still to be stood on: the line on the ground has ended there, and the walk ended with it.
@@ -1009,7 +1043,9 @@ function start(hot = {}) {
     if (name == null) { if (guideEl) guideEl.classList.add('hidden'); return; }
     if (!guideEl) { guideEl = document.createElement('div'); guideEl.id = 'guide-walk'; guideEl.className = 'hidden'; document.body.appendChild(guideEl); }
     const dk = dashKey(); // (2.55.0) Ko Ko: "players should be able to use their dash skills to speed up the walking time, and have a tip to tell them they can exit the auto pathing"
-    const text = `<b>Walking you to ${name || 'them'}</b><span><span class="k">Esc</span> or right-click twice: stop${dk ? ` · <span class="k">${esc(dk)}</span> dash` : ''}</span>`;
+    // (28 Dec) Ko Ko: "in fact all guides should have a notification pinned that says tracking next quest, with the quest name displayed", and "important to have a tip saying that all the way while walking"
+    const S = autoWalk && placeSeek, Q = autoWalk && !S && autoWalk.qid && QUESTS[autoWalk.qid], goal = S ? S.name : '', leg = name || 'them';
+    const text = `${Q ? `<em>Tracking next quest: <b>${esc(Q.name)}</b>${toward && toward !== autoWalk.qid ? ` <i>(it opens the way to "${esc(QUESTS[toward].name)}")</i>` : ''}</em>` : ''}<b>Walking you ${Q && leg === `"${Q.name}"` ? 'there' : `to ${goal && goal !== leg ? `${esc(goal)}, by ${esc(leg)}` : esc(leg)}`}</b>${S && S.note ? `<span class="why">${esc(S.note)}</span>` : ''}<span><span class="k">Esc</span> or right-click twice: stop${dk ? ` · <span class="k">${esc(dk)}</span> dash` : ''}</span>`;
     if (guideEl.dataset.t !== text) { guideEl.innerHTML = text; guideEl.dataset.t = text; }
     guideEl.classList.remove('hidden');
   }
@@ -2429,6 +2465,7 @@ fighting: () => inFight(), // (2.77.4)
   // (1.102) Ko Ko: "can you also make a map button with m to see the map?" The atlas, opened anywhere to look at:
   // the same regions and dots, nothing travels (that is a Waygate's or a waystone's to do)
   let travelLook = false;
+  let atlasFar = null; // (28 Dec) the Deep, Caelum or Lacuna looked at from anywhere. Ko Ko: "after unlocking lacuna and caelum, the map opened with m should be able to view all the maps ... when clicking them nothing happen"
   /**
    * (0.61.3) How strong the world is where you stand, for the Waygate ((1.89) the place's own strength, or Nightmare:
    * the one thing chosen). In Haven your own choice counts at once (on the server
@@ -2594,6 +2631,11 @@ fighting: () => inFight(), // (2.77.4)
    * (2.54.0) The painted map of a place beyond (the Deep, Caelum, Lacuna), with its maps standing where they lie (tools/art/atlas, ui/atlasat.js), read as a region's own page is:
    * a gold name suits you, the Waygate's ring means you can go there now, a click goes. nodes: { id, pip, kind, name, small, state, can, fit, here, known, marks }.
    */
+  /** (28 Dec) Ko Ko: "Caelum guide should walk players to the next map automatically if they try to tp but have not unlocked the map yet". Walked to once, the Waygate goes there. */
+  function walkOn(id) {
+    const m = MAPS[id], first = !(world.player.visited || []).includes(id) && !m.lairOf;
+    goPlace({ map: id }, m.name, () => {}, first ? `You have not reached ${m.name} yet. Walk in once, and every Waygate and waystone takes you there.` : m.lairOf ? 'Its door asks before you go in.' : '');
+  }
   function farMap(rid, nodes, label) {
     const el = document.createElement('div');
     el.className = 'atlas-stage far far-' + rid;
@@ -2603,9 +2645,9 @@ fighting: () => inFight(), // (2.77.4)
     el.innerHTML = `<img class="atlas-art" alt="" decoding="sync" draggable="false" src="art/atlas/${rid}.webp">` + nodes.filter((n) => ATLAS_AT[rid][n.id]).map((n) => {
       const [x, y] = ATLAS_AT[rid][n.id], m = MAPS[n.id], c = crowd[n.id] || 0;
       tips.set(n.id, `<b class="at-tn">${esc(n.known === false ? 'Somewhere not found yet' : n.name)}</b>${n.small ? `<div class="at-tl">${esc(n.small)}</div>` : ''}${n.known !== false && m && m.blurb ? `<div class="at-tb">${esc(m.blurb)}</div>` : ''}${n.state ? `<div class="at-tnote ${n.fit}">${esc(n.state)}</div>` : ''}${(n.quests || []).map((e) => `<div class="tq-tip"><b>◆ ${esc(e.name)}</b><span>${esc(e.text)}</span></div>`).join('')}<div class="at-ta">${n.here ? 'You are here.' : n.can ? 'Click to travel there.' : ''}</div>`);
-      return `<button type="button" class="at-dot k-${n.kind || 'road'}${n.here ? ' here' : ''}${n.known === false ? ' unfound' : ''}${n.can ? ' can gate' : ''}${n.fit ? ' f-' + n.fit : ''}" data-at="${n.id}" aria-disabled="${n.can ? 'false' : 'true'}" style="left:${x}%;top:${(y / 62) * 100}%"><i class="at-pip">${n.known === false ? '?' : n.pip || ''}</i><span class="at-label"><b>${n.known === false ? '???' : esc(n.name)}</b>${n.small ? `<small>${esc(n.small)}</small>` : ''}</span>${n.quests ? '<i class="at-q">◆</i>' : ''}${c ? `<i class="at-n">${c}</i>` : ''}${n.here ? '<i class="at-you">You</i>' : ''}</button>`;
+      return `<button type="button" class="at-dot k-${n.kind || 'road'}${n.here ? ' here' : ''}${n.known === false ? ' unfound' : ''}${n.can ? (atlasFar ? ' can walk' : ' can gate') : n.walk ? ' can walk' : ''}${n.fit ? ' f-' + n.fit : ''}" data-at="${n.id}" aria-disabled="${n.can || n.walk ? 'false' : 'true'}" data-walk="${atlasFar || (n.walk && !n.can) ? 1 : ''}" style="left:${x}%;top:${(y / 62) * 100}%"><i class="at-pip">${n.known === false ? '?' : n.pip || ''}</i><span class="at-label"><b>${n.known === false ? '???' : esc(n.name)}</b>${n.small ? `<small>${esc(n.small)}</small>` : ''}</span>${n.quests ? '<i class="at-q">◆</i>' : ''}${c ? `<i class="at-n">${c}</i>` : ''}${n.here ? '<i class="at-you">You</i>' : ''}</button>`;
     }).join('');
-    el.addEventListener('click', (e) => { const d = e.target.closest('.at-dot.can'); if (!d) return; tooltip.hide(); setMode('play'); applyNow({ type: 'travel', to: d.dataset.at }); });
+    el.addEventListener('click', (e) => { const d = e.target.closest('.at-dot.can'); if (!d) return; tooltip.hide(); if (d.dataset.walk) return walkOn(d.dataset.at); setMode('play'); applyNow({ type: 'travel', to: d.dataset.at }); });
     const tip = (e) => { const d = e.target.closest('.at-dot'); if (d) tooltip.show(tips.get(d.dataset.at), d.querySelector('.at-pip')); };
     el.addEventListener('mouseover', tip); el.addEventListener('focusin', tip);
     el.addEventListener('mouseout', (e) => { if (e.target.closest('.at-dot')) tooltip.hide(); }); el.addEventListener('focusout', () => tooltip.hide());
@@ -2625,7 +2667,7 @@ fighting: () => inFight(), // (2.77.4)
     // (1.71.1) Ko Ko: "waystone in the quiet boss fight also can't lead to other the deep bosses (make all the deep maps
     // connected)": on a Depth's own map, its waystones open the whole stair too
     const inDeep = !!(MAPS[world.map.id] && MAPS[world.map.id].deep);
-    if ((!inDeep && (travelStone != null || !world.map.safe)) || !(world.deepKnown(p) || (p.endings && p.endings.self > 0 && rb.n >= 1))) return;
+    if ((!inDeep && atlasFar !== 'deep' && (travelStone != null || !world.map.safe)) || !(world.deepKnown(p) || (p.endings && p.endings.self > 0 && rb.n >= 1))) return;
     const lead = !(net && net.role === 'client') || !!(net && net.server);
     const ember = world.ember();
     const top = DEEP.depths[DEPTH_IDS[DEPTH_IDS.length - 1]].ember;
@@ -2667,7 +2709,7 @@ fighting: () => inFight(), // (2.77.4)
     const p = world.player;
     // (1.3.2) and at a waystone in Caelum itself: its other maps (it showed only the world below)
     const inCaelum = !!CAELUM.maps[world.map.id];
-    if ((travelStone != null || !world.map.safe) && !inCaelum) return;
+    if ((travelStone != null || !world.map.safe) && !inCaelum && atlasFar !== 'caelum') return;
     if (!world.questState('lives') && !world.caelumAll(p)) return;
     const taken = !!world.questState(CAELUM.quest) || world.caelumAll(p);
         const res = world.ember(p), topRes = caelumNeed(1); // (14 Dec) Resonance in Animus's place
@@ -2691,8 +2733,11 @@ fighting: () => inFight(), // (2.77.4)
     const stair = farMap('caelum', CAELUM.ids.map((id) => {
       const C = CAELUM.maps[id], open = world.caelumOpen(id, p) && !lackC, short = res < caelumNeed(C.animus), here = world.map.id === id;
       const state = lackC ? `Not yet: ${[lackC.level ? `level ${lackC.level} (you are ${p.level})` : '', lackC.cp ? `Combat Power ${lackC.cp.toLocaleString()} (you have ${Math.round(lackC.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}.` : !taken ? 'Sealed. The story opens it.' : !open ? 'Not reached yet: walk on from the last map.' : short ? `You have ${res} of the ${caelumNeed(C.animus)} Resonance it asks. You may go, but it will not be fair.` : 'You are ready.';
-      return { id, kind: 'depth', pip: C.numeral, name: C.name, small: `Resonance ${caelumNeed(C.animus)}`, state, here, can: open && !here, fit: !open ? 'old' : short ? 'hard' : 'fit', quests: qmC[id] };
-    }), 'The four maps of Caelum');
+      return { id, kind: 'depth', pip: C.numeral, name: C.name, small: `Resonance ${caelumNeed(C.animus)}`, state, here, can: open && !here, walk: !open && taken && !lackC && !here /* (28 Dec) not walked to yet: the guide walks there from the last one you reached */, fit: !open ? 'old' : short ? 'hard' : 'fit', quests: qmC[id] };
+    }).concat(CAELUM.ids.map((id) => { // (28 Dec) and each one's boss, in its own room, by its door
+      const room = Object.keys(MAPS).find((m) => MAPS[m].lairOf === id), R = MAPS[room], C = CAELUM.maps[id], open = world.caelumOpen(id, p) && !lackC, here = world.map.id === room;
+      return { id: room, kind: 'boss', pip: '♛', name: R.name, small: (BOSSES[R.lairBoss || R.boss] || ENEMIES[R.lairBoss || R.boss] || { name: 'A boss' }).name, state: here ? 'You are here.' : open ? `Boss room. Its door is on ${C.name}: click to be walked there.` : `Boss room, by a door on ${C.name}.`, here, can: false, walk: taken && !lackC && !here, fit: !open ? 'old' : res < caelumNeed(C.animus) ? 'hard' : 'fit' };
+    })), 'The four maps of Caelum');
     farHead(box, stair);
     root.appendChild(box);
   }
@@ -2908,6 +2953,16 @@ fighting: () => inFight(), // (2.77.4)
       el.classList.add('has-badge'); el.prepend(i);
     }
   }
+  /** (28 Dec) The Deep, Caelum or Lacuna, looked at from anywhere: its maps, each with what it asks; a click walks you there. */
+  function farLook() {
+    const back = document.createElement('div'); back.className = 'atlas-bar';
+    back.innerHTML = `<button type="button" class="at-back ghost">‹ ${esc((ATLAS_PAGES[atlasPage] || ATLAS_PAGES.votum).name)}</button><b>${{ deep: 'The Deep', caelum: 'Caelum', lacuna: 'Lacuna' }[atlasFar]}</b>`;
+    back.querySelector('button').addEventListener('click', () => { atlasFar = null; sfx.ui(); renderTravel(); });
+    const list = $('travel-list'); list.appendChild(back);
+    if (atlasFar === 'deep') renderDeep(); else if (atlasFar === 'caelum') renderCaelum(); else renderLacuna(list);
+    const d = $('travel-deep'); while (d.firstChild) list.appendChild(d.firstChild); // (under its own heading, where the map was)
+    if (list.children.length < 2) { const n = document.createElement('p'); n.className = 'setting-desc'; n.textContent = 'Nothing of it is open to you yet. The story leads there.'; list.appendChild(n); }
+  }
   function renderTravel() {
     const look = travelLook;
     $('travel-title').textContent = look ? 'The map' : 'Where to?';
@@ -2921,11 +2976,12 @@ fighting: () => inFight(), // (2.77.4)
       for (const id of ['travel-here', 'travel-deep', 'travel-guide-slot', 'travel-list']) { const el = $(id); if (el) el.innerHTML = ''; }
       $('travel-eyebrow').textContent = MAPS[world.map.id] ? MAPS[world.map.id].name : 'Map';
       $('travel-desc').textContent = 'Click a region to look closer, right-click to zoom out. Click a place to be walked there. Gold suits your level. To travel at once, use a Waygate or a waystone: they reach every map of a region whose town you have found. ◆ marks where a quest needs you.';
-      renderAtlas($('travel-list'), questMapsNow());
+      if (atlasFar) { $('travel-desc').textContent = `Click a map to be walked there. ♛ marks a boss room, reached by a door on the map beside it. ◆ marks where a quest needs you.`; farLook(); } else renderAtlas($('travel-list'), questMapsNow());
       mapBadges(document.querySelector('.travel-card') || document);
       return;
     }
     { const bar = $('travel-tabs'); if (bar) bar.classList.remove('hidden'); }
+    if (atlasFar) { for (const id of ['travel-here', 'travel-deep', 'travel-guide-slot', 'travel-list']) { const el = $(id); if (el) el.innerHTML = ''; } const bar = $('travel-tabs'); if (bar) bar.classList.add('hidden'); farLook(); return; }
     if (travelGate) {
       const bar = $('travel-tabs');
       if (bar) bar.classList.add('hidden');
@@ -3094,9 +3150,9 @@ fighting: () => inFight(), // (2.77.4)
         const open = tabHere || (tab === 'deep' ? !!(p.rebirth && p.rebirth.deepMax >= 6) : tab === 'caelum' ? CAELUM.ids.some((id) => world.caelumOpen(id)) : !!(world.questState('l_wake') || (p.visited || []).includes('glade')));
         const lo = LEVELS_200[a], hi = Math.min(CONFIG.MAX_LEVEL, LEVELS_200[b] + 4), here = regionOfMap(world.map.id) === tab;
         const fits = p.level >= lo - 2 && p.level <= hi;
-        tips.set('tab:' + tab, `<b class="at-tn">${esc(name)}</b><div class="at-tl">Levels ${lo} to ${hi}</div><div class="at-tb">${esc(land)}</div>${tabHere ? '<div class="at-tnote">Click to see its maps</div>' : open ? '<div class="at-tnote">Its maps are a tab of the Waygate</div>' : '<div class="at-tnote hard">Not open to you yet: the story leads there</div>'}`);
+        tips.set('tab:' + tab, `<b class="at-tn">${esc(name)}</b><div class="at-tl">Levels ${lo} to ${hi}</div><div class="at-tb">${esc(land)}</div>${tabHere ? '<div class="at-tnote">Click to see its maps</div>' : open ? '<div class="at-tnote">Click to see its maps</div>' : '<div class="at-tnote hard">Not open to you yet: the story leads there</div>'}`);
 if (!open) covers.push(cover(at, true));
-        return `<button type="button" class="at-region aw at-beyond${here ? ' here' : ''}${open ? '' : ' unfound'}${tabHere ? ' gate' : ''}${fits ? ' fit' : ''}" data-tab="${tab}" aria-disabled="${!tabHere}" style="${pct(at)}">${plate(name, `Lv ${lo} to ${hi}`, `${tabHere ? '<i class="aw-gate" aria-label="The Waygate goes there"></i>' : ''}${here ? '<i class="at-you">You</i>' : ''}`)}</button>`;
+        return `<button type="button" class="at-region aw at-beyond${here ? ' here' : ''}${open ? '' : ' unfound'}${tabHere ? ' gate' : ''}${fits ? ' fit' : ''}" data-tab="${tab}" aria-disabled="${!tabHere && !open}" data-far="${tabHere && !travelLook ? '' : tab}" style="${pct(at)}">${plate(name, `Lv ${lo} to ${hi}`, `${tabHere ? '<i class="aw-gate" aria-label="The Waygate goes there"></i>' : ''}${here ? '<i class="at-you">You</i>' : ''}`)}</button>`;
       }).join('');
       box.innerHTML = `<div class="atlas-bar">${Object.keys(ATLAS_PAGES).length > 1 ? Object.entries(ATLAS_PAGES).map(([k, P]) => `<button type="button" class="at-back ghost" data-page="${k}" aria-pressed="${k === atlasPage}">${esc(P.name)}</button>`).join('') : `<b>${esc(PG.name)}</b>`}<span>${esc(PG.sub)}</span></div>
         <div class="atlas-stage world"><img class="atlas-art" alt="${esc(PG.name)}, seen from above" decoding="sync" draggable="false" src="art/atlas/${PG.pic}.webp"><i class="aw-clouds" aria-hidden="true"></i>${covers.join('')}${meds}${beyond}</div>
@@ -3130,7 +3186,7 @@ if (!open) covers.push(cover(at, true));
     }
     box.addEventListener('click', (e) => {
       const t = e.target.closest('[data-tab]'); // (level 200) the Deep, Caelum, Lacuna: their own tab
-      if (t) { if (t.getAttribute('aria-disabled') !== 'true') { tooltip.hide(); travelTab = t.dataset.tab; travelTabAt = `${world.map.id}|${travelStone}`; applyTravelTabs(); } return; }
+      if (t) { if (t.getAttribute('aria-disabled') !== 'true') { if (t.dataset.far) { tooltip.hide(); atlasFar = t.dataset.far; sfx.ui(); return renderTravel(); } tooltip.hide(); travelTab = t.dataset.tab; travelTabAt = `${world.map.id}|${travelStone}`; applyTravelTabs(); } return; }
       const pg = e.target.closest('[data-page]');
       if (pg) { atlasPage = pg.dataset.page; tooltip.hide(); sfx.ui(); return renderTravel(); }
       const r = e.target.closest('[data-rg]');
@@ -4821,7 +4877,8 @@ if (!open) covers.push(cover(at, true));
     let what = '';
     if (on && id) {
       const q = QUESTS[String(id).replace('+', '')];
-      if (id === 'fight') what = 'Fight what is near';
+      if (id === 'place') what = placeSeek ? `To ${placeSeek.name}` : '';
+      else if (id === 'fight') what = 'Fight what is near';
       else if (id === 'event') what = world.happening ? ({ breach: 'Event: an Unbound Breach', meteor: 'Event: a fallen meteor', shrine: 'Event: a woken shrine', rune: 'Event: a rune', hunt: 'Event: a Bounty Hunt portal' }[world.happening.kind] || 'Event here') : 'Event here'; // (1.102)
       else if (id === 'onward') what = fb && fb.onward ? `On to ${fb.onward}` : 'The way on';
       else if (id === 'jobadv') what = 'Job advancement: your instructor'; // (2.6.3)
@@ -4829,7 +4886,9 @@ if (!open) covers.push(cover(at, true));
       else if (id === 'collect' || id === 'wyrm') { const B = troveButton(world), H = world.player.spec === 'sharpshooter' ? (world.wyrmHunt && world.wyrmHunt(world.player)) : (world.troveHunt && world.troveHunt(world.player)); what = world.troveOn && world.troveOn.spec === world.player.spec ? 'Rare spawn here' : id === 'wyrm' && world.enemies.some((e) => !e.dead && e.wyrmId) ? 'Wild wyrm here' : B ? `${B.name}: ${H ? (H.W || H.I).name : ''}` : 'Your collection'; } // (1.102) a live one says so first (the name ran off the switch) // (1.74) what the line brings you to
       else if (q) what = (id[0] === '+' ? 'New quest: ' : '') + q.name;
     } else if (on) what = world.player && world.player.dead ? '' : 'You are there';
-    const html = `<span>${on ? 'Guide' : 'Guide line off'}</span>${what ? `<b>${esc(what)}</b>` : ''}<i aria-hidden="true"></i>`;
+    const isQ = on && id && !!QUESTS[String(id).replace('+', '')], tw = isQ && toward && String(id).replace('+', '') !== toward ? QUESTS[toward] : null; // (28 Dec) "tracking next quest", and what it is on the way to
+    if (isQ) what = QUESTS[String(id).replace('+', '')].name; el.classList.toggle('quest', isQ);
+    const html = `<span>${!on ? 'Guide line off' : isQ ? 'Tracking next quest' : 'Guide'}</span>${what ? `<b>${esc(what)}</b>` : ''}${tw ? `<small>First, for "${esc(tw.name)}"</small>` : ''}<i aria-hidden="true"></i>`;
     if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = html; laidAt = -1e9; el.setAttribute('aria-pressed', on ? 'true' : 'false'); el.title = on ? 'The guiding line shows what you can do next. Click to turn it off.' : 'Click to show a guiding line to what you can do next.'; }
     if (!el.dataset.wired) {
       el.dataset.wired = '1';
@@ -4943,9 +5002,9 @@ if (!open) covers.push(cover(at, true));
       trailAim = trailNow = null; placeFrame(now); walkBtn(); guideSwitch(true, null, null, null); return;
     }
     let t = null, id = null;
-    placeFrame(now);
+    placeFrame(now); towardFrame(now);
     if (mode === 'counter' && now > shopTickAt) { shopTickAt = now + 150; shopWin.tick(); } // (2.62.0) the shop follows what the server says you have
-    if (!off && placeSeek) { t = guideTo(world, [placeSeek.want]); if (t) id = 'place'; } // (2.52.0) a lesson's place, on the way to it
+    if (!off && placeSeek) { t = guideTo(world, [placeSeek.want], true); if (t) id = 'place'; } // (2.52.0) a lesson's place, on the way to it
     if (!off && !t && goFor && QUESTS[goFor]) { // (2.55.0) Go was pressed on this one
       const st = world.player.quests[goFor];
       if (st && st.s !== 'done') { t = guideTarget(world, goFor); if (t) id = goFor; } else if (world.questOpen(goFor)) { const g = world.questTaker(QUESTS[goFor].giver); t = NPCS[g] ? guideTo(world, [{ map: NPCS[g].map || 'town', npc: g }]) : null; if (t) id = '+' + goFor; }
@@ -6181,7 +6240,7 @@ if (!open) covers.push(cover(at, true));
    */
   /** (1.27.2) A quest not yet taken can be pinned to the tracker's Focus too: to find who has it, or what it waits for. */
   const jqOpen = new Map(); // (2.52.0) which quests stand open in the Journal, as you left them
-  const jgo = (id) => { const no = goBlock(world, id); return `<button type="button" class="jgo${no ? ' no' : ''}" data-jgo="${id}"${no ? ' aria-disabled="true"' : ''} title="${no ? esc(`Not yet. ${no}`) : 'Take me there: walks the whole way, Waygates and all. Esc stops it.'}">Go</button>`; };
+  const jgo = (id) => { const no = goBlock(world, id), first = no && unlockFirst(world, id); return first ? `<button type="button" class="jgo first" data-jgo="${id}" title="${esc(`Not yet. ${no}. This takes you to "${QUESTS[first.id].name}", which comes first.`)}">Unlock</button>` : `<button type="button" class="jgo${no ? ' no' : ''}" data-jgo="${id}"${no ? ' aria-disabled="true"' : ''} title="${no ? esc(`Not yet. ${no}`) : 'Take me there: walks the whole way, Waygates and all. Esc stops it.'}">Go</button>`; };
   const jstar = (key, on) => `<button type="button" class="jstar${on ? ' on' : ''}" data-jpin="${key}" aria-pressed="${on}" title="${on ? 'Unpin from the tracker\'s Focus' : 'Pin to the tracker\'s Focus'}">${on ? '★' : '☆'}</button>`;
   let availAll = false, availWords = '';
   function renderAvailable() {
@@ -7105,7 +7164,7 @@ if (!open) covers.push(cover(at, true));
     return `It asks for about ${fmtCp(ask)} Combat Power, and you have ${fmtCp(cp)}. ${step ? `First: ${step.name.charAt(0).toLowerCase()}${step.name.slice(1)}.` : 'A few more levels, or a friend, will do it.'} The Guide (H) has the rest.`;
   }
   function askDoor(ev) {
-    doorAsk = ev;
+    doorAsk = ev; if (autoWalk) stopAutoWalk();
     const R = $('boss-door-res'); R.innerHTML = ev.res ? resBarHtml(ev.have, ev.need) : '';
     if (ev.res) { // (28 Dec) short of the Resonance the land asks
       $('boss-door-name').textContent = ev.name;
@@ -7126,6 +7185,7 @@ if (!open) covers.push(cover(at, true));
   $('boss-door').addEventListener('click', (e) => {
     const b = e.target.closest('[data-door]'); if (!b || !doorAsk) return;
     const D = doorAsk; shutDoor();
+    if (b.dataset.door !== 'go') placeSeek = null; else if (placeSeek) placeSeek.from = world.map.id; // (28 Dec) the walk goes on from the other side
     if (b.dataset.door === 'go') applyNow(D.way ? { type: 'travel', to: D.to, sure: true } : { type: 'bossGo', to: D.to });
   });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && doorAsk) { shutDoor(); e.stopPropagation(); e.preventDefault(); } }, true);
@@ -9523,7 +9583,7 @@ if (!open) covers.push(cover(at, true));
       if (mode === 'travel' && travelLook) { setMode('play'); sfx.ui(); return; }
       if (mode !== 'play') return;
       if (world.mode !== 'explore' || !MAPS[world.map && world.map.id]) { hud.feedText('The map opens out in the world.'); return; }
-      travelLook = true;
+      travelLook = true; atlasFar = null;
       travelStone = null;
       travelGate = null;
       setMode('travel');
@@ -11263,7 +11323,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   });
   document.addEventListener('trove-open', () => openCollection()); // the tracker's row
   document.addEventListener('go-map', (e) => { const id = e.detail.id; if (!MAPS[id]) return; sfx.ui(); if (world.map.id === id) { hud.hint('You are there already.', 4); return; } goPlace({ map: id }, MAPS[id].name, () => {}); }); // (2.68.0) the tracker's row of a map to grow on
-  document.addEventListener('go-quest', (e) => { sfx.ui(); goQuest(e.detail.id); }); // (2.52.0) the tracker's button
+  document.addEventListener('go-quest', (e) => { sfx.ui(); if (e.detail.look && QUESTS[e.detail.id]) reroute(e.detail.id, false); else goQuest(e.detail.id); }); // (2.52.0) the tracker's button
   document.addEventListener('trove-pin', (e) => { // the tracker's star: pin (track) or unpin
     const p = world && world.player; if (!p) return;
     if (p.spec === 'sharpshooter') { const H = world.wyrmHunt ? world.wyrmHunt(p) : null; if (e.detail && e.detail.on && H) applyNow({ type: 'wyrm', do: 'track', id: H.W.id }); else applyNow({ type: 'wyrm', do: 'untrack' }); }
@@ -14093,9 +14153,13 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'lairChoice': // (gear rework, stage 6) a boss's door stone: Normal or Hard
         $('lair-pick-name').textContent = ev.name;
+        { // (28 Dec) before a boss: how strong it is, the lives you have, and the Resonance its land asks. Ko Ko: "a preparation room in front", and "all long texts should have icons to support the context"
+          const need = world.resNeed(world.map.id) || 0, have = world.ember();
+          $('lair-pick-facts').innerHTML = `<li><i>☠</i><b>Level ${ev.level}</b><span>you are ${world.player.level}</span></li><li><i class="hp">♥</i><b>${LIVES.n} lives</b><span>its wounds stay when you fall</span></li>${need ? `<li class="res">${resBarHtml(have, need)}</li>` : ''}`;
+        }
         { // (2.50.0) what Hard gives, and whether it has given it today
           const bd = world.player.bossDay, day = Math.floor(Date.now() / 86400000), now = bd && bd.day === day, paid = !!(now && bd.hd && bd.hd[ev.boss]), star = !(bd && bd.week === Math.floor(day / 7) && bd.hard && bd.hard[ev.boss]);
-          $('lair-pick-hard').textContent = `Three times its health, 1.6 times its damage, and one killing blow: black ground that takes 90% of your health. ${paid ? 'Beaten on Hard today: nothing more from it until tomorrow.' : `Today's first kill: a level ${ev.tier || ''} piece with better flames, and a Sealed Prism for gear up to level ${ev.tier || ''}${star ? ', and this week\'s Starfire' : ''}.`}`;
+          $('lair-pick-hard').textContent = `⚔ Three times its health, 1.6 times its damage. ⚠ One killing blow: black ground that takes 90% of your health. 🎁 ${paid ? 'Beaten on Hard today: nothing more from it until tomorrow.' : `Today's first kill: a level ${ev.tier || ''} piece with better flames, and a Sealed Prism for gear up to level ${ev.tier || ''}${star ? ', and this week\'s Starfire' : ''}.`}`;
         }
         { const n = wallNote(ev.boss); $('lair-pick-wall').textContent = n; $('lair-pick-wall').classList.toggle('hidden', !n); } // (2.59.0)
         $('lair-pick').classList.remove('hidden');
@@ -14761,7 +14825,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'waygate':
         if (mode === 'play') {
           sfx.ui();
-          travelLook = false;
+          travelLook = false; atlasFar = null;
           travelStone = null;
           travelGate = null;
           setMode('travel');
@@ -14770,7 +14834,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'crossing': // (1.0) the Verge: the way down or the way up
         if (mode === 'play') {
           sfx.ui();
-          travelLook = false;
+          travelLook = false; atlasFar = null;
           travelStone = null;
           travelGate = ev.kind;
           setMode('travel');
@@ -14779,7 +14843,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'waystone':
         if (mode === 'play') {
           sfx.ui();
-          travelLook = false;
+          travelLook = false; atlasFar = null;
           travelStone = ev.index;
           travelGate = null; // (1.1.3) not still the Verge's crossing from before: that showed the Way Up's 'shut' page at every waystone since
           setMode('travel');

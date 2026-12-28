@@ -5547,7 +5547,7 @@ if (!open) covers.push(cover(at, true));
     }
     // (1.7) people whose words move with the story: the line for the latest of their quests that is behind you
     const told = npc.greetBy && [...npc.greetBy].reverse().find(([q]) => ['ready', 'done'].includes(world.questState(q)));
-    $('talk-line').textContent = talkTo === 'tomas' ? (world.player.tomasMet ? npc.idle : npc.greet) : talkNote || (told ? told[1] : after && !shown ? npc.after : shown ? npc.greet : npc.idle + (later !== null && world.player.level < later - 4 ? ` (More at level ${later - 4}.)` : ''));
+    $('talk-line').textContent = talkTo === 'tomas' ? (world.player.tomasMet ? npc.idle : npc.greet) : talkNote || (told ? told[1] : after && !shown ? npc.after : shown ? npc.greet : (npc.idle || npc.greet) + (later !== null && world.player.level < later - 4 ? ` (More at level ${later - 4}.)` : ''));
     if (talkTo === 'tomas' && !world.player.tomasMet) {
       // (0.70.3) once, and marked here at once: online the command goes to the server, and the flag only
       // came back with its next update, so applyNow -> renderTalk -> applyNow sent it again and again

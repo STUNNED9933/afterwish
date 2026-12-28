@@ -484,65 +484,78 @@ Object.assign(NPCS, {
   },
   // (2.51.0) The opening's teachers: retired fighters, one for each path, each in their yard on Haven's edge (sim/opening.js TRAINERS, ui/opening.js LINES). No `at`: they
   // stand only where the opening puts them.
+  // (2.78.0) `idle`: with no lesson of theirs open. They had none, and Tollan said "undefined (More at level 12.)".
   tr_berserker: {
     name: "Tollan", role: "Retired mercenary", trainer: 'berserker',
     look: { robe: 0x6a3a2a, trim: 0x5a5048, hair: 0xd8d4cc, scale: 1.1 },
     greet: "Sit down, if you can find a chair that isn't broken. I've fought in nine wars, and I got paid for seven of them. Are you hurt? No? Then what is it?",
+    idle: "Nothing for you today. Eat something, sleep, and keep that temper on its lead. You're doing all right, and I won't say it twice.",
   },
   tr_bulwark: {
     name: "Sir Wilmot Greave", role: "Retired knight", trainer: 'bulwark',
     look: { robe: 0x3a5a8a, trim: 0xc8ccd8, hair: 0x7a3018, scale: 1.12 },
     greet: "Good day to you. Forgive me for not getting up, my knee is bad this morning. Have you eaten? You ought to eat before we train.",
+    idle: "There's nothing I can teach you this morning, I'm afraid, but do sit down for a while. There's a pie in the oven, and it was always meant for two.",
   },
   tr_samurai: {
     name: "Isao", role: "Retired duellist", trainer: 'samurai',
     look: { robe: 0x4a5a3a, trim: 0xe8e8f0, hair: 0x14121a, scale: 1.02 },
     greet: "Welcome. I am making tea, and there is enough for two. Please sit. You may tell me what you need while it cools.",
+    idle: "There is nothing to practise today. Sit, and have tea with me anyway. A rest is part of it too, and I was slow to learn that one.",
   },
   tr_sharpshooter: {
     name: "Brenna Holt", role: "Retired siege archer", trainer: 'sharpshooter',
     look: { robe: 0x3a3048, trim: 0xe8e0d0, hair: 0x8a3018, scale: 1 },
     greet: "Who's that? Come a bit closer, love, I can't make out your face. ...Oh, it's you! Sit down and tell me what's going on in the square. Nobody tells me anything.",
+    idle: "No lesson today, love. You could tell me what the sky's doing, though. I can feel it's a nice one, and I want to know what colour it is.",
   },
   tr_windrunner: {
     name: "Dell Harrow", role: "Retired army courier", trainer: 'windrunner',
     look: { robe: 0x3a6a5a, trim: 0x2a2e36, hair: 0xc04818, scale: 1.02 },
     greet: "Hello! I was just going out. I'm always just going out. Walk with me as far as the well?",
+    idle: "Nothing today, and I'm glad, because I was halfway out of the door! Keep your legs warm, and I'll come and find you when there's something new.",
   },
   tr_grovekeeper: {
     name: "Una Thorne", role: "Retired forest warden", trainer: 'grovekeeper',
     look: { robe: 0x4a6a3a, trim: 0xe8e0c0, hair: 0xa83010, scale: 1 },
     greet: "Mind where you put your feet, my love. I've just planted that bed. Now then, let me look at you. Are you sleeping any better?",
+    idle: "Nothing needs doing today, my love. The beans are coming up by themselves, and so are you. Come and sit with me if you're tired.",
   },
   tr_assassin: {
     name: "Silas Crane", role: "Retired. He won’t say what from", trainer: 'assassin',
     look: { robe: 0x3a3440, trim: 0x6a5a7a, hair: 0x14100e, scale: 1.04 },
     greet: "Good morning. I am selling cheese today, if anyone asks. Close the door behind you, please, and then tell me what you really came for.",
+    idle: "Nothing today. Take some cheese before you go, please, so that you had a reason to come. And thank you for closing the door.",
   },
   tr_shadowdancer: {
     name: "Lucan Vey", role: "Retired blade-dancer", trainer: 'shadowdancer',
     look: { robe: 0x2e2a26, trim: 0x7a3a6a, hair: 0x18120e, scale: 1 },
     greet: "It's good to see you. You look tired. Was it the dream again? I only ask because the light in your window was on until three.",
+    idle: "No lesson today. You came anyway, and that pleases me, although it would please me more if you had slept. Go home early tonight, would you?",
   },
   tr_corsair: {
     name: "Captain Tobias Wrack", role: "Retired corsair", trainer: 'corsair',
     look: { robe: 0x2a5048, trim: 0xc8a050, hair: 0x2a1a10, scale: 1.04 },
     greet: "Come in, sailor! I've no ship and no crew, but I've got the best chair on the river. Sit down. What are the gulls saying about you?",
+    idle: "Nothing to teach you today, sailor! I bet you a copper you're back before the week's out, and I'll be happy whichever of us has to pay.",
   },
   tr_pyromancer: {
     name: "Agnes Pyke", role: "Retired battle mage", trainer: 'pyromancer',
     look: { robe: 0xd0641a, trim: 0x6a4a2a, hair: 0xe8e4dc, scale: 0.9 },
     greet: "Come in, dear, come in. Don't lean on the stove, it's still hot. I've made too much toast again. Will you have some?",
+    idle: "No lesson today, dear, the stove and I are both having a rest. Take some toast with you. Take two, I don't like to think of you hungry out there.",
   },
   tr_frostbinder: {
     name: "Sigrun Frey", role: "Retired lieutenant of the high pass", trainer: 'frostbinder',
     look: { robe: 0x2a5a6a, trim: 0xd8b060, hair: 0xe0e4ec, scale: 1 },
     greet: "Report. ...I am sorry. That is a habit. Please sit down. There is soup, and you look as though you need it.",
+    idle: "Nothing to report, and no orders for you. That is good news, and I am still learning to enjoy it. There is soup.",
   },
   tr_leymage: {
     name: "Isolde Marr", role: "Retired army surveyor", trainer: 'leymage',
     look: { robe: 0x2a2a7a, trim: 0xb8c0e8, hair: 0x14121a, scale: 1 },
     greet: "Would you stand a little to the left, please? You're on one of my lines. ...Thank you. Now, how can I help?",
+    idle: "I've got nothing new for you today. I checked twice, because I was hoping to be wrong. I do like it when you come by.",
   },
 });
 

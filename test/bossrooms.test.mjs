@@ -19,7 +19,7 @@ for (const [id] of rooms) for (const spec of LEDGER_SPECS) {
   if (!r) continue;
   n++; if (r.dead) won++;
   const here = W.map && W.map.id === id;
-  ok(r.dead || !here, `${spec} in ${id}: not stuck at the time limit`, `${Math.round(100 * r.left)}% left`);
+  ok(r.dead || !here || r.downs >= 5 /* (2.78.0) the last of five lives spent in the very last seconds is a fight lost, not a fight stuck */, `${spec} in ${id}: not stuck at the time limit`, `${Math.round(100 * r.left)}% left`);
   ok(r.dead || here || r.downs >= 5 || W.player.dead, `${spec} in ${id}: never out of the room alive mid-fight`, `on ${W.map && W.map.id}`);
 }
 ok(won >= n * 0.9, `the average player wins at least 9 fights in 10 (${won} of ${n})`);

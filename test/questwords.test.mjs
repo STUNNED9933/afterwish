@@ -14,5 +14,8 @@ for (const [id, q] of Object.entries(QUESTS)) {
   check(`${id} fits its card`, t.length <= 190, `${t.length} letters`);
 }
 for (const e of Object.values(ENEMIES)) if (!e.boss) check(`more than one ${e.name}`, !/(mans|wifes|borns|bounds|wovens)$|^The (Veiled|Unnamed|Answered)/.test(plural(e.name)), plural(e.name));
+// (2.78.0) Tollan said "undefined (More at level 12.)": he and the eleven others had no words for a day without a lesson
+const { NPCS } = await import('../src/sim/story.js');
+for (const [id, n] of Object.entries(NPCS)) { check(`${id} has a first word`, typeof n.greet === 'string' && n.greet.length > 8); check(`${id} has words for a quiet day`, typeof (n.idle || n.after) === 'string'); }
 console.log(`questwords: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

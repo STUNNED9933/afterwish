@@ -1,0 +1,128 @@
+# (2.78.0) A new player, start to as far as the time goes: makes a hero, then does what the game says to do next. Only what a player has: the mouse and the keys.
+# Go on the quest list walks there, F talks and takes and hands in, Q W E R and the rest are pressed at what stands nearest, the levels' points are spent with the
+# windows' own buttons. The clock is ours (frames are stepped, few are drawn), so an hour of the game is some minutes here.
+#   python3 tools/playtest/newplayer.py [out] [--cls warrior] [--minutes 60 (of the game)] [--level 1] [--spec x] [--dist dir]
+# It writes report.md: every quest with how long it took and what level it left the hero, every window that came by itself, every death, every error, and every
+# place where nothing moved for three minutes (stuck), each with a picture.
+import argparse, mimetypes, pathlib, re, sys, time, urllib.parse
+from playwright.sync_api import sync_playwright
+ROOT = pathlib.Path(__file__).resolve().parents[2]
+ap = argparse.ArgumentParser(); ap.add_argument('out', nargs='?', default='/tmp/newplayer'); ap.add_argument('--cls', default='warrior'); ap.add_argument('--spec', default=''); ap.add_argument('--minutes', type=float, default=60)
+ap.add_argument('--level', type=int, default=1); ap.add_argument('--dist', default=str(ROOT / 'dist')); ap.add_argument('--real', type=float, default=100, help='stop after so many real minutes'); a = ap.parse_args()
+OUT = pathlib.Path(a.out); OUT.mkdir(parents=True, exist_ok=True); DIST = pathlib.Path(a.dist)
+def handle(route):
+    p = urllib.parse.urlparse(route.request.url).path.lstrip('/') or 'index.html'
+    try: route.fulfill(path=str(DIST / p), content_type=mimetypes.guess_type(p)[0] or 'application/octet-stream')
+    except Exception:
+        try: route.fulfill(status=404, body='')
+        except Exception: pass
+CLOCK = """(() => { localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({ graphics: 'lowest', muted: true, volume: 0, cls: '%s', openingSeen: true, sizesTold: true }));
+ const rn = performance.now.bind(performance); let now = 0; const q = []; performance.now = () => (window.__hold ? now : rn()); const real = window.requestAnimationFrame.bind(window);
+ window.requestAnimationFrame = (f) => { if (window.__hold) { q.push(f); return q.length; } return real(f); };
+ window.__holdOn = () => { now = rn(); window.__hold = true; }; window.__holdOff = () => { window.__hold = false; for (const f of q.splice(0)) real(f); };
+ window.__step = (n, draw) => { for (let i = 0; i < n; i++) { now += 1000 / 60; window.__skip = !(draw && i === n - 1); const c = q.splice(0); for (const f of c) f(now); } }; })();""" % a.cls
+STATE = """() => { const g = game, w = g.world, p = w && w.player; if (!p) return null; const vis = (e) => !!e && e.offsetParent !== null && !e.classList.contains('hidden');
+ const Q = Object.fromEntries(Object.entries(p.quests || {}).filter(([, v]) => v && v.s !== 'done').map(([k, v]) => [k, v.s + ':' + (v.n || 0) + (v.i != null ? '/' + v.i : '')]));
+ let near = null; for (const e of w.enemies) { if (e.dead || e.state === 'spawn') continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (!near || d < near.d) near = { d, x: e.x, z: e.z, id: e.id, type: e.type, hurt: e.hp < e.maxHp }; }
+ const sc = g.scene && g.scene.state ? g.scene.state() : {}; const go = [...document.querySelectorAll('#quest-track .qt')].map((e) => ({ t: e.innerText.replace(/\\s+/g, ' ').slice(0, 110), go: vis(e.querySelector('.qt-go')) && !e.querySelector('.qt-go').classList.contains('no') }));
+ const gw = document.getElementById('guide-walk'); return { mode: g.mode, map: w.map && w.map.id, x: p.x, z: p.z, hp: p.hp / p.stats.maxHp, lv: p.level, xp: p.xp, dead: !!p.dead, job: [!!p.job1, p.spec || '', p.talentPoints || 0], gold: p.gold, Q, near, load: !!sc.load, moment: !!document.querySelector('#moment.on'), go, walk: !!gw && !gw.classList.contains('hidden'), time: w.time, safe: !!(w.map && w.map.safe),
+  pop: [...document.querySelectorAll('.modal, [data-esc]')].filter(vis).map((e) => (e.id || e.className) + '').slice(0, 4), tut: g.tutor && g.tutor.active, tw: (document.querySelector('#tutor .tu-title') || {}).innerText || '', holes: /undefined|NaN|\\[object/.test(document.body.innerText) }; }"""
+T0 = time.time(); log = []; stuck = []
+def say(*x):
+    s = ' '.join(str(v) for v in x); log.append(s); print(s, flush=True)
+with sync_playwright() as pw:
+    b = pw.chromium.launch(args=['--use-angle=swiftshader', '--enable-unsafe-swiftshader']); pg = b.new_context(viewport={'width': 1280, 'height': 720}).new_page(); J = pg.evaluate
+    pg.on('pageerror', lambda e: say('**ERROR**', str(e)[:300])); pg.route('**/*', handle); pg.add_init_script(CLOCK)
+    pg.goto('http://g.local/index.html'); pg.wait_for_function('() => window.game', timeout=90000); pg.wait_for_timeout(1500)
+    if a.level > 1: J("([c, s, l]) => game.realmMake({ cls: c, spec: s || undefined, level: l, gear: 'typical' }, { map: 'town' })", [a.cls, a.spec, a.level])
+    else: pg.click('#btn-explore'); pg.wait_for_timeout(800); J('() => game.quickMake()')
+    pg.wait_for_function("() => game.world && game.world.player && !game.scene.state().load && game.mode === 'play'", timeout=180000); pg.wait_for_timeout(1500)
+    J("() => { const G = game.renderer; for (const o of [G.post, G.renderer]) if (o && o.render) { const f = o.render.bind(o); o.render = (...a) => { if (!window.__skip) return f(...a); }; } __holdOn(); }")
+    n = 0
+    def snap(name):
+        global n
+        n += 1; J('() => __step(1, true)'); f = f"{n:03d}_{re.sub(r'[^a-z0-9]+', '_', name.lower())[:40]}.jpg"
+        try: pg.screenshot(path=str(OUT / f), type='jpeg', quality=62, timeout=60000)
+        except Exception as e: say('no picture', str(e)[:80])
+        return f
+    game_t = 0.0; last = J(STATE); began = {}; moved = 0.0; sig = None; was_mode = 'play'; lv = last['lv']; keys = ['q', 'w', 'e', 'r', 'a', 's', 't', 'd', 'f', 'g']; ki = 0; talked = set(); giveup = {}; dead = 0; nogo = 0
+    say('start', last['map'], 'level', last['lv'], last['go'][:3]); snap('start')
+    def step(sec):
+        global game_t
+        J('(n) => __step(n)', int(sec * 60)); game_t += sec
+    at = lambda: f'[{int(game_t // 60)}:{int(game_t % 60):02d}]'
+    while game_t < a.minutes * 60 and time.time() - T0 < a.real * 60:
+        s = J(STATE)
+        if not s: step(0.5); continue
+        if s['load']: J('() => __holdOff()'); pg.wait_for_timeout(700); J('() => __holdOn()'); game_t += 0.7; continue
+        for q, v in s['Q'].items():
+            if q not in began: began[q] = game_t; say(at(), 'quest', q, v, 'level', s['lv'], 'on', s['map'])
+        for q in [q for q in began if q not in s['Q']]: say(at(), 'DONE', q, 'in', round(game_t - began.pop(q)), 's, level', s['lv'])
+        if s['lv'] != lv: say(at(), 'level', s['lv']); lv = s['lv']
+        g = (s['Q'], s['lv'], s['map'], round(s['xp'] or 0), s['mode'])
+        if repr(g) != sig: sig = repr(g); moved = game_t
+        if game_t - moved > 180:
+            f = snap('stuck'); say(at(), '**STUCK**', s['mode'], s['map'], s['Q'], [x for x in s['go']][:3], 'near', s['near'], s['pop'], f); stuck.append(f); moved = game_t; nogo += 1
+            if nogo > 6: break
+        if s['mode'] != was_mode:
+            if s['mode'] not in ('play', 'talk'): say(at(), 'window', s['mode'], snap('window_' + s['mode']))
+            was_mode = s['mode']
+        if s['dead']:
+            if not dead: say(at(), 'KNOCKED OUT on', s['map'], 'level', s['lv'], 'by', s['near'] and s['near']['type'], snap('dead'))
+            dead += 1; btn = pg.locator('#dead-card button, #death button, .dead button').first
+            try: btn.click(timeout=1500)
+            except Exception: pg.keyboard.press('Enter')
+            step(1); continue
+        dead = 0
+        if s['holes'] and s['mode'] + s['map'] not in talked: talked.add(s['mode'] + s['map']); say(at(), '**undefined or NaN on screen**', s['mode'], J("() => (document.body.innerText.match(/.{0,60}(undefined|NaN|\\[object).{0,60}/) || [''])[0]"), snap('holes'))
+        if s['moment']: pg.keyboard.press('Enter'); step(1.2); continue
+        if s['tut']: # a lesson: its own button, or what it lights; after fifteen goes it is skipped, and that is a finding
+            k = f"{s['tut']} / {s['tw']}"
+            if k not in talked: talked.add(k); say(at(), 'lesson', k, s['Q'], s['job'], snap('lesson_' + str(s['tut'])))
+            giveup[k] = giveup.get(k, 0) + 1
+            if giveup[k] > 15: say(at(), '**LESSON STUCK**', k, s['mode'], snap('lesson_stuck')); J('() => game.tutor.skip()'); step(0.5); continue
+            bt = J("() => { const v = (e) => e && e.offsetParent !== null && !e.disabled; const b = [...document.querySelectorAll('#tutor .tu-next, #tutor .tu-go')].find(v); const e = b || document.querySelector('#tutor .tu-hole'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, !!b]; }")
+            if bt and 0 < bt[0] < 1280 and 0 < bt[1] < 720: pg.mouse.click(bt[0], bt[1])
+            step(1.2)
+            if giveup[k] < 4 or s['walk']: continue
+        if s['mode'] == 'talk':
+            t = J("() => document.querySelector('#talk .menu-card').innerText"); k = t[:160]
+            if k not in talked: talked.add(k); say(at(), 'talk:', re.sub(r'\s+', ' ', t)[:260]); snap('talk')
+            pg.keyboard.press('f'); step(0.5)
+            if J('() => game.mode') == 'talk' and J("() => document.querySelector('#talk .menu-card').innerText") == t:
+                giveup[k] = giveup.get(k, 0) + 1
+                if giveup[k] > 1: pg.keyboard.press('Escape'); step(0.4)
+            continue
+        if s['mode'] != 'play':
+            pr = pg.locator('.screen:not(.hidden) button.primary:not([disabled])').first
+            try: tx = pr.inner_text(timeout=400); pr.click(timeout=1200); say(at(), '  pressed', tx.replace('\n', ' ')[:60])
+            except Exception: pass
+            step(0.6)
+            if J('() => game.mode') == s['mode']: pg.keyboard.press('Escape'); step(0.4)
+            continue
+        if s['pop']:
+            k = s['pop'][0]
+            if k not in talked: talked.add(k); say(at(), 'pop-up', s['pop'], snap('pop'))
+            pg.keyboard.press('Escape'); step(0.4); continue
+        fight = s['near'] and s['near']['d'] < (9 if a.cls in ('archer', 'mage') else 7) and not s['safe'] and (not s['walk'] or s['near']['d'] < 4)
+        if fight:
+            xy = J("([x, z]) => { const R = game.renderer; const v = R.toScreen ? R.toScreen(x, z) : null; if (v) return [v.x, v.y]; const V = R.camera.position.clone().set(x, 1, z).project(R.camera); return [(V.x + 1) / 2 * innerWidth, (1 - V.y) / 2 * innerHeight]; }", [s['near']['x'], s['near']['z']])
+            pg.mouse.move(max(5, min(1275, xy[0])), max(5, min(715, xy[1])));
+            if ki % 6 == 0: pg.mouse.click(max(5, min(1275, xy[0])), max(5, min(715, xy[1])), button='right')
+            pg.keyboard.press(keys[ki % len(keys)]); ki += 1; step(0.35)
+            if s['hp'] < 0.4 and ki % 5 == 0: pg.keyboard.press('1')
+            continue
+        if s['walk']: step(1); continue
+        done = False
+        for i, r in enumerate(s['go']):
+            if r['go'] and giveup.get(r['t'], 0) < 25:
+                giveup[r['t']] = giveup.get(r['t'], 0) + 1
+                try: pg.locator('#quest-track .qt').nth(i).locator('.qt-go').click(timeout=1500); done = True
+                except Exception as e: say(at(), 'Go could not be pressed:', r['t'], str(e)[:120].replace('\n', ' '))
+                break
+        step(0.8)
+        s2 = J(STATE)
+        if s2 and s2['mode'] == 'play' and not s2['walk']: pg.keyboard.press('f'); step(0.4)
+    snap('end'); s = J(STATE); say(at(), 'end: level', s['lv'], s['map'], s['Q'], 'real', round((time.time() - T0) / 60, 1), 'min')
+    b.close()
+(OUT / 'report.md').write_text('\n'.join('- ' + x for x in log) + '\n'); bad = sum('**' in x for x in log); print(bad, 'bad'); sys.exit(1 if bad else 0)

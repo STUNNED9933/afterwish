@@ -1,0 +1,19 @@
+{
+  "id": "pt4_soulstitcher",
+  "prompt": "A tailor who sews souls, pulling her thread tight a moment before the fight ends: a woman of thirty with dark crimson hair pinned up in a twist with three long steel needles, two loose strands across her cheek, narrow bright amber eyes, a small mole under her left eye, dark red lips, a look of cold amusement. A fitted high-collared black dress coat with red thread stitched along every seam, black gloves with silver thimble rings on the fingertips, a long split skirt over slim black trousers. She bites a glowing red thread between her teeth and draws it taut to one side with her left hand held high, while her right arm is drawn far back behind her holding a steel needle as long as a spear, its eye threaded with the same red light, ready to throw it past us; her body is twisted at the waist and her head turned to look straight at us along the thread; behind her the thread crosses and recrosses in a great web of thin red lines. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her late twenties with East Asian features and fair skin, attractive, dangerous, confident and stylish. A twisted, coiled silhouette like a drawn bow, one arm high in front and one arm far behind, shown from the thighs up, close to the viewer. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep wine red with a few cut threads drifting and glowing at the ends. Vertical composition, the face in the upper third, clearly lit and in sharp focus. Both hands well drawn with five fingers each. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 405,
+  "steps": {
+    "image": {
+      "result": {
+        "failed": true,
+        "exit": 2,
+        "error": "prompt exceeds 1800 characters",
+        "exit_code": 2
+      }
+    }
+  },
+  "error": "image failed",
+  "creditsAfter": 405,
+  "creditsUsed": 0,
+  "files": []
+}

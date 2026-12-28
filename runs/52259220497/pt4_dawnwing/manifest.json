@@ -1,0 +1,19 @@
+{
+  "id": "pt4_dawnwing",
+  "prompt": "A winged spearwoman coming down on the enemy at first light: a woman of twenty-six with windswept pale gold hair and one long thin braid whipping behind her, bright gold eyes, a small scar through the right brow, a fierce joyful grin. Fitted plate armour of dark steel and gold over a short white coat torn at the hem, a collar of white feathers. She dives head first out of the sky straight at the viewer, her great white feathered wings thrown up and back behind her in a high V with their edges burning gold, driving a long golden spear down toward us with both hands: her right hand grips the shaft just behind the blazing spearhead in the near foreground and her left hand grips it farther back beside her hip, both armoured arms complete and clearly visible from shoulder to fingers; one knee is drawn up, the other leg stretched out behind her. The spear's point burns with white-gold light that lights her face from below, and torn feathers and sparks stream upward past her. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her late twenties with East Asian features and fair skin, attractive, dangerous, confident and stylish. A steep diving arrow of a silhouette with strong foreshortening, the spearhead nearest to us at the lower left, the wings filling the top of the picture. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep umber storm cloud with one thin line of gold dawn far below. Vertical composition, the face in the upper third, clearly lit and in sharp focus. Both hands well drawn with five fingers each. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 405,
+  "steps": {
+    "image": {
+      "result": {
+        "failed": true,
+        "exit": 2,
+        "error": "prompt exceeds 1800 characters",
+        "exit_code": 2
+      }
+    }
+  },
+  "error": "image failed",
+  "creditsAfter": 405,
+  "creditsUsed": 0,
+  "files": []
+}

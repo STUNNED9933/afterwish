@@ -1,0 +1,19 @@
+{
+  "id": "pt4_whalesinger",
+  "prompt": "A singer whose song has the shape of a whale, calling it up out of a black sea at night: a woman of twenty-eight with very long loose sea-teal hair with one white lock at the brow, pale grey-blue eyes, a few freckles, her face beautiful, fearless and lit from below. A long fitted harbour coat of deep navy wool with rope toggles and silver trim, open over a white high-collared shirt, slim black trousers, tall boots. She rides crouched low on the brow of an immense whale made of deep blue light as it breaks out of the water straight toward the viewer, one knee down and one boot forward, leaning out over us; one hand is pressed flat to the whale's glowing brow, the other is held beside her open mouth as she sends out one long note, and rings of blue light spread from it through the spray; her hair and coat stream back behind her. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her late twenties with East Asian features and fair skin, attractive, dangerous, confident and stylish. A low, forward-leaning silhouette on top of the whale's huge head, seen from below and in front, the whale filling the lower half of the picture, her whole face visible. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and midnight blue with drops of water and points of blue light. Vertical composition, the face in the upper third, clearly lit and in sharp focus. Both hands well drawn with five fingers each. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 405,
+  "steps": {
+    "image": {
+      "result": {
+        "failed": true,
+        "exit": 2,
+        "error": "prompt exceeds 1800 characters",
+        "exit_code": 2
+      }
+    }
+  },
+  "error": "image failed",
+  "creditsAfter": 405,
+  "creditsUsed": 0,
+  "files": []
+}

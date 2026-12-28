@@ -1,0 +1,29 @@
+{
+  "id": "wd_dawnwing",
+  "prompt": "The same character as in the reference picture, with exactly the same face, hair, outfit, weapon, pose, effects and colours, repainted as one wide cinematic picture. She is large, in the right half of the picture, her face at one third of the height, cut off by nothing but the bottom edge. The plain dark background is gone: behind and below her is the home she left, a temple of white stone on a mountain above the clouds, its thousand-step stair and tall gate, prayer flags and slow bells, a sea of cloud at the break of dawn, and through a gap in the cloud far below a small town burning red. The left third is only scenery and calm; the lowest fifth is dark and without detail. One light for the figure and the place, so she truly stands in it: the place's light on her edges, air and depth between her and the distance. Low-key, dramatic, rich shadows; the place is darker and softer than she is, so she stays the brightest thing. Polished semi-realistic anime game splash art, painterly, the same rendering as the reference. No text, no letters, no logo, no watermark, no border, no frame, no other people.",
+  "creditsBefore": 365,
+  "steps": {
+    "image": {
+      "task": "c071e4a5-f0d4-4a19-ad44-bd7abe80a9e4",
+      "result": {
+        "task_id": "c071e4a5-f0d4-4a19-ad44-bd7abe80a9e4",
+        "type": "generate_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/wd_dawnwing/image/tripo-out/tools-models-concepts-portrait-d-c071e4a5",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/wd_dawnwing/image/tripo-out/tools-models-concepts-portrait-d-c071e4a5/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 355,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/tools-models-concepts-portrait-d-c071e4a5/generated_image.png",
+    "image/tripo-out/tools-models-concepts-portrait-d-c071e4a5/preview.png",
+    "image/tripo-out/tools-models-concepts-portrait-d-c071e4a5/task.json"
+  ]
+}

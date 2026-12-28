@@ -1,0 +1,20 @@
+{
+  "task_id": "f18479a2-e4e1-4ae3-a4b8-48db8f7996af",
+  "type": "image_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "The same character as in the reference picture, with exactly the same face, hair, outfit, weapon, pose, effects and colours, repainted as one wide cinematic picture. She is large, in the right half of the picture, her face at one third of the height, cut off by nothing but the bottom edge. The plain dark background is gone: behind her is her home, a small harbour island at night, an old lighthouse with its lamp lit on a rocky point, fishing boats with one lantern each coming in through thick fog, wet black rocks, nets drying, a low moon, long swells with blue light in them. The left third is only scenery and calm; the lowest fifth is dark and without detail. One light for the figure and the place, so she truly stands in it: the place's light on her edges, air and depth between her and the distance. Low-key, dramatic, rich shadows; the place is darker and softer than she is, so she stays the brightest thing. Polished semi-realistic anime game splash art, painterly, the same rendering as the reference. No text, no letters, no logo, no watermark, no border, no frame, no other people.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-28T09:36:30.072731Z",
+  "completed_at": "2026-12-28T09:37:23.736098Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

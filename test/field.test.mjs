@@ -32,7 +32,7 @@ ok(Object.values(BREAK).every((T) => Object.values(T).every((B) => B.share <= 0.
   const b = hit('grunt'), c1 = hit('boss'); FIELD.shadowdancer.forEach((v, i, T) => { T[i] = v / 2; }); const c2 = hit('boss');
   ok(f > 0 && Math.abs(b / a - 2) < 0.02 && Math.abs(c1 / c2 - 1) < 0.02, 'it is a factor on ordinary enemies, and never on a boss', `${b / a} ${c1 / c2}`);
 }
-ok(LEDGER_SPECS.every((s) => FIELD[s] && FIELD[s].every((v) => v >= 0.5 && v <= 2.8)), 'every subclass has its factors, none of them wild');
+ok(LEDGER_SPECS.every((s) => FIELD[s] && FIELD[s].every((v) => v >= 0.5 && v <= 3.2 /* (2.80.0: 2.8) the Ley Mage */)), 'every subclass has its factors, none of them wild');
 // ...and measured again, on packs it was not fitted on
 for (const [lv, r, p] of [[45, 3, 0], [80, 4, 0]]) {
   const T = LEDGER_SPECS.map((s) => { let t = 0; for (const [seed, off] of [[40, 0], [77, 2], [101, -1], [133, 4]]) { // (levels near the rung: whether one blow fells or leaves a sliver swings a single fight)

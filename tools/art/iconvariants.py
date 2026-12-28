@@ -15,7 +15,7 @@ V={ # new: (painting, hue 0..360, mirrored, share of the old colours' spread kep
  'second_circle':('dawn_ring',272,1,.4,.9),'ley_meeting':('starwake',275,1,.4,1),'ley_collapse':('eclipse',285,1,.4,1.8),
  'quick_draw':('flintlock',170,1,.35,.9),'boarding_hook':('grapple',40,1,.4,.9),'last_broadside':('broadside',8,1,.3,1.3)}
 # (2.80.0) the Bulwark's Vault, her thrust, and what her skills become just after Q (sim/shieldwork.js): python3 tools/art/iconvariants.py --only=shield [sheet.jpg]
-SW={'vault':('skyfall',214,1,.35,.85),'shield_thrust':('riposte',40,1,.6,1.15),'dawn_wheel':('sun_wheel',46,1,.35,.95),'dawnquake':('frost_ring',44,0,.4,1.2),'falling_dawn':('falling_sun',46,1,.4,.9),'dawns_grip':('storm_eye',45,1,.35,1.7),'orbit_shield':('eye_of_the_storm',45,1,.4,2.4)}
+SW={'shield_stomp':('groundbreaker',44,1,.35,.7),'vault':('skyfall',214,1,.35,.85),'shield_thrust':('riposte',40,1,.6,1.15),'dawn_wheel':('sun_wheel',46,1,.35,.95),'dawnquake':('frost_ring',44,0,.4,1.2),'falling_dawn':('falling_sun',46,1,.4,.9),'dawns_grip':('storm_eye',45,1,.35,1.7),'orbit_shield':('eye_of_the_storm',45,1,.4,2.4)}
 if '--only=shield' in sys.argv: V=SW; sys.argv.remove('--only=shield')
 # (2.81.0) the Berserker's reworked skills (sim/redwork.js): --only=red
 RW={'blood_tether':('searing_chain',356,1,.35,1.1),'hellrush':('flamestep',6,1,.5,1.2)}

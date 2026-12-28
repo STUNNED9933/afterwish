@@ -44,7 +44,7 @@ export const PATH = {
     c: { name: 'Round the Giant', text: 'On something too heavy to lift, you swing yourself: round it with three cuts, coming out at its back. Nothing touches you on the way.' },
   },
   bulwark: {
-    c: { name: 'Lock Shields', text: 'On something too heavy to lift, you lock shields with it: for 2.5 seconds its blows do half, and each one is a stack of Reckoning.' },
+    c: { name: 'Lock Shields', text: 'Come down on something too heavy to throw and you lock shields with it: for 2.5 seconds its blows do half, and each one is a stack of Reckoning.' },
   },
   samurai: {
     c: { name: 'Drawn Past', text: 'On something too heavy to lift, you draw past it instead: two Open Wounds, and Iai Slash is ready.' },
@@ -81,7 +81,7 @@ export const pathKitMethods = {
   /** This hero's path's word on the skill at `slot` (the class's own skill, not one a path replaced or another's borrowed), or null. */
   pathOf(slot) {
     const p = this.player, P = p && PATH[p.spec] && PATH[p.spec][slot], def = this.kit && this.kit[slot];
-    return P && def && def.sig && ({ x: ['pick', 'fan'], c: ['flail', 'bank', 'swap', 'sigil'] }[slot] || []).includes(def.sig) ? P : null;
+    return P && def && (def.vault || def.sig) && (def.vault ? slot === 'c' : ({ x: ['pick', 'fan'], c: ['flail', 'bank', 'swap', 'sigil'] }[slot] || []).includes(def.sig)) ? P : null; // (2.80.0) vault: the Bulwark's S, which comes down on it
   },
 
   // ---- Warrior: the ground his R leaves (sim/rkeys.js; it was Earthsplitter's fissure)

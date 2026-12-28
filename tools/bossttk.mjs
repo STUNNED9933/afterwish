@@ -42,6 +42,7 @@ export function fight(spec, mapId, opts = {}) {
   w.step(T);
   w.command({ type: 'chooseSpec', id: spec }); w.step(T); w.command({ type: 'autoTalents' }); w.step(T);
   if (R.job && !opts.save) { w.player.job = { [spec]: 1 }; w.recalcStats(); }
+  if (process.env.ENL && lv >= 100 && !opts.save) { w.player.enlight = Number(process.env.ENL); w.recalcStats(); for (let i = 0; i < 12; i++) for (const k of ['en1', 'en2']) w.command({ type: 'rankUp', slot: k }); w.step(T); } // (2.84.0) ENL=2: with X and C, as a hero of that level has them
   w.loadMap(mapId, 'town');
   for (let i = 0; i < 30; i++) w.step(T);
   const b = w.enemies.find((e) => e.def.boss && !e.dead && e.type === M.boss) || w.enemies.find((e) => e.def.boss && !e.dead);

@@ -270,7 +270,9 @@ export const bossingMethods = {
   /** In all the same: through the door the hero stands at. */
   bossGo(to) {
     const p = this.player, g = this.map && this.map.portals && this.map.portals.find((q) => q.to === to && dHypot(p.x - q.x, p.z - q.z) < q.r + 2.5);
-    if (p.dead || !g || !this.bossDoorAsk(to)) return;
+    if (p.dead || !g) return;
+    if (this.resAsk(to)) this.resOk(to); // (28 Dec) short of the Resonance, and going all the same
+    else if (!this.bossDoorAsk(to)) return;
     this.goMap(this.homeOf(to), this.map.id);
   },
   /** A boss takes this much of a blow (Broken: more; behind its wards: far less). */

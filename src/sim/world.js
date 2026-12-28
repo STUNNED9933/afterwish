@@ -1462,7 +1462,7 @@ export class World {
     if (p.keepsake) relevelItem(p.keepsake, p.level); // (0.53) the keepsake is always your level
     const M = this.mastery(); // (0.63) Mastery from every life on the account
     p.headStart = M.headStart;
-    p.animus = animusOf(resonance(p.sig) + roadRes(p)); // (14 Dec) Resonance in Animus's place: Caelum's ask met, as a share (sim/sigils.js)
+    p.animus = animusOf(this.ember(p)); // (14 Dec) Resonance in Animus's place: Caelum's ask met, as a share (sim/sigils.js)
     for (const slot of SLOTS) if (p.equipped[slot] && (p.equipped[slot].heirloom || p.equipped[slot].recalled)) relevelItem(p.equipped[slot], p.level); // ...and an Heirloom, and (0.62) a recalled piece
     for (const it of p.bag) if (it && (it.heirloom || it.recalled)) relevelItem(it, p.level);
     for (const slot of SLOTS) {
@@ -2240,6 +2240,7 @@ export class World {
           // Waygate: jump to a discovered map, arriving at its entrance.
           if (MAPS[c.to] && MAPS[c.to].lairOf) break; // (1.38) a boss's room is walked into, through its door: no Waygate goes there
           if (c.sure !== true && this.mode === 'explore' && this.bossDoorAsk(c.to)) { this.emit('bossDoor', { ...this.bossDoorAsk(c.to), way: true }); break; } // (2.51.3)
+          if (c.sure === true) this.resOk(c.to); else if (this.mode === 'explore' && this.resOpen(c.to, p) && this.resAsk(c.to)) { this.emit('bossDoor', { ...this.resAsk(c.to), way: true }); break; } // (28 Dec) short of the Resonance it asks: said, with how much, before you go
           if (this.mode === 'explore' && MAPS[c.to] && MAPS[c.to].deep) {
             // The Deep (0.54): a Primordial's domain, once its Depth is open (the party's leader decides)
             const lead = this.travelHook ? p : this.heroes[0].player; // (0.55) on the server, each hero for themselves
@@ -6505,6 +6506,24 @@ export class World {
   }
 
 
+  /** (28 Dec) The Resonance a map asks (a Depth's, a Caelum map's, a boss's room there), or 0. */
+  resNeed(id) {
+    const C = CAELUM.maps[id], D = MAPS[id] && MAPS[id].deep && DEEP.depths[MAPS[id].deep];
+    return C ? caelumNeed(C.animus) : D ? D.ember : 0;
+  }
+  /** Is it open to this hero at all (a shut one says why it is shut, not what it asks)? */
+  resOpen(id, p = this.player) {
+    if (MAPS[id] && MAPS[id].deep) return this.depthOpen(this.travelHook ? p : this.heroes[0].player, MAPS[id].deep);
+    return !!CAELUM.maps[id] && this.caelumOpen(id, p) && !(CAELUM.maps[this.map.id] ? null : gateLack(this, 'caelum', p));
+  }
+  /** What to ask a hero who is short of it, or null. Asked once for each amount: a hero who has said "go anyway" at 300 is not asked again below that. */
+  resAsk(id, p = this.player) {
+    const need = this.resNeed(id), have = this.ember(p);
+    if (!(need > have) || this.mode !== 'explore' || this.trial || need <= (p.resSure || 0) || (this.map && this.resNeed(this.map.id) >= need)) return null;
+    return { res: true, to: id, name: MAPS[id].name, need, have };
+  }
+  resOk(id) { const n = this.resNeed(id), p = this.player; if (n > (p.resSure || 0)) p.resSure = n; }
+
   /** Arriving on a Caelum map short of what it asks: say so (0.64). You may still try. */
   caelumWarn(id) {
     const C = CAELUM.maps[id];
@@ -8999,6 +9018,7 @@ export class World {
 
   /** This hero's Ember (0.54). */
   ember(p = this.player) {
+    if (this.realm && this.realm.res != null) return this.realm.res; // (28 Dec) the Test Realm's own switch: as much as he sets
     // (14 Dec) Resonance, from the hero's Sigils (sim/sigils.js), in Ember's place: what each Depth asks. (Ember came from
     // level and rebirths before; the daily missions in each area grow it now.)
     return resonance(p && p.sig) + roadRes(p); // (2.78.3) and what a Burning left for good (sim/emberroad.js)
@@ -17947,6 +17967,7 @@ inTown() {
     if (M && M.unlock && QUESTS[M.unlock] && this.questState(M.unlock) !== 'done') return shut('mapLocked', { name: M.name, quest: QUESTS[M.unlock].name });
     if (M && M.fromTier && !this.northOpen()) return shut('wildsLocked', { name: M.name });
     if (this.bossDoorAsk(to)) return shut('bossDoor', this.bossDoorAsk(to)); // (2.51.3) today's reward already had: asked before going in
+    if (this.resAsk(to)) return shut('bossDoor', this.resAsk(to)); // (28 Dec)
     if (to !== KEEP.map && to !== 'verge') return false;
     const why = !(to === 'verge' ? this.quietDone() : this.keepOpen()) ? 'keepLocked' : to === KEEP.map && this.heroes.length > 1 && !this.travelHook ? 'keepAlone' : null;
     if (!why) return false;

@@ -99,6 +99,7 @@ export const realmMethods = {
         break;
       }
       case 'clearLog': R.log.length = 0; for (const k of Object.keys(R.tot)) R.tot[k] = 0; R.tot.since = this.time; this.emit('realm', { what: 'clearLog' }); break;
+      case 'res': R.res = c.n === null || c.n === 'own' ? null : Math.max(0, Math.min(999, Math.floor(Number(c.n) || 0))); p.resSure = 0; this.recalcStats(); this.emit('realm', { what: 'res', n: R.res }); break; // (28 Dec) Ko Ko: "Can you let me select how much resonance i will get in the test realm"
       case 'heal': p.hp = p.stats.maxHp; p.mp = p.stats.maxMp || p.mp; this.emit('realm', { what: 'heal' }); break;
     }
   },

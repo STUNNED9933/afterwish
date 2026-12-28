@@ -153,6 +153,7 @@ import { rehearse, rehearsalKey } from './ui/rehearse.js'; // (2.51.3) every ski
 import { dressSettings } from './ui/settingslook.js'; // (2.77.4)
 import { realmHero, realmGear } from './sim/realmhero.js'; // (2.12.0) the Test Realm
 import { SPEC_RATINGS as MAIN_RATINGS, MAIN_QUESTIONS, findMain } from './ui/findmain.js'; // (2.16.8) Find your main
+import { resBarHtml } from './ui/resbar.js'; // (28 Dec)
 import { TRY_NEW, realmSetupHtml, realmPowerHtml, markRealmTried } from './ui/realm.js';
 import { troveArrive } from './render/spawnfx.js'; // (2.15.2) collection arrivals
 import { hallMute } from './hall.js';
@@ -2669,7 +2670,7 @@ fighting: () => inFight(), // (2.77.4)
     if ((travelStone != null || !world.map.safe) && !inCaelum) return;
     if (!world.questState('lives') && !world.caelumAll(p)) return;
     const taken = !!world.questState(CAELUM.quest) || world.caelumAll(p);
-        const res = resonance(p.sig) + roadRes(p), topRes = caelumNeed(1); // (14 Dec) Resonance in Animus's place
+        const res = world.ember(p), topRes = caelumNeed(1); // (14 Dec) Resonance in Animus's place
     const box = document.createElement('section');
     box.className = 'deep caelum';
     box.dataset.region = 'caelum'; // (1.12.6) its own Waygate tab
@@ -7105,6 +7106,15 @@ if (!open) covers.push(cover(at, true));
   }
   function askDoor(ev) {
     doorAsk = ev;
+    const R = $('boss-door-res'); R.innerHTML = ev.res ? resBarHtml(ev.have, ev.need) : '';
+    if (ev.res) { // (28 Dec) short of the Resonance the land asks
+      $('boss-door-name').textContent = ev.name;
+      $('boss-door-note').textContent = `You are ${ev.need - ev.have} Resonance short for this place.`;
+      $('boss-door-when').textContent = 'Your Sigils grow by their daily missions: beat enemies in each of their lands.';
+      $('boss-door-go').textContent = 'You can try. It will be much harder than it should be.';
+      $('boss-door').classList.remove('hidden'); sfx.ui();
+      return;
+    }
     const left = 86400000 - (Date.now() % 86400000), h = Math.floor(left / 3600000), m = Math.floor((left % 3600000) / 60000);
     $('boss-door-name').textContent = ev.name;
     $('boss-door-note').textContent = `You have had today's reward from ${ev.name}. Only the first win of the day gives rewards.`;
@@ -11084,6 +11094,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       note.innerHTML = `<header><b>${esc(T.name)}</b><button type="button" data-rb="noteShut" class="ghost" aria-label="Hide the note" title="Hide (the bar's What to try brings it back)">&times;</button></header><p>${esc(T.look)}</p>`;
     }
     if (!on) return;
+    { const v = world.realm.res == null ? 'own' : String(world.realm.res), el = $('realm-res'); if (el.value !== v && document.activeElement !== el) el.value = v; }
     for (const b of bar.querySelectorAll('[data-rb="exp"]')) b.classList.toggle('on', Number(b.dataset.n) === world.realm.exp);
     for (const b of bar.querySelectorAll('[data-rb="cd"]')) b.classList.toggle('on', Number(b.dataset.n) === world.realm.cd);
     if (!$('realm-power').classList.contains('hidden')) drawRealmPower();
@@ -11118,6 +11129,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     } else if (d.rb === 'power') toggleRealmPower($('realm-power').classList.contains('hidden'));
     else if (d.rb === 'leave') { persist(); setMode('title'); }
   }
+  $('realm-res').addEventListener('change', (e) => { applyNow({ type: 'realm', do: 'res', n: e.target.value === 'own' ? 'own' : Number(e.target.value) }); e.target.blur(); });
   $('realm-bar').addEventListener('click', (e) => { const b = e.target.closest('button[data-rb]'); if (b) realmBarDo(b); });
   $('realm-power').addEventListener('click', (e) => { const b = e.target.closest('button[data-rb]'); if (b) realmBarDo(b); });
   $('realm-note').addEventListener('click', (e) => { const b = e.target.closest('button[data-rb]'); if (b) realmBarDo(b); }); // (2.15.3)
@@ -15125,7 +15137,7 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     const mm = $('minimap');
     if (shown(mm)) {
       let ty = mm.getBoundingClientRect().bottom + 6;
-      for (const sel of ['#room-badge', '#guide-switch', '#quest-track']) {
+      for (const sel of ['#room-badge', '#res-panel', '#guide-switch', '#quest-track']) {
         const el = document.querySelector(sel);
         if (!shown(el) || getComputedStyle(el).position !== 'fixed') continue;
         const z = parseFloat(getComputedStyle(el).zoom) || 1, v = Math.round(ty / z) + 'px';
@@ -15163,6 +15175,16 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     return t.slice(0, 3);
   }
   function fmtCp(n) { return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(Math.round(n)); }
+  /** (28 Dec) What this land asks in Resonance and what you have, under the minimap for as long as you are here (ui/resbar.js). */
+  let resEl = null;
+  function resPanel() {
+    const need = mode === 'play' && world && world.mode === 'explore' && !world.trial && world.map && world.resNeed ? world.resNeed(world.map.id) : 0;
+    if (!need) { if (resEl && !resEl.classList.contains('hidden')) resEl.classList.add('hidden'); return; }
+    if (!resEl) { resEl = document.createElement('div'); resEl.id = 'res-panel'; document.body.appendChild(resEl); }
+    const have = world.ember(), key = `${have}/${need}`;
+    resEl.classList.remove('hidden');
+    if (resEl.dataset.k !== key) { resEl.dataset.k = key; resEl.innerHTML = resBarHtml(have, need); }
+  }
   function downScreen() {
     const p = world && world.player;
     const on = !!(mode === 'play' && p && p.dead && world.mode === 'explore' && !world.trial);
@@ -15197,7 +15219,7 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
   function frame(now) {
     requestAnimationFrame(frame);
     layoutOverlays(now);
-    downScreen();
+    downScreen(); resPanel();
     if (blackbox && !pageGoing) blackbox.tick();
     const jsStart = performance.now();
     if (world) world.festForce = festForce; // (1.9.4) ?fest=1 shows the festival whatever the date (for testing)

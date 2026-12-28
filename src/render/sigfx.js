@@ -265,9 +265,9 @@ export function sigShotStep(R, pr, m, alpha, S) {
   } else if (fx === 'dragonfire') {
     // golden fire licking up round whoever it holds: tongues in a slow ring, low at the feet, sparks going up, and a warm light
     m.position.set(x, 0, z);
-    const V = R.vfx, t = R.time; if (!V || t < m.userData.at) return; m.userData.at = t + 0.055;
+    const V = R.vfx, t = R.time; if (!V || t < m.userData.at) return; m.userData.at = t + 0.08;
     const r = 0.75, q = t * 2.6 + (pr.id % 7);
-    for (let i = 0; i < 3; i++) { const b = q + (i * Math.PI * 2) / 3, k = r * (0.75 + 0.4 * Math.random()); V.emit({ x: x + Math.cos(b) * k, y: 0.25 + 0.35 * Math.random(), z: z + Math.sin(b) * k, n: 1, frame: VF.FLAME, color: 0xffe48a, color2: 0xff5a08, size: 0.85, size1: 0.12, life: 0.55, speed: 0.3, up: 2.6, grav: -1 }); }
+    for (let i = 0; i < 3; i++) { const b = q + (i * Math.PI * 2) / 3, k = r * (0.75 + 0.4 * Math.random()); V.emit({ x: x + Math.cos(b) * k, y: 0.25 + 0.35 * Math.random(), z: z + Math.sin(b) * k, n: 1, frame: VF.FLAME, color: 0xffe48a, color2: 0xff5a08, size: 0.72, size1: 0.12, life: 0.5, speed: 0.3, up: 2.4, grav: -1 }); }
     if (Math.random() < 0.6) V.emit({ x, y: 0.9, z, n: 1, frame: VF.EMBER, color: 0xfff2c0, color2: 0xff8a20, size: 0.17, life: 0.9, speed: 1.4, up: 3, spread: 0.6 });
     if (Math.random() < 0.3) V.emit({ x, y: 1.0, z, n: 1, frame: VF.GLOW, color: 0xffa030, size: 1.9, size1: 1.2, life: 0.22 });
   } else if (fx === 'dragon') { m.position.set(x, 0, z); }

@@ -7,7 +7,7 @@
 import { CONFIG } from '../config.js';
 import { pingsMade } from './pings.js'; // (2.65.0)
 import { STANCES, STANCE_IDS } from '../sim/kin.js';
-import { MAX_PLUS } from '../sim/items.js';
+import { MAX_PLUS, plusCap } from '../sim/items.js';
 import { NPCS } from '../sim/story.js';
 import { PAIRS } from '../sim/pairs.js';
 import { slotKey } from './skillkeys.js';
@@ -271,12 +271,14 @@ export const TUTORIALS = {
     name: 'The anvil',
     steps: ({ world }) => {
       const p = () => world().player;
-      const w0 = p().equipped.weapon, plus0 = (w0 && w0.plus) || 0;
+      // (2.78.1) the weapon, or, that at its limit, the first piece that is not: it said "Press Upgrade" where there was no such button
+      const open = (s) => { const it = p().equipped[s]; return !!it && (it.plus || 0) < plusCap(it); }, on = ['weapon', 'helm', 'armor', 'boots', 'ring'].find(open) || null;
+      const w0 = on && p().equipped[on], plus0 = (w0 && w0.plus) || 0, word = { weapon: 'weapon', helm: 'helm', armor: 'armor', boots: 'pair of boots', ring: 'ring' }[on];
       return [
         // (2.5.2) the anvil is its own window now (its own station by the forge, or Bram's "Use the anvil")
         { target: () => document.querySelector('#talk [data-open-anvil]') || document.querySelector('#anvil .av-card'), title: 'The anvil', text: '<b>Each pass adds +1 to a piece you wear</b>, and every +1 makes all its stats stronger.', do: 'Open the anvil', click: true, until: () => !!document.querySelector('#anvil:not(.hidden) .av-card'), lost: { target: () => document.querySelector('#talk [data-open-anvil]'), text: 'The anvil stands by the forge in Haven (the guide line leads there): <b>right-click</b> it, or talk to the smith and press <b>Use the anvil</b>.' } },
-        { target: () => document.querySelector('#anvil [data-up="weapon"]') || document.querySelector('#anvil .av-go'), title: 'Your first pass', text: '<b>Your weapon is on it.</b> The quest gave you the scrap and gold for this one.', do: 'Press Upgrade', click: true, until: () => { const w = p().equipped.weapon; return !!w && (w.plus || 0) > plus0; }, lost: { target: () => document.querySelector('#talk [data-open-anvil]'), text: 'The anvil stands by the forge in Haven (the guide line leads there): <b>right-click</b> it, or talk to the smith and press <b>Use the anvil</b>.' } },
-        { target: () => document.querySelector('#anvil [data-cap="weapon"]') || document.querySelector('#anvil .av-pips'), title: 'How far it can go', text: `<b>Every piece has a limit</b>: the row of marks. Higher-level gear goes further, up to +${MAX_PLUS}, and a boss's goes further than a monster's.`, next: true },
+        ...(!on ? [{ target: () => document.querySelector('#anvil .av-list'), title: 'All at their limit', text: '<b>Everything you wear is as strong as it goes.</b> Higher-level gear goes further, and starts here again.', next: true }] : [{ before: () => { const b = document.querySelector(`#anvil [data-sel="${on}"]:not(.on)`); if (b) b.click(); }, target: () => document.querySelector(`#anvil [data-up="${on}"]`) || document.querySelector('#anvil .av-go'), title: 'Your first pass', text: `<b>Your ${word} is on it.</b> The quest gave you the scrap and gold for this one.`, do: 'Press Upgrade', click: true, until: () => { const w = p().equipped[on]; return !!w && (w.plus || 0) > plus0; }, lost: { target: () => document.querySelector('#talk [data-open-anvil]'), text: 'The anvil stands by the forge in Haven (the guide line leads there): <b>right-click</b> it, or talk to the smith and press <b>Use the anvil</b>.' } }]),
+        { target: () => document.querySelector('#anvil [data-cap]') || document.querySelector('#anvil .av-pips'), title: 'How far it can go', text: `<b>Every piece has a limit</b>: the row of marks. Higher-level gear goes further, up to +${MAX_PLUS}, and a boss's goes further than a monster's.`, next: true },
         { target: () => document.querySelector('#anvil .av-card'), title: 'Scrap and gold', text: '<b>Each pass costs more than the last.</b> Scrap comes from gear you do not need. Past +10 a pass can fail, and even break the piece: the odds are shown first.', next: true },
         // (2.24.1) the amber arrow: a new level's piece starts at +0, and that is the one to work on
         { target: () => document.querySelector('#anvil .av-card'), title: 'A new level of gear starts at +0', text: '<b>A new piece can look weaker only because it is +0.</b> An <b style="color:var(--gold)">amber arrow</b> in your bag marks one that will be better: wear it, then work it here.', next: true },

@@ -7892,6 +7892,7 @@ export class World {
     if (q.goal.read || q.goal.sign || q.goal.signs) st.n = Math.min(this.questNeed(q), this.signsFor(q.goal));
     if (q.goal.wave && (this.bestWave >= q.goal.wave || q.retired)) st.n = 1; // (2.3.1) the Ring is gone: its quests are done as they stand
     if (q.goal.spec && p.spec) st.n = 1; // (1.31.2) a subclass already chosen
+    if (q.goal.upgrade && !SLOTS.some((k) => p.equipped[k] && (p.equipped[k].plus || 0) < plusCap(p.equipped[k]))) st.n = q.goal.upgrade; // (2.78.1) all they wear is at its limit: there is no pass to make
     if (q.goal.job && p.job1) st.n = 1; // (1.91) the First Job already taken
     if (q.goal.weave && Object.values(p.woven || {}).some((ids) => ids && ids.length)) st.n = 1; // (1.10.2) a thread already woven counts
     if (q.goal.mend && p.mends > 0) st.n = 1; // (1.12.5) a thread mended before you took the quest counts

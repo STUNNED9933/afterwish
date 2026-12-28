@@ -112,6 +112,7 @@ with sync_playwright() as pw:
             if k not in talked: talked.add(k); say(at(), 'pop-up', s['pop'], snap('pop'))
             pg.keyboard.press('Escape'); step(0.4); continue
         fight = s['near'] and s['near']['d'] < (12.5 if a.cls in ('archer', 'mage') else 7) and not s['safe'] and (not s['walk'] or s['near']['d'] < 4)
+        if fight and ki % 7 == 3: pg.keyboard.press("Space")
         if fight:
             xy = J("([x, z]) => { const R = game.renderer; const v = R.toScreen ? R.toScreen(x, z) : null; if (v) return [v.x, v.y]; const V = R.camera.position.clone().set(x, 1, z).project(R.camera); return [(V.x + 1) / 2 * innerWidth, (1 - V.y) / 2 * innerHeight]; }", [s['near']['x'], s['near']['z']])
             pg.mouse.move(max(5, min(1275, xy[0])), max(5, min(715, xy[1])));

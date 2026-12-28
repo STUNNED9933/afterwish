@@ -8359,7 +8359,8 @@ export class World {
   }
   /** Every tab's points left, together (the bar's note; the old skillPoints). */
   treePoints() {
-    return TABS.reduce((n, [tab]) => n + this.tabPoints(tab), 0);
+    // (2.78.0) of the tabs that are open: a hero of level 10 was told for as long as they had no First Job to spend six points on nine skills that took none
+    return TABS.reduce((n, [tab]) => n + (this.tabOpen(tab) ? this.tabPoints(tab) : 0), 0);
   }
   /** Has the hero reached this tab (its job)? */
   tabOpen(tab) {

@@ -256,7 +256,7 @@ function renderTreePage(world, body, { send, tooltip, links }) {
   const note = (text) => { const n = document.createElement('p'); n.className = 'sk-note'; n.innerHTML = keyed(text); list.appendChild(n); };
   const open = world.tabOpen(jtab);
   if (!open && jtab !== 'j5') {
-    note(jtab === 'j1' ? `Your 1st Job comes at level ${TAB_LEVEL.j1}, from your instructor by the well in Haven.`
+    note(jtab === 'j1' ? `Your 1st Job comes at level ${TAB_LEVEL.j1}, from your instructor by the well in Haven.${pts > 0 ? ` ${pts} point${pts === 1 ? ' waits' : 's wait'} for it.` : ''}`
       : jtab === 'j2' && !sp ? `Your 2nd Job is your subclass, from level ${CONFIG.SPEC_LEVEL}.`
       : `The ${JOB_WORD[jtab]} opens at level ${TAB_LEVEL[jtab]}. You are level ${p.level}. Its skills are here to plan for.`);
   }
@@ -277,8 +277,8 @@ function renderTreePage(world, body, { send, tooltip, links }) {
   auto.type = 'button';
   auto.className = 'ms-auto';
   auto.textContent = 'Auto Assign';
-  auto.disabled = pts <= 0;
-  auto.title = `Spend this job's points, the least-filled skill first`;
+  auto.disabled = pts <= 0 || !open; // (2.78.0) it looked ready, and did nothing
+  auto.title = open ? `Spend this job's points, the least-filled skill first` : 'These points wait for the job';
   auto.addEventListener('click', () => send({ type: 'autoTalents', tab: jtab }));
   foot.appendChild(auto);
   if (links) { // (14 Dec) Link Skills: a pop-up of their own, from here (Mastery's place)

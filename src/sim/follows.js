@@ -140,8 +140,8 @@ export const FOLLOWS = {
     e: { after: 'r', name: 'Swing Aboard', refund: 3, text: 'the grapple off the ghost ship comes back 3 seconds sooner.' },
   },
   pyromancer: {
-    z: { after: 'e', name: 'Trailfire', prime: 1, text: 'the lance out of a Flamestep sets 2 more burns on everything it passes through.' },
-    q: { after: 'z', name: 'Lashing Flame', more: 0.15, text: 'the chain after the lance lashes 15% harder.' },
+    z: { after: 'e', name: 'Trailfire', prime: 1, text: 'the firefly out of a Flamestep sets 2 more burns on everything it bites.' },
+    q: { after: 'z', name: 'Lashing Flame', more: 0.15, text: 'the chain after the firefly lashes 15% harder.' },
     x: { after: 'q', name: 'Fanned Flames', prime: 1, slow: [0.3, 2], text: 'the fan after the chain sets 2 more burns on what it strikes and slows it by 30% for 2 seconds.' },
     c: { after: 'x', name: 'Ring of Ash', stun: 0.4, prime: 1, text: 'the ring after the fan stuns what it strikes for 0.4 seconds (a boss keeps its feet) and sets 2 more burns.' },
     w: { after: 'c', name: 'Firebreak', refund: 2, text: 'the line drawn after the ring comes back 2 seconds sooner.' },

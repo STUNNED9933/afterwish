@@ -1204,6 +1204,7 @@ export const formMethods = {
         const bounces = def.bounces + (m.qBounces || 0) + (oath && oath.chain ? oath.chain : 0);
         const cdmg = dmg * (oath && oath.chain ? oath.mult : 1);
         const burn = Math.max(def.burn || 0, (m.chainBurn || 0) - 2); // (Everything Burns already sets 2; Second Sun and its kin set more)
+        if (this.lashStep(slot, def, cdmg, burn)) return true; // (2.83.0) sim/emberwork.js
         if (def.all) {
           // (1.16.5) every enemy within reach, at once
           const all = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) - e.radius <= range);

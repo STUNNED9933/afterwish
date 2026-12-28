@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### One spark (2.83.0)
+
+The next two of the subclasses' unfun skills (`docs/design/berserker-and-bosses.md`).
+
+- **Corsair** (`src/sim/powderwork.js`, `src/render/powderfx.js`, `test/powderwork.test.mjs`): Q is a string now (`PISTOLS`: a shot, two from the hip, the blunderbuss), the first two leave casks (`caskPlant`, one under each it strikes, six at most) and the third lights every one it reaches; W, Powder Line (`p.powder`), is lit by a shot, a cask, a cannonball or a second press (`powderSpark`) and burns along itself; S, Deck Gun (`p.gun`), fires three rounds where she aims; D, Coin Toss (`p.coin`), sends her next Q to everybody within 9 m of it. Three of hers can stand at once, so their second presses are asked for by `powderAgain`, not by the one `p.sigRe`. Loaded Dice may be rolled once more.
+- **Pyromancer** (`src/sim/emberwork.js`, `src/render/emberfx.js`, `test/emberwork.test.mjs`): Q is a string (`LASHES`: the lash, a ring of fire, everything burning goes up); W, Firefly (`p.fly`), goes from one to the next by itself.
+- **A path's own S for those who play it already** (`swapStart`): a path's own skill costs a point, so a hero from before kept the class's S on the key until they found the new one on the skill page. Once for each update that gives a path its own S (`swapV`), whoever has the class's learnt gets it, for the point the page has to spare.
+- The pictures of the new keys are made from the game's own paintings for now (`tools/art/iconvariants.py --only=powder`); `tools/art/kits.js` has the words to paint them by.
+
 ### Three blades (2.82.0)
 
 Ko Ko, 29 December 2026: replace the unfun skills of the subclasses not yet reworked, by what the reworked ones taught (`docs/design/berserker-and-bosses.md`). The first three; each is measured again (ledger 100% at every rung).

@@ -5,14 +5,14 @@
 //   S  Deck Gun         set down where she stands; it fires at once where she aims, and again at each press, three rounds, the last the great one (it was the Assassin's Shadow Swap)
 //   D  Coin Toss        a coin in the air where she aims; the next Q goes to it and rings off to everybody round it, sure crits. Heads, and it rings twice (it was a second hook: E is one)
 // E, R, A, F, Z, X, C, T stay.
-import { DICE } from './newkits.js';
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz), r2 = (v) => Math.round(v * 100) / 100;
+export const DICE = { dur: 10, as: 0.25, crit: 25, dmg: 0.3 };
 export const POWDER = {
   hip: { share: 0.5 },
   blast: { len: 15, angle: 0.8, close: 5, more: 0.3, reach: 1.2 },
-  line: { len: 12, width: 1.7, secs: 2, pour: 0.3, burn: 1.05, slow: 0.3, run: 0.4, near: 2.4, parts: 6 },
-  gun: { secs: 8, rounds: 3, reach: 16, r: 3, gap: 0.32, fly: 0.3, hit: 0.55, last: 1.1, lastR: 4.2, near: 1 },
+  line: { len: 12, width: 2.2, secs: 2, pour: 0.3, burn: 1.05, slow: 0.3, run: 0.4, near: 2.4, parts: 6 },
+  gun: { secs: 8, rounds: 3, idle: 1.5, reach: 16, r: 3.4, gap: 0.32, fly: 0.3, hit: 0.55, last: 1.1, lastR: 4.2, near: 1 },
   reroll: 2,
   coin: { reach: 10, up: 0.18, secs: 3, r: 9, most: 7, own: 0.8, again: 0.6, beat: 0.18, fall: 0.35, fallR: 3 },
 };
@@ -129,7 +129,7 @@ export const powderworkMethods = {
     const p = this.player; if (p.dead) { p.powder = p.gun = p.coin = null; return; }
     if (p.powder && this.time >= p.powder.until) this.powderLight();
     const G = p.gun, C = p.coin; if (G && G.first && this.time >= G.next) { const [fx, fz] = G.first; G.first = null; this.gunFire(fx, fz); } // the first goes where she aimed as she set it down
-    if (p.gun && p.gun === G && this.time >= G.until - POWDER.gun.gap * G.left && this.time >= G.next) { // what she did not fire, it fires
+    if (p.gun && p.gun === G && this.time >= Math.min(G.next + POWDER.gun.idle, G.until - POWDER.gun.gap * G.left) && this.time >= G.next) { // what she does not fire, it fires at whoever is nearest
       let t = null, bd = 1e9; for (const e of this.enemies) { if (e.dead || e.state === 'spawn' || e.ally) continue; const d = dist(e.x, e.z, G.x, G.z); if (d < bd && d <= POWDER.gun.reach + 2) { bd = d; t = e; } }
       if (t) this.gunFire(t.x, t.z); else if (this.time >= G.until) { p.gun = null; this.emit('sig', { k: 'gone', slot: G.slot, sig: 'gun', x: G.x, z: G.z }); }
     }

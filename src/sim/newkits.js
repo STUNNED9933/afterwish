@@ -21,7 +21,7 @@
 //   broadside   (Corsair, Ghost Captain) a line of cannon shot walking toward the cursor
 //
 // Every number is a placeholder to be tuned on the benches (balance.js POWER and ETERNAL_POWER carry the rest).
-import { PISTOLS } from './powderwork.js'; // (2.83.0)
+import { PISTOLS, DICE } from './powderwork.js'; // (2.83.0)
 import { DRAWS, STILL } from './stillwork.js'; // (2.82.0)
 import { CLOSE_CALL } from './closecall.js';
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
@@ -38,7 +38,7 @@ export const TURRET = { max: 4, range: 16, every: 0.7, hp: 0.6, burst: 2.5, over
 /** The Ley Mage's circle and Resonance. */
 export const LEY = { dmg: 0.25, haste: 150, max: 5 }; // (gear rework) haste is a cooldown-reset chance now: 150 points, 15%
 /** The Corsair's dice: what each face gives for 10 seconds (a 6 gives all three). */
-export const DICE = { dur: 10, as: 0.25, crit: 25, dmg: 0.3 };
+export { DICE }; // (2.83.0) sim/powderwork.js holds it now
 
 // ------------------------------------------------------------------------------------------------- subclasses
 export const NEW_SPECS = {

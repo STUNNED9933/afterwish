@@ -56,7 +56,7 @@ Order: Samurai (also falls most in boss fights), Assassin, Shadowdancer, Corsair
 Done (2.82.0): Samurai (`sim/stillwork.js`: Q three draws, W Hanging Cut, S Moon on Water, nothing touches him in Q's dash), Assassin (`sim/darkwork.js`: Q2 both blades, W three needles torn out, A the lotus thrown, D Hush the dark).
 Next, Shadowdancer: Q's third throw something else, W Twin Fangs crosses where she points and so do her shadows', S her own (it is the Assassin's Shadow Swap).
 
-Shadowdancer done too (`sim/veilwork.js`). What is wrong in the other seven, and what takes its place (W was the same "line 14 m long, quick to come back" in all of them; the three archers share one S):
+Shadowdancer done too (`sim/veilwork.js`). Corsair and Pyromancer done (2.83.0, `sim/powderwork.js`, `sim/emberwork.js`; the table's Deck Gun fires as it is set, and by itself if left alone). When a path gets its own S, raise `swapV` in `swapStart` (world.js) by one. What is wrong in the other seven, and what takes its place (W was the same "line 14 m long, quick to come back" in all of them; the three archers share one S):
 
 | Path | Its idea | Replace | With |
 |---|---|---|---|

@@ -13,6 +13,7 @@ import { MENDER } from '../sim/mender.js';
 import { bankPath, rayHit, bankObstacles, bankAuto, TRIP, BANK, EVO_ARCHER } from '../sim/archerkit.js'; // (2.7.1); (2.8.0) the Evolutions
 import { FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
 import { VEIL, bowed } from '../sim/veilwork.js'; // (2.82.0)
+import { EMBERS } from '../sim/emberwork.js'; // (2.83.0)
 import { POWDER } from '../sim/powderwork.js'; // (2.83.0)
 import { DARKS } from '../sim/darkwork.js'; // (2.82.0)
 import { STILL } from '../sim/stillwork.js'; // (2.82.0)
@@ -310,6 +311,7 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       if (!mine.length) ring(ax, az, S.radius, 0.35);
       break;
     }
+    case 'firefly': { ring(hx, hz, EMBERS.fly.reach, 0.25, 0xffa040); const F = p && p.fly; let t = null, bd = 1e9; for (const e of foes) if (!e.dead && Math.hypot(e.x - hx, e.z - hz) <= EMBERS.fly.reach + (e.radius || 0.6)) { const d = Math.hypot(e.x - gx, e.z - gz); if (d < bd) { bd = d; t = e; } } if (F) { const e = foes.find((o) => o.id === F.to); ring(e ? e.x : F.x, e ? e.z : F.z, EMBERS.fly.r, 1, 0xffa040); } else if (t) ring(t.x, t.z, (t.radius || 0.6) + 0.4, 1, 0xffa040); break; } // (2.83.0)
     case 'powder': lane(hx, hz, dir, POWDER.line.len, POWDER.line.width, 0xffb050); for (const c of world.casks || []) if (world.cur && c.pid === world.cur.pid) ring(c.x, c.z, 0.7, 0.8, 0xffb050); break; // (2.83.0)
     case 'gun': { const G = p && p.gun, ox = G ? G.x : hx, oz = G ? G.z : hz, a = Math.atan2(gz - oz, gx - ox), d = Math.min(POWDER.gun.reach, Math.max(1.5, Math.hypot(gx - ox, gz - oz))); if (!G) { ring(hx, hz, 1.1, 1, 0xffb050); ring(hx, hz, POWDER.gun.reach, 0.25, 0xffb050); } else { band(ox, oz, a, d, 0.08, 0.5); ring(ox + Math.cos(a) * d, oz + Math.sin(a) * d, G.left > 1 ? POWDER.gun.r : POWDER.gun.lastR, 1, 0xffb050); } break; }
     case 'coin': { const d = Math.max(2, Math.min(POWDER.coin.reach, Math.hypot(gx - hx, gz - hz))); ring(hx + cos * d, hz + sin * d, POWDER.coin.r, 0.6, 0xffd070); ring(hx + cos * d, hz + sin * d, 0.5, 1, 0xffd070); break; }

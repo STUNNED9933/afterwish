@@ -8,7 +8,7 @@ const FIRE = 'f5_corsair_hit', GOLD = 0xffd070, HOT = 0xfff0c8, ORANGE = 0xff8a2
 const shake = (R, ev, k) => { if (ev.ally) k *= 0.35; R.shake = Math.max(R.shake || 0, k); };
 const swing = (R, ev, move, dur) => { const an = ev.ally ? R.allyAnim && R.allyAnim(ev.hero) : R.heroAnim; if (an && !ev.echo && !ev.auto) { an.move = move; an.swing = 0; an.swingDur = dur; } };
 const from = (R, ev) => { const g = !ev.ally && R.hero && R.hero.group ? R.hero.group.position : null; return g ? { x: g.x, z: g.z } : { x: ev.x, z: ev.z }; };
-const blaze = (V, x, z, s, o = {}) => sprite(V, FIRE, { x, z, y: V.h(x, z) - 0.15, w: s, h: s, stand: true, feet: true, way: 'up', draw: 0.09, dur: 0.6, out: 0.35, edge: ORANGE, glow: 1.2, lean: (Math.random() - 0.5) * 0.3, ...o });
+const blaze = (V, x, z, s, o = {}) => sprite(V, FIRE, { x, z, y: V.h(x, z) - 0.15, w: s * 0.72, h: s * 1.15, stand: true, feet: true, way: 'up', draw: 0.09, dur: 0.6, out: 0.35, edge: ORANGE, glow: 1.2, lean: (Math.random() - 0.5) * 0.3, ...o });
 const smoke = (V, x, z, n, o = {}) => V.emit({ x, y: V.h(x, z) + 0.7, z, n, frame: F.SMOKE, smoke: true, color: SMOKE, alpha: 0.5, size: 0.9, size1: 2.6, life: 1, speed: 2.4, spread: 0.6, up: 1.2, drag: 2, ...o });
 const boom = (V, x, z, r) => { blaze(V, x, z, r * 1.5); V.impact({ x, z, radius: r, color: GOLD, color2: ORANGE, kind: 'scorch', dust: true }); V.emit({ x, y: V.h(x, z) + 0.6, z, n: 18, frame: F.SPARK, color: HOT, color2: ORANGE, size: 0.32, life: 0.5, speed: r * 4.4, up: 6, grav: 16, stretch: 2, drag: 1.2 }); smoke(V, x, z, 7, { spread: r * 0.4 }); };
 const muzzle = (V, x, z, a, k = 1, y = 1.3) => {

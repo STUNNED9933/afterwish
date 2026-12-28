@@ -80,7 +80,7 @@ export const CODEX_ENTRIES = {
     P('q', 'e', 'Chain Step', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'land', burn: 2 }, 'Lash, then step: the chain follows.', 'Flamestep within a moment of Searing Chain bursts where you land (4 m, 80% of the chain, 2 burns).'),
     P('w', 'q', 'Wall to Chain', 'spread', { most: 3, reach: 8, share: 0.4, burn: 2 }, 'Draw the wall, then lash.', 'Searing Chain right after Line of Fire leaps to 3 more enemies within 8 m (40%, 2 burns).'),
     P('e', 'w', 'Stepping Wall', 'haste', { slots: ['e'], share: 0.5 }, 'Step, then draw.', 'Line of Fire straight after Flamestep brings Flamestep back 50% sooner.'),
-    P('z', 'e', 'Lance and Leap', 'nova', { r: 4, mult: 1, src: 'z', at: 'from', burn: 2 }, 'Lance, then leap away.', 'Flamestep after Ember Lance leaves fire where you were (4 m, 100% of Ember Lance, 2 burns).'),
+    P('z', 'e', 'Light and Leave', 'nova', { r: 4, mult: 1, src: 'z', at: 'from', burn: 2 }, 'Let it go, then leap away.', 'Flamestep after Firefly leaves fire where you were (4 m, 100% of Firefly, 2 burns).'),
   ],
   frostbinder: [
     P('q', 'e', 'Rime Step', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'from', frost: 2 }, 'Lance, then step away.', 'Rimestep within a moment of Frost Lance shatters ice where you were (4 m, 80% of the lance, 2 Hoarfrost).'),

@@ -113,8 +113,8 @@ function setup(spec, more = []) {
   for (let i = 0; i < 3; i++) A.hit({ sigPet: true, source: 'b1' });
   ok(A.p.dbN === 3 && near(A.hit() / d0, 1 + 3 * PR.dragonBlood.per), "Dragon's Blood: three bites, three times warmed", String(A.p.dbN));
   A.p.dbN = 0; A.p.dbT = 0; const plain = A.hit({ canCrit: true, forceCrit: true }) / A.hit();
-  A.p.cd.b1 = 0; A.p.castLock = 0; A.w.command({ type: 'cast', slot: 'b1', x: A.e.x, z: A.e.z }); A.run(0.7);
-  ok(!!REACTIONS.sharpshooter.primed(A.w, A.e, A.pid), 'her wyrm is circling it');
+  A.p.cd.b1 = 0; A.p.castLock = 0; A.w.command({ type: 'cast', slot: 'b1', x: A.e.x, z: A.e.z }); A.run(1.3); // (28 Dec) it flies its line of fire first, then circles
+  ok(!!REACTIONS.sharpshooter.primed(A.w, A.e, A.pid), 'her dragon has it within reach');
   A.p.dbN = 0; A.p.dbT = 0; const eyed = A.hit({ canCrit: true, forceCrit: true }) / A.hit();
   ok(near(plain, A.cm) && near(eyed, A.cm + PR.huntersEye.crit), "Hunter's Eye: a crit on the one her wyrm circles", `${plain.toFixed(2)} ${eyed.toFixed(2)}`);
 }

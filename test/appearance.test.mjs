@@ -196,17 +196,18 @@ assert.ok(poses >= 2 * rigs.length);
       const look = { ...PRESETS[0][1], body: frame, build: edge, waist: 100 - edge };
       body.geometry = sculptHero(body, look);
       for (const F of FAMILIES) for (let last = 0, ts = Object.keys(F.tiers).map(Number), i = 0; i < ts.length; i++) {
-        const tier = ts[i];
-        const codes = [0, 1, 2].map(() => tier * 32 + 3).concat(0), mesh = makeArmour(body, codes, cls, look);
+        const tier = ts[i], suit = tier > 200 ? ['whalesinger', 'soulstitcher', 'dawnwing'][tier - 201] : null; // (28 Dec) family 5 is no gear: the Mender's three forms, each worn under its own name, one at a time, with a coat or a gown that stands well out from the body
+        if (suit) last = 0;
+        const codes = [0, 1, 2].map(() => tier * 32 + 3).concat(0), mesh = makeArmour(body, codes, suit || cls, look);
         assert.ok(mesh?.isSkinnedMesh && mesh.skeleton === body.skeleton, `${cls} ${frame} tier ${tier}`);
         const n = mesh.geometry.index.count / 3;
         assert.ok(n > last, `${cls} ${frame}: more on it at tier ${tier}`); last = n;
-        assert.ok(n < 16000, `${cls} ${frame} tier ${tier}: ${n} triangles`);
+        assert.ok(n < (suit ? 18000 : 16000), `${cls} ${frame} tier ${tier}: ${n} triangles`);
         mesh.geometry.computeBoundingBox(); body.geometry.computeBoundingBox();
-        const a = mesh.geometry.boundingBox, b = body.geometry.boundingBox.clone().applyMatrix4(body.bindMatrix).expandByScalar(0.24);
+        const a = mesh.geometry.boundingBox, b = body.geometry.boundingBox.clone().applyMatrix4(body.bindMatrix).expandByScalar(suit ? 0.6 : 0.24);
         assert.ok(b.containsBox(a), `${cls} ${frame} tier ${tier}: close to the body`);
         assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
-        for (const slot of [0, 1, 2]) assert.ok(makeArmour(body, codes.map((c, k) => (k === slot ? c : 0)), cls, look), `${cls} ${frame} slot ${slot}`);
+        for (const slot of [0, 1, 2]) assert.ok(makeArmour(body, codes.map((c, k) => (k === slot ? c : 0)), suit || cls, look), `${cls} ${frame} slot ${slot}`);
         worn++;
       }
       // (23 Dec) the skin under the plates moves with them, sums to one, belongs to real bones, and is itself again when they come off
@@ -214,7 +215,7 @@ assert.ok(poses >= 2 * rigs.length);
         const f = { body, sculpt: body.geometry }, S = body.geometry.attributes.skinIndex.array, W = body.geometry.attributes.skinWeight.array, s0 = S.slice(), w0 = W.slice();
         for (const F of FAMILIES) {
           const code = Number(Object.keys(F.tiers)[0]) * 32;
-          pinSkin(f, [code, code, code], cls, frame);
+          pinSkin(f, [code, code, code], code >> 5 > 200 ? 'whalesinger' : cls, frame);
           let moved = 0;
           for (let i = 0; i < W.length; i += 4) {
             if (W[i] !== w0[i] || S[i] !== s0[i]) moved++;

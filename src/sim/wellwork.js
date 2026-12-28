@@ -1,4 +1,4 @@
-// (2.84.0) The Ley Mage, reworked (docs/design/berserker-and-bosses.md, 29 December 2026). One idea: places. What is thrown near a place of hers goes to it.
+// (2.83.0) The Ley Mage, reworked (docs/design/berserker-and-bosses.md, 29 December 2026). One idea: places. What is thrown near a place of hers goes to it.
 //
 //   Q  Ley Bolt   a bolt; two that go out to either side and cross where she aims; the heavy bolt (two of the three were the same)
 //   W  Ley Well   it draws them in and Marks them; for 4 seconds every bolt of hers that passes near bends into it and bursts there, twice; it shuts by itself, or pressed again, the harder the more it has drunk (it was the line that nine paths had)
@@ -24,7 +24,7 @@ export const wellworkMethods = {
     }
     if (!def.cross) return false;
     const d = Math.max(4, Math.min(def.range, dist(x, z, p.x, p.z))), tx = p.x + dCos(a) * d, tz = p.z + dSin(a) * d;
-    for (const s of [-1, 1]) { const ox = p.x - dSin(a) * 2.2 * s, oz = p.z + dCos(a) * 2.2 * s, b = dAtan2(tz - oz, tx - ox); this.projectiles.push({ id: this.nextId++, owner: 'player', kind: 'bolt', slot, x: ox, z: oz, px: ox, pz: oz, vx: dCos(b) * def.speed, vz: dSin(b) * def.speed, speed: def.speed, radius: 0.5, dmg: dmg * 0.55, splash: (def.splash || 0) * (this.mods.qRadius || 1), splashMult: this.mods.qSplashFull ? 1 : def.splashMult || 0, bleed: this.mods.qBleed || 0, parryable: false, reflected: false, life: def.range / def.speed, dead: false }); }
+    for (const s of [-1, 1]) { const ox = p.x - dSin(a) * 2.2 * s, oz = p.z + dCos(a) * 2.2 * s, b = dAtan2(tz - oz, tx - ox); this.projectiles.push({ id: this.nextId++, owner: 'player', kind: 'bolt', fx: 'ley', slot, x: ox, z: oz, px: ox, pz: oz, vx: dCos(b) * def.speed, vz: dSin(b) * def.speed, speed: def.speed, radius: 0.5, dmg: dmg * 0.55, splash: (def.splash || 0) * (this.mods.qRadius || 1), splashMult: this.mods.qSplashFull ? 1 : def.splashMult || 0, bleed: this.mods.qBleed || 0, parryable: false, reflected: false, life: def.range / def.speed, dead: false }); }
     this.emit('cast', { slot, fx: 'bolt', x: p.x, z: p.z, dir: a, ley: true }); return true;
   },
   wellBurst(d) {

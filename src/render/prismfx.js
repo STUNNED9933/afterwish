@@ -1,6 +1,6 @@
-// (2.84.0) What the Frostbinder's and the Ley Mage's reworked skills look like (sim/prismwork.js, sim/wellwork.js): ice that stands, and a well in the ley. Their own paintings (assets/fx/f5_frostbinder_*, f5_leymage_*); no drawn lines.
+// (2.83.0) What the Frostbinder's and the Ley Mage's reworked skills look like (sim/prismwork.js, sim/wellwork.js): ice that stands, and a well in the ley. Their own paintings (assets/fx/f5_frostbinder_*, f5_leymage_*); no drawn lines.
 import { F } from './vfx.js';
-import { sprite } from './paintfx.js';
+import { onLand as sprite } from './paintfx.js';
 
 const ICE = 'f5_frostbinder_hit', WHIRL = 'f5_leymage_hit', LEYRING = 'f5_leymage_great', PALE = 0xeafaff, BLUE = 0x6ac0ff, VIO = 0x9a60ff, SOFT = 0xd8c8ff, TAU = Math.PI * 2;
 const shake = (R, ev, k) => { if (ev.ally) k *= 0.35; R.shake = Math.max(R.shake || 0, k); };

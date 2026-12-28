@@ -1,6 +1,6 @@
 // (2.82.0) What the Assassin's reworked skills look like (sim/darkwork.js): needles that stay in, a lotus of knives that opens and shuts, and the dark. Her own two paintings (assets/fx/f5_assassin_*), smoke, steel; no drawn lines.
 import { F } from './vfx.js';
-import { sprite } from './paintfx.js';
+import { onLand as sprite } from './paintfx.js';
 
 const TAU = Math.PI * 2, CROSS = 'f5_assassin_hit', PALE = 0xe8d8ff, VIO = 0x9a50ff, DEEP = 0x2a1048;
 const shake = (R, ev, k) => { if (ev.ally) k *= 0.35; R.shake = Math.max(R.shake || 0, k); };

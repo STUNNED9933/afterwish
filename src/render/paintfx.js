@@ -39,12 +39,15 @@ export function sprite(V, name, o) {
   const step = (dt) => {
     t += dt; if (o.stop && o.stop()) t = Math.max(t, dur); /* (2.82.0) called off */ if (t < 0) return true; if (t >= dur) { V.scene.remove(g); m.material.dispose(); if (o.drape) m.geometry.dispose(); return false; }
     const a = Math.min(1, t / draw), k = t / dur, e = ease(a), f = o.follow ? o.follow() : null, s = g0 + (g1 - g0) * ease(k); g.visible = true; U.uIn.value = U.uWay.value ? e : 1; U.uOut.value = k < out ? 0 : (k - out) / (1 - out); U.uA.value = A * (U.uWay.value ? 1 : Math.min(1, a * 1.4));
-    const mv = o.move ? ease(k) : 0, r = o.rise ? o.rise[0] + (o.rise[1] - o.rise[0]) * (o.fall ? a * a : e) : 0; g.position.set((f ? f.x : o.x) + (o.move ? o.move[0] * mv : 0), y + r, (f ? f.z : o.z) + (o.move ? o.move[1] * mv : 0));
+    const mv = o.move ? ease(k) : 0, r = o.rise ? o.rise[0] + (o.rise[1] - o.rise[0]) * (o.fall ? a * a : e) : 0; g.position.set((f ? f.x : o.x) + (o.move ? o.move[0] * mv : 0), y + r, (f ? f.z : o.z) + (o.move ? o.move[1] * mv : 0)); if (o.land) g.position.y += heightAt(g.position.x, g.position.z); // (2.83.0) these pictures have a shader of their own: nothing else lifts them over the hills
     if (o.stand) { const C = V.camera; if (C) g.rotation.y = Math.atan2(C.position.x - g.position.x, C.position.z - g.position.z); g.scale.set(o.w * s, o.h * s, 1); } else { spin += (o.spin || 0) * dt; g.rotation.y = -(o.dir || 0) + spin; g.scale.set(o.w * s, 1, o.h * s); if (o.drape && (o.spin || o.move || o.grow || !m.userData.laid)) lay(m, g, o, s); }
     return true;
   };
   V.items.push({ update: step }); return g;
 }
+
+/** (2.83.0) The same, its `y` counted from the ground under it (V.h is always 0: the land is added by the shaders of everything else, sparks and models; a picture made with V.h alone stood at sea level, half in a hill). */
+export const onLand = (V, name, o) => sprite(V, name, { land: true, ...o });
 
 /**
  * Her wings: two of them, each a picture on a hinge at her back, opening with how high she is (sim/menderkit.js LIFT) and beating as she goes. `at`: { x, y, z, yaw }.

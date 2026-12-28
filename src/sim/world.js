@@ -10,8 +10,8 @@
 // same World can run on a server.
 import { weaveMethods } from './weave.js'; // (2.68.0) Q's pace, and E cutting a cast short
 import { cancelMethods, CANCEL } from './cancel.js'; // (2.72.0) animation cancelling, timed
-import { prismworkMethods } from './prismwork.js'; // (2.84.0) the Frostbinder
-import { wellworkMethods } from './wellwork.js'; // (2.84.0) the Ley Mage
+import { prismworkMethods } from './prismwork.js'; // (2.83.0) the Frostbinder
+import { wellworkMethods } from './wellwork.js'; // (2.83.0) the Ley Mage
 import { emberworkMethods } from './emberwork.js'; // (2.83.0) the Pyromancer
 import { powderworkMethods } from './powderwork.js'; // (2.83.0) the Corsair
 import { veilworkMethods, VEIL } from './veilwork.js'; // (2.82.0) the Shadowdancer
@@ -4264,7 +4264,7 @@ export class World {
         break;
       }
       case 'bolt': {
-        if (this.leyBolt(slot, def, a, x, z, dmg)) break; // (2.84.0) sim/wellwork.js
+        if (this.leyBolt(slot, def, a, x, z, dmg)) break; // (2.83.0) sim/wellwork.js
         p.facing = a;
         p.castLock = 0.12;
         const bolts = m[slot + 'Bolts'] || 1;
@@ -4276,7 +4276,7 @@ export class World {
             vx: dCos(ba) * def.speed, vz: dSin(ba) * def.speed, speed: def.speed,
             radius: 0.5, dmg: dmg * (bolts > 1 ? 0.65 : 1),
             splash: (def.splash || 0) * (m[slot + 'Radius'] || 1), splashMult: slot === 'q' && m.qSplashFull ? 1 : def.splashMult || 0,
-            bleed: m[slot + 'Bleed'] || 0, ice: !!def.ice,
+            bleed: m[slot + 'Bleed'] || 0, ice: !!def.ice, ...(def.icon && def.icon.startsWith('ley_bolt') ? { fx: 'ley' } : {}), // (2.83.0) ley, and not fire
             parryable: false, reflected: false, life: range / def.speed, dead: false,
           });
         }
@@ -4991,8 +4991,8 @@ export class World {
       if (d.kind === 'pathShot') { this.pathShot(d); continue; } // (2.42.0) sim/pathkit.js
       if (d.kind === 'mender') { this.menderDelayed(d); continue; } // sim/mender.js
       if (d.kind === 'rkStar') { this.rkStarFall(d); continue; } // (2.68.0) sim/rkeys.js
-      if (d.kind === 'prismSplit') { this.prismSplit(d); continue; } // (2.84.0) sim/prismwork.js
-      if (d.kind === 'wellBurst') { this.wellBurst(d); continue; } // (2.84.0) sim/wellwork.js
+      if (d.kind === 'prismSplit') { this.prismSplit(d); continue; } // (2.83.0) sim/prismwork.js
+      if (d.kind === 'wellBurst') { this.wellBurst(d); continue; } // (2.83.0) sim/wellwork.js
       if (d.kind === 'pyreRound') { this.pyreRound(d); continue; } // (2.83.0) sim/emberwork.js
       if (d.kind === 'powderFire') { this.powderFire(d); continue; } // (2.83.0) sim/powderwork.js
       if (d.kind === 'deckBall') { this.deckBall(d); continue; }
@@ -5266,8 +5266,8 @@ export class World {
     if (this.player && this.player.snare) this.triplineTick(); // (2.7.1) the Archer's rope (sim/archerkit.js)
     if (this.player && this.player.traps) this.trapTick(); // (2.8.0) Two Stakes' trap lines
     if (this.player && this.player.orbit) this.orbitTick(dt); // (2.80.0)
-    if (this.player && this.player.prisms) this.prismStep(); // (2.84.0) sim/prismwork.js
-    if (this.player && this.player.well) this.wellStep(dt); // (2.84.0) sim/wellwork.js
+    if (this.player && this.player.prisms) this.prismStep(); // (2.83.0) sim/prismwork.js
+    if (this.player && this.player.well) this.wellStep(dt); // (2.83.0) sim/wellwork.js
     if (this.player && this.player.fly) this.flyStep(); // (2.83.0) sim/emberwork.js
     if (this.player && (this.player.powder || this.player.gun || this.player.coin)) this.powderStep(); // (2.83.0) sim/powderwork.js
     if (this.player && this.player.pirouette) this.pirouetteStep(); // (2.82.0) sim/veilwork.js
@@ -16873,7 +16873,7 @@ export class World {
                   this.hitEnemy(o, pr.dmg * pr.splashMult, { source: pr.slot });
                   if (pr.ice && m.frostMax > 0 && !o.dead) this.addFrost(o, m.qSplashFrost || 1);
                 }
-                this.emit('burst', { x: pr.x, z: pr.z, radius: pr.splash, ice: !!pr.ice });
+                this.emit('burst', { x: pr.x, z: pr.z, radius: pr.splash, ice: !!pr.ice, color: pr.fx === 'ley' ? 0xb48cff : undefined });
               }
             } else {
               // An enemy projectile you parried back (or a Rimewall threw back).
@@ -18414,8 +18414,8 @@ Object.assign(World.prototype, enlightMethods); // (1.75) sim/enlight.js
 Object.assign(World.prototype, awakenMethods); // (1.76) sim/awaken.js
 Object.assign(World.prototype, weaveMethods); // (2.68.0) sim/weave.js
 Object.assign(World.prototype, cancelMethods); // (2.72.0) sim/cancel.js
-Object.assign(World.prototype, prismworkMethods); // (2.84.0)
-Object.assign(World.prototype, wellworkMethods); // (2.84.0)
+Object.assign(World.prototype, prismworkMethods); // (2.83.0)
+Object.assign(World.prototype, wellworkMethods); // (2.83.0)
 Object.assign(World.prototype, emberworkMethods); // (2.83.0) sim/emberwork.js
 Object.assign(World.prototype, powderworkMethods); // (2.83.0) sim/powderwork.js
 Object.assign(World.prototype, veilworkMethods); // (2.82.0) sim/veilwork.js

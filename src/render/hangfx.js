@@ -1,6 +1,6 @@
 // (2.82.0) What the Samurai's reworked skills look like (sim/stillwork.js): one white cut, lying in the air until somebody goes through it (his Horizon Cut's own painting), and the moon he leaves where he stood.
 import { F } from './vfx.js';
-import { sprite } from './paintfx.js';
+import { onLand as sprite } from './paintfx.js';
 
 const TAU = Math.PI * 2, CUT = 'f5_samurai_great', MOON = 'f5_samurai_hit', PALE = 0xffffff, BLUE = 0xa8c8ff;
 const shake = (R, ev, k) => { if (ev.ally) k *= 0.35; R.shake = Math.max(R.shake || 0, k); };

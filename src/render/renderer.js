@@ -7066,7 +7066,7 @@ export class Renderer {
       if (pr.kind === 'sig') { sigShotStep(this, pr, m, alpha, SIG); continue; } // (1.36)
       if (pr.volley > 0) m.userData.volley = pr.volley; // (0.81.5) arrows folded into this one
       m.userData.kind = pr.kind;
-      const own = pr.ice ? 0x9fe6ff : { arrow: 0xfff0b0, spark: 0x8fd0ff, bolt: 0xff9a3a, orb: 0xc8f0ff, kunai: 0xe4d6ff, mote: 0xfff3b0, crescent: 0xff3a3a, lance: 0xfff0c0, eye: 0xffffff, holy: 0xfff4d8, shot2: pr.fx === 'crescent' ? 0xff3a3a : pr.fx === 'moon' ? 0xe8f0ff : 0xe4d6ff }[pr.kind]; // the hero's own shots (0.94: the Seraph's lance and eyes)
+      const own = pr.ice ? 0x9fe6ff : pr.fx === 'ley' ? 0xb48cff : { arrow: 0xfff0b0, spark: 0x8fd0ff, bolt: 0xff9a3a, orb: 0xc8f0ff, kunai: 0xe4d6ff, mote: 0xfff3b0, crescent: 0xff3a3a, lance: 0xfff0c0, eye: 0xffffff, holy: 0xfff4d8, shot2: pr.fx === 'crescent' ? 0xff3a3a : pr.fx === 'moon' ? 0xe8f0ff : 0xe4d6ff }[pr.kind]; // the hero's own shots (0.94: the Seraph's lance and eyes)
       m.userData.color = own || 0xd78bff;
       const want = own || (pr.reflected ? 0xbff2ff : pr.parryable ? 0xe7a8ff : COLORS.danger);
       if (m.material.userData.shared) {

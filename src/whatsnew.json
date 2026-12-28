@@ -1,13 +1,13 @@
 [
  {
   "version": "2.83.0",
-  "title": "One spark",
+  "title": "Powder, fire, ice and ley",
   "items": [
-   "Corsair: Q's first two presses leave powder casks. The third is a blunderbuss that sets them all off.",
-   "New for him: W pours a line of powder you can light, S is a ship's gun that fires where you aim, and D tosses a coin for your next Q to ring off.",
-   "Loaded Dice: not what you wanted? Press again within 2 seconds and roll once more.",
+   "Corsair: Q leaves powder casks and its third press sets them all off. W is a line of powder, S a ship's gun, D a coin for Q to ring off.",
    "Pyromancer: Q is a lash, a ring of fire, and then everything burning goes up. W is a firefly that finds the next one by itself.",
-   "If you had already learnt your class's S, your path's own S is on the key now."
+   "Frostbinder: W raises a Prism. A lance through it goes on as three, and the great third lance breaks it.",
+   "Ley Mage: W is a well that draws them in and drinks your bolts, bursting twice for each. Shut it for the last blow.",
+   "Skill pictures no longer sink into the hills, and your path's own S is on the key if you had your class's."
   ]
  },
  {

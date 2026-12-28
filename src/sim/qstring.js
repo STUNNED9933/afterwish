@@ -39,7 +39,7 @@ export const QSTR_STEPS = {
     { mult: 0.56 },
     { mult: 1.58, gap: true, behind: true, rangeMult: 1.9, heavy: true },
   ],
-  lance: [{ mult: 0.5 }, { mult: 0.56 }, { mult: 1.58, rangeMult: 1.3, heavy: true }], // (2.84.0) the Frostbinder's: sim/prismwork.js LANCES
+  lance: [{ mult: 0.5 }, { mult: 0.56 }, { mult: 1.58, rangeMult: 1.3, heavy: true }], // (2.83.0) the Frostbinder's: sim/prismwork.js LANCES
   chain: [{ mult: 0.5 }, { mult: 0.56 }, { mult: 1.58, rangeMult: 15 / 12, heavy: true }], // (2.83.0) the Pyromancer's: sim/emberwork.js LASHES
   shot: [{ mult: 0.5 }, { mult: 0.56 }, { mult: 1.58, rangeMult: 15 / 14, heavy: true }], // (2.83.0) the Corsair's, his own: sim/powderwork.js PISTOLS
   // the Mender's bell (sim/mender.js): two rings before her and one all round, its size its own
@@ -97,7 +97,7 @@ export function qStepDef(base, cls, n) {
   if (!['line', 'cone'].includes(S.become) && base.qSteps) { if (S.range) d.range = S.range; if (S.castFx) d.castFx = S.castFx; } // (2.81.0)
   if (S.become === 'cone') { Object.assign(d, { type: 'cone', range: S.range, angle: S.angle, castFx: S.castFx }); delete d.gap; } /* (`behind` stays: the stab before it is still on its way, and lands by this definition) */ // (2.82.0) the Assassin's second
   if (S.become === 'line') Object.assign(d, { type: 'line', range: S.range, width: S.width, stride: S.stride || 0, shove: S.shove || 0, castFx: S.castFx, ...(S.launch ? { launch: S.launch } : {}) });
-  if (S.twin) d.twin = true; // (2.84.0)
+  if (S.twin) d.twin = true; // (2.83.0)
   if (S.spear) d.spear = true;
   if (S.cross) d.cross = true;
   if (S.roll) d.roll = true;

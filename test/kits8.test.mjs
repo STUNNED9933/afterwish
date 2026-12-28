@@ -371,7 +371,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   }
   {
     const { w, p, live } = hero();
-    ok(w.kit.x.name === 'Pickpocket' && w.kit.c.name === 'Shadow Swap', 'the Corsair has Pickpocket on R and Shadow Swap on S');
+    ok(w.kit.x.name === 'Pickpocket' && w.kit.c.name === 'Deck Gun', 'the Corsair has Pickpocket on R and (2.83.0) a gun on S');
     const [t, other] = live; t.x = p.x + 4; t.z = p.z; t.facing = Math.PI; other.x = p.x + 8; other.z = p.z + 3;
     t.state = 'windup'; t.atk = { name: 'Lunge', parryable: true }; t.t = 0.2; t.dur = 1;
     p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: t.x, z: t.z }); steps(w, 20);
@@ -388,7 +388,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
     ok(t.hp < t.maxHp && !p.stolen, 'not winding up: a cut, and nothing to steal');
   }
   {
-    const { w, p, live } = hero();
+    const { w, p, live } = hero('assassin');
     const t = live[0]; t.x = p.x + 6; t.z = p.z; t.facing = Math.PI; // it faces you
     const x0 = p.x;
     p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: t.x, z: t.z }); steps(w, 20);
@@ -398,7 +398,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
     ok(Math.abs(p.x - (x0 + 6)) < 0.8 && Math.abs(t.x - x0) < 0.8 && away > 0 && t.stunT > 0, 'press again: you trade places, and it stands turned away from you, dazed', `hero ${p.x.toFixed(1)} foe ${t.x.toFixed(1)} away ${away.toFixed(2)}`);
   }
   {
-    const { w, p, live } = hero();
+    const { w, p, live } = hero('assassin');
     const x0 = p.x;
     p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: p.x + 30, z: p.z, free: true }); steps(w, 20);
     ok(p.dagger && p.dagger.eid == null && Math.abs(p.dagger.x - x0 - SWAP.range) < 0.6, 'with no one on its line, it sticks in the ground at 11 m');
@@ -406,7 +406,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
     ok(Math.abs(p.x - x0 - SWAP.range) < 0.8 && !p.dagger, 'press again: you are there');
   }
   {
-    const { w, p, live } = hero();
+    const { w, p, live } = hero('assassin');
     const B = live[0]; B.def = Object.assign({}, B.def, { boss: true }); B.x = p.x + 6; B.z = p.z; B.facing = Math.PI;
     p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: B.x, z: B.z }); steps(w, 20);
     w.command({ type: 'cast', slot: 'c', x: B.x, z: B.z }); steps(w, 2);

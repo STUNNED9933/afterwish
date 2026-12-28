@@ -17,7 +17,7 @@
 // the other into staying alive or controlling the fight.
 
 import { BLADE, STOMP } from './shieldwork.js';
-import { LANCES } from './prismwork.js'; // (2.84.0)
+import { LANCES } from './prismwork.js'; // (2.83.0)
 import { LASHES } from './emberwork.js'; // (2.83.0)
 import { CLAWS } from './redwork.js';
 import { BLADES, DARKS } from './darkwork.js'; // (2.82.0) // (2.81.0)

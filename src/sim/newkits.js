@@ -21,7 +21,7 @@
 //   broadside   (Corsair, Ghost Captain) a line of cannon shot walking toward the cursor
 //
 // Every number is a placeholder to be tuned on the benches (balance.js POWER and ETERNAL_POWER carry the rest).
-import { BOLTS } from './wellwork.js'; // (2.84.0)
+import { BOLTS } from './wellwork.js'; // (2.83.0)
 import { PISTOLS, DICE } from './powderwork.js'; // (2.83.0)
 import { DRAWS, STILL } from './stillwork.js'; // (2.82.0)
 import { CLOSE_CALL } from './closecall.js';

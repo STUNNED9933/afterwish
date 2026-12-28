@@ -1,4 +1,4 @@
-// (2.84.0) The Frostbinder, reworked (docs/design/berserker-and-bosses.md, 29 December 2026). One idea: ice that stands, and what is thrown through it.
+// (2.83.0) The Frostbinder, reworked (docs/design/berserker-and-bosses.md, 29 December 2026). One idea: ice that stands, and what is thrown through it.
 //
 //   Q  Frost Lance  a lance; two side by side, parting; and the Glacier Spear, wide and long (it was the same lance, over and over)
 //   W  Prism        a pillar of ice where she aims, three at once: a lance that meets one goes on from it as three, each at an enemy of its own; the Glacier Spear breaks it, and the pieces fly (it was a second, thinner lance)

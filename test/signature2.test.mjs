@@ -163,7 +163,7 @@ function setup(spec, spots, seed = 5) {
   const P = setup('pyromancer', [[4, 0.3]]); P.cast('x', 6, 0); P.run(0.6);
   ok(P.foes[0].burnStacks > 0 && !(P.foes[0].frostStacks > 0), 'Flame Fan burns');
   const Z = setup('frostbinder', [[6, 0]]); Z.cast('z', 8, 0); Z.run(0.3);
-  ok(Z.foes[0].frostStacks >= 1 && Z.all.some((e) => e.type === 'sig' && e.sig === 'prism') /* (2.84.0) test/prismwork.test.mjs */, 'Prism is ice: it leaves Hoarfrost');
+  ok(Z.foes[0].frostStacks >= 1 && Z.all.some((e) => e.type === 'sig' && e.sig === 'prism') /* (2.83.0) test/prismwork.test.mjs */, 'Prism is ice: it leaves Hoarfrost');
   const W = setup('berserker', [[3, 0]]);
   ok(W.w.kit.z.sig === 'rend' /* (2.81.0; a line before) */ && !W.w.kit.z.element, 'the Warrior\'s steel is steel for every Warrior');
 }

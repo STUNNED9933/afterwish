@@ -1,8 +1,7 @@
 // (2.83.0) What the Corsair's reworked skills look like (sim/powderwork.js): real powder on the ground, a real gun and a real coin; fire, smoke and his own painting (assets/fx/f5_corsair_hit) for what goes off. No drawn lines.
 import * as THREE from 'three';
 import { F } from './vfx.js';
-import { sprite } from './paintfx.js';
-import { heightAt } from './terrain.js';
+import { onLand as sprite } from './paintfx.js';
 
 const FIRE = 'f5_corsair_hit', GOLD = 0xffd070, HOT = 0xfff0c8, ORANGE = 0xff8a20, SMOKE = 0xa8a49c, TAU = Math.PI * 2, UP = 2.3;
 const shake = (R, ev, k) => { if (ev.ally) k *= 0.35; R.shake = Math.max(R.shake || 0, k); };
@@ -35,10 +34,10 @@ function coinMesh() {
 function pour(R, V, ev) {
   if (!GRAIN) GRAIN = [keep(new THREE.IcosahedronGeometry(0.05, 0).scale(1.5, 0.6, 1.2)), keep(new THREE.MeshStandardMaterial({ color: 0x15131a, roughness: 0.55, metalness: 0.25 }))];
   const n = 900, m = new THREE.InstancedMesh(GRAIN[0], GRAIN[1], n), D = new THREE.Object3D(), c = Math.cos(ev.dir), s = Math.sin(ev.dir), H = { on: true, m };
-  for (let i = 0; i < n; i++) { const u = (i / n) * ev.len, r = (Math.random() + Math.random() + Math.random() - 1.5) * 0.72, x = ev.x + c * u - s * r, z = ev.z + s * u + c * r; D.position.set(x, heightAt(x, z) + 0.05, z); D.rotation.set(Math.random() * 3, Math.random() * 3, 0); D.scale.setScalar(0.5 + Math.random() * 1.1 - Math.min(0.4, Math.abs(r) * 0.4)); D.updateMatrix(); m.setMatrixAt(i, D.matrix); }
+  for (let i = 0; i < n; i++) { const u = (i / n) * ev.len, r = (Math.random() + Math.random() + Math.random() - 1.5) * 0.72, x = ev.x + c * u - s * r, z = ev.z + s * u + c * r; D.position.set(x, 0.04, z); D.rotation.set(Math.random() * 3, Math.random() * 3, 0); D.scale.setScalar(0.5 + Math.random() * 1.1 - Math.min(0.4, Math.abs(r) * 0.4)); D.updateMatrix(); m.setMatrixAt(i, D.matrix); }
   m.count = 0; m.frustumCulled = false; V.scene.add(m); let t = 0;
   V.items.push({ update: (dt) => { t += dt; if (H.burnt != null) { H.burnt += dt; } m.count = Math.min(n, Math.ceil((t / 0.16) * n)); if (t > ev.secs + 1 || H.burnt > 0.42 || !H.on) { V.scene.remove(m); m.dispose(); return false; } return true; } });
-  V.every(ev.secs - 0.2, 0.09, () => { if (!H.on || H.burnt != null) return; const u = Math.random() * ev.len; V.emit({ x: ev.x + c * u, y: heightAt(ev.x + c * u, ev.z + s * u) + 0.15, z: ev.z + s * u, n: 1, frame: F.SPARK, color: HOT, color2: ORANGE, size: 0.16, life: 0.25, up: 1 }); });
+  V.every(ev.secs - 0.2, 0.09, () => { if (!H.on || H.burnt != null) return; const u = Math.random() * ev.len; V.emit({ x: ev.x + c * u, y: 0.15, z: ev.z + s * u, n: 1, frame: F.SPARK, color: HOT, color2: ORANGE, size: 0.16, life: 0.25, up: 1 }); });
   return H;
 }
 const mine = (R, k) => R[k] || (R[k] = new Map());

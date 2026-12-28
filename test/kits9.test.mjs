@@ -64,7 +64,7 @@ const seen = (w, pred) => { const out = []; const em = w.emit.bind(w); w.emit = 
 }
 {
   // Swap Back and Shadow Mark
-  const { w, p, live } = hero('rogue', 70, 'corsair'); const a = live[0]; a.x = p.x + 5; a.z = p.z; p.stats.crit = 0;
+  const { w, p, live } = hero('rogue', 70, 'assassin' /* (2.83.0) the Corsair has an S of his own */); const a = live[0]; a.x = p.x + 5; a.z = p.z; p.stats.crit = 0;
   const x0 = p.x, z0 = p.z;
   p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: a.x, z: a.z, free: true }); steps(w, 2);
   w.command({ type: 'cast', slot: 'c', x: a.x, z: a.z }); steps(w, 2);

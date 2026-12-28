@@ -1281,7 +1281,7 @@ export const formMethods = {
         const lw = def.width * (m[slot + 'Radius'] || 1) * (oath && oath.lanceW ? oath.lanceW : 1);
         const ldmg = dmg * (oath && oath.lanceW ? oath.mult : 1);
         const ldef = (m.qFrost || 0) > (def.frost || 0) ? Object.assign({}, def, { frost: m.qFrost }) : def; // (Rimecaller)
-        if (this.lanceStep(slot, def, a, range, lw, ldmg, ldef)) return true; // (2.84.0) sim/prismwork.js
+        if (this.lanceStep(slot, def, a, range, lw, ldmg, ldef)) return true; // (2.83.0) sim/prismwork.js
         const cs = dCos(a), sn = dSin(a);
         for (const e of this.enemies) {
           if (e.dead || e.state === 'spawn') continue;

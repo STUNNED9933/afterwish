@@ -66,16 +66,15 @@ const cast = (w, slot, x, z) => { const p = w.player; p.cd[slot] = 0; p.castLock
   const evs = [];
   w.hitEnemy(e, 1000, { source: 'q' }); w.hitEnemy(e, 1000, { source: 'q' }); evs.push(...run(w, 0.05));
   ok((w.casks || []).length === 1, 'a pistol shot leaves a cask: one a second', String((w.casks || []).length));
-  evs.push(...run(w, C.icd)); w.hitEnemy(e, 1000, { source: 'q' }); evs.push(...run(w, C.icd + 0.05));
-  const hp0 = e.hp; w.hitEnemy(e, 1000, { source: 'q' }); const hp1 = e.hp; evs.push(...run(w, 1.2));
+  for (let i = 1; i < C.max; i++) { evs.push(...run(w, C.icd + 0.05)); w.hitEnemy(e, 1000, { source: 'q' }); } const hp1 = e.hp; evs.push(...run(w, 2)); // (2.83.0) six now: it is the blunderbuss that sets them off (test/powderwork.test.mjs)
   const booms = evs.filter((x) => x.type === 'cask' && x.k === 'boom').length;
-  ok(booms === 3 && (w.casks || []).length === 0, 'the third cask sets off the first, and each sets off its neighbours', String(booms));
-  ok(hp1 - e.hp > 0 && evs.filter((x) => x.type === 'cask' && x.k === 'plant').length === 3, 'three planted, three bursts on what stands among them', String(hp1 - e.hp)); void hp0;
+  ok(booms === C.max && (w.casks || []).length === 0, 'one too many sets off the first, and each sets off its neighbours', String(booms));
+  ok(hp1 - e.hp > 0 && evs.filter((x) => x.type === 'cask' && x.k === 'plant').length === C.max, 'as many bursts as were planted, on what stands among them', String(hp1 - e.hp));
   // far apart, they do not reach each other
   const w2 = make('corsair'), e2 = foe(w2, 6, 0), ev2 = [];
-  for (let i = 0; i < 3; i++) { e2.x = e2.px = w2.player.x + 6 + i * 12; w2.hitEnemy(e2, 1000, { source: 'q' }); ev2.push(...run(w2, C.icd + 0.05)); }
+  for (let i = 0; i < C.max; i++) { e2.x = e2.px = w2.player.x + 6 + i * 12; w2.hitEnemy(e2, 1000, { source: 'q' }); ev2.push(...run(w2, C.icd + 0.05)); }
   ev2.push(...run(w2, 1));
-  ok(ev2.filter((x) => x.type === 'cask' && x.k === 'boom').length === 1 && (w2.casks || []).length === 2, 'casks too far apart do not set each other off', String(ev2.filter((x) => x.type === 'cask' && x.k === 'boom').length));
+  ok(ev2.filter((x) => x.type === 'cask' && x.k === 'boom').length === 1 && (w2.casks || []).length === C.max - 1, 'casks too far apart do not set each other off', String(ev2.filter((x) => x.type === 'cask' && x.k === 'boom').length));
   ev2.length = 0; ev2.push(...run(w2, C.lasts + 1));
   ok((w2.casks || []).length === 0 && ev2.some((x) => x.type === 'cask' && x.k === 'gone'), 'and a cask left alone goes out');
   const w3 = make('berserker'), e3 = foe(w3, 6, 0); w3.hitEnemy(e3, 1000, { source: 'q' }); run(w3, 0.05);

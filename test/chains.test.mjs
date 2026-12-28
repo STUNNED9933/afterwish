@@ -127,7 +127,7 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   ok(A.foes[0].leyMarkT > A.w.time && A.foes[0].leyMarkPid != null && chains(A.all).length === 0, 'Ley Well lays the Ley Mark (and sets off nothing itself)');
   const B = setup('leymage', [[3.1, 0]]), C = setup('leymage', [[3.1, 0]]); // (2.68.0) 3.1 m away: where the Orrery's stars go round
   B.w.evoOn = C.w.evoOn = () => false; // (2.13.3) without the job upgrades: Wildfire's creeping fires are burns, which the mark does not amplify
-  C.cast('z', 6, 0); C.run(0.4); C.p.well = null; C.foes[0].x = C.foes[0].px = C.p.x + 3.1; C.foes[0].z = C.foes[0].pz = C.p.z; /* (2.84.0) the Well drew it off the stars' way */ const c0 = C.took(C.foes[0]);
+  C.cast('z', 6, 0); C.run(0.4); C.p.well = null; C.foes[0].x = C.foes[0].px = C.p.x + 3.1; C.foes[0].z = C.foes[0].pz = C.p.z; /* (2.83.0) the Well drew it off the stars' way */ const c0 = C.took(C.foes[0]);
   B.cast('x', 6, 0); B.run(1.2); C.cast('x', 6, 0); C.run(1.2); // (2.11.0) the Ley Fan (her S is Threefold Sigil now, round her feet: not 6 m away)
   const plain = B.took(B.foes[0]), marked = C.took(C.foes[0]) - c0;
   ok(plain > 0 && marked / plain > 1 + LEY_MARK.amp * 0.7 && marked / plain < 1 + LEY_MARK.amp + 0.06, 'a marked enemy takes 15% more from her other skills ', `${plain} -> ${marked}`);

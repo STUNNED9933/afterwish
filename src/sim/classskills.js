@@ -1,7 +1,7 @@
 import { VAULT } from './shieldwork.js';
 import { RED } from './redwork.js';
-import { PRISM } from './prismwork.js'; // (2.84.0)
-import { WELL } from './wellwork.js'; // (2.84.0)
+import { PRISM } from './prismwork.js'; // (2.83.0)
+import { WELL } from './wellwork.js'; // (2.83.0)
 import { EMBERS } from './emberwork.js'; // (2.83.0)
 import { POWDER } from './powderwork.js'; // (2.83.0)
 import { STILL } from './stillwork.js';
@@ -223,7 +223,7 @@ export const SPEC_CLASS_SKILLS = {
   },
   corsair: {
     // (2.83.0) sim/powderwork.js
-    z: { ...G.z, name: 'Powder Line', type: 'sig', sig: 'powder', icon: 'powder_line', range: POWDER.line.len, width: POWDER.line.width, minRange: undefined, duration: undefined, desc: 'Pour a line of black powder along the ground where you aim, 12 m long. Enemies on it are slowed by 30% for 2 seconds. A shot, a cask or a cannonball near it lights it, or press again; left alone it lights by itself after 2 seconds. The fire runs along it, burns everything on it and sets off every cask beside it.' },
+    z: { ...G.z, name: 'Powder Line', type: 'sig', sig: 'powder', icon: 'powder_line', range: POWDER.line.len, dmg: (s, lvl) => 1.2 * G.z.dmg(s, lvl), width: POWDER.line.width, minRange: undefined, duration: undefined, desc: 'Pour a line of black powder along the ground where you aim, 12 m long. Enemies on it are slowed by 30% for 2 seconds. A shot, a cask or a cannonball near it lights it, or press again; left alone it lights by itself after 2 seconds. The fire runs along it, burns everything on it and sets off every cask beside it.' },
     c: { ...G.c, name: 'Deck Gun', sig: 'gun', icon: 'deck_gun', cd: 12, range: POWDER.gun.reach, desc: 'Set a ship\'s gun down where you stand and it fires where you aim, up to 16 m, striking everything within 3.4 m. Press again for the second round and the third, each where you aim then. The last is twice as hard and 4.2 m round. A ball sets off casks and powder where it lands. Leave it alone and it fires by itself, slowly, at whoever is nearest.' },
   },
   pyromancer: {

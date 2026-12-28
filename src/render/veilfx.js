@@ -1,6 +1,6 @@
 // (2.82.0) What the Shadowdancer's reworked skills look like (sim/veilwork.js): two blades bowing out and crossing, a spin with ribbons of starglass, hers and every shadow's. Her own two paintings (assets/fx/f5_shadowdancer_*).
 import { F } from './vfx.js';
-import { sprite } from './paintfx.js';
+import { onLand as sprite } from './paintfx.js';
 import { bowed } from '../sim/veilwork.js';
 
 const TAU = Math.PI * 2, GLASS = 'f5_shadowdancer_hit', PEA = 'f5_shadowdancer_great', PALE = 0xf0e6ff, VIO = 0xb488ff, INK = 0x3a2260;

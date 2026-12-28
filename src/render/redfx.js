@@ -2,7 +2,7 @@
 // him (the claws and the red spike of his Red Horizon, assets/fx/f5_berserker_*), the ground breaking under it, and the screen feeling it. The chain is a real one.
 import * as THREE from 'three';
 import { F } from './vfx.js';
-import { sprite } from './paintfx.js';
+import { onLand as sprite } from './paintfx.js';
 import { loadProp } from './props.js';
 import { RED } from '../sim/redwork.js';
 

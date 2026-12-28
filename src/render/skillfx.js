@@ -2,7 +2,7 @@
 // vfx.js. skillFx() answers true for what it drew, and the renderer then skips its old flat shapes for it.
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
 import { stompFx } from './shieldfx.js';
-import { wellBoltFx, spearFx } from './prismfx.js'; // (2.84.0)
+import { wellBoltFx, spearFx } from './prismfx.js'; // (2.83.0)
 import { rollFx, allUpFx } from './emberfx.js'; // (2.83.0)
 import { hipFx, blunderFx, coinShotFx } from './powderfx.js'; // (2.83.0)
 import { bothBladesFx, lotusFx } from './nightfx.js'; // (2.82.0)
@@ -203,7 +203,7 @@ export function skillFx(r, ev, world, an, fx) {
   };
   const shake = (s) => { if (!ev.echo) r.shake = Math.max(r.shake, s); };
   switch (fx) {
-    case 'wellbolt': wellBoltFx(r, ev); return true; // (2.84.0) prismfx.js
+    case 'wellbolt': wellBoltFx(r, ev); return true; // (2.83.0) prismfx.js
     case 'rollfire': rollFx(r, ev); return true; // (2.83.0) emberfx.js
     case 'allup': allUpFx(r, ev); return true;
     case 'hip_shot': hipFx(r, ev); return true; // (2.83.0) powderfx.js
@@ -437,7 +437,7 @@ export function skillFx(r, ev, world, an, fx) {
     // falls through
     case 'frostlance': {
       swing(0.2, fx === 'line' ? 'line' : 'bolt');
-      if (ev.big) spearFx(r, ev); // (2.84.0) the Glacier Spear: prismfx.js
+      if (ev.big) spearFx(r, ev); // (2.83.0) the Glacier Spear: prismfx.js
       const ice = fx === 'frostlance';
       const ex = x + Math.cos(ev.dir) * ev.range, ez = z + Math.sin(ev.dir) * ev.range;
       // (2.27) no taller than this however wide the skill: at 3.2 m wide it was a sheet of white from the ground to over his head, cut off flat by the ground, for three pictures (the spikes show the width)

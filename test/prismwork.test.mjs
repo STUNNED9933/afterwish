@@ -1,4 +1,4 @@
-// (2.84.0) The Frostbinder and the Ley Mage reworked (sim/prismwork.js, sim/wellwork.js). node test/prismwork.test.mjs
+// (2.83.0) The Frostbinder and the Ley Mage reworked (sim/prismwork.js, sim/wellwork.js). node test/prismwork.test.mjs
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { realmHero } from '../src/sim/realmhero.js';

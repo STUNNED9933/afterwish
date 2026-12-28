@@ -1,7 +1,8 @@
 // (2.83.0) What the Pyromancer's reworked skills look like (sim/emberwork.js): a ring of fire that rolls out over the ground, pillars of it, and a small thing of fire with two beating wings. Her own two paintings (assets/fx/f5_pyromancer_*); no drawn lines.
 import * as THREE from 'three';
 import { F } from './vfx.js';
-import { sprite, paintMat } from './paintfx.js';
+import { heightAt } from './terrain.js';
+import { onLand as sprite, paintMat } from './paintfx.js';
 
 const HIT = 'f5_pyromancer_hit', HOT = 0xfff0b0, ORANGE = 0xff8a20, RED = 0xff2a08, TAU = Math.PI * 2;
 const shake = (R, ev, k) => { if (ev.ally) k *= 0.35; R.shake = Math.max(R.shake || 0, k); };
@@ -12,7 +13,7 @@ const flames = (V, x, z, n, o = {}) => V.emit({ x, y: V.h(x, z) + 0.3, z, n, fra
 /** (skillfx.js) the second press: fire rolls out through all of them, low, as a wave does. */
 export function rollFx(R, ev) {
   const V = R.vfx, p = from(R, ev), L = ev.range, T = L / 34; swing(R, ev, 'nova', 0.24);
-  for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU + 0.1, c = Math.cos(a), n = Math.sin(a); pillar(V, p.x + c * 1.4, p.z + n * 1.4, 3, { dur: 0.62, out: 0.5, draw: 0.07, move: [c * (L - 1.4), n * (L - 1.4)], grow: [0.55, 1.15], y: Math.max(...[0.1, 0.4, 0.7, 1].map((q) => V.h(p.x + c * L * q, p.z + n * L * q))) - 0.1 }); }
+  for (let i = 0; i < 18; i++) { const a = (i / 18) * TAU + 0.1, c = Math.cos(a), n = Math.sin(a); pillar(V, p.x + c * 1.4, p.z + n * 1.4, 3, { dur: 0.62, out: 0.5, draw: 0.07, move: [c * (L - 1.4), n * (L - 1.4)], grow: [0.55, 1.15], y: -0.1 }); }
   for (let q = 1; q <= 6; q++) V.later((q / 6) * T, () => { for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + q * 0.35; flames(V, p.x + Math.cos(a) * L * (q / 6), p.z + Math.sin(a) * L * (q / 6), 2, { dir: a, cone: 0.7, speed: 5 }); } });
   V.emit({ x: p.x, y: 0.5, z: p.z, n: 48, frame: F.EMBER, color: HOT, color2: ORANGE, size: 0.4, life: 0.5, speed: L * 2.6, up: 1.5, drag: 1.6 }); V.patch({ x: p.x, z: p.z, radius: L * 0.5, color: ORANGE, color2: RED, dur: 0.7, alpha: 0.5 }); shake(R, ev, 0.22);
 }
@@ -36,9 +37,10 @@ export function emberFx(R, ev) {
     V.items.push({ update: (dt) => {
       t += dt; me.t += dt; if (!me.on || t > 6) { V.scene.remove(g); g.userData.drop(); if (M.get(id) === me) M.delete(id); return false; }
       const v = me.to && R.views && R.views.get(me.to), b = v && v.model ? v.model.group.position : null, bx = b ? b.x : me.bx, bz = b ? b.z : me.bz, q = Math.min(1, me.t / me.T), px = g.position.x, pz = g.position.z, w = Math.sin(q * Math.PI);
-      g.position.set(me.ax + (bx - me.ax) * q, V.h(px, pz) + 1.5 + w * 0.9 + Math.sin(t * 9) * 0.08, me.az + (bz - me.az) * q); if (Math.hypot(g.position.x - px, g.position.z - pz) > 0.02) g.rotation.y = -Math.atan2(g.position.z - pz, g.position.x - px) - Math.PI / 2;
+      const up = 1.5 + w * 0.9 + Math.sin(t * 9) * 0.08; g.position.set(me.ax + (bx - me.ax) * q, 0, me.az + (bz - me.az) * q); g.position.y = up + heightAt(g.position.x, g.position.z); // (her wings are a picture, lifted by hand; her sparks lift themselves)
+      if (Math.hypot(g.position.x - px, g.position.z - pz) > 0.02) g.rotation.y = -Math.atan2(g.position.z - pz, g.position.x - px) - Math.PI / 2;
       const s = 0.85 + me.n * 0.08, beat = Math.sin(t * 34) * 0.7; g.scale.setScalar(s); for (const W of g.userData.wings) W.h.rotation.z = W.side * (0.25 + beat);
-      V.emit({ x: g.position.x, y: g.position.y, z: g.position.z, n: 1, frame: F.GLOW, color: ORANGE, size: 1 + me.n * 0.12, life: 0.07, always: true }); V.emit({ x: g.position.x, y: g.position.y, z: g.position.z, n: 2, frame: F.EMBER, color: HOT, color2: RED, size: 0.36, size1: 0.1, life: 0.5, speed: 0.8, spread: 0.2 }); return true;
+      V.emit({ x: g.position.x, y: up, z: g.position.z, n: 1, frame: F.GLOW, color: ORANGE, size: 1 + me.n * 0.12, life: 0.07, always: true }); V.emit({ x: g.position.x, y: up, z: g.position.z, n: 2, frame: F.EMBER, color: HOT, color2: RED, size: 0.36, size1: 0.1, life: 0.5, speed: 0.8, spread: 0.2 }); return true;
     } }); return;
   }
   if (k === 'hop') { flames(V, x, z, 6, { up: 3, size: 0.8 }); V.emit({ x, y: 1.3, z, n: 6, frame: F.SPARK, color: HOT, color2: ORANGE, size: 0.28, life: 0.3, speed: 7, stretch: 2 }); if (H) { H.ax = H.g.position.x; H.az = H.g.position.z; H.bx = ev.tx; H.bz = ev.tz; H.to = ev.to; H.t = 0; H.T = ev.secs; H.n = ev.n; } }

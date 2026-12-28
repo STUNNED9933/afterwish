@@ -410,6 +410,10 @@ export const sigMethods = {
       case 'lantern': case 'farbell': case 'kindly': case 'secondwind': case 'evensong': this.castMender(slot, def, x, z, a, dmg, range, ax, az, say); break; // sim/mender.js
       case 'tripline': this.castTripline(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's R (sim/archerkit.js)
       case 'rend': this.castRend(slot, def, x, z, a, dmg, say); break; // (2.81.0) sim/redwork.js
+      case 'firefly': this.castFly(slot, x, z, a, dmg, say); break; // (2.83.0) sim/emberwork.js
+      case 'powder': this.castPowder(slot, x, z, a, dmg, say); break; // (2.83.0) sim/powderwork.js
+      case 'gun': this.castGun(slot, a, dmg, say, x, z); break;
+      case 'coin': this.castCoin(slot, x, z, a, dmg, say); break;
       case 'scissor': this.castScissor(slot, x, z, a, dmg, say); break; // (2.82.0) sim/veilwork.js
       case 'pirouette': this.castSpin(slot, dmg, say); break;
       case 'needles': this.castNeedles(slot, x, z, a, dmg, say); break; // (2.82.0) sim/darkwork.js

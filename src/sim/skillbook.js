@@ -137,13 +137,13 @@ export const BOOK = {
       desc: 'Call your shadows in. Each one rushes from where it stands through the enemy you aim at, cutting everything on the way (75% each), and is gone. With three, they meet in a burst (125%, 4.5 m) that stuns for 0.8 seconds. Nothing can touch you while they run (0.7 seconds). With no shadow standing, the one at your feet goes.' }),
   },
   corsair: {
-    b1: sig('b1', 'hook', { name: 'Boarding Hook', icon: 'boarding_hook', cd: 9, range: 14,
-      rule: 'Luck: a catch brings Loaded Dice back 3 seconds sooner.',
-      desc: 'Fire a hook on a rope, 14 m. The first enemy it catches is hit and hauled to your feet, stunned for 0.9 seconds. Something too heavy to haul (a boss) pulls you to it instead.' }),
+    b1: sig('b1', 'coin', { name: 'Coin Toss', icon: 'coin_toss', cd: 9, range: 10,
+      rule: 'Luck: shoot the coin and Loaded Dice comes back 3 seconds sooner.',
+      desc: 'Toss a coin into the air where you aim, up to 10 m. For 3 seconds your next Q goes to the coin and rings off it to every enemy within 9 m of it (seven at most), always a critical hit; the coin\'s own blow lands with it. Heads, and it rings twice. Tails, and the coin is back in half the time. The harder the Q, the harder it rings: the blunderbuss is worth the wait.' }),
     b2: sig('b2', 'chain', { name: 'Chain Shot', recoil: 4.5, icon: 'chain_shot', cd: 13, range: 13,
       rule: 'Luck: a chain that binds brings Loaded Dice back 3 seconds sooner.',
       desc: 'Two balls on a chain, 13 m. The first enemy struck and up to four more within 6 m of it are chained together for 5 seconds and slowed by 30%: of whatever one of them takes, the others each take 35% too. If one of them dies, the rest are dragged down for 1 second.' }),
-    b3: sig('b3', 'double', { name: 'Double or Nothing', icon: 'grapeshot', cd: 20, range: 0,
+    b3: sig('b3', 'double', { name: 'Double or Nothing', icon: 'double_nothing', cd: 20, range: 0,
       rule: 'Luck: a die is thrown for it, and only a one turns it down.',
       desc: 'For 6 seconds, the next skill you use is cast a second time, free, a moment after the first. Unless the die shows a one: then it is cast only once, and comes back in half the time.' }),
   },
@@ -198,7 +198,7 @@ export const LINKS = {
   grovekeeper: [['b1', 'b3'], ['b3', 'b2']], // Heartwood into Uproot into Sap Gift
   assassin: [['b1', 'b2'], ['b2', 'b3']], // Hush into There and Back into Death's Cross
   shadowdancer: [['b1', 'b3'], ['b3', 'b2']], // Hanging Blades into Eclipse into Moon Arc
-  corsair: [['b1', 'b2'], ['b3', 'b1']], // Boarding Hook into Chain Shot; Double or Nothing into Boarding Hook
+  corsair: [['b1', 'b2'], ['b3', 'b1']], // Coin Toss into Chain Shot; Double or Nothing into Coin Toss
   pyromancer: [['b1', 'b2'], ['b3', 'b2']], // Cinder Chain into Backdraft; Sun Wheel into Backdraft
   frostbinder: [['b2', 'b3'], ['b1', 'b2']], // Rime Brand into Glacier; Deep Freeze into Rime Brand
   leymage: [['b1', 'b2'], ['b2', 'b3']], // Second Circle into Ley Tether into Undertow

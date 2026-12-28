@@ -31,7 +31,7 @@ for (const [cls, spec, base, own] of [['warrior', 'berserker', 'Lunge', 'Rend'],
   delete save.swapV; if (save.sk) delete save.sk.assassin_z;
   const w = new World({ seed: 1, mode: 'explore', cls: 'rogue', save });
   ok(w.kit.z.name === 'Black Needle', 'an old hero keeps the subclass\'s Z', w.kit.z.name);
-  ok(w.toSave().swapV === 2 /* (2.82.0) the second time, for a path whose S became its own */, '...once: the save remembers it was done');
+  ok(w.toSave().swapV === 3 /* (2.82.0) the second time, for a path whose S became its own */, '...once: the save remembers it was done');
 }
 console.log(`spec swap: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

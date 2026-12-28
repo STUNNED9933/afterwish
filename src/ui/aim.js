@@ -13,6 +13,8 @@ import { MENDER } from '../sim/mender.js';
 import { bankPath, rayHit, bankObstacles, bankAuto, TRIP, BANK, EVO_ARCHER } from '../sim/archerkit.js'; // (2.7.1); (2.8.0) the Evolutions
 import { FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
 import { VEIL, bowed } from '../sim/veilwork.js'; // (2.82.0)
+import { EMBERS } from '../sim/emberwork.js'; // (2.83.0)
+import { POWDER } from '../sim/powderwork.js'; // (2.83.0)
 import { DARKS } from '../sim/darkwork.js'; // (2.82.0)
 import { STILL } from '../sim/stillwork.js'; // (2.82.0)
 import { RED } from '../sim/redwork.js'; // (2.81.0)
@@ -309,6 +311,10 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       if (!mine.length) ring(ax, az, S.radius, 0.35);
       break;
     }
+    case 'firefly': { ring(hx, hz, EMBERS.fly.reach, 0.25, 0xffa040); const F = p && p.fly; let t = null, bd = 1e9; for (const e of foes) if (!e.dead && Math.hypot(e.x - hx, e.z - hz) <= EMBERS.fly.reach + (e.radius || 0.6)) { const d = Math.hypot(e.x - gx, e.z - gz); if (d < bd) { bd = d; t = e; } } if (F) { const e = foes.find((o) => o.id === F.to); ring(e ? e.x : F.x, e ? e.z : F.z, EMBERS.fly.r, 1, 0xffa040); } else if (t) ring(t.x, t.z, (t.radius || 0.6) + 0.4, 1, 0xffa040); break; } // (2.83.0)
+    case 'powder': lane(hx, hz, dir, POWDER.line.len, POWDER.line.width, 0xffb050); for (const c of world.casks || []) if (world.cur && c.pid === world.cur.pid) ring(c.x, c.z, 0.7, 0.8, 0xffb050); break; // (2.83.0)
+    case 'gun': { const G = p && p.gun, ox = G ? G.x : hx, oz = G ? G.z : hz, a = Math.atan2(gz - oz, gx - ox), d = Math.min(POWDER.gun.reach, Math.max(1.5, Math.hypot(gx - ox, gz - oz))); if (!G) { ring(hx, hz, 1.1, 1, 0xffb050); ring(hx, hz, POWDER.gun.reach, 0.25, 0xffb050); } else { band(ox, oz, a, d, 0.08, 0.5); ring(ox + Math.cos(a) * d, oz + Math.sin(a) * d, G.left > 1 ? POWDER.gun.r : POWDER.gun.lastR, 1, 0xffb050); } break; }
+    case 'coin': { const d = Math.max(2, Math.min(POWDER.coin.reach, Math.hypot(gx - hx, gz - hz))); ring(hx + cos * d, hz + sin * d, POWDER.coin.r, 0.6, 0xffd070); ring(hx + cos * d, hz + sin * d, 0.5, 1, 0xffd070); break; }
     case 'hush': { const d = Math.min(range, Math.hypot(gx - hx, gz - hz)); ring(hx, hz, range, 0.3, 0xb890ff); ring(hx + cos * d, hz + sin * d, DARKS.hush.r, 1, 0xb890ff); break; } // (2.82.0)
     case 'scissor': { const d = Math.max(3, Math.min(VEIL.cross.reach, Math.hypot(gx - hx, gz - hz))), x = hx + cos * d, z = hz + sin * d; ring(x, z, VEIL.cross.r, 1, 0xd8c0ff); const from = [[hx, hz], ...(world.shadows || []).filter((s) => world.cur && s.pid === world.cur.pid).map((s) => [s.x, s.z])]; for (const [ox, oz] of from) for (const o of [-1, 1]) { const P = bowed(ox, oz, x, z, o, 5); for (let i = 1; i < P.length; i++) lane(P[i - 1][0], P[i - 1][1], Math.atan2(P[i][1] - P[i - 1][1], P[i][0] - P[i - 1][0]), Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]), 0.5, 0xb488ff); } break; } // (2.82.0)
     case 'pirouette': ring(hx, hz, VEIL.spin.r, 1, 0xd8c0ff); for (const s of world.shadows || []) if (world.cur && s.pid === world.cur.pid) ring(s.x, s.z, VEIL.spin.r, 0.6, 0x9a78d8); break;

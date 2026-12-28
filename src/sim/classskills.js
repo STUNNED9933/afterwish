@@ -1,5 +1,7 @@
 import { VAULT } from './shieldwork.js';
 import { RED } from './redwork.js';
+import { EMBERS } from './emberwork.js'; // (2.83.0)
+import { POWDER } from './powderwork.js'; // (2.83.0)
 import { STILL } from './stillwork.js';
 import { DARKS } from './darkwork.js';
 import { VEIL } from './veilwork.js'; // (2.81.0)
@@ -217,9 +219,13 @@ export const SPEC_CLASS_SKILLS = {
     c: { ...G.c, name: 'Pirouette', sig: 'pirouette', icon: 'pirouette', cd: 12, range: VEIL.spin.r, desc: 'Spin for 1.4 seconds, moving as you like and faster than you run, and take 30% less: everything within 4 m is cut five times a second. You leave a shadow where you begin, and every shadow of yours spins where it stands, for half. It ends in one wide turn (5.4 m); press again to end it sooner.' },
     x: { ...G.x, name: 'Curtain Call', sig: 'curtain', icon: 'curtain_call', range: 10, desc: 'Cut through the enemy nearest your cursor (within 10 m) and out the other side. Every shadow you have standing goes with you, each from where it stands, each cutting everything on its way for nearly half. A shadow stays where you set out from.' },
   },
-  corsair: { z: line(G.z, { name: 'Quick Draw', icon: 'quick_draw', range: 12, width: 1.1, recoil: 1.2, castFx: 'z_pistol', desc: 'A shot from the hip that passes through every enemy in a line 12 m long, and kicks you a step back. Quick to come back.' }) },
+  corsair: {
+    // (2.83.0) sim/powderwork.js
+    z: { ...G.z, name: 'Powder Line', type: 'sig', sig: 'powder', icon: 'powder_line', range: POWDER.line.len, width: POWDER.line.width, minRange: undefined, duration: undefined, desc: 'Pour a line of black powder along the ground where you aim, 12 m long. Enemies on it are slowed by 30% for 2 seconds. A shot, a cask or a cannonball near it lights it, or press again; left alone it lights by itself after 2 seconds. The fire runs along it, burns everything on it and sets off every cask beside it.' },
+    c: { ...G.c, name: 'Deck Gun', sig: 'gun', icon: 'deck_gun', cd: 12, range: POWDER.gun.reach, desc: 'Set a ship\'s gun down where you stand and it fires where you aim, up to 16 m, striking everything within 3.4 m. Press again for the second round and the third, each where you aim then. The last is twice as hard and 4.2 m round. A ball sets off casks and powder where it lands. Leave it alone and it fires by itself, slowly, at whoever is nearest.' },
+  },
   pyromancer: {
-    z: { ...M.z, name: 'Ember Lance', icon: 'ember_lance', element: 'fire', castFx: 'z_ember', desc: 'A thin lance of fire that passes through every enemy in a line 14 m long, and sets a burn on each. Quick to come back.' },
+    z: { ...M.z, name: 'Firefly', type: 'sig', sig: 'firefly', icon: 'firefly', element: 'fire', range: EMBERS.fly.reach, width: undefined, desc: 'Let a firefly go at the enemy nearest where you aim. It bites and goes on to the next by itself, seven bites, looking for whoever burns the least, and each bite sets more burns than the last. Press again and it goes off where it is, 3.6 m round: the more it has bitten, the harder. After its last bite it goes off by itself.' },
     x: { ...M.x, name: 'Flame Fan', element: 'fire' },
     c: { ...M.c, name: 'Cinder Sigil', icon: 'cinder_sigil', element: 'fire', desc: 'Each press sets a sigil of fire where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line of fire that strikes and burns what crosses it; the third closes the triangle: everything inside erupts and burns, and its edges burn for 3 seconds. Draw it round them to close them in (three on one spot burst there).' },
   },

@@ -149,7 +149,7 @@ export const REACTIONS = {
       // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
       w: { name: 'Wildfire', share: 0.35, leap: { most: 3, reach: 7 }, burns: 1, text: 'the wall catches the fire on it: up to 3 other enemies within 7 m take 35% of the hit and a burn each.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); } },
       e: { name: 'Ember Wake', share: 0.3, radius: 3.5, spare: true, burns: 1, text: 'your trail flares on it: every other enemy within 3.5 m takes 30% of the hit and a burn.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); } },
-      z: { name: 'Lance of Cinders', share: 0.35, leap: { most: 2, reach: 8 }, text: 'the lance throws its cinders on: up to 2 other enemies within 8 m take 35% of the hit.' },
+      z: { name: 'Shed Cinders', share: 0.35, leap: { most: 2, reach: 8 }, text: 'the firefly sheds its cinders as it bites: up to 2 other enemies within 8 m take 35% of the hit.' },
       x: { name: 'Spreading Fan', share: 0.3, radius: 3.5, spare: true, burns: 1, text: 'the fan spreads the fire round it: every other enemy within 3.5 m takes 30% of the hit and a burn.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); } },
       c: { name: 'Ember Seal', share: 0.35, radius: 5.5, spare: true, stun: 0.3, text: 'the fire of the sigil bursts off the burning: every other enemy within 5.5 m takes 35% of the hit and is stunned for 0.3 seconds.' },
       b1: { name: 'Flashover', share: 0.4, leap: { most: 3, reach: 7 }, burns: 2, text: 'the fire jumps to up to 3 other enemies within 7 m: 40% of the hit and 2 burns each.',
@@ -299,10 +299,10 @@ export const REACTIONS = {
     },
   },
   corsair: {
-    primer: 'Rigged', primerSlot: 'b1', when: 'an enemy your Boarding Hook or Chain Shot caught in the last 6 seconds', mark: { slots: ['b1', 'b2'], lasts: 6, show: true }, primed: marked('corsair'),
+    primer: 'Rigged', primerSlot: 'b1', when: 'an enemy your coin rang off to or your Chain Shot caught in the last 6 seconds', mark: { slots: ['b1', 'b2'], lasts: 6, show: true }, primed: marked('corsair'),
     by: {
       // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
-      z: { name: 'Ricochet Round', self: 0.4, share: 0.3, leap: { most: 2, reach: 7 }, text: 'the shot catches the rigging: the one it is tied to takes 40% of the hit over again, and up to 2 other enemies within 7 m take 30%.' },
+      z: { name: 'Burning Rigging', self: 0.4, share: 0.3, leap: { most: 2, reach: 7 }, text: 'the fire climbs the rigging: the one it is tied to takes 40% of the hit over again, and up to 2 other enemies within 7 m take 30%.' },
       x: { name: 'Tangled Rigging', self: 0.3, share: 0.4, radius: 3.5, spare: true, slow: [0.4, 2], text: 'your hand catches the ropes as you pass: the one tied takes 30% of the hit over again, and every other enemy within 3.5 m takes 40% and is slowed by 40% for 2 seconds.' },
       q: { name: 'Powder Flash', self: 1, share: 0.4, radius: 3.5, spare: true, text: 'the shot sets off the powder on the rope: the one you shot takes the hit over again, and every other enemy within 3.5 m takes 40% of it (once a second).' },
       e: { name: 'Keelhaul', hold: 0.6, pull: 5, text: 'you haul on the rigging as you land: it is stunned for 0.6 seconds (a boss keeps its feet), and every other enemy within 5 m is dragged to it.' },

@@ -936,8 +936,10 @@ export const formMethods = {
         return true;
       }
       case 'shot': {
+        if (this.player.coin && this.coinShot(slot, dmg)) return true; // (2.83.0) Coin Toss: this one is for the coin (sim/powderwork.js)
         const t = this.foeFor(x, z, 4, range, range + 2, range);
         if (!t) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0; return true; }
+        if (this.pistolStep(slot, def, dmg, x, z, t)) return true; // (2.83.0) From the Hip, Blunderbuss
         const ta = dAtan2(t.z - p.z, t.x - p.x);
         p.facing = ta;
         p.castLock = 0.16;
@@ -947,6 +949,7 @@ export const formMethods = {
         return true;
       }
       case 'fan': {
+        if (this.player.coin && this.coinShot(slot, dmg)) return true; // (2.83.0)
         let ta = a;
         const seek = def.seek ? this.enemyNear(x, z, def.seek, range) : null;
         if (seek) ta = dAtan2(seek.z - p.z, seek.x - p.x);
@@ -1201,6 +1204,7 @@ export const formMethods = {
         const bounces = def.bounces + (m.qBounces || 0) + (oath && oath.chain ? oath.chain : 0);
         const cdmg = dmg * (oath && oath.chain ? oath.mult : 1);
         const burn = Math.max(def.burn || 0, (m.chainBurn || 0) - 2); // (Everything Burns already sets 2; Second Sun and its kin set more)
+        if (this.lashStep(slot, def, cdmg, burn)) return true; // (2.83.0) sim/emberwork.js
         if (def.all) {
           // (1.16.5) every enemy within reach, at once
           const all = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) - e.radius <= range);

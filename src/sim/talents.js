@@ -17,6 +17,7 @@
 // the other into staying alive or controlling the fight.
 
 import { BLADE, STOMP } from './shieldwork.js';
+import { LASHES } from './emberwork.js'; // (2.83.0)
 import { CLAWS } from './redwork.js';
 import { BLADES, DARKS } from './darkwork.js'; // (2.82.0) // (2.81.0)
 import { on, M_SPECS } from './menderpaths.js';
@@ -261,9 +262,9 @@ export const SPECS = {
     },
     kit: {
       q: {
-        key: 'Q', name: 'Searing Chain', type: 'chain', all: true, noAim: true, icon: 'searing_chain', unlock: 1, cd: 3.2, range: 12, bounces: 0, bounceRange: 8, perStack: 0.006, // (its 2 burns: Everything Burns, as Fire Bolt's were)
+        key: 'Q', name: 'Searing Chain', type: 'chain', qNames: LASHES.names, qSteps: LASHES.steps, all: true, noAim: true, icon: 'searing_chain', unlock: 1, cd: 3.2, range: 12, bounces: 0, bounceRange: 8, perStack: 0.006, // (its 2 burns: Everything Burns, as Fire Bolt's were)
         dmg: (s, lvl) => 1.35 * s.ad + 14 + 5 * lvl,
-        desc: 'No aiming: lashes of fire leap from you to every enemy within 12 m at once. Each hit sets 2 burns, and deals 0.6% more for every burn already on it (up to 36% more).',
+        desc: 'No aiming, three presses. Lashes of fire leap to every enemy within 12 m; a ring of fire rolls out through them; and everything that is burning within 15 m goes up where it stands, burning whoever is within 3 m of it for 30%. Each hit sets 2 burns, and deals 0.6% more for every burn already on it (up to 36% more).',
       },
       w: {
         key: 'W', name: 'Line of Fire', type: 'draw', icon: 'fire_line', hold: true, unlock: 2, cd: 9, range: 16, maxLen: 16, maxT: 2.5, width: 3, life: 5, tick: 0.5, burn: 2, // (1.16.5: twice as wide)

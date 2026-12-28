@@ -91,8 +91,8 @@ function setup(spec, spots) {
   ok((A.p.gale || 0) - g0 >= BIND.galeLane * 4, 'Crosswind: every enemy his twister cuts fills the Gale', `${g0} -> ${A.p.gale}`);
 }
 { // Corsair: luck
-  const A = setup('corsair', [[10, 0]]); A.p.cd.w = 10; A.cast('b1', 12, 0); A.run(0.6);
-  ok(A.p.cd.w < 10 - BIND.luck * CONFIG.CD_BASE + 0.01 && A.p.cd.w > 5, /* (gear rework) its share of Loaded Dice's cooldown, now half what it was */ 'Boarding Hook: a catch brings Loaded Dice back 3 seconds sooner', A.p.cd.w.toFixed(2));
+  const A = setup('corsair', [[10, 0]]); A.p.cd.w = 10; A.cast('b1', 8, 0); A.run(0.3); A.cast('q', 8, 0); A.run(0.3);
+  ok(A.p.cd.w < 10 - BIND.luck * CONFIG.CD_BASE + 0.01 && A.p.cd.w > 5, /* (gear rework) its share of Loaded Dice's cooldown, now half what it was */ 'Coin Toss: a coin shot brings Loaded Dice back 3 seconds sooner', A.p.cd.w.toFixed(2));
 }
 console.log(`kit rules: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -21,6 +21,7 @@
 //   broadside   (Corsair, Ghost Captain) a line of cannon shot walking toward the cursor
 //
 // Every number is a placeholder to be tuned on the benches (balance.js POWER and ETERNAL_POWER carry the rest).
+import { PISTOLS, DICE } from './powderwork.js'; // (2.83.0)
 import { DRAWS, STILL } from './stillwork.js'; // (2.82.0)
 import { CLOSE_CALL } from './closecall.js';
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
@@ -37,7 +38,7 @@ export const TURRET = { max: 4, range: 16, every: 0.7, hp: 0.6, burst: 2.5, over
 /** The Ley Mage's circle and Resonance. */
 export const LEY = { dmg: 0.25, haste: 150, max: 5 }; // (gear rework) haste is a cooldown-reset chance now: 150 points, 15%
 /** The Corsair's dice: what each face gives for 10 seconds (a 6 gives all three). */
-export const DICE = { dur: 10, as: 0.25, crit: 25, dmg: 0.3 };
+export { DICE }; // (2.83.0) sim/powderwork.js holds it now
 
 // ------------------------------------------------------------------------------------------------- subclasses
 export const NEW_SPECS = {
@@ -145,12 +146,12 @@ export const NEW_SPECS = {
       apply: (m) => { m.luck = Math.max(m.luck || 0, 6); },
     },
     kit: {
-      q: { key: 'Q', name: 'Flintlock Shot', type: 'shot', icon: 'flintlock', fx: 'shot', unlock: 1, cd: 2.2, range: 14, speed: 60, radius: 0.5,
+      q: { key: 'Q', name: 'Flintlock Shot', type: 'shot', icon: 'flintlock', fx: 'shot', qNames: PISTOLS.names, qSteps: PISTOLS.steps, unlock: 1, cd: 2.2, range: 14, speed: 60, radius: 0.5,
         dmg: ad(2.0, 20, 7),
-        desc: 'A pistol shot at the enemy nearest your cursor (14 m). It leaves a powder cask at the feet of what it strikes (one every 0.8 seconds, lasting 9 seconds). Your third cask sets off the first: it bursts 3 m round for 80% of the shot, and a cask going off sets off your others within 6.5 m.' },
+        desc: 'A pistol shot at the enemy nearest your cursor (14 m). It leaves a powder cask at the feet of what it strikes, for 9 seconds (five at most: a sixth sets off the first). The third press is the blunderbuss: it sets off every cask it reaches, 3 m round each, and a cask going off sets off your others within 6.5 m.' },
       w: { key: 'W', name: 'Loaded Dice', type: 'dice', icon: 'loaded_dice', unlock: 2, cd: 14,
         dmg: () => 0,
-        desc: `Roll for luck, 10 seconds of it: one or two, ${Math.round(DICE.as * 100)}% faster attacks; three or four, +${DICE.crit}% critical strike chance; five, ${Math.round(DICE.dmg * 100)}% more damage; six, all three.` },
+        desc: `Roll for luck, 10 seconds of it: one or two, ${Math.round(DICE.as * 100)}% faster attacks; three or four, +${DICE.crit}% critical strike chance; five, ${Math.round(DICE.dmg * 100)}% more damage; six, all three. Not what you wanted? Press again within 2 seconds and roll once more; that one stays.` },
       e: { key: 'E', name: 'Grapple Hook', type: 'grapple', icon: 'grapple', unlock: 3, cd: 6, range: 12,
         dmg: ad(1.2, 12, 4),
         desc: 'Hook the enemy nearest your cursor (12 m) and haul yourself to it, cutting it on arrival; your next skill hits 30% harder and always crits. With no one to hook, swing 8 m toward your cursor.' },
@@ -504,17 +505,7 @@ export const kitMethods = {
       }
       case 'dice': {
         p.castLock = 0.1;
-        const roll = this.job3Dice(1 + Math.floor(this.rng() * 6)); // (1.74.38) Broadside Luck, Jackpot Volley (sim/jobs3.js)
-        const dur = DICE.dur + (m.wDuration || 0);
-        const asOn = roll <= 2 || roll === 6, critOn = roll === 3 || roll === 4 || roll === 6, dmgOn = roll >= 5;
-        p.diceT = dur;
-        p.diceCrit = critOn ? DICE.crit : 0;
-        p.diceDmg = dmgOn ? DICE.dmg : 0;
-        if (asOn) { p.rushT = Math.max(p.rushT || 0, dur); p.rushAs = Math.max(p.rushT > 0 ? p.rushAs || 0 : 0, DICE.as); this.recalcStats(); }
-        const what = roll === 6 ? 'all three' : asOn ? `${Math.round(DICE.as * 100)}% faster attacks` : critOn ? `+${DICE.crit}% crit` : `${Math.round(DICE.dmg * 100)}% more damage`;
-        this.emit('dice', { x: p.x, z: p.z, roll, what });
-        this.emit('buff', { name: `Dice: ${roll} · ${what}`, x: p.x, z: p.z });
-        return true;
+        return this.rollDice(slot); // (2.83.0) sim/powderwork.js
       }
       case 'grapple': {
         const t = this.kitTarget(x, z, range);

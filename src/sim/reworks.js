@@ -13,7 +13,7 @@ import { dAtan2, dHypot } from './dmath.js';
 export const REWORK = {
   debt: { per: 1.5, cap: 0.6, holds: 10 }, // +1.5% of the kick for each 1% of her health the trance took, up to 60%
   image: { lasts: 5, share: 0.5, width: 1.8, past: 2 },
-  cask: { max: 3, lasts: 9, icd: 0.8, share: 0.8, radius: 3, link: 6.5, fuse: 0.22 },
+  cask: { max: 6, lasts: 9, icd: 0.3, share: 0.8, radius: 3, link: 6.5, fuse: 0.22 },
 };
 const SKILL_SLOTS = new Set(['q', 'w', 'e', 'r', 'z', 'x', 'c', 'b1', 'b2', 'b3']);
 
@@ -58,8 +58,9 @@ export const reworkMethods = {
   /** (hitEnemy) A pistol shot leaves a cask; the third sets off the oldest. */
   caskPlant(e, dmg) {
     const p = this.player, C = REWORK.cask, pid = this.cur ? this.cur.pid : 0;
-    if (this.time < (p.caskAt || 0)) return;
-    p.caskAt = this.time + C.icd;
+    if (p.qHitN === 3 && this.qHeavyUntil > this.time && !p.form) return; // (2.83.0) the blunderbuss lights them; it leaves none
+    if (this.time < (p.caskAt || 0) && p.caskOn === e.id) return;
+    p.caskAt = this.time + C.icd; p.caskOn = e.id; // (2.83.0) one under each it strikes
     const list = this.casks || (this.casks = []);
     const c = { id: this.nextId++, x: e.x, z: e.z, dmg, until: this.time + C.lasts, pid, fuseAt: 0 };
     list.push(c);
@@ -77,6 +78,7 @@ export const reworkMethods = {
       if (c.pid === pid && c.fuseAt && this.time >= c.fuseAt) {
         list.splice(i, 1);
         for (const o of this.sigRingFoes(c.x, c.z, C.radius)) this.hitEnemy(o, c.dmg * C.share, { source: 'q', sigEcho: true, chainEcho: true, canCrit: false, raw: true });
+        if (this.player.powder) this.powderSpark(c.x, c.z, C.radius); // (2.83.0)
         this.emit('cask', { k: 'boom', id: c.id, x: c.x, z: c.z, radius: C.radius });
         if (this.enlZones && this.enlZones.length) for (const K of this.enlMine('keg')) if (dHypot(K.x - c.x, K.z - c.z) <= 9) this.enlKegBlow(K); // (1.75) Powder Keg
         const link = this.mods.job === 'corsair' ? 9 : C.link; // (1.74.38) Dread Captain: Powder Trail
@@ -93,6 +95,7 @@ export const reworkMethods = {
     if (p.sigTrance && !opts.dot && !opts.sigEcho && !opts.chainEcho && !opts.sigPet && opts.source !== p.sigTrance.slot) this.sigFrenzyHit(e); // (1.69) Blood Frenzy: a blow landed
     if (p.afterimage) this.imageCut(e, dmg, opts);
     if (!opts.source) return;
+    if (p.powder && opts.source === 'q' && !opts.dot) this.powderSpark(e.x, e.z, 1); // (2.83.0)
     if (p.spec === 'corsair' && opts.source === 'q' && !opts.sigEcho && !opts.chainEcho && !opts.dot && this.abilityUnlocked('q')) this.caskPlant(e, dmg);
   },
 };

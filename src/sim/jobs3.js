@@ -104,7 +104,7 @@ export const JOB3 = {
     drop: ['Weighted Dice'], formTime: 4,
     perks: [{ name: 'Jackpot Volley', key: 'W', text: 'A five or a six on Loaded Dice also fires a volley: a shot at each of the three nearest enemies (70% of Flintlock Shot), each leaving a powder cask.' }],
     ult: { name: 'Helm of the Dead', text: 'The ghost ship stays 4 seconds longer, and Fire All Cannons fires twice, the second broadside a moment after the first.' },
-    chain: { name: 'Powder Trail', text: 'Flintlock Shot striking an enemy beside one of your powder casks lights it at once, and a cask going off sets off every other within 9 m (from 6.5).' },
+    chain: { name: 'Powder Trail', text: 'Your Q striking an enemy beside one of your powder casks lights it at once, and a cask going off sets off every other within 9 m (from 6.5).' },
     rot: { seq: ['e', 'q', 'w'], name: 'Broadside Luck', text: 'Grapple Hook, Flintlock Shot, Loaded Dice: the dice roll a four at least, and a six brings Grapple Hook back at once.' },
   },
   pyromancer: {
@@ -388,7 +388,7 @@ export const job3Methods = {
     list.push(c);
     this.emit('cask', { k: 'plant', id: c.id, x: c.x, z: c.z, secs: 9 });
     const mine = list.filter((o) => o.pid === pid && !o.fuseAt);
-    if (mine.length >= 3) mine[0].fuseAt = this.time + 0.22;
+    if (mine.length >= 6) mine[0].fuseAt = this.time + 0.22;
   },
 
   /** (hitEnemy, before the crit roll) The job's word on a blow about to land. Returns a multiplier. */

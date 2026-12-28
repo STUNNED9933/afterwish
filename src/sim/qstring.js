@@ -39,6 +39,8 @@ export const QSTR_STEPS = {
     { mult: 0.56 },
     { mult: 1.58, gap: true, behind: true, rangeMult: 1.9, heavy: true },
   ],
+  chain: [{ mult: 0.5 }, { mult: 0.56 }, { mult: 1.58, rangeMult: 15 / 12, heavy: true }], // (2.83.0) the Pyromancer's: sim/emberwork.js LASHES
+  shot: [{ mult: 0.5 }, { mult: 0.56 }, { mult: 1.58, rangeMult: 15 / 14, heavy: true }], // (2.83.0) the Corsair's, his own: sim/powderwork.js PISTOLS
   // the Mender's bell (sim/mender.js): two rings before her and one all round, its size its own
   peal: [
     { mult: 0.5 },
@@ -70,7 +72,7 @@ export const QSTR_NAMES = {
 };
 
 /** (2.68.0) Each step's own picture, by what the Q's own is (none of them on another key of the same hero: test/weave.test.mjs). */
-export const QSTR_ICONS = { iai: ['iai', 'iai_2', 'iai_3'], ...Object.fromEntries(['md_fluke', 'md_needlework', 'md_dawn_lance', 'md_peal'].map((n) => [n, [n, `${n}_2`, `${n}_3`]])),  cleave: ['cleave', 'cleave_2', 'cleave_3'], pierce: ['pierce', 'pierce_2', 'pierce_3'], stab: ['stab', 'stab_2', 'stab_3'], firebolt: ['firebolt', 'firebolt_2', 'firebolt_3'], skirmish: ['skirmish', 'skirmish_2', 'skirmish_3'], shadowstrike: ['shadowstrike', 'shadowstrike_2', 'shadowstrike_3'], ley_bolt: ['ley_bolt', 'ley_bolt_2', 'ley_bolt_3'] };
+export const QSTR_ICONS = { searing_chain: ['searing_chain', 'searing_chain_2', 'searing_chain_3'], flintlock: ['flintlock', 'flintlock_2', 'flintlock_3'], iai: ['iai', 'iai_2', 'iai_3'], ...Object.fromEntries(['md_fluke', 'md_needlework', 'md_dawn_lance', 'md_peal'].map((n) => [n, [n, `${n}_2`, `${n}_3`]])),  cleave: ['cleave', 'cleave_2', 'cleave_3'], pierce: ['pierce', 'pierce_2', 'pierce_3'], stab: ['stab', 'stab_2', 'stab_3'], firebolt: ['firebolt', 'firebolt_2', 'firebolt_3'], skirmish: ['skirmish', 'skirmish_2', 'skirmish_3'], shadowstrike: ['shadowstrike', 'shadowstrike_2', 'shadowstrike_3'], ley_bolt: ['ley_bolt', 'ley_bolt_2', 'ley_bolt_3'] };
 
 const typeOf = (def) => (def && QSTR_STEPS[def.type] ? def.type : 'line');
 
@@ -94,6 +96,10 @@ export function qStepDef(base, cls, n) {
   if (!['line', 'cone'].includes(S.become) && base.qSteps) { if (S.range) d.range = S.range; if (S.castFx) d.castFx = S.castFx; } // (2.81.0)
   if (S.become === 'cone') { Object.assign(d, { type: 'cone', range: S.range, angle: S.angle, castFx: S.castFx }); delete d.gap; } /* (`behind` stays: the stab before it is still on its way, and lands by this definition) */ // (2.82.0) the Assassin's second
   if (S.become === 'line') Object.assign(d, { type: 'line', range: S.range, width: S.width, stride: S.stride || 0, shove: S.shove || 0, castFx: S.castFx, ...(S.launch ? { launch: S.launch } : {}) });
+  if (S.roll) d.roll = true;
+  if (S.pyre) d.pyre = true;
+  if (S.hip) d.hip = true;
+  if (S.blast) d.blast = true; // (2.83.0)
   if (S.aim) d.leapAim = true;
   if (S.icon) d.icon = S.icon;
   if (S.fx2) d.fx2 = S.fx2;

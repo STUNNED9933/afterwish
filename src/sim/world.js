@@ -10,6 +10,8 @@
 // same World can run on a server.
 import { weaveMethods } from './weave.js'; // (2.68.0) Q's pace, and E cutting a cast short
 import { cancelMethods, CANCEL } from './cancel.js'; // (2.72.0) animation cancelling, timed
+import { emberworkMethods } from './emberwork.js'; // (2.83.0) the Pyromancer
+import { powderworkMethods } from './powderwork.js'; // (2.83.0) the Corsair
 import { veilworkMethods, VEIL } from './veilwork.js'; // (2.82.0) the Shadowdancer
 import { darkworkMethods, DARKS } from './darkwork.js'; // (2.82.0) the Assassin
 import { stillworkMethods, STILL } from './stillwork.js'; // (2.82.0) the Samurai
@@ -357,7 +359,7 @@ function nmLive(save) {
 }
 
 /** (2.77.2) A hero's own things with a place on the map (Threefold Sigil's corners and walls, a snare, a thrown dagger, traps). */
-const LEFT_BEHIND = ['sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ley2', 'enlAnchor', 'ride', 'rk', 'kite', 'sigHeavy', 'dark', 'inDark', 'pirouette', 'hang', 'moon', 'rend', 'orbit'];
+const LEFT_BEHIND = ['sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ley2', 'enlAnchor', 'ride', 'rk', 'kite', 'sigHeavy', 'dark', 'inDark', 'pirouette', 'hang', 'moon', 'rend', 'orbit', 'powder', 'gun', 'coin', 'reroll', 'fly'];
 /** (1.10) The four skills threads are woven on. */
 const SLOT4 = new Set(['q', 'w', 'e', 'r']);
 /** (1.27.1) Skills an Echo augment may simply cast again (they hit and are done); the rest echo as a falling star. */
@@ -3981,6 +3983,7 @@ export class World {
       }
     }
     if (def && def.type === 'enl' && !this.recasting && this.abilityUnlocked(slot) && this.enlRecast(slot, def, x, z)) return; // (1.75) Ley Anchor's return
+    if (def && !this.recasting && (this.powderAgain(slot, x, z) || this.emberAgain(slot))) return; // (2.83.0) the Corsair's three that stand at once: her powder, her gun, her dice (sim/powderwork.js)
     if (def && (def.type === 'sig' || def.rip || def.again) && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot, x, z)) return; // (1.36) a second press: the wheel bursts, the walker surfaces; (2.13.2) Fan of Knives' rip
     // (2.34.0) Under the world (Undertow) she casts nothing: three untouchable seconds are paid for with three seconds'
     // casting. (She could cast from under, unseen and untouchable, and the Breach was extra on top.)
@@ -4985,6 +4988,11 @@ export class World {
       if (d.kind === 'pathShot') { this.pathShot(d); continue; } // (2.42.0) sim/pathkit.js
       if (d.kind === 'mender') { this.menderDelayed(d); continue; } // sim/mender.js
       if (d.kind === 'rkStar') { this.rkStarFall(d); continue; } // (2.68.0) sim/rkeys.js
+      if (d.kind === 'pyreRound') { this.pyreRound(d); continue; } // (2.83.0) sim/emberwork.js
+      if (d.kind === 'powderFire') { this.powderFire(d); continue; } // (2.83.0) sim/powderwork.js
+      if (d.kind === 'deckBall') { this.deckBall(d); continue; }
+      if (d.kind === 'coinRing') { this.coinRing(d); continue; }
+      if (d.kind === 'bussBlast') { this.bussBlast(d.slot, d.dmg, this.player.x, this.player.z, d.a, true); continue; }
       if (d.kind === 'veilCross') { this.veilCross(d); continue; } // (2.82.0) sim/veilwork.js
       if (d.kind === 'rkAfter') { this.rkAfterGo(d); continue; }
       if (d.kind === 'pathGust') { this.pathGust(d); continue; }
@@ -5253,6 +5261,8 @@ export class World {
     if (this.player && this.player.snare) this.triplineTick(); // (2.7.1) the Archer's rope (sim/archerkit.js)
     if (this.player && this.player.traps) this.trapTick(); // (2.8.0) Two Stakes' trap lines
     if (this.player && this.player.orbit) this.orbitTick(dt); // (2.80.0)
+    if (this.player && this.player.fly) this.flyStep(); // (2.83.0) sim/emberwork.js
+    if (this.player && (this.player.powder || this.player.gun || this.player.coin)) this.powderStep(); // (2.83.0) sim/powderwork.js
     if (this.player && this.player.pirouette) this.pirouetteStep(); // (2.82.0) sim/veilwork.js
     if (this.player && this.player.dark) this.darkStep(); // (2.82.0) sim/darkwork.js
     if (this.player && this.player.moon) this.moonStep(); // (2.82.0) sim/stillwork.js
@@ -8536,8 +8546,8 @@ export class World {
    */
   swapStart() {
     const p = this.player;
-    if (!p || p.swapV === 2 || this.trial || globalThis.__afterwishLegacySkills) return;
-    const was = p.swapV; p.swapV = 2;
+    if (!p || p.swapV === 3 || this.trial || globalThis.__afterwishLegacySkills) return;
+    const was = p.swapV; p.swapV = 3; /* (2 in 2.82.0; 3 in 2.83.0, the Corsair's: one more for each update that gives a path its own S) */
     if (!p.spec || p.treeRefund || p.treeAutoV2) return; // (points given back just now: they are spent again from nothing)
     const tree = this.tree() || [];
     // (2.82.0) a path whose S became its own (Moon on Water, Pirouette, Deck Gun ...): a hero who has the class's S learnt finds the new one on the key, for the one point the page has to spare for it
@@ -18397,6 +18407,8 @@ Object.assign(World.prototype, enlightMethods); // (1.75) sim/enlight.js
 Object.assign(World.prototype, awakenMethods); // (1.76) sim/awaken.js
 Object.assign(World.prototype, weaveMethods); // (2.68.0) sim/weave.js
 Object.assign(World.prototype, cancelMethods); // (2.72.0) sim/cancel.js
+Object.assign(World.prototype, emberworkMethods); // (2.83.0) sim/emberwork.js
+Object.assign(World.prototype, powderworkMethods); // (2.83.0) sim/powderwork.js
 Object.assign(World.prototype, veilworkMethods); // (2.82.0) sim/veilwork.js
 Object.assign(World.prototype, darkworkMethods); // (2.82.0) sim/darkwork.js
 Object.assign(World.prototype, stillworkMethods); // (2.82.0) sim/stillwork.js

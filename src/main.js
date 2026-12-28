@@ -12204,7 +12204,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'trove': { // (1.74) a subclass's collection (sim/troves.js): a meeting begins, a step, the moment, found, lost
         const W = troveWords(ev, world), col = ev.rarity != null ? parseInt(TROVE_COLOR[ev.rarity].slice(1), 16) : 0xffd98a;
         if (ev.what === 'coming') {
-          if (W.rare) hud.rare(W.banner[0], W.banner[1], 'trove'); else hud.banner(W.banner[0], W.banner[1]);
+          hud.rare(W.banner[0], W.banner[1], 'trove'); // (2.78.4) the small card for all of them: a common one's great banner lay under the steps
           if (ev.x != null && !troveArrive(renderer.vfx, { spec: ev.spec, x: ev.x, z: ev.z, secs: 3, color: col }, (k) => { renderer.shake = Math.max(renderer.shake || 0, k); })) renderer.wyrmOmen({ x: ev.x, z: ev.z, secs: 3, color: col }); // (2.15.2) each subclass's own arrival (render/spawnfx.js)
           sfx.breath(); sfx.ping();
           // (1.74.17) and what to do, as the wyrm's catch is told (Ko Ko: "doesn't say what to do ... no tip like the dragon catching").

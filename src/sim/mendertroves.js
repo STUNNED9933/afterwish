@@ -95,20 +95,22 @@ export const menderTroveMethods = {
     while (on.ids.length < on.need) {
       let e = F.shift();
       if (!e) { const at = on.like ? this.troveSpot(9 + on.ids.length, p) : null, S = at && this.troveFoe(on.like, at.x, at.z, null); if (!S) break; e = S.e; }
-      e.trove = true; e.troveScrap = true; on.ids.push(e.id);
+      e.trove = true; e.troveScrap = e.maxHp; e.maxHp *= 40; e.hp *= 40; on.ids.push(e.id); // (it takes the needle as long as it must, and shows what it takes)
     }
   },
   trove_stitchTick(on, p) {
     // (one that fell anyway, to a friend or a fire, or was left behind: its scrap catches on somebody else)
-    on.ids = on.ids.filter((id) => { const e = this.enemyById(id), ok = e && !e.dead && dHypot(e.x - p.x, e.z - p.z) <= M_WAYS.stitch.reach + 14; if (!ok && e) { e.trove = false; e.troveScrap = false; } return ok; });
+    on.ids = on.ids.filter((id) => { const e = this.enemyById(id), ok = e && !e.dead && dHypot(e.x - p.x, e.z - p.z) <= M_WAYS.stitch.reach + 14; if (!ok && e) this.scrapOff(e); return ok; });
     if (on.ids.length < on.need && !(on.fillAt > this.time)) { on.fillAt = this.time + 1; this.stitchFill(on, p); }
     const L = on.ids.map((id) => this.enemyById(id)), n = L.filter((e) => this.isSewn(e)).length;
     if (L.length) { const f = L.find((e) => !this.isSewn(e)) || L[0]; on.x = f.x; on.z = f.z; }
     if (n !== on.n) { const up = n > on.n; on.n = n; if (up) this.emit('trove', { what: 'step', kind: 'stitch', n, need: on.need, x: on.x, z: on.z }); }
     if (L.length >= on.need && n >= on.need) this.troveWin(p.x, p.z);
   },
+  /** Its scrap taken, it is what it was before, as hurt as it is. */
+  scrapOff(e) { const m = e.troveScrap; e.trove = false; e.troveScrap = 0; if (m > 0 && !e.dead) { e.hp = Math.max(1, Math.round((e.hp / e.maxHp) * m)); e.maxHp = m; } },
   /** (troveClear) nobody carries anything any more. */
-  stitchClear(on) { for (const id of on.ids || []) { const e = this.enemyById(id); if (e) { e.trove = false; e.troveScrap = false; } } },
+  stitchClear(on) { for (const id of on.ids || []) { const e = this.enemyById(id); if (e) this.scrapOff(e); } },
   // ---- the Dawnwing's bell --------------------------------------------------------------------------------------------
   trove_tollStart(on, I) {
     const at = this.troveSpot(9);

@@ -19,8 +19,8 @@ export const prismworkMethods = {
   // ---- Q
   /** (forms.js 'lance', once it is measured) Her Q as a string, and what her Prisms make of it. True: done. */
   lanceStep(slot, def, a, len, w, dmg, ldef) {
-    const p = this.player; if (slot !== 'q' || !def.qStep || p.spec !== 'frostbinder') return false; const turns = def.twin ? [-PRISM.twin, PRISM.twin] : [0], met = new Set();
-    for (const t of turns) { this.iceLance(slot, p.x, p.z, a + t, len, w, dmg * (def.twin ? PRISM.twinShare : 1), ldef); this.emit('cast', { slot, fx: 'frostlance', x: p.x, z: p.z, dir: a + t, range: len, width: w, big: !!def.spear, twin: t ? 1 : undefined }); this.prismMeet(slot, p.x, p.z, a + t, len, w, dmg * (def.twin ? PRISM.twinShare : 1), ldef, met, !!def.spear, 0); }
+    const p = this.player; if (slot !== 'q' || !def.qStep || p.spec !== 'frostbinder') return false; const turns = def.twin ? [-PRISM.twin, PRISM.twin] : [0], met = new Set(), idef = def.twin ? Object.assign({}, ldef, { frost: Math.max(1, Math.ceil((ldef.frost || 0) / 2)) }) : ldef; // (whoever both strike has as much Hoarfrost as from one)
+    for (const t of turns) { this.iceLance(slot, p.x, p.z, a + t, len, w, dmg * (def.twin ? PRISM.twinShare : 1), idef); this.emit('cast', { slot, fx: 'frostlance', x: p.x, z: p.z, dir: a + t, range: len, width: w, big: !!def.spear, twin: t ? 1 : undefined }); this.prismMeet(slot, p.x, p.z, a + t, len, w, dmg * (def.twin ? PRISM.twinShare : 1), ldef, met, !!def.spear, 0); }
     return true;
   },
   /** What a lance does at the Prisms on its way: they split it, or (the Glacier Spear) it breaks them. */

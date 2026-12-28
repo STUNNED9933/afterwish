@@ -2050,7 +2050,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     run(w, 2);
     check('Ricochet: glances from enemy to enemy within 11 m of the last', line.every((e) => e.hp < 1e9) && lone.hp === 1e9, line.map((e) => e.hp < 1e9).join());
     const many = Array.from({ length: 9 }, (_, i) => dummy(w, 3 + i * 1.2, 8));
-    p.cd.q = 0; cast(w, 'q', 3, 8); run(w, 2);
+    p.cd.q = 0; p.qs = null; w.recalcStats(); /* (2.84.0) the first of its three */ cast(w, 'q', 3, 8); run(w, 2);
     check('Ricochet: hits up to 4 different enemies', many.filter((e) => e.hp < 1e9).length === 4, many.filter((e) => e.hp < 1e9).length);
   }
   {

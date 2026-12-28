@@ -69,7 +69,7 @@ export const AWAKEN = {
     q: { name: 'Gust Front', kind: 'after', r: 4, mult: 0.6, delay: 0.3, at: 'aim', text: 'Headwind ends in a gust that bursts where you aimed (4 m, 60%).' },
     w: { name: 'Arrow Rain', kind: 'after', r: 5, mult: 0.8, delay: 0.5, at: 'target', text: 'Barrage falls again as a rain of arrows on its target a moment later (5 m, 80%).' },
     e: { name: 'Featherstep', kind: 'guard', flat: 0.08, secs: 3, text: 'Evasive Roll wraps you in wind: a shield of 8% of your health for 3 seconds.' },
-    r: { name: 'The Eye Opens', kind: 'formBurst', r: 8, src: 'z', mult: 1, shove: 3, text: 'As the storm comes, a gale bursts round you (8 m, 100% of Gale Arrow) and throws everything 3 m back (bosses hold their ground).' },
+    r: { name: 'The Eye Opens', kind: 'formBurst', r: 8, src: 'z', mult: 1, shove: 3, text: 'As the storm comes, a gale bursts round you (8 m, 100% of Updraft) and throws everything 3 m back (bosses hold their ground).' },
   },
   grovekeeper: {
     q: { name: 'Ironbark', kind: 'guard', flat: 0.04, secs: 8, text: 'Every spirit you call shields you for 4% of your health, for 8 seconds.' },

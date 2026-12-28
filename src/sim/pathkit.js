@@ -49,12 +49,6 @@ export const PATH = {
   sharpshooter: {
     c: { name: 'Called Angle', text: 'From its first rebound on, the arrow always crits.' },
   },
-  windrunner: {
-    c: { name: 'Split Wind', text: 'At each rebound the wind splits off an arrow of its own at the nearest enemy within 9 m (35%).' },
-  },
-  grovekeeper: {
-    c: { name: 'Through the Grove', text: 'It rebounds off your Sylvan Spirits too, and each one it touches looses three thorns at the nearest enemy.' },
-  },
   pyromancer: {
     x: { name: 'Bellows', text: 'It blows your fires on the ground 5 m forward. Each flares as it goes, striking and burning what it passes.' },
     c: { name: 'Kiln', text: 'Every fire of yours inside the triangle goes up with it: 15% harder for each, up to six.' },

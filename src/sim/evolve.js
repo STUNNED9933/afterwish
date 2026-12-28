@@ -41,15 +41,15 @@ export const OPTS = {
       ],
     },
     c: {
-      skill: 'Bank Shot',
+      skill: 'Bank Shot', skills: ['Bank Shot', 'Homeward Arrow', 'Seed Pod'], // (2.84.0) each path's own S
       tiers: [
         [
-          { id: 'splinter', name: 'Splinters', text: 'Wood and stone it strikes burst into splinters: everything within 3 m of each rebound is struck for half (the map\'s edge does not splinter).', behaviour: ['bursts at each rebound'] },
+          { id: 'splinter', name: 'Splinters', text: 'Wood and stone it strikes burst into splinters: everything within 3 m of each rebound is struck for half (the map\'s edge does not splinter). A Homeward Arrow bursts where it turns; a Seed Pod where each thorn of it lands, 3 m further out.', behaviour: ['bursts at each rebound'] },
           { id: 'home', name: 'Homecoming', text: 'At the end of its path the arrow flies home to you in a straight line, through everything between, as hard as its last leg. Catching it gives 2.5 seconds back.', behaviour: ['returns to you'] },
         ],
         [
-          { id: 'armour', name: 'Off the Armour', text: 'It rebounds off bosses and heavy enemies as off a wall (striking them as it turns): in a big fight there is always something to bank off.', behaviour: ['rebounds off big enemies'] },
-          { id: 'echo', name: 'Echo Path', text: 'A moment later a second arrow runs the whole path backwards, from its end to you, for half: what stepped into it since is caught too.', behaviour: ['retraces in reverse'] },
+          { id: 'armour', name: 'Off the Armour', text: 'It rebounds off bosses and heavy enemies as off a wall (striking them as it turns): in a big fight there is always something to bank off. A Homeward Arrow and a Seed Pod strike them 30% harder.', behaviour: ['rebounds off big enemies'] },
+          { id: 'echo', name: 'Echo Path', text: 'A moment later a second arrow runs the whole path backwards, from its end to you, for half: what stepped into it since is caught too. (A Homeward Arrow is followed by another; a Seed Pod bursts again.)', behaviour: ['retraces in reverse'] },
         ],
       ],
     },
@@ -158,7 +158,7 @@ export const JOB_UPGRADES = {
     x: { skill: 'Tripline', skills: ['Tripline', 'Zipline', 'Kite', 'Slingvine'], steps: [opt('archer', 'x', 'through'), opt('archer', 'x', 'volley'), null] },
     // Bank Shot: Splinters (each rebound bursts: it clears packs among trees), then Off the Armour (it has walls to use in
     // a boss fight, where it was weakest), then Echo Path at the 4th (the whole path again, backwards).
-    c: { skill: 'Bank Shot', steps: [opt('archer', 'c', 'splinter'), opt('archer', 'c', 'armour'), opt('archer', 'c', 'echo')] },
+    c: { skill: 'Bank Shot', skills: ['Bank Shot', 'Homeward Arrow', 'Seed Pod'], steps: [opt('archer', 'c', 'splinter'), opt('archer', 'c', 'armour'), opt('archer', 'c', 'echo')] },
   },
 };
 

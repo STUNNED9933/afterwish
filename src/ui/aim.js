@@ -13,6 +13,7 @@ import { MENDER } from '../sim/mender.js';
 import { bankPath, rayHit, bankObstacles, bankAuto, TRIP, BANK, EVO_ARCHER } from '../sim/archerkit.js'; // (2.7.1); (2.8.0) the Evolutions
 import { FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
 import { VEIL, bowed } from '../sim/veilwork.js'; // (2.82.0)
+import { SKY, GROVE, SNIPE } from '../sim/skywork.js'; // (2.84.0)
 import { PRISM } from '../sim/prismwork.js'; // (2.83.0)
 import { WELL } from '../sim/wellwork.js'; // (2.83.0)
 import { EMBERS } from '../sim/emberwork.js'; // (2.83.0)
@@ -313,6 +314,10 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       if (!mine.length) ring(ax, az, S.radius, 0.35);
       break;
     }
+    case 'updraft': { const d = Math.min(SKY.up.reach, Math.hypot(gx - hx, gz - hz)); ring(hx, hz, SKY.up.reach, 0.25, 0xc8ffd8); ring(hx + cos * d, hz + sin * d, SKY.up.r, 1, 0xc8ffd8); break; } // (2.84.0)
+    case 'home': { const n = p && p.homeN && world.time < p.homeUntil ? p.homeN : 0, w = SKY.home.width * (n >= SKY.home.most ? 1.9 : 1); lane(hx, hz, dir, SKY.home.len, w, 0xc8ffd8); arrow(hx + cos * SKY.home.len, hz + sin * SKY.home.len, dir, 0.9); ring(hx, hz, SKY.home.catch, 0.5, 0xc8ffd8); break; }
+    case 'briar': { const B = p && p.briar, d = Math.max(2, Math.min(GROVE.wall.reach, Math.hypot(gx - hx, gz - hz))), x = B ? B.x : hx + cos * d, z = B ? B.z : hz + sin * d, a = B ? B.a : dir + Math.PI / 2, L = GROVE.wall.len / 2; lane(x - Math.cos(a) * L, z - Math.sin(a) * L, a, L * 2, B ? GROVE.wall.deep + GROVE.wall.near * 2 : GROVE.wall.deep, 0xb8f08a); break; }
+    case 'pod': { const P = p && p.pod, d = Math.max(1.5, Math.min(GROVE.pod.reach, Math.hypot(gx - hx, gz - hz))); if (P) ring(P.x, P.z, GROVE.pod.r, 1, 0xb8f08a); else { ring(hx, hz, GROVE.pod.reach, 0.25, 0xb8f08a); ring(hx + cos * d, hz + sin * d, GROVE.pod.r, 1, 0xb8f08a); } break; }
     case 'prism': { const d = Math.min(PRISM.reach, Math.max(1.5, Math.hypot(gx - hx, gz - hz))); ring(hx, hz, PRISM.reach, 0.25, 0xbfe8ff); ring(hx + cos * d, hz + sin * d, PRISM.r, 1, 0xbfe8ff); for (const P of (p && p.prisms) || []) ring(P.x, P.z, PRISM.near, 0.7, 0xbfe8ff); break; } // (2.83.0)
     case 'well': { const d = Math.min(WELL.reach, Math.hypot(gx - hx, gz - hz)), W = p && p.well; ring(hx, hz, WELL.reach, 0.25, 0xc0a0ff); if (W) ring(W.x, W.z, WELL.burst, 1, 0xffffff); else ring(hx + cos * d, hz + sin * d, WELL.r, 1, 0xc0a0ff); break; }
     case 'firefly': { ring(hx, hz, EMBERS.fly.reach, 0.25, 0xffa040); const F = p && p.fly; let t = null, bd = 1e9; for (const e of foes) if (!e.dead && Math.hypot(e.x - hx, e.z - hz) <= EMBERS.fly.reach + (e.radius || 0.6)) { const d = Math.hypot(e.x - gx, e.z - gz); if (d < bd) { bd = d; t = e; } } if (F) { const e = foes.find((o) => o.id === F.to); ring(e ? e.x : F.x, e ? e.z : F.z, EMBERS.fly.r, 1, 0xffa040); } else if (t) ring(t.x, t.z, (t.radius || 0.6) + 0.4, 1, 0xffa040); break; } // (2.83.0)

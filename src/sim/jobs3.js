@@ -73,7 +73,7 @@ export const JOB3 = {
     ],
     ult: { name: 'Gale Step', text: 'R is yours to press: with the Gale at least a third full (and not yet full), spend a third of it on a 7 m dash; for 3 seconds after, every arrow you loose also curves to two other enemies (50% each).' },
     chain: { name: 'Windpinned', text: 'Headwind striking an enemy that was already Windswept pins it: your next five basic attacks on it are critical hits.' },
-    rot: { seq: ['e', 'q', 'w'], name: 'Eye of the Gale', text: "Evasive Roll, Headwind, Barrage: the barrage's arrows spiral out, one to each of up to six enemies within 14 m (80% of Gale Arrow each), and the wind carries you 4 m on." },
+    rot: { seq: ['e', 'q', 'w'], name: 'Eye of the Gale', text: "Evasive Roll, Headwind, Barrage: the barrage's arrows spiral out, one to each of up to six enemies within 14 m (80% of Updraft each), and the wind carries you 4 m on." },
   },
   grovekeeper: {
     dmg: 0.88,

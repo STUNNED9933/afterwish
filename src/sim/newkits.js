@@ -440,6 +440,7 @@ export const kitMethods = {
       case 'turret': {
         const at = c.aimPoint();
         p.castLock = 0.15;
+        this.groveVolley(slot, x, z); // (2.84.0) sim/skywork.js
         this.placeTurret(at.x, at.z);
         this.emit('cast', { slot, fx: 'turret', x: at.x, z: at.z, noMove: true });
         return true;

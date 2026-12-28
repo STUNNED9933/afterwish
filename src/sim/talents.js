@@ -17,6 +17,7 @@
 // the other into staying alive or controlling the fight.
 
 import { BLADE, STOMP } from './shieldwork.js';
+import { GLANCES } from './skywork.js'; // (2.84.0)
 import { LANCES } from './prismwork.js'; // (2.83.0)
 import { LASHES } from './emberwork.js'; // (2.83.0)
 import { CLAWS } from './redwork.js';
@@ -107,7 +108,7 @@ export const SPECS = {
     },
     kit: {
       q: {
-        key: 'Q', name: 'Ricochet', type: 'ricochet', icon: 'ricochet', unlock: 1, cd: 6, range: 11, bounces: 3, speed: 42,
+        key: 'Q', name: 'Ricochet', type: 'ricochet', qNames: GLANCES.names, qSteps: GLANCES.steps, icon: 'ricochet', unlock: 1, cd: 6, range: 11, bounces: 3, speed: 42,
         dmg: (s, lvl) => 0.55 * s.ad + 5 + 2 * lvl,
         desc: 'Loose an arrow at the enemy nearest your cursor (up to 11 m). It glances off to the next enemy within 11 m of the last one, and the next, hitting up to 4 different enemies for full damage. Enough to clear a road.',
       },

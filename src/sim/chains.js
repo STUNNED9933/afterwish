@@ -188,7 +188,7 @@ export const REACTIONS = {
     primed: (w, e, pid) => (e.cmT > w.time && e.cmPid === pid && e.cmSpec === 'grovekeeper' ? e : null),
     by: {
       // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
-      z: { name: 'Bramble', share: 0.5, radius: 3.5, text: 'the lash catches in the thorns: everything within 3.5 m takes 50% of the hit.' },
+      z: { name: 'Bramble', share: 0.5, radius: 3.5, text: 'the hedge catches in the thorns: everything within 3.5 m takes 50% of the hit.' },
       x: { name: 'Root Bind', hold: 0.6, share: 0.4, radius: 3.5, text: 'roots rise round the arrow: it is held for 0.6 seconds (a boss keeps its feet), and everything within 3.5 m takes 40% of the hit.' },
       c: { name: 'Thornburst', share: 0.5, radius: 4.5, slow: [0.4, 2], text: 'the thorns burst with the scatter: everything within 4.5 m takes 50% of the hit and is slowed by 40% for 2 seconds.' },
       b3: { name: 'Root Crash', share: 0.6, radius: 4, stun: 0.4, text: 'a spirit lands on the thorns: everything within 4 m takes 60% of the hit and is stunned for 0.4 seconds.' },
@@ -261,7 +261,7 @@ export const REACTIONS = {
     primer: 'Windswept', primerSlot: 'q', when: 'an enemy Headwind has left Windswept (5 seconds)', mark: { slot: 'q', lasts: 5, show: true }, primed: marked('windrunner'),
     by: {
       // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
-      c: { name: 'Squall', share: 0.4, radius: 4.5, spare: true, slow: [0.4, 2], text: 'the scatter whips into a squall: every other enemy within 4.5 m takes 40% of the hit and is slowed by 40% for 2 seconds.' },
+      c: { name: 'Squall', share: 0.4, radius: 4.5, spare: true, slow: [0.4, 2], text: 'the arrow whips up a squall as it passes: every other enemy within 4.5 m takes 40% of the hit and is slowed by 40% for 2 seconds.' },
       z: { name: 'Cutting Gust', share: 0.4, leap: { most: 3, reach: 8 }, remark: true, text: 'the wind carries the arrow on: up to 3 other enemies within 8 m take 40% of the hit and are Windswept too.' },
       x: { name: 'Nailed Down', share: 0.4, radius: 3, spare: true, hold: 0.8, text: 'the wind drops and the arrow pins it: stunned for 0.8 seconds (a boss keeps its feet), and every other enemy within 3 m takes 40% of the hit.' },
       b2: { name: 'Updraft', share: 0.45, radius: 5, spare: true, pull: 5, text: 'the lane lifts round it: every other enemy within 5 m is drawn to it and takes 45% of the hit.' },

@@ -48,9 +48,6 @@ const sit = (A) => { for (const e of A.foes) if (!e.dead) { e.state = 'recover';
 { // Archer: Bank Shot
   const wall = (A, x, z) => A.w.obstacles.push({ x: A.p.x + x, z: A.p.z + z, r: 1.2, kind: 'rock' });
   const A = setup('sharpshooter', [[-6, 0]]); A.w.obstacles = []; A.p.stats.crit = 0; wall(A, 6, 0); A.all.length = 0; A.cast('c', 6, 0, true); A.run(0.2); ok(A.all.some((e) => e.type === 'damage' && e.crit && e.id === A.foes[0].id), 'Called Angle: struck after a rebound, always a crit');
-  const W = setup('windrunner', [[2, 6]]); W.w.obstacles = []; wall(W, 6, 0); const t0 = W.took(W.foes[0]); W.cast('c', 6, 0, true); W.run(0.6); ok(evs(W, 'split').length === 1 && W.took(W.foes[0]) > t0, 'Split Wind: an arrow of the wind at the rebound');
-  const G = setup('grovekeeper', [[4, 5]]); G.w.obstacles = []; G.w.turrets = []; G.w.as(G.w.cur, () => G.w.placeTurret(G.p.x + 6, G.p.z)); const id = G.w.turrets[0].id; G.cast('c', 6, 0, true); G.run(0.1); const cast = G.all.find((e) => e.type === 'sig' && e.sig === 'bank' && e.k === 'cast');
-  ok(cast && cast.path.length > 1 && evs(G, 'volley').length === 1 && G.w.turrets[0].id === id, 'Through the Grove: it turns off her own spirit, and the spirit looses a volley', cast && String(cast.path.length));
 }
 { // Rogue
   const A = setup('assassin', [[6, 0]]); A.cast('c', 6, 0); A.run(0.2); A.p.cd.q = 5; A.again('c', 6, 0); A.run(0.1); ok(A.foes[0].exposedT > 3 && !(A.p.cd.q > 0), 'Left Open: Exposed, and Shadowstrike ready', `${A.foes[0].exposedT} ${A.p.cd.q}`);

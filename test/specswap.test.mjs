@@ -7,7 +7,7 @@ import { SWAP_UP } from '../src/sim/classskills.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const step = (w) => w.step(CONFIG.TICK);
-for (const [cls, spec, base, own] of [['warrior', 'berserker', 'Lunge', 'Rend'], ['rogue', 'assassin', 'Flying Dagger', 'Black Needle'], ['archer', 'windrunner', 'Snap Shot', 'Gale Arrow']]) {
+for (const [cls, spec, base, own] of [['warrior', 'berserker', 'Lunge', 'Rend'], ['rogue', 'assassin', 'Flying Dagger', 'Black Needle'], ['archer', 'windrunner', 'Snap Shot', 'Updraft']]) {
   const w = new World({ seed: 1, mode: 'explore', cls, save: { v: 2, level: 30 } });
   w.player.job1 = true; w.recalcStats(); w.command({ type: 'autoTalents' }); step(w);
   w.player.job2 = true; w.command({ type: 'chooseSpec', id: spec }); step(w);
@@ -31,7 +31,7 @@ for (const [cls, spec, base, own] of [['warrior', 'berserker', 'Lunge', 'Rend'],
   delete save.swapV; if (save.sk) delete save.sk.assassin_z;
   const w = new World({ seed: 1, mode: 'explore', cls: 'rogue', save });
   ok(w.kit.z.name === 'Black Needle', 'an old hero keeps the subclass\'s Z', w.kit.z.name);
-  ok(w.toSave().swapV === 3 /* (2.82.0) the second time, for a path whose S became its own */, '...once: the save remembers it was done');
+  ok(w.toSave().swapV === 4 /* (2.82.0) the second time, for a path whose S became its own */, '...once: the save remembers it was done');
 }
 console.log(`spec swap: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

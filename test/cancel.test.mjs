@@ -63,7 +63,7 @@ for (const spec of ['berserker', 'samurai', 'windrunner', 'frostbinder']) {
   }
 }
 { // (2.76.0) the timing alone: nobody hit. (2.77.4: it was "nobody even there"; a skill that only hurts does not go off with nobody in reach now, and gives no cancel either.) Ko Ko: "in league it never had anything to do with whether the skill hits an enemy or not, just the timing alone and skill combination was what mattered"
-  for (const spec of ['berserker', 'frostbinder', 'sharpshooter', 'samurai']) for (const near of [true, false]) {
+  for (const spec of ['berserker', 'frostbinder', 'sharpshooter', 'samurai']) for (const near of spec === 'frostbinder' ? [true] /* (2.83.0) her W is a Prism, and it stands whether anybody is there or not */ : [true, false]) {
     const g = make(spec); g.p.autoAttack = false; g.p.targetId = null; g.w.enemies.length = 0; for (const k in g.p.cd) g.p.cd[k] = 0; g.step(0.4);
     if (near) { g.w.enemies.push(g.e); g.at.x = g.p.x - 5.5; g.at.z = g.p.z; g.step(0.02); } // (behind the hero, out of the way of both)
     g.evs.length = 0; g.w.command({ type: 'cast', slot: 'q', x: g.p.x + 4, z: g.p.z }); g.step(0.06); g.w.command({ type: 'cast', slot: 'z', x: g.p.x + 4, z: g.p.z }); g.step(0.1);

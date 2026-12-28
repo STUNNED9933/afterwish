@@ -20,7 +20,7 @@ export const SKILL_SHORT = {
   'Hanging Cut': 'A cut that stays in the air. Dash through it and it falls again.',
   'Moon on Water': 'Wait for a blow: it finds nobody, and you are behind them.',
   // ---- Archer
-  'Piercing Shot': 'An arrow that goes through every enemy in a line.',
+  'Piercing Shot': 'Through everything in a line. The last 3 m of it strikes twice as hard.',
   'Barrage': 'Five quick arrows at one target. Each counts as a basic attack.',
   'Evasive Roll': 'Roll away safely, then attack faster for a few seconds.',
   'Arrow Storm': 'Rain arrows on an area: the first volley pins enemies, the rest slow them.',
@@ -49,13 +49,15 @@ export const SKILL_SHORT = {
   Tripline: 'An arrow on a rope: the rope trips what it crosses; press again to yank them in, or zip to the arrow.', // (2.7.1)
   'Scatter Shot': 'A cone of arrows that hits and slows everything in front of you.',
   'Bank Shot': 'An arrow that rebounds off trees, rocks and walls, harder after each rebound.', // (2.7.1)
-  'Ricochet': 'An arrow that bounces between up to 4 enemies.',
+  Ricochet: 'One arrow that glances, two at once, then one that glances seven times.',
   'Steady Breath': 'Your next skill hits much harder and always crits.',
   'Deadeye': 'A huge dragon shot across the whole map. Always crits.',
   'Headwind': 'Two quick wind arrows, then a gust that shoves enemies back and kicks you away.',
   'Hurricane': 'Always on: your attacks loose extra arrows at nearby enemies.',
-  'Gale Arrow': 'An arrow that pierces a line and blows enemies back.',
-  'Thorn Lash': 'A whip of thorns through everything in a line.',
+  Updraft: 'Wind that throws them up. Your Q through it throws them up again.',
+  'Homeward Arrow': 'Goes out and comes back. Catch it and throw it again, harder.',
+  'Briar Wall': 'A hedge that holds and tears. Press again: it closes on them.',
+  'Seed Pod': 'Your spirits shoot it full, and it bursts by how much they gave.',
   'Powder Line': 'A line of powder. A shot, a cask or a second press lights it.',
   'Deck Gun': 'A gun that fires where you aim. Press again: three rounds, the last great.',
   // ---- Rogue
@@ -100,7 +102,7 @@ export const SKILL_SHORT = {
   'Crescent Moon': 'Spin-cut around you and throw a crescent forward. Your next Iai Slash cuts twice.',
   'Swift Step': 'A quick dash that makes Iai Slash ready again and raises your crit chance.',
   'Way of the Sword': 'Become the Sword Saint for 12 seconds with a stronger kit.',
-  'Call Spirit': 'Plant a spirit that shoots enemies on its own. Up to 4 at once.',
+  'Call Spirit': 'Plant a spirit that shoots. The others all loose at the one you point at.',
   'Spirit Song': 'Your spirits shoot twice as fast and heal a little.',
   'Leaf on the Wind': 'Bound forward; your spirits hit harder and you attack faster for a while.',
   'Heart of the Grove': 'Become a Spirit of the Grove: bark takes your hits and thorns fly by themselves.',

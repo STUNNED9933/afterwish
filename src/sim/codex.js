@@ -50,13 +50,13 @@ export const CODEX_ENTRIES = {
     P('q', 'e', 'Riding the Gust', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'from' }, 'Let the wind out, then go with it.', 'Evasive Roll within a moment of Headwind leaves a burst of air where you were (4 m, 80% of Headwind).'),
     P('w', 'q', 'Following Wind', 'spread', { most: 4, reach: 9, share: 0.4, prime: true }, 'After a barrage, the wind carries on.', 'Headwind right after Barrage blows on to 4 more enemies within 9 m (40%), leaving them Windswept.'),
     P('e', 'w', 'Rolling Volley', 'burst', { r: 5, mult: 0.8, src: 'w', at: 'target' }, 'Roll, then loose a volley.', 'Barrage straight after Evasive Roll bursts again on its target (5 m, 80%).'),
-    P('z', 'e', 'Gale Wake', 'nova', { r: 4, mult: 0.8, src: 'z', at: 'from' }, 'Loose the gale, then leave it behind.', 'Evasive Roll after Gale Arrow leaves a burst of wind where you were (4 m, 80% of Gale Arrow).'),
+    P('z', 'e', 'Gale Wake', 'nova', { r: 4, mult: 0.8, src: 'z', at: 'from' }, 'Call up the wind, then leave it behind.', 'Evasive Roll after Updraft leaves a burst of wind where you were (4 m, 80% of Updraft).'),
   ],
   grovekeeper: [
     P('q', 'e', 'Seed on the Wind', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'land', root: 1 }, 'Call, then ride the wind.', 'Leaf on the Wind within a moment of Call Spirit bursts in roots where you land (4 m, 80% of Call Spirit, rooted a second).'),
     P('w', 'q', 'Answering Spirit', 'spiritVolley', { mult: 0.5 }, 'Sing, then call: the others answer.', 'Call Spirit right after Spirit Song makes every spirit loose at once (50% of Call Spirit each).'),
     P('e', 'w', 'Grove Song', 'guard', { share: 0.12, secs: 6 }, 'Arrive, then sing.', 'Spirit Song straight after Leaf on the Wind shields you for 12% of your health, for 6 seconds.'),
-    P('z', 'e', 'Thorn Path', 'nova', { r: 4, mult: 1, src: 'z', at: 'from' }, 'Lash, then leave.', 'Leaf on the Wind after Thorn Lash leaves thorns where you were (4 m, 100% of Thorn Lash).'),
+    P('z', 'e', 'Thorn Path', 'nova', { r: 4, mult: 1, src: 'z', at: 'from' }, 'Grow the hedge, then leave.', 'Leaf on the Wind after Briar Wall leaves thorns where you were (4 m, 100% of Briar Wall).'),
   ],
   assassin: [
     P('q', 'e', 'Vanishing Act', 'haste', { slots: ['e'], share: 0.4 }, 'Strike, then vanish.', 'Ambush within a moment of Shadowstrike comes back 40% sooner.'),

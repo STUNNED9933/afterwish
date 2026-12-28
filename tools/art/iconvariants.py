@@ -21,7 +21,7 @@ if '--only=shield' in sys.argv: V=SW; sys.argv.remove('--only=shield')
 RW={'pirouette':('snow_waltz',268,0,.35,1.1),'iai_2':('frozen_cross',212,1,.3,.7),'iai_3':('rising_cut',212,1,.3,.7),'blood_tether':('searing_chain',356,1,.35,1.1),'hellrush':('flamestep',6,1,.5,1.2)}
 if '--only=red' in sys.argv: V=RW; sys.argv.remove('--only=red')
 # (2.83.0) the Corsair's (sim/powderwork.js), until they are painted (tools/art/kits.js): --only=powder
-PW={'rime_prism':('hs_mp',208,0,.6,1.1),'frost_lance_2':('absolute_zero',206,1,.5,1),'frost_lance_3':('pierce_3',212,1,.3,.9),'ley_well':('eye_of_the_storm',272,0,.2,2.6),'searing_chain_2':('dawns_grip',18,1,.4,1.3),'searing_chain_3':('dawnquake',14,1,.5,1.3),'firefly':('wingbeat',24,0,.5,1.1),'powder_line':('line',30,1,.5,1.1)}
+PW={'updraft':('world_gale',150,0,.3,1.5),'homeward_arrow':('skirmish',158,1,.3,.8),'briar_wall':('thorn_lash',108,1,.4,1),'seed_pod':('cinderfall',96,1,.5,1),'ricochet_2':('split_arrow',40,1,.15,1),'ricochet_3':('wyrmstep',42,1,.1,1),'rime_prism':('hs_mp',208,0,.6,1.1),'frost_lance_2':('absolute_zero',206,1,.5,1),'frost_lance_3':('pierce_3',212,1,.3,.9),'ley_well':('eye_of_the_storm',272,0,.2,2.6),'searing_chain_2':('dawns_grip',18,1,.4,1.3),'searing_chain_3':('dawnquake',14,1,.5,1.3),'firefly':('wingbeat',24,0,.5,1.1),'powder_line':('line',30,1,.5,1.1)}
 if '--only=powder' in sys.argv: V=PW; sys.argv.remove('--only=powder')
 def turn(n,h,flip,keep,sat):
     a=np.asarray(Image.open(D+n+'.webp').convert('HSV')).astype(np.float32); H,S,L=a[...,0]*360/255,a[...,1],a[...,2]

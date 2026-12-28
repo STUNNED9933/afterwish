@@ -1,5 +1,6 @@
 import { VAULT } from './shieldwork.js';
 import { RED } from './redwork.js';
+import { SKY, GROVE } from './skywork.js'; // (2.84.0)
 import { PRISM } from './prismwork.js'; // (2.83.0)
 import { WELL } from './wellwork.js'; // (2.83.0)
 import { EMBERS } from './emberwork.js'; // (2.83.0)
@@ -196,13 +197,17 @@ export const SPEC_CLASS_SKILLS = {
     c: { ...W.c, name: 'Moon on Water', sig: 'moon', icon: 'moon_arc', cd: 10, range: STILL.moon.len, desc: 'Wait, hand on the hilt, for up to 1.1 seconds (you can still walk). The blow that comes finds nobody there: you are behind whoever threw it, everything within 4.2 m is cut, a sure critical hit on the one who struck, with three Open Wounds on it. Iai Slash is ready at once, and this is ready again in half the time. If nothing comes, or you press again, the cut goes out ahead of you instead, 7 m and lighter.' },
     x: { ...W.x, name: 'One Breath', sig: 'breath', icon: 'one_breath', range: 11, desc: 'Be still: a ring closes on you. Press again just as it closes and you cut 11 m through everything ahead, twice as hard, always a critical hit, opening two wounds on each, and Iai Slash is ready. Too soon and the cut is half of that. You can walk while you wait.' },
   },
-  sharpshooter: { z: line(A.z, { name: 'Piercing Shot', icon: 'pierce', range: 14, width: 1, castFx: 'z_pierce', desc: 'An arrow loosed flat and hard: it passes through every enemy in a line 14 m long. Quick to come back.' }),
+  sharpshooter: { z: line(A.z, { name: 'Piercing Shot', icon: 'pierce', range: 14, width: 1, sweet: true, castFx: 'z_pierce', desc: 'An arrow loosed flat and hard: it passes through every enemy in a line 14 m long. Whoever stands in the last 3 m of it takes twice as much, and a Wyrmmark: keep your distance. Quick to come back.' }),
     x: { ...A.x, name: 'Zipline', rope: 'sharpshooter', icon: 'zipline', desc: 'Tripline, and a way out: an arrow trailing a rope that trips what it sweeps through. Press again with the arrow in the ground, wood, stone or something heavy, and you ride the rope to it, loosing three arrows at the nearest enemies on the way, each leaving a Wyrmmark. A light enemy on the arrow is yanked to your feet.' },
   },
-  windrunner: { z: line(A.z, { name: 'Gale Arrow', icon: 'gale_arrow', range: 12, width: 1.6, shove: 0.4, castFx: 'z_gale', desc: 'An arrow with the wind behind it: it passes through every enemy in a line 12 m long and blows them back. Quick to come back.' }),
+  windrunner: { // (2.84.0) sim/skywork.js
+    z: { ...A.z, name: 'Updraft', type: 'sig', sig: 'updraft', icon: 'updraft', range: SKY.up.reach, dmg: (s, lvl) => 1.15 * A.z.dmg(s, lvl), radius: SKY.up.r, width: undefined, desc: 'Call up a column of wind where you aim, up to 12 m, 3.4 m round: everything in it is struck and thrown into the air. It stands for 4.5 seconds. An arrow of your Q that passes through it throws up whatever is in it again, for 60% of the arrow. Stand in it yourself and you run 35% faster, and blows find you 30% less.' },
+    c: { ...A.c, name: 'Homeward Arrow', sig: 'home', icon: 'homeward_arrow', range: SKY.home.len, dmg: (s, lvl) => 2.8 * A.c.dmg(s, lvl), desc: 'An arrow that goes 14 m out and comes back in a curve to where you are heading, through everything both ways. Be there when it lands and you catch it: it is ready again at once, and 30% harder. Three catches, and the fourth throw is the great one, nearly twice as wide. Stand still and it comes back to you.' },
     x: { ...A.x, name: 'Kite', rope: 'windrunner', icon: 'cyclone', desc: 'Tripline, with the wind on the end of it. Press again with the arrow in the ground, wood, stone or something heavy, and you swing round it on the rope, on the side your cursor is, tripping everything the rope sweeps. You land in a gust that strikes all round you, and Evasive Roll is ready. A light enemy on the arrow is yanked to your feet.' },
   },
-  grovekeeper: { z: line(A.z, { name: 'Thorn Lash', icon: 'thorn_lash', range: 12, width: 1.8, castFx: 'z_thorn', desc: 'A whip of living thorn lashes through everything in a line 12 m long. Quick to come back.' }),
+  grovekeeper: { // (2.84.0) sim/skywork.js
+    z: { ...A.z, name: 'Briar Wall', type: 'sig', sig: 'briar', icon: 'briar_wall', range: GROVE.wall.reach, width: undefined, desc: 'Grow a hedge of briars across the way where you aim, up to 11 m off, 9 m long, for 5 seconds. It holds what it catches for 0.7 seconds, and whatever stands in it is torn and slowed by 45%. Press again and it closes: everything within 4.5 m of it is dragged in and struck. It closes by itself at the end.' },
+    c: { ...A.c, name: 'Seed Pod', sig: 'pod', icon: 'seed_pod', range: GROVE.pod.reach, radius: GROVE.pod.r, desc: 'Throw a seed pod up to 12 m. Every Sylvan Spirit within 16 m of it shoots at it, and it swells with each shot; when it is full it bursts, 4.8 m round, up to three times as hard as it was. Press again to burst it sooner. If you have room for another spirit, one takes root where it burst.' },
     x: { ...A.x, name: 'Slingvine', rope: 'grovekeeper', icon: 'slingvine', desc: 'Tripline, alive. Press again with the arrow in the ground, wood, stone or something heavy, and the vine slings you over it, 6 m beyond. A Sylvan Spirit wakes where it stuck, and everything the vine tripped is hauled to its roots. A light enemy on the arrow is yanked to your feet.' },
   },
   // (1.71.10) Ko Ko, 10 December 2026: "assassin's w needs more power budget. Maybe add extra unique chain interactions for

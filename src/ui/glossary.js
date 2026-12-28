@@ -83,7 +83,7 @@ function growWords() {
     item('Bonus Lines', 'Up to three extra stats on a piece. Prisms roll them again.'),
     item('Immortal', 'The best flames a piece can have: six stars. The daily bosses give such pieces, and Crake, in Haven, trades them.'),
     item('Eternal', 'Gear worn from level 200 that grows. Crake, in Haven, trades it for the weekly bosses\' Eternal Fragments.'),
-    item('Resonance', 'What the Deep and Caelum ask for. It comes from your Sigils: find each by walking in, and raise it with its daily mission.', 'Short of what a place asks, your blows land at a part of their strength; below half of it, every blow is 1.'),
+    item('Resonance', 'What the Deep and Caelum ask for. It comes from your Sigils: find each by walking in, and raise it with its daily mission. A Burning hero has some from the Ember Road too, for good.', 'Short of what a place asks, your blows land at a part of their strength; below half of it, every blow is 1.'),
     item('Starlight', 'What the Starlit maps ask for, from level 105. Every + on the gear you wear counts as one.', 'Short of what a map asks, your blows land softer and theirs harder. Meet it, and every enemy there pays half as much experience again. Your Starlight is at the top of the inventory; what each map asks is on its card.'),
   ].join('');
 }

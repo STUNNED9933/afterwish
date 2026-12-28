@@ -2,7 +2,7 @@
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SLOTS } from '../src/sim/items.js';
-import { ROAD, roadReady, EMBER_CHEST, burnExtra, roadGoods } from '../src/sim/emberroad.js';
+import { ROAD, roadReady, roadRes, EMBER_CHEST, burnExtra, roadGoods } from '../src/sim/emberroad.js';
 import { USE, useCount } from '../src/sim/consumables.js';
 import { lightFlame, burnAllowance, newCharSave } from '../src/sim/chars.js';
 import { TITLES } from '../src/sim/titles.js';
@@ -82,6 +82,12 @@ const lent = (p) => SLOTS.filter((s) => p.equipped[s] && p.equipped[s].kindled);
   void burning; void burnTo; x.step(T);
   ok(!lent(x.player).length && x.player.level === 30 && x.toSave().burnMoved === W, 'its lent gear is gone, its level is not');
   x.gainExp(x.expNeed()); ok(x.player.level === 31, 'and it climbs one at a time');
+}
+{ // (2.78.3) Resonance from the last four stops, the hero's own: counted with the Sigils', in the save, and still there when the Burning is over
+  const w = hero({ level: 150 }), p = w.player, was = w.ember(); for (const at of [90, 100, 120, 135, 150]) { w.command({ type: 'emberClaim', at }); w.step(T); }
+  ok(was === 0 && roadRes(p) === 40 && w.ember() === 40, 'forty from the road, ten a stop', [was, roadRes(p), w.ember()]);
+  const { burning, ...sv } = JSON.parse(JSON.stringify(w.toSave())); void burning; const x = new World({ seed: 7, mode: 'explore', cls: 'warrior', save: sv }); x.step(T);
+  ok(x.ember() === 40, 'and it does not go out with the Burning', x.ember());
 }
 ok(['emberClaim', 'emberOpen', 'emberDrink'].every((c) => FRIEND_CMDS.has(c)), 'a hero on the server can do all of it');
 console.log(`emberroad: ${pass} passed, ${fail} failed`);

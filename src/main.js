@@ -58,7 +58,7 @@ import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLi
 import { MILESTONE_AT, nextMilestone, milestoneSays } from './sim/milestones.js'; // (1.93)
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js'; // (1.93)
 import { renderRoad, renderBurnInfo } from './ui/emberroad.js'; // (2.38.0)
-import { roadReady, EMBER_CHEST } from './sim/emberroad.js';
+import { roadReady, roadRes, EMBER_CHEST } from './sim/emberroad.js';
 import { stashBetter } from './sim/altgear.js'; // (2.67.0)
 import { GIFTS } from './sim/echorun.js'; // (2.68.0)
 import { CASH_SHOP } from './sim/cashshop.js'; // (2.6.5)
@@ -2669,7 +2669,7 @@ fighting: () => inFight(), // (2.77.4)
     if ((travelStone != null || !world.map.safe) && !inCaelum) return;
     if (!world.questState('lives') && !world.caelumAll(p)) return;
     const taken = !!world.questState(CAELUM.quest) || world.caelumAll(p);
-        const res = resonance(p.sig), topRes = caelumNeed(1); // (14 Dec) Resonance in Animus's place
+        const res = resonance(p.sig) + roadRes(p), topRes = caelumNeed(1); // (14 Dec) Resonance in Animus's place
     const box = document.createElement('section');
     box.className = 'deep caelum';
     box.dataset.region = 'caelum'; // (1.12.6) its own Waygate tab
@@ -6654,7 +6654,7 @@ if (!open) covers.push(cover(at, true));
     </div>`;
     // (14 Dec) Sigils: one for each Depth and one for Caelum, found by walking in, grown by each area's daily mission
     const sig = p.sig || {}, owned = SIGIL_IDS.filter((id) => sig[id]);
-    if (owned.length) {
+    if (owned.length || roadRes(p)) {
       const day = Math.floor(Date.now() / 86400000), today = p.sigDay && p.sigDay.day === day ? p.sigDay : { kills: {}, done: {} };
       const rows = owned.map((id) => {
         const S = sig[id], nx = sigilNext(S.lv), done = !!today.done[id], k = today.kills[id] || 0;
@@ -6662,8 +6662,8 @@ if (!open) covers.push(cover(at, true));
       }).join('');
       const box = document.createElement('div');
       box.className = 'st-win sg-win';
-      box.innerHTML = `<div class="st-top"><h3>Sigils</h3><span class="st-ap">Resonance <b>${resonance(sig)}</b></span></div>
-        <p class="st-help">Each Depth asks for Resonance, and Caelum too. Defeat ${SIGIL_DAILY.kills} enemies in a Sigil's area each day and it grows (+${SIGIL_DAILY.gain}); each level adds 10 Resonance and 1 ${AP_NAMES[main]}.</p>
+      box.innerHTML = `<div class="st-top"><h3>Sigils</h3><span class="st-ap">Resonance <b>${resonance(sig) + roadRes(p)}</b></span></div>
+        <p class="st-help">${roadRes(p) ? `${roadRes(p)} of it is from the Ember Road, and yours for good. ` : ''}Each Depth asks for Resonance, and Caelum too. Defeat ${SIGIL_DAILY.kills} enemies in a Sigil's area each day and it grows (+${SIGIL_DAILY.gain}); each level adds 10 Resonance and 1 ${AP_NAMES[main]}.</p>
         <div class="sg-rows">${rows}</div>`;
       panel.appendChild(box);
     }
@@ -12975,7 +12975,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'emberClaimed':
         if (performance.now() - (emberRang || 0) > 400) { emberRang = performance.now(); sfx.wave(true); }
-        hud.feedText(`Level ${ev.at} stop: ${ev.goods.map(([id, n]) => `${USE[id].name}${n > 1 ? ` × ${n}` : ''}`).join(', ')}${ev.item ? `, and ${ev.item.name}, yours to keep` : ''}`);
+        hud.feedText(`Level ${ev.at} stop: ${ev.goods.map(([id, n]) => `${USE[id].name}${n > 1 ? ` × ${n}` : ''}`).join(', ')}${ev.res ? `, and ${ev.res} Resonance for good` : ''}${ev.item ? `, and ${ev.item.name}, yours to keep` : ''}`);
         if (ev.title) hud.banner('The end of the Ember Road', 'You are Emberborn: the title is in your profile');
         refreshRoad();
         break;

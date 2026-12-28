@@ -3090,6 +3090,32 @@
     "style": "",
     "prompt": "A winged spearwoman coming down at first light: a woman of twenty-six with windswept pale gold hair and one long thin braid whipping behind her, bright gold eyes, a fierce joyful grin. Fitted plate armour of dark steel and gold over a short white coat torn at the hem, a collar of white feathers. She dives head first out of the sky straight at the viewer, great white wings thrown up behind her in a high V, their edges burning gold, driving a long golden spear down toward us with both hands: her right hand grips the shaft just behind the blazing spearhead in the near foreground and her left hand grips it farther back beside her hip, both armoured arms fully visible from shoulder to fingers; one knee drawn up, the other leg stretched out behind. The spear's point burns white-gold and lights her face from below; torn feathers and sparks stream past. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her late twenties, East Asian features, fair skin, attractive, dangerous, confident. A steep diving arrow of a silhouette with strong foreshortening, the spearhead nearest to us at the lower left, the wings filling the top of the picture. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep umber storm cloud with one thin line of gold dawn far below. Vertical composition, the face in the upper third, clearly lit. No text, no letters, no logo, no watermark, no border, no frame."
   },
+  "wd_dawnwing": {
+    "kind": "image",
+    "imageModel": "chat_image_2",
+    "params": {
+      "size": "1536x1024",
+      "quality": "medium"
+    },
+    "style": "",
+    "inputs": [
+      "tools/models/concepts/portrait_dawnwing.jpg"
+    ],
+    "prompt": "The same character as in the reference picture, with exactly the same face, hair, outfit, weapon, pose, effects and colours, repainted as one wide cinematic picture. She is large, in the right half of the picture, her face at one third of the height, cut off by nothing but the bottom edge. The plain dark background is gone: behind and below her is the home she left, a temple of white stone on a mountain above the clouds, its thousand-step stair and tall gate, prayer flags and slow bells, a sea of cloud at the break of dawn, and through a gap in the cloud far below a small town burning red. The left third is only scenery and calm; the lowest fifth is dark and without detail. One light for the figure and the place, so she truly stands in it: the place's light on her edges, air and depth between her and the distance. Low-key, dramatic, rich shadows; the place is darker and softer than she is, so she stays the brightest thing. Polished semi-realistic anime game splash art, painterly, the same rendering as the reference. No text, no letters, no logo, no watermark, no border, no frame, no other people."
+  },
+  "wd_whalesinger": {
+    "kind": "image",
+    "imageModel": "chat_image_2",
+    "params": {
+      "size": "1536x1024",
+      "quality": "medium"
+    },
+    "style": "",
+    "inputs": [
+      "tools/models/concepts/portrait_whalesinger.jpg"
+    ],
+    "prompt": "The same character as in the reference picture, with exactly the same face, hair, outfit, weapon, pose, effects and colours, repainted as one wide cinematic picture. She is large, in the right half of the picture, her face at one third of the height, cut off by nothing but the bottom edge. The plain dark background is gone: behind her is her home, a small harbour island at night, an old lighthouse with its lamp lit on a rocky point, fishing boats with one lantern each coming in through thick fog, wet black rocks, nets drying, a low moon, long swells with blue light in them. The left third is only scenery and calm; the lowest fifth is dark and without detail. One light for the figure and the place, so she truly stands in it: the place's light on her edges, air and depth between her and the distance. Low-key, dramatic, rich shadows; the place is darker and softer than she is, so she stays the brightest thing. Polished semi-realistic anime game splash art, painterly, the same rendering as the reference. No text, no letters, no logo, no watermark, no border, no frame, no other people."
+  },
   "pt3_leymage": {
    "kind": "image",
    "imageModel": "chat_image_2",

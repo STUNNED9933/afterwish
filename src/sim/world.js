@@ -189,7 +189,7 @@ import { pureMethods } from './puredmg.js'; // (2.77.3) skills that only hurt ar
 import { lungeMethods } from './lunge.js'; // (2.15.5) a melee Q lunges at a foe just out of reach
 import { runeMethods, RUNE_IDS, RUNE } from './runes.js'; // (2.77.4)
 import { bossingMethods, bossBite, BITE, LIVES, cleanBossBest, BOSS_TUNE, BOSS_DOOR } from './bossing.js';
-import { emberMethods, cleanEmber, burnExtra, DRAUGHT } from './emberroad.js'; // (2.38.0) the Ember Road
+import { emberMethods, cleanEmber, burnExtra, DRAUGHT, roadRes } from './emberroad.js'; // (2.38.0) the Ember Road
 import { danceMethods, dancesOf, SHARED } from './dance.js'; // (2.39.0) the bosses' own dances
 import { kindledMethods } from './kindled.js'; // (2.16.8) Burning heroes' Kindled gear
 import { worldBossMethods, cleanWorldBoss } from './worldboss.js'; // (2.20.0) the World Boss
@@ -1461,7 +1461,7 @@ export class World {
     if (p.keepsake) relevelItem(p.keepsake, p.level); // (0.53) the keepsake is always your level
     const M = this.mastery(); // (0.63) Mastery from every life on the account
     p.headStart = M.headStart;
-    p.animus = animusOf(resonance(p.sig)); // (14 Dec) Resonance in Animus's place: Caelum's ask met, as a share (sim/sigils.js)
+    p.animus = animusOf(resonance(p.sig) + roadRes(p)); // (14 Dec) Resonance in Animus's place: Caelum's ask met, as a share (sim/sigils.js)
     for (const slot of SLOTS) if (p.equipped[slot] && (p.equipped[slot].heirloom || p.equipped[slot].recalled)) relevelItem(p.equipped[slot], p.level); // ...and an Heirloom, and (0.62) a recalled piece
     for (const it of p.bag) if (it && (it.heirloom || it.recalled)) relevelItem(it, p.level);
     for (const slot of SLOTS) {
@@ -8996,7 +8996,7 @@ export class World {
   ember(p = this.player) {
     // (14 Dec) Resonance, from the hero's Sigils (sim/sigils.js), in Ember's place: what each Depth asks. (Ember came from
     // level and rebirths before; the daily missions in each area grow it now.)
-    return resonance(p && p.sig);
+    return resonance(p && p.sig) + roadRes(p); // (2.78.3) and what a Burning left for good (sim/emberroad.js)
   }
 
   /** (0.63) Mastery: the account's Primordials beaten class by class, Animus, the Ember head start. */
@@ -13572,7 +13572,7 @@ export class World {
     p.sigDay.done[sid] = 1;
     const up = growSigil(p.sig[sid], SIGIL_DAILY.gain);
     this.recalcStats();
-    this.emit('sigilDaily', { id: sid, name: SIGILS[sid].name, gain: SIGIL_DAILY.gain, lv: p.sig[sid].lv, up, res: resonance(p.sig), x: p.x, z: p.z });
+    this.emit('sigilDaily', { id: sid, name: SIGILS[sid].name, gain: SIGIL_DAILY.gain, lv: p.sig[sid].lv, up, res: resonance(p.sig) + roadRes(p), x: p.x, z: p.z });
   }
   /** (14 Dec) Cubes into the hero's keeping (`quiet`: the caller tells it). */
   giveCube(id, n = 1, quiet = false) {

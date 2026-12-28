@@ -38,12 +38,17 @@ export const ROAD = [
   { at: 60, gives: [['ember5', 1], ['draught', 1]], says: 'The whole set forged again as Mythic' },
   { at: 75, gives: [['draught', 2], ['elixir', 10]], says: 'Faster still' },
   { at: 90, gives: [['token', 1], ['wishing', 5]], says: 'Room for what you find' },
-  { at: 100, gives: [['ember6', 1], ['draught', 2]], says: 'The whole set forged again as Ancient' },
-  { at: 120, gives: [['draught', 3], ['wishing', 5]], says: 'The last long climb' },
-  { at: 135, gives: [['draught', 2], ['wishing', 10]], says: 'Your own gear should be ready soon' },
-  { at: 150, gives: [['wishing', 10]], keep: { rarity: 4, title: 'emberborn' }, says: 'A Mythic weapon to keep, and a title' },
+  { at: 100, res: 10, gives: [['ember6', 1], ['draught', 2]], says: 'The set forged again as Ancient, and Resonance to keep' },
+  { at: 120, res: 10, gives: [['draught', 3], ['wishing', 5]], says: 'Resonance to keep, for the Deep and Caelum' },
+  { at: 135, res: 10, gives: [['draught', 2], ['wishing', 10]], says: 'More Resonance: your own gear should be ready soon' },
+  { at: 150, res: 10, gives: [['wishing', 10]], keep: { rarity: 4, title: 'emberborn' }, says: 'A Mythic weapon, Resonance and a title, all to keep' },
 ];
 export const ROAD_AT = Object.fromEntries(ROAD.map((R) => [R.at, R]));
+/**
+ * (2.78.3) Resonance a Burning hero has from the road, for good. Ko Ko, 28 December 2026: "burning characters should get free arcane force just like maple (maybe not from titles as in maple, the temp buffs from titles
+ * always made me stop playing the character after the buffs ended)". So it is the hero's own: it does not fade with the Burning, and a stop claimed before this came counts.
+ */
+export const roadRes = (p) => (p && p.ember && Array.isArray(p.ember.got) ? ROAD.reduce((n, R) => n + (R.res && p.ember.got.includes(R.at) ? R.res : 0), 0) : 0);
 /** Is this hero on the road (burning now, or was)? */
 export const onRoad = (p) => !!(p && (p.burning || p.ember));
 /** The stops this hero may claim now. */
@@ -76,7 +81,8 @@ export const emberMethods = {
       item = rollItem(this.streamRng('ember', R.at), Math.max(p.level, R.at), { weights: RARITIES.map((_, i) => (i === R.keep.rarity ? 1 : 0)), minRarity: R.keep.rarity, slot: 'weapon', cls: this.cls });
       this.giveItem(item);
     }
-    this.emit('emberClaimed', { at: R.at, goods, item, title: R.keep ? R.keep.title : null });
+    if (R.res) this.recalcStats(); // (what it asks of Mind-Lock, sim/sigils.js animusOf)
+    this.emit('emberClaimed', { at: R.at, goods, item, title: R.keep ? R.keep.title : null, res: R.res || 0 });
   },
 
   /** Open an Ember Chest from the Use tab. */

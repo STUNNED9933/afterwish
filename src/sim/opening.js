@@ -94,7 +94,7 @@ export function openingWorld(w) {
 /** (2.73.0) The dream's crowds: a few closing in, then (2.77.0) a crowd close about the hero that one sweep takes, then more with two of the big ones. They fall to whatever a grown hero of any path does to them. */
 export const DREAM_WAVES = [{ n: 9, r: 7.5, hp: 3.2, turn: 0.55 }, { n: 14, r: 3.6, hp: 0.9, turn: 0.1 }, { n: 16, r: 7, hp: 3.2, turn: 0.2, big: true }];
 /** The skill each path sweeps a crowd with (the slot; most have it on `w`, the A key): test/opening.test.mjs casts it and counts. */
-export const dreamArea = (w) => ({ sharpshooter: 'c', grovekeeper: 'c' })[pathOf(w)] || 'w';
+export const dreamArea = (w) => ({ sharpshooter: 'c', grovekeeper: 'z' /* (2.84.0) her hedge: her S takes a while to swell */ })[pathOf(w)] || 'w';
 export function dreamFoes(w, wave, from = 0, to = Infinity) { // (2.74.0) from, to: a few of them at a time (each is a body to build)
   const p = w.player, V = DREAM_WAVES[wave], n = V.n;
   for (let i = from; i < Math.min(n, to); i++) {

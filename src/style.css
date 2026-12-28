@@ -4281,6 +4281,14 @@ body.is-down canvas { filter: grayscale(1) brightness(0.7); transition: filter 0
 #down-screen .ds-tips li { margin: 6px 0; padding-left: 14px; position: relative; }
 #down-screen .ds-tips li::before { content: ''; position: absolute; left: 0; top: 0.55em; width: 6px; height: 6px; border-radius: 50%; background: #d8b860; }
 #down-screen .ds-go { padding: 8px 18px; border-radius: 6px; border: 1px solid #d8b860; background: #2a2416; color: #f4e2b0; cursor: pointer; font-size: 15px; }
+#down-screen .ds-acts { display: flex; gap: 10px; justify-content: center; margin: 0 0 14px; }
+#down-screen .ds-here { background: linear-gradient(#e9c878, #c79b3f); color: #1d1608; font-weight: 700; }
+#down-screen .ds-here:hover, #down-screen .ds-here:focus-visible { background: linear-gradient(#f6da94, #d8ae52) !important; }
+#down-screen .ds-lives { display: flex; gap: 8px; justify-content: center; margin: 4px 0 10px; }
+#down-screen .ds-lives:empty { display: none; }
+#down-screen .ds-lives i { width: 20px; height: 20px; background: #3b3b44; clip-path: path('M10 18 C-4 8 3 0 10 5 C17 0 24 8 10 18 Z'); }
+#down-screen .ds-lives i.on { background: #e5484d; }
+#down-screen.fight .ds-tips { display: none; }
 #down-screen .ds-go:hover, #down-screen .ds-go:focus-visible { background: #3a3220; outline: 2px solid #f4e2b0; outline-offset: 2px; }
 body.is-down #vignette, body.is-down #flash, body.is-down #slowtint { opacity: 0 !important; }
 body.is-down #world-ui { filter: grayscale(1); }

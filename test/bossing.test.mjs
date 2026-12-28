@@ -147,6 +147,21 @@ for (const [map, kind] of [['sickroom', 'ward'], ['wardengate', 'channel'], ['cr
   run(w, CONFIG.EXPLORE_RESPAWN_DELAY + 1);
   ok(!p.dead && w.map.id !== 'wardengate', '...back to town, as before');
 }
+{ // (28 Dec) Ko Ko: "i died once and lost": the card's one button gave the fight away. Going on is a button of its own, and the boss does not heal while anyone who fought it is still there
+  const w = hero(); const b = room(w, 'wardengate'); const p = w.player; b.atkCd = 99;
+  w.hitEnemy(b, b.maxHp * 0.3, { source: 'q', raw: true }); const hp = b.hp;
+  p.hp = 1; w.takeDamage(p.stats.maxHp * 3, b); ok(w.riseHere(p), 'down in a boss\'s room with lives left: may go on');
+  w.command({ type: 'wakeHere' }); run(w, 0.1);
+  ok(!p.dead && w.map.id === 'wardengate' && p.bossLives === LIVES.n - 1, 'Fight on: up at once, in the room, one life fewer');
+  b.x = b.home.x + 12; b.returning = true; for (let i = 0; i < 40; i++) { p.hp = p.stats.maxHp; p.x = p.px = b.home.x - 24; run(w, 0.1); }
+  ok(b.hp <= hp + b.maxHp * 0.001, 'the boss walks home and does not heal on the way', `${(hp / b.maxHp).toFixed(3)} -> ${(b.hp / b.maxHp).toFixed(3)}`);
+}
+{ // out in the world: up at the way in, or town
+  const w = hero(); w.loadMap('greenwood', 'town'); const p = w.player; p.arriveT = 0; run(w, 1.6);
+  p.hp = 1; w.takeDamage(p.stats.maxHp * 3, null); ok(p.dead && !p.bossRevive && w.riseHere(p), 'knocked out in a field: may get up there');
+  w.command({ type: 'wakeHere' }); run(w, 0.1); ok(!p.dead && w.map.id === 'greenwood' && p.hp === p.stats.maxHp, 'Get up here: whole, at the way in, the same map');
+  p.arriveT = 0; p.hp = 1; w.takeDamage(p.stats.maxHp * 3, null); w.command({ type: 'wakeTown' }); run(w, 0.1); ok(!p.dead && w.map.safe, 'Return to town: town');
+}
 // ---- the result, the grade and the best
 {
   const w = hero(); const b = room(w, 'wardengate'); const p = w.player;

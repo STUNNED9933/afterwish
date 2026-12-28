@@ -78,9 +78,11 @@ for (const [id, lv] of Object.entries(LEVELS_200)) {
 for (const id of Object.keys(MAPS)) {
   const M = MAPS[id], P = M.lairOf && LEVELS_200[M.lairOf] != null && MAPS[M.lairOf];
   if (!P) continue;
-  const top = 3; // (2.17.0) Lacuna's too (they were at the map's level while every map there was 200)
+  const top = M.caelum ? 0 : 3; // (28 Dec) (the Granted stay at the level they were on their roads) // (2.17.0) Lacuna's too (they were at the map's level while every map there was 200)
   M.level = P.level; M.levelSpan = top; LEVELS_200[id] = P.level;
   if (LACUNA_ACT[M.lairOf]) LACUNA_ACT[id] = LACUNA_ACT[M.lairOf];
+  // (28 Dec) a Granted's room is as much Caelum as its road: what the road asks and how strong it is, by the room's own name too (not listed: CAELUM.ids and Object.values(CAELUM.maps) are still the four roads)
+  if (CAELUM.maps[M.lairOf]) { Object.defineProperty(CAELUM.maps, id, { value: CAELUM.maps[M.lairOf], enumerable: false }); CAELUM_STEP[id] = CAELUM_STEP[M.lairOf]; }
 }
 // quests sent to these places open two levels below them (the Far Lands' have their own levels)
 for (const q of Object.values(QUESTS)) {

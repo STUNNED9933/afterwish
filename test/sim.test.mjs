@@ -4132,12 +4132,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const run = (w, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) w.step(CONFIG.TICK); };
   // the maps
   const chain = ['skyroad'];
-  for (;;) { const nx = MP[chain[chain.length - 1]].portals.map((g) => g.to).find((to) => to !== 'town' && !chain.includes(to)); if (!nx) break; chain.push(nx); }
+  for (;;) { const nx = MP[chain[chain.length - 1]].portals.filter((g) => !g.door /* (28 Dec) a Granted's own room */).map((g) => g.to).find((to) => to !== 'town' && !chain.includes(to)); if (!nx) break; chain.push(nx); }
   check('Caelum: one road of four maps, Sky Road to Zenith', chain.join() === CL.ids.join(), chain.join(' > '));
   check('...every Caelum portal has a way back', CL.ids.every((id) => bm(id).portals.every((g) => g.to === 'town' || bm(g.to).portals.some((b) => b.to === id))));
   const built = CL.ids.map((id) => bm(id));
   check('...each is laid out to explore: a road, camps with a captain, shrines, outposts with chests, its keeper at the far end',
-    built.every((m, i) => m.road.length > 20 && m.spawns.filter((sp) => sp.elite).length >= MP[CL.ids[i]].camps && m.sidePaths.length >= 4 && m.chestSpots.length >= 4 && m.obstacles.filter((o) => o.kind === 'sign').length === 3 && m.spawns[0].type === CL.maps[CL.ids[i]].boss && Math.hypot(m.spawns[0].x, m.spawns[0].z) > m.radius * 0.6),
+    built.every((m, i) => m.road.length > 20 && m.spawns.filter((sp) => sp.elite).length >= MP[CL.ids[i]].camps && m.sidePaths.length >= 4 && m.chestSpots.length >= 4 && m.obstacles.filter((o) => o.kind === 'sign').length === 3 && /* (28 Dec) its keeper is behind the door there, in a room of its own */ m.portals.some((g) => g.door && Math.hypot(g.x, g.z) > m.radius * 0.6 && bm(g.to).spawns.length === 1 && bm(g.to).spawns[0].type === CL.maps[CL.ids[i]].boss)),
     built.map((m) => `${m.spawns.length}/${m.chestSpots.length}`).join(' '));
   check('...asks more Resonance each map (2.56.0: as the Deep does; Animus is gone)', CL.ids.map((id) => need(CL.maps[id].animus)).join() === '300,360,420,480');
   check('...the quests run from The Sky Road (after Lacuna, 2.17.0) to Let It Be Done, one keeper each', ['sky1', 'sky2', 'sky3', 'sky4'].every((id, i) => Q[id].act3 && Q[id].after === (i ? `sky${i}` : 'l4_letgo' /* (2.17.0) Lacuna comes before Caelum now: The Sky Road follows Letting Go (it followed The Other Lives) */) && Q[id].goal.boss === CL.maps[CL.ids[i]].boss) && CL.ids.every((id) => BL[CL.maps[id].boss]));
@@ -4888,8 +4888,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const cw = new World({ seed: 99, mode: 'explore', cls: 'mage', save: Object.assign(geared('mage', 100, 6), { acctLives: all, tierMax: 5 }) });
   cw.loadMap('skyroad', 'town');
   for (let i = 0; i < 5; i++) cw.step(CONFIG.TICK);
-  const gb = cw.enemies.find((e) => e.def.boss && e.def.granted);
   const plain = cw.enemies.find((e) => !e.def.boss);
+  cw.loadMap('shutdoor', 'skyroad'); // (28 Dec) its own room
+  for (let i = 0; i < 5; i++) cw.step(CONFIG.TICK);
+  const gb = cw.enemies.find((e) => e.def.boss && e.def.granted);
   check('The Granted (0.71): many times the health (0.74: 50x), in a hundred bars', gb && gb.bars === CL.bossBars && CL.bossBars === 100 && CL.bossHp === 50 && !plain.bars, gb && `${gb.maxHp}`);
   const { ENEMIES: EN } = await import('../src/sim/defs.js');
   const fast = ['latch', 'threshold', 'everydoor', 'gavel', 'judgement', 'objection', 'take', 'craving', 'more', 'fiatlux', 'itisdone', 'everything'];
@@ -4979,6 +4981,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   retired('...(0.74.1) a party shares twice the chance: a pair each roll the whole of it, three two-thirds each', solo > 160 && Math.abs(duo - solo) < solo * 0.2 && trio < solo * 0.85 && trio > solo * 0.5, `${solo} solo, ${duo} in two, ${trio} in three`);
   check('The Granted\'s loot (0.71.1): 20x gold, twice the hoard, a 40% Immortal best piece and a sure Immortal, 3x keys', CL.bossLoot.gold === 20 && CL.bossLoot.items === 2 && CL.bossLoot.top[6] === 40 && CL.bossLoot.immortal === 1 && CL.bossLoot.keys === 3);
   for (let i = 0; i < 5; i++) w.step(CONFIG.TICK);
+  w.loadMap('shutdoor', 'skyroad'); for (let i = 0; i < 5; i++) w.step(CONFIG.TICK); // (28 Dec)
   const gb = w.enemies.find((e) => e.def.boss && e.def.granted);
   const plain = new World({ seed: 104, mode: 'explore', cls: 'archer', save: Object.assign(geared('archer', 100, 5), { acctLives: all, tierMax: 5 }) });
   plain.loadMap('skyroad', 'town');

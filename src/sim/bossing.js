@@ -496,6 +496,23 @@ export const bossingMethods = {
     p.bossRevive = true;
     return true;
   },
+  /** (28 Dec) May a hero who is down get up on this map? Out in the world, yes; in a boss's room, while a life is left; in a run with its own rules, those rules say. */
+  riseHere(p = this.player) {
+    if (!p || !p.dead || this.mode !== 'explore' || this.trial || !this.map) return false;
+    if (p.bossRevive) return true;
+    const M = MAPS[this.map.id];
+    return !!M && !M.bossOnly && !M.safe && !this.instanced() && !this.delve && !this.gRun;
+  },
+  /** Up again out in the world, at the way in. */
+  fieldRise(p) {
+    p.upHere = false; p.dead = false; p.reviveT = 0; p.hp = p.stats.maxHp;
+    const g = this.map.portals && this.map.portals.find((q) => !q.door), k = g ? 1 - 5.5 / Math.max(6, dHypot(g.x, g.z)) : 0;
+    p.x = p.px = g ? g.x * k : 0; p.z = p.pz = g ? g.z * k : 0;
+    p.moveTarget = null; p.targetId = null;
+    if (this.pushOut) this.pushOut(p, p.radius);
+    p.arriveT = 1.5; p.arriveAt = this.time;
+    this.emit('respawn');
+  },
   /** Up again in the boss's room (the way in), whole. */
   bossRise(p) {
     p.bossRevive = false;

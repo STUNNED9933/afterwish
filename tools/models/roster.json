@@ -4612,6 +4612,19 @@
    },
    "style": "",
    "prompt": "A fully grown dragon in its prime, huge, ancient and regal, the kind that fills the sky in an anime film: never a snake or a worm. Big heavy horned head with a strong square jaw and long fanged muzzle on a thick muscular arched neck. A deep broad chest and massive shoulders, four powerful legs with huge claws folded back in flight, a strong narrowing waist, a long tail with blade fins ending in an arrowhead. Two enormous wings raised and open above its back, each wing as long as the body, with dark steel-blue finger bones and membranes of translucent amber gold like stained glass, their trailing edges cut like the feathers of an arrow. Its skin is the thing to keep: long overlapping plates like the fletching of arrows, pale gold edged in dark steel blue, a warm amber light glowing softly in thin lines between them, brightest in the throat and chest; narrow burning amber eyes; three pairs of long blade-like horns swept back; dark steel talons. Exact side profile facing left, whole body level and stretched out from the nose at the left edge to the tail tip at the right edge, nothing cut off. Exactly one dragon, one single picture, nothing else on the page: no panels, no close-ups, no text, no letters, no emblem. Plain flat light grey background, no ground. Creature art for an action role-playing game: polished painterly semi-realistic illustration in the manner of East Asian online-game and anime film key art, crisp confident shapes, strong readable silhouette, soft even light from above. An original design."
+  },
+  "tp_dragon_star": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "inputs": [
+    "tools/models/concepts/dragon_star.jpg"
+   ],
+   "style": "",
+   "prompt": "The same dragon as in the reference picture, the same head with swept-back horns, the same arrow-feather scales of pale gold edged in dark steel blue with amber light between them, the same dark talons, the same amber stained-glass wing membranes on dark blue wing bones, the same arrowhead tail, now standing still in a neutral pose for a 3D modeller. Three-quarter view from the front and a little above, so that the face, the chest, the whole back and both wings are seen. Its body is one straight line: neck held forward and only slightly raised, head level, mouth closed, back straight, tail stretched straight out behind it with no curl. Both wings are opened fully and spread straight out to the sides, level and symmetrical like a glider's, nothing overlapping the body. All four legs straight down, apart, claws open. The whole dragon is inside the picture with space round it, nothing cut off. Exactly one dragon, one single picture: no panels, no text, no letters, no ground, no shadow on the ground, plain flat light grey background, soft even light, no glow or particles in the air. Polished painterly semi-realistic game creature art, crisp clean shapes."
   }
  }
 }

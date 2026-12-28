@@ -1792,6 +1792,7 @@ export class World {
       if (p.provLock && p.tutorT > 0 && PROV_FROZEN.has(c.type)) continue; // (2.15.0) Divine Providence: still while you read
       // Inventory commands work even while dead or between waves.
       if (ETERNAL_LOCKED.has(c.type) && p.equipped[c.slot] && p.equipped[c.slot].eternal) continue; // (0.71) an Eternal grows only by Feeding
+      if (c.type === 'wakeHere') { if (p.dead && this.mode === 'explore' && this.riseHere(p)) { this.respawnT = Math.min(this.respawnT, 0); if (!p.bossRevive) p.upHere = true; } continue; } // (28 Dec) up again where you fell: a life in a boss's room, the way in anywhere else
       if (c.type === 'wakeTown') { if (p.dead && this.mode === 'explore') { this.respawnT = Math.min(this.respawnT, 0); p.bossRevive = false; } } // (level 200) the knocked-out screen's Return; (2.16.0) a life not taken
       else if (c.type === 'equip') this.equip(c.index);
       else if (c.type === 'unequip') this.unequip(c.slot); // (1.102)
@@ -17701,7 +17702,7 @@ inTown() {
       const nb = e.bars || e.hpBars || 0; // (1.9.29) a Nightmare boss's hundred bars too
       const per = nb > 1 ? e.maxHp / nb : 0;
       const top = per ? Math.min(e.maxHp, Math.ceil(e.hp / per - 1e-9) * per) : e.maxHp;
-      const livesOn = boss && this.map && MAPS[this.map.id] && MAPS[this.map.id].bossOnly && this.heroes.some((h) => h.player && h.player.bossRevive); // (2.16.0) a hero spending a life: it keeps what it has lost
+      const livesOn = boss && this.map && MAPS[this.map.id] && MAPS[this.map.id].bossOnly && this.heroes.some((h) => h.player && (h.player.bossRevive || (h.player.bossFight && h.player.bossFight.id === e.id && !h.player.dead))); // (2.16.0) a hero spending a life: it keeps what it has lost. (28 Dec) And while anyone who has fought it is still in its room: back up at the door, a hero had to run in again, and it went on healing on its walk home until they reached it. Ko Ko: "the boss should not heal back"
       if (e.hp < top && !livesOn) e.hp = Math.min(top, e.hp + e.maxHp * (per ? 0.3 / nb : 0.3) * dt);
       if (dh < 3) {
         e.returning = false;
@@ -17856,6 +17857,7 @@ inTown() {
     if (p.dead) {
       this.respawnT -= dt;
       if (this.respawnT <= 0 && p.bossRevive && this.map && ((MAPS[this.map.id] && MAPS[this.map.id].bossOnly) || (this.delve && (this.delve.realm || this.delve.run)))) { this.bossRise(p); return; } // (2.16.0) a life spent: up in the boss's room
+      if (this.respawnT <= 0 && p.upHere) { this.fieldRise(p); return; }
       if (this.respawnT <= 0) {
         p.dead = false;
         p.bossRevive = false;
@@ -18206,6 +18208,7 @@ inTown() {
           continue;
         }
         if (this.respawnT <= 0 && p.bossRevive && this.map && ((MAPS[this.map.id] && MAPS[this.map.id].bossOnly) || (this.delve && (this.delve.realm || this.delve.run)))) { this.bossRise(p); continue; } // (2.16.0) a life spent: up in the boss's room, whoever else is down
+        if (this.respawnT <= 0 && p.upHere) { this.fieldRise(p); continue; }
         if (this.respawnT <= 0 && !teamDown(h)) {
           // Back on your feet at the map's entrance, next to the way you came in.
           p.dead = false;

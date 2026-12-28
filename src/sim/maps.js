@@ -545,7 +545,7 @@ export const OPENING_MAP = { warrior: 'dusk_gate', archer: 'net_yard', rogue: 'p
  * door. The room has its old map's level, theme and strength, so the boss is exactly the boss it was. The old map
  * keeps its enemies and loses the boss (`lair`: its room; `lairBoss`: who is in it). Rooms are not on any Waygate's
  * list: you walk in. LAIRS: old map -> [room id, name, what the Waygate-style tooltip says of it].
- * (1.41) The Deep's five are moved too. Still to move: Caelum's four (roads; their Granted stand in the road's arena).
+ * (1.41) The Deep's five are moved too. (28 Dec 2026) And Caelum's four. Ko Ko: "all bosses should have their own boss room, not randomly in the mobbing map", and he had fallen once to a Granted on its road, where there are no lives, and lost the fight.
  */
 /**
  * (1.89) How strong a place is. Ko Ko, 12 December 2026: "i don't believe in the world tier system anymore, as it gets
@@ -569,7 +569,7 @@ export function mapTier(id) {
  */
 export function sharedRoad(id) {
   const m = MAPS[id];
-  return !!m && !m.safe && !m.bossOnly && !m.deep && !m.boss && !m.lairOf;
+  return !!m && !m.safe && !m.bossOnly && !m.deep && !m.caelum && !m.boss && !m.lairOf;
 }
 
 /** (2.57.0) The Starlit maps (starlit.js), by what they ask. */
@@ -596,6 +596,11 @@ export const LAIRS = {
   deep8: ['taproot', 'The Taproot', 'Everything in the Undergrowth grows from here'],
   deep9: ['thirdrow', 'The Third Row', 'The Choir keeps a place'],
   deep10: ['whatisleft', 'What Is Left', 'When everything has been asked for'],
+  // (28 Dec 2026) Caelum's four Granted
+  skyroad: ['shutdoor', 'The Shut Door', 'The door at the end of the road, and the one who keeps it'],
+  answers: ['lastquestion', 'The Last Question', 'The one room in the Court where something is still asked'],
+  wants: ['fullhands', 'The Full Hands', 'At the bottom of the heap, someone still wants more'],
+  zenith: ['lastword', 'The Last Word', 'Where whatever is said is done'],
 };
 Object.assign(LAIRS, FAR_MAPS.lairs); // (level 200) and theirs
 for (const [parent, [id, name, blurb]] of Object.entries(LAIRS)) {
@@ -605,7 +610,7 @@ for (const [parent, [id, name, blurb]] of Object.entries(LAIRS)) {
     roster: {}, spawns: 0, trees: Math.min(10, P.trees >> 2), rocks: Math.min(14, P.rocks >> 1), boss: P.boss,
     portals: [{ to: parent, angle: Math.PI }],
   };
-  for (const k of ['fromTier', 'tier', 'lacuna', 'minTier', 'power', 'act2', 'song', 'deep', 'far']) if (P[k] !== undefined) MAPS[id][k] = P[k]; // (`deep`: the room is at its map's Depth; (level 200) `far`: its Far Lands region)
+  for (const k of ['fromTier', 'tier', 'lacuna', 'minTier', 'power', 'act2', 'song', 'deep', 'far', 'caelum']) if (P[k] !== undefined) MAPS[id][k] = P[k]; // (`deep`: the room is at its map's Depth; (level 200) `far`: its Far Lands region)
   P.lair = id;
   P.lairBoss = P.boss;
   P.boss = null;
@@ -1156,7 +1161,8 @@ function layRoad(def, R, portals, rng, keepClear, obstacles) {
     line.push([q.x, q.z]);
   }
   line.unshift([g.x, g.z]);
-  const out = portals[1];
+  const out = portals.find((q, i) => i > 0 && !q.door), door = portals.find((q) => q.door);
+  if (door) { door.x = bx; door.z = bz; } // (28 Dec) the keeper has a room of its own: its door stands on the ground it kept
   if (out) line.push([out.x, out.z]);
   const clearLine = (pts, r) => {
     for (let i = 1; i < pts.length; i++) {
@@ -1181,7 +1187,7 @@ function layRoad(def, R, portals, rng, keepClear, obstacles) {
     const d = dHypot(x, z);
     return d > R - m ? { x: (x * (R - m)) / d, z: (z * (R - m)) / d } : { x, z };
   };
-  const spawns = [{ x: bx, z: bz, type: def.boss, level: def.level + def.levelSpan + 1, respawn: 120, r: 12 }];
+  const spawns = !def.boss ? [] : [{ x: bx, z: bz, type: def.boss, level: def.level + def.levelSpan + 1, respawn: 120, r: 12 }];
   // camps, alternating sides of the road, with a short spur out to each
   const camps = [];
   for (let i = 0; i < def.camps; i++) {

@@ -103,7 +103,7 @@ import { BOSS_HALL, BOSS_HALL_IDS, DIFFS, DIFF_IDS, PAY, hallNow, hallWhy, dayOf
 import { GAUNTLET, gauntletLevel, weekPlan, G_MODS, BOONS, DEPTH, depthMods, cleanGauntlet } from './sim/gauntlet.js'; // (2.16.0) the Echo Gauntlet
 import { SPIRIT, cleanSpirit, spiritPay, spiritGrade, spiritLevel, spiritOpen, spiritFit } from './sim/spirit.js'; // (2.21.0) the Spirit Realm
 import { WORLD, worldBossName, worldBossKind, wbNow, worldTier, worldPool } from './sim/worldboss.js'; // (2.20.0) the World Boss
-import { BOSS_MECH, BOUNTY as BOSS_BOUNTY, bountyFor, bossLevels } from './sim/bossing.js'; // (2.16.0)
+import { LIVES, BOSS_MECH, BOUNTY as BOSS_BOUNTY, bountyFor, bossLevels } from './sim/bossing.js'; // (2.16.0)
 import { HALL_PRE } from './sim/hallquests.js'; // (2.14.0) the roads to the Boss Hall's bosses
 import { huntWeek as hallWeek, huntEnds as hallWeekEnds } from './sim/breach.js'; // (level 200) STR DEX INT LUK
 import { HYPER, HYPER_IDS, HYPER_MAX, HYPER_BANDS, hyperPointsAt, hyperFree, hyperNextCost, hyperText, hyperResetCost, HYPER_FROM } from './sim/hyper.js'; // (level 200) // (1.24) Job Advancement
@@ -15171,15 +15171,26 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     if (!downEl) {
       downEl = document.createElement('div');
       downEl.id = 'down-screen';
-      downEl.innerHTML = '<div class="ds-card"><h2>Knocked out</h2><p class="ds-sub"></p><p class="ds-time"></p><ul class="ds-tips"></ul><button type="button" class="ds-go">Return to town</button></div>';
-      downEl.querySelector('.ds-go').addEventListener('click', () => applyNow({ type: 'wakeTown' }));
+      downEl.innerHTML = '<div class="ds-card"><h2>Knocked out</h2><div class="ds-lives" aria-hidden="true"></div><p class="ds-sub"></p><p class="ds-time"></p><div class="ds-acts"><button type="button" class="ds-go ds-here">Get up here</button><button type="button" class="ds-go ds-town">Return to town</button></div><ul class="ds-tips"></ul></div>';
+      downEl.querySelector('.ds-here').addEventListener('click', () => applyNow({ type: 'wakeHere' }));
+      downEl.querySelector('.ds-town').addEventListener('click', () => applyNow({ type: 'wakeTown' }));
       document.body.appendChild(downEl);
     }
     downEl.classList.remove('hidden');
     const friends = world.mates ? world.mates(world.cur).filter((h) => h !== world.cur && !h.player.dead).length : 0;
     const raising = (p.reviveT || 0) > 0;
-    downEl.querySelector('.ds-sub').textContent = raising ? 'A friend is raising you...' : friends ? 'A friend who stands over you can raise you.' : 'Rest a moment, or go back to town now.';
-    downEl.querySelector('.ds-time').textContent = `Back in town in ${Math.max(0, Math.ceil(world.respawnT || 0))} s`;
+    // (28 Dec) Ko Ko: "i died once and lost ... I wanted it to be like maple where you can continue the fight after dying", and "click return to town actually brings players to town instead of reviving in the same map". In a boss's room
+    // with lives left this card said "Back in town in 3 s" over one button, Return to town: pressing it gave the fight away. Now it shows the lives, and going on is the first button, everywhere it can be done.
+    const life = !!p.bossRevive, room = !!(world.map && MAPS[world.map.id] && MAPS[world.map.id].bossOnly) || life, here = life || !!(world.riseHere && world.riseHere(p)), left = p.bossLives || 0, secs = Math.max(0, Math.ceil(world.respawnT || 0));
+    downEl.classList.toggle('fight', life);
+    const lv = downEl.querySelector('.ds-lives'), key = room && p.livesMap ? `${left}` : '';
+    if (lv.dataset.k !== key) { lv.dataset.k = key; lv.innerHTML = key === '' ? '' : Array.from({ length: Math.max(LIVES.n, left) }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join(''); }
+    const say = (sel, t) => { const el = downEl.querySelector(sel); if (el.textContent !== t) el.textContent = t; };
+    say('h2', room && !life ? 'Out of lives' : 'Knocked out');
+    say('.ds-sub', raising ? 'A friend is raising you...' : life ? `${left === 1 ? 'This is your last life' : `${left} lives left`}. The boss keeps every wound you gave it.` : friends ? 'A friend who stands over you can raise you.' : here ? 'Get up at the way in, or go back to town.' : 'The boss is whole again next time. You keep all you earned.');
+    say('.ds-time', life ? `Back in the fight in ${secs}` : `Back in town in ${secs} s`);
+    say('.ds-here', life ? 'Fight on' : 'Get up here'); say('.ds-town', life ? 'Give up and leave' : 'Return to town');
+    downEl.querySelector('.ds-here').classList.toggle('hidden', !here);
     if (downTipsFor !== p) { downTipsFor = p; downEl.querySelector('.ds-tips').innerHTML = strongerTips().map((x) => `<li>${x}</li>`).join(''); }
   }
 

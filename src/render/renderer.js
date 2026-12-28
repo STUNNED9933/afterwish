@@ -6752,8 +6752,12 @@ export class Renderer {
     this.wyrmOmenStep(dt); // (1.65)
     this.poolsStep(world, dt); // (1.66)
     this.reworkStep(dt); // (1.67)
-    if (this.guardDragons && (this.wildSeen || this.guardDragons.size > 1)) { // (1.62) a wild wyrm caught, fled or left behind: its body goes
+    if (this.guardDragons && this.guardDragons.size) { // (1.62) a wild wyrm caught, fled or left behind: its body goes
       for (const [key, D] of this.guardDragons) {
+        if (typeof key === 'number') { // (28 Dec) a friend's own is kept under their number, and a number has no startsWith: with a friend's dragon and one of its brood in the air this threw every frame, and nothing after it was drawn
+          if (!this.allyViews || !this.allyViews.has(key)) { this.dropDragon(key); this.dragonSeen && this.dragonSeen.delete(key); } // (they have left: it goes with them)
+          continue;
+        }
         if (!key.startsWith('wild') || (this.wildSeen && this.wildSeen.has(key))) continue;
         if (D.caught && (D.caught.t += dt) < D.caught.dur) { // (1.65) caught: it spins up into the light, smaller and smaller
           const C = D.caught, k = C.t / C.dur;

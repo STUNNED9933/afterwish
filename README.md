@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Side by side (2.79.1)
+
+- A friend's dragon is kept under their number (`guardDragons`, `src/render/renderer.js`), and the clean-up called `startsWith` on every key: with a friend's dragon and one more in the air, `syncEnemies` threw every frame and nothing after it was drawn. It goes with them when they leave, too.
+- `tools/playtest/friendview.py`: a server of our own and two heroes on one map; one presses each skill, and what the other is sent, what breaks on either page and (without `--errors`) both screens are kept. Run it for a class whose effects change.
+- New films on the creation page (`tools/art/clips/shoot.mjs`).
+
 ### A dragon at her side (2.79.0)
 
 The Sharpshooter's dragon is a companion (`src/sim/dragonkit.js`; the thinking: `docs/design/sharpshooter-dragon.md`). It was one key of thirteen, there for six seconds in ten, and Dragonsight needed three Wyrmmarks on one enemy, which never came in a pack. Now it is one lasting projectile (`keep`) that goes for whatever she struck last, comes home when she stops, and is drawn by the same `guardDragon` that sat at her shoulder: one dragon, never two. D (Strafing Fire) sends it down a line; what it strikes fills its Hunger, and R wakes it when that is full. In Dragonsight the dragon grows and she keeps her own body; the form's Q is its pass across the field, and keeps its own cooldown (`ownWait`) where Q is a quick key for everyone else. A tamed wyrm's "lasts longer" became "flies further". Boss damage was evened again with `tools/ledger.mjs --fit`; three packs at level 60 went from 8.9 s to 4.3 s.

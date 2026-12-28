@@ -1,5 +1,13 @@
 [
  {
+  "version": "2.79.1",
+  "title": "Side by side",
+  "items": [
+   "Playing beside a Sharpshooter no longer stops your screen from drawing while her dragons are out.",
+   "The creation page shows the Sharpshooter as she plays now."
+  ]
+ },
+ {
   "version": "2.79.0",
   "title": "A dragon at her side",
   "items": [

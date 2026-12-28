@@ -70,7 +70,6 @@ export const PATH = {
   },
   corsair: {
     x: { name: 'Stolen Luck', text: 'Steal a blow and the dice are loaded: your next Q, W, E or R is a sure Jackpot.' },
-    c: { name: 'Parting Gift', text: 'You leave a lit powder cask where you stood, with whatever you swapped there standing on it.' },
   },
 };
 

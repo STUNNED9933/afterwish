@@ -56,7 +56,8 @@ export const SKILL_SHORT = {
   'Hurricane': 'Always on: your attacks loose extra arrows at nearby enemies.',
   'Gale Arrow': 'An arrow that pierces a line and blows enemies back.',
   'Thorn Lash': 'A whip of thorns through everything in a line.',
-  'Quick Draw': 'A shot through a line that also hops you a step back.',
+  'Powder Line': 'A line of powder. A shot, a cask or a second press lights it.',
+  'Deck Gun': 'A gun that fires where you aim. Press again: three rounds, the last great.',
   // ---- Rogue
   'Mercy Stroke': 'Stab the nearest enemy. Hits harder from behind or on a stunned enemy.',
   'Fan of Knives': 'Throw knives all around you. Enemies hit bleed.',
@@ -107,7 +108,7 @@ export const SKILL_SHORT = {
   'Ley Circle': 'Draw a circle at your feet: inside it you hit harder and cast faster. Press again to put it away.',
   'Ley Step': 'Blink back into your circle from anywhere, or blink forward.',
   'Cataclysm': 'Drop a star on a spot. Stronger the more Resonance you have built.',
-  'Flintlock Shot': 'A pistol shot that leaves a powder cask; three casks set each other off.',
+  'Flintlock Shot': 'Shots leave powder casks; the third press, the blunderbuss, sets them off.',
   'Loaded Dice': 'Roll a die for 10 seconds of luck: speed, crits, damage, or all three.',
   'Grapple Hook': 'Pull yourself to an enemy. Your next skill hits harder and always crits.',
   'Ghost Tide': 'Call your ghost ship for 12 seconds; its cannons fire on their own.',
@@ -168,7 +169,7 @@ export const SKILL_SHORT = {
   'Ring of Blades': 'Passive: every few hits, blades sweep around you and slow enemies.',
   'Moonlit Edge': 'Passive: crits on enemies your Hanging Blades cut hit harder.',
   // ---- Corsair book
-  'Boarding Hook': 'Hook an enemy and haul it to you, stunned. A boss pulls you instead.',
+  'Coin Toss': 'A coin in the air: your next Q rings off it to everyone near it.',
   'Chain Shot': 'Chain enemies together: damage to one spreads to the others.',
   'Double or Nothing': 'Your next skill is cast twice, unless the die shows a one.',
   'Loaded': 'Passive: every fourth hit is stronger and skips to another enemy.',

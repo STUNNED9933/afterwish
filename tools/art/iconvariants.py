@@ -20,6 +20,9 @@ if '--only=shield' in sys.argv: V=SW; sys.argv.remove('--only=shield')
 # (2.81.0) the Berserker's reworked skills (sim/redwork.js): --only=red
 RW={'pirouette':('snow_waltz',268,0,.35,1.1),'iai_2':('frozen_cross',212,1,.3,.7),'iai_3':('rising_cut',212,1,.3,.7),'blood_tether':('searing_chain',356,1,.35,1.1),'hellrush':('flamestep',6,1,.5,1.2)}
 if '--only=red' in sys.argv: V=RW; sys.argv.remove('--only=red')
+# (2.83.0) the Corsair's (sim/powderwork.js), until they are painted (tools/art/kits.js): --only=powder
+PW={'powder_line':('line',30,1,.5,1.1)}
+if '--only=powder' in sys.argv: V=PW; sys.argv.remove('--only=powder')
 def turn(n,h,flip,keep,sat):
     a=np.asarray(Image.open(D+n+'.webp').convert('HSV')).astype(np.float32); H,S,L=a[...,0]*360/255,a[...,1],a[...,2]
     w=S*L; ang=np.deg2rad(H); mid=np.rad2deg(np.arctan2((np.sin(ang)*w).sum(),(np.cos(ang)*w).sum())); d=(H-mid+180)%360-180
@@ -29,6 +32,13 @@ out={k:turn(*v) for k,v in V.items()}
 if 'orbit_shield' in out: # the thrown shield, small, in the middle of the whirl
     a=out['orbit_shield']; b=Image.open(D+'shield_line.webp').convert('RGB').resize(a.size); n=a.size[0]; c=b.crop((int(n*.08),int(n*.12),int(n*.92),int(n*.96))).resize((int(n*.66),)*2)
     y,x=np.mgrid[0:c.size[0],0:c.size[0]]/c.size[0]-.5; m=np.clip((.47-np.hypot(x,y))/.13,0,1); a.paste(c,(int(n*.17),)*2,Image.fromarray((m*255).astype(np.uint8)))
+if 'powder_line' in out:
+    from PIL import ImageChops, ImageEnhance
+    op=lambda n: Image.open(D+n+'.webp').convert('RGB').resize((256,256)); crop=lambda im,x,y,w: im.crop((x,y,x+w,y+w)).resize((256,256),Image.LANCZOS)
+    b=op('quick_draw').transpose(Image.FLIP_LEFT_RIGHT); c=ImageEnhance.Brightness(op('cinder_bloom')).enhance(.95); y,x=np.mgrid[0:256,0:256]/256.; m=np.clip((.62-np.hypot(x-.78,y-.24))/.3,0,1); out['flintlock_3']=Image.composite(ImageChops.lighter(b,c),b,Image.fromarray((m*255).astype(np.uint8)))
+    out['flintlock_2']=op('grapeshot').transpose(Image.FLIP_LEFT_RIGHT); out['deck_gun']=crop(op('all_cannons'),38,40,180).transpose(Image.FLIP_LEFT_RIGHT)
+    out['double_nothing']=ImageEnhance.Color(crop(op('loaded_dice'),78,78,170)).enhance(1.25)
+    g=op('shield_line'); t=op('loaded_dice'); out['coin_toss']=g
 for k,im in out.items(): im.save(D+k+'.webp',quality=86,method=6)
 if len(sys.argv)>1:
     s=Image.new('RGB',(9*132,(len(out)+8)//9*132))

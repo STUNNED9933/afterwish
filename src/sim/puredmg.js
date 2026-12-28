@@ -14,8 +14,8 @@ export const PURE = {
   // the Archer
   'Piercing Shot': W, 'Bank Shot': 2.5, 'Strafing Fire': 4, Skyfall: 3, Deadeye: 4, 'Sky Lance': 2, 'Gale Arrow': W, Crosswind: 3, 'Turning Wind': 4, 'Eye of Heaven': 4, 'Thorn Lash': W, Uproot: 2.5, Worldroot: 2.5,
   // the Rogue
-  'Death Lotus': W, 'Black Needle': W, 'Whirl of Blades': W, Hush: 2.5, "Death's Cross": 2.5, 'Shadow Waltz': 3, 'Twin Fangs': W, 'Hanging Blades': 3, 'Moon Arc': 2.5, 'Eclipse Gate': 2.5, 'Quick Draw': W,
-  'Boarding Hook': 2.5, 'Chain Shot': 2.5, "Kraken's Call": 2.5, Broadside: 2.5,
+  'Death Lotus': W, 'Black Needle': W, 'Whirl of Blades': W, Hush: 2.5, "Death's Cross": 2.5, 'Shadow Waltz': 3, 'Twin Fangs': W, 'Hanging Blades': 3, 'Moon Arc': 2.5, 'Eclipse Gate': 2.5, 'Powder Line': W,
+  'Coin Toss': 2.5, 'Chain Shot': 2.5, "Kraken's Call": 2.5, Broadside: 2.5,
   // the Mage
   'Line of Fire': 6, 'Ember Lance': W, 'Flame Fan': 2, 'Cinder Chain': 7, Backdraft: 2.5, 'Sun Wheel': 5, Sunfall: 3, 'Frozen Orb': 4, 'Rime Lance': W, 'Deep Freeze': W, 'Rime Brand': 2.5, Glacier: 3, 'Absolute Cold': 2.5,
   Cataclysm: 2.5, 'Ley Lance': W, Orrery: 6, 'Ley Tether': 2.5, 'Ley Convergence': 3,

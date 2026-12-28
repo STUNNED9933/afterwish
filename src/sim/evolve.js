@@ -81,10 +81,10 @@ export const OPTS = {
       ],
     },
     c: {
-      skill: 'Shadow Swap', skills: ['Shadow Swap', 'Pirouette'], // (2.82.0) each path's own S
+      skill: 'Shadow Swap', skills: ['Shadow Swap', 'Pirouette', 'Deck Gun'], // (2.82.0) each path's own S
       tiers: [
-        [{ id: 'back', name: 'Swap Back', text: 'For 2 seconds after it, press again and you are back where you pressed it: in, and out.', behaviour: ['swaps home'] }],
-        [{ id: 'mark', name: 'Shadow Mark', text: 'The enemy you trade places with (or, after a Pirouette, the one nearest you) is marked for 5 seconds: your next three blows on it are sure critical hits.', behaviour: ['sure crits on the swapped'] }],
+        [{ id: 'back', name: 'Swap Back', text: 'For 2 seconds after it, press again and you are back where you pressed it: in, and out (after the Deck Gun\'s last round: back to the gun).', behaviour: ['swaps home'] }],
+        [{ id: 'mark', name: 'Shadow Mark', text: 'The enemy you trade places with (or, after a Pirouette, the one nearest you; or the biggest your Deck Gun\'s last round strikes) is marked for 5 seconds: your next three blows on it are sure critical hits.', behaviour: ['sure crits on the swapped'] }],
       ],
     },
   },
@@ -145,7 +145,7 @@ export const JOB_UPGRADES = {
   },
   rogue: {
     x: { skill: 'Pickpocket', steps: [opt('rogue', 'x', 'sleight'), opt('rogue', 'x', 'shatter'), null] },
-    c: { skill: 'Shadow Swap', skills: ['Shadow Swap', 'Pirouette'], steps: [opt('rogue', 'c', 'back'), opt('rogue', 'c', 'mark'), null] },
+    c: { skill: 'Shadow Swap', skills: ['Shadow Swap', 'Pirouette', 'Deck Gun'], steps: [opt('rogue', 'c', 'back'), opt('rogue', 'c', 'mark'), null] },
   },
   warrior: {
     x: { skill: 'Faultline', skills: ['Faultline', 'Chain Axe', 'Shield Ride', 'One Breath'], steps: [opt('warrior', 'x', 'aftershock'), opt('warrior', 'x', 'upheaval'), null] },

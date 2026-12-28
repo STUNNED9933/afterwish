@@ -96,6 +96,7 @@ import { bossBlow, bossGather, STUFF } from './bossfx.js'; // (2.39.0) the bosse
 import { SOFT } from './vfx.js'; // (2.38.0)
 import { RunView } from './runfx.js'; // (2.68.0)
 import { RKeyView } from './rkeyfx.js';
+import { caskBoom } from './powderfx.js'; // (2.83.0)
 import { ChainView } from './redfx.js'; // (2.81.0) the Berserker's chains
 import { OrbitFx, slamFx } from './shieldfx.js'; // (2.80.0) the Bulwark's circling shield
 import { menderBells, menderFx } from './menderfx.js';
@@ -3168,10 +3169,7 @@ export class Renderer {
       this.scene.remove(C.g); this.caskViews.delete(ev.id);
       if (ev.k === 'boom') {
         try {
-          this.vfx.ring({ x: ev.x, z: ev.z, r0: 0.3, r1: ev.radius || 3, color: 0xffb04a, dur: 0.35, thick: 0.18 });
-          this.burst(ev.x, C.y + 0.6, ev.z, { count: 30, color: 0xff8a2a, speed: 9, up: 6, life: 0.55, size: 0.9 });
-          this.burst(ev.x, C.y + 0.5, ev.z, { count: 16, color: 0x3a3028, speed: 4, up: 5, life: 0.9, size: 1.1 });
-          this.shake = Math.max(this.shake || 0, 0.3);
+          caskBoom(this, ev); // (2.83.0) powderfx.js
         } catch { /* never worth a frame */ }
       }
     }

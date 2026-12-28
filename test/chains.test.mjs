@@ -300,8 +300,8 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
     ok(chains(G.evs, 'Nailed Down').length === 1 && G.A.first.state === 'stunned', 'Nailed Down: Pinning Shot on a Windswept enemy stuns it', G.A.first.state);
     { const A = setup('assassin', SPOTS); prime.assassin(A); A.p.cd.b1 = 6; const t0 = A.foes[0].exposedT; A.cast('z', 3, 0); A.run(0.5);
       ok(A.foes[0].exposedT > t0 + 1 && A.p.cd.b1 < 6 - 0.5 - 1.4, 'Needlework: Exposed longer, and Hush sooner', `${A.foes[0].exposedT.toFixed(1)} ${A.p.cd.b1.toFixed(1)}`); }
-    { const A = setup('corsair', SPOTS); A.cast('b1', 3, 0); const evs = A.run(0.8);
-      ok(evs.some((e) => e.type === 'primed' && e.name === 'Rigged') && A.foes.some((e) => e.cmT > A.w.time), 'the Corsair: Boarding Hook rigs what it catches, as Chain Shot does'); }
+    { const A = setup('corsair', SPOTS); A.cast('b1', 3, 0); A.run(0.3); A.cast('q', 3, 0); const evs = A.run(0.8);
+      ok(evs.some((e) => e.type === 'primed' && e.name === 'Rigged') && A.foes.some((e) => e.cmT > A.w.time), 'the Corsair: a coin rigs what it rings off to, as Chain Shot does'); }
   }
 }
 console.log(`chains: ${pass} passed, ${fail} failed`);

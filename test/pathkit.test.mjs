@@ -54,7 +54,7 @@ const sit = (A) => { for (const e of A.foes) if (!e.dead) { e.state = 'recover';
 }
 { // Rogue
   const A = setup('assassin', [[6, 0]]); A.cast('c', 6, 0); A.run(0.2); A.p.cd.q = 5; A.again('c', 6, 0); A.run(0.1); ok(A.foes[0].exposedT > 3 && !(A.p.cd.q > 0), 'Left Open: Exposed, and Shadowstrike ready', `${A.foes[0].exposedT} ${A.p.cd.q}`);
-  const C = setup('corsair', [[6, 0]]); C.cast('c', 6, 0); C.run(0.2); C.again('c', 6, 0); C.run(0.1); const lit = (C.w.casks || []).filter((c) => c.fuseAt).length, t0 = C.took(C.foes[0]); C.run(0.8); ok(lit === 1 && C.took(C.foes[0]) > t0, 'Parting Gift: a lit cask under what he swapped there', `${lit} ${C.took(C.foes[0]) - t0}`);
+// (2.83.0) the Corsair's Parting Gift went with his Shadow Swap: his S is the Deck Gun (test/powderwork.test.mjs)
   const D = setup('corsair', [[5, 0]]); D.foes[0].state = 'windup'; D.foes[0].t = 5; D.foes[0].atk = { name: 'x', parryable: true }; D.cast('x', 5, 0); D.w.step(CONFIG.TICK); ok(D.p.sureSix, 'Stolen Luck: the dice are loaded'); D.p.castLock = 0; D.p.dash = null; D.all.length = 0; D.cast('q', 5, 0); D.run(0.1); ok(D.all.some((e) => e.type === 'jackpot') && !D.p.sureSix, 'and the next skill is a Jackpot');
 }
 { // Mage: the Fan (2.43.0)

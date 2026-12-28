@@ -26,7 +26,7 @@ function setup(spec, spots) {
 // every subclass has one, and its text names what the numbers say
 {
   let n = 0;
-  for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig') { n++; ok((SIG[B[k].sig] || SIG2[B[k].sig] || MENDER_SIGS.has(B[k].sig)) && typeof B[k].dmg === 'function' && B[k].desc.length > 40, `${spec} ${B[k].name}: a known mechanic with a text`); }
+  for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig') { n++; ok((SIG[B[k].sig] || SIG2[B[k].sig] || MENDER_SIGS.has(B[k].sig) || B[k].sig === 'coin' /* (2.83.0) sim/powderwork.js */) && typeof B[k].dmg === 'function' && B[k].desc.length > 40, `${spec} ${B[k].name}: a known mechanic with a text`); }
   ok(n === 3 * Object.keys(BOOK).length && Object.keys(BOOK).every((sp) => ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length >= 2) && Object.keys(BOOK).every((sp) => new Set(['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').map((k) => BOOK[sp][k].sig)).size === ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length), 'thirty-six signature skills: every subclass has three, and no bar has two of a kind', String(n) + ' ' + Object.keys(BOOK).filter((sp) => !['b1', 'b2', 'b3'].some((k) => BOOK[sp][k].type === 'sig')).join(','));
   ok(inLane(5, 0.5, 0, 0, 1, 0, 8, 2) && !inLane(5, 1.5, 0, 0, 1, 0, 8, 2) && !inLane(9, 0, 0, 0, 1, 0, 8, 2), 'a lane is a lane');
   const c = { sx: 0, sz: 0, cx: 5, cz: 5, ex: 10, ez: 0 }, mid = curveAt(c, 0.5);
@@ -156,16 +156,7 @@ function setup(spec, spots) {
   ok(took(foes[0]) > touch * 2 && foes[0].state === 'stunned' && evs.some((e) => e.type === 'sig' && e.sig === 'plough' && e.k === 'burst'), '...and shatters where it stops: hit again and frozen');
   ok(Math.abs(foes[3].x - b0) < 0.01 && took(foes[3]) > 0 && foes[3].state !== 'stunned', '...a boss is struck and stands where it stood', `${(foes[3].x - b0).toFixed(2)} ${Math.round(took(foes[3]))} ${foes[3].state}`);
 }
-{ // Corsair, Boarding Hook: the first enemy on the line is hauled to your feet; a boss hauls you
-  const { p, foes, run, cast, took } = setup('corsair', [[10, 0], [13, 0]]);
-  cast('b1', 12, 0); const evs = run(1);
-  ok(took(foes[0]) > 0 && Math.hypot(foes[0].x - p.x, foes[0].z - p.z) < 2.2 && took(foes[1]) === 0 && evs.some((e) => e.type === 'sig' && e.k === 'catch' && !e.self), 'Boarding Hook: the first enemy caught is hit and hauled to your feet (the one behind is not touched)', Math.hypot(foes[0].x - p.x, foes[0].z - p.z).toFixed(1));
-  const B = setup('corsair', [[10, 0]]); B.foes[0].def = Object.assign({}, B.foes[0].def, { boss: true });
-  const x0 = B.p.x, bx = B.foes[0].x; B.cast('b1', 12, 0); const ev2 = B.run(1);
-  ok(B.p.x - x0 > 7 && Math.abs(B.foes[0].x - bx) < 0.01 && ev2.some((e) => e.type === 'sig' && e.k === 'catch' && e.self), '...a boss does not move: the rope pulls you to it', (B.p.x - x0).toFixed(1));
-  const M = setup('corsair', [[10, 6]]); M.cast('b1', 12, 0); const ev3 = M.run(1);
-  ok(ev3.some((e) => e.type === 'sig' && e.k === 'miss') && !M.w.projectiles.some((q) => q.kind === 'sig'), '...and a hook that catches nothing falls at the end of its rope');
-}
+// (2.83.0) the Corsair's Boarding Hook is gone: Coin Toss, test/powderwork.test.mjs
 { // Corsair, Chain Shot: binds the one struck and those near it; what one takes the others share; a death drags the rest down
   const { w, foes, run, cast, took } = setup('corsair', [[8, 0], [10, 3], [9, -4], [8, 14]]);
   cast('b2', 12, 0); const evs = run(0.6);

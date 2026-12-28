@@ -74,7 +74,7 @@ export const CODEX_ENTRIES = {
     P('q', 'e', 'Swing Shot', 'burst', { r: 4, mult: 1, src: 'q', at: 'land' }, 'Shoot, then swing in.', 'Grapple Hook within a moment of Flintlock Shot fires where you land (4 m, 100% of Flintlock Shot).'),
     P('w', 'q', 'Called Shot', 'spread', { most: 2, reach: 6, share: 0.6 }, 'Roll the dice, then shoot.', 'Flintlock Shot right after Loaded Dice goes on through to 2 more enemies within 6 m (60%).'),
     P('e', 'w', 'Deck Swagger', 'haste', { slots: ['e'], share: 0.5 }, 'Land, then roll.', 'Loaded Dice straight after Grapple Hook brings Grapple Hook back 50% sooner.'),
-    P('z', 'e', 'Hook and Draw', 'prime', { r: 5, at: 'land' }, 'Draw quick, then hook.', 'Grapple Hook after Quick Draw leaves everything within 5 m of where you land Rigged.'),
+    P('z', 'e', 'Hook and Powder', 'prime', { r: 5, at: 'land' }, 'Pour, then hook.', 'Grapple Hook after Powder Line leaves everything within 5 m of where you land Rigged.'),
   ],
   pyromancer: [
     P('q', 'e', 'Chain Step', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'land', burn: 2 }, 'Lash, then step: the chain follows.', 'Flamestep within a moment of Searing Chain bursts where you land (4 m, 80% of the chain, 2 burns).'),

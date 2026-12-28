@@ -1,0 +1,29 @@
+{
+  "id": "pc_dragon_star",
+  "prompt": "A golden dragon out of an age nobody remembers, bound to one archer: half living creature, half something that was forged. A long serpent's body, thickest at the chest and tapering finely to the tail, about twelve times as long as it is thick. A sleek arrowhead-shaped skull of layered pale-gold plates with a sharp hooked beak-like snout, narrow glowing amber eyes and three blade-like horns swept straight back. Its scales are long overlapping plates like the fletching of arrows, pale gold edged in dark steel blue, and between them a warm amber light glows softly in thin lines, brightest in the throat and along the belly. In place of a mane a row of slender blade-shaped fins runs down the spine, translucent amber like stained glass, growing into a long arrowhead-shaped tail fin. Two long thin ribbon-like whiskers. Four slim legs with curved steel-dark talons. Elegant, fast, a little frightening, never robotic. It lies in the air in exact side profile, facing left, its whole body in one long level line from the nose at the left edge to the tail tip at the right edge: no coil, no curve, legs folded back flat against the body, whiskers and mane blown straight back, nothing cut off by the frame. Exactly one dragon. Creature design sheet for an action role-playing game: polished painterly semi-realistic illustration in the manner of East Asian online-game key art, crisp confident shapes, sharp readable silhouette, rich hand-painted detail on every scale, soft even light from above so that all of it can be seen, plain flat light grey background, no ground, no shadow on the ground, no text, no other characters. An original design.",
+  "creditsBefore": 315,
+  "steps": {
+    "image": {
+      "task": "8ad38a27-1ae7-4cbc-b2c4-a0eeb42e8017",
+      "result": {
+        "task_id": "8ad38a27-1ae7-4cbc-b2c4-a0eeb42e8017",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pc_dragon_star/image/tripo-out/a-golden-dragon-out-of-an-age-no-8ad38a27",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pc_dragon_star/image/tripo-out/a-golden-dragon-out-of-an-age-no-8ad38a27/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 305,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-golden-dragon-out-of-an-age-no-8ad38a27/generated_image.png",
+    "image/tripo-out/a-golden-dragon-out-of-an-age-no-8ad38a27/preview.png",
+    "image/tripo-out/a-golden-dragon-out-of-an-age-no-8ad38a27/task.json"
+  ]
+}

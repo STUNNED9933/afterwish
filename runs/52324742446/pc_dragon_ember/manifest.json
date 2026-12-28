@@ -1,0 +1,29 @@
+{
+  "id": "pc_dragon_ember",
+  "prompt": "A golden dragon that has chosen one archer and will never leave her: old, proud, quick, and kind in the eyes. A long serpent's body, thickest at the chest and tapering finely to the tail, about twelve times as long as it is thick. A noble head shaped like a wolf's crossed with a lion's: strong brow, long clean muzzle, mouth a little open with neat fangs, bright amber eyes that look at you with humour. Two swept-back antler horns of dark polished bronze with pale tips. A thick mane of deep ember-red fur like flame runs from its cheeks down the neck and thins to a ridge along the spine all the way to a great flame-shaped tail plume of the same red. Overlapping scales of warm burnished gold, darker bronze along the back, broad smooth cream-gold plates along the belly. Two long whiskers. Four short powerful legs with four black claws each. It lies in the air in exact side profile, facing left, its whole body in one long level line from the nose at the left edge to the tail tip at the right edge: no coil, no curve, legs folded back flat against the body, whiskers and mane blown straight back, nothing cut off by the frame. Exactly one dragon. Creature design sheet for an action role-playing game: polished painterly semi-realistic illustration in the manner of East Asian online-game key art, crisp confident shapes, sharp readable silhouette, rich hand-painted detail on every scale, soft even light from above so that all of it can be seen, plain flat light grey background, no ground, no shadow on the ground, no text, no other characters. An original design.",
+  "creditsBefore": 325,
+  "steps": {
+    "image": {
+      "task": "de295514-6329-4ae0-95e2-97eceb401067",
+      "result": {
+        "task_id": "de295514-6329-4ae0-95e2-97eceb401067",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pc_dragon_ember/image/tripo-out/a-golden-dragon-that-has-chosen-de295514",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pc_dragon_ember/image/tripo-out/a-golden-dragon-that-has-chosen-de295514/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 315,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-golden-dragon-that-has-chosen-de295514/generated_image.png",
+    "image/tripo-out/a-golden-dragon-that-has-chosen-de295514/preview.png",
+    "image/tripo-out/a-golden-dragon-that-has-chosen-de295514/task.json"
+  ]
+}

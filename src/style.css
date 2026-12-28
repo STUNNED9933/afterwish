@@ -6969,3 +6969,7 @@ body:has(.screen:not(.hidden)) #realm-note { display: none; }
 #tooltip.two { width: min(620px, 94vw); column-count: 2; column-gap: 22px; column-rule: 1px solid var(--line); }
 #tooltip.two > * { break-inside: avoid; } #tooltip.two > .tt-head, #tooltip.two > .tt-verdict { column-span: all; }
 .tu-go { margin-left: auto; }
+/* (2.78.3) a path painted whole in its own country: the painting is the page, its face near the top right (ui/chars.js HOME) */
+#charmake .cm-bg i.whole { background-position: 60% 10%; filter: none; }
+.cm-art.whole img { visibility: hidden; }
+#charmake:has(.cm-bg i.whole:last-child) .cm-bg::after { background: linear-gradient(90deg, rgba(6, 8, 16, 0.55) 0%, rgba(6, 8, 16, 0.12) 34%, transparent 50%), linear-gradient(0deg, rgba(6, 8, 16, 0.9) 0%, rgba(6, 8, 16, 0.35) 24%, transparent 40%), linear-gradient(180deg, rgba(6, 8, 16, 0.5) 0%, transparent 12%); }

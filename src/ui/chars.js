@@ -138,9 +138,9 @@ export function renderMake(root, opts) {
   // (2.50.0) Ko Ko: "the character creation selection is not satisfying to click". A click threw the whole page away and drew it again, so nothing could answer it:
   // now the page stays, the thumb sinks and springs up lit, the old painting is cut off and the new one lands, its name behind it, the ratings run up, and the
   // air is the path's own (embers, petals, snow: cmMotes). The way in is a moment too (cm-go).
-  const html = `<div class="ch-bg cm-bg" aria-hidden="true"><i style="background-image:url(art/land_${LAND[pick]}.webp)"></i></div>
+  const html = `<div class="ch-bg cm-bg" aria-hidden="true"><i${HOME.has(pick) ? ' class="whole"' : ''} style="background-image:url(art/${HOME.has(pick) ? `home_${pick}` : `land_${LAND[pick]}`}.webp)"></i></div>
     <canvas class="cm-motes" aria-hidden="true"></canvas>
-    <div class="cm-art" aria-hidden="true"><img src="portraits/class/large/${pick}.webp" alt="" draggable="false"></div>
+    <div class="cm-art${HOME.has(pick) ? ' whole' : ''}" aria-hidden="true"><img src="portraits/class/large/${pick}.webp" alt="" draggable="false"></div>
     <div class="cm-fx" aria-hidden="true"></div>
     <button type="button" class="cm-play" aria-label="${esc(S.name)}, played. Click to see it larger"><video src="art/clip_${pick}.mp4" autoplay muted loop playsinline></video><span>In play</span></button>
     <header class="cm-head">
@@ -191,7 +191,7 @@ export function renderMake(root, opts) {
     const old = root.querySelector('.cm-art'), art = T.querySelector('.cm-art');
     old.classList.add('out'); setTimeout(() => old.remove(), 420);
     old.after(art); art.classList.add('in');
-    { const bg = root.querySelector('.cm-bg'), was = bg.lastElementChild, now = T.querySelector('.cm-bg i'); now.className = 'in'; bg.append(now); setTimeout(() => { while (bg.firstElementChild !== now && bg.firstElementChild) { const gone = bg.firstElementChild; gone.remove(); if (gone === was) break; } }, 750); } // the land behind goes with the path
+    { const bg = root.querySelector('.cm-bg'), was = bg.lastElementChild, now = T.querySelector('.cm-bg i'); now.classList.add('in'); bg.append(now); setTimeout(() => { while (bg.firstElementChild !== now && bg.firstElementChild) { const gone = bg.firstElementChild; gone.remove(); if (gone === was) break; } }, 750); } // the land behind goes with the path
     for (const k of ['.cm-play', '.cm-card', '.cm-name']) root.querySelector(k).replaceWith(T.querySelector(k));
     for (const k of ['.cm-card']) root.querySelector(k).classList.add('in');
     nav.querySelectorAll('.cm-group').forEach((g) => g.classList.toggle('on', !!g.querySelector(`[data-spec="${pick}"]`)));
@@ -261,6 +261,8 @@ export function renderMake(root, opts) {
 
 // (2.50.1) Ko Ko, of the path's name written large behind it: "background words also do not look great, but i see the potential with something else there instead maybe a class
 // specific wallpaper". Each path stands in the country that suits it, from the game's own paintings.
+/** (2.78.3) Paths painted whole, standing in the place they come from. Ko Ko, 28 December 2026: "make a full proper background with their regions for each character portraits". The rest stand before a land of the game (LAND). */
+const HOME = new Set(['whalesinger', 'soulstitcher', 'dawnwing']);
 const LAND = { berserker: 'maw', bulwark: 'keep', samurai: 'watchtower', sharpshooter: 'ridge', windrunner: 'skyroad', grovekeeper: 'undergrowth', assassin: 'drowned', shadowdancer: 'palekeep', corsair: 'spire', pyromancer: 'deep_ash', frostbinder: 'frost', whalesinger: 'drowned', soulstitcher: 'hollow', dawnwing: 'skyroad', leymage: 'sanctum' };
 // (2.50.0) What drifts in each path's air on the creation page: [how it moves, a second colour]. (2.74.0) Soft points of light, near and far, and nothing drawn: the stars, petals and streaks of it were
 // shapes made with a pen, over a painting. Ko Ko: "the drawn effects for all are really bad".

@@ -34,7 +34,7 @@ export const STATS = {
   allPct: { label: 'All Stats', base: 0, growth: 0, weight: 30, pct: true },
   boss: { label: 'Boss Damage', base: 0, growth: 0, weight: 12.5, pct: true }, // (2.12.2) bosses only: half of Damage's worth (as Combat Power counts it)
   dmg: { label: 'Damage', base: 0, growth: 0, weight: 25, pct: true },
-  ied: { label: 'Ignore Defence', base: 0, growth: 0, weight: 15, pct: true },
+  ied: { label: 'Armor Penetration', base: 0, growth: 0, weight: 15, pct: true },
   hpPct: { label: 'Health', base: 0, growth: 0, weight: 8, pct: true },
 };
 // (1.104) Lifesteal is gone. Ko Ko, 13 December 2026: "i would like to delete the lifesteal stat completely as it is

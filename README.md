@@ -164,6 +164,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Yours to keep (2.78.3)
+
+- **A Burning hero's Resonance** (Ko Ko: "burning characters should get free arcane force just like maple ... the temp buffs from titles always made me stop playing the character after the buffs ended"): 10 from each of
+  the Ember Road's last four stops (`roadRes`, sim/emberroad.js), the hero's own for good, counted beside the Sigils' in every place that asks. Whoever claimed those stops before has it already. With every Sigil found,
+  the 480 of Caelum's last map took about nine days of missions; with this, about five.
+- Ignore Defence is Armor Penetration.
+- The Mender's three, painted whole in the places they come from, on the creation page (`HOME`, ui/chars.js; `assets/art/home_*.webp`). The other twelve wait for Ko Ko's word.
+
 ### Gifts nobody opened (2.78.2)
 
 - **The Ember Road says so.** The rogue bot, a Burning hero, passed three stops with gear in them, never claimed one, and was knocked out twelve times by level 34; with the chests opened, twice, in half the

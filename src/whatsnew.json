@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.82.0",
+  "title": "Three blades",
+  "items": [
+   "Samurai: W leaves a cut hanging in the air. Dash through it and it falls again. Q is three different draws, and S answers a blow from behind.",
+   "Assassin: W's three needles stay in until you tear them out. D throws darkness over them, and A is a lotus you throw.",
+   "Shadowdancer: W's blades cross where you aim, and so do every shadow's. S is a spin your shadows join in.",
+   "Every third kunai is a great star that goes through everything.",
+   "Job upgrades for S work with every path's own S now."
+  ]
+ },
+ {
   "version": "2.81.0",
   "title": "Blood and chain",
   "items": [

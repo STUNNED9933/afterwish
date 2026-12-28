@@ -28,6 +28,9 @@ export function meets(L, ax, az, bx, bz) {
   return at != null && at > -1 && at < L.len + 1 ? c : null;
 }
 export const stillworkMethods = {
+  // ---- the Warrior's two upgrades of S (sim/evolve.js), for whichever S he has
+  gatherIn(x, z, r = 7) { for (const e of this.sigRingFoes(x, z, r)) { if (heavy(e)) continue; const g = dist(e.x, e.z, x, z); if (g > 1.5) { const v = Math.min(g - 1.2, 4) * 8; e.kx = ((x - e.x) / g) * v; e.kz = ((z - e.z) / g) * v; } } },
+  crashDown(slot, x, z, dmg) { for (const e of this.sigRingFoes(x, z, 3)) { this.hitEnemy(e, dmg * 0.6, { source: slot }); if (!e.dead && !heavy(e)) this.launch(e, 0.7); } this.emit('sig', { k: 'crashland', slot, sig: 'flail', x: r2(x), z: r2(z), r: 3 }); },
   // ---- W
   castHang(slot, x, z, a, dmg, say) {
     const p = this.player, S = STILL.hang; p.facing = a; p.castLock = 0.1;
@@ -52,6 +55,7 @@ export const stillworkMethods = {
   // ---- S
   castMoon(slot, x, z, a, dmg, say) {
     const p = this.player, S = STILL.moon; p.facing = a; p.castLock = 0; p.moon = { slot, a, dmg, until: this.time + S.secs }; p.sigRe = { slot, until: p.moon.until, moon: true };
+    if (this.evoOn(slot, 'gather')) this.gatherIn(p.x, p.z);
     say('cast', { secs: S.secs });
   },
   /** (takeDamage) a blow comes while he waits. True: it found nobody. */
@@ -63,6 +67,7 @@ export const stillworkMethods = {
     p.hideT = Math.max(p.hideT || 0, S.free); p.castLock = 0.12; p.moveTarget = null; p.dash = null;
     const cx = t ? t.x : p.x, cz = t ? t.z : p.z; let n = 0;
     for (const e of this.sigRingFoes(cx, cz, S.r)) { n++; this.hitEnemy(e, M.dmg, { source: M.slot, heavy: true, forceCrit: e === t || undefined }); if (!e.dead) { this.openWounds(e, e === t ? S.wounds : 1); if (!heavy(e)) this.stun(e, S.stun); } }
+    if (this.evoOn(M.slot, 'crash')) this.crashDown(M.slot, cx, cz, M.dmg);
     p.cd.q = 0; p.cd[M.slot] = (p.cd[M.slot] || 0) * (1 - S.back);
     this.emit('sig', { k: 'answer', slot: M.slot, sig: 'moon', x: r2(ox), z: r2(oz), tx: r2(p.x), tz: r2(p.z), cx: r2(cx), cz: r2(cz), radius: S.r, n });
     return true;

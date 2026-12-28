@@ -8,13 +8,7 @@ export function dancerFx(R, ev) {
   const V = R.vfx;
   if (!V) return;
   const q = Math.max(0.5, V.quality);
-  if (ev.k === 'fangs') {
-    // two thin cuts each, crossed at the end of the reach: hers at half her strength, so narrower than her own
-    for (const [x, z, a] of ev.lanes) {
-      const c = Math.cos(a), s = Math.sin(a), L = ev.len;
-      for (const side of [-1, 1]) V.wake({ x0: x - s * 0.45 * side, z0: z + c * 0.45 * side, x1: x + c * L + s * 0.35 * side, z1: z + s * L - c * 0.35 * side, y: 1.1, width: 0.34, color: PALE, color2: DEEP, dur: 0.3, style: 'ink' });
-    }
-  } else if (ev.k === 'eclipse') {
+  if (ev.k === 'eclipse') {
     // the call: the ground goes dark under every shadow that is coming, and a thin moon closes over the one they come for
     for (const [x, z] of ev.runs) V.ring({ x, z, r0: 1.8, r1: 0.5, color: INK, dur: 0.2, thick: 0.12 });
     V.inkPool({ x: ev.tx, z: ev.tz, dur: ev.wait + ev.gap * ev.runs.length + 0.35, radius: 1.7 });

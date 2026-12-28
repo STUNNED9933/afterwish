@@ -27,6 +27,8 @@ const RKEY_TEACH = {
   "Cat's Cradle": '<b>What is inside cannot leave.</b> Press again to pull the web shut on them.',
   Faultline: '<b>The crack runs on ahead of you.</b> Press again when it is where you want to be, and you burst out of the ground there.',
   'Chain Axe': '<b>Throw it into them,</b> and let it grind. Press again: its chain hauls you there, through everything between.',
+  'Twin Fangs': '<b>They cross where you aim.</b> So do the blades of every shadow standing: leave a few first.',
+  Pirouette: '<b>Spin, and keep moving.</b> Your shadows spin where they stand.',
   'Black Needle': '<b>They stay in.</b> Up close all three find one enemy. Press again to tear them all out: everybody is Exposed.',
   Hush: '<b>Throw the dark over them.</b> In it they are Exposed, and blows find you less.',
   'Hanging Cut': '<b>The cut stays in the air.</b> Dash through it with Q or E and it falls again. Go across it for the most.',

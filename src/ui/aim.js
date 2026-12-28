@@ -12,6 +12,7 @@ import { MPK } from '../sim/menderpaths.js';
 import { MENDER } from '../sim/mender.js';
 import { bankPath, rayHit, bankObstacles, bankAuto, TRIP, BANK, EVO_ARCHER } from '../sim/archerkit.js'; // (2.7.1); (2.8.0) the Evolutions
 import { FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
+import { VEIL, bowed } from '../sim/veilwork.js'; // (2.82.0)
 import { DARKS } from '../sim/darkwork.js'; // (2.82.0)
 import { STILL } from '../sim/stillwork.js'; // (2.82.0)
 import { RED } from '../sim/redwork.js'; // (2.81.0)
@@ -309,6 +310,8 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       break;
     }
     case 'hush': { const d = Math.min(range, Math.hypot(gx - hx, gz - hz)); ring(hx, hz, range, 0.3, 0xb890ff); ring(hx + cos * d, hz + sin * d, DARKS.hush.r, 1, 0xb890ff); break; } // (2.82.0)
+    case 'scissor': { const d = Math.max(3, Math.min(VEIL.cross.reach, Math.hypot(gx - hx, gz - hz))), x = hx + cos * d, z = hz + sin * d; ring(x, z, VEIL.cross.r, 1, 0xd8c0ff); const from = [[hx, hz], ...(world.shadows || []).filter((s) => world.cur && s.pid === world.cur.pid).map((s) => [s.x, s.z])]; for (const [ox, oz] of from) for (const o of [-1, 1]) { const P = bowed(ox, oz, x, z, o, 5); for (let i = 1; i < P.length; i++) lane(P[i - 1][0], P[i - 1][1], Math.atan2(P[i][1] - P[i - 1][1], P[i][0] - P[i - 1][0]), Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]), 0.5, 0xb488ff); } break; } // (2.82.0)
+    case 'pirouette': ring(hx, hz, VEIL.spin.r, 1, 0xd8c0ff); for (const s of world.shadows || []) if (world.cur && s.pid === world.cur.pid) ring(s.x, s.z, VEIL.spin.r, 0.6, 0x9a78d8); break;
     case 'needles': for (const o of [-1, 0, 1]) lane(hx, hz, dir + o * DARKS.needle.spread, DARKS.needle.len, DARKS.needle.width, 0xd8c0ff); if (p && p.sigRe && p.sigRe.needles) for (const e of foes) if (e.ndl) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); break;
     case 'eclipse': {
       let sh = null, best = 1e9;

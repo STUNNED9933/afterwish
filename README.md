@@ -164,6 +164,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Three blades (2.82.0)
+
+Ko Ko, 29 December 2026: replace the unfun skills of the subclasses not yet reworked, by what the reworked ones taught (`docs/design/berserker-and-bosses.md`). The first three; each is measured again (ledger 100% at every rung).
+
+- **Samurai** (`src/sim/stillwork.js`, `src/render/hangfx.js`, `test/stillwork.test.mjs`): Q is three draws (`DRAWS`); W, Hanging Cut, stays 5 s (`p.hang`) and falls when a dash of his meets it, harder across than along (`meets`); S, Moon on Water, answers the blow that comes while he waits (`takeDamage` asks `moonAnswer`). Nothing touches him in Q's dash: he fell most of the twelve (`tools/bossttk.mjs`, whose player now waits with S too).
+- **Assassin** (`src/sim/darkwork.js`, `src/render/nightfx.js`, `test/darkwork.test.mjs`): Q's second is both blades (a cone); W's needles stay in (`e.ndl`) and come out on a second press; A (`thrown`) opens where she aims and draws in as it closes; D, Hush, is the dark (`p.dark`).
+- **Shadowdancer** (`src/sim/veilwork.js`, `src/render/veilfx.js`, `test/veilwork.test.mjs`): every third kunai is a star (`p.throwN`); W's blades bow out and cross where she aims, every shadow's with them; S is Pirouette.
+- **Job upgrades** (`src/sim/evolve.js`): S's two belonged to the class's own skill by name, so a path with another S lost them (the Bulwark's Vault had since 2.80.0). They name every path's S now, and each does them (`gatherIn`, `crashDown`, `markSure`, `wayBack`).
+- The painted pictures are asked for when a path is known, at any level (it was level 180): the reworked skills are drawn with them.
+
 ### Blood and chain (2.81.0)
 
 - **The Berserker** (`src/sim/redwork.js`, `src/render/redfx.js`, `test/redwork.test.mjs`). Q is three blows (`CLAWS`, `src/sim/qstring.js`), each feeding the spin; W (Rend) goes out 14 m and a second press tears it back with what it caught; R is Chain Axe (`p.rk` kind `axe`: it grinds where it stands, rides a boss, and hauls him in); D is the leap (`comet`), and a second press after it lands sets the crater off; E runs on the ground, in the Limit Break too. Crimson Oath is no switch any more: thirty seconds every two minutes on the rotation's `form` like every other path's, and `oathEnd` sends it out in the wave that used to be the 4th Job's alone. Rampage, Red Road's carrying charge and Demon Leap are gone from the code. The ledger is fitted again (100% at every rung).

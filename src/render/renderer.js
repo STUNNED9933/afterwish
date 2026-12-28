@@ -7120,7 +7120,8 @@ export class Renderer {
       if (pr.kind === 'kunai') {
         // A thin blade pointing where it flies.
         this.asKunai(m);
-        if (pr.x !== pr.px || pr.z !== pr.pz) m.rotation.set(0, Math.atan2(pr.x - pr.px, pr.z - pr.pz), 0);
+        if (pr.x !== pr.px || pr.z !== pr.pz) m.rotation.set(0, Math.atan2(pr.x - pr.px, pr.z - pr.pz), pr.star ? this.time * 22 : 0);
+        if (pr.star) { m.scale.setScalar(2.7); if (this.vfx) this.vfx.emit({ x: m.position.x, y: 1.2, z: m.position.z, n: 2, frame: VF.WISP, color: 0xffffff, color2: 0xb488ff, size: 0.7, size1: 0.1, life: 0.28, speed: 1.2 }); } // (2.82.0) every third throw
       }
       if (pr.kind === 'orb') {
         m.rotation.y += 0.12;

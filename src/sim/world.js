@@ -10,6 +10,7 @@
 // same World can run on a server.
 import { weaveMethods } from './weave.js'; // (2.68.0) Q's pace, and E cutting a cast short
 import { cancelMethods, CANCEL } from './cancel.js'; // (2.72.0) animation cancelling, timed
+import { veilworkMethods, VEIL } from './veilwork.js'; // (2.82.0) the Shadowdancer
 import { darkworkMethods, DARKS } from './darkwork.js'; // (2.82.0) the Assassin
 import { stillworkMethods, STILL } from './stillwork.js'; // (2.82.0) the Samurai
 import { redworkMethods, RED } from './redwork.js'; // (2.81.0) the Berserker
@@ -4219,7 +4220,7 @@ export class World {
         p.facing = a;
         const end = def.leapAim ? this.slamAim(x, z, a, range, radius) : def.qStep === 3 ? this.slamTo(x, z, a, range, radius) : aimPoint();
         p.leap = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, dmg, radius, stun: def.stun || 0, launch: def.launch || 0, slot, vault: def.vault || undefined, qFin: def.qStep === 3 || undefined /* (2.7.0) Q's Falling Slam: a dash calls it off */, burn: def.burnLand || 0, fx2: def.fx2 || null }; // (1.14) a form's leaps: their own slot, burns
-        p.moveTarget = null;
+        p.moveTarget = null; if (def.vault && this.evoOn(slot, 'gather')) this.gatherIn(end.x, end.z); // (2.82.0)
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: end.x, z: end.z, dir: 0, radius, t: 0, dur: def.duration, parryable: false, ...(def.fx2 === 'alight' || def.fx2 === 'shieldslam' ? { soft: true } : {}) /* (a painted ring of her own: render/menderpathfx.js) */ };
         this.telegraphs.push(tele);
         p.leap.tele = tele;
@@ -4251,7 +4252,6 @@ export class World {
         if (launchId != null) { const le = this.enemyById(launchId); if (le && !le.dead) this.launch(le, def.launch); } // (2.15.0) the first it met, thrown up
         this.emit('cast', { slot, fx: def.castFx || 'line', x: p.x, z: p.z, dir: a, range, width: def.width, step: def.qStep || undefined });
         if (slot === 'q' && m.job === 'bulwark') this.delayed.push({ t: 0.22, kind: 'jobWave', pid: this.cur.pid, dir: a, range: range * 1.1, angle: 1.2, dmg: dmg * 0.6, slot }); // (2.80.0) Sunder Wave off her thrust too
-        if (slot === 'z') this.shadowFangs(slot, dmg, x, z, range, def.width); // (2.42.0) a Shadowdancer's shadows cut with her
         if (lineFirst) this.sparkLeap(slot, dmg, lineFirst, lineHit); // (2.13.3) the spark leaps on (sim/magekit.js)
         if (def.feed && !this.recasting) this.feedSpin(def); // (2.81.0)
         if (def.stride) this.strideIn(a, def.stride, slot, def.width); // (2.77.5)
@@ -4444,20 +4444,22 @@ export class World {
           from.push({ x: s.x, z: s.z, ang: sa });
           if (m.kunaiTwice) from.push({ x: s.x, z: s.z, ang: sa + 0.12 }); // Starglass Edge: two from each afterimage
         }
-        const width = (def.width || 1) * (m[slot + 'Radius'] || 1);
-        const kdmg = dmg * (p.veilT > 0 ? 1 + (m.veilKunai || 0) : 1); // (Starglass Edge: more while Veiled)
+        // (2.82.0) every third throw is a star: wide, through everything (sim/veilwork.js)
+        const starry = p.spec === 'shadowdancer' && slot === 'q' && !p.form && !this.recasting; if (starry) p.throwN = ((p.throwN || 0) % VEIL.star.every) + 1; const star = starry && p.throwN === VEIL.star.every;
+        const width = (def.width || 1) * (m[slot + 'Radius'] || 1) * (star ? VEIL.star.width : 1);
+        const kdmg = dmg * (starry ? (star ? VEIL.star.mult : VEIL.star.rest) : 1) * (p.veilT > 0 ? 1 + (m.veilKunai || 0) : 1); // (Starglass Edge: more while Veiled)
         for (const f of from) {
           const c = dCos(f.ang), sn = dSin(f.ang);
           this.projectiles.push({
             id: this.nextId++, owner: 'player', kind: 'kunai', slot, pid: this.cur.pid,
             x: f.x + c * 0.6, z: f.z + sn * 0.6, px: f.x, pz: f.z, vx: c * def.speed, vz: sn * def.speed, speed: def.speed,
             radius: width / 2, dmg: kdmg, group, repeat: p.veilT > 0 && p.spec !== 'shadowdancer' ? 1 : def.repeat || 0.6, /* (2.42.0) three shadows now, each at the 60% the skill says (it was one, in full) */ slow: m[slot + 'Slow'] || 0, mark: def.mark || 0,
-            pierce: def.pierce || 1, struck: def.pierce > 1 ? new Set() : null, // (1.3.2) the Long Kunai flies on through
+            pierce: star ? 99 : def.pierce || 1, struck: star || def.pierce > 1 ? new Set() : null, star: star || undefined, // (1.3.2) the Long Kunai flies on through
             targetId: seek ? seek.id : null, // afterimages may be further off: a homing kunai flies a little longer
             parryable: false, reflected: false, life: (range / def.speed) * (seek ? 1.6 : 1), dead: false,
           });
         }
-        this.emit('cast', { slot, fx: 'kunai', x: p.x, z: p.z, dir: a, count: from.length });
+        this.emit('cast', { slot, fx: 'kunai', x: p.x, z: p.z, dir: a, count: from.length, star: star || undefined });
         break;
       }
       case 'orb': {
@@ -4983,6 +4985,7 @@ export class World {
       if (d.kind === 'pathShot') { this.pathShot(d); continue; } // (2.42.0) sim/pathkit.js
       if (d.kind === 'mender') { this.menderDelayed(d); continue; } // sim/mender.js
       if (d.kind === 'rkStar') { this.rkStarFall(d); continue; } // (2.68.0) sim/rkeys.js
+      if (d.kind === 'veilCross') { this.veilCross(d); continue; } // (2.82.0) sim/veilwork.js
       if (d.kind === 'rkAfter') { this.rkAfterGo(d); continue; }
       if (d.kind === 'pathGust') { this.pathGust(d); continue; }
       if (d.kind === 'eclipseRun') { this.eclipseRun(d); continue; } // (2.42.0)
@@ -5232,6 +5235,7 @@ export class World {
       else if (lp.launch > 0) this.launch(e, lp.launch); // (2.13.0) Skyfall, Falling Slam: up they go
       else if (lp.stun > 0) this.stun(e, lp.stun);
     }
+    if (lp.vault && this.evoOn(lp.slot, 'crash')) this.crashDown(lp.slot, p.x, p.z, lp.dmg); // (2.82.0) sim/evolve.js
     if (lp.comet) this.cometLand(lp); // (2.81.0) Red Comet (sim/redwork.js)
     this.emit('impact', { x: p.x, z: p.z, radius: lp.radius, kind: lp.fx2 || 'skyfall' });
     if (this.mods.rAftershock > 0) {
@@ -5249,6 +5253,7 @@ export class World {
     if (this.player && this.player.snare) this.triplineTick(); // (2.7.1) the Archer's rope (sim/archerkit.js)
     if (this.player && this.player.traps) this.trapTick(); // (2.8.0) Two Stakes' trap lines
     if (this.player && this.player.orbit) this.orbitTick(dt); // (2.80.0)
+    if (this.player && this.player.pirouette) this.pirouetteStep(); // (2.82.0) sim/veilwork.js
     if (this.player && this.player.dark) this.darkStep(); // (2.82.0) sim/darkwork.js
     if (this.player && this.player.moon) this.moonStep(); // (2.82.0) sim/stillwork.js
     if (this.player && this.player.rk) this.rkTick(dt); // (2.68.0) the R key's second press (sim/rkeys.js)
@@ -5716,7 +5721,7 @@ export class World {
 
     if (!target && p.atkWind > 0) p.atkWind = 0; // (2.16.6) its target gone mid-swing: no swing (it ran down only with a target, and a hero left "swinging" was never still enough for a door)
     const parrying = p.parryT > 0;
-    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (p.moon ? STILL.moon.walk : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.gustT > 0 ? 1 + BREATH.gust.speed : 1) /* a Dawnwing's road */ * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
+    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (p.moon ? STILL.moon.walk : 1) * (p.pirouette ? VEIL.spin.speed : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.gustT > 0 ? 1 + BREATH.gust.speed : 1) /* a Dawnwing's road */ * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
 
     if (target) {
       const d = dist(target.x, target.z, p.x, p.z) - target.radius;
@@ -6568,6 +6573,7 @@ export class World {
     if (this.practice && this.practice.god) return 'none'; // (1.74.23) the Practice Yard, taking no damage
     if (p.limitT > 0) return 'none'; // (1.8) between moments
     if (p.hideT > 0) return 'none'; // (1.14) in the shadow
+    if (p.pirouette && dmg > 0 && !doom) dmg *= 1 - VEIL.spin.less;
     if (p.inDark && dmg > 0 && !doom) dmg *= 1 - DARKS.hush.less; // (2.82.0) Hush: they cannot see her (sim/darkwork.js)
     if (p.moon && dmg > 0 && !doom && this.moonAnswer(src)) return 'none'; // (2.82.0) Moon on Water: nobody there (sim/stillwork.js)
     if (p.xGuardT > 0) return 'none'; // (2.63.0) X: nothing touches you
@@ -18389,6 +18395,7 @@ Object.assign(World.prototype, enlightMethods); // (1.75) sim/enlight.js
 Object.assign(World.prototype, awakenMethods); // (1.76) sim/awaken.js
 Object.assign(World.prototype, weaveMethods); // (2.68.0) sim/weave.js
 Object.assign(World.prototype, cancelMethods); // (2.72.0) sim/cancel.js
+Object.assign(World.prototype, veilworkMethods); // (2.82.0) sim/veilwork.js
 Object.assign(World.prototype, darkworkMethods); // (2.82.0) sim/darkwork.js
 Object.assign(World.prototype, stillworkMethods); // (2.82.0) sim/stillwork.js
 Object.assign(World.prototype, redworkMethods); // (2.81.0) sim/redwork.js

@@ -66,7 +66,7 @@ export const SPEC_CARDS = {
   shadowdancer: [
     ['shadow_cut', 'Not where you struck', 'A blow that would have felled you cuts one of your shadows instead.', `Or one that takes ${Math.round(CLOSE_CALL.shade * 100)}% of your health. Needs a shadow standing. Once every ${CLOSE_CALL.every} s.`, 'save'],
     ['shadow_puppet', 'Afterimage', 'Every step leaves a shadow that fights beside you.', 'Up to three. They throw your kunai, and copy your basic attacks for half.'],
-    ['eclipse', 'Called in', 'Eclipse brings them all home at once.', 'A step leaves one for 9 s, Cast Shadow for 15 s.'],
+    ['eclipse', 'Called in', 'Eclipse brings them all home at once.', 'A step leaves one for 9 s, Cast Shadow for 15 s. Nightstep, Curtain Call and Pirouette are steps.'],
   ],
   pyromancer: [
     ['smoulder', 'Everything Burns', 'Your fires stack, and the higher the stack the hotter it burns.', '2 stacks a hit, up to 50, for 4 s. Full, every stack burns twice as hot.'],

@@ -1,7 +1,8 @@
 import { VAULT } from './shieldwork.js';
 import { RED } from './redwork.js';
 import { STILL } from './stillwork.js';
-import { DARKS } from './darkwork.js'; // (2.81.0)
+import { DARKS } from './darkwork.js';
+import { VEIL } from './veilwork.js'; // (2.81.0)
 import { on, M_CLASS_SKILLS } from './menderpaths.js';
 import { dHypot } from './dmath.js';
 // Class skills: skills every hero of a class has beyond the four of the kit, the same for each of its subclasses and
@@ -210,7 +211,10 @@ export const SPEC_CLASS_SKILLS = {
     z: { ...G.z, name: 'Black Needle', type: 'sig', sig: 'needles', icon: 'black_needle', range: DARKS.needle.len, width: DARKS.needle.width, minRange: undefined, duration: undefined, dmg: (s, lvl) => ASSASSIN_QUICK.z * G.z.dmg(s, lvl), desc: 'Three needles too thin to see, side by side, 14 m through everything. Far off one of them finds somebody; up close all three do, and they stay in for 6 seconds. Press again and they are torn out, all of them at once: each hurts as it comes, and everybody they were in is Exposed for 3 seconds (15% more from you, and Shadowstrike finds its back).' },
     x: { ...WHIRL, radius: ASSASSIN_QUICK.whirlRadius, dmg: (s, lvl) => ASSASSIN_QUICK.x * WHIRL.dmg(s, lvl), desc: 'Spin once with both blades out: everything within 4.4 m of you is cut. On an Exposed enemy it draws in everything round it (Bloodwheel), and Black Needle is ready again. Press again within 2 seconds: you are behind the enemy nearest your cursor (within 9 m), and round you go once more.', again: 'flick' },
   },
-  shadowdancer: { z: line(G.z, { name: 'Twin Fangs', icon: 'twin_fangs', range: 12, width: 2.2, castFx: 'z_fangs', desc: 'Two blades thrown crossing: they cut through everything in a line 12 m long, wide where they cross. Quick to come back.' }),
+  shadowdancer: {
+    // (2.82.0) sim/veilwork.js
+    z: { ...G.z, name: 'Twin Fangs', type: 'sig', sig: 'scissor', icon: 'twin_fangs', range: VEIL.cross.reach, width: undefined, minRange: undefined, duration: undefined, desc: 'Two blades thrown out to either side of you: they cut what they pass, and cross where you aim, up to 13 m away, for twice as much. Every shadow of yours throws a pair of its own, and they all cross in the same place: the more of them stand, the harder it lands.' },
+    c: { ...G.c, name: 'Pirouette', sig: 'pirouette', icon: 'pirouette', cd: 12, range: VEIL.spin.r, desc: 'Spin for 1.4 seconds, moving as you like and faster than you run, and take 30% less: everything within 4 m is cut five times a second. You leave a shadow where you begin, and every shadow of yours spins where it stands, for half. It ends in one wide turn (5.4 m); press again to end it sooner.' },
     x: { ...G.x, name: 'Curtain Call', sig: 'curtain', icon: 'curtain_call', range: 10, desc: 'Cut through the enemy nearest your cursor (within 10 m) and out the other side. Every shadow you have standing goes with you, each from where it stands, each cutting everything on its way for nearly half. A shadow stays where you set out from.' },
   },
   corsair: { z: line(G.z, { name: 'Quick Draw', icon: 'quick_draw', range: 12, width: 1.1, recoil: 1.2, castFx: 'z_pistol', desc: 'A shot from the hip that passes through every enemy in a line 12 m long, and kicks you a step back. Quick to come back.' }) },

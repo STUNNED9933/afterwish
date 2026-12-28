@@ -23,7 +23,7 @@ const embers = (V, x, z, n, o = {}) => V.emit({ x, y: 1, z, n, frame: F.EMBER, c
 /** He lands, or tears something out of the ground: how big says how much of it. */
 export function redBurst(R, ev, x, z, r, great = false) {
   const V = R.vfx; if (!V) return;
-  V.impact({ x, z, radius: r * 0.72, color: 0xff7a50, color2: 0xb01808, kind: 'crack', dust: true });
+  V.impact({ x, z, radius: r * 0.72, color: 0xff7a50, color2: 0x9a1006, kind: 'crack', dust: true });
   const n = great ? 7 : 5; for (let i = 0; i < n; i++) { const a = (i / n) * TAU + 0.5; seam(V, x + Math.cos(a) * 0.6, z + Math.sin(a) * 0.6, x + Math.cos(a + 0.12) * r, z + Math.sin(a + 0.12) * r, great ? 1.5 : 1, 1.5); }
   if (great) for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.2; V.later(0.03 + (i % 3) * 0.04, () => spike(V, x + Math.cos(a) * r * 0.62, z + Math.sin(a) * r * 0.62, 0.62)); }
   spike(V, x, z - 0.4, great ? 1.25 : 0.85, { draw: 0.06 }); stones(V, x, z, r * 0.65, Math.round(6 + r * 1.5), great ? 10 : 7); dust(V, x, z, r); embers(V, x, z, great ? 34 : 20, { speed: r * 2.2 });
@@ -49,7 +49,7 @@ export function redFx(R, ev) {
     }
   } else if (ev.sig === 'axe') {
     if (k === 'cast') { swing(R, ev, 'discus', 0.24); shake(R, ev, 0.16); }
-    else if (k === 'bite') { V.impact({ x, z, radius: 2.2, color: 0xff7a50, color2: 0xb01808, kind: 'crack', dust: true }); stones(V, x, z, 1.1, 8); embers(V, x, z, 14); shake(R, ev, 0.34); }
+    else if (k === 'bite') { V.impact({ x, z, radius: 2.2, color: 0xff7a50, color2: 0x9a1006, kind: 'crack', dust: true }); stones(V, x, z, 1.1, 8); embers(V, x, z, 14); shake(R, ev, 0.34); }
     else if (k === 'grind') { V.arc({ x, z, y: 0.95, dir: Math.random() * TAU, range: ev.radius * 0.95, angle: TAU * 0.8, color: 0xffb090, color2: 0xd01808, dur: 0.3, width: 0.34, tail: 0.9, sweep: 0.2 }); if (ev.n) embers(V, x, z, 5, { speed: 10 }); }
     else if (k === 'haul') { const a = Math.atan2(ev.tz - z, ev.tx - x), L = Math.hypot(ev.tx - x, ev.tz - z); swing(R, ev, 'dash', 0.2); V.wake({ x0: x, z0: z, x1: ev.tx, z1: ev.tz, style: 'rend', width: 1.7, dur: 0.4, draw: 0.16 }); if (L > 2) { along(V, x, z, a, L, 2.6, { dur: 0.36 }); seam(V, x, z, ev.tx, ev.tz, 1.2, 1); } dust(V, x, z, 2, 8); shake(R, ev, 0.3); }
     else if (k === 'burst') { if (ev.own) swing(R, ev, 'heavyCut', 0.2); redBurst(R, ev, x, z, ev.radius, !!ev.own); }
@@ -59,10 +59,10 @@ export function redFx(R, ev) {
 export function kickFx(R, ev, width) {
   const V = R.vfx, { x, z, k } = ev; if (!V) return;
   if (k === 'crash') { redBurst(R, ev, x, z, 2.2); return; }
-  if (k === 'land') { V.impact({ x, z, radius: ev.wall ? 4 : 2.8, color: 0xff7a50, color2: 0xb01808, kind: 'crack', dust: true }); stones(V, x, z, ev.wall ? 2 : 1.3, ev.wall ? 14 : 9, ev.wall ? 11 : 7); dust(V, x, z, 3); shake(R, ev, ev.wall ? 0.6 : 0.4); return; }
+  if (k === 'land') { V.impact({ x, z, radius: ev.wall ? 4 : 2.8, color: 0xff7a50, color2: 0x9a1006, kind: 'crack', dust: true }); stones(V, x, z, ev.wall ? 2 : 1.3, ev.wall ? 14 : 9, ev.wall ? 11 : 7); dust(V, x, z, 3); shake(R, ev, ev.wall ? 0.6 : 0.4); return; }
   const c = Math.cos(ev.dir), s = Math.sin(ev.dir), L = ev.len, tx = ev.tx, tz = ev.tz; swing(R, ev, 'cone', 0.2);
   along(V, tx - c * 0.6, tz - s * 0.6, ev.dir, L + 1, Math.max(4.4, width * 2.2), { dur: 0.6 }); V.later(0.05, () => along(V, tx, tz, ev.dir, L * 0.8, 2.8, { flip: true, dur: 0.4 }));
-  spike(V, tx, tz - 0.3, 1.15, { draw: 0.05 }); V.impact({ x: tx, z: tz, radius: 2.8, color: 0xff9a70, color2: 0xc01808, kind: 'crack', dust: true });
+  spike(V, tx, tz - 0.3, 1.15, { draw: 0.05 }); V.impact({ x: tx, z: tz, radius: 2.8, color: 0xff9a70, color2: 0xa81408, kind: 'crack', dust: true });
   for (const o of [-1, 0, 1]) seam(V, tx, tz, tx + Math.cos(ev.dir + o * 0.13) * L * (o ? 0.8 : 1), tz + Math.sin(ev.dir + o * 0.13) * L * (o ? 0.8 : 1), o ? 0.9 : 1.6, 1.7, 0.1);
   for (let i = 1; i <= 5; i++) V.later(i * 0.035, () => { const q = L * i / 5; stones(V, tx + c * q, tz + s * q, 1, 5, 8); embers(V, tx + c * q, tz + s * q, 5, { dir: ev.dir, cone: 0.8, speed: 12 }); });
   shake(R, ev, 0.8);
@@ -70,7 +70,7 @@ export function kickFx(R, ev, width) {
 /** Blood Tether is called: a wave of it, and a spike under each of those it binds. (The chains themselves: ChainView.) */
 export function tetherFx(R, ev, at) {
   const V = R.vfx, { x, z } = ev; swing(R, ev, 'nova', 0.3); redBurst(R, ev, x, z, 5, true);
-  (ev.ids || []).forEach((id, i) => { const g = at(id); if (g) V.later(0.05 + i * 0.07, () => { spike(V, g.x, g.z, 1.25); V.impact({ x: g.x, z: g.z, radius: 2, color: 0xff6a4a, color2: 0xa01008, kind: 'crack' }); }); });
+  (ev.ids || []).forEach((id, i) => { const g = at(id); if (g) V.later(0.05 + i * 0.07, () => { spike(V, g.x, g.z, 1.25); V.impact({ x: g.x, z: g.z, radius: 2, color: 0xff6a4a, color2: 0x901006, kind: 'crack' }); }); });
 }
 /** Crimson Rush: he goes through them like the claws do. */
 export function rushFx(R, ev) {

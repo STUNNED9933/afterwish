@@ -1577,7 +1577,7 @@ varying vec3 vN; varying vec3 vV; varying vec2 vUv; void main() { vUv = uv; vec4
     this.emit({ x, y: y + 0.5, z, n: 30, frame: F.SPARK, color: 0xfff0c0, color2: color, size: 0.3, life: 0.6, speed: radius * 3, up: 4, grav: 9, stretch: 1.6, drag: 2 });
     this.emit({ x, y: y + 0.6, z, n: 14, frame: F.FLAME, color, color2, size: 1.2, size1: 0.3, life: 0.6, speed: radius * 1.2, up: 2, grav: -1 });
     if (dust) this.emit({ x, y: y + 0.4, z, n: 10, frame: F.SMOKE, smoke: true, color: 0x6a5a4a, alpha: 0.5, size: 1.4, size1: 3, life: 1.2, speed: radius * 0.8, up: 0.8, drag: 2 });
-    this.emit({ x, y: y + 1, z, n: 1, frame: F.GLOW, color: 0xffffff, size: radius * 1.6, size1: radius * 2.4, life: 0.2, always: true });
+    this.emit({ x, y: y + radius * 0.62, z, n: 1, frame: F.GLOW, color, size: radius * 1.05, size1: radius * 1.5, life: 0.18, always: true }); // (2.81.0) clear of the ground: a larger one at 1 m was cut off by it, a white pane with a straight edge
   }
   /**
    * (2.47.0) Things that come up out of the ground and curl: a grove's thorns, a wyrm's teeth, a kraken's arms. All three were

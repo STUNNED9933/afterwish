@@ -258,7 +258,6 @@ Ko Ko's playtest of 28 December, and what looking into it turned up.
 - What floats under the minimap is set again in the same frame a window closes. A goal's star has a style of its own.
 - The Mender's quests (`M_QUESTS`) in the new voice.
 - `tools/playtest/all.py`: the rules, then every browser test, then the crawler.
-- `docs/design/reveal.md`: a proposal for the story's reveal. Nothing of it is in the game.
 
 ### In their own words (2.77.0)
 

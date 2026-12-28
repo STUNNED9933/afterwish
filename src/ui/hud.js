@@ -848,7 +848,7 @@ export class Hud {
       box.querySelector('.tp-x').addEventListener('click', () => box.classList.add('hidden'));
       document.body.appendChild(box);
     }
-    box.querySelector('.tp-body').innerHTML = traitsHtml(this.world);
+    box.querySelector('.tp-body').innerHTML = keyed(traitsHtml(this.world));
     box.classList.remove('hidden');
   }
 

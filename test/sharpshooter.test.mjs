@@ -79,5 +79,9 @@ const make = (lv = 60) => {
 { // online: its Hunger comes along to another map; below level 30 there is no dragon yet
   const { w, p } = make(); w.restoreToggles({ hunger: 70 }); ok(p.hunger === 70, 'its Hunger comes along to a new map online');
 }
+{ // (28 Dec) a friend sees it: a signature skill's moments were never sent to anyone else
+  const { eventFor } = await import('../src/net/sync.js');
+  ok(eventFor({ type: 'sig', sig: 'hound', k: 'strafe', hero: 1 }, 2) && !eventFor({ type: 'hungerFull', hero: 1 }, 2), "a friend sees the dragon's fire, and is not told of a Hunger that is not theirs");
+}
 console.log(`sharpshooter: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

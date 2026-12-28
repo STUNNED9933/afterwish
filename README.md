@@ -170,6 +170,8 @@ The Sharpshooter's dragon is a companion (`src/sim/dragonkit.js`; the thinking: 
 
 The Windrunner's portrait is repainted, and the closed fifth class (`?try=mender`) has its forms and collections; nothing of it is open.
 
+Online, a signature skill's moments (`sig` events) now reach friends too: `render/sigfx.js` could always draw them, but `src/net/sync.js` never sent them, so a friend's D, F and G showed the shot, if there was one, and nothing else.
+
 ### Yours to keep (2.78.3)
 
 - **A Burning hero's Resonance** (Ko Ko: "burning characters should get free arcane force just like maple ... the temp buffs from titles always made me stop playing the character after the buffs ended"): 10 from each of

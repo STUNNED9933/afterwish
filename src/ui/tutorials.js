@@ -694,7 +694,7 @@ export const TUTORIALS = {
   dragonhunger: { // the first time its Hunger is full
     cls: 'archer', spec: 'sharpshooter',
     name: 'A full dragon',
-    about: 'What your dragon eats fills the ring around R.',
+    about: 'What your dragon eats fills a ring, and a full ring makes it huge.',
     where: 'the skill bar',
     soft: true,
     steps: () => [

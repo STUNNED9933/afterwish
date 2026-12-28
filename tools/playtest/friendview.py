@@ -1,13 +1,13 @@
 # (28 Dec 2026) What a friend sees: a server of our own, two heroes on one map, one presses skills and both screens are kept side by side. A friend's signature skills were drawn by the code and never sent (2.79.0):
-# nothing that ran alone could show it.    python3 tools/playtest/friendview.py [dist] [out] --cls archer --spec sharpshooter --slots b1,c,b2 [--level 100] [--map greenwood]    --errors: no pictures, only what was sent and what broke
+# nothing that ran alone could show it. (A Mender: a dist built with AW_MENDER=1.)    python3 tools/playtest/friendview.py [dist] [out] --cls archer --spec sharpshooter --slots b1,c,b2 [--level 100] [--map greenwood]    --errors: no pictures, only what was sent and what broke
 import json, os, pathlib, re, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 A = sys.argv; opt = lambda n, d: A[A.index(n) + 1] if n in A else d
 REPO = pathlib.Path(__file__).resolve().parents[2]; pos = [x for i, x in enumerate(A[1:], 1) if x[:2] != '--' and A[i - 1][:2] != '--']; DIST = pathlib.Path(pos[0] if pos else REPO / 'dist').resolve(); OUT = pathlib.Path(pos[1] if len(pos) > 1 else '/tmp/friendview'); OUT.mkdir(parents=True, exist_ok=True)
 CLS, SPEC, SLOTS, LEVEL, MAP = opt('--cls', 'archer'), opt('--spec', 'sharpshooter'), opt('--slots', 'b1').split(','), int(opt('--level', '100')), opt('--map', 'greenwood'); D = '/tmp/friendview-data'; subprocess.run(['rm', '-rf', D]); SLOG = open(OUT / 'server.log', 'w')
-ENV = dict(os.environ, AW_MENDER='1', AFTERWISH_PASSCODE='stun', PORT='8797', GOOGLE_CLIENT_ID='test-client.apps.googleusercontent.com', DATA_DIR=D, PLAYTEST='off', FEEDBACK_FILES='off', CHANNELS='1')
+ENV = dict(os.environ, AW_MENDER='1' if CLS == 'mender' else '', AFTERWISH_PASSCODE='stun', PORT='8797', GOOGLE_CLIENT_ID='test-client.apps.googleusercontent.com', DATA_DIR=D, PLAYTEST='off', FEEDBACK_FILES='off', CHANNELS='1')
 TOK = json.loads(subprocess.run(['node', '--input-type=module', '-e', f"""
-import '{REPO}/test/helpers/mender.mjs'; const {{ AccountStore }} = await import('{REPO}/game-server/accounts.mjs'), {{ realmHero }} = await import('{REPO}/src/sim/realmhero.js');
+const {{ AccountStore }} = await import('{REPO}/game-server/accounts.mjs'), {{ realmHero }} = await import('{REPO}/src/sim/realmhero.js');
 const st = new AccountStore('{D}'), out = [];
 [['{CLS}', '{SPEC}'], ['warrior', 'bulwark']].forEach(([c, s], i) => {{ const a = st.signIn('google', 'g-friend' + i, 'Friend' + i), h = realmHero({{ cls: c, spec: s, level: {LEVEL}, seed: 7 + i }}); h.name = ['Mona', 'Kiki'][i]; delete h.testHero; st.putChar(a.id, c, h); st.claimName(a.id, c, h.name); out.push(st.newSession(a.id)); }});
 st.flush(); console.log(JSON.stringify(out)); process.exit(0);"""], capture_output=True, text=True, check=True, env=ENV).stdout.strip().split('\n')[-1])
@@ -36,7 +36,7 @@ try:
             pg.add_init_script("window.__shut = []; { const W = window.WebSocket; window.WebSocket = class extends W { constructor(...a) { super(...a); this.addEventListener('close', (e) => window.__shut.push([String(a[0]).slice(-20), e.code, e.reason, e.wasClean, Math.round(performance.now())])); } }; } window.__sigs = []; window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), " + ('140' if '--errors' in A else '60') + "); window.cancelAnimationFrame = clearTimeout;"); P.append(pg); come_in(pg)
         a, w = P
         for pg in P: pg.evaluate("(to) => game.world.command({ type: 'travel', to })", MAP)
-        for pg in P: pg.wait_for_function("(m) => game.world.map.id === m && game.renderer.mapId === m", arg=MAP, timeout=120000)
+        for pg in P: pg.wait_for_function("(m) => game.world && game.world.map && game.world.map.id === m && game.renderer.mapId === m", arg=MAP, timeout=120000)
         for pg in P: pg.wait_for_function("() => !document.body.innerText.includes('SOMEONE YOU WILL MEET') && !(document.getElementById('loading') || { checkVisibility: () => false }).checkVisibility()", timeout=120000); pg.wait_for_timeout(3000)
         w.evaluate("() => { const f = game.renderer.onEvent.bind(game.renderer); game.renderer.onEvent = (ev, wd) => { if (ev.ally) window.__sigs.push(ev.type + (ev.sig ? ':' + ev.sig + ':' + ev.k : '')); return f(ev, wd); }; }")
         for _ in range(40): # to the nearest fight, the friend beside

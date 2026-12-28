@@ -1,5 +1,15 @@
 [
  {
+  "version": "2.84.0",
+  "title": "Three bows, three ways",
+  "items": [
+   "Windrunner: W is a column of wind, and your Q through it throws them up again. S is an arrow that comes home: catch it and throw it harder.",
+   "Grovekeeper: W grows a hedge that holds them, S is a pod your spirits shoot full, and Q makes every spirit loose at once.",
+   "Sharpshooter: Q is one arrow, then two at once, then one that glances seven times. W strikes twice as hard in its last 3 m.",
+   "Every path has now been gone through, one by one."
+  ]
+ },
+ {
   "version": "2.83.0",
   "title": "Powder, fire, ice and ley",
   "items": [

@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Three bows, three ways (2.84.0)
+
+The last three of the paths whose keys were gone through (`docs/design/berserker-and-bosses.md`), released together with 2.83.0. All in `src/sim/skywork.js`, `src/render/skyfx.js`, `test/skywork.test.mjs`.
+
+- **Windrunner**: W, Updraft (`p.updraft`), a column that throws up what is in it, and again for each arrow of Q through it (`updraftArrow`, asked by the 'line' in world.js); in it she is quicker and harder to hurt (`p.lofted`). S, Homeward Arrow (`p.homing`), goes straight out and curves back to where she is heading; caught, it is ready again and harder, and the fourth is the great one.
+- **Grovekeeper**: W, Briar Wall (`p.briar`); S, Seed Pod (`p.pod`), filled by the spirits near it; each press of Q has the spirits that stand loose at the one she points at (`groveVolley`).
+- **Sharpshooter**: Q is a string (`GLANCES`); W's last 3 m take double and a Wyrmmark (`def.sweet`). Bank Shot stays hers, and hers alone.
+- **Job upgrades for S**: Splinters, Off the Armour and Echo Path each do their own on a Homeward Arrow and a Seed Pod.
+
 ### Powder, fire, ice and ley (2.83.0)
 
 The next four of the subclasses' unfun skills (`docs/design/berserker-and-bosses.md`).

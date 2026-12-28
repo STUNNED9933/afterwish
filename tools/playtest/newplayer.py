@@ -67,7 +67,9 @@ with sync_playwright() as pw:
             f = snap('stuck'); say(at(), '**STUCK**', s['mode'], s['map'], s['Q'], [x for x in s['go']][:3], 'near', s['near'], s['pop'], f); stuck.append(f); moved = game_t; nogo += 1
             if nogo > 6: break
         if s['mode'] != was_mode:
-            if s['mode'] not in ('play', 'talk', 'gear', 'talents'): say(at(), 'window', s['mode'], snap('window_' + s['mode']))
+            if s['mode'] not in ('play', 'talk', 'gear', 'talents') and (s['mode'] != 'read' or J("() => (document.getElementById('read-title') || {}).innerText || ''") not in talked):
+                if s['mode'] == 'read': talked.add(J("() => (document.getElementById('read-title') || {}).innerText || ''"))
+                say(at(), 'window', s['mode'], snap('window_' + s['mode']))
             was_mode = s['mode']
         if s['dead']:
             if not dead: say(at(), 'KNOCKED OUT on', s['map'], 'level', s['lv'], 'by', s['near'] and s['near']['type'], snap('dead'))

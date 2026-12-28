@@ -2366,7 +2366,7 @@ export class World {
           break;
         case 'warp': {
           // Waystone to waystone on the same map: only this hero moves.
-          const to = this.map.waystones && this.map.waystones[c.to];
+          const to = this.map && this.map.waystones && this.map.waystones[c.to];
           if (this.mode !== 'explore' || !to || this.stoneOn == null || this.stoneOn === c.to || p.dead) break;
           const d = dHypot(to.x, to.z) || 1;
           p.x = p.px = to.x - (to.x / d) * 2.2; // step off the stone, toward the middle
@@ -12446,7 +12446,7 @@ export class World {
   /** (1.9.48) Take every finished job's reward at once (a new job can come up already done: those too). */
   claimAllBounties() {
     const p = this.player;
-    if (!p.bounties || !this.map.safe) return;
+    if (!p.bounties || !this.map || !this.map.safe) return;
     let n = 0;
     for (let round = 0; round < 10; round++) {
       let any = false;

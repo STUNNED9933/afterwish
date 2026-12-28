@@ -11,4 +11,8 @@ His own requests first. Then: 1 play it as a player (most important), 2 readable
   First Job to spend them in; the quest list's last card cut in half; the job lesson saying Done before the test; a lesson's card on the skills it was about; F saying goodbye to an instructor; Go standing beside the
   anvil for two minutes; "Stop walking" on an open window's words. Every window at 1280x720, levels 6, 72 and 210: clean (`tools/playtest/windows.py`).
   Feel and balance: who falls in boss rooms (every subclass, every room, twice): Sharpshooter, Corsair and Shadowdancer raised (sim/closecall.js, forms.js DRAGON_GUARD). Next there: Samurai (1.33 falls a fight) and Bulwark (1.02).
-  Next: archer and rogue from new; then levels 30, 60, 100, 160, 200; out of order; online and in a party.
+  Then archer 1 to 34, rogue 30 to 39, and the higher levels (60, 100, 160, 200): fixed in 2.78.1 (the walk to a board, Go leading out of a finished Spirit Realm run, "Tutorial ready" cards over a fight, nothing
+  said to somebody at level 200, and more). Windows at 1024x640 and 1920x1080: clean. Someone with no patience (`tools/playtest/monkey.py`, random keys and clicks; half an hour of the game each): rogue 40,
+  frostbinder 100, warrior 12, sharpshooter 200: clean, after the emote wheel stopped staying open under another window (2.78.2). Two of them online, on a server of our own, with accounts
+  (`tools/playtest/monkey_online.py`: in a party, trading, reloading in the middle of anything; nothing lost, nothing in two hands): begun 28 December.
+  Next: rogue from new; out of order; then readable UI.

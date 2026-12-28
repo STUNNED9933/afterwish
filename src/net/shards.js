@@ -39,6 +39,13 @@ import { levelOf as lacunaLevelOf } from '../lacuna/levels.js';
 import { runOf, runOn } from '../sim/bossing.js'; // (2.16.0)
 
 // (0.55.2) on the server each hero is their own: they may also be reborn and Unwish, as in single player
+/** (2.78.2) No page of ours sends a thing with its own `toString` (or the like), which nothing can read as a word or a number: only somebody trying things does. Refused at the door (test/hostile.test.mjs). */
+const plainMsg = (v, deep = 0) => {
+  if (!v || typeof v !== 'object') return true;
+  if (deep > 12) return false;
+  for (const k of Object.keys(v)) if (k === 'toString' || k === 'valueOf' || k === '__proto__' || !plainMsg(v[k], deep + 1)) return false;
+  return true;
+};
 const SERVER_CMDS = new Set([...FRIEND_CMDS, 'setDepth', 'rebirth', 'unwish']);
 // players: on the whole server. perCopy: in one copy of a road map. haven: in one copy of Haven (a
 // full Haven opens another, so a crowd never costs anyone frames: each hero in view is ~15 draws).
@@ -171,7 +178,7 @@ export class ServerWorld {
   // -------------------------------------------------------------------------
   /** A message arrived on `conn` (already parsed). The first must be a hello. */
   message(conn, msg) {
-    if (!msg || typeof msg !== 'object') return;
+    if (!msg || typeof msg !== 'object' || !plainMsg(msg)) return;
     const pid = this.byConn.get(conn);
     if (pid === undefined) {
       if (msg.t === 'hello') this.join(conn, msg);
@@ -186,7 +193,7 @@ export class ServerWorld {
       // (level 200) a page of a class's Nightmare Board: page 0 is the one this player is on
       if (!this.accounts || !this.accounts.nmPage) return;
       const c = msg.cls.slice(0, 16);
-      const list = (this.nmAll && this.nmAll[c]) || this.accounts.nmTops(1e6)[c] || [];
+      const of = (t) => (t && Object.hasOwn(t, c) && Array.isArray(t[c]) ? t[c] : null), list = of(this.nmAll) || of(this.accounts.nmTops(1e6)) || []; // (2.78.2: "toString" is no class)
       this.send(conn, { t: 'boardPage', ...this.accounts.nmPage(msg.cls.slice(0, 16), Number(msg.page) || 0, pl.accountId, list) });
     }
     else if (msg.t === 'ladder') {

@@ -171,6 +171,7 @@ also keeps its own beat instead of the frame that noticed it.
 - **What falls starts falling in the cast** (`sim/casttime.js` `FALLS`): a skill with a cast time and then a wait of its own goes off that much sooner, so the blow lands as the cast would have ended; the hero is as long about it as before.
 - **Resonance has a lesson** (`tutorials.js` `resonance`), with the land's own numbers, the first time a land asks for more than you have or a Sigil is found.
 - **E out of a stepping swing** (`signature.js` `strideIn`): the step is dropped, not waited for.
+- Found by a bot that plays the game from the first minute with mouse and keys (`tools/playtest/newplayer.py`): the twelve teachers had no words without a lesson ("undefined"), the path quests' skill twist too; six skill points nagged before there was a First Job to spend them in; the quest list cut its last card in half; Go stood a hero beside the anvil and never ended; the job lesson said Done before the test was taken; F now takes an instructor's test.
 
 ### Bosses bite, and runes with a gift (2.77.4)
 

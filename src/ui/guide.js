@@ -102,7 +102,7 @@ const near2 = (p, o) => (o.x - p.x) ** 2 + (o.z - p.z) ** 2;
 function pointHere(world, w) {
   const p = world.player, M = world.map, obs = (M && M.obstacles) || [];
   if (w.npc) { const o = obs.find((o) => o.kind === 'npc' && o.id === w.npc); return o ? { x: o.x, z: o.z, r: 2.2, npc: w.npc } : null; } // (2.6.3) npc: the beacon stands over them
-  if (w.board) { const o = obs.find((o) => o.kind === 'board' && o.id === w.board); return o ? { x: o.x, z: o.z, r: 2.2 } : null; }
+  if (w.board) { const o = obs.find((o) => o.kind === 'board' && o.id === w.board); return o ? { x: o.x, z: o.z, r: 2.2, board: o.id } : null; } // (2.78.0) board: a walk opens it on arrival
   if (w.ring) { const o = obs.find((o) => o.kind === 'ring'); return o ? { x: o.x, z: o.z, r: (o.pickR || 3) + 0.3 } : null; }
   if (w.pool) { const P = world.pools ? world.pools() : []; const q = P.slice().sort((a, b) => near2(p, a) - near2(p, b))[0]; return q ? (q.bush ? { x: q.bush.x, z: q.bush.z, r: 1.3 } : { x: q.x, z: q.z, r: q.r + 2.5 }) : null; } // (2.4) (2.68.0) into the brush on its bank
   if (w.sign) {

@@ -887,10 +887,11 @@ function start(hot = {}) {
     if (autoWalk.to) { const to = autoWalk.to; autoWalk.to = null; applyNow({ type: 'travel', to }); autoWalk.next = now + 1500; return; } // stood on it, no menu: go
     const trailNow = walkAim(), T = trailNow && trailNow.t;
     // (2.52.0) a few steps short of someone, where the line on the ground has already ended: the rest of the way, and the talk
-    const end = (q) => q && (q.npc || q.read); // (2.61.0) a glimmer is read on arrival, as a person is talked to: Go stood a newcomer beside it and said nothing
+    const end = (q) => q && (q.npc || q.read || q.board); // (2.78.0) and the anvil is opened: Go left a hero beside it, "Walking you to The Anvil" for two minutes // (2.61.0) a glimmer is read on arrival, as a person is talked to: Go stood a newcomer beside it and said nothing
     if (!T && trailAim && end(trailAim.t) && !autoWalk.beside) { const o = world.interactables().find((x) => x.id === end(trailAim.t)); if (o) { autoWalk.beside = true; autoWalk.next = now + 400; startGuideWalk(o); guideWalk.auto = true; return; } }
     if (!T) return stopAutoWalk(autoWalk.legs ? null : 'Nowhere to walk to from here.');
     autoWalk.legs = (autoWalk.legs || 0) + 1;
+    { const P = world.player, k = `${world.map.id} ${P.x.toFixed(1)} ${P.z.toFixed(1)}`; autoWalk.same = k === autoWalk.key ? (autoWalk.same || 0) + 1 : 0; autoWalk.key = k; if (autoWalk.same > 4) return stopAutoWalk('This is as near as it goes. Look around you.'); } // (2.78.0) never a walk that stands still
     autoWalk.next = now + 400;
     if (end(T)) { const o = world.interactables().find((x) => x.id === end(T)); if (o) { startGuideWalk(o); guideWalk.auto = true; return; } }
     const qn = trailNow.id && QUESTS[String(trailNow.id).replace('+', '')], name = T.portal && MAPS[T.portal] ? MAPS[T.portal].name : T.gate ? 'the Waygate' : T.stone ? 'the waystone' : T.foe || T.fight ? 'the fight' : qn ? `"${qn.name}"` : 'the place';

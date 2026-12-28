@@ -17,9 +17,10 @@ def handle(route):
         try: route.fulfill(status=404, body='')
         except Exception: pass
 CLOCK = """(() => { localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({ graphics: 'lowest', muted: true, volume: 0, cls: '%s', openingSeen: true, sizesTold: true }));
- const rn = performance.now.bind(performance); let now = 0; const q = []; performance.now = () => (window.__hold ? now : rn()); const real = window.requestAnimationFrame.bind(window);
+ const rn = performance.now.bind(performance); let now = 0, off = 0; const q = []; performance.now = () => (window.__hold ? now : rn() + off); // (never backwards: what waits for a moment that has been would wait for minutes)
+ const real = window.requestAnimationFrame.bind(window);
  window.requestAnimationFrame = (f) => { if (window.__hold) { q.push(f); return q.length; } return real(f); };
- window.__holdOn = () => { now = rn(); window.__hold = true; }; window.__holdOff = () => { window.__hold = false; for (const f of q.splice(0)) real(f); };
+ window.__holdOn = () => { now = rn() + off; window.__hold = true; }; window.__holdOff = () => { off = now - rn(); window.__hold = false; for (const f of q.splice(0)) real(f); };
  window.__step = (n, draw) => { for (let i = 0; i < n; i++) { now += 1000 / 60; window.__skip = !(draw && i === n - 1); const c = q.splice(0); for (const f of c) f(now); } }; })();""" % a.cls
 STATE = """() => { const g = game, w = g.world, p = w && w.player; if (!p) return null; const vis = (e) => !!e && e.offsetParent !== null && !e.classList.contains('hidden');
  const Q = Object.fromEntries(Object.entries(p.quests || {}).filter(([, v]) => v && v.s !== 'done').map(([k, v]) => [k, v.s + ':' + (v.n || 0) + (v.i != null ? '/' + v.i : '')]));

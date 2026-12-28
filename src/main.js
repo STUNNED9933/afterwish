@@ -12882,7 +12882,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         } else if (ev.what === 'escaped') {
           hud.feedText(`${ev.name} got away. It will be back.`);
         } else if (q && q.twist && (ev.what === 'progress' || ev.what === 'done')) {
-          const word = { parry: 'Parried', riposte: 'Ripostes', many: 'Caught together', streak: 'In a row', leader: q.twist.name, thief: q.twist.name }[q.twist.kind];
+          const word = { parry: 'Parried', riposte: 'Ripostes', many: 'Caught together', streak: 'In a row', leader: q.twist.name, thief: q.twist.name, breath: 'Caught in a burst', skill: ((world.kit && world.kit[q.twist.slot]) || {}).name }[q.twist.kind] || 'The other half'; // (2.78.0) skill and breath said "undefined"
           hud.progress('qt:' + ev.id, `${q.name} · ${word}`, ev.n, ev.need, ev.what === 'done');
           if (!ev.ready) sfx.questTick();
         }

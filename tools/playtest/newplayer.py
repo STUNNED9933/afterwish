@@ -45,7 +45,7 @@ with sync_playwright() as pw:
         try: pg.screenshot(path=str(OUT / f), type='jpeg', quality=62, timeout=60000)
         except Exception as e: say('no picture', str(e)[:80])
         return f
-    game_t = 0.0; last = J(STATE); began = {}; moved = 0.0; sig = None; was_mode = 'play'; lv = last['lv']; keys = ['q', 'w', 'e', 'r', 'a', 's', 't', 'd', 'f', 'g']; ki = 0; talked = set(); giveup = {}; dead = 0; nogo = 0; spent = -99; snapped = 0
+    game_t = 0.0; last = J(STATE); began = {}; moved = 0.0; sig = None; was_mode = 'play'; lv = last['lv']; keys = ['q', 'w', 'e', 'r', 'a', 's', 't', 'd', 'f', 'g']; ki = 0; talked = set(); giveup = {}; dead = 0; nogo = 0; spent = -99; snapped = 0; still = 0; was_at = None
     say('start', last['map'], 'level', last['lv'], last['go'][:3]); snap('start')
     def step(sec):
         global game_t
@@ -119,7 +119,10 @@ with sync_playwright() as pw:
             spent = game_t; pg.keyboard.press('l'); step(0.5); say(at(), 'points', s['pts'], '->', J("() => { const b = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Auto Assign' && b.offsetParent && !b.disabled); if (b) b.click(); return !!b; }")); step(0.5)
             if snapped < 3: snapped += 1; snap('skills')
             pg.keyboard.press('Escape'); step(0.4); continue
-        if s['walk']: step(1); continue
+        if s['walk']:
+            here = (s['map'], round(s['x']), round(s['z'])); still = still + 1 if here == was_at else 0; was_at = here
+            if still == 12: say(at(), '**WALKING, NOT MOVING**', here, J("() => { const g = document.getElementById('guide-walk'), p = game.world.player; return [(g || {}).innerText, p.moveTarget, p.targetId, p.casting && p.casting.slot, p.castLock, p.hold && p.hold.slot, p.stunT || 0, p.rootT || 0]; }"), snap('walk_still')); pg.keyboard.press('Escape')
+            step(1); continue
         r = next((r for r in s['go'] if r['go'] and giveup.get(r['t'] + s['map'], 0) < 12), None)
         if r:
             giveup[r['t'] + s['map']] = giveup.get(r['t'] + s['map'], 0) + 1

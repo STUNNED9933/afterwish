@@ -21,6 +21,7 @@
 //   broadside   (Corsair, Ghost Captain) a line of cannon shot walking toward the cursor
 //
 // Every number is a placeholder to be tuned on the benches (balance.js POWER and ETERNAL_POWER carry the rest).
+import { CLOSE_CALL } from './closecall.js';
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { rankDmg } from './defs.js';
 
@@ -139,7 +140,7 @@ export const NEW_SPECS = {
     blurb: 'A cutlass in one hand, a flintlock in the other, and luck in the pocket. Shoot, hook in, roll the dice, and every so often the dice come up sixes.',
     perk: {
       name: 'Lady Luck',
-      desc: 'Every skill you cast rolls a die. On a six it is a Jackpot: it deals twice as much, and is ready again at once.',
+      desc: 'Every skill you cast rolls a die. On a six it is a Jackpot: it deals twice as much, mends 2.5% of your life, and is ready again at once. A one, two or three is a Close Call: the next blow to land on you glances off for half (two can wait).',
       apply: (m) => { m.luck = Math.max(m.luck || 0, 6); },
     },
     kit: {
@@ -771,7 +772,9 @@ export const kitMethods = {
       let roll = 1 + Math.floor(this.rng() * 6);
       if (p.sureSix) { p.sureSix = undefined; roll = 6; } // (2.42.0) Stolen Luck (sim/pathkit.js)
       if (p.form && p.form.id === 'corsair') this.loadGuns(roll >= m.luck ? 6 : roll);
+      if (p.spec === 'corsair') this.luckTurns(roll); // (2.78.0)
       if (roll >= m.luck) {
+        if (p.spec === 'corsair') this.healPlayer(p.stats.maxHp * CLOSE_CALL.mend); // (2.78.0)
         p.cd[slot] = 0;
         this.emit('jackpot', { x: p.x, z: p.z, slot, roll });
         this.emit('buff', { name: 'Jackpot!', x: p.x, z: p.z });

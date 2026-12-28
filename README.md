@@ -172,6 +172,7 @@ also keeps its own beat instead of the frame that noticed it.
 - **Resonance has a lesson** (`tutorials.js` `resonance`), with the land's own numbers, the first time a land asks for more than you have or a Sigil is found.
 - **E out of a stepping swing** (`signature.js` `strideIn`): the step is dropped, not waited for.
 - Found by a bot that plays the game from the first minute with mouse and keys (`tools/playtest/newplayer.py`): the twelve teachers had no words without a lesson ("undefined"), the path quests' skill twist too; six skill points nagged before there was a First Job to spend them in; the quest list cut its last card in half; Go stood a hero beside the anvil and never ended; the job lesson said Done before the test was taken; F now takes an instructor's test.
+- **Who falls** (`sim/closecall.js`): every subclass twice in every boss room, and three fell far more than the rest. The Sharpshooter's dragon guard is awake in Dragonsight (a tenth of her life, back in 6 seconds); a Corsair's low die halves the next blow and a Jackpot mends 2.5%; a Shadowdancer's shadow is cut in her place once in 14 seconds.
 
 ### Bosses bite, and runes with a gift (2.77.4)
 

@@ -725,7 +725,7 @@ function start(hot = {}) {
   // struck, after two minutes, or when the line has nowhere to go.
   let trailAim = null, trailNow = null, autoWalk = null, walkEl = null;
   function walkBtn() {
-    const show = !!trailNow && mode === 'play' && !!world && world.mode === 'explore' && !world.trial && !(world.player && world.player.dead) && !(net && net.role === 'client' && !net.server); // (not a friend's hero in someone else's room: the host walks the map)
+    const show = !!trailNow && !tutor.active /* (2.78.0) it lay on the one a lesson pointed at */ && mode === 'play' && !!world && world.mode === 'explore' && !world.trial && !(world.player && world.player.dead) && !(net && net.role === 'client' && !net.server); // (not a friend's hero in someone else's room: the host walks the map)
     if (!walkEl) {
       if (!show) return;
       walkEl = document.createElement('button');
@@ -14259,6 +14259,9 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'dragonGuard': // (1.21.3) her dragon took a blow that would have hurt badly (or felled her)
         if ((ev.hero ?? 0) === (net ? net.pid : 0)) { sfx.parry ? sfx.parry() : sfx.whiff(); hud.feedText(`The dragon takes the blow (${(ev.amount || 0).toLocaleString('en-US')})${ev.tx != null ? ' and bites back' : ''}`); }
+        break;
+      case 'closeCall': // (2.78.0) sim/closecall.js
+        if ((ev.hero ?? 0) === (net ? net.pid : 0)) { sfx.whiff(); hud.float(renderer, ev.x, 2.9, ev.z, ev.kind === 'coin' ? 'Close call' : 'Only a shadow', 'word perfect'); }
         break;
       case 'dragonGuardBack':
         if ((ev.hero ?? 0) === (net ? net.pid : 0) && ev.bar) hud.feedText('A bar broken: the dragon is back');

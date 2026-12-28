@@ -4804,6 +4804,10 @@ export class Renderer {
         if (GD && ev.tx != null) GD.lunge = { t: 0, dur: 0.38, from: GD.at || [ev.x, 1.4, ev.z], to: [ev.tx, 1.1, ev.tz] };
         break;
       }
+      case 'closeCall': // (2.78.0) a coin's worth of gold, or the shadow that was struck
+        if (ev.kind === 'coin') this.burst(ev.x, 1.5, ev.z, { count: 16, color: 0xffd25a, speed: 6, up: 3, life: 0.45 });
+        else { this.burst(ev.sx, 1, ev.sz, { count: 22, color: 0x7a3cff, speed: 6, up: 3, life: 0.5 }); this.burst(ev.x, 1, ev.z, { count: 10, color: 0xd7b8ff, speed: 4, up: 2, life: 0.35 }); }
+        break;
       case 'dragonGuardBack':
         this.burst(ev.x, 1.4, ev.z, { count: 12, color: 0xffe08a, speed: 2.5, up: 2.5, life: 0.6 }); // (1.21.3) back
       case 'veil':

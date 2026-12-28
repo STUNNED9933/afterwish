@@ -14,6 +14,7 @@ import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
 import { archerKitMethods } from './archerkit.js'; // (2.7.1) Tripline and Bank Shot
 import { evolveMethods } from './evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
 import { warriorKitMethods } from './warriorkit.js'; // (2.9.0) Flail Swing
+import { closeCallMethods } from './closecall.js'; // (2.78.0) a Corsair's luck, a Shadowdancer's shadow
 import { menderMethods } from './mender.js'; // the Mender (docs/design/mender.md)
 import { menderKitMethods, isMenderPath } from './menderkit.js';
 import './menderopen.js'; // (in the tables only when CONFIG.MENDER is on)
@@ -6538,6 +6539,7 @@ export class World {
       }
       if (p.dguard === false && !(p.form && p.form.id === 'sharpshooter')) p.dguardT = DRAGON_GUARD.regen; // (back 10 seconds after the last hit, whatever it was)
     }
+    if (dmg > 0 && (p.spec === 'corsair' || p.spec === 'shadowdancer')) { dmg = this.closeCall(dmg); if (dmg === 'none') return 'none'; } // (2.78.0) sim/closecall.js
     if (p.form && p.form.id === 'grovekeeper' && dmg > 0 && this.absorbMech(dmg)) return 'none'; // (1.31) the Elder Treant's bark takes it
     if (p.j3shield > 0 && dmg > 0) {
       // (1.74.38) Dawnfall's shield; (2.13.4) what it takes still counts as a blow taken for the Bulwark's Reckoning (a
@@ -18282,6 +18284,7 @@ inTown() {
     this.use(lead);
   }
 }
+Object.assign(World.prototype, closeCallMethods);
 Object.assign(World.prototype, pingMethods); // (2.65.0) sim/pings.js
 Object.assign(World.prototype, runMethods); // (2.68.0) sim/echorun.js
 Object.assign(World.prototype, altMethods); // (2.67.0) sim/altgear.js

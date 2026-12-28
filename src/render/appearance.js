@@ -42,6 +42,9 @@ function refit(f, rig, appearance, cls) {
   return true;
 }
 
+/** (28 Dec) Whose pieces a class wears. The families of armour were made for four classes, and a Mender in level 200 gear stood there in her first coat: hers are the Mage's, and the Dawnwing, who fights at the front, has the Warrior's. */
+const wornAs = (cls, look) => (cls !== 'mender' ? cls : /dawnwing/.test(look || '') ? 'warrior' : 'mage');
+
 // Full items stay on the owner. Other players and the stage need only the
 // visible codes. Rebuild geometry on an actual slot change, never on a tick.
 export function dressHero(model, cls, appearance, gear, equipped = null, plain = false) {
@@ -61,6 +64,7 @@ export function dressHero(model, cls, appearance, gear, equipped = null, plain =
   }
   const f = model.fitting;
   if (!f.body) return;
+  const worn = wornAs(cls, model.lookId);
   const a = plain ? null : appearance;
   // The earned Unmasked costume and boss forms have their own geometry.
   let changed = avatarsReady() && !model.lookId?.endsWith('_u') && refit(f, rig, a, cls);
@@ -82,8 +86,8 @@ export function dressHero(model, cls, appearance, gear, equipped = null, plain =
   const state = f.codes.map((code, i) => (f.look ? armourState(i, code) : null)), bands = f.codes.map((code, i) => (state[i] ? 0 : code));
   f.waiting = state.includes('wait');
   if (bands.some(Boolean) && (f.mesh = makeWearables(f.body, bands))) f.body.parent.add(f.mesh);
-  if (state.includes('ready') && (f.plate = makeArmour(f.body, f.codes.map((code, i) => (state[i] === 'ready' ? code : 0)), cls, f.look))) f.body.parent.add(f.plate);
+  if (state.includes('ready') && (f.plate = makeArmour(f.body, f.codes.map((code, i) => (state[i] === 'ready' ? code : 0)), worn, f.look))) f.body.parent.add(f.plate);
   rig.girth = f.plate && state[1] === 'ready' ? 1.16 : 1;
-  if (f.look) pinSkin(f, f.codes.map((code, i) => (state[i] === 'ready' ? code : 0)), cls, f.look.body);
-  if (f.look) tuckHair(f, state[0] === 'ready' ? f.codes[0] : 0, cls, f.look.body);
+  if (f.look) pinSkin(f, f.codes.map((code, i) => (state[i] === 'ready' ? code : 0)), worn, f.look.body);
+  if (f.look) tuckHair(f, state[0] === 'ready' ? f.codes[0] : 0, worn, f.look.body);
 }

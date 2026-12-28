@@ -43,8 +43,9 @@ with sync_playwright() as pw:
     shot(pg, '1-click-this')
     pg.click('#anvil [data-up="weapon"]'); pg.wait_for_timeout(800)
     st = pg.evaluate("() => [game.tutor.step, game.world.player.equipped.weapon.plus, game.world.questState('anvil')]")
-    check(st == [2, 1, 'ready'], 'clicking it does it: +1, the quest ready, the guide on one step (not two)', st)
-    check('+1 / 5' in pg.inner_text('#anvil [data-cap="weapon"]'), 'the piece shows how far it can go', pg.inner_text('#anvil [data-cap="weapon"]'))
+    check(st in ([2, 1, 'ready'], [2, 2, 'ready']), # (2.78.0) a lucky strike gives two
+           'clicking it does it: +1, the quest ready, the guide on one step (not two)', st)
+    check(f'+{st[1]} / 5' in pg.inner_text('#anvil [data-cap="weapon"]'), 'the piece shows how far it can go', pg.inner_text('#anvil [data-cap="weapon"]'))
     for _ in range(6):  # (its last pages, however many there are)
         if pg.evaluate("() => game.tutor.active") is None: break
         pg.click('#tutor .tu-next'); pg.wait_for_timeout(500)

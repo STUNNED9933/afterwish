@@ -6520,9 +6520,9 @@ export class World {
     }
     if (p.spec === 'sharpshooter' && dmg > 0) {
       // (1.21.3) her dragon guard: a blow that would fell her, or take a fifth of her life or more, it takes whole
-      if (p.dguard !== false && (dmg >= p.hp || dmg >= p.stats.maxHp * DRAGON_GUARD.big)) {
+      if (p.dguard !== false && (dmg >= p.hp || dmg >= p.stats.maxHp * (p.form && p.form.id === 'sharpshooter' ? DRAGON_GUARD.sightBig : DRAGON_GUARD.big))) {
         p.dguard = false;
-        p.dguardT = DRAGON_GUARD.regen;
+        p.dguardT = p.form && p.form.id === 'sharpshooter' ? DRAGON_GUARD.sight : DRAGON_GUARD.regen;
         // (1.35.2) and it darts at whoever struck her: a bite, and a Wyrmmark on them (Ko Ko asked for the dragon to
         // have more use, and offered "more damage while it is up" as one idea. Not that: on the boss bench she is
         // already the strongest subclass at level 75 and in Eternals. This answers a blow instead of adding to every
@@ -6536,7 +6536,7 @@ export class World {
         this.emit('dragonGuard', { x: p.x, z: p.z, amount: Math.round(dmg), ...(bit ? { tx: bit.x, tz: bit.z, id: bit.id } : {}) });
         return 'none';
       }
-      if (p.dguard === false) p.dguardT = DRAGON_GUARD.regen; // (back 10 seconds after the last hit, whatever it was)
+      if (p.dguard === false && !(p.form && p.form.id === 'sharpshooter')) p.dguardT = DRAGON_GUARD.regen; // (back 10 seconds after the last hit, whatever it was)
     }
     if (p.form && p.form.id === 'grovekeeper' && dmg > 0 && this.absorbMech(dmg)) return 'none'; // (1.31) the Elder Treant's bark takes it
     if (p.j3shield > 0 && dmg > 0) {

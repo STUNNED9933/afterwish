@@ -58,8 +58,10 @@ export const FINALE = { grow: 0.5, missing: 0.12, missingBoss: 0, win: 6, reach:
 export const FORM = { dur: 12, rWait: 1.2, wyrmMarks: 3, wyrmTime: 20, galeMax: 150, calmGrace: 3, rest: 0, restMin: 0 }; // (1.14.2) no rest after a form: R's own cooldown is the only wait (spam it)
 
 /** (1.21.3) The Sharpshooter's dragon guard: it takes one blow that would fell her, or take a fifth of her life or
- *  more, whole; back 10 seconds after she was last hit, or at once as she breaks one of a hundred-bar boss's bars. */
-export const DRAGON_GUARD = { big: 0.2, regen: 10, bite: 2.5 }; // (1.35.2) bite: what it deals to whoever struck her, as a share of her attack damage (and a Wyrmmark)
+ *  more, whole; back 10 seconds after she was last hit, or at once as she breaks one of a hundred-bar boss's bars.
+ *  (2.78.0) `sight`, `sightBig`: in Dragonsight it takes a tenth or more and is back 6 seconds after its last bite. She fights bosses from that form nine minutes in ten, with only Q and W, so none of
+ *  what keeps the others up is hers: she fell 8 times in the fights a Windrunner fell once in (tools/bossttk.mjs), and the guard, asking for ten seconds without a scratch, never came back. */
+export const DRAGON_GUARD = { big: 0.2, regen: 10, bite: 2.5, sight: 6, sightBig: 0.1 }; // (1.35.2) bite: what it deals to whoever struck her, as a share of her attack damage (and a Wyrmmark)
 
 export const FORMS = {
   // ------------------------------------------------------------------ Warrior

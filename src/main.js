@@ -774,8 +774,7 @@ function start(hot = {}) {
       const rd = trailAim && trailAim.t.read && world.interactables().find((x) => x.id === trailAim.t.read);
       if (rd && st && st.s === 'active') { startGuideWalk(rd); guideWalk.auto = true; return; } // (2.61.0)
       { // (2.77.4) already where the fight is: Go said "This is the place" and left the hero standing with their back to it. The nearest of what the quest is after is walked up to and struck
-        const G = st && st.s === 'active' && QUESTS[id].goal; let best = null, bd = 60;
-        if (G && G.kill && !bossOn() && (!G.map || G.map === world.map.id)) for (const e of world.enemies) { if (e.dead || e.ally || e.dormant || e.asleep || (G.enemy && e.type !== G.enemy)) continue; const d = Math.hypot(e.x - world.player.x, e.z - world.player.z); if (d < bd) { bd = d; best = e; } }
+        const best = bossOn() ? null : questFoe(id); // (2.78.0) its thief or its leader first
         if (best) { applyNow({ type: 'attack', id: best.id }); return; }
       }
       const giver = !st && world.questOpen(id) && NPCS[world.questTaker(QUESTS[id].giver)];
@@ -843,12 +842,19 @@ function start(hot = {}) {
    * away the moment he is in range". On the last leg of a walk to a fight: the first of what the quest is after to come within reach is attacked, and the walk is over. `end`: the
    * walk has arrived with nobody in reach: they stand ready, and strike whoever comes.
    */
+  function questFoe(id, reach = 60) {
+    const p = world.player, st = p.quests && p.quests[id], G = st && st.s === 'active' && QUESTS[id] && QUESTS[id].goal; if (!G || !G.kill || (G.map && G.map !== world.map.id && !world.enemies.some((e) => !e.dead && (e.qThief === id || e.qLead === id)))) return null;
+    let best = null, bd = reach;
+    for (const e of world.enemies) { if (e.dead || e.ally || e.dormant || e.asleep) continue; const own = e.qThief === id || e.qLead === id; if (!own && ((G.enemy && e.type !== G.enemy))) continue; const d = Math.hypot(e.x - p.x, e.z - p.z) - (own ? 1000 : 0); if (d < bd) { bd = d; best = e; } }
+    return best && Math.hypot(best.x - p.x, best.z - p.z) < reach ? best : null;
+  }
   function fightWalk(end = false) {
     const A = autoWalk, p = world.player, Q = A && A.qid && QUESTS[A.qid], G = Q && Q.goal;
     if (!A || !(A.foe || (G && G.kill))) return false;
     if (G && G.map && world.map && world.map.id !== G.map) return false;
     const reach = Math.max(5, (world.basic && world.basic.range) || 0) + 2.5; let best = null, bd = 1e9;
     for (const e of world.enemies) { if (e.dead || e.ally || e.dormant || e.asleep) continue; const d = Math.hypot(e.x - p.x, e.z - p.z) - (e.radius || 0.6); if (d < bd && d < reach && (!G || !G.enemy || e.type === G.enemy || d < 2.5)) { bd = d; best = e; } }
+    { const own = questFoe(A.qid, end ? 30 : reach + 4); if (own && (own.qThief || own.qLead || !best)) best = own; } // (2.78.0) the thief or the leader it is after, before any other; and at the end of the walk whoever is left, a little further off
     if (!best && !end) return false;
     stopAutoWalk(end && !best ? 'You are there.' : null);
     applyNow(best ? { type: 'attack', id: best.id } : { type: 'attackMove', x: p.x, z: p.z, near: 'hero' });

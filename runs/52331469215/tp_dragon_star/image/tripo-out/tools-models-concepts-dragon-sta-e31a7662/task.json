@@ -1,0 +1,20 @@
+{
+  "task_id": "e31a7662-5eac-4c40-8038-36413fc1aec3",
+  "type": "image_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "The same dragon as in the reference picture, the same head with swept-back horns, the same arrow-feather scales of pale gold edged in dark steel blue with amber light between them, the same dark talons, the same amber stained-glass wing membranes on dark blue wing bones, the same arrowhead tail, now standing still in a neutral pose for a 3D modeller. Three-quarter view from the front and a little above, so that the face, the chest, the whole back and both wings are seen. Its body is one straight line: neck held forward and only slightly raised, head level, mouth closed, back straight, tail stretched straight out behind it with no curl. Both wings are opened fully and spread straight out to the sides, level and symmetrical like a glider's, nothing overlapping the body. All four legs straight down, apart, claws open. The whole dragon is inside the picture with space round it, nothing cut off. Exactly one dragon, one single picture: no panels, no text, no letters, no ground, no shadow on the ground, plain flat light grey background, soft even light, no glow or particles in the air. Polished painterly semi-realistic game creature art, crisp clean shapes.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-28T15:59:01.845859Z",
+  "completed_at": "2026-12-28T16:00:20.286159Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

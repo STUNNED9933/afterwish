@@ -1,0 +1,29 @@
+{
+  "id": "tp_dragon_star",
+  "prompt": "The same dragon as in the reference picture, the same head with swept-back horns, the same arrow-feather scales of pale gold edged in dark steel blue with amber light between them, the same dark talons, the same amber stained-glass wing membranes on dark blue wing bones, the same arrowhead tail, now standing still in a neutral pose for a 3D modeller. Three-quarter view from the front and a little above, so that the face, the chest, the whole back and both wings are seen. Its body is one straight line: neck held forward and only slightly raised, head level, mouth closed, back straight, tail stretched straight out behind it with no curl. Both wings are opened fully and spread straight out to the sides, level and symmetrical like a glider's, nothing overlapping the body. All four legs straight down, apart, claws open. The whole dragon is inside the picture with space round it, nothing cut off. Exactly one dragon, one single picture: no panels, no text, no letters, no ground, no shadow on the ground, plain flat light grey background, soft even light, no glow or particles in the air. Polished painterly semi-realistic game creature art, crisp clean shapes.",
+  "creditsBefore": 285,
+  "steps": {
+    "image": {
+      "task": "e31a7662-5eac-4c40-8038-36413fc1aec3",
+      "result": {
+        "task_id": "e31a7662-5eac-4c40-8038-36413fc1aec3",
+        "type": "generate_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/tp_dragon_star/image/tripo-out/tools-models-concepts-dragon-sta-e31a7662",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/tp_dragon_star/image/tripo-out/tools-models-concepts-dragon-sta-e31a7662/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 275,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/tools-models-concepts-dragon-sta-e31a7662/generated_image.png",
+    "image/tripo-out/tools-models-concepts-dragon-sta-e31a7662/preview.png",
+    "image/tripo-out/tools-models-concepts-dragon-sta-e31a7662/task.json"
+  ]
+}

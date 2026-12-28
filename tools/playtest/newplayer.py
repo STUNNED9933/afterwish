@@ -45,7 +45,7 @@ with sync_playwright() as pw:
         try: pg.screenshot(path=str(OUT / f), type='jpeg', quality=62, timeout=60000)
         except Exception as e: say('no picture', str(e)[:80])
         return f
-    game_t = 0.0; last = J(STATE); began = {}; moved = 0.0; sig = None; was_mode = 'play'; lv = last['lv']; keys = ['q', 'w', 'e', 'r', 'a', 's', 't', 'd', 'f', 'g']; ki = 0; talked = set(); giveup = {}; dead = 0; nogo = 0; spent = -99; snapped = 0; still = 0; was_at = None
+    game_t = 0.0; last = J(STATE); began = {}; moved = 0.0; sig = None; was_mode = 'play'; lv = last['lv']; keys = ['q', 'w', 'e', 'r', 'a', 's', 't', 'd', 'f', 'g']; ki = 0; talked = set(); giveup = {}; dead = 0; nogo = 0; spent = -99; wore = 0; snapped = 0; still = 0; was_at = None
     say('start', last['map'], 'level', last['lv'], last['go'][:3]); snap('start')
     def step(sec):
         global game_t
@@ -66,7 +66,7 @@ with sync_playwright() as pw:
             f = snap('stuck'); say(at(), '**STUCK**', s['mode'], s['map'], s['Q'], [x for x in s['go']][:3], 'near', s['near'], s['pop'], f); stuck.append(f); moved = game_t; nogo += 1
             if nogo > 6: break
         if s['mode'] != was_mode:
-            if s['mode'] not in ('play', 'talk'): say(at(), 'window', s['mode'], snap('window_' + s['mode']))
+            if s['mode'] not in ('play', 'talk', 'gear', 'talents'): say(at(), 'window', s['mode'], snap('window_' + s['mode']))
             was_mode = s['mode']
         if s['dead']:
             if not dead: say(at(), 'KNOCKED OUT on', s['map'], 'level', s['lv'], 'by', s['near'] and s['near']['type'], snap('dead'))
@@ -115,8 +115,12 @@ with sync_playwright() as pw:
             pg.keyboard.press(keys[ki % len(keys)]); ki += 1; step(0.35)
             if s['hp'] < 0.4 and ki % 5 == 0: pg.keyboard.press('1')
             continue
+        if game_t - wore > 60 and not s['walk'] and J("() => +((document.querySelector('#btn-gear .n, #btn-gear i, [data-open=gear] i') || {}).innerText || 0) > 0 || game.world.player.bag && game.world.player.bag.length > 0"): # better gear in the bag: the button that wears it all
+            wore = game_t; pg.keyboard.press('Tab'); step(0.5); J("() => { const b = document.getElementById('btn-equip-all'); if (b && b.offsetParent && !b.disabled) b.click(); }"); step(0.4); pg.keyboard.press('Escape'); step(0.3); continue
         if s['pts'] > 5 and not s['walk'] and game_t - spent > 40: # points to spend: the Skills window, Auto Assign, and out again
             spent = game_t; pg.keyboard.press('l'); step(0.5); say(at(), 'points', s['pts'], '->', J("() => { const b = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Auto Assign' && b.offsetParent && !b.disabled); if (b) b.click(); return !!b; }")); step(0.5)
+            J("() => { const v = (b) => b && b.offsetParent && !b.disabled, t = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Stats' && v(b)); if (t) t.click(); }"); step(0.4)
+            J("() => { const b = document.querySelector('.st-auto:not([disabled])'); if (b) b.click(); }"); step(0.3)
             if snapped < 3: snapped += 1; snap('skills')
             pg.keyboard.press('Escape'); step(0.4); continue
         if s['walk']:

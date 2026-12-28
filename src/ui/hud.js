@@ -2701,7 +2701,9 @@ export class Hud {
     const fitKey = `${top}|${window.innerHeight}`;
     if (html === this.trackHtml) {
       // (0.80.1) only when something changed: it runs every frame while there is anything to show
-      if (fitKey !== this.trackFitKey) this.fitQuestTracker(el, fitKey);
+      // (2.78.0) and looked at again now and then: the letters or the size of everything can come after it was measured, and the last card was cut in half
+      const now = performance.now();
+      if (fitKey !== this.trackFitKey || (now - (this.trackFitAt || 0) > 800 && ((this.trackFitAt = now), el.scrollHeight > el.clientHeight + 1))) this.fitQuestTracker(el, fitKey);
       return;
     }
     this.trackHtml = html;

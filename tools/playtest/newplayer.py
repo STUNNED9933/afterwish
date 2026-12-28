@@ -25,7 +25,7 @@ STATE = """() => { const g = game, w = g.world, p = w && w.player; if (!p) retur
  const Q = Object.fromEntries(Object.entries(p.quests || {}).filter(([, v]) => v && v.s !== 'done').map(([k, v]) => [k, v.s + ':' + (v.n || 0) + (v.i != null ? '/' + v.i : '')]));
  let near = null; for (const e of w.enemies) { if (e.dead || e.state === 'spawn') continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (!near || d < near.d) near = { d, x: e.x, z: e.z, id: e.id, type: e.type, hurt: e.hp < e.maxHp }; }
  const sc = g.scene && g.scene.state ? g.scene.state() : {}; const go = [...document.querySelectorAll('#quest-track .qt')].map((e) => ({ t: e.innerText.replace(/\\s+/g, ' ').slice(0, 110), go: vis(e.querySelector('.qt-go')) && !e.querySelector('.qt-go').classList.contains('no') }));
- const gw = document.getElementById('guide-walk'); return { mode: g.mode, map: w.map && w.map.id, x: p.x, z: p.z, hp: p.hp / p.stats.maxHp, lv: p.level, xp: p.xp, dead: !!p.dead, job: [!!p.job1, p.spec || '', p.talentPoints || 0], gold: p.gold, Q, near, load: !!sc.load, moment: !!document.querySelector('#moment.on'), go, walk: (!!gw && !gw.classList.contains('hidden')) || /Stop/.test((document.getElementById('walk-there') || {}).textContent || ''), time: w.time, safe: !!(w.map && w.map.safe),
+ const gw = document.getElementById('guide-walk'); return { mode: g.mode, map: w.map && w.map.id, x: p.x, z: p.z, hp: p.hp / p.stats.maxHp, lv: p.level, xp: p.xp, dead: !!p.dead, job: [!!p.job1, p.spec || '', p.talentPoints || 0], pts: +((document.querySelector('#sp-note') || {}).innerText || '').replace(/\\D+/g, ' ').trim().split(' ')[0] || 0, gold: p.gold, Q, near, load: !!sc.load, moment: !!document.querySelector('#moment.on'), go, walk: (!!gw && !gw.classList.contains('hidden')) || /Stop/.test((document.getElementById('walk-there') || {}).textContent || ''), time: w.time, safe: !!(w.map && w.map.safe),
   pop: [...document.querySelectorAll('.modal, [data-esc]')].filter(vis).map((e) => (e.id || e.className) + '').slice(0, 4), tut: g.tutor && g.tutor.active, tw: (document.querySelector('#tutor .tu-title') || {}).innerText || '', mem: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, holes: /undefined|NaN|\\[object/.test(document.body.innerText) }; }"""
 T0 = time.time(); log = []; stuck = []
 def say(*x):
@@ -45,7 +45,7 @@ with sync_playwright() as pw:
         try: pg.screenshot(path=str(OUT / f), type='jpeg', quality=62, timeout=60000)
         except Exception as e: say('no picture', str(e)[:80])
         return f
-    game_t = 0.0; last = J(STATE); began = {}; moved = 0.0; sig = None; was_mode = 'play'; lv = last['lv']; keys = ['q', 'w', 'e', 'r', 'a', 's', 't', 'd', 'f', 'g']; ki = 0; talked = set(); giveup = {}; dead = 0; nogo = 0
+    game_t = 0.0; last = J(STATE); began = {}; moved = 0.0; sig = None; was_mode = 'play'; lv = last['lv']; keys = ['q', 'w', 'e', 'r', 'a', 's', 't', 'd', 'f', 'g']; ki = 0; talked = set(); giveup = {}; dead = 0; nogo = 0; spent = -99; snapped = 0
     say('start', last['map'], 'level', last['lv'], last['go'][:3]); snap('start')
     def step(sec):
         global game_t
@@ -82,7 +82,7 @@ with sync_playwright() as pw:
             if k not in talked: talked.add(k); say(at(), 'lesson', k, s['Q'], s['job'], snap('lesson_' + str(s['tut'])))
             giveup[k] = giveup.get(k, 0) + 1
             if giveup[k] > 15: say(at(), '**LESSON STUCK**', k, s['mode'], snap('lesson_stuck')); J('() => game.tutor.skip()'); step(0.5); continue
-            bt = J("() => { const v = (e) => e && e.offsetParent !== null && !e.disabled; const b = [...document.querySelectorAll('#tutor .tu-next, #tutor .tu-go')].find(v); const e = b || document.querySelector('#tutor .tu-hole'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, !!b]; }")
+            bt = J("() => { const v = (e) => e && e.offsetParent !== null && !e.disabled; const b = [...document.querySelectorAll('#tutor .tu-next, #tutor .tu-go, #tutor .tu-act button, #tutor .tu-text button')].find(v); const e = b || document.querySelector('#tutor .tu-hole'); if (!e) return null; const r = e.getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2, !!b]; }")
             if bt and 0 < bt[0] < 1280 and 0 < bt[1] < 720: pg.mouse.click(bt[0], bt[1])
             step(1.2)
             if giveup[k] < 4 or s['walk']: continue
@@ -115,6 +115,10 @@ with sync_playwright() as pw:
             pg.keyboard.press(keys[ki % len(keys)]); ki += 1; step(0.35)
             if s['hp'] < 0.4 and ki % 5 == 0: pg.keyboard.press('1')
             continue
+        if s['pts'] > 5 and not s['walk'] and game_t - spent > 40: # points to spend: the Skills window, Auto Assign, and out again
+            spent = game_t; pg.keyboard.press('l'); step(0.5); say(at(), 'points', s['pts'], '->', J("() => { const b = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Auto Assign' && b.offsetParent && !b.disabled); if (b) b.click(); return !!b; }")); step(0.5)
+            if snapped < 3: snapped += 1; snap('skills')
+            pg.keyboard.press('Escape'); step(0.4); continue
         if s['walk']: step(1); continue
         r = next((r for r in s['go'] if r['go'] and giveup.get(r['t'] + s['map'], 0) < 12), None)
         if r:

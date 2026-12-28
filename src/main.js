@@ -5594,6 +5594,7 @@ if (!open) covers.push(cover(at, true));
       btn.className = 'primary';
       btn.textContent = s1 === 'ready' ? 'Take your First Job' : s1 === 'active' ? 'The test is not done yet' : p.level >= JOB1.level ? 'Take the test' : `At level ${JOB1.level}`;
       btn.disabled = s1 === 'active' || (!s1 && !world.questOpen(q1));
+      if (!btn.disabled) { btn.classList.add('quick'); btn.insertAdjacentHTML('beforeend', ' <kbd>F</kbd>'); } // (2.78.0) F takes it, as everywhere else: here it said goodbye
       btn.addEventListener('click', () => { talkNote = ''; sfx.ui(); applyNow({ type: s1 === 'ready' ? 'claimQuest' : 'acceptQuest', id: q1 }); renderTalk(); });
       list.appendChild(btn);
       return;
@@ -5614,6 +5615,7 @@ if (!open) covers.push(cover(at, true));
       btn.className = 'primary';
       btn.textContent = s2 === 'ready' ? 'The trial is passed' : s2 === 'active' ? 'The trial is not done yet' : 'Take the trial';
       btn.disabled = s2 === 'active' || (!s2 && !world.questOpen(q2));
+      if (!btn.disabled) { btn.classList.add('quick'); btn.insertAdjacentHTML('beforeend', ' <kbd>F</kbd>'); } // (2.78.0) F takes it, as everywhere else: here it said goodbye
       btn.addEventListener('click', () => { talkNote = ''; sfx.ui(); applyNow({ type: s2 === 'ready' ? 'claimQuest' : 'acceptQuest', id: q2 }); renderTalk(); });
       list.appendChild(btn);
       return;
@@ -5673,7 +5675,7 @@ if (!open) covers.push(cover(at, true));
       btn.textContent = 'Take the trial';
       btn.addEventListener('click', () => applyNow({ type: 'acceptQuest', id: qid }));
     } else btn.remove();
-    if (btn.textContent) list.appendChild(btn);
+    if (btn.textContent) { btn.classList.add('quick'); btn.insertAdjacentHTML('beforeend', ' <kbd>F</kbd>'); list.appendChild(btn); }
     jobChangeCard(list); // (14 Dec) another path, for a Job Change Token
   }
   /** (14 Dec) At the instructor: change to another path of the class, for a Job Change Token (bought here for gold). */
@@ -9357,7 +9359,8 @@ if (!open) covers.push(cover(at, true));
     }
     const ready = btns.find((x) => x.closest('.quest').classList.contains('ready'));
     const b = ready || btns[0];
-    if (b) b.click();
+    const job = !b && document.querySelector('#talk-quests > button.primary.quick:not([disabled])'); // (2.78.0) an instructor's test or trial
+    if (b || job) (b || job).click();
     else setMode('play');
     return true;
   }

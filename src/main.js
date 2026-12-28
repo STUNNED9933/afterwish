@@ -766,6 +766,7 @@ function start(hot = {}) {
       if (mode !== 'play' || world.mode !== 'explore' || autoWalk) { goFor = null; return; }
       const aim = walkAim();
       if (aim && String(aim.id).replace('+', '') === id) { startAutoWalk(); return; }
+      if (aim && world.map && world.map.id === 'delve' && world.delve && world.delve.state === 'done') { startAutoWalk(); return; } // (2.78.1) the run is over: out by the tear, which is the way to all of them
       goFor = null; // (2.55.0) never off on another quest's way: Go on the Expedition's walked to the Amberwood, whose quest had the line
       // already beside whoever gives it, or takes it back: straight into the talk
       const st = world.player.quests[id], who = !st || st.s === 'ready' ? world.questTaker(QUESTS[id].giver) : null;
@@ -1245,7 +1246,7 @@ function start(hot = {}) {
     },
     windowOpen: () => mode !== 'play', // (2.77.2)
     go: (id) => tutorialDo(id),
-    fighting: () => !!(world && world.bossFightNear && world.bossFightNear()), // (2.77.4)
+    fighting: () => !!(world && world.player && ((world.bossFightNear && world.bossFightNear()) || (world.instanced && world.instanced()) || (!world.inTown() && world.enemies.some((e) => !e.dead && !e.ally && Math.hypot(e.x - world.player.x, e.z - world.player.z) < 14)))), // (2.77.4) (2.78.1) nor in a run, nor with anything near: "The anvil waits" lay over the middle of a whole Spirit Realm run
     paused: () => loading.open || !!(world && world.player && world.player.dead) /* (2.56.0) it lay over the Knocked out card and its button */ || MENU_SCREENS.has(mode) || mode === 'pause' || sceneOn || opening.active || !!(document.getElementById('job-card-pop') && !document.getElementById('job-card-pop').classList.contains('hidden')), // (2.6.3) a job's card first
   });
   /** (2.4) A system's own quest: taking it starts that system's guide. */

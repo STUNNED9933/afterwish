@@ -164,6 +164,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Out of your way (2.78.1)
+
+What a bot found, playing from level 30, 60, 100 and 160 (`tools/playtest/newplayer.py`):
+
+- **"Tutorial ready" lay over everything** after a boss: letters, the knocked-out card, the boss itself, two at a time. One at a time now, low, under every window, and never in a fight, a run or while down (main.js `inFight`). A multi kill's burst no longer shows over an open window; "The anvil waits" keeps out of runs.
+- **Go**: a quest's thief or leader is run down first (`questFoe`); pressed in a Spirit Realm run that is over, it leads out by the tear.
+- **The anvil's lesson** said Press Upgrade to a hero whose weapon was at its limit: it takes the first piece that can still be worked, and the quest is done if none can.
+- **Words**: the four instructors' waiting lines and every Wishkeep wish were still in the old clipped half-sentences, two in a dialect nobody here speaks.
+- The Dawnwing's shares and balance are laid for her new kit (not open yet).
+
 ### Every boss its own, every path its great skill (2.78.0)
 
 - **Bosses' bodies**: fourteen that wore another boss's in other colours have their own (`assets/models/bk_*.glb`). Most are built out of our own bodies by `tools/models/kitbash.mjs` (recipes, with the line of the story each comes from, in `kitbash-recipes.mjs`); the Cairn, the Ash Mother and the Name-caller were made new. Rule: nothing that is furniture (a chair, a gate) is part of a body. The One You Did Not Become is the hero's own class on its other path (`creatures.js` `reflect`), and each player of a party sees their own.

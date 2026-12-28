@@ -725,6 +725,7 @@ function start(hot = {}) {
   // struck, after two minutes, or when the line has nowhere to go.
   let trailAim = null, trailNow = null, autoWalk = null, walkEl = null;
   function walkBtn() {
+    if (bossHeld.length) { const el = $('tut-bosshold'); if (el) el.classList.toggle('in-fight', inFight() || !!(world && world.player && world.player.dead) || sceneOn); }
     const show = !!trailNow && !tutor.active /* (2.78.0) it lay on the one a lesson pointed at */ && mode === 'play' && !!world && world.mode === 'explore' && !world.trial && !(world.player && world.player.dead) && !(net && net.role === 'client' && !net.server); // (not a friend's hero in someone else's room: the host walks the map)
     if (!walkEl) {
       if (!show) return;
@@ -1212,10 +1213,13 @@ function start(hot = {}) {
     drawBossHeld();
     return true;
   }
+  /** A boss, a run, or anything alive close by: nothing that can wait is laid over it. */
+  function inFight() { return !!(world && world.player && ((world.bossFightNear && world.bossFightNear()) || (world.instanced && world.instanced()) || (!world.inTown() && world.enemies.some((e) => !e.dead && !e.ally && Math.hypot(e.x - world.player.x, e.z - world.player.z) < 14)))); } // (2.77.4) (2.78.1) nor in a run, nor with anything near: "The anvil waits" lay over the middle of a whole Spirit Realm run
   function drawBossHeld() {
     const el = $('tut-bosshold'); if (!el) return;
     el.classList.toggle('hidden', !bossHeld.length);
-    el.innerHTML = bossHeld.filter((id) => TUTORIALS[id]).map((id) => `<div class="tb-row"><span>Tutorial ready: <b>${esc(TUTORIALS[id].name)}</b>. It waits for you.</span><button type="button" class="primary" data-tstart="${id}">Start</button><button type="button" class="link-btn" data-tlater="${id}">Skip</button></div>`).join('');
+    const wait = bossHeld.filter((id) => TUTORIALS[id]); // (2.78.1) one at a time: two of them lay across letters, the knocked-out card and the boss itself
+    el.innerHTML = wait.slice(0, 1).map((id) => `<div class="tb-row"><span>Tutorial ready: <b>${esc(TUTORIALS[id].name)}</b>${wait.length > 1 ? ` (and ${wait.length - 1} more)` : ''}. It waits for you.</span><button type="button" class="primary" data-tstart="${id}">Start</button><button type="button" class="link-btn" data-tlater="${id}">Skip</button></div>`).join('');
   }
   // (2.77.2) A picture that did not arrive (a new version going up as the page asked for it, a dropped connection) is asked for again, twice, and then leaves an empty space:
   // never the browser's torn-page sign. Ko Ko saw his Appearance Voucher as one.
@@ -1246,7 +1250,7 @@ function start(hot = {}) {
     },
     windowOpen: () => mode !== 'play', // (2.77.2)
     go: (id) => tutorialDo(id),
-    fighting: () => !!(world && world.player && ((world.bossFightNear && world.bossFightNear()) || (world.instanced && world.instanced()) || (!world.inTown() && world.enemies.some((e) => !e.dead && !e.ally && Math.hypot(e.x - world.player.x, e.z - world.player.z) < 14)))), // (2.77.4) (2.78.1) nor in a run, nor with anything near: "The anvil waits" lay over the middle of a whole Spirit Realm run
+fighting: () => inFight(), // (2.77.4)
     paused: () => loading.open || !!(world && world.player && world.player.dead) /* (2.56.0) it lay over the Knocked out card and its button */ || MENU_SCREENS.has(mode) || mode === 'pause' || sceneOn || opening.active || !!(document.getElementById('job-card-pop') && !document.getElementById('job-card-pop').classList.contains('hidden')), // (2.6.3) a job's card first
   });
   /** (2.4) A system's own quest: taking it starts that system's guide. */

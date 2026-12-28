@@ -26,7 +26,7 @@ const heavy = (e) => !!(e.def.boss || e.def.heavy || e.def.dummy);
 export const RKEY = {
   fault: { len: 13, speed: 17, width: 2.4, share: 0.6, r: 3.4, burst: 0.9, air: 0.7, ride: 38 },
   rampage: { reach: 7.5, dur: 0.27, wait: 2.2, r: [2.8, 3.4, 4.8], share: [0.4, 0.55, 1.15], air: 0.9 },
-  shield: { secs: 1.5, speed: 11.5, turn: 3.4, width: 1.5, share: 0.55, knock: 16, stun: 0.6, guard: 0.5, kick: 9, kickWidth: 2.6, kickShare: 0.95 },
+  shield: { secs: 2.3, speed: 21, turn: 4.2, /* (2.80.0) Ko Ko: "her r should slide her faster to cover a longer distance, even longer than the current whalesinger r" (that was 45 m; this was 17 m, and is 48) */ width: 1.5, share: 0.55, knock: 16, stun: 0.6, guard: 0.5, kick: 9, kickWidth: 2.6, kickShare: 0.95 },
   breath: { close: 0.55, early: 0.09, late: 0.13, end: 0.95, len: 6, share: 0.8, perfectLen: 11, perfect: 1.6, width: 2.2, wounds: 2 },
   zip: { shots: 3, reach: 14, share: 0.5 },
   kite: { secs: 0.5, turn: 2.7, min: 3.5, max: 7 },

@@ -337,7 +337,7 @@ export const enlightMethods = {
           this.hitEnemy(e, dmg, { source: slot });
           if (!e.dead && e.tauntT > 0 && e.tauntPid === pid) this.delayed.push({ t: 0.35, kind: 'jobEnl', what: 'toll', pid, id: e.id, dmg: dmg * 0.6 });
         }
-        this.enlFx('bell', { x: p.x, z: p.z, r });
+        this.enlFx('bell', { x: p.x, z: p.z, r }); p.bellT = this.time + ((def.burstBuff && def.burstBuff.dur) || 30); p.bellDmg = dmg; // (2.80.0) her combinations toll it again (sim/shieldwork.js)
         if (linked) for (const W of this.enlMine('sunwall')) {
           W.until = this.time;
           this.job3Blast(W.x, W.z, 4, dmg * 0.8, slot, { stun: 1 });

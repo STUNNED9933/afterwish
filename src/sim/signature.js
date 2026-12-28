@@ -10,6 +10,7 @@
 // it to everyone as it sends any shot; `fx` names its look) stepped by `stepSig`; what lands later is a delayed job
 // (`sigDelayed`); a second press while `player.sigRe` stands is `sigRecast`. Every one emits `sig` events for the
 // renderer (render/sigfx.js) and has its own aim indicator (ui/aim.js, `sigParts`).
+import { SW_SIGS } from './shieldwork.js';
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { FORM } from './forms.js';
 import { LEY } from './newkits.js';
@@ -424,6 +425,7 @@ export const sigMethods = {
       case 'flail': this.castFlail(slot, def, x, z, a, dmg, range, say); break; // (2.9.0) the Warrior's S
       case 'bank': this.castBankShot(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's S
       default:
+        if (SW_SIGS.has(def.sig)) { this.castShieldwork(slot, def, dmg, say); break; } // (2.80.0) sim/shieldwork.js
         if (SIG2[def.sig]) this.castSig2(slot, def, x, z, a, dmg, range, ax, az, say); // (1.43) sim/signature2.js
         break;
     }

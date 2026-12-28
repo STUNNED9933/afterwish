@@ -126,16 +126,15 @@ export const pathKitMethods = {
 
   // ---- Warrior: Flail Swing on something too heavy to lift
   /** True when the path has its own answer (the plain heave is not struck then). */
+  /** (2.80.0) (Vault comes down on something too heavy to throw) she locks shields with it: its blows do half, and each is a Reckoning. */
+  shieldLock(t) {
+    const p = this.player; p.shieldLockT = this.time + PATHN.lock; p.shieldLockId = t.id;
+    this.emit('path', { k: 'lock', spec: 'bulwark', x: p.x, z: p.z, tx: t.x, tz: t.z, id: t.id, secs: PATHN.lock });
+  },
   pathHeave(slot, t, dmg) {
     const p = this.player, spec = p.spec;
     if (!this.pathOf(slot)) return false;
     const a = dAtan2(t.z - p.z, t.x - p.x), stand = t.radius + p.radius + 0.5;
-    if (spec === 'bulwark') {
-      this.hitEnemy(t, dmg * 1.4, { source: slot, heavy: true });
-      p.shieldLockT = this.time + PATHN.lock; p.shieldLockId = t.id;
-      this.emit('path', { k: 'lock', spec, x: p.x, z: p.z, tx: t.x, tz: t.z, id: t.id, secs: PATHN.lock });
-      return true;
-    }
     if (spec === 'berserker') {
       // round it: half a turn about its middle, a cut at each sixth of the way
       const side = (p.roundSide = -(p.roundSide || -1)), from = a + Math.PI;

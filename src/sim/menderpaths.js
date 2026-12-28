@@ -24,7 +24,7 @@ export const MPK = {
   fluke: { r: [3, 3.4, 5], reach: 12 },
   song: { r: 6.5, slow: 0.4, secs: 3, sleep: 1.6, mend: 0.03 },
   spout: { r: 2.8, delay: 0.35, air: 0.9 },
-  ride: { secs: 2.4, speed: 19, turn: 4.4, /* (2.77.3) Ko Ko: "the r skill should be faster and travel a further distance for how hard it is to control": 26 m became 45 */ width: 1.9, share: 0.5, knock: 14, stun: 0.4, off: 0.9, offR: 4.2 },
+  ride: { secs: 2.7, speed: 22.5, turn: 4.6, /* (2.80.0) Ko Ko, 29 Dec 2026: "buff the whalesinger r more too": 45 m became 61, wider, and harder on what it goes through */ /* (2.77.3) Ko Ko: "the r skill should be faster and travel a further distance for how hard it is to control": 26 m became 45 */ width: 2.5, share: 0.62, knock: 15, stun: 0.5, off: 1, offR: 5 },
   deep: { secs: 5, r: 4.6, every: 0.5, share: 0.11, pull: 3.2, burst: 0.9 },
   bubble: { share: 0.14, secs: 6, r: 4, burst: 1, throw: 14 },
   tide: { len: 16, w: 7, speed: 13, push: 1 },

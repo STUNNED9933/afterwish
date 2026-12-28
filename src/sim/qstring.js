@@ -76,7 +76,7 @@ const typeOf = (def) => (def && QSTR_STEPS[def.type] ? def.type : 'line');
 /** The Q as step `n` (1 to 3) of its string. */
 export function qStepDef(base, cls, n) {
   if (!base) return base;
-  const t = typeOf(base), S = QSTR_STEPS[t][Math.max(0, Math.min(2, n - 1))], N = base.qNames || QSTR_NAMES[cls]; // (`qNames`: a path whose Q is its own throughout)
+  const t = typeOf(base), S = (base.qSteps || QSTR_STEPS[t])[Math.max(0, Math.min(2, n - 1))] /* (2.80.0) `qSteps`: a path whose three blows are its own (the Bulwark's, sim/shieldwork.js) */, N = base.qNames || QSTR_NAMES[cls]; // (`qNames`: a path whose Q is its own throughout)
   const own = N && N.type === t;
   const d = Object.assign({}, base, { qStep: n, qBase: base.name, icon: (QSTR_ICONS[base.icon] || [])[Math.max(0, Math.min(2, n - 1))] || base.icon });
   const dmg = base.dmg;
@@ -90,6 +90,8 @@ export function qStepDef(base, cls, n) {
   if (S.shove) d.shove = Math.max(base.shove || 0, S.shove);
   if (S.gap) { d.gap = true; d.behind = !!S.behind; }
   if (S.become === 'leap') Object.assign(d, { type: 'leap', range: S.leapRange, duration: S.leapDur, radius: Math.max(S.radius, (base.range || 0) * (S.reachShare || 0)), stun: S.stun, launch: S.launch || 0 });
+  if (S.become === 'line') Object.assign(d, { type: 'line', range: S.range, width: S.width, stride: S.stride || 0, shove: S.shove || 0, castFx: S.castFx });
+  if (S.aim) d.leapAim = true;
   if (base.last && n < 3) for (const k of base.last) delete d[k]; // (2.37.0) what only the string's end does (the Windrunner's shove and kick)
   if (n === 3) d.cd = (base.cd || 0) * QSTR.cd3;
   if (own) d.name = n === 1 ? base.name : N.names[n - 1];

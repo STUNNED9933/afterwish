@@ -10,6 +10,7 @@
 // same World can run on a server.
 import { weaveMethods } from './weave.js'; // (2.68.0) Q's pace, and E cutting a cast short
 import { cancelMethods, CANCEL } from './cancel.js'; // (2.72.0) animation cancelling, timed
+import { shieldworkMethods } from './shieldwork.js'; // (2.80.0) the Bulwark: a skill pressed just after Q comes out as something more
 import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
 import { archerKitMethods } from './archerkit.js'; // (2.7.1) Tripline and Bank Shot
 import { evolveMethods } from './evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
@@ -3814,6 +3815,8 @@ export class World {
   }
   castAbility(slot, x, z) {
     const p = this.player;
+    if (slot === 'q' && p.sigBrace && !this.castDepth && this.braceShove(x, z)) return; // (2.80.0) Q behind the raised shield: a shove
+    if (!this.comboNow && !this.castDepth && !this.recasting && !this.castNow && p.spec === 'bulwark' && slot !== 'q' && this.comboCast(slot, () => this.castAbility(slot, x, z))) return;
     // (1.71.5) Ko Ko: "The laymage should have a way to disable her ley circle for QoL (with it up she can't use her dash skill
     // to move around maps)". While her circle stands and Ley Circle is still coming back, its key puts the circle away (Ley
     // Step blinks where she aims again). Off cooldown, the key draws a new one, as before.
@@ -3842,7 +3845,7 @@ export class World {
     }
     const mine = !!this.castPaid && !this.castDepth && !this.recasting; // (2.68.0) the player's own press, or the cast it began
     if (mine && slot === 'e' && !this.castNow) this.weaveIn(); // (2.68.0) E cuts short what the hero is in the middle of (sim/weave.js)
-    if (this.castBegin(slot, x, z)) return; // (1.70) it has a cast time: it goes off when that is done (castTick)
+    if (this.comboNow !== slot && this.castBegin(slot, x, z)) return; // (1.70) it has a cast time: it goes off when that is done (castTick)
     const qn = this.qStringBefore(slot); // (2.7.0) which step of Q's string this is (sim/qstring.js)
     const aug = SLOT4.has(slot) && !this.recasting && this.augments && this.augments.length && p;
     const sx = aug ? p.x : 0, sz = aug ? p.z : 0, seq = this.castSeq || 0;
@@ -3863,6 +3866,7 @@ export class World {
     if (slot === 'e' && this.cls === 'mender' && (this.castSeq || 0) > seq) this.liftPast(ax0, az0); // sim/mender.js
     if (this.cls === 'mender' && p.spec && (this.castSeq || 0) > seq) this.menderPathCast(slot, x, z, ax0, az0); // sim/menderkit.js
     if (slot === 'q' && (this.castSeq || 0) > seq) { p.qAt = this.time; if (!this.recasting && !(this.kit.q && this.kit.q.ownWait)) p.cd.q = Math.min(p.cd.q, this.qPace()); } // (28 Dec) ownWait: Dragonsight's Q is a great blow, not the quick key: it keeps its cooldown
+    if (slot === 'q' && (this.castSeq || 0) > seq) this.comboOpen(); // (2.80.0)
     if (qn && (this.castSeq || 0) > seq) this.qStringAfter(qn, x, z); // (2.7.0) on to the next step, or the wait
     if (mine && (this.castSeq || 0) > seq) { this.weaveAfter(slot); if (slot !== 'e' && !this.sigEchoing) this.blowLanded(slot, slot === 'q' && !(this.kit.q && this.kit.q.ownWait) ? this.qPace() : CANCEL.down); } // (2.68.0) (2.72.0)
     if (j3 && (this.castSeq || 0) > seq) this.job3Cast(slot, x, z, j3); // (1.74.38) Job Advancement v3 (sim/jobs3.js)
@@ -4123,6 +4127,7 @@ export class World {
           p.reckAcc = 0;
         }
         const hits = this.novaHit(slot, def, dmg, radius, true, true);
+        if (def.launch && def.combo2) for (const e of this.sigRingFoes(p.x, p.z, radius)) if (!e.def.boss) this.launch(e, def.launch); // (2.80.0) Dawnquake
         if (def.rip) this.knivesIn(slot, radius); // (2.13.2) the knives stay in what they hit (sim/roguekit.js)
         this.emit('cast', { slot, fx: 'nova', x: p.x, z: p.z, radius, pull: slot === 'w' && m.wPull });
         if (slot === 'w' && m.job === 'bulwark') {
@@ -4198,8 +4203,8 @@ export class World {
       }
       case 'leap': {
         p.facing = a;
-        const end = def.qStep === 3 ? this.slamTo(x, z, a, range, radius) : aimPoint();
-        p.leap = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, dmg, radius, stun: def.stun || 0, launch: def.launch || 0, slot, qFin: def.qStep === 3 || undefined /* (2.7.0) Q's Falling Slam: a dash calls it off */, burn: def.burnLand || 0, fx2: def.fx2 || null }; // (1.14) a form's leaps: their own slot, burns
+        const end = def.leapAim ? this.slamAim(x, z, a, range, radius) : def.qStep === 3 ? this.slamTo(x, z, a, range, radius) : aimPoint();
+        p.leap = { t: 0, dur: def.duration, sx: p.x, sz: p.z, ex: end.x, ez: end.z, dmg, radius, stun: def.stun || 0, launch: def.launch || 0, slot, vault: def.vault || undefined, qFin: def.qStep === 3 || undefined /* (2.7.0) Q's Falling Slam: a dash calls it off */, burn: def.burnLand || 0, fx2: def.fx2 || null }; // (1.14) a form's leaps: their own slot, burns
         p.moveTarget = null;
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: end.x, z: end.z, dir: 0, radius, t: 0, dur: def.duration, parryable: false, ...(def.fx2 === 'alight' ? { soft: true } : {}) /* (a painted ring of her own: render/menderpathfx.js) */ };
         this.telegraphs.push(tele);
@@ -4231,6 +4236,7 @@ export class World {
         }
         if (launchId != null) { const le = this.enemyById(launchId); if (le && !le.dead) this.launch(le, def.launch); } // (2.15.0) the first it met, thrown up
         this.emit('cast', { slot, fx: def.castFx || 'line', x: p.x, z: p.z, dir: a, range, width: def.width, step: def.qStep || undefined });
+        if (slot === 'q' && m.job === 'bulwark') this.delayed.push({ t: 0.22, kind: 'jobWave', pid: this.cur.pid, dir: a, range: range * 1.1, angle: 1.2, dmg: dmg * 0.6, slot }); // (2.80.0) Sunder Wave off her thrust too
         if (slot === 'z') this.shadowFangs(slot, dmg, x, z, range, def.width); // (2.42.0) a Shadowdancer's shadows cut with her
         if (lineFirst) this.sparkLeap(slot, dmg, lineFirst, lineHit); // (2.13.3) the spark leaps on (sim/magekit.js)
         if (def.stride) this.strideIn(a, def.stride, slot, def.width); // (2.77.5)
@@ -4960,6 +4966,7 @@ export class World {
       d.done = true;
       if (runDelayed2(this, d)) continue; // (1.14)
       if (d.kind === 'sig') { this.sigDelayed(d); continue; } // (1.36)
+      if (d.kind === 'sw') { this.swDelayed(d); continue; } // (2.80.0)
       if (d.kind === 'chain') { this.chainDelayed(d); continue; } // (1.55)
       if (d.kind === 'pair') { this.pairDelayed(d); continue; } // (2.15.2)
       if (d.kind === 'pathShot') { this.pathShot(d); continue; } // (2.42.0) sim/pathkit.js
@@ -5186,6 +5193,12 @@ export class World {
   }
 
   /** (2.68.0) Where Falling Slam comes down: near enough that the foe it is meant for is well under it, short of touching it; with no one there, a short leap where you point. */
+  /** (2.80.0) The Bulwark's goes where she points: Ko Ko, of it: "3rd one just a leap on the spot". Short only of standing inside whoever is there. */
+  slamAim(x, z, a, range, radius) {
+    const p = this.player, t = this.foeFor(x, z, 2.5, range + 1, range + 1, 0); let len = Math.min(dist(x, z, p.x, p.z), range), dir = a;
+    if (t) { const d = dist(t.x, t.z, p.x, p.z); dir = d > 0.05 ? dAtan2(t.z - p.z, t.x - p.x) : a; len = Math.max(0, Math.min(range, d - t.radius - p.radius - 0.3)); }
+    p.facing = dir; return this.clampToArena(p.x + dCos(dir) * len, p.z + dSin(dir) * len, p.radius);
+  }
   slamTo(x, z, a, range, radius) {
     const p = this.player, t = this.foeFor(x, z, 3.5, range + radius, range + radius, range + radius);
     let len = Math.min(dist(x, z, p.x, p.z), 1.5), dir = a;
@@ -5203,6 +5216,7 @@ export class World {
       this.hitEnemy(e, lp.dmg, { source: lp.slot || 'r' });
       if (e.dead) continue;
       if (lp.burn > 0) this.addBurn(e, lp.burn, true);
+      if (lp.vault && unliftable(e) && !(p.shieldLockT > this.time)) this.shieldLock(e); // (2.80.0) sim/pathkit.js
       if (e.def.boss) this.addPosture(e, 1, false);
       else if (lp.launch > 0) this.launch(e, lp.launch); // (2.13.0) Skyfall, Falling Slam: up they go
       else if (lp.stun > 0) this.stun(e, lp.stun);
@@ -5223,6 +5237,7 @@ export class World {
     this.qStringTick(); // (2.7.0) a Q string left waiting lapses (sim/qstring.js)
     if (this.player && this.player.snare) this.triplineTick(); // (2.7.1) the Archer's rope (sim/archerkit.js)
     if (this.player && this.player.traps) this.trapTick(); // (2.8.0) Two Stakes' trap lines
+    if (this.player && this.player.orbit) this.orbitTick(dt); // (2.80.0)
     if (this.player && this.player.rk) this.rkTick(dt); // (2.68.0) the R key's second press (sim/rkeys.js)
     if (this.pathGrounds && this.pathGrounds.length) this.pathGroundTick(); else if (this.player && this.player.redGround) { this.player.redGround = undefined; this.recalcStats(); } // (2.42.0) sim/pathkit.js
     if (this.player && this.player.round) this.pathRoundTick(dt);
@@ -18358,6 +18373,7 @@ Object.assign(World.prototype, enlightMethods); // (1.75) sim/enlight.js
 Object.assign(World.prototype, awakenMethods); // (1.76) sim/awaken.js
 Object.assign(World.prototype, weaveMethods); // (2.68.0) sim/weave.js
 Object.assign(World.prototype, cancelMethods); // (2.72.0) sim/cancel.js
+Object.assign(World.prototype, shieldworkMethods); // (2.80.0) sim/shieldwork.js
 Object.assign(World.prototype, qStringMethods); // (2.7.0) sim/qstring.js
 Object.assign(World.prototype, archerKitMethods); // (2.7.1) sim/archerkit.js
 Object.assign(World.prototype, evolveMethods); // (2.8.0) sim/evolve.js

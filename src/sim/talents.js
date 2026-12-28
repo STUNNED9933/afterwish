@@ -16,6 +16,7 @@
 // the two trees of a class get the same budget, one leaning into damage and
 // the other into staying alive or controlling the fight.
 
+import { BLADE, STOMP } from './shieldwork.js';
 import { on, M_SPECS } from './menderpaths.js';
 import { CONFIG } from '../config.js';
 import { ABILITIES } from './defs.js';
@@ -68,14 +69,13 @@ export const SPECS = {
     blurb: 'The wall the party stands behind. Drags enemies into one place for the others to hit, makes them look only at you, and parries for the whole group.',
     perk: {
       name: "The Warden's Call",
-      desc: 'Whirlwind drags enemies to you instead of pushing them away, stuns normal enemies for a moment, and makes everything it hits fight you for 3 seconds. Iron Answer: your parry also blocks red attacks no one else can parry. A blocked red attack does no harm, and whoever threw it is Broken: stunned for 1.5 seconds (bosses take two posture hits) and 20% more damage taken for 4 seconds. Reckoning: every attack you parry or block, and every 10% of your health you lose, is a stack (up to 5); your next Whirlwind deals 25% more per stack. Weight of Iron: 70% of your armor counts as attack damage for your abilities. Skyfall becomes Hold the Line.',
+      desc: 'Sword, then shield: a skill pressed just after Q comes out as something more, at once, and raises your guard (5% of your health, up to 20%). Shield Stomp drags enemies to you and makes them fight you. Iron Answer: your parry also blocks red attacks no one else can parry. A blocked red attack does no harm, and whoever threw it is Broken: stunned for 1.5 seconds (bosses take two posture hits) and 20% more damage taken for 4 seconds. Reckoning: every attack you parry or block, and every 10% of your health you lose, is a stack (up to 5); your next Whirlwind deals 25% more per stack. Weight of Iron: 70% of your armor counts as attack damage for your abilities. Skyfall becomes Hold the Line.',
       apply: (m) => { m.ironWeight = Math.max(m.ironWeight, 0.7); m.wPull = true; m.wStun = Math.max(m.wStun, 0.35); m.wTaunt = Math.max(m.wTaunt, 3); m.blockRed = true; m.reckoning = true; },
     },
     kit: {
       // (1.16) the Bulwark's Cleave reaches nearly twice as far; Whirlwind is wound up while held
-      q: Object.assign({}, ABILITIES.q, { type: 'cone', range: 9, angle: 2.3, desc: 'Slash in a huge cone toward your cursor (9 m).' }),
-      w: Object.assign({}, ABILITIES.w, { type: 'nova', hold: true, slow: 0, charge: { maxT: 1.2, r1: 2.2, mult: 1.6 }, // (2.15.4) wound up at full pace (Ko Ko: no slowing yourself without a good reason)
-        desc: 'Hold W to wind up (you can walk as you do), let go to spin: everything around you is hit. Fully wound (1.2 s) it reaches 2.2 times as far and hits 2.6 times as hard. In the Aegis it is fully wound the moment you press it.' }),
+      q: Object.assign({}, ABILITIES.q, { type: 'cone', range: 9, angle: 2.3, qNames: BLADE.names, qSteps: BLADE.steps, desc: 'Sword and shield, three blows, each its own. The moment one lands, W, A, S, D or F comes out as something more, at once, and Q is ready again behind it.' }), // (2.80.0) sim/shieldwork.js
+      w: Object.assign({}, ABILITIES.w, STOMP), // (2.80.0) it was the Whirlwind, held for 1.2 seconds, every 30
       r: {
         key: 'R', name: 'Hold the Line', type: 'bastion', icon: 'hold_line', unlock: 6, cd: 40, radius: 8, duration: 5, dr: 0.35, taunt: 4, stun: 0.75,
         dmg: (s, lvl) => 1.4 * s.ad + 30 + 8 * lvl,
@@ -85,8 +85,8 @@ export const SPECS = {
     talents: [
       { id: 'bw_armor', row: 'minor', name: 'Heavy Hand', max: 5, desc: (r) => `+${4 * r}% attack damage.`, apply: (m, r) => { m.adPct += 0.04 * r; } },
       { id: 'bw_vigor', row: 'minor', name: 'Shield Edge', max: 5, desc: (r) => `Cleave deals ${8 * r}% more.`, apply: (m, r) => { m.qDmg *= 1 + 0.08 * r; } },
-      { id: 'bw_guard', row: 'minor', name: 'Iron Turn', max: 5, desc: (r) => `Whirlwind deals ${8 * r}% more.`, apply: (m, r) => { m.wDmg *= 1 + 0.08 * r; } },
-      { id: 'bw_tide', row: 'major', name: 'Gravity Well', max: 3, desc: (r) => `Whirlwind deals ${10 * r}% more, reaches ${10 * r}% further and stuns ${(0.1 * r).toFixed(1)} seconds longer. It drags and stuns heavy enemies too (never bosses).`, apply: (m, r) => { m.wDmg *= 1 + 0.1 * r; m.wRadius *= 1 + 0.1 * r; m.wStun += 0.1 * r; m.wPullHeavy = true; } },
+      { id: 'bw_guard', row: 'minor', name: 'Iron Turn', max: 5, desc: (r) => `Shield Stomp deals ${8 * r}% more.`, apply: (m, r) => { m.wDmg *= 1 + 0.08 * r; } },
+      { id: 'bw_tide', row: 'major', name: 'Gravity Well', max: 3, desc: (r) => `Shield Stomp deals ${10 * r}% more, reaches ${10 * r}% further and stuns ${(0.1 * r).toFixed(1)} seconds longer. It drags and stuns heavy enemies too (never bosses).`, apply: (m, r) => { m.wDmg *= 1 + 0.1 * r; m.wRadius *= 1 + 0.1 * r; m.wStun += 0.1 * r; m.wPullHeavy = true; } },
       { id: 'bw_wall', row: 'major', name: 'Shield Wall', max: 3, desc: (r) => `In the Aegis you deal ${10 * r}% more, and it lasts ${r} second${r > 1 ? 's' : ''} longer. Your parry also catches attacks aimed at friends within ${2 + r} m, and a parried melee hit strikes back for ${50 * r}% attack damage.`, apply: (m, r) => { m.formDmg += 0.1 * r; m.formTime = (m.formTime || 0) + r; m.guardRange = Math.max(m.guardRange, 2 + r); m.riposte = Math.max(m.riposte, 0.5 * r); } },
       { id: 'bw_cap', row: 'capstone', name: 'Bastion', max: 1, desc: () => 'Take 12% less damage and deal 15% more with everything. A perfect parry heals you and every friend within 8 m for 5% of their maximum health.', apply: (m) => { m.dmgTaken += 0.12; m.adPct += 0.15; m.parryHeal += 0.05; m.allyParryHeal = Math.max(m.allyParryHeal, 0.05); } },
     ],

@@ -1,0 +1,20 @@
+{
+  "task_id": "d02ab1e1-8d62-4986-8b53-18872897f7f1",
+  "type": "text_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "A fully grown dragon in its prime, huge, ancient and regal, the kind that fills the sky in an anime film: never a snake or a worm. Big heavy horned head with a strong square jaw and long fanged muzzle on a thick muscular arched neck. A deep broad chest and massive shoulders, four powerful legs with huge claws folded back in flight, a strong narrowing waist, a long tail with blade fins ending in an arrowhead. Two enormous wings raised and open above its back, each wing as long as the body, with dark steel-blue finger bones and membranes of translucent amber gold like stained glass, their trailing edges cut like the feathers of an arrow. Its skin is the thing to keep: long overlapping plates like the fletching of arrows, pale gold edged in dark steel blue, a warm amber light glowing softly in thin lines between them, brightest in the throat and chest; narrow burning amber eyes; three pairs of long blade-like horns swept back; dark steel talons. Exact side profile facing left, whole body level and stretched out from the nose at the left edge to the tail tip at the right edge, nothing cut off. Exactly one dragon, one single picture, nothing else on the page: no panels, no close-ups, no text, no letters, no emblem. Plain flat light grey background, no ground. Creature art for an action role-playing game: polished painterly semi-realistic illustration in the manner of East Asian online-game and anime film key art, crisp confident shapes, strong readable silhouette, soft even light from above. An original design.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-28T15:52:21.025835Z",
+  "completed_at": "2026-12-28T15:52:50.835616Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

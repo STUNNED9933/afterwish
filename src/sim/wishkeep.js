@@ -644,26 +644,27 @@ export const SETTLER_SPOTS = { ysolde: [6.4, 3.6], maren: [7.2, 1.4], bastian: [
 
 /** What each kind of wish sounds like, in its settler's mouth ({map}, {boss}, {n}, {what}). */
 export const WISH_LINES = {
+  // (2.78.1) said again in everybody's words: they were in clipped half-sentences, two of them in a dialect nobody here speaks
   kill: [
-    'Our kid went off to {map} and never came back. Clear the road there, love, so somebody can go and look.',
-    'Summat on {map} walks through my sleep every night. Make it stop walking.',
-    'Used to take the sheep across {map}, we did. Make it safe enough to try again.',
+    "My cousin went up to {map} in the spring, and we haven't heard from him since. Would you clear the road there, so that somebody can go and look for him?",
+    "There's something on {map} that walks through my dreams every single night, and I'm so tired. Please, could you make it stop?",
+    "We used to take the sheep across {map} every summer when I was small. I want to do that again before I'm old. Will you make it safe for us?",
   ],
   boss: [
-    '{boss} took our village. Not the houses. The wanting to live in them. Bring it down, once, for us.',
-    'Need to know {boss} can fall. Want to see it in your face when you come back.',
+    "{boss} came through our village. It left all the houses standing, and after that nobody wanted to live in them. Please, just once, bring it down for us.",
+    "I need to know that {boss} can be beaten. You don't have to bring me anything back. I'll see it in your face when you walk in.",
   ],
   offer: {
-    scrap: 'Roofs are leaking summat terrible. {n} scrap would see us through the rains.',
-    dust: 'Lamps for the long nights: {n} Wishdust, ground fine, and Mira can do the rest.',
-    gold: 'A wedding, would you believe. {n} gold would make it a proper feast.',
-    fragment: 'Shrine wants {n} wish fragments. Old habits. Makes the bairns feel safe.',
+    scrap: "The roof leaks right over where the children sleep. If you could spare {n} scrap, we could have it mended before the rains come.",
+    dust: "The nights are getting longer, and people are frightened of them. With {n} Wishdust, Mira could light every lamp in the keep.",
+    gold: "We're having a wedding! Can you believe it? With {n} gold there'll be enough food for everybody, and that means you too, so don't be late.",
+    fragment: "I want to put {n} wish fragments on the shrine, if you can spare them. I know it's only an old habit, but the little ones sleep better for it.",
   },
   tide: [
-    'They come at night, the Unmade. Keep the Hearth warm till morning, love.',
-    'The little ones want to see you fight. Not for the fighting. For the morning after.',
+    "They come at night, the Unmade. Will you keep the Hearth warm until the morning? We'll all be sitting up anyway, listening for you.",
+    "The little ones keep asking me if they can watch you fight. I don't think it's the fighting they like. I think they like it when it's morning and you're still there.",
   ],
-  tell: ['Sit yourself down. It gets told the way it\'s told now. Stop me if it comes out wrong.'],
+  tell: ["Come and sit down. This is how we tell it these days, and you were there, so stop me if I get any of it wrong."],
 };
 
 /** The story, as the keep tells it: how the one they keep came to be. `need` reads the keep's record. */

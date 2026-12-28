@@ -46,7 +46,7 @@ with sync_playwright() as pw:
         try: pg.screenshot(path=str(OUT / f), type='jpeg', quality=62, timeout=60000)
         except Exception as e: say('no picture', str(e)[:80])
         return f
-    game_t = 0.0; last = J(STATE); began = {}; moved = 0.0; sig = None; was_mode = 'play'; lv = last['lv']; keys = ['q', 'w', 'e', 'r', 'a', 's', 't', 'd', 'f', 'g']; ki = 0; talked = set(); giveup = {}; dead = 0; nogo = 0; spent = -99; wore = 0; snapped = 0; still = 0; was_at = None
+    game_t = 0.0; last = J(STATE); began = {}; moved = 0.0; sig = None; was_mode = 'play'; lv = last['lv']; keys = ['q', 'w', 'e', 'r', 'a', 's', 't', 'd', 'f', 'g']; ki = 0; talked = set(); giveup = {}; dead = 0; nogo = 0; spent = -99; wore = 0; fresh = 0; snapped = 0; still = 0; was_at = None
     say('start', last['map'], 'level', last['lv'], last['go'][:3]); snap('start')
     def step(sec):
         global game_t
@@ -60,6 +60,7 @@ with sync_playwright() as pw:
             if q not in began: began[q] = game_t; say(at(), 'quest', q, v, 'level', s['lv'], 'on', s['map'])
         for q in [q for q in began if q not in s['Q']]: say(at(), 'DONE', q, 'in', round(game_t - began.pop(q)), 's, level', s['lv'])
         if int(game_t) // 60 != getattr(sys, '_m', -1): sys._m = int(game_t) // 60; say(at(), 'minute', s['map'], round(s['x']), round(s['z']), 'lv', s['lv'], round(s['xp'] or 0), s['mode'], 'near', s['near'] and (s['near']['type'], round(s['near']['d'])), 'walk', s['walk'], s['Q'], s['mem'], 'MB', round(time.time() - T0), 's real')
+        if game_t - fresh > 60: fresh = game_t; giveup = {k: v for k, v in giveup.items() if ' / ' in k}
         if s['lv'] != lv: say(at(), 'level', s['lv']); lv = s['lv']
         g = (s['Q'], s['lv'], s['map'], s['job'])
         if repr(g) != sig: sig = repr(g); moved = game_t; giveup = {k: v for k, v in giveup.items() if ' / ' in k}
@@ -110,7 +111,7 @@ with sync_playwright() as pw:
             k = s['pop'][0]
             if k not in talked: talked.add(k); say(at(), 'pop-up', s['pop'], snap('pop'))
             pg.keyboard.press('Escape'); step(0.4); continue
-        fight = s['near'] and s['near']['d'] < (9 if a.cls in ('archer', 'mage') else 7) and not s['safe'] and (not s['walk'] or s['near']['d'] < 4)
+        fight = s['near'] and s['near']['d'] < (12.5 if a.cls in ('archer', 'mage') else 7) and not s['safe'] and (not s['walk'] or s['near']['d'] < 4)
         if fight:
             xy = J("([x, z]) => { const R = game.renderer; const v = R.toScreen ? R.toScreen(x, z) : null; if (v) return [v.x, v.y]; const V = R.camera.position.clone().set(x, 1, z).project(R.camera); return [(V.x + 1) / 2 * innerWidth, (1 - V.y) / 2 * innerHeight]; }", [s['near']['x'], s['near']['z']])
             pg.mouse.move(max(5, min(1275, xy[0])), max(5, min(715, xy[1])));

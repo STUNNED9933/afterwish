@@ -1844,6 +1844,7 @@ fighting: () => inFight(), // (2.77.4)
   // ----------------------------------------------------------------- modes
   const TRAIL_TRY = new Set(['eform', 'rankTrail']); // (1.74.33) the cosmetics you only see moving
   function setMode(next) {
+    if (next !== 'play' && $('emote-wheel') && !$('emote-wheel').classList.contains('hidden')) toggleEmoteWheel(false); // (2.78.2) one window at a time
     if (closeWardrobe && document.querySelector('.wardrobe')) closeWardrobe();
     if (next !== mode) rebirthSure = false; // (0.66) closing the panel takes the "Are you sure?" back
     if (next !== 'gear' && renderer && renderer.tryOn) {
@@ -11260,7 +11261,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyU' || !e.shiftKey || e.repeat || e.ctrlKey || e.metaKey || e.altKey || mode !== 'play') return;
     const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-    e.preventDefault(); openCollection();
+    e.preventDefault(); if (!$('emote-wheel').classList.contains('hidden')) toggleEmoteWheel(false); openCollection(); // (2.78.2)
   });
   /** Each frame (a few times a second): the big button, and what to do now while a meeting is on. */
   let troveAt = 0, troveBtnKey = '', trovePromptKey = '';

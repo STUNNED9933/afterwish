@@ -30,7 +30,7 @@ The opening says exactly those three lines. Everything else is depth: the wish w
 
 ### What still sounded like a machine (28 December)
 
-Ko Ko read the first record of `reveal.md` and said it "felt really AI, but i couldn't point out exactly why", then changed it until it did not. Between his version and mine:
+Ko Ko read a first story note and said it "felt really AI, but i couldn't point out exactly why", then changed it until it did not. Between his version and mine:
 
 - **Sentences joined.** "Tomas put his report up this morning. He says the check..." became "...this morning and says the check...". Mine were all short, all the same length, each with a full stop. People run on, and
   then stop short.

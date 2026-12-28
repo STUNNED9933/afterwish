@@ -28,6 +28,8 @@ own. Never copy MapleStory's (or anyone's) names, art, music or sounds.
    nothing explicit.
 6. **Ko Ko decides**: new systems, selling anything, going public, trading, anything that resets players, spending
    credits on generators. When unsure, ask him rather than guess. He likes pushback and better ideas: say so.
+7. **No spoilers here.** This repository is public. Where the story is going (notes, drafts, lines not yet released) is kept in Ko Ko's
+   private docs and private repository, never in a file, a commit message or a comment here before the chapter is out.
 
 ## Map of the code
 

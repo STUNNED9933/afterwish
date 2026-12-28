@@ -681,6 +681,17 @@ export const TUTORIALS = {
       { target: '.slot[data-slot="q"]', title: 'Grace', text: '<b>A mend is never wasted.</b> With nobody hurt it becomes Grace, the gold ring on this key. Your third Q spends it all: a full ring hits two and a half times as hard.', next: true },
     ],
   },
+  shieldwork: { // (2.80.0) sim/shieldwork.js: Ko Ko: "I want animation cancelling to be a core gameplay for bulwark"; and of the lesson before it: "a little confusing". Nothing to time: the keys light up
+    cls: 'warrior', spec: 'bulwark',
+    name: 'Sword, then shield',
+    about: 'What her skills turn into just after Q.',
+    where: 'the skill bar',
+    soft: true,
+    steps: ({ world }) => { const p = () => world().player, n = p().combos || 0; return [
+      { target: '.slot[data-slot="q"]', title: 'Sword, then shield', text: '<b>Hit something with Q, and the other keys light up.</b> Press one while it glows: it comes out as something stronger.', do: 'Q, then a glowing key', until: () => (p().combos || 0) > n },
+      { target: '.slot[data-slot="q"]', title: 'And back to Q', text: '<b>Q is ready again at once.</b> Each of these also puts a shield on you, so keep going: Q, a key, Q, another key.', next: true },
+    ]; },
+  },
   dragon: { // (28 Dec) sim/dragonkit.js: her dragon's first bite
     cls: 'archer', spec: 'sharpshooter',
     name: 'Your dragon',

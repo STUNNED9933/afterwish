@@ -32,7 +32,7 @@ export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
   berserker: [0.449, 0.616, 0.749, 0.711, 0.658, 0.637],
-  bulwark: [0.425, 0.78, 0.959, 0.929, 0.927, 1.056],
+  bulwark: [0.36, 0.576, 0.739, 0.69, 0.692, 0.744],
   samurai: [0.612, 0.78, 0.793, 0.633, 0.551, 0.615],
   sharpshooter: [0.444, 0.484, 0.607, 0.613, 0.413, 0.389],
   windrunner: [0.608, 0.513, 0.925, 1.426, 1.035, 0.743],

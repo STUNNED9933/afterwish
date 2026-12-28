@@ -11890,6 +11890,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     if (lesson.on || !world || !world.player || switching || (net && net.role === 'host') || opening.active || trialRun) return;
     const p = world.player, who = { cls: world.cls, spec: p.path || p.spec || specsFor(world.cls)[0], appearance: p.appearance };
     if (world.cls === 'mender') { hud.hint('A Mender has no slow skills to hide.', 5); return; }
+    if (p.spec === 'bulwark') { teach('shieldwork', true); return; } // (2.80.0) hers is her own: the keys light up (sim/shieldwork.js)
     if (!(net && net.server)) { if (!net && world.mode === 'explore' && mode !== 'title') persist(); const M = world.map && MAPS[world.map.id]; lessonBack = mode === 'title' || net ? null : { here: true, realm: realmOn, map: M ? (M.lairOf || (M.bossOnly ? null : world.map.id)) : null }; return enterLesson(who); }
     if (world.enemies.some((e) => !e.dead && !e.ally && e.aggro && Math.hypot(e.x - p.x, e.z - p.z) < 14)) { hud.hint('Finish this fight first.', 4); return; }
     const was = net, el = document.createElement('div'); el.id = 'lesson-ask'; el.dataset.esc = '1'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
@@ -12384,7 +12385,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'qStep': // (2.7.0) Q's string (sim/qstring.js): taught the first time it is pressed
         if (!ev.ally && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(600, () => { if (mode === 'play') teach('qstring'); });
-        if (!ev.ally && ev.n === 3 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.abilityUnlocked('e')) { if (p.level >= 20 && !world.practice) teach('cancel'); } // (2.75.0) Ko Ko: it opened by itself, in Haven, and held people still. It is asked for now
+        if (!ev.ally && ev.n > 1 && p.spec === 'bulwark' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.comboOf('z')) teach('shieldwork'); // (2.80.0)
+        if (!ev.ally && ev.n === 3 && p.spec !== 'bulwark' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.abilityUnlocked('e')) { if (p.level >= 20 && !world.practice) teach('cancel'); } // (2.75.0) Ko Ko: it opened by itself, in Haven, and held people still. It is asked for now
         break;
       case 'swing': case 'castStart': case 'blow': case 'cancel': // (2.72.0) sim/cancel.js
         if (ev.ally || (net && ev.hero !== undefined && ev.hero !== net.pid)) { if (ev.type !== 'swing') break; } else {
@@ -14170,6 +14172,9 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         }
         { const n = wallNote(ev.boss); $('lair-pick-wall').textContent = n; $('lair-pick-wall').classList.toggle('hidden', !n); } // (2.59.0)
         $('lair-pick').classList.remove('hidden');
+        break;
+      case 'shieldwork': // (2.80.0) the Bulwark: a skill came out as its combination
+        if (!(net && ev.hero !== undefined && ev.hero !== net.pid)) sfx.named(ev.name, { vol: 0.5 });
         break;
       case 'bossDoor': if (!ev.ally) askDoor(ev); break; // (2.51.3)
       case 'lairPaid': // (2.50.0)

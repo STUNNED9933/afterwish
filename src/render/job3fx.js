@@ -98,9 +98,9 @@ export function job3Fx(r, ev) {
       r.shake = Math.max(r.shake, 0.4);
       return true;
     case 'dawnfall':
-      r.flash(r.geo('jobBeam', () => new THREE.CylinderGeometry(0.9, 1.2, 24, 16, 1, true).translate(0, 12, 0)), { x, z, y: 0, color: 0xffe08a, dur: 0.6, opacity: 0.9, sx: 2.4, sz: 2.4 });
-      burst(V, x, z, ev.r || 6, { c1: 0xfff6d0, c2: 0xffc040, frame: F.STAR, n: 36 });
-      V.decal({ x, z, kind: 'sun', size: (ev.r || 6) * 2, color: 0xffd870, dur: 1.2, alpha: 0.6, spin: 1 });
+      r.flash(r.geo('jobBeam', () => new THREE.CylinderGeometry(0.9, 1.2, 24, 16, 1, true).translate(0, 12, 0)), { x, z, y: 0, color: 0xc98a2a, dur: 0.45, opacity: 0.34, sx: 1.1, sz: 1.1 }); // (2.80.0) a shaft of light, not a wall of white: it hid the fight, and it comes often now
+      burst(V, x, z, ev.r || 6, { c1: 0xffe0a0, c2: 0xffb030, frame: F.STAR, n: 20 });
+      V.decal({ x, z, kind: 'sun', size: (ev.r || 6) * 1.6, color: 0xc98a2a, dur: 0.8, alpha: 0.4, spin: 1 });
       r.shake = Math.max(r.shake, 0.3);
       return true;
     case 'thousandCuts':
@@ -153,7 +153,7 @@ export function job3Fx(r, ev) {
     }
     case 'stormBolt': fly(V, x, z, ev.ex, ev.ez, { frame: F.RUNE, c1: 0xe0d8ff, c2: 0x7a6aff, T: 0.12, arc: 0.6, y: 1.4 }); return true;
     // ---- chain reactions
-    case 'dawnMark': V.decal({ x, z, kind: 'sun', size: 2.4, color: 0xffd870, dur: 4, alpha: 0.7, spin: 1.2 }); return true;
+    case 'dawnMark': V.decal({ x, z, kind: 'sun', size: 1.7, color: 0xc99040, dur: 3, alpha: 0.4, spin: 1.2 }); return true;
     case 'dawnPillar':
       r.flash(r.geo('jobBeam', () => new THREE.CylinderGeometry(0.9, 1.2, 24, 16, 1, true).translate(0, 12, 0)), { x, z, y: 0, color: 0xffe08a, dur: 0.45, opacity: 0.85 });
       V.emit({ x, y: 0.6, z, n: 14, frame: F.STAR, color: 0xffffff, color2: 0xffc23a, size: 0.35, life: 0.5, speed: 5, up: 4 });

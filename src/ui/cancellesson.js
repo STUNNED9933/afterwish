@@ -31,13 +31,13 @@ export function createCancelLesson({ skillOf, world, leave, keepBar, barKept, so
   let on = false, page = 0, seq = [], mine = [], got = 0, wait = 0, plain = null, best = null, run = null, state = 'idle', st = 0, len = 1, home = { x: 0, z: 0 };
   const q = (c) => el.querySelector(c), S = (slot) => skillOf(slot) || { name: slot, key: slot, icon: '' };
   const chip = (slot, i) => { const s = S(slot); return `<span class="cl-skill" data-i="${i}"><img alt="" src="${s.icon}" draggable="false"><kbd>${s.key}</kbd></span>`; };
-  const LINE = [() => 'Press them one after the other.', () => `Press <kbd>${S(seq[1]).key}</kbd> the moment <kbd>${S(seq[0]).key}</kbd> goes off.`, () => 'Now three. Each as the last one goes off.'];
+  const LINE = [() => `First the slow way: <kbd>${S(seq[0]).key}</kbd>, wait, then <kbd>${S(seq[1]).key}</kbd>.`, () => `Now <kbd>${S(seq[0]).key}</kbd>, and <kbd>${S(seq[1]).key}</kbd> as soon as it hits, while the bar is gold.`, () => 'Three in a row: press each one as the last one hits.'];
 
   function draw() {
     const P = PAGES[page];
     if (!P) {
       const a = plain ? plain.took : 0, b = best ? best.took : 0;
-      el.innerHTML = `<div class="cl-in"><h2><span>${a.toFixed(1)} s</span><i></i><b>${b.toFixed(1)} s</b></h2>${graph()}<p>The same two skills${b > 0 && a / b >= 1.5 ? `, about ${Math.round(a / b)} times as fast` : ''}. <b>Any skill can hide inside another.</b> Slow ones gain the most.</p>
+      el.innerHTML = `<div class="cl-in"><h2><span>${a.toFixed(1)} s</span><i></i><b>${b.toFixed(1)} s</b></h2>${graph()}<p>The same two skills${b > 0 && a / b >= 1.5 ? `, about ${Math.round(a / b)} times as fast` : ''}. <b>Any skill pressed as another one hits comes out at once.</b> Slow ones gain the most.</p>
         <label class="cl-keep"><input type="checkbox"${barKept() ? ' checked' : ''}> Show the timing bar while I play</label><p class="cl-where">Switch it on or off later: <kbd>Esc</kbd>, Settings, <b>Combat</b>.</p><div class="cl-end"><button type="button" class="ghost" data-more>Again</button><button type="button" class="primary" data-done>Done</button></div></div>`;
       q('.cl-keep input').addEventListener('change', (e) => keepBar(e.target.checked)); q('[data-more]').addEventListener('click', () => go(1)); q('[data-done]').addEventListener('click', () => leave());
       return;

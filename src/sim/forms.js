@@ -86,7 +86,7 @@ export const FORMS = {
   },
   bulwark: {
     name: 'Aegis', look: 'form_bulwark', dur: 12,
-    blurb: 'Hold the Line raises the Aegis for 12 seconds: radiant plate, a three-blow combo on Q, Whirlwind fully wound the moment you press it, a charge that stuns even bosses, and Judgment to end it.',
+    blurb: 'Hold the Line raises the Aegis for 12 seconds: radiant plate, three great blows on Q, every skill of yours in its combination without waiting for Q (Dawn Wheel, Dawnquake, Falling Dawn, Orbit, Dawn\'s Grip), a charge that stuns even bosses, and Judgment to end it.',
     kit: {
       q: { key: 'Q', name: 'Dawnbreaker', type: 'combo', icon: 'dawnbreaker', unlock: 1, cd: 4.5, step: 0.34, reset: 2.2, stun: 0.5, thirds: true,
         steps: [{ range: 10.5, angle: 2.4, fx: 'aegis1' }, { range: 11.5, angle: 1.9, fx: 'aegis2', mult: 1.35 }, { range: 13.5, angle: 1.05, fx: 'aegis3', mult: 2.1 }], // (1.16.2) further than the Cleave's 9 m

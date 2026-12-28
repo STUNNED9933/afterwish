@@ -533,7 +533,7 @@ export const SETS = {
     four: { desc: 'Whirlwind spins 1 second longer, and nothing can drop you below 1 health while it spins.', apply: (m) => { m.wSpinTime += 1; m.spinGuard = true; } } },
   wardstone: { name: 'Wardstone', cls: 'warrior', spec: 'bulwark',
     two: { desc: '+15% armor.', apply: (m) => { m.armorPct += 0.15; } },
-    four: { desc: 'Reckoning holds up to 8 stacks, and a Whirlwind with 5 or more Breaks everything it hits, like Iron Answer.', apply: (m) => { m.reckonMax = Math.max(m.reckonMax, 8); m.reckonBreak = true; } } },
+    four: { desc: 'Reckoning holds up to 8 stacks, and a Shield Stomp with 5 or more Breaks everything it hits, like Iron Answer.', apply: (m) => { m.reckonMax = Math.max(m.reckonMax, 8); m.reckonBreak = true; } } },
   farsight: { name: 'Farsight', cls: 'archer', spec: 'sharpshooter',
     two: { desc: 'Crits deal a further 15% damage.', apply: (m) => { m.critMult += 0.15; } },
     four: { desc: "Steady Aim's guaranteed crits pierce, hitting every enemy in their path.", apply: (m) => { m.steadyPierce = true; } } },

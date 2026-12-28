@@ -30,8 +30,8 @@ export const CODEX_ENTRIES = {
   ],
   bulwark: [
     P('q', 'e', 'Shield Charge', 'burst', { r: 4, mult: 1, src: 'q', stun: 0.8 }, 'Cut them, then go through them.', 'Breakthrough within a moment of Cleave ends in a shield-blow: everything within 4 m takes 100% of Cleave and is stunned (bosses are slowed).'),
-    P('w', 'q', 'Double Sweep', 'echo', { mult: 0.5 }, 'Spin, then cut, and the cut remembers the spin.', 'Cleave right after Whirlwind sweeps twice, the second for 50%.'),
-    P('e', 'w', 'Bulwark Stance', 'guard', { share: 0.15, secs: 5 }, 'Charge in, then plant your feet.', 'Whirlwind straight after Breakthrough shields you for 15% of your health, for 5 seconds.'),
+    P('w', 'q', 'Double Sweep', 'echo', { mult: 0.5 }, 'Stomp, then cut, and the cut remembers the ground.', 'Cleave right after Shield Stomp sweeps twice, the second for 50%.'),
+    P('e', 'w', 'Bulwark Stance', 'guard', { share: 0.15, secs: 5 }, 'Charge in, then plant your feet.', 'Shield Stomp straight after Breakthrough shields you for 15% of your health, for 5 seconds.'),
     P('z', 'e', 'Broken Line', 'prime', { r: 6 }, 'Strike with the shield, then run the line.', 'Breakthrough after Shield Bash Taunts everything within 6 m of where you land.'),
   ],
   samurai: [

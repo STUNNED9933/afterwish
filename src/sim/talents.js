@@ -69,7 +69,7 @@ export const SPECS = {
     blurb: 'The wall the party stands behind. Drags enemies into one place for the others to hit, makes them look only at you, and parries for the whole group.',
     perk: {
       name: "The Warden's Call",
-      desc: 'Sword, then shield: a skill pressed just after Q comes out as something more, at once, and raises your guard (5% of your health, up to 20%). Shield Stomp drags enemies to you and makes them fight you. Iron Answer: your parry also blocks red attacks no one else can parry. A blocked red attack does no harm, and whoever threw it is Broken: stunned for 1.5 seconds (bosses take two posture hits) and 20% more damage taken for 4 seconds. Reckoning: every attack you parry or block, and every 10% of your health you lose, is a stack (up to 5); your next Whirlwind deals 25% more per stack. Weight of Iron: 70% of your armor counts as attack damage for your abilities. Skyfall becomes Hold the Line.',
+      desc: 'Sword, then shield: a skill pressed just after Q comes out as something more, at once, and raises your guard (5% of your health, up to 20%). Shield Stomp drags enemies to you and makes them fight you. Iron Answer: your parry also blocks red attacks no one else can parry. A blocked red attack does no harm, and whoever threw it is Broken: stunned for 1.5 seconds (bosses take two posture hits) and 20% more damage taken for 4 seconds. Reckoning: every attack you parry or block, and every 10% of your health you lose, is a stack (up to 5); your next combination (or Shield Stomp) deals 25% more per stack. Weight of Iron: 70% of your armor counts as attack damage for your abilities. Skyfall becomes Hold the Line.',
       apply: (m) => { m.ironWeight = Math.max(m.ironWeight, 0.7); m.wPull = true; m.wStun = Math.max(m.wStun, 0.35); m.wTaunt = Math.max(m.wTaunt, 3); m.blockRed = true; m.reckoning = true; },
     },
     kit: {
@@ -79,7 +79,7 @@ export const SPECS = {
       r: {
         key: 'R', name: 'Hold the Line', type: 'bastion', icon: 'hold_line', unlock: 6, cd: 40, radius: 8, duration: 5, dr: 0.35, taunt: 4, stun: 0.75,
         dmg: (s, lvl) => 1.4 * s.ad + 30 + 8 * lvl,
-        desc: 'Slam your shield down: everything within 8 m is dragged right up to you (a boss a fifth of the way), stunned for a moment (not bosses) and must fight you for 4 seconds. For 5 seconds you and every friend within 8 m of you take 35% less damage. Then the Aegis rises for 12 seconds: Q becomes Dawnbreaker (a three-blow combo with a sweet spot), Whirlwind comes fully wound at once, Aegis Charge stuns even bosses (1 s cooldown), and Judgment ends it. The golden dome round you is the 35% less damage: stand in it.',
+        desc: 'Slam your shield down: everything within 8 m is dragged right up to you (a boss a fifth of the way), stunned for a moment (not bosses) and must fight you for 4 seconds. For 5 seconds you and every friend within 8 m of you take 35% less damage. Then the Aegis rises for 12 seconds: Q becomes Dawnbreaker (a three-blow combo with a sweet spot), your other skills come out as their combinations without waiting for Q, Aegis Charge stuns even bosses (1 s cooldown), and Judgment ends it. The golden dome round you is the 35% less damage: stand in it.',
       },
     },
     talents: [

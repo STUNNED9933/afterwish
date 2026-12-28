@@ -46,7 +46,7 @@ export const JOBS = {
     blurb: 'A wall that walks forward.',
     perks: [
       { name: 'Sunder Wave', key: 'Q', text: 'A wave of gold light rolls out along every Cleave and strikes everything in it again a moment later, for 60%.' },
-      { name: 'Dawnbreak', key: 'W', text: 'Whirlwind leaves a ring of light where you spun; half a second later it bursts for 50% of the spin, everything inside.' },
+      { name: 'Dawnbreak', key: 'W', text: 'Shield Stomp leaves a ring of light where it struck; half a second later it bursts for 50% of the stomp, everything inside. Dawnquake\'s is as wide as it is.' },
     ],
     dmg: 1.19,
     apply: () => {},

@@ -49,7 +49,7 @@ export const AWAKEN = {
     // (2.15.4) Ko Ko: "her q2 hitting behind her is not useful when fighting bosses and feels bad when it misses": the
     // cut comes back over the same ground in front of her (it went the other way)
     q: { name: 'Rebound', kind: 'echo', delay: 0.35, mult: 0.6, same: true, text: 'Cleave comes back a moment later over the same ground, for 60%.' },
-    w: { name: 'Sanctuary', kind: 'guard', per: 0.08, most: 0.4, secs: 5, text: 'Whirlwind shields you for 8% of your health for every enemy it strikes (up to 40%), for 5 seconds.' },
+    w: { name: 'Sanctuary', kind: 'guard', per: 0.05, most: 0.25, secs: 5, text: 'Shield Stomp shields you for 5% of your health for every enemy it strikes (up to 25%), for 5 seconds.' },
     e: { name: 'Shield Rush', kind: 'carry', text: 'Breakthrough carries the enemies it strikes with you to where you stop (bosses hold their ground).' },
     r: { name: 'Aegis Dawn', kind: 'formGuard', share: 0.2, r: 10, secs: 6, text: 'As the Aegis rises, you and every friend within 10 m are shielded for 20% of your health, for 6 seconds.' },
   },

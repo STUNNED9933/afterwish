@@ -10,7 +10,7 @@
 // same World can run on a server.
 import { weaveMethods } from './weave.js'; // (2.68.0) Q's pace, and E cutting a cast short
 import { cancelMethods, CANCEL } from './cancel.js'; // (2.72.0) animation cancelling, timed
-import { shieldworkMethods } from './shieldwork.js'; // (2.80.0) the Bulwark: a skill pressed just after Q comes out as something more
+import { shieldworkMethods, withCombos } from './shieldwork.js'; // (2.80.0) the Bulwark: a skill pressed just after Q comes out as something more
 import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
 import { archerKitMethods } from './archerkit.js'; // (2.7.1) Tripline and Bank Shot
 import { evolveMethods } from './evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
@@ -1320,6 +1320,7 @@ export class World {
     if (spec && spec.cls === this.cls && FIFTH[this.player.spec]) this.kit.fifth = fifthDef(this.player.spec); // (skills rework) the 5th Job's skill, on 3 (sim/fifth.js)
     { const wpn = this.player.equipped && this.player.equipped.weapon; if (!this.trial && this.player.lib && this.player.lib.step >= 3 && wpn && wpn.eternal) this.kit.lib = libDef(this.cls, spec && spec.cls === this.cls ? this.player.spec : null); } // (gear rework, stage 7) a woken Eternal weapon, on 4
     if (spec && spec.cls === this.cls) this.kit = applyRotation(this.kit, this.player.spec); // (skills rework) the 2-minute rotation's cooldowns and damage
+    if (this.player.spec === 'bulwark') this.kit = withCombos(this.kit); // (2.80.0) sim/shieldwork.js
     this.kit = withBreaks(this.kit, this.cls); // (2.54.0) what breaks over a pack says so
     if (tree) this.applyTree(tree); // (skills rework) each key's skill as the tree has it learnt (sim/skilltree.js)
     // (1.24) advanced: each key skill's tooltip says what the advancement made of it
@@ -2141,6 +2142,7 @@ export class World {
         case 'cast':
           if (!Number.isFinite(c.x) || !Number.isFinite(c.z)) { c.x = p.x + dCos(p.facing || 0) * 3; c.z = p.z + dSin(p.facing || 0) * 3; } // (2.72.0) aimed nowhere: ahead (the soak: a cast with no spot put the hero nowhere at all)
           if (this.cancelFit(c.slot) && !this.pureIdle(c.slot, true)) this.cancelTry(c.slot); // (2.72.0) on the beat: the wind-down of what just landed is cut (sim/cancel.js)
+          if (p.spec === 'bulwark') this.comboReady(c.slot); // (2.80.0) at once: nothing of the Q is waited out
           if (!this.pressKeep(c)) this.castPress(c); // (2.68.0) sim/weave.js
           break;
         case 'aim':
@@ -3815,6 +3817,7 @@ export class World {
   }
   castAbility(slot, x, z) {
     const p = this.player;
+    if (p.ride && p.ride.k === 'shield' && p.rk && p.rk.slot !== slot && !this.castDepth && !p.dead && this.kit[slot] && !(p.cd[slot] > 0) && this.abilityUnlocked(slot)) { this.rkKick(p.ride.a); p.castLock = 0; } // (2.80.0) any other skill while she rides: the shield is kicked on, and she is off it with the blow
     if (slot === 'q' && p.sigBrace && !this.castDepth && this.braceShove(x, z)) return; // (2.80.0) Q behind the raised shield: a shove
     if (!this.comboNow && !this.castDepth && !this.recasting && !this.castNow && p.spec === 'bulwark' && slot !== 'q' && this.comboCast(slot, () => this.castAbility(slot, x, z))) return;
     // (1.71.5) Ko Ko: "The laymage should have a way to disable her ley circle for QoL (with it up she can't use her dash skill

@@ -172,7 +172,7 @@ export const rkeyMethods = {
   rideStep(dt) {
     const p = this.player, D = p.ride, R = p.rk;
     if (!D) return false;
-    if (!R || p.dead || p.heldT > 0) { this.rkEnd(); return false; }
+    if (!R || p.dead || p.heldT > 0 || p.leap || (p.dash && p.dash.slot !== 'recoil')) { this.rkEnd(); return false; } // (2.80.0) a leap or a dash off it ends the ride (she stood in the air for good, on neither)
     const S = RKEY[D.k], to = p.moveTarget || D.aim;
     if (to && dist(to.x, to.z, p.x, p.z) > 0.8) { const g = gap(dAtan2(to.z - p.z, to.x - p.x), D.a), m = S.turn * dt; D.a += Math.max(-m, Math.min(m, g)); }
     const ox = p.x, oz = p.z, at = this.clampToArena(p.x + dCos(D.a) * S.speed * dt, p.z + dSin(D.a) * S.speed * dt, p.radius);

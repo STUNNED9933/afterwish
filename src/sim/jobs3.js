@@ -46,7 +46,7 @@ export const JOB3 = {
     perks: [],
     ult: { name: 'Bastion', text: "Hold the Line's ring stands 3 seconds longer, and while it stands every blow you parry strikes back at every enemy within 8 m (150% of Cleave)." },
     chain: { name: 'Dawn Mark', text: 'Cleave striking a Taunted enemy leaves a Dawn Mark on it; your next Cleave turns every Dawn Mark into a pillar of light (20% of that Cleave).' },
-    rot: { seq: ['z', 'q', 'w'], name: 'Dawnfall', text: 'Shield Bash, Cleave, then Whirlwind: a column of light falls where you stand (6 m, 80% of Cleave), stunning what it strikes (bosses are slowed) and shielding you and every friend within 8 m for 15% of their health for 6 seconds.' },
+    rot: { seq: ['z', 'q', 'w'], name: 'Dawnfall', text: 'Shield Bash, Cleave, then Shield Stomp: a column of light falls where you stand (6 m, 80% of Cleave), stunning what it strikes (bosses are slowed) and shielding you and every friend within 8 m for 15% of their health for 6 seconds.' },
   },
   samurai: {
     dmg: 1.04,

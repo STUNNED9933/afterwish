@@ -54,6 +54,9 @@ for (const slot of Object.keys(COMBOS)) {
 { // the ride: further than the whale went, and the whale further still
   const S = RKEY.shield, W = MPK.ride; ok(S.secs * S.speed > 45, `Shield Ride ${S.secs * S.speed} m`); ok(W.secs * W.speed > S.secs * S.speed, `Whale Ride ${W.secs * W.speed} m`);
 }
+{ // off the shield with a leap, or a dash: the ride is over (she hung in the air for good)
+  for (const s of ['q', 'e', 'c']) { const w = make(), p = w.player; foe(w, 0, 14); p.qs = { n: 2, until: w.time + 99, full: 1 }; press(w, 'x', 9, 0); run(w, 0.2); ok(!!p.ride, 'she rides'); press(w, s, p.x + 7, p.z); run(w, 1); ok(!p.ride && !p.leap && !p.rk, `${s} takes her off it`); }
+}
 { const w = make('berserker'); press(w, 'q', 5, 0); run(w, 0.05); ok(!w.comboOf('z'), 'nobody else has them'); }
 for (const b of bad) console.log('FAIL', b);
 console.log(`shieldwork: ${good} passed, ${bad.length} failed`);

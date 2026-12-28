@@ -70,7 +70,7 @@ export const weaveMethods = {
   pressTick() {
     const p = this.player, K = p.press;
     if (!K) return;
-    if (p.dead || p.heldT > 0 || this.time > K.until + (p.dash ? p.dash.dur : 0)) { p.press = null; return; }
+    if (p.dead || p.heldT > 0 || this.time > K.until + (p.dash ? p.dash.dur : p.leap ? p.leap.dur : 0)) { p.press = null; return; }
     if (p.casting || p.dash || p.leap || p.castLock > 0.05 || p.cd[K.c.slot] > 0) return;
     p.press = null;
     this.castPress(K.c);

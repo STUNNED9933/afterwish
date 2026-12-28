@@ -42,6 +42,8 @@ export const SKILL_SHORT = {
   'Curtain Call': 'Cut through an enemy, and every shadow of yours with you.',
   Skate: 'Skate off on your own ice; press again and the whole track shatters.',
   Orrery: 'Stars circle you and strike; press again to drop them where you aim.',
+  'Shield Stomp': 'Stomp the ground: drag everything near to you and make it fight you.', // (2.80.0)
+  'Vault': 'Leap over your shield to where you aim, and land on them.',
   'Flail Swing': 'Swing an enemy round you as a club, then throw it.', // (2.9.0)
   Tripline: 'An arrow on a rope: the rope trips what it crosses; press again to yank them in, or zip to the arrow.', // (2.7.1)
   'Scatter Shot': 'A cone of arrows that hits and slows everything in front of you.',
@@ -117,7 +119,7 @@ export const SKILL_SHORT = {
   // ---- Bulwark
   'Shield Toss': 'Throw your shield: it bounces between enemies and comes back. They must fight you.',
   "Dawn's Call": 'Light falls on a spot and pulls the enemies there together.',
-  'Brace': 'Raise your shield to stop shots and blows, then shove everything in front of you.',
+  'Brace': 'Raise your shield to stop shots and blows. Behind it, Q shoves: three times, each harder.',
   'Oathkeeper': 'Passive: hitting enemies you taunted makes you hit harder and take less.',
   'Oathline': 'Passive: hitting a taunted enemy drags another nearby enemy to it.',
   "Dawn's Weight": 'Passive: blocked damage is stored in your shield; your next skill releases it.',

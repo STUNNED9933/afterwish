@@ -56,7 +56,7 @@ export const BOOK = {
       desc: 'Call the light down on a spot up to 11 m away. Half a second later everything within 6 m of it is struck and drawn to its middle, held for 0.8 seconds: a pack made into one target. (A boss is struck and stands.)' }),
     b3: sig('b3', 'brace', { name: 'Brace', icon: 'pillars_of_dawn', cd: 20, range: 7.5,
       rule: 'The wall: everything the shove strikes must look at you for 3 seconds.',
-      desc: 'Set your shield the way you aim for up to 2.4 seconds. Every shot that reaches it is stopped, for you and everyone behind you, and so is every blow at you from that side; whatever reaches you from elsewhere is 40% less while it is up. Press again (or wait) and you shove with all of it: everything in front of you, 7.5 m deep, is struck and thrown back, a quarter harder for each thing the shield stopped (up to eight).' }),
+      desc: 'Set your shield the way you aim for up to 2.4 seconds. Every shot that reaches it is stopped, for you and everyone behind you, and so is every blow at you from that side; whatever reaches you from elsewhere is 40% less while it is up. Behind it, Q is a shove: up to three, each further than the last, a quarter harder for each thing the shield stopped (up to eight), and the third throws them back and ends it. Press again (or wait) for one great shove at once.' }),
   },
   // (2.15.4) Ko Ko: "z skill is also way too long cd for samurai for what it does. can replace the f skill with the z skill
   // as it isn't great, then please make another skill worthy of the 60 second cooldown for z. i think skill pair

@@ -1326,18 +1326,19 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.command({ type: 'cast', slot: 'q', x: 8, z: 0 }); w.runCommands();
     check('Bulwark (1.16): Cleave reaches 9 m', far.hp < far.maxHp);
     w.enemies = [];
+    // (2.80.0) her A is a stomp now (5.5 m), and Dawnquake (11 m) just after Q: sim/shieldwork.js, test/shieldwork.test.mjs. It was a Whirlwind wound up while held
     const out = dummy(w, 0, 7.5);
-    p.cd.w = 0; p.castLock = 0;
-    w.command({ type: 'cast', slot: 'w', x: 0, z: 0, hold: true }); w.runCommands();
-    const held = !!p.hold && p.hold.type === 'charge' && p.cd.w === 0;
-    for (let t = 0; t < 1.3; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: 0, z: 0 }); w.step(CONFIG.TICK); }
-    const before = out.hp;
-    w.command({ type: 'castUp', slot: 'w', x: 0, z: 0 }); w.runCommands();
-    check('Bulwark (1.16): Whirlwind held winds up, and let go fully wound it reaches 7.5 m (twice as far)', held && out.hp < before && p.cd.w > 0 && !p.hold, `${held} ${before - out.hp}`);
+    p.cd.w = 0; p.castLock = 0; p.comboT = 0; let before = out.hp;
+    w.command({ type: 'cast', slot: 'w', x: 0, z: 0 }); w.runCommands();
+    for (let i = 0; i < 40; i++) w.step(CONFIG.TICK);
+    const short = out.hp === before && p.cd.w > 0;
+    p.cd.w = 0; p.cd.q = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'q', x: 8, z: 0 }); w.runCommands(); before = out.hp;
+    w.command({ type: 'cast', slot: 'w', x: 0, z: 0 }); w.runCommands();
+    check('Bulwark (2.80): Shield Stomp reaches 5.5 m, and just after Q it is Dawnquake, twice as far', short && out.hp < before && p.cd.w > 0, `${short} ${before - out.hp}`);
     w.enterForm('bulwark');
     p.cd.w = 0; p.castLock = 0; const o2 = out.hp;
     w.command({ type: 'cast', slot: 'w', x: 0, z: 0, hold: true }); w.runCommands();
-    check('Bulwark (1.16): in the Aegis, Whirlwind comes fully wound at once', !p.hold && out.hp < o2 && p.cd.w > 0);
+    check('Bulwark (1.16, 2.80): in the Aegis the stomp is Dawnquake by itself', !p.hold && out.hp < o2 && p.cd.w > 0);
     check('...Q is Dawnbreaker (a three-blow combo) and Aegis Charge stuns bosses on a 1 s cooldown', w.kit.q.type === 'combo' && w.kit.q.steps.length === 3 && w.kit.e.stunAll === 1 && w.kit.e.cd === 1);
     w.enemies = [];
     const near = dummy(w, 2.5), tip = dummy(w, 9.5, 0.3);
@@ -4182,6 +4183,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('...then the next maps open only once walked to', w.map.id === 'town');
     w.command({ type: 'travel', to: 'skyroad' });
     w.step(CONFIG.TICK);
+    // (2.80.0) short of it, the way in asks first, with the bar (test/resonance.test.mjs): yes, and you go
+    check('...short of its Resonance the way in asks first', w.map.id === 'town' && w.events.some((e) => e.type === 'bossDoor' && e.res && e.need === 300));
+    w.command({ type: 'travel', to: 'skyroad', sure: true });
+    w.step(CONFIG.TICK);
     check('...and short of its Resonance you may go, warned on arrival', w.map.id === 'skyroad' && w.events.some((e) => e.type === 'resonanceShort' && e.need === 300));
     // (14 Dec) Animus is gone: walking in found the Sigil of Caelum (Resonance 30, far short of the Sky Road's 300)
     check('(14 Dec) ...and walking in finds the Sigil of Caelum, its Resonance far short of what Caelum asks', w.player.sig.caelum && w.player.sig.caelum.lv === 1 && w.player.animus === 0);
@@ -5140,7 +5145,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const all = { warrior: { prim: [6, 7, 8, 9, 10] }, archer: { prim: [6, 7, 8, 9, 10] }, mage: { prim: [6, 7, 8, 9, 10] }, rogue: { prim: [6, 7, 8, 9, 10] } };
   // a Granted dragged far from home while it is being hit keeps fighting
   const w = new World({ seed: 111, mode: 'explore', cls: 'mage', save: Object.assign(geared('mage', 100, 6), { acctLives: all, tierMax: 5 }) });
-  w.loadMap('skyroad', 'town');
+  w.loadMap('shutdoor', 'skyroad'); // (2.80.0) the Granted have rooms of their own
   for (let i = 0; i < 5; i++) w.step(CONFIG.TICK);
   const b = w.enemies.find((e) => e.def.boss && e.def.granted);
   const p = w.player;
@@ -6568,7 +6573,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.command({ type: 'travel', to: 'zenith' }); w.runCommands();
   check('...yet a hero below level 100 is not taken there on the account\'s strength alone (1.45)', w.map.id !== 'zenith', w.map.id);
   { const { GATES } = await import('../src/sim/gates.js'); GATES.caelum.cp = 0; p.level = GATES.caelum.level; } // (1.52) its Combat Power gate is checked in test/gates.test.mjs; (level 200) its level is the Sky Road's
-  w.command({ type: 'travel', to: 'zenith' }); w.runCommands();
+  w.command({ type: 'travel', to: 'zenith', sure: true }); w.runCommands(); // (2.80.0) `sure`: short of its Resonance, asked and answered
   check('...and the Waygate (or a waystone) takes a hero of Caelum\'s level to any of them', w.map.id === 'zenith', w.map.id);
   check('...the account learns it from a class\'s save: its four Granted beaten', lifeOfSave({ bossKills: { ianitor: 1, arbiter: 2, desiderium: 1, fiat: 1 } }).caelum && !lifeOfSave({ bossKills: { ianitor: 1, arbiter: 2, fiat: 1 } }).caelum);
 }
@@ -7036,7 +7041,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const { zenithEssencePerKill } = await import('../src/sim/world.js');
   {
     const z = mk(5);
-    z.loadMap('zenith', 'town');
+    z.loadMap('lastword', 'zenith'); // (2.80.0) Fiat's own room
     const fiat = z.enemies.find((e) => e.type === 'fiat');
     // (2.17.1) the measure is fixed now (levels200.js ZENITH_UNIT: Fiat as it stood up to 2.16.7), so refitting Fiat no
     // longer changes what an Essence costs or what a record on the Board is worth. It was checked against Fiat as it spawns.

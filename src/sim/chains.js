@@ -227,7 +227,7 @@ export const REACTIONS = {
     by: {
       // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
       e: { name: 'Shoulder Through', share: 0.3, leap: { most: 2, reach: 6 }, taunt: 3, text: 'you barge through the one you hold: up to 2 other enemies within 6 m take 30% of the hit and must fight you for 3 seconds.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.sigTaunt(o, rx.taunt); } },
-      x: { name: 'Lift the Guard', hold: 0.5, mend: 0.02, text: 'the cut lifts its guard: stunned for half a second (a boss keeps its feet), and you get 2% of your health back.' },
+      x: { name: 'Lift the Guard', hold: 0.5, mend: 0.02, text: 'the ram lifts its guard: stunned for half a second (a boss keeps its feet), and you get 2% of your health back.' },
       c: { name: 'Shake the Ground', share: 0.35, radius: 5.5, spare: true, stun: 0.4, text: 'the ground shakes under the one you hold: every other enemy within 5.5 m takes 35% of the hit and is stunned for 0.4 seconds.' },
       b2: { name: 'Sun on the Shield', mend: 0.04, back: ['b1', 3], text: 'the light catches your shield: 4% of your health back, and Shield Toss comes 3 seconds sooner.' },
       q: { name: 'Rebuke', share: 0.4, leap: { most: 2, reach: 6 }, taunt: 3, text: 'the blow carries: up to 2 other enemies within 6 m take 40% of the hit and must fight you for 3 seconds.',

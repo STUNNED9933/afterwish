@@ -32,8 +32,8 @@ export const BLADE = {
   names: { type: 'cone', names: ['Cut', 'Shield Thrust', 'Falling Slam'], says: ['a wide cut', 'your shield driven straight in, 9 m, and you with it', 'a leap to where you point, up to 8 m, and a slam that throws them into the air'] },
   steps: [
     { mult: 0.5 },
-    { mult: 0.6, become: 'line', range: 9, width: 4.4, stride: 3.5, shove: 0.25, castFx: 'z_bash' },
-    { mult: 1.58, become: 'leap', leapRange: 8, leapDur: 0.3, radius: 5.6, reachShare: 0.7, stun: 0.5, launch: 0.9, heavy: true, aim: true },
+    { mult: 0.6, become: 'line', range: 9, width: 4.4, stride: 3.5, shove: 0.25, castFx: 'z_bash', icon: 'shield_thrust' },
+    { mult: 1.58, become: 'leap', leapRange: 8, leapDur: 0.3, radius: 5.6, reachShare: 0.7, stun: 0.5, launch: 0.9, heavy: true, aim: true, fx2: 'shieldslam' },
   ],
 };
 
@@ -43,7 +43,7 @@ export const STOMP = {
   desc: 'Drive the rim of your shield into the ground: everything within 5.5 m is struck, dragged toward you, and must fight you for 3 seconds.',
 };
 export const VAULT = {
-  name: 'Vault', type: 'leap', icon: 'vault', unlock: 18, cd: 8, range: 9, duration: 0.32, radius: 3.6, stun: 0.4, launch: 0, rankOf: 'w', vault: true,
+  name: 'Vault', type: 'leap', icon: 'vault', unlock: 18, cd: 8, range: 9, duration: 0.32, radius: 3.6, stun: 0.4, launch: 0, rankOf: 'w', vault: true, fx2: 'shieldslam',
   desc: 'Plant your shield and go over it, up to 9 m to where you aim: out of what is coming, or into the middle of them. Everything within 3.6 m of where you land is struck and stunned for a moment. Landing on something too heavy to throw, you lock shields with it: for 2.5 seconds its blows do half, and each one is a stack of Reckoning.',
 };
 
@@ -63,6 +63,13 @@ export const COMBOS = {
 export const SW_SIGS = new Set(['sw_wheel', 'sw_orbit', 'sw_grip']);
 export const COMBO_LINE = (slot) => (COMBOS[slot] ? `Right after Q it is ${COMBOS[slot].name}. ${COMBOS[slot].text}` : '');
 
+/** Her kit with it said on each skill that has one. */
+export function withCombos(kit) {
+  const out = Object.assign({}, kit);
+  for (const k in COMBOS) if (out[k] && out[k].desc && !(k === 'z' && out[k].name !== 'Shield Bash') && !(k === 'c' && out[k].name !== 'Vault')) out[k] = Object.assign({}, out[k], { desc: `${out[k].desc} ${COMBO_LINE(k)}` });
+  return out;
+}
+
 export const shieldworkMethods = {
   /** The combination this slot would come out as just now, or null. */
   comboOf(slot) {
@@ -72,6 +79,11 @@ export const shieldworkMethods = {
     if (slot === 'c' && this.kit.c.name !== 'Vault') return null;
     if (p.form && p.form.id === 'bulwark') return C;
     return p.comboT > this.time && !(p.leap && p.leap.slot === 'q') ? C : null;
+  },
+  /** (a press of this skill has come) it is one: what is left of the Q's own swing, or its step in, is cut away. */
+  comboReady(slot) {
+    const p = this.player; if (!this.comboOf(slot) || p.cd[slot] > 0 || p.leap || p.casting || p.heldT > 0) return;
+    p.castLock = 0; if (p.dash && p.dash.slot === 'recoil') p.dash = null;
   },
   /** (castAbility, once Q went off) the moment opens as the blow lands: a leap's, when she comes down. */
   comboOpen() {

@@ -92,6 +92,8 @@ export function qStepDef(base, cls, n) {
   if (S.become === 'leap') Object.assign(d, { type: 'leap', range: S.leapRange, duration: S.leapDur, radius: Math.max(S.radius, (base.range || 0) * (S.reachShare || 0)), stun: S.stun, launch: S.launch || 0 });
   if (S.become === 'line') Object.assign(d, { type: 'line', range: S.range, width: S.width, stride: S.stride || 0, shove: S.shove || 0, castFx: S.castFx });
   if (S.aim) d.leapAim = true;
+  if (S.icon) d.icon = S.icon;
+  if (S.fx2) d.fx2 = S.fx2;
   if (base.last && n < 3) for (const k of base.last) delete d[k]; // (2.37.0) what only the string's end does (the Windrunner's shove and kick)
   if (n === 3) d.cd = (base.cd || 0) * QSTR.cd3;
   if (own) d.name = n === 1 ? base.name : N.names[n - 1];

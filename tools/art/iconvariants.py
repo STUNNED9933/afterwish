@@ -14,12 +14,18 @@ V={ # new: (painting, hue 0..360, mirrored, share of the old colours' spread kep
  'horizon_cut':('cleave',212,1,.3,.6),'thorn_lash':('there_and_back',105,0,.4,.9),'rootwake':('groundbreaker',95,1,.5,.85),
  'second_circle':('dawn_ring',272,1,.4,.9),'ley_meeting':('starwake',275,1,.4,1),'ley_collapse':('eclipse',285,1,.4,1.8),
  'quick_draw':('flintlock',170,1,.35,.9),'boarding_hook':('grapple',40,1,.4,.9),'last_broadside':('broadside',8,1,.3,1.3)}
+# (2.80.0) the Bulwark's Vault, her thrust, and what her skills become just after Q (sim/shieldwork.js): python3 tools/art/iconvariants.py --only=shield [sheet.jpg]
+SW={'vault':('skyfall',214,1,.35,.85),'shield_thrust':('riposte',40,1,.6,1.15),'dawn_wheel':('sun_wheel',46,1,.35,.95),'dawnquake':('frost_ring',44,0,.4,1.2),'falling_dawn':('falling_sun',46,1,.4,.9),'dawns_grip':('storm_eye',45,1,.35,1.7),'orbit_shield':('eye_of_the_storm',45,1,.4,2.4)}
+if '--only=shield' in sys.argv: V=SW; sys.argv.remove('--only=shield')
 def turn(n,h,flip,keep,sat):
     a=np.asarray(Image.open(D+n+'.webp').convert('HSV')).astype(np.float32); H,S,L=a[...,0]*360/255,a[...,1],a[...,2]
     w=S*L; ang=np.deg2rad(H); mid=np.rad2deg(np.arctan2((np.sin(ang)*w).sum(),(np.cos(ang)*w).sum())); d=(H-mid+180)%360-180
     H=(h+np.clip(d,-90,90)*keep)%360; o=Image.fromarray(np.stack([H*255/360,np.clip(S*sat,0,255),L],-1).astype(np.uint8),'HSV').convert('RGB')
     return o.transpose(Image.FLIP_LEFT_RIGHT) if flip else o
 out={k:turn(*v) for k,v in V.items()}
+if 'orbit_shield' in out: # the thrown shield, small, in the middle of the whirl
+    a=out['orbit_shield']; b=Image.open(D+'shield_line.webp').convert('RGB').resize(a.size); n=a.size[0]; c=b.crop((int(n*.08),int(n*.12),int(n*.92),int(n*.96))).resize((int(n*.66),)*2)
+    y,x=np.mgrid[0:c.size[0],0:c.size[0]]/c.size[0]-.5; m=np.clip((.47-np.hypot(x,y))/.13,0,1); a.paste(c,(int(n*.17),)*2,Image.fromarray((m*255).astype(np.uint8)))
 for k,im in out.items(): im.save(D+k+'.webp',quality=86,method=6)
 if len(sys.argv)>1:
     s=Image.new('RGB',(9*132,(len(out)+8)//9*132))

@@ -1,6 +1,7 @@
 // Every skill's look (1.14): what the renderer draws for each cast and each skill event, with the effects in
 // vfx.js. skillFx() answers true for what it drew, and the renderer then skips its old flat shapes for it.
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
+import { stompFx } from './shieldfx.js';
 import { PATH_CAST, sunThrust, alightRing } from './menderpathfx.js';
 import * as THREE from 'three';
 import { shipFires } from './ghostship.js'; // (2.44.0)
@@ -324,6 +325,7 @@ export function skillFx(r, ev, world, an, fx) {
       return true;
     }
     case 'nova': {
+      if (ev.slot === 'w' && ((r.heroSpec === 'bulwark' && !ev.ally) || (ev.ally && (r.allyViews.get(ev.hero) || {}).spec === 'bulwark'))) { stompFx(r, ev); return true; } // (2.80.0) her shield's rim into the ground
       an.spin = 1;
       if (ev.pull) {
         V.ring({ x, z, r0: ev.radius * 1.1, r1: 0.5, color: 0xb99cff, dur: 0.38 });
@@ -1205,6 +1207,7 @@ case 'stepMode': V.ring({ x: ev.x, z: ev.z, r0: 3, r1: 0.5, color: 0xc8a4ff, dur
         return true;
       }
       if (ev.kind === 'kestrel') { burstOfAir(V, { x: ev.x, z: ev.z, radius: ev.radius || 4, up: 1.2 }); r.shake = Math.max(r.shake, 0.3); return true; } // (2.37.0)
+      if (ev.kind === 'shieldslam') return false; // (2.80.0) shieldfx.js
       if (ev.kind === 'skyfall' && !ev.seraph) { V.impact({ x: ev.x, z: ev.z, radius: ev.radius || 4, color: 0xbfe6ff, color2: 0x5a8aff, kind: 'crack' }); r.shake = Math.max(r.shake, 0.45); return false; }
       return false;
     case 'spinTick': {

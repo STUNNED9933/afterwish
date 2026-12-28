@@ -42,6 +42,9 @@ export const SKILLS = {
   Bloodletter: ['s_greatswing', null, 1.05], 'Crimson Oath': ['s_roar', null, 0.9], Rend: ['s_greatswing', null, 1.2], 'Red Road': ['s_dash', 's_ground', 0.7], 'Blood Frenzy': ['s_roar', 's_groundburst', 1.1], 'Send Off': ['s_swing', 's_ground', 0.7], 'Blood Tether': ['s_chain', 's_chain', 0.75], 'Crimson Rush': ['s_roar', 's_groundburst', 0.8], 'Red Horizon': ['s_roar', 's_groundburst', 0.65],
   Hellcleave: ['s_greatswing', null, 0.75], Inferno: ['s_fireburst', null, 0.85], 'Demon Leap': ['s_roar', 's_groundburst', 1.2],
   // Bulwark
+  'Shield Stomp': ['s_ground', 's_groundburst', 1.1], Vault: ['s_dash', 's_groundburst', 0.95],
+  // (2.80.0) and what they come out as just after Q
+  'Dawn Wheel': ['s_greatswing', 's_holyburst', 0.95], Dawnquake: ['s_groundburst', 's_groundburst', 0.7], 'Falling Dawn': ['s_flare', 's_holyburst', 0.8], Orbit: ['s_shieldtoss', 's_guard', 0.85], "Dawn's Grip": ['s_holy', 's_chain', 0.75],
   'Hold the Line': ['s_guard', 's_holyburst'], 'Shield Bash': ['s_guard', null, 1.25], 'Shield Toss': ['s_shieldtoss', 's_guard'], "Dawn's Call": ['s_holy', 's_holyburst', 1.1], Brace: ['s_guard', 's_groundburst', 0.85], Sunwall: ['s_holy', null, 0.85], 'Judgment Bell': ['s_holyburst', 's_holyburst', 0.8], 'Bastion Unbroken': ['s_holyburst', 's_groundburst', 0.65],
   Dawnbreaker: ['s_greatswing', 's_holy', 1.1], 'Aegis Charge': ['s_shieldtoss', 's_guard', 0.8], Judgment: ['s_holy', 's_holyburst', 1.2],
   // Samurai

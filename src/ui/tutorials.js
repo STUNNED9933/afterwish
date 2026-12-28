@@ -28,6 +28,8 @@ const RKEY_TEACH = {
   Faultline: '<b>The crack runs on ahead of you.</b> Press again when it is where you want to be, and you burst out of the ground there.',
   'Chain Axe': '<b>Throw it into them,</b> and let it grind. Press again: its chain hauls you there, through everything between.',
   'Twin Fangs': '<b>They cross where you aim.</b> So do the blades of every shadow standing: leave a few first.',
+  Prism: '<b>Throw your lances through it.</b> Each goes on as three. The third Q breaks it, and the pieces fly.',
+  'Ley Well': '<b>Throw your bolts near it.</b> They bend into it and burst twice. Press again to shut it: harder for each it drank.',
   'Searing Chain': '<b>The third press sets off what burns.</b> Lash them, roll the fire through them, then all of it goes up.',
   Firefly: '<b>It finds the next one by itself.</b> Press again to set it off where it is: the more bites, the harder.',
   'Flintlock Shot': '<b>Two presses leave casks, the third sets them off.</b> The blunderbuss lights every cask it reaches.',

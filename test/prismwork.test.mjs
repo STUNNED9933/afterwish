@@ -1,0 +1,21 @@
+// (2.84.0) The Frostbinder and the Ley Mage reworked (sim/prismwork.js, sim/wellwork.js). node test/prismwork.test.mjs
+import { World } from '../src/sim/world.js';
+import { CONFIG } from '../src/config.js';
+import { realmHero } from '../src/sim/realmhero.js';
+let good = 0; const bad = [], ok = (c, w) => { if (c) good++; else bad.push(w); };
+const make = (spec, level = 60, seed = 5) => { const w = new World({ seed, mode: 'explore', cls: 'mage', save: realmHero({ cls: 'mage', spec, level, gear: 'typical', story: 'done' }) }), p = w.player; w.loadMap('greenwood', 'town'); w.enemies.length = 0; w.obstacles = []; p.x = p.px = 0; p.z = p.pz = 0; w.manaCost = () => 0; return w; };
+const ev = [], run = (w, s) => { for (let i = 0; i < Math.round(s / CONFIG.TICK); i++) { w.player.hp = Math.max(1, w.player.hp); w.step(CONFIG.TICK); for (const e of w.events) ev.push(e); w.events.length = 0; } };
+const foe = (w, dx, dz, kind = 'grunt') => { const p = w.player, e = w.spawnEnemy(kind, { x: p.x + dx, z: p.z + dz, level: 100 }); e.maxHp = e.hp = 1e15; e.noAcquire = true; e.def = Object.assign({}, e.def, { speed: 0 }); run(w, 1.2); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.state = 'idle'; ev.length = 0; return e; };
+const press = (w, slot, x, z) => w.command({ type: 'cast', slot, x, z, free: true }), hits = (e) => ev.filter((v) => v.type === 'damage' && v.id === e.id).length, sig = (s, k) => ev.filter((e) => e.type === 'sig' && e.sig === s && e.k === k);
+{ // the Frostbinder: Q through a Prism
+  const w = make('frostbinder'), p = w.player, side = foe(w, 9, 8), side2 = foe(w, 9, -8), on = foe(w, 15, 0), names = [];
+  press(w, 'q', 10, 0); names.push('a'); run(w, 0.4); ok(hits(on) > 0 && hits(side) === 0, 'a lance alone goes straight'); run(w, 3); ev.length = 0;
+  press(w, 'z', 7, 0); run(w, 0.5); ok(p.prisms && p.prisms.length === 1 && p.prisms[0].x === 7, 'a Prism stands'); ev.length = 0; p.cd.q = 0; press(w, 'q', 10, 0); run(w, 0.5); ok(sig('prism', 'split').length === 1 && hits(side) > 0 && hits(side2) > 0 && hits(on) > 0, `through it, three: ${hits(side)} ${hits(side2)} ${hits(on)}`); ok(p.prisms.length === 1, 'and it still stands');
+  press(w, 'q', 10, 0); run(w, 0.5); ev.length = 0; press(w, 'q', 10, 0); run(w, 0.5); ok(sig('prism', 'break').length === 1 && !p.prisms, 'the Glacier Spear breaks it');
+  for (let i = 0; i < 4; i++) { p.cd.z = 0; press(w, 'z', 5 + i, 6 - i * 3); run(w, 0.3); } ok(p.prisms.length === 3, `three at most: ${p.prisms.length}`); run(w, 12.5); ok(!p.prisms, 'and they do not stand for ever'); }
+{ // the Ley Mage: the Well drinks her bolts
+  const w = make('leymage'), p = w.player, f = foe(w, 10, 4), far = foe(w, 22, 0); press(w, 'z', 10, 0); run(w, 0.6); ok(p.well && f.leyMarkT > w.time && f.z < 3.6, `drawn in and Marked: ${f.z.toFixed(2)}`); ev.length = 0; press(w, 'q', 10, 3); run(w, 0.9); ok(sig('well', 'drink').length === 1 && sig('well', 'echo').length === 1 && hits(f) >= 2 && hits(far) === 0, `a bolt bends into it and bursts twice: ${hits(f)}`); ok(p.well.n === 1, 'it counts them');
+  const h = f.hp; press(w, 'z', 0, 0); run(w, 0.1); ok(!p.well && f.hp < h && sig('well', 'shut')[0].n === 1, 'shut by a second press'); const x = make('leymage'), g = foe(x, 8, 0); ev.length = 0; press(x, 'q', 8, 0); run(x, 0.5); press(x, 'q', 8, 0); run(x, 0.5); ok(hits(g) >= 3, `two bolts that cross where she aims: ${hits(g)}`); press(x, 'z', 8, 0); run(x, 4.6); ok(!x.player.well && sig('well', 'shut').length >= 1, 'it shuts by itself'); }
+for (const spec of ['frostbinder', 'leymage']) { const w = make(spec, 200), p = w.player; for (let i = 0; i < 5; i++) foe(w, 4 + i, i - 2); const S = ['q', 'z', 'e', 'x', 'w', 'c', 'b1', 'b2', 'b3', 'en1', 'en2', 'r', 'fifth']; for (let i = 0; i < 700; i++) { press(w, S[(i * 7) % S.length], (i * 13) % 20 - 10, (i * 5) % 20 - 10); run(w, 0.05); ok(Number.isFinite(p.x) && Number.isFinite(p.hp) && w.enemies.every((e) => Number.isFinite(e.hp) && Number.isFinite(e.x)), 'sound'); if (bad.length > 5) break; }
+  p.prisms = p.prisms || []; w.loadMap('greenwood', 'town'); ok(!p.prisms && !p.well, 'nothing of hers crosses to another map'); }
+for (const b of bad) console.log('FAIL', b); console.log(`prismwork: ${good} passed, ${bad.length} failed`); process.exit(bad.length ? 1 : 0);

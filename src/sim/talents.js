@@ -17,6 +17,7 @@
 // the other into staying alive or controlling the fight.
 
 import { BLADE, STOMP } from './shieldwork.js';
+import { LANCES } from './prismwork.js'; // (2.84.0)
 import { LASHES } from './emberwork.js'; // (2.83.0)
 import { CLAWS } from './redwork.js';
 import { BLADES, DARKS } from './darkwork.js'; // (2.82.0) // (2.81.0)
@@ -303,7 +304,7 @@ export const SPECS = {
       // (1.16.6) the Frostbinder's Frozen Orb flies twice as fast and twice as far
       w: Object.assign({}, CLASSES.mage.abilities.w, { speed: 30, range: 32, desc: CLASSES.mage.abilities.w.desc + ' (A Frostbinder\'s flies twice as fast and twice as far.)' }),
       q: {
-        key: 'Q', name: 'Frost Lance', type: 'lance', icon: 'frost_lance', fx: 'frostlance', unlock: 1, cd: 2.8, range: 26, width: 3.2, frost: 2, // (1.16.6: further and wider)
+        key: 'Q', name: 'Frost Lance', type: 'lance', qNames: LANCES.names, qSteps: LANCES.steps, icon: 'frost_lance', fx: 'frostlance', unlock: 1, cd: 2.8, range: 26, width: 3.2, frost: 2, // (1.16.6: further and wider)
         dmg: (s, lvl) => 1.55 * s.ad + 16 + 6 * lvl,
         desc: 'A lance of ice, there at once, through everything in a 26 m line 3 m wide: each enemy takes 2 Hoarfrost.',
       },

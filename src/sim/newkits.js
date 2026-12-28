@@ -21,6 +21,7 @@
 //   broadside   (Corsair, Ghost Captain) a line of cannon shot walking toward the cursor
 //
 // Every number is a placeholder to be tuned on the benches (balance.js POWER and ETERNAL_POWER carry the rest).
+import { BOLTS } from './wellwork.js'; // (2.84.0)
 import { PISTOLS, DICE } from './powderwork.js'; // (2.83.0)
 import { DRAWS, STILL } from './stillwork.js'; // (2.82.0)
 import { CLOSE_CALL } from './closecall.js';
@@ -115,7 +116,7 @@ export const NEW_SPECS = {
       apply: (m) => { m.leyLines = 1; },
     },
     kit: {
-      q: { key: 'Q', name: 'Ley Bolt', type: 'bolt', icon: 'ley_bolt', unlock: 1, cd: 1.6, range: 24, speed: 46, splash: 1.6, splashMult: 0.5,
+      q: { key: 'Q', name: 'Ley Bolt', type: 'bolt', icon: 'ley_bolt', qNames: BOLTS.names, qSteps: BOLTS.steps, unlock: 1, cd: 1.6, range: 24, speed: 46, splash: 1.6, splashMult: 0.5,
         dmg: ad(1.2, 12, 4.5),
         desc: 'A quick bolt of raw ley toward your cursor, bursting a little round what it hits.' },
       w: { key: 'W', name: 'Ley Circle', type: 'leycircle', icon: 'ley_circle', unlock: 2, cd: 15, radius: 4.5, duration: 14,

@@ -168,7 +168,7 @@ export const REACTIONS = {
       // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
       w: { name: 'Orbit of Shards', share: 0.35, radius: 4, spare: true, frost: 1, text: 'the orb sheds shards off the cold: every other enemy within 4 m takes 35% of the hit and 1 Hoarfrost.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },
       e: { name: 'Fissure', hold: 0.5, share: 0.3, radius: 3, spare: true, text: 'the fissure opens under the cold: it is held for half a second (a boss keeps its feet), and every other enemy within 3 m takes 30% of the hit.' },
-      z: { name: 'Splinter Lance', share: 0.35, leap: { most: 2, reach: 8 }, frost: 1, text: 'the lance splinters on the frost: up to 2 other enemies within 8 m take 35% of the hit and 1 Hoarfrost.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },
+      z: { name: 'Splinters', share: 0.35, leap: { most: 2, reach: 8 }, frost: 1, text: 'the Prism splinters on the frost: up to 2 other enemies within 8 m take 35% of the hit and 1 Hoarfrost.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },
       x: { name: 'Icicle Rain', share: 0.3, radius: 3.5, spare: true, frost: 1, text: 'the icicles shatter on it: every other enemy within 3.5 m takes 30% of the hit and 1 Hoarfrost.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },
       c: { name: 'Hard Frost', share: 0.35, radius: 5.5, spare: true, stun: 0.4, text: 'the sigil freezes on the cold: every other enemy within 5.5 m takes 35% of the hit and is stunned for 0.4 seconds.' },
       b1: { name: 'Flash Freeze', share: 0.4, leap: { most: 3, reach: 7 }, frost: 2, text: 'the cold leaps to up to 3 other enemies within 7 m: 40% of the hit and 2 Hoarfrost each.',
@@ -310,7 +310,7 @@ export const REACTIONS = {
       r: { name: 'Broadside', self: 0.8, share: 0.5, radius: 6, spare: true, remark: true, big: true, text: 'the cannons follow the rope: the one it is tied to takes 80% of the hit over again, and every other enemy within 6 m takes 50% and is Rigged (once a second). The biggest of them.' },
     },
   },
-  // (1.57) The Ley Mage: an enemy that bears her Ley Mark (Ley Lance lays it). The mark is the point of the Lance: her
+  // (1.57) The Ley Mage: an enemy that bears her Ley Mark (Ley Well lays it). The mark is the point of the Well: her
   // other skills strike it 15% harder (that is her gain on a lone boss), and each sets off its own reaction onto the
   // others near it. (Unspared, Convergence fed Cataclysm's own resonance and more than doubled her: measured.)
   leymage: {

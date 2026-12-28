@@ -152,8 +152,8 @@ export const FOLLOWS = {
     e: { after: 'r', name: 'Phoenix Step', refund: 3, text: 'the Flamestep after the Phoenix comes back 3 seconds sooner.' },
   },
   frostbinder: {
-    z: { after: 'e', name: 'Rimed Path', prime: 1, text: 'the lance out of a Rimestep leaves 2 more Hoarfrost on everything it passes through.' },
-    q: { after: 'z', name: 'Lance Pair', more: 0.2, text: 'the Frost Lance after the Rime Lance strikes 20% harder.' },
+    z: { after: 'e', name: 'Rimed Path', prime: 1, text: 'the Prism out of a Rimestep leaves 2 more Hoarfrost on everything it comes up under.' },
+    q: { after: 'z', name: 'Through the Glass', more: 0.2, text: 'the lance after a Prism strikes 20% harder.' },
     x: { after: 'q', name: 'Shardspray', crit: true, text: 'the icicles after the Frost Lance always crit.' },
     w: { after: 'x', name: 'Heavy Orb', more: 0.25, text: 'the orb sent after the icicles cuts and shatters 25% harder.' },
     c: { after: 'w', name: 'Cold Snap', stun: 0.5, text: 'the ring after the orb freezes them in their steps: stunned for half a second (a boss keeps its feet).' },
@@ -164,8 +164,8 @@ export const FOLLOWS = {
     e: { after: 'r', name: 'Ice Step', refund: 3, text: 'the Rimestep after the sword comes back 3 seconds sooner.' },
   },
   leymage: {
-    z: { after: 'e', name: 'Stepping Mark', more: 0.2, text: 'the lance out of a Ley Step strikes 20% harder.' },
-    q: { after: 'z', name: 'Along the Line', more: 0.2, text: 'the bolt along the lance strikes 20% harder.' },
+    z: { after: 'e', name: 'Stepping Mark', more: 0.2, text: 'the Well opened out of a Ley Step strikes 20% harder.' },
+    q: { after: 'z', name: 'First Drink', more: 0.2, text: 'the first bolt after the Well strikes 20% harder.' },
     x: { after: 'q', name: 'Fan the Lines', prime: 1, text: 'the fan after the bolt leaves everything it strikes bearing your Ley Mark.' },
     c: { after: 'x', name: 'Ring of Lines', stun: 0.4, text: 'the ring after the fan stuns what it strikes for 0.4 seconds (a boss keeps its feet).' },
     w: { after: 'c', name: 'Inner Circle', refund: 3, text: 'the circle drawn after the ring comes back 3 seconds sooner.' },

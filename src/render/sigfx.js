@@ -1,3 +1,4 @@
+import { prismFx, wellFx } from './prismfx.js'; // (2.84.0) the Frostbinder's and the Ley Mage's
 import { emberFx } from './emberfx.js'; // (2.83.0) the Pyromancer's
 import { powderFx } from './powderfx.js'; // (2.83.0) the Corsair's
 import { shieldFx } from './shieldfx.js';
@@ -476,6 +477,8 @@ export function sigEvent(R, ev, S) {
       if (k === 'cast') { for (const [fx, fz, tx, tz] of ev.pts || []) { band(fx, fz, Math.atan2(tz - fz, tx - fx), Math.hypot(tx - fx, tz - fz), 0.14, { y: 1.6, dur: ev.flight, color: 0xd6ffd8, opacity: 0.9 }); puff(fx, fz, 12, { y: 0.2, color: 0x7a5a38, speed: 4, up: 6 }); circ(tx, tz, 2.6, 0.4, { dur: ev.flight, opacity: 0.8 }); } }
       else if (k === 'land') { circ(ev.x, ev.z, 0.3, ev.radius, { dur: 0.35 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x3f7a3a, from: ev.radius * 0.4, to: ev.radius, dur: 0.4, opacity: 0.5 }); puff(ev.x, ev.z, 18, { y: 0.2, color: 0x7a5a38, speed: 6, up: 7 }); puff(ev.x, ev.z, 8, { y: 0.6, color: 0xb8ffb0, speed: 2, up: 5 }); R.shake = Math.max(R.shake || 0, 0.07); }
       break;
+    case 'prism': prismFx(R, ev); break; // (2.84.0) prismfx.js
+    case 'well': wellFx(R, ev); break;
     case 'firefly': emberFx(R, ev); break; // (2.83.0) emberfx.js
     case 'powder': case 'gun': case 'coin': powderFx(R, ev); break; // (2.83.0) powderfx.js
     case 'scissor': case 'pirouette': veilFx(R, ev); break; // (2.82.0) veilfx.js

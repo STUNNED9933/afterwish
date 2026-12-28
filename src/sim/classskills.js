@@ -1,5 +1,7 @@
 import { VAULT } from './shieldwork.js';
 import { RED } from './redwork.js';
+import { PRISM } from './prismwork.js'; // (2.84.0)
+import { WELL } from './wellwork.js'; // (2.84.0)
 import { EMBERS } from './emberwork.js'; // (2.83.0)
 import { POWDER } from './powderwork.js'; // (2.83.0)
 import { STILL } from './stillwork.js';
@@ -230,12 +232,12 @@ export const SPEC_CLASS_SKILLS = {
     c: { ...M.c, name: 'Cinder Sigil', icon: 'cinder_sigil', element: 'fire', desc: 'Each press sets a sigil of fire where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line of fire that strikes and burns what crosses it; the third closes the triangle: everything inside erupts and burns, and its edges burn for 3 seconds. Draw it round them to close them in (three on one spot burst there).' },
   },
   frostbinder: {
-    z: { ...M.z, name: 'Rime Lance', icon: 'rime_lance', element: 'ice', castFx: 'frostlance', desc: 'A thin lance of ice that passes through every enemy in a line 14 m long, and leaves Hoarfrost on each. Quick to come back.' },
+    z: { ...M.z, name: 'Prism', type: 'sig', sig: 'prism', icon: 'rime_prism', element: 'ice', range: PRISM.reach, width: undefined, radius: PRISM.r, desc: 'Raise a pillar of ice where you aim, up to 13 m: it strikes everything within 2.8 m as it comes up, and stands for 12 seconds, three at once. A lance of yours that meets one goes on from it as three, each at an enemy of its own. The Glacier Spear, your third Q, breaks every one on its way: 4.4 m round, and 2 Hoarfrost.' },
     x: { ...M.x, name: 'Skate', sig: 'ice', icon: 'skate', element: 'ice', range: 0, desc: 'Away over your own ice for 1.5 seconds, twice as fast as you run, steering toward your cursor. What you brush past is cut and takes Hoarfrost. Press again (or let it run out) and the whole track shatters: everything on it is struck, stunned and takes 2 Hoarfrost. Draw it through them, or round them.' },
     c: { ...M.c, name: 'Rime Sigil', icon: 'frost_ring', element: 'ice', desc: 'Each press sets a sigil of frost where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line of frost that strikes what crosses it and leaves Hoarfrost; the third closes the triangle: everything inside erupts and is frosted, and its edges stay for 3 seconds. Draw it round them to close them in (three on one spot burst there).' },
   },
   leymage: {
-    z: { ...M.z, name: 'Ley Lance', icon: 'leyline_lance', element: 'ley', castFx: 'z_ley', desc: 'A thin lance of ley light that passes through every enemy in a line 14 m long and leaves your Ley Mark on each for 8 seconds: your other skills strike a marked enemy 15% harder, and each sets off its own chain reaction on it. Quick to come back.', short: 'A thin lance through every enemy in a 14 m line. It leaves your Ley Mark on each for 8 seconds: your other skills strike a marked enemy 15% harder.' },
+    z: { ...M.z, name: 'Ley Well', type: 'sig', sig: 'well', icon: 'ley_well', element: 'ley', range: WELL.reach, width: undefined, radius: WELL.r, desc: 'Open a well in the ley where you aim, up to 14 m. It draws in everything within 5.5 m and leaves your Ley Mark on it for 8 seconds: your other skills strike a marked enemy 15% harder, and each sets off its own chain reaction on it. For 4 seconds every bolt of yours that passes near bends into the well and bursts there, twice. Press again to shut it, or it shuts by itself: a blow that is harder for each bolt it drank.', short: 'Draws them in and Marks them. Your bolts bend into it and burst there twice. Press again to shut it: harder for each bolt it drank.' },
     x: { ...M.x, name: 'Orrery', sig: 'orrery', icon: 'orrery', element: 'ley', range: 12, desc: 'Three stars of ley circle you for 4 seconds, striking what they touch (five of them, if you call them from inside your Ley Circle). Press again and they fall where you aim, up to 12 m away, all at once: the more stars, the harder, and a Resonance if they strike. Left alone, they fall on the nearest enemy.' },
     c: { ...M.c, name: 'Ley Sigil', icon: 'ley_sigil', element: 'ley', desc: 'Each press sets a sigil of ley light where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line that strikes what crosses it; the third closes the triangle: everything inside erupts, and its edges hum for 3 seconds. Draw it round them to close them in (three on one spot burst there).' },
   },

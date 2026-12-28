@@ -86,13 +86,13 @@ export const CODEX_ENTRIES = {
     P('q', 'e', 'Rime Step', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'from', frost: 2 }, 'Lance, then step away.', 'Rimestep within a moment of Frost Lance shatters ice where you were (4 m, 80% of the lance, 2 Hoarfrost).'),
     P('w', 'q', 'Orb and Lance', 'spread', { most: 3, reach: 8, share: 0.4, frost: 1 }, 'After the orb, a lance splinters.', 'Frost Lance right after Frozen Orb splinters into 3 more enemies within 8 m (40%, a Hoarfrost).'),
     P('e', 'w', 'Cold Arrival', 'guard', { share: 0.12, secs: 5 }, 'Arrive, then send the orb.', 'Frozen Orb straight after Rimestep shields you in ice for 12% of your health, for 5 seconds.'),
-    P('z', 'e', 'Rime Trail', 'nova', { r: 4, mult: 1, src: 'z', at: 'land', frost: 1 }, 'Rime first, then the step.', 'Rimestep after Rime Lance bursts where you land (4 m, 100% of Rime Lance, a Hoarfrost).'),
+    P('z', 'e', 'Rime Trail', 'nova', { r: 4, mult: 1, src: 'z', at: 'land', frost: 1 }, 'Raise a Prism, then the step.', 'Rimestep after Prism bursts where you land (4 m, 100% of Prism, a Hoarfrost).'),
   ],
   leymage: [
     P('q', 'e', 'Bolt Step', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'from' }, 'Bolt, then step.', 'Ley Step within a moment of Ley Bolt bursts where you were (4 m, 80% of the bolt).'),
     P('w', 'q', 'Charged Circle', 'spread', { most: 3, reach: 8, share: 0.4, ley: true }, 'Draw the circle, then the bolt.', 'Ley Bolt right after Ley Circle arcs to 3 more enemies within 8 m (40%), Ley Marking them.'),
     P('e', 'w', 'Ley Shelter', 'guard', { share: 0.12, secs: 5 }, 'Step, then draw.', 'Ley Circle straight after Ley Step shields you for 12% of your health, for 5 seconds.'),
-    P('z', 'e', 'Lance Step', 'nova', { r: 4, mult: 1, src: 'z', at: 'land' }, 'Lance, then step.', 'Ley Step after Ley Lance bursts where you land (4 m, 100% of Ley Lance).'),
+    P('z', 'e', 'Well Step', 'nova', { r: 4, mult: 1, src: 'z', at: 'land' }, 'Open the Well, then step.', 'Ley Step after Ley Well bursts where you land (4 m, 100% of Ley Well).'),
   ],
   ...on(M_CODEX), // (the Mender: menderpaths.js, only while it is open)
 };

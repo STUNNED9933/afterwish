@@ -30,7 +30,7 @@ export const AIM = {
 export const LEAD = { time: 1.2, max: 6, fast: 25 }; // (1.84) at most 1.2 s or 6 m ahead; a step faster than 25 m/s is a blink
 
 /** (1.84) The kinds that fly to their mark (a line, a cone, a strike lands at once: its `speed` is only its look). */
-export const FLY_KINDS = new Set(['bolt', 'kunai', 'orb', 'ricochet', 'shot', 'crescent', 'returning', 'bounce', 'wheel', 'plough', 'hook', 'chain', 'tether', 'hush']);
+export const FLY_KINDS = new Set(['bolt', 'kunai', 'orb', 'ricochet', 'shot', 'crescent', 'returning', 'bounce', 'wheel', 'plough', 'hook', 'chain', 'tether']);
 /** (1.84) And those that come down after a wait (a meteor, a cross of cuts, a fall from the sky). */
 export const LATE_KINDS = new Set(['meteor', 'cataclysm', 'xmark', 'skyfall', 'backdraft', 'wounds', 'double', 'gather']);
 

@@ -10,6 +10,7 @@
 // same World can run on a server.
 import { weaveMethods } from './weave.js'; // (2.68.0) Q's pace, and E cutting a cast short
 import { cancelMethods, CANCEL } from './cancel.js'; // (2.72.0) animation cancelling, timed
+import { darkworkMethods, DARKS } from './darkwork.js'; // (2.82.0) the Assassin
 import { stillworkMethods, STILL } from './stillwork.js'; // (2.82.0) the Samurai
 import { redworkMethods, RED } from './redwork.js'; // (2.81.0) the Berserker
 import { shieldworkMethods, withCombos } from './shieldwork.js'; // (2.80.0) the Bulwark: a skill pressed just after Q comes out as something more
@@ -4137,7 +4138,9 @@ export class World {
           p.reck = 0;
           p.reckAcc = 0;
         }
+        const home = def.thrown ? [p.x, p.z] : null; if (home) { const at = aimPoint(); p.x = at.x; p.z = at.z; } // (2.82.0) Death Lotus opens where she aims
         const hits = this.novaHit(slot, def, dmg, radius, true, true);
+        if (home) { const lx = p.x, lz = p.z; [p.x, p.z] = home; this.lotusClose(lx, lz, radius); this.emit('cast', { slot, fx: 'lotus', x: p.x, z: p.z, tx: lx, tz: lz, radius, dir: a }); this.battleRhythm(slot, hits); break; }
         if (def.launch && def.combo2) for (const e of this.sigRingFoes(p.x, p.z, radius)) if (!e.def.boss) this.launch(e, def.launch); // (2.80.0) Dawnquake
         if (def.rip) this.knivesIn(slot, radius); // (2.13.2) the knives stay in what they hit (sim/roguekit.js)
         this.emit('cast', { slot, fx: 'nova', x: p.x, z: p.z, radius, pull: slot === 'w' && m.wPull });
@@ -5246,6 +5249,7 @@ export class World {
     if (this.player && this.player.snare) this.triplineTick(); // (2.7.1) the Archer's rope (sim/archerkit.js)
     if (this.player && this.player.traps) this.trapTick(); // (2.8.0) Two Stakes' trap lines
     if (this.player && this.player.orbit) this.orbitTick(dt); // (2.80.0)
+    if (this.player && this.player.dark) this.darkStep(); // (2.82.0) sim/darkwork.js
     if (this.player && this.player.moon) this.moonStep(); // (2.82.0) sim/stillwork.js
     if (this.player && this.player.rk) this.rkTick(dt); // (2.68.0) the R key's second press (sim/rkeys.js)
     if (this.pathGrounds && this.pathGrounds.length) this.pathGroundTick(); else if (this.player && this.player.redGround) { this.player.redGround = undefined; this.recalcStats(); } // (2.42.0) sim/pathkit.js
@@ -6564,6 +6568,7 @@ export class World {
     if (this.practice && this.practice.god) return 'none'; // (1.74.23) the Practice Yard, taking no damage
     if (p.limitT > 0) return 'none'; // (1.8) between moments
     if (p.hideT > 0) return 'none'; // (1.14) in the shadow
+    if (p.inDark && dmg > 0 && !doom) dmg *= 1 - DARKS.hush.less; // (2.82.0) Hush: they cannot see her (sim/darkwork.js)
     if (p.moon && dmg > 0 && !doom && this.moonAnswer(src)) return 'none'; // (2.82.0) Moon on Water: nobody there (sim/stillwork.js)
     if (p.xGuardT > 0) return 'none'; // (2.63.0) X: nothing touches you
     if (this.glassChest && this.glassChest.carried === this.cur.pid && dmg > 0) {
@@ -18384,6 +18389,7 @@ Object.assign(World.prototype, enlightMethods); // (1.75) sim/enlight.js
 Object.assign(World.prototype, awakenMethods); // (1.76) sim/awaken.js
 Object.assign(World.prototype, weaveMethods); // (2.68.0) sim/weave.js
 Object.assign(World.prototype, cancelMethods); // (2.72.0) sim/cancel.js
+Object.assign(World.prototype, darkworkMethods); // (2.82.0) sim/darkwork.js
 Object.assign(World.prototype, stillworkMethods); // (2.82.0) sim/stillwork.js
 Object.assign(World.prototype, redworkMethods); // (2.81.0) sim/redwork.js
 Object.assign(World.prototype, shieldworkMethods); // (2.80.0) sim/shieldwork.js

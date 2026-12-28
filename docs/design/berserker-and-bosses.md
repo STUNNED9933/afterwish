@@ -52,3 +52,6 @@ What the reworked ones have taught (the rule each skill of the other ten is read
 7. Each class keeps one idea the others do not have (Bulwark: sword, then shield. Berserker: throw it, and tear it back).
 8. What Ko Ko has said he likes stays.
 Order: Samurai (also falls most in boss fights), Assassin, Shadowdancer, Corsair, Pyromancer, Frostbinder, Ley Mage, Windrunner, Grovekeeper, Sharpshooter (just done: only what is left).
+
+Done (2.82.0): Samurai (`sim/stillwork.js`: Q three draws, W Hanging Cut, S Moon on Water, nothing touches him in Q's dash), Assassin (`sim/darkwork.js`: Q2 both blades, W three needles torn out, A the lotus thrown, D Hush the dark).
+Next, Shadowdancer: Q's third throw something else, W Twin Fangs crosses where she points and so do her shadows', S her own (it is the Assassin's Shadow Swap).

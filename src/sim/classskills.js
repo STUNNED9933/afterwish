@@ -1,6 +1,7 @@
 import { VAULT } from './shieldwork.js';
 import { RED } from './redwork.js';
-import { STILL } from './stillwork.js'; // (2.81.0)
+import { STILL } from './stillwork.js';
+import { DARKS } from './darkwork.js'; // (2.81.0)
 import { on, M_CLASS_SKILLS } from './menderpaths.js';
 import { dHypot } from './dmath.js';
 // Class skills: skills every hero of a class has beyond the four of the kit, the same for each of its subclasses and
@@ -206,7 +207,7 @@ export const SPEC_CLASS_SKILLS = {
   // and the 15% he deals more), and the whirl, on an opening, draws in and cuts everything round it and gives the needle
   // back, so W, R, W, Q is a rhythm. And each strikes 80% harder (ASSASSIN_QUICK), and Requiem a fifth lighter, so the budget moves to them.
   assassin: {
-    z: line(G.z, { name: 'Black Needle', icon: 'black_needle', range: ASSASSIN_QUICK.needleRange, width: 1.1, castFx: 'z_needle', dmg: (s, lvl) => ASSASSIN_QUICK.z * G.z.dmg(s, lvl), desc: 'A needle too thin to see: it passes through every enemy in a line 14 m long and leaves each one Exposed for a second (it takes 15% more from you, and Shadowstrike finds its back). Quick to come back.' }),
+    z: { ...G.z, name: 'Black Needle', type: 'sig', sig: 'needles', icon: 'black_needle', range: DARKS.needle.len, width: DARKS.needle.width, minRange: undefined, duration: undefined, dmg: (s, lvl) => ASSASSIN_QUICK.z * G.z.dmg(s, lvl), desc: 'Three needles too thin to see, side by side, 14 m through everything. Far off one of them finds somebody; up close all three do, and they stay in for 6 seconds. Press again and they are torn out, all of them at once: each hurts as it comes, and everybody they were in is Exposed for 3 seconds (15% more from you, and Shadowstrike finds its back).' },
     x: { ...WHIRL, radius: ASSASSIN_QUICK.whirlRadius, dmg: (s, lvl) => ASSASSIN_QUICK.x * WHIRL.dmg(s, lvl), desc: 'Spin once with both blades out: everything within 4.4 m of you is cut. On an Exposed enemy it draws in everything round it (Bloodwheel), and Black Needle is ready again. Press again within 2 seconds: you are behind the enemy nearest your cursor (within 9 m), and round you go once more.', again: 'flick' },
   },
   shadowdancer: { z: line(G.z, { name: 'Twin Fangs', icon: 'twin_fangs', range: 12, width: 2.2, castFx: 'z_fangs', desc: 'Two blades thrown crossing: they cut through everything in a line 12 m long, wide where they cross. Quick to come back.' }),

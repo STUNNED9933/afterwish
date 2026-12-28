@@ -12,6 +12,7 @@ import { MPK } from '../sim/menderpaths.js';
 import { MENDER } from '../sim/mender.js';
 import { bankPath, rayHit, bankObstacles, bankAuto, TRIP, BANK, EVO_ARCHER } from '../sim/archerkit.js'; // (2.7.1); (2.8.0) the Evolutions
 import { FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
+import { DARKS } from '../sim/darkwork.js'; // (2.82.0)
 import { STILL } from '../sim/stillwork.js'; // (2.82.0)
 import { RED } from '../sim/redwork.js'; // (2.81.0)
 import { RKEY } from '../sim/rkeys.js'; // (2.68.0)
@@ -307,9 +308,8 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       if (!mine.length) ring(ax, az, S.radius, 0.35);
       break;
     }
-    case 'hush':
-      lane(hx, hz, dir, range, S.radius * 2); arrow(hx + cos * range, hz + sin * range, dir, 0.8);
-      break;
+    case 'hush': { const d = Math.min(range, Math.hypot(gx - hx, gz - hz)); ring(hx, hz, range, 0.3, 0xb890ff); ring(hx + cos * d, hz + sin * d, DARKS.hush.r, 1, 0xb890ff); break; } // (2.82.0)
+    case 'needles': for (const o of [-1, 0, 1]) lane(hx, hz, dir + o * DARKS.needle.spread, DARKS.needle.len, DARKS.needle.width, 0xd8c0ff); if (p && p.sigRe && p.sigRe.needles) for (const e of foes) if (e.ndl) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); break;
     case 'eclipse': {
       let sh = null, best = 1e9;
       for (const q of world.shadows || []) { if (q.pid !== pid) continue; const d = Math.hypot(q.x - gx, q.z - gz); if (d < best) { best = d; sh = q; } }

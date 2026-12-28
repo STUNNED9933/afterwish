@@ -95,11 +95,9 @@ function setup(spec, spots, seed = 5) {
   const n = A.w.turrets.length; A.foes[0].hp = HP; A.cast('b3', 11, 0); A.run(0.7);
   ok(n >= 1 && A.w.turrets.every((t) => Math.hypot(t.x - (A.p.x + 11), t.z - A.p.z) < 3) && A.took(A.foes[0]) > 0, 'every spirit leaps to where she aims and strikes where it lands', `${n} spirits`);
 }
-{ // Assassin: Hush
-  const A = setup('assassin', [[6, 0]]); A.cast('b1', 8, 0); A.run(0.4);
-  ok(A.foes[0].exposedT > 0 && A.foes[0].state === 'stunned' && A.took(A.foes[0]) > 0, 'Hush: the knife cuts short what its mark was doing and lays it Open');
-  A.p.cd.b1 = 7; A.foes[0].hp = 1; A.w.as(A.w.cur, () => A.w.hitEnemy(A.foes[0], 50, { source: 'q' })); A.run(0.1);
-  ok(A.p.cd.b1 === 0, 'if the mark dies while Open, Hush is ready again', String(A.p.cd.b1));
+{ // Assassin: Hush (2.82.0: the dark; more in test/darkwork.test.mjs)
+  const A = setup('assassin', [[6, 0]]); A.cast('b1', 6, 0); A.run(0.4);
+  ok(A.foes[0].exposedT > 0 && A.foes[0].state === 'stunned' && A.took(A.foes[0]) > 0, 'Hush cuts short what is done in it, and lays them Open');
 }
 { // Shadowdancer: Eclipse. (2.42.0) The rule changed: it traded places with her one shadow; now every shadow standing rushes in and is spent (sim/shadowkit.js)
   const A = setup('shadowdancer', [[3, 3]]); A.cast('w', 6, 6); A.run(0.5);

@@ -109,8 +109,8 @@ export const FOLLOWS = {
     x: { after: 'z', name: 'Reel In', pull: true, text: 'the whirl after a needle reels everything it cuts in to you.' },
     c: { after: 'x', name: 'Crossed Fangs', echo: 0.35, text: 'the dagger out of the whirl cuts twice: the first enemy is cut again a beat later for 35%.' },
     w: { after: 'c', name: 'Blooming', refund: 5, text: 'the lotus after the dagger comes back 5 seconds sooner.' },
-    b1: { after: 'w', name: 'Hush Now', refund: 3, prime: 1, text: 'thrown into the bloom, the knife comes back 3 seconds sooner and leaves what it strikes Exposed.' },
-    b2: { after: 'b1', name: 'Silent Return', back: [['z', 3]], text: 'the dash after the knife brings Black Needle 3 seconds sooner.' },
+    b1: { after: 'w', name: 'Hush Now', refund: 3, prime: 1, text: 'over the bloom, the dark comes back 3 seconds sooner, and what it falls on is Exposed.' },
+    b2: { after: 'b1', name: 'Silent Return', back: [['z', 3]], text: 'the dash out of the dark brings Black Needle 3 seconds sooner.' },
     b3: { after: 'b2', name: 'Crossroads', more: 0.2, text: 'the cross laid where you came back falls 20% harder.' },
     r: { after: 'b3', name: 'Last Rites', refund: 6, mend: 0.05, text: 'the Requiem after the cross comes back 6 seconds sooner and gives you 5% of your health.' },
     e: { after: 'r', name: 'Vanish', within: 6, refund: 6, text: 'the Ambush out of a Requiem comes back 6 seconds sooner.' }, // (within 6: the Requiem itself takes a while)

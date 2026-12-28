@@ -17,7 +17,8 @@
 // the other into staying alive or controlling the fight.
 
 import { BLADE, STOMP } from './shieldwork.js';
-import { CLAWS } from './redwork.js'; // (2.81.0)
+import { CLAWS } from './redwork.js';
+import { BLADES, DARKS } from './darkwork.js'; // (2.82.0) // (2.81.0)
 import { on, M_SPECS } from './menderpaths.js';
 import { CONFIG } from '../config.js';
 import { ABILITIES } from './defs.js';
@@ -181,15 +182,15 @@ export const SPECS = {
     },
     kit: {
       q: {
-        key: 'Q', name: 'Shadowstrike', type: 'strike', icon: 'shadowstrike', unlock: 1, cd: 15, range: 7.5, gap: true, behind: 0.6, execute: 0.3,
+        key: 'Q', name: 'Shadowstrike', type: 'strike', icon: 'shadowstrike', qNames: BLADES.names, qSteps: BLADES.steps, unlock: 1, cd: 15, range: 7.5, gap: true, behind: 0.6, execute: 0.3,
         // (0.42: cooldown 2.5x, damage 2.4x; 0.43: cooldown 1.5x again, damage 1.9x: rarer, heavier, and a kill still brings it back at once)
         dmg: (s, lvl) => 8 * s.ad + 52 + 21 * lvl,
         desc: 'Leap to the enemy nearest your cursor and stab it. 60% more damage from behind, on a stunned enemy or on one Death Lotus has Exposed, and double damage on an enemy below 30% health (not bosses).',
       },
       w: {
-        key: 'W', name: 'Death Lotus', type: 'nova', icon: 'lotus', unlock: 2, cd: 20, radius: 5.5, knockback: 0, bleed: 3, expose: 4,
+        key: 'W', name: 'Death Lotus', type: 'nova', icon: 'lotus', unlock: 2, cd: 20, range: DARKS.lotus.reach, thrown: true, radius: 5.5, knockback: 0, bleed: 3, expose: 4,
         dmg: (s, lvl) => 3.6 * s.ad + 36 + 15 * lvl,
-        desc: 'Spin a ring of knives around you. Everything hit bleeds for 300% attack damage over 3 seconds and is Exposed for 4 seconds: it takes 15% more damage from you, and every side of it counts as its back (bosses keep their guard: only the 15%).',
+        desc: 'Throw a lotus of knives up to 9 m to where you aim. It opens, everything within 5.5 m is cut, and as it closes they are drawn to its middle. Everything hit bleeds for 300% attack damage over 3 seconds and is Exposed for 4 seconds: it takes 15% more damage from you, and every side of it counts as its back (bosses keep their guard: only the 15%).',
       },
       e: {
         key: 'E', name: 'Ambush', type: 'dash', icon: 'ambush', unlock: 3, cd: 16, range: 9, minRange: 2, duration: 0.16, width: 0, ambush: true,

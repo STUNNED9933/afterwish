@@ -29,7 +29,7 @@ export function hangFx(R, ev) {
   } else if (ev.sig === 'moon') {
     if (k === 'cast') { // still: a moon on the ground under him, closing
       swing(R, ev, 'nova', 0.4); const at = () => { const g = ev.ally ? R.allyAt && R.allyAt(ev.hero) : R.hero && R.hero.group.position; return g || { x, z }; };
-      const H = { on: true }; R.moonHeld = R.moonHeld || new Map(); R.moonHeld.set(ev.hero || 0, H); sprite(V, MOON, { x, z, y: V.h(x, z) + 0.45, w: 4.2, h: 4.2, spin: 2.4, way: 'along', draw: 0.18, dur: ev.secs, out: 0.85, edge: BLUE, glow: 0.9, alpha: 0.85, follow: at, stop: () => !H.on });
+      const H = { on: true }; R.moonHeld = R.moonHeld || new Map(); R.moonHeld.set(ev.hero || 0, H); sprite(V, MOON, { x, z, y: V.h(x, z) + 0.45, w: 4.8, h: 4.8, spin: 3.2, way: 'along', draw: 0.14, dur: ev.secs, out: 0.9, edge: BLUE, glow: 1.4, follow: at, stop: () => !H.on });
     } else {
       const H = R.moonHeld && R.moonHeld.get(ev.hero || 0); if (H) H.on = false;
       if (k === 'answer') { // where he was: a moon, and petals. Where he is: three cuts

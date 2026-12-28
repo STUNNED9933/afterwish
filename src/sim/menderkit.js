@@ -478,6 +478,7 @@ export const menderKitMethods = {
   },
   /** She is down: a wing over whoever is near, and the ground's answer. */
   landed(slot, x, z, n, dmg, r) {
+    if (this.troveOn) this.troveToll(x, z, n); // (sim/mendertroves.js) on the old bell?
     const p = this.player, pid = this.cur.pid, pr = this.mods.pr;
     if (n) {
       p.updraftT = Math.max(p.updraftT || 0, pr && pr.dwUpdraft ? this.prK('dwUpdraft').lasts : 3); const to = [];

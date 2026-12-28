@@ -43,6 +43,9 @@ visable to players."
 | Grovekeeper | The Seed Satchel | blooms of the old forest | a wild seed: plant it on its patch, grow it with fights within 18 m (your spirits beside it double it), pick it; one in five blooms one rarer |
 | Ley Mage | The Ley Stones | stones of the ley lines | a node stirs unseen: in your Ley Circle a needle points to it and hums faster as you near; draw the circle on it |
 | Corsair | The Doubloon Chest | coins of far ports | torn map pieces from kills; three make a map with an X; dig there, and two dice decide the coin's rarity (doubles, one rarer) |
+| Whalesinger (2.78.4, closed with the Mender) | The Shell Shelf | shells with a song in them | a calf of light surfaces alone: keep it between you and your whale (3 to 7 s in all) |
+| Soulstitcher (2.78.4) | The Mending Basket | keepsakes that came apart | 2 to 5 enemies carry a scrap: sew all of them at once |
+| Dawnwing (2.78.4) | The Quiet Bells | bells nobody rings any more | an old bell stands: come down on it with your wings open, 1 to 3 times |
 
 ## On screen
 

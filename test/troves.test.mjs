@@ -25,9 +25,9 @@ const begin = (w, spec, id) => { const ev0 = w.events.length; const on = w.trove
 const got = (w, spec, id) => !!w.troveState()[spec].got[id];
 
 { // the tables
-  ok(TROVE_SPECS.length === 11 && !TROVES.sharpshooter && TROVE_SPECS.every((s) => SPECS[s]), 'eleven collections, one for every subclass but the Sharpshooter (hers is the Roost)');
+  const ALL = process.env.AW_MENDER === '1' ? 14 : 11; ok(TROVE_SPECS.length === ALL && !TROVES.sharpshooter && TROVE_SPECS.every((s) => SPECS[s]), 'eleven collections, one for every subclass but the Sharpshooter (hers is the Roost)');
   const methods = new Set(TROVE_SPECS.map((s) => TROVES[s].method)), names = new Set(TROVE_SPECS.map((s) => TROVES[s].name));
-  ok(methods.size === 11 && names.size === 11, 'no two share a way of finding, or a name');
+  ok(methods.size === ALL && names.size === ALL, 'no two share a way of finding, or a name');
   for (const s of TROVE_SPECS) {
     const T = TROVES[s], R = T.items.map((I) => I.rarity).join('');
     ok(T.items.length === 8 && R === '00112234' && T.items.every((I) => I.maps.every((m) => MAPS[m])) && T.items.filter((I) => I.tier >= 3).length === 1 && T.items.find((I) => I.rarity === 4).tier >= 3, `${T.name}: eight, Common to Immortal (the Immortal on Tier III), on real maps`);
@@ -204,7 +204,7 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   const w = make('corsair'), p = w.player, st = w.troveState().corsair;
   ok(!hasTitle(p, 'trove_corsair'), 'no title before all eight');
   for (const I of TROVES.corsair.items) st.got[I.id] = 1;
-  ok(hasTitle(p, 'trove_corsair') && !hasTitle(p, 'trove_bulwark') && new Set(TROVE_SPECS.map((s) => TROVES[s].title)).size === 11, 'all eight: its own title (each collection a different one)');
+  ok(hasTitle(p, 'trove_corsair') && !hasTitle(p, 'trove_bulwark') && new Set(TROVE_SPECS.map((s) => TROVES[s].title)).size === TROVE_SPECS.length, 'all eight: its own title (each collection a different one)');
 }
 { // (1.74.17) every meeting says what to do as it begins, and how long there is (Ko Ko: "the crest hall random spawn
   // also doesn't say what to do ... no tip like the dragon catching for the sharpshooter")

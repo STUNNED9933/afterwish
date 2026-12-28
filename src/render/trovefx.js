@@ -40,6 +40,12 @@ export function createTroveFx(scene) {
     });
     return null;
   };
+  // (2.78.4) the Soulstitcher's scraps (a small square of red cloth over whoever carries one), and the Dawnwing's bell on its frame
+  const scraps = Array.from({ length: 5 }, () => { const m = add(new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), new THREE.MeshBasicMaterial({ color: 0xff3a55, side: THREE.DoubleSide, transparent: true, depthWrite: false }))); m.visible = false; root.add(m); return m; });
+  const bell = new THREE.Group(), wood = new THREE.MeshStandardMaterial({ color: 0x5a4230, roughness: 0.9 }), brass = new THREE.MeshStandardMaterial({ color: 0xc89a4a, roughness: 0.35, metalness: 0.7, emissive: 0x3a2408 });
+  { const hang = new THREE.Group(); hang.position.y = 2.7; const prof = [[0.06, 0], [0.3, -0.08], [0.42, -0.4], [0.5, -0.8], [0.68, -1.08], [0.66, -1.12]].map(([x, y]) => new THREE.Vector2(x, y)); hang.add(new THREE.Mesh(new THREE.LatheGeometry(prof, 20), brass)); const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), wood); tongue.position.y = -1.1; hang.add(tongue); bell.add(hang);
+    for (const x of [-1, 1]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3, 0.2), wood); leg.position.set(x, 1.5, 0); leg.rotation.z = -x * 0.1; bell.add(leg); } const bar = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.2, 0.24), wood); bar.position.y = 2.85; bell.add(bar); bell.visible = false; root.add(bell); brass.side = THREE.DoubleSide; }
+  let bellN = 0, bellAt = -9;
   const place = (o, x, z, y = 0) => o.position.set(x, y, z);
   let t = 0;
   return {
@@ -76,6 +82,16 @@ export function createTroveFx(scene) {
           const a = Math.atan2(on.z - p.ley.z, on.x - p.ley.x), d = Math.hypot(on.x - p.ley.x, on.z - p.ley.z);
           needle.visible = true; place(needle, p.ley.x + Math.cos(a) * 1.6, p.ley.z + Math.sin(a) * 1.6, 0.25); needle.rotation.set(0, -a, 0);
           needle.material.opacity = 0.5 + 0.45 * Math.max(0, Math.sin(t * (4 + 18 / Math.max(2, d)))); // it hums faster as you near
+        } else if (on.kind === 'hear') { // (2.78.4) the calf: a small light in a ring of water, brighter while it hears them both
+          ground.visible = true; ground.material.color.copy(c); ground.material.opacity = (on.seen ? 0.65 : 0.3) + 0.12 * Math.sin(t * (on.seen ? 7 : 2)); ground.scale.setScalar(1.8 + 0.15 * Math.sin(t * 2)); place(ground, on.x, on.z, 0.15);
+          beam.visible = true; beam.material.color.copy(c); beam.material.opacity = on.seen ? 0.3 : 0.12; place(beam, on.x, on.z, 7);
+          const S = model('crystal', 0.7); if (S) { S.visible = true; place(S, on.x, on.z, 0.9 + 0.25 * Math.sin(t * 1.6)); S.rotation.y = t * 0.8; S.material.color.copy(c); if (S.material.emissive) { S.material.emissive.copy(c); S.material.emissiveIntensity = on.seen ? 1.2 : 0.5; } }
+        } else if (on.kind === 'stitch') {
+          (on.ids || []).slice(0, scraps.length).forEach((id, i) => { const e3 = world.enemyById(id), S = scraps[i]; if (!e3 || e3.dead) return; S.visible = true; place(S, e3.x, e3.z, (e3.def.height || 2) + 1.15 + 0.08 * Math.sin(t * 3 + i)); S.rotation.set(0.3 * Math.sin(t * 2 + i), t + i, 0.4); S.material.opacity = e3.sewT > world.time ? 1 : 0.75; });
+        } else if (on.kind === 'toll') {
+          bell.visible = true; if ((on.n || 0) !== bellN) { bellN = on.n || 0; bellAt = t; } const sw = Math.exp(-(t - bellAt) * 1.1) * Math.sin((t - bellAt) * 7) * 0.5; place(bell, on.x, on.z, 0); bell.children[0].rotation.z = sw;
+          beam.visible = true; beam.material.color.copy(c); beam.material.opacity = 0.13; place(beam, on.x, on.z, 7);
+          ground.visible = true; ground.material.color.copy(c); ground.material.opacity = 0.3 + 0.15 * Math.sin(t * 2.5); ground.scale.setScalar(WAYS.toll.near); place(ground, on.x, on.z, 0.15);
         } else if (on.kind === 'mark') {
           const e2 = world.enemyById(on.mark);
           if (e2 && !e2.dead && Math.hypot(e2.x - p.x, e2.z - p.z) <= WAYS.mark.glint + (on.hitAt != null ? 99 : 0)) { thread.visible = true; place(thread, e2.x, e2.z, 3.6 + 0.1 * Math.sin(t * 4)); thread.material.opacity = 0.55 + 0.35 * Math.sin(t * 6); }

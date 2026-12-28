@@ -138,6 +138,15 @@ export function trovePrompt(world, keyOf) {
         [`Follow the needle: <b>${Math.round(far)} m</b> to go.`, inLey && far < 6],
         [`Draw your Ley Circle (${k('w')}) on the node.`, false],
       ],
+      hear: () => [
+        ['Go to <b>the calf of light</b>.', far < 14],
+        [`Keep it <b>between you and your whale</b>: point ${k('q')} past it and your whale swims to the far side. <b>${on.n || 0} of ${on.need} s</b>.`, false],
+      ],
+      stitch: () => [[`Every enemy with a <b>red scrap</b> on it: sew them all at once. ${k('q')} goes through several. <b>${on.n || 0} of ${on.need} sewn</b>.`, false]],
+      toll: () => [
+        ['Go to <b>the old bell</b>, and strike anything near it until your wings are open.', close && (p.lift || 0) > 0],
+        [`Come down on the bell: ${k('w')}, ${k('x')} or ${k('b3')}. <b>${on.n || 0} of ${on.need}</b>.`, false],
+      ],
     };
     const f = L[on.kind];
     if (!f) return null;
@@ -172,6 +181,9 @@ export function troveTip(ev, keyOf) {
     kindle: `Lay your Line of Fire (${k('w')}) all the way round the brazier, so the fire rings it. ${W.kindle.secs} seconds.`,
     glacier: `Blows only chip the ice. Stack Hoarfrost on it, then Shatter it: ${W.glacier.need[r]} Shatter${W.glacier.need[r] === 1 ? '' : 's'} within ${W.glacier.secs} seconds.`,
     dowse: `Stand in your Ley Circle (${k('w')}): a needle points to the node, louder the nearer you are. Draw your circle on the node. ${W.dowse.secs} seconds.`,
+    hear: `Keep it between you and your whale for ${W.hear.need[r]} seconds in all. Point ${k('q')} past it, and your whale swims to the far side.`,
+    stitch: `${W.stitch.need[r]} enemies here carry a red scrap each. Sew them all at once.`,
+    toll: `Strike until your wings are open, then come down on the bell: ${W.toll.need[r]} time${W.toll.need[r] === 1 ? '' : 's'}.`,
     grow: 'Walk onto its patch to plant it, then fight near it to make it grow (your spirits beside it count twice).',
   };
   return tip[ev.kind] || '';
@@ -181,13 +193,13 @@ export function troveTip(ev, keyOf) {
 export function troveWords(ev, world) {
   const T = TROVES[ev.spec], I = ev.id ? troveItem(ev.spec, ev.id) : null;
   if (!T && ev.what !== 'step' && ev.what !== 'cue') return {};
-  const verb = { edge: 'A Challenger comes', parry: 'A herald knight bars the road', draw: 'A wandering master waits', gale: 'A gust trail opens', mark: 'A wanted mark is here', shade: 'Starglass falls nearby', kindle: 'A cold brazier stands', glacier: 'A blade rises in the ice', grow: 'A wild seed', dowse: 'A ley node stirs' };
+  const verb = { edge: 'A Challenger comes', parry: 'A herald knight bars the road', draw: 'A wandering master waits', gale: 'A gust trail opens', mark: 'A wanted mark is here', shade: 'Starglass falls nearby', kindle: 'A cold brazier stands', glacier: 'A blade rises in the ice', grow: 'A wild seed', dowse: 'A ley node stirs', hear: 'A calf of light surfaces', stitch: 'A keepsake came apart', toll: 'An old bell stands here' };
   if (ev.what === 'coming') return { banner: [verb[ev.kind] || 'Something is here', `${I ? I.foe || I.name : ''} · ${TROVE_RARITY[ev.rarity]} ${T.noun}${ev.owned ? ' (found before: it pays again)' : ''}${ev.again ? ' · back again, and easier this time' : ''}`], rare: ev.rarity >= 2 || ev.again > 0 };
   // (1.101) due in a crowd: it waits until that is over, and says so
-  if (ev.what === 'held') return { banner: [`${verb[ev.kind] ? verb[ev.kind].replace(/ (comes|bars the road|waits|opens|is here|falls nearby|stands|rises in the ice|stirs)$/, '') : 'Something'} has seen you`, `${I ? I.foe || I.name : ''} · ${TROVE_RARITY[ev.rarity]} ${T.noun} · waiting until ${ev.why === 'boss' ? 'the boss has fallen' : ev.why === 'breach' ? 'the Breach is over' : 'this is over'}`], rare: true };
+  if (ev.what === 'held') return { banner: [`${verb[ev.kind] ? verb[ev.kind].replace(/ (comes|bars the road|waits|opens|is here|falls nearby|stands here|stands|rises in the ice|stirs|surfaces|came apart)$/, '') : 'Something'} has seen you`, `${I ? I.foe || I.name : ''} · ${TROVE_RARITY[ev.rarity]} ${T.noun} · waiting until ${ev.why === 'boss' ? 'the boss has fallen' : ev.why === 'breach' ? 'the Breach is over' : 'this is over'}`], rare: true };
   if (ev.what === 'found') return { rare: [ev.first ? `${ev.name}: yours` : `${ev.name}, again`, `${T.name}: ${ev.n} of ${T.items.length}${ev.first ? ` · ${trovePowerText(ev.spec, world.troveState()[ev.spec])} for good` : ''}${ev.first && ev.n >= T.items.length ? ` · all found: the title “${T.title}” is yours` : ''} ·${ev.exp ? ` +${ev.exp.toLocaleString()} EXP,` : ''} +${ev.gold.toLocaleString()} gold, +${ev.dust} Wishdust, and a chest`] }; // (2.6.10) EXP too
   if (ev.what === 'lost') {
-    const why = { above: 'It fell, but you were not below half your health: the trophy is not yours. (A small chest for the fight.)', time: { parry: 'The herald knight marched on. Another will come: next time, press Space as it flashes white to parry its blows.', edge: 'The Challenger left. Another will come.', shade: 'The starglass faded. More will fall: throw your shadow to find it.', kindle: 'The brazier went cold. Another will stand: ring it all the way round with your Line of Fire.', glacier: 'The ice sank back into the ground. Another blade will rise.', dowse: 'The node went still. Another will stir: stand in your Ley Circle and follow the needle.', gale: 'The gust trail faded. Another will open.', draw: 'The master walked on. Another will wait.', mark: 'The mark moved on. Another will come.' }[ev.kind] || 'It is gone. Another will come.', switched: 'You changed subclass: it is gone.', left: 'You left: it is gone.', early: 'Too soon: the master bows, and walks on.', late: 'The master has waited long enough for today, and walks on.', slipped: 'Too slow: it slipped away into the crowd.', gone: 'It is gone.', taken: 'Another hero landed the last blow: it is not yours this time.' }[ev.why] || 'It is gone.';
+    const why = { above: 'It fell, but you were not below half your health: the trophy is not yours. (A small chest for the fight.)', time: { parry: 'The herald knight marched on. Another will come: next time, press Space as it flashes white to parry its blows.', edge: 'The Challenger left. Another will come.', shade: 'The starglass faded. More will fall: throw your shadow to find it.', kindle: 'The brazier went cold. Another will stand: ring it all the way round with your Line of Fire.', glacier: 'The ice sank back into the ground. Another blade will rise.', dowse: 'The node went still. Another will stir: stand in your Ley Circle and follow the needle.', gale: 'The gust trail faded. Another will open.', draw: 'The master walked on. Another will wait.', mark: 'The mark moved on. Another will come.', hear: 'The calf dived again. Another will surface: keep it between you and your whale.', stitch: 'The scraps blew away. More will come: sew every enemy that carries one, all at once.', toll: 'The bell sank out of sight. Another will stand: come down on it with your wings open.' }[ev.kind] || 'It is gone. Another will come.', switched: 'You changed subclass: it is gone.', left: 'You left: it is gone.', early: 'Too soon: the master bows, and walks on.', late: 'The master has waited long enough for today, and walks on.', slipped: 'Too slow: it slipped away into the crowd.', gone: 'It is gone.', taken: 'Another hero landed the last blow: it is not yours this time.' }[ev.why] || 'It is gone.';
     // (1.101) it has not gone far
     const back = ev.back > 0 ? (ev.why === 'left' || ev.why === 'switched' ? ` It will find you again after ${ev.back} more enemies.` : ` It has not gone far: it comes again after ${ev.back} more enemies, and easier.`) : '';
     return { hint: why.replace(/ (Another|More) will [a-z]+\./, '').replace(/ (Another|More) will [a-z]+: ([a-z])/, (m, a, c) => ' ' + (c === 'n' ? 'N' : c.toUpperCase())).replace('it is gone.', 'it has gone for now.').replace(/^It is gone\.$/, 'It got away.') + back };

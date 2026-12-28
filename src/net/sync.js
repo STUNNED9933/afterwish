@@ -263,7 +263,7 @@ export function makeSnapshot(world, pid, memo) {
       stopT: world.stopT > 0 ? r2(world.stopT) : undefined, // (1.8) Dimension Step: the world holds still
       time: r2(world.time), // (1.9) the world's clock (emotes and stickers are timed by it)
       // (1.74) this hero's own collection meeting (sim/troves.js), for its prompt, its button and what the world shows of it
-      trove: world.troveOn && world.troveOn.pid === pid ? (({ spec, id, kind, rarity, map, pid: tp, x, z, t, n, need, phase, rings, i, seen, eid, mark, hitAt }) => ({ spec, id, kind, rarity, map, pid: tp, x: r2(x), z: r2(z), t: r2(t), n, need, phase, rings, i, seen, eid, mark, hitAt })(world.troveOn)) : null,
+      trove: world.troveOn && world.troveOn.pid === pid ? (({ spec, id, kind, rarity, map, pid: tp, x, z, t, n, need, phase, rings, i, seen, eid, mark, hitAt, ids }) => ({ spec, id, kind, rarity, map, pid: tp, x: r2(x), z: r2(z), t: r2(t), n, need, phase, rings, i, seen, eid, mark, hitAt, ids })(world.troveOn)) : null,
       troveDig: p.troveDigT > 0 ? r2(p.troveDigT) : undefined,
       me: changedOnly(lightPlayer(p), memo),
       hero: { portalT: r2(world.portalT), portalArmed: world.portalArmed, portalOn: world.portalOn && world.map ? world.map.portals.indexOf(world.portalOn) : -1, wayT: r2(world.wayT), wayArmed: world.wayArmed, respawnT: r2(world.respawnT), stats: world.stats, ckpt: world.maxCheckpoint || 1 }, // (0.61.1) how far this hero has reached in the Echo Ring

@@ -12214,7 +12214,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         }
         else if (ev.what === 'found') { hud.rare(W.rare[0], W.rare[1], 'trove'); renderer.wyrmCheer({ x: ev.x, z: ev.z, color: col }); hud.screenFlash(0.2); if (ev.first) sfx.eternalFanfare(); else sfx.questDone(); hud.float(renderer, ev.x, 3.2, ev.z, `+${ev.gold} gold`, 'chain'); }
         else if (ev.what === 'lost') { hud.hint(W.hint, 7); sfx.tone && sfx.tone(330, 0.2, { type: 'sine', vol: 0.06 }); }
-        else if (ev.what === 'step') { if (ev.x != null && ev.kind !== 'grow' && ev.kind !== 'map') hud.float(renderer, ev.x, 3.6, ev.z, ev.need ? `${ev.n} / ${ev.need}` : ev.kind === 'shade' ? 'There!' : ev.kind === 'kindle' ? 'Not all the way round' : ev.kind === 'dowse' ? `${ev.far} m off` : ev.kind === 'edge' && ev.held ? 'It will not fall while you are above half health' : '', 'chain'); sfx.ping(); }
+        else if (ev.what === 'step') { if (ev.x != null && ev.kind !== 'grow' && ev.kind !== 'map') hud.float(renderer, ev.x, 3.6, ev.z, ev.need ? `${ev.n} / ${ev.need}` : ev.kind === 'shade' ? 'There!' : ev.kind === 'kindle' ? 'Not all the way round' : ev.kind === 'dowse' ? `${ev.far} m off` : ev.kind === 'toll' && ev.soft ? 'Open your wings first' : ev.kind === 'edge' && ev.held ? 'It will not fall while you are above half health' : '', 'chain'); sfx.ping(); }
         else if (ev.what === 'held') { hud.rare(W.banner[0], W.banner[1], 'trove'); sfx.ping(); } // (1.101) due in a crowd: it waits
         else if (W.banner) { hud.banner(W.banner[0], W.banner[1]); sfx.ping(); }
         else if (W.hint) hud.hint(W.hint, 5);

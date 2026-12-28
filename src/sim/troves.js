@@ -26,6 +26,7 @@
 //   corsair       The Doubloon Chest torn map pieces from kills: three make a map; dig at the X and roll the dice for the coin
 
 import { dCos, dSin, dHypot, dAtan2 } from './dmath.js';
+import { M_TROVES, M_WAYS, menderTroveMethods } from './mendertroves.js'; // (2.78.4) the Mender's three
 
 export const TROVE_RARITY = ['Common', 'Rare', 'Epic', 'Mythic', 'Immortal'];
 export const TROVE_COLOR = ['#c9c2ae', '#5aa8ff', '#b07aff', '#ff8a3a', '#ff4a5c'];
@@ -225,6 +226,7 @@ export const TROVES = {
       it('luckycoin', 'The Lucky Coin', 4, ['wilds', 'skyroad'], 'Both sides are heads. Both sides are tails. It depends who is asking.', { tier: 3 }),
     ],
   },
+  ...M_TROVES,
 };
 export const TROVE_SPECS = Object.keys(TROVES);
 /** Has this hero found every thing of this collection (the account's record, in the shop)? */
@@ -256,6 +258,7 @@ export const WAYS = {
   grow: { kills: [10, 14, 18, 24, 30], near: 18, spirit: 6, plant: 1.8, up: 0.2 },
   dowse: { secs: 150, near: 2.8, from: 12, to: 24 },
   map: { pieces: 3, chance: [1 / 70, 1 / 35], dig: 3, near: 1.8 },
+  ...M_WAYS,
 };
 
 /** The account's collections, checked: { [spec]: { got: { id: times }, track, sign, seed, pieces, x } }. */
@@ -326,10 +329,11 @@ export function ringTurn(pts, x, z) {
 }
 
 export const troveMethods = {
+  ...menderTroveMethods,
   /** The hero's collections (the account's, inside its shop record). */
   troveState(p = this.player) {
     const S = this.shopOf(p);
-    if (!S.troves || typeof S.troves !== 'object' || !S.troves.berserker) S.troves = cleanTroves(S.troves);
+    if (!S.troves || typeof S.troves !== 'object' || TROVE_SPECS.some((s) => !S.troves[s])) /* (2.78.4: any missing, not only the first: a collection newer than the save) */ S.troves = cleanTroves(S.troves);
     return S.troves;
   },
   /** This hero's subclass collection ({ spec, T, st }) or null (no subclass, or the Sharpshooter: hers is the Roost). */
@@ -493,6 +497,7 @@ export const troveMethods = {
   },
   /** Whatever the meeting put in the world goes (quietly). */
   troveClear(on) {
+    if (on.ids) this.stitchClear(on);
     if (on.eid != null) { const e = this.enemyById(on.eid); if (e && !e.dead) { e.dead = true; e.gone = true; e.hp = 0; } }
     if (on.mark != null) { const e = this.enemyById(on.mark); if (e) { e.trove = false; e.troveMark = false; } }
   },
@@ -513,6 +518,7 @@ export const troveMethods = {
   /** (hitEnemy) what a meeting's enemy takes; and the first blow on a mark starts its clock. */
   troveGuard(e, dmg, opts = {}) {
     const on = this.troveOn;
+    if (on && on.kind === 'stitch' && on.ids.includes(e.id)) return Math.min(dmg, Math.max(0, e.hp - 1)); // (2.78.4) it holds the scrap until all of them are sewn
     if (!on || (on.eid !== e.id && on.mark !== e.id)) return dmg;
     // (1.101) a friend may fight beside you, but the last blow is its own hero's: nobody takes it from you
     if (this.cur && this.cur.pid !== on.pid && (on.kind === 'edge' || on.kind === 'mark')) return Math.min(dmg, Math.max(0, e.hp - 1));

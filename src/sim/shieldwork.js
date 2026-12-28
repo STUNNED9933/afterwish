@@ -111,6 +111,7 @@ export const shieldworkMethods = {
     this.emit('shieldwork', { slot, name: C.name, x: p.x, z: p.z, hero: this.cur ? this.cur.pid : 0 });
     if (slot === 'c') this.delayed.push({ t: 0.12, kind: 'sw', what: 'left', pid: this.cur.pid, slot, x: r2(at.x), z: r2(at.z), dmg: (p.leap ? p.leap.dmg : 0) * COMBO.fall.leftShare });
     this.comboEcho();
+    if (this.troveOn && this.troveSting) this.troveSting(); // (the Crest Hall's herald is stung into striking)
     return true;
   },
   /** A guard of `share` of her health, on top of what stands, up to `most`. */

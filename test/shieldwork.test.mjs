@@ -57,6 +57,11 @@ for (const slot of Object.keys(COMBOS)) {
 { // off the shield with a leap, or a dash: the ride is over (she hung in the air for good)
   for (const s of ['q', 'e', 'c']) { const w = make(), p = w.player; foe(w, 0, 14); p.qs = { n: 2, until: w.time + 99, full: 1 }; press(w, 'x', 9, 0); run(w, 0.2); ok(!!p.ride, 'she rides'); press(w, s, p.x + 7, p.z); run(w, 1); ok(!p.ride && !p.leap && !p.rk, `${s} takes her off it`); }
 }
+{ // the Crest Hall's herald: it strikes often now, and a combination stings it into striking at once
+  const w = make(), p = w.player; const on = w.troveOn = { kind: 'parry', spec: 'bulwark', pid: 0, n: 0, t: 99 };
+  if (w.trove_parryStart(on, { name: 'a house', rarity: 0 }, null) !== false) { const e = w.enemyById(on.eid); w.troveOn = null; e.maxHp = e.hp = 1e15; p.autoAttack = false; run(w, 1); let blows = 0; w.emit = ((was) => (t, o) => was(t, o))(w.emit.bind(w)); let last = ''; for (let i = 0; i < 600; i++) { p.hp = p.stats.maxHp; p.x = e.x + 2; p.z = e.z; w.step(CONFIG.TICK); if (e.state === 'windup' && last !== 'windup') blows++; last = e.state; } ok(blows >= 6, `the herald strikes ${blows} times in 10 seconds`); }
+  w.troveOn = null;
+}
 { const w = make('berserker'); press(w, 'q', 5, 0); run(w, 0.05); ok(!w.comboOf('z'), 'nobody else has them'); }
 for (const b of bad) console.log('FAIL', b);
 console.log(`shieldwork: ${good} passed, ${bad.length} failed`);

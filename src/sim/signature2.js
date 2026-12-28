@@ -230,6 +230,7 @@ export const sig2Methods = {
     if (!B || !from || !Number.isFinite(from.x) || !Number.isFinite(from.z)) return false;
     if (dist(from.x, from.z, p.x, p.z) > 0.4 && angGap(dAtan2(from.z - p.z, from.x - p.x), B.a) > S.arc / 2) return false;
     B.stored = Math.min(S.max, B.stored + 1);
+    if (src && src.trove && this.troveParry) this.troveParry(src); // (2.80.0) stopped on the raised shield counts too
     this.emit('sig', { k: 'hop', slot: B.slot, sig: 'brace', x: p.x + dCos(B.a) * 1.4, z: p.z + dSin(B.a) * 1.4, stored: B.stored });
     return true;
   },

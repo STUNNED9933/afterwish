@@ -154,9 +154,10 @@ export function job3Fx(r, ev) {
     case 'stormBolt': fly(V, x, z, ev.ex, ev.ez, { frame: F.RUNE, c1: 0xe0d8ff, c2: 0x7a6aff, T: 0.12, arc: 0.6, y: 1.4 }); return true;
     // ---- chain reactions
     case 'dawnMark': V.decal({ x, z, kind: 'sun', size: 1.7, color: 0xc99040, dur: 3, alpha: 0.4, spin: 1.2 }); return true;
-    case 'dawnPillar':
-      r.flash(r.geo('jobBeam', () => new THREE.CylinderGeometry(0.9, 1.2, 24, 16, 1, true).translate(0, 12, 0)), { x, z, y: 0, color: 0xffe08a, dur: 0.45, opacity: 0.85 });
-      V.emit({ x, y: 0.6, z, n: 14, frame: F.STAR, color: 0xffffff, color2: 0xffc23a, size: 0.35, life: 0.5, speed: 5, up: 4 });
+    case 'dawnPillar': // (2.80.0) a thin shaft and rising sparks, four of them at a time: with a pack marked it was a wall of white
+      if ((r.dawnAt || -9) > r.time || r.dawnAt == null || r.time - r.dawnAt > 0.2) { r.dawnAt = r.time; r.dawnN = 0; }
+      if (r.dawnN++ < 4) r.flash(r.geo('jobBeam', () => new THREE.CylinderGeometry(0.9, 1.2, 24, 16, 1, true).translate(0, 12, 0)), { x, z, y: 0, color: 0xa8701c, dur: 0.3, opacity: 0.35, sx: 0.3, sz: 0.3 });
+      V.emit({ x, y: 0.3, z, n: 5, frame: F.SPARK, color: 0xfff0c0, color2: 0xffa42a, size: 0.3, life: 0.45, speed: 1.5, up: 9, drag: 1, stretch: 2.4 });
       return true;
     case 'steelPetals': burst(V, x, z, ev.r || 4, { c1: 0xf0f4ff, c2: 0x9aa4c0, frame: F.PETAL, n: 30, up: 1 }); return true;
     case 'dragonDarts': fan(V, x, z, ev.pts, { frame: F.FLAME, c1: 0xffe08a, c2: 0xff6a10, T: 0.2, arc: 1.4 }); return true;

@@ -1562,12 +1562,12 @@ function jobFx(r, ev) {
       return;
     case 'dawnRing':
       // Dawnbreak: the ring of light Whirlwind leaves, filling in
-      V.decal({ x, z, kind: 'rune', size: (ev.r || 4) * 2, color: 0xffd870, dur: 0.55, alpha: 0.7, spin: 1.5 });
+      V.decal({ x, z, kind: 'rune', size: (ev.r || 4) * 2, color: (ev.r || 4) > 7 ? 0x9a6a20 : 0xc99a40, dur: 0.55, alpha: (ev.r || 4) > 7 ? 0.35 : 0.5, spin: 1.5 }); // (2.80.0) Dawnquake's is 11 m: it was a yellow floor
       V.ring({ x, z, r0: ev.r || 4, r1: (ev.r || 4) * 0.98, color: 0xfff0b0, dur: 0.5, thick: 0.08 });
       return;
     case 'dawnBurst':
-      V.ring({ x, z, r0: 0.5, r1: (ev.r || 4) * 1.1, color: 0xfff6d0, dur: 0.35, thick: 0.16 });
-      V.emit({ x, y: 0.5, z, n: 30, frame: F.STAR, color: 0xffffff, color2: 0xffc040, size: 0.35, life: 0.5, speed: (ev.r || 4) * 2, up: 2, drag: 2 });
+      V.ring({ x, z, r0: 0.5, r1: (ev.r || 4) * 1.1, color: 0xffdf9a, dur: 0.35, thick: 0.08 });
+      V.emit({ x, y: 0.5, z, n: 20, frame: F.STAR, color: 0xffffff, color2: 0xffc040, size: 0.35, life: 0.5, speed: (ev.r || 4) * 2, up: 2, drag: 2 });
       r.shake = Math.max(r.shake, 0.15);
       return;
     case 'wildfire':

@@ -88,7 +88,7 @@ export const TROVES = {
   },
   bulwark: {
     title: 'Keeper of Crests', name: 'The Crest Hall', noun: 'crest', nouns: 'crests', stat: 'hp', method: 'parry', color: '#d8b45a',
-    how: "A herald knight bars the road. No blow harms it: parry its blows, and it lowers its shield and yields its house's crest.",
+    how: "A herald knight bars the road. No blow harms it: parry its blows, or stop them on your raised shield, and it yields its house's crest. Q and a glowing key sting it into striking.",
     items: [
       it('thornfield', 'House Thornfield', 0, ['greenwood', 'fen'], 'A wheat sheaf on green. Farmers who held their own wall when the lord would not.'),
       it('ashby', 'House Ashby', 0, ['ridge', 'keep'], 'An oak leaf on brown. They planted a tree for every child, and lost none to the winter.'),
@@ -248,7 +248,7 @@ export const troveItem = (spec, id) => (TROVES[spec] ? TROVES[spec].items.find((
 export const WAYS = {
   // (1.101) every clock about half again to twice as long, every window wider (the old numbers are in the notes)
   edge: { hp: [14, 18, 24, 30, 40], size: 1.6, below: 0.5, secs: 240 },
-  parry: { need: [2, 3, 3, 4, 5], secs: 120 }, // (1.74.17) 60 s (was 40): time to learn the white flash; (1.101) 120
+  parry: { need: [2, 3, 3, 4, 5], secs: 120, tempo: 0.15, pace: 1.5 }, // (1.74.17) 60 s (was 40): time to learn the white flash; (1.101) 120
   draw: { need: [2, 2, 3, 3, 4], again: 0.4, secs: 150 }, // (2.62.0) `need`: Iai Slashes (Q) that find the master; `again`: seconds before the next one counts
   gale: { rings: [5, 6, 6, 7, 8], per: [5, 4.6, 4.3, 4, 3.7], gap: 7, first: 40, ring: 2.6 },
   mark: { window: [10, 9, 8, 7, 6], glint: 7, secs: 180 },
@@ -559,6 +559,12 @@ export const troveMethods = {
       else { if (this.addChestAt && !this.trial) this.addChestAt(e.x, e.z, 'wooden'); on.eid = null; this.troveEnd('above', e.x, e.z); }
     } else if (on.kind === 'mark' && on.mark === e.id) { on.mark = null; this.troveWin(e.x, e.z); }
   },
+  /** (shieldwork.js) a combination of hers near the herald: it answers at once. */
+  troveSting() {
+    const on = this.troveOn, e = on && on.kind === 'parry' && this.cur && this.cur.pid === on.pid ? this.enemyById(on.eid) : null, p = this.player;
+    if (!e || e.dead || e.state === 'windup' || dHypot(e.x - p.x, e.z - p.z) > 12) return;
+    e.atkCd = 0; if (e.state === 'recover') e.t = Math.min(e.t, 0.1); e.stunT = 0;
+  },
   /** (hitPlayer) a parried blow from the herald knight. */
   troveParry(e) {
     const on = this.troveOn;
@@ -627,6 +633,8 @@ export const troveMethods = {
     if (!F) return false;
     const { e } = F;
     e.name = `Herald of ${I.name}`; e.troveSize = 1.3; e.aggro = true;
+    // (2.80.0) Ko Ko: "her method of collection for the crest hall can also get annoying as the rare spawn is so slow to attack for her to block": it strikes about three times as often, keeps up with her, and is stung into it by her combinations (troveSting)
+    this.setPace(e, 1, WAYS.parry.tempo, WAYS.parry.pace);
     e.maxHp = e.hp = Math.max(e.maxHp, 1000) * 50;
     Object.assign(on, { eid: e.id, x: at.x, z: at.z, need: WAYS.parry.need[I.rarity], t: WAYS.parry.secs });
   },

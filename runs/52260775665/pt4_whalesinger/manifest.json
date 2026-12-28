@@ -1,0 +1,29 @@
+{
+  "id": "pt4_whalesinger",
+  "prompt": "A singer riding her whale through the night sea: a woman of twenty-eight with very long loose sea-teal hair with one white lock at the brow, pale grey-blue eyes, a few freckles, a beautiful calm face, her lips just parted on a note. A long fitted navy harbour coat with silver trim, open over a white high-collared shirt, slim black trousers. She stands sideways on the back of a great humpback whale made of blue light: knees deeply bent, one boot far ahead of the other, leaning into the turn with one hand trailing low on the whale's glowing skin and the other arm swept out behind her, looking over her shoulder straight at us; hair and coat streaming back. The whale is seen from the side, whole and plainly a whale, long ridged throat, small wise eye, one huge fin raised, curving down across the picture from upper right to lower left through glowing spray. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her late twenties, East Asian features, fair skin, attractive, dangerous, confident. A low, leaning, wind-blown silhouette like a surfer's, she is large in the upper half and close to us, the whale sweeping under her across the lower half, her whole face visible. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and midnight blue with drops of water and points of blue light. Vertical composition, the face in the upper third, clearly lit. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 375,
+  "steps": {
+    "image": {
+      "task": "18dfd227-565f-4503-a4f8-a5407fd7b77b",
+      "result": {
+        "task_id": "18dfd227-565f-4503-a4f8-a5407fd7b77b",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt4_whalesinger/image/tripo-out/a-singer-riding-her-whale-throug-18dfd227",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt4_whalesinger/image/tripo-out/a-singer-riding-her-whale-throug-18dfd227/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 365,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-singer-riding-her-whale-throug-18dfd227/generated_image.png",
+    "image/tripo-out/a-singer-riding-her-whale-throug-18dfd227/preview.png",
+    "image/tripo-out/a-singer-riding-her-whale-throug-18dfd227/task.json"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "task_id": "18dfd227-565f-4503-a4f8-a5407fd7b77b",
+  "type": "text_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "A singer riding her whale through the night sea: a woman of twenty-eight with very long loose sea-teal hair with one white lock at the brow, pale grey-blue eyes, a few freckles, a beautiful calm face, her lips just parted on a note. A long fitted navy harbour coat with silver trim, open over a white high-collared shirt, slim black trousers. She stands sideways on the back of a great humpback whale made of blue light: knees deeply bent, one boot far ahead of the other, leaning into the turn with one hand trailing low on the whale's glowing skin and the other arm swept out behind her, looking over her shoulder straight at us; hair and coat streaming back. The whale is seen from the side, whole and plainly a whale, long ridged throat, small wise eye, one huge fin raised, curving down across the picture from upper right to lower left through glowing spray. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her late twenties, East Asian features, fair skin, attractive, dangerous, confident. A low, leaning, wind-blown silhouette like a surfer's, she is large in the upper half and close to us, the whale sweeping under her across the lower half, her whole face visible. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and midnight blue with drops of water and points of blue light. Vertical composition, the face in the upper third, clearly lit. No text, no letters, no logo, no watermark, no border, no frame.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-28T08:54:54.064917Z",
+  "completed_at": "2026-12-28T08:55:33.142559Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

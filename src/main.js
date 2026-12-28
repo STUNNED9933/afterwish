@@ -650,7 +650,7 @@ function start(hot = {}) {
   // (2.13.4) and across: Ko Ko, "pause menu character portrait for wind runner is wrong": the Windrunner leans in from
   // the left of his painting, so a tall crop down the middle cut his face off
   const PORTRAIT_FOCUS_X = { windrunner: 22, berserker: 42 };
-  const PORTRAIT_FOCUS = { berserker: 12, bulwark: 0, samurai: 0, sharpshooter: 0, windrunner: 15, grovekeeper: 15, assassin: 18, shadowdancer: 12, corsair: 9, pyromancer: 18, whalesinger: 0, soulstitcher: 0, dawnwing: 0, frostbinder: 3, leymage: 15 };
+  const PORTRAIT_FOCUS = { berserker: 12, bulwark: 0, samurai: 0, sharpshooter: 0, windrunner: 15, grovekeeper: 15, assassin: 18, shadowdancer: 12, corsair: 9, pyromancer: 18, whalesinger: 0, soulstitcher: 6, dawnwing: 20, frostbinder: 3, leymage: 15 };
   let mode = 'title';
   let rebirthSure = false; // the rebirth button's "Are you sure?" (0.66: reset by setMode and after 6 s)
   let rebirthSureT = 0;

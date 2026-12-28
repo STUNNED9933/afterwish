@@ -2975,7 +2975,7 @@ export class Hud {
   tally(renderer, key, amount, x, y, z, cls, side, say) {
     if (!(amount > 0)) return;
     const s = renderer.project(x, y, z); if (!s.visible) return;
-    const T = this.tallies || (this.tallies = new Map()), now = performance.now(), was = T.get(key), place = (el) => { el.style.transform = `translate(${Math.round(s.x + side * 52)}px, ${Math.round(s.y - (cls.includes('mana') ? 24 : 0))}px) translate(-50%, -50%)`; };
+    const T = this.tallies || (this.tallies = new Map()), now = performance.now(), was = T.get(key), place = (el) => { el.style.transform = `translate(${Math.round(s.x + side * 60)}px, ${Math.round(s.y - (cls.includes('mana') ? 24 : 0))}px) translate(-50%, -50%)`; };
     if (was && was.el.isConnected && now - was.at < 550 && now - was.from < 3000) {
       was.sum += amount; was.at = now; was.el.firstChild.textContent = say(was.sum); place(was.el);
       const a = was.el.getAnimations()[0]; if (a) a.currentTime = 110; // (back to where it stands full, not faded in again)

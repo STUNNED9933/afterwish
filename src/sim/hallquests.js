@@ -63,7 +63,7 @@ export const HALL_PRE = {
         done: "They're lying still again, all of them. I went round this morning and told each one it could go back to sleep.\n\nThe thing underneath will be hungry now, though. And when something's hungry, it comes up to look for its food.",
         reward: { exp: 0.25, gold: 12000, item: 5, dust: 10 } },
       { id: 'hp_maw3', level: 150, after: 'hp_maw2', name: 'The Mire-Herald', goal: { kill: 12, enemy: 'marrowwight', map: 'skullhollow' }, twist: { kind: 'leader', name: 'The Mire-Herald', affix: 'volatile' },
-        offer: "It's sent somebody ahead of it. There's a creature up in the Skull Hollow, and the Marrow-Wights follow it about like calves after a cow. My mother used to tell me about it when I wouldn't go to sleep, and I really did think she'd made it up.\n\nPlease put it back in the ground. And stand well back at the end, because it bursts.",
+        offer: "It's sent somebody ahead of it. There's a creature up in the Skull Hollow, and the Marrow-Wights follow it about like calves after a cow. My mother used to tell me about it when I wouldn't go to sleep, and I really did think she had made it up.\n\nPlease put it back in the ground. And stand well back at the end, because it bursts.",
         done: "It's gone, and I didn't have a song for it. That's never happened to me before. I just stood there.\n\nNow the hunger will come up itself. You can go through the Boss Hall, from any town, and meet it where it lives. I'm going to sing you the song that goes down. I've worked out how to turn it round at the end, so that you'll know the way back up.",
         reward: { exp: 0.35, gold: 16000, item: 6, dust: 14 } },
     ],

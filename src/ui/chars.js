@@ -152,7 +152,7 @@ export function renderMake(root, opts) {
     <article class="cm-card">
       <span class="cm-cls">${esc(CLASSES[S.cls].name)}</span>
       <h2>${esc(S.name)}</h2>
-      <p class="cm-role">${esc(CLASSES[S.cls].role || '')}</p>
+      <p class="cm-role">${esc(pick === 'dawnwing' ? 'Melee · mends as it fights' : CLASSES[S.cls].role || '')}</p>
       <p class="cm-blurb">${esc(S.blurb || '')}</p>
       <div class="cm-rates">${bars}</div>
       ${skills}

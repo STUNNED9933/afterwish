@@ -174,6 +174,9 @@ also keeps its own beat instead of the frame that noticed it.
   of a hero's stops being one, no piece is in two places. It found five throws (all caught before, none did harm): two commands where there is no map, a class named `toString`, and things with a `toString` of their
   own, refused at the door now (`plainMsg`).
 - **Two with no patience, online** (`tools/playtest/monkey_online.py`): two accounts in one world, pressing anything, travelling, trading, reloading the page in the middle of it: 14 reloads, nothing lost.
+- **What a hero loses and gets back** (`hud.tally`): lost on the left, health back on the right, mana above it, and what comes within half a second of the last is added to it: one number that grows, where five lay
+  on top of each other. What an enemy at the top of the screen has over its head goes under the boss's bar, not through it.
+- The Mender's three portraits painted again beside the other sixteen (Ko Ko: "they seem a little off from the rest of the cast"), each in a pose nobody else has.
 - The nine Boss Hall quests in the way people here speak now; the emote wheel closes when another window opens.
 
 ### Out of your way (2.78.1)

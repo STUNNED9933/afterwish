@@ -69,6 +69,7 @@ export function fight(spec, mapId, opts = {}) {
     // the boss's wind-ups: a parry one time in two, a roll out of a red one one time in two
     if (b.state === 'windup' && b.atk) {
       const key = b.id + ':' + Math.round((w.time - b.t) * 10), rem = b.dur - b.t;
+      if (w.kit.c && w.kit.c.sig === 'moon' && !(p.cd.c > 0) && !p.moon && rem < 0.7 && !seen.has('m' + key)) { seen.add('m' + key); if (w._avg && w._avg.rnd() < 0.6) { seen.add(key); w.command({ type: 'cast', slot: 'c', x: b.x, z: b.z }); } } // (2.82.0)
       if (rem < 0.2 && !seen.has(key)) { seen.add(key); if (w._avg && w._avg.rnd() < 0.5) { if (b.atk.parryable && b.atk.shape !== 'shot') w.command({ type: 'parry' }); else if (!(p.cd.e > 0)) w.command({ type: 'cast', slot: 'e', x: p.x - (b.x - p.x), z: p.z - (b.z - p.z) }); } }
     }
     // (2.16.8) a doom mark under the hero: out of it, three times in four (an average player; it hits for a share of

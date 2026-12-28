@@ -10,7 +10,7 @@ const W = 1.3;
 export const PURE = {
   // the Warrior
   Rend: W, 'Flail Swing': W, 'Blood Frenzy': 3, 'Send Off': 2, 'Crimson Rush': 2, 'Shield Bash': W, 'Shield Toss': 2.5, "Dawn's Call": 2, 'Judgment Bell': 2.5,
-  'Crescent Moon': 2, 'Flash Draw': W, 'One Breath': 2.6, 'Quiet Sheath': W, 'Hundred Moons': 2.5, 'Hundred Blossoms': 2.5, 'Field of Blades': 2,
+  'Crescent Moon': 2, 'Hanging Cut': W, 'One Breath': 2.6, 'Quiet Sheath': W, 'Hundred Moons': 2.5, 'Hundred Blossoms': 2.5, 'Field of Blades': 2,
   // the Archer
   'Piercing Shot': W, 'Bank Shot': 2.5, 'Strafing Fire': 4, Skyfall: 3, Deadeye: 4, 'Sky Lance': 2, 'Gale Arrow': W, Crosswind: 3, 'Turning Wind': 4, 'Eye of Heaven': 4, 'Thorn Lash': W, Uproot: 2.5, Worldroot: 2.5,
   // the Rogue

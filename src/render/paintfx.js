@@ -37,7 +37,7 @@ export function sprite(V, name, o) {
   g.add(m); m.renderOrder = o.order ?? 7; m.frustumCulled = false; g.visible = false; V.scene.add(g);
   if (o.stand) { if (o.feet) m.position.y = 0.5; if (o.tip) m.rotation.z = Math.PI; else if (o.lean) m.rotation.z = o.lean; } else { m.rotation.x = -Math.PI / 2; if (o.flip) m.scale.y = -1; }
   const step = (dt) => {
-    t += dt; if (t < 0) return true; if (t >= dur) { V.scene.remove(g); m.material.dispose(); if (o.drape) m.geometry.dispose(); return false; }
+    t += dt; if (o.stop && o.stop()) t = Math.max(t, dur); /* (2.82.0) called off */ if (t < 0) return true; if (t >= dur) { V.scene.remove(g); m.material.dispose(); if (o.drape) m.geometry.dispose(); return false; }
     const a = Math.min(1, t / draw), k = t / dur, e = ease(a), f = o.follow ? o.follow() : null, s = g0 + (g1 - g0) * ease(k); g.visible = true; U.uIn.value = U.uWay.value ? e : 1; U.uOut.value = k < out ? 0 : (k - out) / (1 - out); U.uA.value = A * (U.uWay.value ? 1 : Math.min(1, a * 1.4));
     const mv = o.move ? ease(k) : 0, r = o.rise ? o.rise[0] + (o.rise[1] - o.rise[0]) * (o.fall ? a * a : e) : 0; g.position.set((f ? f.x : o.x) + (o.move ? o.move[0] * mv : 0), y + r, (f ? f.z : o.z) + (o.move ? o.move[1] * mv : 0));
     if (o.stand) { const C = V.camera; if (C) g.rotation.y = Math.atan2(C.position.x - g.position.x, C.position.z - g.position.z); g.scale.set(o.w * s, o.h * s, 1); } else { spin += (o.spin || 0) * dt; g.rotation.y = -(o.dir || 0) + spin; g.scale.set(o.w * s, 1, o.h * s); if (o.drape && (o.spin || o.move || o.grow || !m.userData.laid)) lay(m, g, o, s); }

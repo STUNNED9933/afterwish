@@ -33,7 +33,7 @@ for (const spec of Object.keys(SPECS)) {
   const e = Object.assign(Object.create(Object.getPrototypeOf(base)), base, { id: w.nextId++, x: -5, z: 0, px: -5, pz: 0, hp: 1e14, maxHp: 1e14, state: 'recover', t: 1e9 }); w.enemies.push(e);
   const step = (s) => { for (let i = 0; i < s / T; i++) { e.x = e.px = -5; e.z = e.pz = 0; e.state = 'recover'; e.t = 1e9; w.step(T); } };
   w.command({ type: 'cast', slot: 'z', x: 6, z: 0, free: true }); step(0.6); const cd = p.cd.z, mp = p.mp; w.events.length = 0; let back = 0; for (let i = 0; i < 1.2 / T; i++) { step(T); back += w.events.filter((v) => v.type === 'castBack').length; w.events.length = 0; }
-  ok(cd > 1 && !(p.cd.z > 0.3) && back === 1, 'Flash Draw at the air: its wait comes back a moment later, said once', [cd, p.cd.z, back]);
+  ok(cd > 1 && !(p.cd.z > 0.3) && back === 1, 'Hanging Cut at the air: its wait comes back a moment later, said once', [cd, p.cd.z, back]);
   p.cd.z = 0; p.mpUntil = null; w.command({ type: 'cast', slot: 'z', x: -5, z: 0, free: true }); step(0.4); const cd2 = p.cd.z; w.events.length = 0; let again = 0; for (let i = 0; i < 1.6 / T; i++) { step(T); again += w.events.filter((v) => v.type === 'castBack').length; w.events.length = 0; } ok(cd2 > 0.5 && !again, 'and one that lands costs what it costs', [cd2, again]);
 }
 { const never = Object.keys(PURE).filter((n) => !seen.has(n)); ok(!never.length, 'every skill on the list is a skill of somebody', never.join()); }

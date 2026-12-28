@@ -40,7 +40,7 @@ const sit = (A) => { for (const e of A.foes) if (!e.dead) { e.state = 'recover';
   ok(!B.p.round && turn > 2.6 && B.took(B.foes[0]) > 0, 'and comes out at its back', turn.toFixed(2));
   const W = boss('bulwark', [[3, 0]]); W.p.reck = 0; W.cast('c', 3, 0); W.run(0.7); W.p.reck = 0; /* (2.80.0) her S is a leap now (Vault): they are locked as she lands */ const e = W.foes[0];
   ok(W.w.as(W.w.cur, () => W.w.pathGuard(e)) === 1 - PATHN.lockDr && W.p.reck === 1, 'Lock Shields: its blow does half and is a Reckoning', String(W.p.reck)); { const t0 = W.took(e); W.cast('z', 3, 0); W.run(0.5); ok(W.took(e) > t0 && W.p.cd.z > 0, 'and she can still strike while they are locked (p.lockT is a grab\'s: the same name silenced her for good)'); } W.run(PATHN.lock + 0.1); ok(W.w.as(W.w.cur, () => W.w.pathGuard(e)) === 1, 'until the lock is over');
-  const S = boss('samurai', [[3, 0]]); S.p.cd.q = 5; S.foes[0].woundN = 0; S.cast('c', 3, 0); S.run(0.3); ok(S.foes[0].woundN >= 2 && S.p.x > S.foes[0].x && !(S.p.cd.q > 0), 'Drawn Past: behind it, two wounds, Iai Slash ready', `${S.foes[0].woundN} ${S.p.cd.q}`);
+  // (2.82.0) the Samurai's S is Moon on Water now: test/stillwork.test.mjs
 }
 { // Archer: Tripline (what each does on the end of it: test/rkeys.test.mjs)
   const A = boss('sharpshooter', [[6, 0]]); A.w.as(A.w.cur, () => A.w.tripOne({ slot: 'x', dmg: 10, trip: [] }, A.foes[0])); ok(A.foes[0].wyrm && A.foes[0].wyrm.n === 1, 'a Wyrmmark on what a Sharpshooter\'s rope trips');

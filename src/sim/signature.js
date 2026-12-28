@@ -410,6 +410,8 @@ export const sigMethods = {
       case 'lantern': case 'farbell': case 'kindly': case 'secondwind': case 'evensong': this.castMender(slot, def, x, z, a, dmg, range, ax, az, say); break; // sim/mender.js
       case 'tripline': this.castTripline(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's R (sim/archerkit.js)
       case 'rend': this.castRend(slot, def, x, z, a, dmg, say); break; // (2.81.0) sim/redwork.js
+      case 'hang': this.castHang(slot, x, z, a, dmg, say); break; // (2.82.0) sim/stillwork.js
+      case 'moon': this.castMoon(slot, x, z, a, dmg, say); break;
       case 'comet': this.castComet(slot, def, x, z, a, dmg, range); break;
       case 'axe': this.castAxe(slot, x, z, a, dmg, say); break;
       case 'fault': case 'shield': case 'ice': case 'breath': case 'curtain': case 'orrery': this.castRKey(def.sig, slot, def, x, z, a, dmg, range, say); break; // (2.68.0) the R key, path by path (sim/rkeys.js)
@@ -463,6 +465,7 @@ export const sigMethods = {
   sigRecast(slot, x, z) {
     const p = this.player, re = p.sigRe;
     if (!re || re.slot !== slot || this.time > re.until) return false;
+    if (re.moon) return this.moonOut(); // (2.82.0) sim/stillwork.js
     if (re.comet) return this.cometErupt(re);
     if (re.rend) return this.rendBack(); // (2.81.0) Rend: torn back
     if (re.snare) return this.triplineRecast(slot, x, z); // (2.7.1) Tripline: snapped back (sim/archerkit.js)

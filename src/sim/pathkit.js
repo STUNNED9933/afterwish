@@ -46,9 +46,6 @@ export const PATH = {
   bulwark: {
     c: { name: 'Lock Shields', text: 'Come down on something too heavy to throw and you lock shields with it: for 2.5 seconds its blows do half, and each one is a stack of Reckoning.' },
   },
-  samurai: {
-    c: { name: 'Drawn Past', text: 'On something too heavy to lift, you draw past it instead: two Open Wounds, and Iai Slash is ready.' },
-  },
   sharpshooter: {
     c: { name: 'Called Angle', text: 'From its first rebound on, the arrow always crits.' },
   },
@@ -143,16 +140,6 @@ export const pathKitMethods = {
       p.moveTarget = null; p.castLock = PATHN.roundTime;
       const pts = []; for (let i = 0; i <= 8; i++) { const b = from + side * Math.PI * (i / 8); pts.push([r1(t.x + dCos(b) * stand), r1(t.z + dSin(b) * stand)]); }
       this.emit('path', { k: 'round', spec, x: p.x, z: p.z, id: t.id, pts, secs: PATHN.roundTime });
-      return true;
-    }
-    if (spec === 'samurai') {
-      const fx = p.x, fz = p.z, end = this.clampToArena(t.x + dCos(a) * stand, t.z + dSin(a) * stand, p.radius);
-      p.dash = { t: 0, dur: 0.14, sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg: 0, refunded: true, slot, frost: 0, deflect: false, width: 0, empower: null };
-      p.moveTarget = null; p.facing = a;
-      this.hitEnemy(t, dmg * 1.4, { source: slot, heavy: true });
-      this.openWounds(t, 2);
-      p.cd.q = 0;
-      this.emit('path', { k: 'draw', spec, x: fx, z: fz, tx: end.x, tz: end.z, id: t.id });
       return true;
     }
     return false;

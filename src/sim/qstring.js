@@ -33,6 +33,7 @@ export const QSTR_STEPS = {
     // (2.13.0) and what it slams goes up in the air (sim/juggle.js): the string's end starts the juggle
     { mult: 1.58, become: 'leap', leapRange: 6, leapDur: 0.3, radius: 5.2, reachShare: 0.9, stun: 0.5, launch: 0.9, heavy: true },
   ],
+  iaidash: [{ mult: 0.5 }, { mult: 0.56 }, { mult: 1.58, rangeMult: 14 / 11, heavy: true }], // (2.82.0) the Samurai's, his own: sim/stillwork.js DRAWS
   strike: [
     { mult: 0.5 },
     { mult: 0.56 },
@@ -69,7 +70,7 @@ export const QSTR_NAMES = {
 };
 
 /** (2.68.0) Each step's own picture, by what the Q's own is (none of them on another key of the same hero: test/weave.test.mjs). */
-export const QSTR_ICONS = { ...Object.fromEntries(['md_fluke', 'md_needlework', 'md_dawn_lance', 'md_peal'].map((n) => [n, [n, `${n}_2`, `${n}_3`]])),  cleave: ['cleave', 'cleave_2', 'cleave_3'], pierce: ['pierce', 'pierce_2', 'pierce_3'], stab: ['stab', 'stab_2', 'stab_3'], firebolt: ['firebolt', 'firebolt_2', 'firebolt_3'], skirmish: ['skirmish', 'skirmish_2', 'skirmish_3'], shadowstrike: ['shadowstrike', 'shadowstrike_2', 'shadowstrike_3'], ley_bolt: ['ley_bolt', 'ley_bolt_2', 'ley_bolt_3'] };
+export const QSTR_ICONS = { iai: ['iai', 'iai_2', 'iai_3'], ...Object.fromEntries(['md_fluke', 'md_needlework', 'md_dawn_lance', 'md_peal'].map((n) => [n, [n, `${n}_2`, `${n}_3`]])),  cleave: ['cleave', 'cleave_2', 'cleave_3'], pierce: ['pierce', 'pierce_2', 'pierce_3'], stab: ['stab', 'stab_2', 'stab_3'], firebolt: ['firebolt', 'firebolt_2', 'firebolt_3'], skirmish: ['skirmish', 'skirmish_2', 'skirmish_3'], shadowstrike: ['shadowstrike', 'shadowstrike_2', 'shadowstrike_3'], ley_bolt: ['ley_bolt', 'ley_bolt_2', 'ley_bolt_3'] };
 
 const typeOf = (def) => (def && QSTR_STEPS[def.type] ? def.type : 'line');
 

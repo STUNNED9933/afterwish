@@ -21,6 +21,7 @@
 //   broadside   (Corsair, Ghost Captain) a line of cannon shot walking toward the cursor
 //
 // Every number is a placeholder to be tuned on the benches (balance.js POWER and ETERNAL_POWER carry the rest).
+import { DRAWS, STILL } from './stillwork.js'; // (2.82.0)
 import { CLOSE_CALL } from './closecall.js';
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { rankDmg } from './defs.js';
@@ -45,15 +46,15 @@ export const NEW_SPECS = {
     blurb: 'The blade is out and back in its sheath before the enemy knows it moved. He dashes through his foes from far off, throws crescents of steel, and chains cut into cut without ever stopping.',
     perk: {
       name: 'Iaijutsu',
-      desc: 'Your critical hits deal 20% more, and every Iai Slash that lands takes 0.4 seconds off Swift Step.',
+      desc: 'Your critical hits deal 20% more, and every Iai Slash that lands takes 0.4 seconds off Swift Step. Nothing can touch you while Iai Slash or Turning Cut carries you through them.',
       apply: (m) => { m.critMult += 0.2; m.iaiStep = Math.max(m.iaiStep || 0, 0.4); },
     },
     // (1.31.1) reworked: fast and fluid, with reach. Iai Slash is a dash-cut through its target from 11 m (a hit gives
     // back part of its cooldown, so cuts chain), Crescent Moon throws a wave 16 m, Swift Step draws the sword again
     kit: {
-      q: { key: 'Q', name: 'Iai Slash', type: 'iaidash', icon: 'iai', unlock: 1, cd: 2.2, range: 11, past: 2.5, width: 2.2, duration: 0.14, refund: 0.35, gap: 0.09,
+      q: { key: 'Q', name: 'Iai Slash', type: 'iaidash', icon: 'iai', qNames: DRAWS.names, qSteps: DRAWS.steps, unlock: 1, cd: 2.2, range: 11, past: 2.5, width: 2.2, duration: 0.14, refund: 0.35, gap: 0.09,
         dmg: ad(1.8, 18, 6.5),
-        desc: 'Dash through the enemy nearest your cursor (from up to 11 m away), the blade out and back before it knows: everything on your path is cut as you pass. A cut that lands gives back a third of the cooldown. After Crescent Moon, a second cut crosses the first on your target.' },
+        desc: 'Three draws. The first two take you through the enemy nearest your cursor (from up to 11 m away), cutting everything on your path; a cut that lands gives back a third of the cooldown, and after Crescent Moon a second one crosses it on your target.' },
       w: { key: 'W', name: 'Crescent Moon', type: 'iaimoon', icon: 'iai_whirl', unlock: 2, cd: 7, radius: 4, prime: 5, wave: { speed: 34, range: 16, radius: 1.6 },
         dmg: ad(1.3, 14, 5),
         desc: 'A spinning cut all round you (4 m) that looses a crescent of steel toward your cursor, cutting everything in its 16 m path. Your next Iai Slash within 5 seconds cuts twice, crossing on its target.' },
@@ -315,6 +316,7 @@ export const kitMethods = {
           len = Math.min(c.d ?? 7, 7);
         }
         const end = this.clampToArena(p.x + dCos(ang) * len, p.z + dSin(ang) * len, p.radius);
+        if (!def.cuts) p.hideT = Math.max(p.hideT || 0, def.duration + STILL.past); // (2.82.0) nothing touches him as he goes through them (he fell most of the twelve: tools/bossttk.mjs)
         const sx = p.x, sz = p.z;
         const L = dist(sx, sz, end.x, end.z), cs = dCos(ang), sn = dSin(ang);
         p.facing = ang;

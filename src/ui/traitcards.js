@@ -39,7 +39,10 @@ export const SPEC_CARDS = {
     ['passive_might', 'Reckoning', 'What they do to you, your next combination gives back.', 'A stack for every parry or block and every 10% of your health lost, up to 5: 25% more for each.'],
     ['bastion', 'Weight of Iron', 'Armour makes you hit harder too.', '70% of your armour counts as attack damage for your skills.'],
   ],
-  samurai: [['iai', 'Iaijutsu', 'Critical hits cut deeper, and Q brings your step back sooner.', '20% more from critical hits. Each Iai Slash that lands takes 0.4 s off Swift Step.']],
+  samurai: [
+    ['iai_2', 'Nobody there', 'Nothing can touch you while Q carries you through them.', 'The first two draws of {q}, and a moment after. Moon on Water is for the blow you see coming.'],
+    ['iai', 'Iaijutsu', 'Critical hits cut deeper, and Q brings your step back sooner.', '20% more from critical hits. Each {q} that lands takes 0.4 s off Swift Step.'],
+  ],
   sharpshooter: [
     ['dragon_gaze', 'Dragon Guard', 'Your dragon takes the blow that would have felled you.', `Any blow that would knock you out or take ${Math.round(DRAGON_GUARD.big * 100)}% of your health. Back ${DRAGON_GUARD.regen} s after you were last hit.`, 'save'],
     ['deadeye', 'Long Watch', 'The further away you stand, the harder you hit.', '4% more for each metre past the first 2, up to 40%.'],

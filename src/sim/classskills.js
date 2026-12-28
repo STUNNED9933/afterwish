@@ -1,5 +1,6 @@
 import { VAULT } from './shieldwork.js';
-import { RED } from './redwork.js'; // (2.81.0)
+import { RED } from './redwork.js';
+import { STILL } from './stillwork.js'; // (2.81.0)
 import { on, M_CLASS_SKILLS } from './menderpaths.js';
 import { dHypot } from './dmath.js';
 // Class skills: skills every hero of a class has beyond the four of the kit, the same for each of its subclasses and
@@ -183,7 +184,10 @@ export const SPEC_CLASS_SKILLS = {
   bulwark: { c: { ...W.c, sig: undefined, ...VAULT }, z: line(W.z, { name: 'Shield Bash', icon: 'shield_bash', range: 8, width: 3.4, stride: 5, shove: 0.4, castFx: 'z_bash', dmg: (s, lvl) => 1.1 * s.ad + 10 + 4 * lvl, desc: 'Drive your shield through everything 8 m in front of you, wide as a door, and shove it back. You go in behind it, up to 5 m. Quick to come back.' }), // (1.74.17) Ko Ko: "extremely low range, make it more powerful or just extend its range": both (4.5 m and 0.85 AD before)
     x: { ...W.x, name: 'Shield Ride', sig: 'shield', icon: 'shield_ride', range: 9, desc: 'Ride your shield for 2.3 seconds, far faster than you run, steering toward your cursor. Whatever you ram is struck, thrown aside and counted as a Reckoning, and you take half damage on the way. Press again (or run into something too heavy to ram) and you kick the shield on: 9 m through everything ahead, and the ground it crossed is held for 5 seconds: you and friends on it take 25% less damage.' },
   },
-  samurai: { z: line(W.z, { name: 'Flash Draw', icon: 'flash_draw', range: 9, width: 1.2, castFx: 'z_draw', desc: 'The blade is out and back: one thin cut through everything in a line 9 m long. Quick to come back.' }),
+  samurai: {
+    // (2.82.0) sim/stillwork.js
+    z: { ...W.z, name: 'Hanging Cut', type: 'sig', sig: 'hang', icon: 'flash_draw', range: STILL.hang.len, width: STILL.hang.width, minRange: undefined, duration: undefined, carry: undefined, launch: undefined, desc: 'One cut through everything in a line 14 m long, and it stays there, hanging in the air, for 5 seconds (two at most). Dash through it (Q, E, D or C) and it falls: everything along it is struck again and wounded, and Iai Slash is ready in half the time. Go along it and it falls at three quarters; go across it and it is half as hard again, and throws them into the air.' },
+    c: { ...W.c, name: 'Moon on Water', sig: 'moon', icon: 'moon_arc', cd: 10, range: STILL.moon.len, desc: 'Wait, hand on the hilt, for up to 1.1 seconds (you can still walk). The blow that comes finds nobody there: you are behind whoever threw it, everything within 4.2 m is cut, a sure critical hit on the one who struck, with three Open Wounds on it. Iai Slash is ready at once, and this is ready again in half the time. If nothing comes, or you press again, the cut goes out ahead of you instead, 7 m and lighter.' },
     x: { ...W.x, name: 'One Breath', sig: 'breath', icon: 'one_breath', range: 11, desc: 'Be still: a ring closes on you. Press again just as it closes and you cut 11 m through everything ahead, twice as hard, always a critical hit, opening two wounds on each, and Iai Slash is ready. Too soon and the cut is half of that. You can walk while you wait.' },
   },
   sharpshooter: { z: line(A.z, { name: 'Piercing Shot', icon: 'pierce', range: 14, width: 1, castFx: 'z_pierce', desc: 'An arrow loosed flat and hard: it passes through every enemy in a line 14 m long. Quick to come back.' }),

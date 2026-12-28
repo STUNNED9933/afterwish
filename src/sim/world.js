@@ -10,6 +10,7 @@
 // same World can run on a server.
 import { weaveMethods } from './weave.js'; // (2.68.0) Q's pace, and E cutting a cast short
 import { cancelMethods, CANCEL } from './cancel.js'; // (2.72.0) animation cancelling, timed
+import { stillworkMethods, STILL } from './stillwork.js'; // (2.82.0) the Samurai
 import { redworkMethods, RED } from './redwork.js'; // (2.81.0) the Berserker
 import { shieldworkMethods, withCombos } from './shieldwork.js'; // (2.80.0) the Bulwark: a skill pressed just after Q comes out as something more
 import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
@@ -3820,6 +3821,7 @@ export class World {
     const p = this.player;
     if (p.ride && p.ride.k === 'shield' && p.rk && p.rk.slot !== slot && !this.castDepth && !p.dead && this.kit[slot] && !(p.cd[slot] > 0) && this.abilityUnlocked(slot)) { this.rkKick(p.ride.a); p.castLock = 0; } // (2.80.0) any other skill while she rides: the shield is kicked on, and she is off it with the blow
     if (slot === 'q' && p.sigBrace && !this.castDepth && this.braceShove(x, z)) return; // (2.80.0) Q behind the raised shield: a shove
+    if (p.moon && !this.castDepth && slot !== p.moon.slot) { p.moon = null; if (p.sigRe && p.sigRe.moon) p.sigRe = null; } // (2.82.0) anything else he does, he is not waiting any more
     if (p.spec === 'berserker' && !this.castDepth && !p.dead) { // (2.81.0)
       if (slot === 'r' && p.frenzyOn && p.form && this.time - (p.j3oathAt ?? 0) > 1) { this.oathEnd(); this.leaveForm('oath'); return; }
       if (p.rend && p.rend.slot === slot) { if (this.time - p.rend.at < RED.rend.gap) return; if (this.time <= p.rend.until) { this.rendBack(); return; } p.rend = null; }
@@ -5244,6 +5246,7 @@ export class World {
     if (this.player && this.player.snare) this.triplineTick(); // (2.7.1) the Archer's rope (sim/archerkit.js)
     if (this.player && this.player.traps) this.trapTick(); // (2.8.0) Two Stakes' trap lines
     if (this.player && this.player.orbit) this.orbitTick(dt); // (2.80.0)
+    if (this.player && this.player.moon) this.moonStep(); // (2.82.0) sim/stillwork.js
     if (this.player && this.player.rk) this.rkTick(dt); // (2.68.0) the R key's second press (sim/rkeys.js)
     if (this.pathGrounds && this.pathGrounds.length) this.pathGroundTick(); else if (this.player && this.player.redGround) { this.player.redGround = undefined; this.recalcStats(); } // (2.42.0) sim/pathkit.js
     if (this.player && this.player.round) this.pathRoundTick(dt);
@@ -5584,10 +5587,11 @@ export class World {
     if (p.dash) {
       const ds = p.dash;
       ds.t += dt;
-      const k = Math.min(1, ds.t / ds.dur);
+      const k = Math.min(1, ds.t / ds.dur), ox = p.x, oz = p.z;
       p.x = ds.sx + (ds.ex - ds.sx) * k;
       p.z = ds.sz + (ds.ez - ds.sz) * k;
       p.moving = true;
+      if (p.hang) this.hangStep(ox, oz); // (2.82.0) through a cut left hanging (sim/stillwork.js)
       for (const e of ds.width > 0 ? this.enemies : []) {
         if (e.dead || e.state === 'spawn' || ds.hit.has(e.id)) continue;
         if (dist(e.x, e.z, p.x, p.z) <= ds.width + e.radius) {
@@ -5708,7 +5712,7 @@ export class World {
 
     if (!target && p.atkWind > 0) p.atkWind = 0; // (2.16.6) its target gone mid-swing: no swing (it ran down only with a target, and a hero left "swinging" was never still enough for a door)
     const parrying = p.parryT > 0;
-    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.gustT > 0 ? 1 + BREATH.gust.speed : 1) /* a Dawnwing's road */ * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
+    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (p.moon ? STILL.moon.walk : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.gustT > 0 ? 1 + BREATH.gust.speed : 1) /* a Dawnwing's road */ * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
 
     if (target) {
       const d = dist(target.x, target.z, p.x, p.z) - target.radius;
@@ -6560,6 +6564,7 @@ export class World {
     if (this.practice && this.practice.god) return 'none'; // (1.74.23) the Practice Yard, taking no damage
     if (p.limitT > 0) return 'none'; // (1.8) between moments
     if (p.hideT > 0) return 'none'; // (1.14) in the shadow
+    if (p.moon && dmg > 0 && !doom && this.moonAnswer(src)) return 'none'; // (2.82.0) Moon on Water: nobody there (sim/stillwork.js)
     if (p.xGuardT > 0) return 'none'; // (2.63.0) X: nothing touches you
     if (this.glassChest && this.glassChest.carried === this.cur.pid && dmg > 0) {
       // (1.17) carrying the cursed chest: they hit harder, and any blow knocks it from your hands
@@ -18379,6 +18384,7 @@ Object.assign(World.prototype, enlightMethods); // (1.75) sim/enlight.js
 Object.assign(World.prototype, awakenMethods); // (1.76) sim/awaken.js
 Object.assign(World.prototype, weaveMethods); // (2.68.0) sim/weave.js
 Object.assign(World.prototype, cancelMethods); // (2.72.0) sim/cancel.js
+Object.assign(World.prototype, stillworkMethods); // (2.82.0) sim/stillwork.js
 Object.assign(World.prototype, redworkMethods); // (2.81.0) sim/redwork.js
 Object.assign(World.prototype, shieldworkMethods); // (2.80.0) sim/shieldwork.js
 Object.assign(World.prototype, qStringMethods); // (2.7.0) sim/qstring.js

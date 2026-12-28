@@ -1,4 +1,5 @@
 import { shieldFx } from './shieldfx.js';
+import { hangFx } from './hangfx.js'; // (2.82.0) the Samurai's
 import { redFx, kickFx } from './redfx.js'; // (2.81.0) the Berserker's, reworked
 import { aimCircleMat, aimBandMat, aimColour } from './aimfx.js'; // (1.71.5)
 // (1.36) How the signature skills (sim/signature.js) look: what flies (a projectile of kind 'sig', by its `fx`), what
@@ -665,6 +666,7 @@ export function sigEvent(R, ev, S) {
       else if (k === 'drag') { circ(ev.x, ev.z, 4, 0.6, { color: 0xf0e2b8, dur: 0.35 }); puff(ev.x, ev.z, 10, { y: 0.4, color: 0xc9b89a, speed: 3, up: 2 }); }
       else if (k === 'volley' && ev.pts) for (const [x1, z1] of ev.pts) { R.vfx.slash({ x0: ev.x, z0: ev.z, x1, z1, y: 1.2, width: 0.3, color: 0xffffff, color2: 0xe8c070, dur: 0.28, draw: 0.1 }); puff(x1, z1, 6, { y: 1.1, color: 0xffe8a0, speed: 3, up: 2 }); }
       break;
+    case 'hang': case 'moon': hangFx(R, ev); break; // (2.82.0) hangfx.js
     case 'rend': case 'axe': case 'comet': redFx(R, ev); break; // (2.81.0) redfx.js
     case 'fault': case 'shield': case 'ice': case 'breath': case 'flick': case 'curtain': case 'orrery': rkeyFx(R, ev, { band, circ, puff }); break; // (2.68.0) the R key's (rkeyfx.js)
     case 'sw_wheel': case 'sw_orbit': case 'sw_grip': shieldFx(R, ev); break; // (2.80.0) shieldfx.js

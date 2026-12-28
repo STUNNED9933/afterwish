@@ -27,6 +27,8 @@ const RKEY_TEACH = {
   "Cat's Cradle": '<b>What is inside cannot leave.</b> Press again to pull the web shut on them.',
   Faultline: '<b>The crack runs on ahead of you.</b> Press again when it is where you want to be, and you burst out of the ground there.',
   'Chain Axe': '<b>Throw it into them,</b> and let it grind. Press again: its chain hauls you there, through everything between.',
+  'Hanging Cut': '<b>The cut stays in the air.</b> Dash through it with Q or E and it falls again. Go across it for the most.',
+  'Moon on Water': '<b>Wait for their blow.</b> It finds nobody there, and you are behind them.',
   'Red Comet': '<b>Come down on a crowd.</b> Then press again: the crater goes up under them.',
   Rend: '<b>Out, and back.</b> Press again and the claws are torn back: what they caught comes to you.',
   'Shield Ride': '<b>You steer with the mouse.</b> Ram what you like, then press again to kick the shield on through the rest.',

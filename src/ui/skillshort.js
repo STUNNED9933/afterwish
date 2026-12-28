@@ -17,7 +17,8 @@ export const SKILL_SHORT = {
   'Hold the Line': 'Pull nearby enemies in and make them fight you, while you and your friends take less damage.',
   'Rend': 'Claws fly 14 m. Again: torn back, with what they caught.',
   'Shield Bash': 'Shove everything in front of you back with your shield.',
-  'Flash Draw': 'One lightning-fast cut through everything in a line.',
+  'Hanging Cut': 'A cut that stays in the air. Dash through it and it falls again.',
+  'Moon on Water': 'Wait for a blow: it finds nobody, and you are behind them.',
   // ---- Archer
   'Piercing Shot': 'An arrow that goes through every enemy in a line.',
   'Barrage': 'Five quick arrows at one target. Each counts as a basic attack.',

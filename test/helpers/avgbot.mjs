@@ -15,8 +15,10 @@ function avgState(w, ranged) {
 }
 // (skills rework) a kit on the 2-minute rotation (sim/rotation.js) is played as it is meant to be: the burst (C) first, and
 // the finisher (R) kept for the burst's last 15 seconds, so the rotation ends on it
+/** (2.82.0) Moon on Water is kept for a blow: pressed for its cut alone only when none has come for four seconds. */
+export const moonKept = (w, k, at) => w.kit[k] && w.kit[k].sig === 'moon' && !(w.time - (at || 0) > 4);
 export function avgBot(w, near, nd, ranged) {
-  const p = w.player;
+  const p = w.player; if (p.moon) return; // (2.82.0) waiting
   if (AVG) {
     const A = avgState(w, ranged);
     // dodging: every 8 seconds, a moment spent moving instead of fighting (1.2 s melee, 0.7 s ranged)
@@ -68,7 +70,7 @@ export function avgBot(w, near, nd, ranged) {
   // (1.74.38) advanced: the combo's next key first (an average player plays the combo it learned)
   const combo = w.jobOn() && JOB3[w.jobOn()] ? JOB3[w.jobOn()].rot.seq : null, nextK = combo ? combo[p.j3rot && w.time - p.j3rot.at <= 3 ? p.j3rot.i : 0] : null;
   const pri = process.env.BOOK === '0' ? ['w', 'q', 'r', 'e'] : process.env.SLOTS ? process.env.SLOTS.split(',') : (process.env.NOFIFTH ? [] : ['fifth']).concat(w.kit.en2 && w.kit.en2.burstBuff ? ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3', 'e'] : ['w', 'q', 'r', 'en2', 'en1', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e']); // (skills rework) the 5th Job first, when it is there (NOFIFTH=1: without it) // (1.75) X and C when open (en2 first while X's work stands: an average player plays them as a pair)
-  if (near && nd < (ranged ? 12 : 6)) for (const k of (nextK && !process.env.SLOTS ? [nextK, ...pri.filter((s) => s !== nextK)] : pri)) if (w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100)) && !rotWait(w, k)) { castK(k); break; }
+  if (near && nd < (ranged ? 12 : 6)) for (const k of (nextK && !process.env.SLOTS ? [nextK, ...pri.filter((s) => s !== nextK)] : pri)) if (w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k) && !moonKept(w, k, w._avg && w._avg.ready[k]) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100)) && !rotWait(w, k)) { castK(k); break; }
 }
 
 /** (2.39.0) An average player against a boss's dance (sim/dance.js): one pale blow in two turned, two red ones in three walked out of (from a
@@ -91,6 +93,8 @@ export function answerDance(w, b, ranged = false) {
     if (r.at == null) r.at = w.time;
     if (B.shape === 'still') { if (left < 0.4) { r.did = true; if (r.q < 0.75) { w.command({ type: 'stop' }); S.hold = w.time + left + 0.1; return true; } } continue; }
     if (B.shape === 'wave' || B.shape === 'sweep' || !w.inBlow(g, p)) continue;
+    // (2.82.0) Moon on Water: the blow is let come, six times in ten
+    if (w.kit.c && w.kit.c.sig === 'moon' && !(p.cd.c > 0) && !p.moon && r.q < 0.6 && left < 0.85) { r.did = true; w.command({ type: 'cast', slot: 'c', x: b.x, z: b.z }); S.hold = w.time + left + 0.08; return true; }
     if (B.parry) { if (left < 0.13) { r.did = true; if (r.q < 0.5) w.command({ type: 'parry' }); } continue; }
     if (w.time - r.at < 0.33) continue;
     r.did = true;

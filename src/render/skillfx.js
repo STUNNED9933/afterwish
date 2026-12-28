@@ -2,6 +2,7 @@
 // vfx.js. skillFx() answers true for what it drew, and the renderer then skips its old flat shapes for it.
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
 import { stompFx } from './shieldfx.js';
+import { oneLineFx } from './hangfx.js'; // (2.82.0)
 import { redBlow, redBurst, hellrushFx } from './redfx.js'; // (2.81.0)
 import { PATH_CAST, sunThrust, alightRing } from './menderpathfx.js';
 import * as THREE from 'three';
@@ -198,6 +199,7 @@ export function skillFx(r, ev, world, an, fx) {
   };
   const shake = (s) => { if (!ev.echo) r.shake = Math.max(r.shake, s); };
   switch (fx) {
+    case 'still_line': oneLineFx(r, ev); return true; // (2.82.0) hangfx.js
     case 'red_cut': case 'red_back': case 'red_sunder': return redBlow(r, ev, fx); // (2.81.0) redfx.js
     // ---------------------------------------------------------------- blades
     case 'cone': {

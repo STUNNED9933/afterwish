@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.78.2",
+  "title": "Gifts nobody opened",
+  "items": [
+   "Burning heroes are told when the Ember Road has a chest of gear for them.",
+   "The knocked-out card looks first for gear you never claimed and potions you have run out of.",
+   "The card for a new job waits until the fight is over.",
+   "The nine Boss Hall quests have new words from Ama, Abbot Ren and Suki.",
+   "Emotes put themselves away when you open another window."
+  ]
+ },
+ {
   "version": "2.78.1",
   "title": "Out of your way",
   "items": [

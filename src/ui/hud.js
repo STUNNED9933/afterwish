@@ -41,7 +41,7 @@ import { AFFIXES } from '../sim/endgame.js';
 import { nightmareRank } from './nmrank.js';
 import { remnantName } from '../sim/surprises.js';
 import { CONFIG } from '../config.js';
-import { onRoad, roadReady } from '../sim/emberroad.js'; // (2.38.0)
+import { onRoad, roadReady, EMBER_CHEST } from '../sim/emberroad.js'; // (2.38.0)
 import { USE, slotKind, useCount, useSays } from '../sim/consumables.js'; // (1.100) the potion slots
 import { MANA } from '../sim/mana.js';
 import { EVENTS } from '../sim/surprises.js';
@@ -2916,6 +2916,9 @@ export class Hud {
     const n = on ? roadReady(p).length : 0, key = `${on}|${n}|${ev}`;
     if (this.emberKey === key) return;
     this.emberKey = key;
+    // (2.78.2) said when a stop with gear is reached, not only shown as a number: a rogue who passed three of them fell four times as often as one who claimed them
+    if (on && n > this.emberN && roadReady(p).some((R) => R.gives.some(([id]) => EMBER_CHEST[id]))) this.feedText('The Ember Road has a chest of gear for you: click Burning.');
+    this.emberN = n;
     b.classList.toggle('hidden', !on && !ev);
     b.classList.toggle('ready', n > 0);
     b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-4 2.500-7C10 8 11 9 11 10.500 12.500 8 12.500 5 12 2z" fill="#ff8a2a"/><path d="M12 11c.5 2 3 3 3 5.500a3 3 0 0 1-6 0C9 14.500 11 14 12 11z" fill="#ffe59a"/></svg><i>Burning</i>' + (n ? `<b>${n}</b>` : '');

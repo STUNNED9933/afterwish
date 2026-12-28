@@ -164,6 +164,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Gifts nobody opened (2.78.2)
+
+- **The Ember Road says so.** The rogue bot, a Burning hero, passed three stops with gear in them, never claimed one, and was knocked out twelve times by level 34; with the chests opened, three times, in half the
+  time. A stop with gear is now said when it is reached, and the knocked-out card names unclaimed chests first, then an empty potion slot, then the points and the anvil.
+- A new job's card (`whenClear`) waits for the fight to end: held back by a talk and a lesson, "1st Job" came up a minute later on top of a Spitter.
+- "You lifted its cut2" (a blow's name in the code) and "Go does not lead out of The Spirit Realm The Threshold" say what they mean.
+- **Anything can be sent to the server** (`test/hostile.test.mjs`): four signed-in heroes send every command and every message with everything a tampered page could put in them, in 120 places. Nothing throws, no number
+  of a hero's stops being one, no piece is in two places. It found five throws (all caught before, none did harm): two commands where there is no map, a class named `toString`, and things with a `toString` of their
+  own, refused at the door now (`plainMsg`).
+- **Two with no patience, online** (`tools/playtest/monkey_online.py`): two accounts in one world, pressing anything, travelling, trading, reloading the page in the middle of it: 14 reloads, nothing lost.
+- The nine Boss Hall quests in the way people here speak now; the emote wheel closes when another window opens.
+
 ### Out of your way (2.78.1)
 
 What a bot found, playing from level 30, 60, 100 and 160 (`tools/playtest/newplayer.py`):

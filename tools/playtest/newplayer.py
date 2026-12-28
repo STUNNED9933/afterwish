@@ -46,7 +46,7 @@ with sync_playwright() as pw:
         try: pg.screenshot(path=str(OUT / f), type='jpeg', quality=62, timeout=60000)
         except Exception as e: say('no picture', str(e)[:80])
         return f
-    game_t = 0.0; last = J(STATE); began = {}; moved = 0.0; sig = None; was_mode = 'play'; lv = last['lv']; keys = ['q', 'w', 'e', 'r', 'a', 's', 't', 'd', 'f', 'g']; ki = 0; talked = set(); giveup = {}; dead = 0; nogo = 0; spent = -99; wore = 0; fresh = 0; snapped = 0; still = 0; was_at = None
+    game_t = 0.0; last = J(STATE); began = {}; moved = 0.0; sig = None; was_mode = 'play'; lv = last['lv']; keys = ['q', 'w', 'e', 'r', 'a', 's', 't', 'd', 'f', 'g']; ki = 0; talked = set(); giveup = {}; dead = 0; nogo = 0; burnt = spent = -99; wore = 0; fresh = 0; snapped = 0; still = 0; was_at = None
     say('start', last['map'], 'level', last['lv'], last['go'][:3]); snap('start')
     def step(sec):
         global game_t
@@ -111,7 +111,7 @@ with sync_playwright() as pw:
             k = s['pop'][0]
             if k not in talked: talked.add(k); say(at(), 'pop-up', s['pop'], snap('pop'))
             pg.keyboard.press('Escape'); step(0.4); continue
-        fight = s['near'] and s['near']['d'] < (12.5 if a.cls in ('archer', 'mage') else 7) and not s['safe'] and (not s['walk'] or s['near']['d'] < 4)
+        fight = s['near'] and s['near']['d'] < (60 if s['map'] == 'delve' else 12.5 if a.cls in ('archer', 'mage') else 7) and not s['safe'] and (not s['walk'] or s['near']['d'] < 4)
         if fight and ki % 7 == 3: pg.keyboard.press("Space")
         if fight:
             xy = J("([x, z]) => { const R = game.renderer; const v = R.toScreen ? R.toScreen(x, z) : null; if (v) return [v.x, v.y]; const V = R.camera.position.clone().set(x, 1, z).project(R.camera); return [(V.x + 1) / 2 * innerWidth, (1 - V.y) / 2 * innerHeight]; }", [s['near']['x'], s['near']['z']])
@@ -122,6 +122,12 @@ with sync_playwright() as pw:
             continue
         if game_t - wore > 60 and not s['walk'] and J("() => +((document.querySelector('#btn-gear .n, #btn-gear i, [data-open=gear] i') || {}).innerText || 0) > 0 || game.world.player.bag && game.world.player.bag.length > 0"): # better gear in the bag: the button that wears it all
             wore = game_t; pg.keyboard.press('Tab'); step(0.5); J("() => { const b = document.getElementById('btn-equip-all'); if (b && b.offsetParent && !b.disabled) b.click(); }"); step(0.4); pg.keyboard.press('Escape'); step(0.3); continue
+        if not s['walk'] and game_t - burnt > 60 and J("() => { const b = document.getElementById('ember-btn'); return !!b && b.offsetParent !== null && /[1-9]/.test(b.innerText); }"): # (2.78.2) Burning: claim the road's gifts, and open the chests
+            burnt = game_t; J("() => document.getElementById('ember-btn').click()"); step(0.6); J("() => { const b = document.querySelector('.er-all') || document.querySelector('.er-claim:not([disabled])'); if (b) b.click(); }"); step(0.6)
+            for _ in range(8):
+                if not J("() => { const b = document.querySelector('.er-held [data-open^=ember]'); if (b) b.click(); return !!b; }"): break
+                step(0.4)
+            say(at(), 'the Ember Road claimed'); pg.keyboard.press('Escape'); step(0.4); continue
         if s['pts'] > 5 and not s['walk'] and game_t - spent > 40: # points to spend: the Skills window, Auto Assign, and out again
             spent = game_t; pg.keyboard.press('l'); step(0.5); J("() => { const v = (b) => b && b.offsetParent && !b.disabled, t = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Skills' && v(b)); if (t) t.click(); }"); step(0.4); say(at(), 'points', s['pts'], '->', J("() => { const b = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Auto Assign' && b.offsetParent && !b.disabled); if (b) b.click(); return !!b; }")); step(0.5)
             J("() => { const v = (b) => b && b.offsetParent && !b.disabled, t = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Stats' && v(b)); if (t) t.click(); }"); step(0.4)

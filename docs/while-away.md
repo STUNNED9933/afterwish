@@ -14,5 +14,6 @@ His own requests first. Then: 1 play it as a player (most important), 2 readable
   Then archer 1 to 34, rogue 30 to 39, and the higher levels (60, 100, 160, 200): fixed in 2.78.1 (the walk to a board, Go leading out of a finished Spirit Realm run, "Tutorial ready" cards over a fight, nothing
   said to somebody at level 200, and more). Windows at 1024x640 and 1920x1080: clean. Someone with no patience (`tools/playtest/monkey.py`, random keys and clicks; half an hour of the game each): rogue 40,
   frostbinder 100, warrior 12, sharpshooter 200: clean, after the emote wheel stopped staying open under another window (2.78.2). Two of them online, on a server of our own, with accounts
-  (`tools/playtest/monkey_online.py`: in a party, trading, reloading in the middle of anything; nothing lost, nothing in two hands): begun 28 December.
-  Next: rogue from new; out of order; then readable UI.
+  (`tools/playtest/monkey_online.py`: in a party, trading, reloading in the middle of anything; nothing lost, nothing in two hands): clean. Every command with every wrong thing in it (`test/hostile.test.mjs`).
+  Rogue 1 to 34: the Ember Road's gear never claimed (2.78.2: said, and first on the knocked-out card).
+  Next: out of order; a slow connection; then readable UI.

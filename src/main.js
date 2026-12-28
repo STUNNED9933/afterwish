@@ -58,7 +58,7 @@ import { REGIONS, REGION_IDS, regionOf, mapKind, mapLevels, regionBand, regionLi
 import { MILESTONE_AT, nextMilestone, milestoneSays } from './sim/milestones.js'; // (1.93)
 import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js'; // (1.93)
 import { renderRoad, renderBurnInfo } from './ui/emberroad.js'; // (2.38.0)
-import { roadReady } from './sim/emberroad.js';
+import { roadReady, EMBER_CHEST } from './sim/emberroad.js';
 import { stashBetter } from './sim/altgear.js'; // (2.67.0)
 import { GIFTS } from './sim/echorun.js'; // (2.68.0)
 import { CASH_SHOP } from './sim/cashshop.js'; // (2.6.5)
@@ -66,7 +66,7 @@ import { petalHead, petalPrice, reportsHtml, newsText, deskHtml } from './ui/pet
 import { petalItem } from './sim/petals.js';
 import { DMG_SKINS } from './sim/dmgskins.js'; // (2.12.4) damage skins
 import { drawNumber, numbersReady } from './ui/dmgnum.js'; // (2.13.1) drawn damage numbers
-import { USE, sizeFor, BAG, BREW_IDS, HP_SIZES, MP_SIZES, potionPrice, useCount, useRoom, useSlots, useSays } from './sim/consumables.js';
+import { USE, sizeFor, BAG, BREW_IDS, HP_SIZES, MP_SIZES, potionPrice, useCount, useRoom, useSlots, useSays, slotKind } from './sim/consumables.js';
 import { MANA } from './sim/mana.js'; // (1.100) // (1.94); (1.99) the bags as MapleStory has them
 import { FIELD, FIELD_BOSSES, fieldOn, fieldLevel, fieldBeaten, fieldWait } from './sim/fieldboss.js'; // (1.95)
 import { AFFIXES } from './sim/endgame.js'; // (1.98) a trial foe's trait, in words
@@ -780,7 +780,7 @@ function start(hot = {}) {
         if (best) { applyNow({ type: 'attack', id: best.id }); return; }
       }
       const giver = !st && world.questOpen(id) && NPCS[world.questTaker(QUESTS[id].giver)];
-      hud.hint(bossOn() ? 'A boss is awake here: Go waits until the fight is over.' : notReadyWhy(world, id) || ((questWants(world, id) || []).length && !(questWants(world, id) || []).some((q) => q.map === world.map.id) ? `Go does not lead out of ${world.map.name || 'here'}. Leave first, then press it again.` /* (2.61.1) the Spirit Realm said "This is the place" of a quest in Haven */ : st ? `This is the place. ${goalText(QUESTS[id])}.` : giver ? `${giver.name} has "${QUESTS[id].name}" for you, in ${MAPS[giver.map || 'town'].name}.` : `${QUESTS[id].name} is not open to you yet.`), 7);
+      hud.hint(bossOn() ? 'A boss is awake here: Go waits until the fight is over.' : notReadyWhy(world, id) || ((questWants(world, id) || []).length && !(questWants(world, id) || []).some((q) => q.map === world.map.id) ? 'Go does not lead out of here. Finish, or take the way out, then press it again.' /* (2.61.1) the Spirit Realm said "This is the place" of a quest in Haven */ : st ? `This is the place. ${goalText(QUESTS[id])}.` : giver ? `${giver.name} has "${QUESTS[id].name}" for you, in ${MAPS[giver.map || 'town'].name}.` : `${QUESTS[id].name} is not open to you yet.`), 7);
     });
   }
   /** (2.56.0) The inventory, on one of its tabs. (Three buttons asked for a window called 'inventory', which has never existed: they shut everything and left the game nowhere.) */
@@ -6577,7 +6577,7 @@ if (!open) covers.push(cover(at, true));
     if (cardT) return;
     let clear = 0;
     cardT = setInterval(() => {
-      if (!world || dialogUp()) { clear = 0; return; }
+      if (!world || dialogUp() || inFight()) { clear = 0; return; } // (2.78.2) and not over a fight: held back by a talk and a lesson, "1st Job" came up a minute later on a Spitter
       if (++clear < 2) return; // (two looks running: not in the gap between one window and the next)
       const f = cardQ.shift(); clear = 0; if (f) f();
       if (!cardQ.length) { clearInterval(cardT); cardT = null; }
@@ -12340,7 +12340,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         if (!ev.ally && ev.sig === 'tight' && ev.k === 'cast' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(900, () => { if (mode === 'play') teach('pulltight'); });
         if (!ev.ally && ev.sig === 'sigil' && ev.k === 'mark' && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(400, () => { if (mode === 'play') teach('magekit'); }); // (2.11.0)
         if (!ev.ally && ev.sig === 'sigil' && ev.k === 'close') sfx.hit(true); // (2.11.0)
-        if (!ev.ally && ev.sig === 'pick' && ev.k === 'steal') hud.feedText(`You lifted its ${ev.name || 'blow'}: press ${slotKey(ev.slot) || 'it'} again to throw it back.`); // (2.10.0)
+        if (!ev.ally && ev.sig === 'pick' && ev.k === 'steal') hud.feedText(`You took its blow out of its hands: press ${slotKey(ev.slot) || 'it'} again to throw it back.`); // (2.10.0; 2.78.2: it said "its cut2", the blow's name in the code)
         if (!ev.ally && ((ev.k === 'cast' && ev.sig === 'pick') || (ev.k === 'cast' && ev.sig === 'swap')) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(1500, () => { if (mode === 'play') teach(ev.sig === 'swap' ? 'shadowswap' : 'pickpocket'); }); // (2.10.0)
         // (2.38.0) each skill's own sound, by its name: as it goes off, and as it lands (they were all one swing and one thump)
         const sigDef = !ev.ally && ev.slot && world && world.kit[ev.slot], SIG_LANDS = ['strike', 'burst', 'erupt', 'crashland', 'land', 'after', 'drag', 'slam', 'pull', 'meet', 'close', 'throw', 'swap', 'grab', 'fall', 'rise', 'off', 'drop', 'pop'];
@@ -15139,6 +15139,9 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
       const cp = measureCp();
       if (cp && cp < BOSS_CP[foeQ]) t.push(`${ENEMIES[downFoe] ? ENEMIES[downFoe].name : 'This boss'} asks for about <b>${fmtCp(BOSS_CP[foeQ])}</b> Combat Power; you have <b>${fmtCp(cp)}</b>.`);
     }
+    const gift = roadReady(p).filter((R) => R.gives.some(([id]) => EMBER_CHEST[id])).length; // (2.78.2) a Burning hero in level 1 gear with three chests unclaimed was told about the anvil
+    if (gift) t.push(`<b>${gift === 1 ? 'A chest of gear waits' : `${gift} chests of gear wait`}</b> for you on the Ember Road: click Burning, down on the right.`);
+    if (!world.draughtMode() && !slotKind(p, 'hp')) t.push('You carry no health potions: any town\'s potion shop has them.');
     if (p.ap && p.ap.free > 0) t.push(`You have <b>${p.ap.free}</b> stat points to place: <kbd>L</kbd>, then Stats.`);
     const hy = p.level > CONFIG.ENDGAME_LEVEL ? hyperFree(p.level, p.hyper) : 0;
     if (hy > 0) t.push(`You have <b>${hy}</b> Summit Stat points to spend: <kbd>L</kbd>, then Stats.`);

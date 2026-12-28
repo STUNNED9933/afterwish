@@ -481,18 +481,21 @@ export const TUTORIALS = {
     // very easily starts attacking nearby mobs and will be confused why their fishing does not work. better to just do everything until the catching part
     // automatically". It began under Hobb's open window, which held the walk. Now it closes the window, walks you to the bank and casts, and casts again whenever
     // the line comes in, until a fish is on it: hooking it is the one thing left to you. Auto-attack holds all the while (world.js).
-    steps: ({ world, send, mode, leave }) => {
+    steps: ({ world, send, mode, leave, walkQuest = () => {}, walking = () => false, stopWalk = () => {} }) => {
       const p = () => world().player;
       const pools = () => { const w = world(); return w.pools ? w.pools() : []; };
       const near = () => pools().some((q) => Math.hypot(q.x - p().x, q.z - p().z) - q.r <= 3.4);
       const caught = () => (p().fish && p().fish.caught ? Object.values(p().fish.caught).reduce((n, c) => n + ((Array.isArray(c) && c[0]) || 0), 0) : 0); // (each kind: [how many, best length])
       const caught0 = caught();
-      let sent = 0, asked = 0, began = performance.now();
+      let sent = 0, asked = 0, led = 0, began = performance.now();
       /** Three times a second: to the bank, then the cast. Asked again if something came between. */
       const go = () => {
         const w = world(), P = pools(), me = p(), now = performance.now();
         if (mode() !== 'play') { if (now - began > 900) leave(); return; } // (long enough to see it was taken)
-        if (!P.length || me.fishing || me.dead || caught() > caught0) return;
+        if (me.fishing || me.dead || caught() > caught0) return;
+        // (2.84.2) Ko Ko: "didn't have auto pathing enable. the auto pathing only started after i returned to the same map": no water on this map, and you are walked to one that has some
+        if (!P.length) { if (now - led > 5000 && !walking() && !(me.moveTarget && led)) { led = now; walkQuest('angler'); } return; }
+        if (led) { led = 0; stopWalk(); }
         const bush = P.filter((q) => q.bush).map((q) => q.bush).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z))[0], out = bush && Math.hypot(bush.x - me.x, bush.z - me.z) > 1.3 && now - began < 40000; // (2.68.0) from the brush on the bank
         if (near() && !out) { if (now - asked > 1100) { asked = now; send({ type: 'fishGo' }); send({ type: 'fish' }); } return; }
         if (me.moveTarget && now - sent < 6000) return;
@@ -504,7 +507,7 @@ export const TUTORIALS = {
         void w;
       };
       return [
-        { target: null, title: 'To the water', text: () => (pools().length ? 'You walk into the hidewish on the bank and cast from there: <b>nothing sees you in it</b>. Nothing to press yet.' : 'There is no water on this map. Follow the <b>glowing arrows</b> to the nearest pool (the Greenwood Trail has several). At the bank, you cast by yourself.'), until: () => !!p().fishing, each: go },
+        { target: null, title: 'To the water', text: () => (pools().length ? 'You walk into the hidewish on the bank and cast from there: <b>nothing sees you in it</b>. Nothing to press yet.' : 'There is no water on this map: <b>you are walked to the nearest pool</b>. At the bank, you cast by yourself.'), until: () => !!p().fishing, each: go },
         { target: () => document.querySelector('#fish-hud:not(:empty)'), title: 'Now you', text: '<b>When a fish bites, a bar appears.</b> A bigger fish fights back once or twice more.', do: `${kbd('Space')} or ${kbd('Right-click')} as the marker crosses the bright part`, until: () => caught() > caught0, each: go, lost: { target: null, text: () => (p().fishing ? 'Watch the float. It dips when something bites.' : 'It got away. The line goes back in by itself: wait for the next bite.') } },
         { target: null, title: 'Your first catch', text: '<b>Every fish pays gold, and rarer ones more.</b> The first of each kind goes in your Fishing journal, with a small reward. To fish again, right-click any pool.', next: true },
       ];

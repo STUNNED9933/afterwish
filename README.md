@@ -164,6 +164,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Runes you can read (2.84.2)
+
+Ko Ko, 29 December 2026, playing the low levels.
+
+- **A rune's card** (`runeCard` in `src/ui/hud.js`, `#rune-card`): its own picture, name, what it does in a few words (`icon`, `short` in `src/sim/runes.js`) and the time it has, for as long as it stands, while its power is on, and then for the EXP. The words used to be a banner that was gone in seconds.
+- **The fishing lesson** starts when the quest is taken (it waited for a pause in the play) and walks to the nearest map with water when this one has none.
+- **A lesson's card** with nothing to light stays above the skill bar (`place` in `src/ui/tutor.js`). In the Test Realm the top of the screen moves down, clear of the realm's own bar.
+
 ### Easier to find (2.84.1)
 
 - **Delete character** is a button with a bin on it (`.ch-delete`): it was grey words on the painting (Ko Ko, 29 December 2026).

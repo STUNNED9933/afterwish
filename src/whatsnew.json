@@ -1,5 +1,14 @@
 [
  {
+  "version": "2.84.2",
+  "title": "Runes you can read",
+  "items": [
+   "Each rune has a picture and a card of its own at the top: what it does in a few words, and its time, for as long as it lasts.",
+   "The fishing tutorial starts the moment you take the quest, and walks you to a pool from any map.",
+   "A tutorial's card no longer lies on your skill bar."
+  ]
+ },
+ {
   "version": "2.84.1",
   "title": "Easier to find",
   "items": [

@@ -9,11 +9,11 @@ import { dHypot } from './dmath.js';
 import { EVENTS } from './surprises.js';
 export const RUNE = { hold: 2.5, secs: 60, wait: 600, keep: 3, keepLong: 5 };
 export const RUNES = {
-  might: { name: 'Rune of Might', color: 0xff8a3a, more: 0.5, text: 'every blow lands half again as hard' },
-  storm: { name: 'Rune of Storms', color: 0x7ab8ff, every: 1.4, r: 10, n: 8, ad: 4.5, text: 'lightning finds everything near you' },
-  blight: { name: 'Rune of Blight', color: 0x9adf3a, every: 0.5, r: 13, ad: 1.3, text: 'the ground round the rune turns to poison' },
-  lances: { name: 'Rune of Lances', color: 0xf07ad8, every: 0.9, r: 18, w: 1.7, len: 26, ad: 5.5, text: 'beams of light cut through whatever is near you' },
-  haste: { name: 'Rune of Echoes', color: 0x7dffd8, text: `every skill but your greatest comes back in ${RUNE.keep} seconds` },
+  might: { name: 'Rune of Might', color: 0xff8a3a, more: 0.5, icon: 'hs_att', short: 'Everything you hit takes 50% more', text: 'every blow lands half again as hard' },
+  storm: { name: 'Rune of Storms', color: 0x7ab8ff, every: 1.4, r: 10, n: 8, ad: 4.5, icon: 'spark_lance', short: 'Lightning strikes whatever is near you', text: 'lightning finds everything near you' },
+  blight: { name: 'Rune of Blight', color: 0x9adf3a, every: 0.5, r: 13, ad: 1.3, icon: 'strangling_roots', short: 'Poison ground around the rune: fight there', text: 'the ground round the rune turns to poison' },
+  lances: { name: 'Rune of Lances', color: 0xf07ad8, every: 0.9, r: 18, w: 1.7, len: 26, ad: 5.5, icon: 'ley_meeting', short: 'Beams of light cut whatever is near you', text: 'beams of light cut through whatever is near you' },
+  haste: { name: 'Rune of Echoes', color: 0x7dffd8, icon: 'hs_haste', short: `Your skills come back in ${RUNE.keep} seconds`, text: `every skill but your greatest comes back in ${RUNE.keep} seconds` },
 };
 export const RUNE_IDS = Object.keys(RUNES);
 export const RUNE_LONG = 300; // a skill with a wait this long is a class's greatest, and no rune hurries it

@@ -1500,7 +1500,7 @@ export class Hud {
         warnEv = hv.t < 5;
         et = `Breach level ${hv.lv}: ${Math.floor((hv.seal || 0) * 100)}% cut down${hv.captain === 1 ? (hv.lv % 10 === 0 ? ' · the Warlord' : ' · the Captain') : ''} · ${Math.ceil(hv.t)} s · ${holdV}`;
       }
-    } else if (hv && hv.kind === 'rune') { const RN = RUNES[hv.rune] || { name: 'A rune' }, w8 = world.player.runeWait || 0; et = hv.k > 0 ? `${RN.name}: hold still` : w8 > 0 ? `${RN.name}: none will answer you for ${Math.ceil(w8 / 60)} min` : `${RN.name}: stand in its ring and hold still (${Math.ceil(hv.t)} s)`; } // (gear rework, stage 5)
+    } else if (hv && hv.kind === 'rune') { et = ''; } // (2.84.2) its own card: runeCard
     else if (hv && hv.kind === 'hunt') {
       if (hv.state === 'waiting') et = `A Bounty Hunt portal: step into it to start (${Math.ceil(hv.t)} s)`;
       else { warnEv = hv.t < 5; et = `Bounty Hunt: ${Math.floor((hv.seal || 0) * 100)}% cut down · ${Math.ceil(hv.t)} s · ${holdV}`; }
@@ -1514,8 +1514,7 @@ export class Hud {
     }
     if (world.mode === 'explore' && !et && !(world.player.runeLeft > 0) && !(world.player.emberLeft > 0) && world.player.luckLeft > 0) et = `Lucky Star: half again as many drops, ${Math.floor(world.player.luckLeft / 60)}:${String(Math.floor(world.player.luckLeft % 60)).padStart(2, '0')}`; // (2.53.0)
     if (world.mode === 'explore' && !et && !(world.player.runeLeft > 0) && world.player.emberLeft > 0) et = `Ember Draught: 50% more EXP, ${Math.floor(world.player.emberLeft / 60)}:${String(Math.floor(world.player.emberLeft % 60)).padStart(2, '0')}`; // (2.38.0)
-    if (world.mode === 'explore' && !et && world.player.rune && RUNES[world.player.rune.k]) { const U = world.player.rune; et = `${RUNES[U.k].name} · ${Math.ceil(U.t)} s · on this map only`; } // (2.77.4)
-    if (world.mode === 'explore' && !et && world.player.runeLeft > 0) et = `Twice the EXP · ${Math.floor(world.player.runeLeft / 60)}:${String(Math.floor(world.player.runeLeft % 60)).padStart(2, '0')}`; // (gear rework, stage 5)
+    this.runeCard(world, hv);
     if (world.mode === 'explore' && world.merchant && !et) et = `A travelling merchant is here for ${Math.ceil(world.merchant.left / 60)} more minute${world.merchant.left > 60 ? 's' : ''}`;
     // (2.21.0) a Spirit Realm run: its clock, in the line everyone in the run reads (and red in its last minute)
     const realmRun = world.mode === 'explore' && world.delve && world.delve.realm && world.map && world.map.id === 'delve' ? world.delve : null;
@@ -3083,6 +3082,24 @@ export class Hud {
     if (kind && this.rareOff && this.rareOff[kind]) return this.feedText(sub ? `${title}: ${sub}` : title);
     this.banner(title, sub, true);
   }
+  /**
+   * (2.84.2) Ko Ko: a rune's "explanation disappears too fast, and do not have unique icons to identify, and the text may be too long". One small card at the top for as long as there is a rune to know
+   * about: its own picture, its name, what it does in a few words, and the time it has. Standing on the map, being taken, its power on, and then the EXP alone.
+   */
+  runeCard(world, hv) {
+    const el = $('rune-card'); if (!el) return; const p = world.player, ex = world.mode === 'explore' && p, U = ex && p.rune && RUNES[p.rune.k] ? p.rune : null, H = !U && ex && hv && hv.kind === 'rune' ? hv : null, D = U ? RUNES[U.k] : H ? RUNES[H.rune] : null, clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+    const exp = ex && p.runeLeft > 0 ? clock(p.runeLeft) : '', wait = H && p.runeWait > 0 ? Math.ceil(p.runeWait / 60) : 0;
+    if (!D && !exp) { if (this.runeKey) { this.runeKey = ''; el.className = 'hidden'; } return; }
+    const key = `${U ? 'on' : H ? 'up' : 'exp'}|${U ? U.k : H ? H.rune : ''}|${wait}|${exp ? 1 : 0}`;
+    if (key !== this.runeKey) {
+      this.runeKey = key; el.className = U ? 'on' : H ? 'up' : 'exp'; el.style.setProperty('--rc', D ? `#${D.color.toString(16).padStart(6, '0')}` : '#ffe29a');
+      el.innerHTML = D ? `<img src="icons/${D.icon}.webp" alt="" draggable="false"><div><b>${D.name}<i></i></b><span>${D.short}</span><small>${U ? 'On this map only, and never on a boss' : wait ? `You took one just now: ${wait} min until the next` : 'Stand in its ring and hold still to take it'}</small></div>${exp ? '<em><img src="icons/hs_exp.webp" alt="" draggable="false">EXP x2 <u></u></em>' : ''}<s></s>` : '<em><img src="icons/hs_exp.webp" alt="" draggable="false">Twice the EXP <u></u></em>';
+    }
+    const t = el.querySelector('b i'), x = el.querySelector('u'), b = el.querySelector('s'), left = U ? clock(Math.ceil(U.t)) : H ? clock(Math.max(0, H.t)) : '';
+    if (t && t.textContent !== left) t.textContent = left; if (x && x.textContent !== exp) x.textContent = exp;
+    if (b) b.style.transform = `scaleX(${(U ? U.t / 60 : H && H.k > 0 ? Math.min(1, H.k) : 0).toFixed(3)})`;
+  }
+
   banner(title, sub = '', rare = false) {
     const el = $('banner');
     if (!rare && el.classList.contains('rare') && this.rareUntil > performance.now()) return; // an ordinary banner does not push a rare one off the screen

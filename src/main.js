@@ -1318,7 +1318,7 @@ fighting: () => inFight(), // (2.77.4)
     if (!force && id !== 'kindled' && roadOpen()) toggleRoad(false);
     if (tutReplay.has(id)) { tutReplay.delete(id); force = true; }
     if (!force && T.was && tutSeenSet().has(T.was) && settings.tutSkipSeen !== false) return false; // (2.15.4) seen as part of the old two-in-one
-    const steps = T.steps({ settings: () => settings, world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' || mode === 'counter' ? talkTo : null), leave: () => { if (mode !== 'play' && (mode === 'talk' || MENU_SCREENS.has(mode))) setMode('play'); }, keys: () => skillKeys(settings.skillKeys), walkTalk: (npc) => { const go = (n) => { if (!world || tutor.active !== id) return; const o = mode === 'play' && world.interactables().find((x) => x.id === npc); if (o) startGuideWalk(o); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } /* (2.12.2) walk there and talk on arrival; (2.14.0) a guided walk: the keys wait */, send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') { if (c.type === 'move' && c.x != null) startGuidePoint(c.x, c.z, c.to); else world.command(c); } else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); /* (2.14.3) a tutorial's walk to a place holds the keys too */ // (2.4.2) once the window it started from is closed
+    const steps = T.steps({ settings: () => settings, world: () => world, $, mode: () => mode, talking: () => (mode === 'talk' || mode === 'counter' ? talkTo : null), walkQuest: (q) => goQuest(q), walking: () => !!autoWalk, stopWalk: () => stopAutoWalk(), leave: () => { if (mode !== 'play' && (mode === 'talk' || MENU_SCREENS.has(mode))) setMode('play'); }, keys: () => skillKeys(settings.skillKeys), walkTalk: (npc) => { const go = (n) => { if (!world || tutor.active !== id) return; const o = mode === 'play' && world.interactables().find((x) => x.id === npc); if (o) startGuideWalk(o); else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } /* (2.12.2) walk there and talk on arrival; (2.14.0) a guided walk: the keys wait */, send: (c) => { const go = (n) => { if (!world || tutor.active !== id) return; if (mode === 'play') { if (c.type === 'move' && c.x != null) startGuidePoint(c.x, c.z, c.to); else world.command(c); } else if (n < 600) setTimeout(() => go(n + 1), 250); }; go(0); } }); /* (2.14.3) a tutorial's walk to a place holds the keys too */ // (2.4.2) once the window it started from is closed
     // (2.4.2) a tutorial that guards: the "in a tutorial" status on (asked again while it plays), off when it ends
     let guardTimer = null;
     const guardOff = () => { clearInterval(guardTimer); guardTimer = null; document.body.classList.remove('tut-guard'); if (world) world.command({ type: 'tutorGuard', on: false }); };
@@ -12909,7 +12909,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         // (1.9.48) every step a quest takes, near the top of the screen (no need to open the journal)
         if (ev.what === 'progress' || ev.what === 'ready') hud.progress('q:' + ev.id, ev.name, ev.n, ev.need, ev.what === 'ready');
         if (ev.what === 'progress') sfx.questTick(); // (the ready chime plays below)
-        if (ev.what === 'accepted' && QUEST_TEACHES[ev.id]) later(500, () => { const id = QUEST_TEACHES[ev.id]; if (mode !== 'play' && LESSON_OUTSIDE.has(id)) { if (!tutSeenSet().has(id) && !lessonDue.some((l) => l.id === id)) lessonDue.push({ id, at: performance.now() }); } else teach(id); }); // (2.4) a system's own quest: its guide
+        if (ev.what === 'accepted' && QUEST_TEACHES[ev.id]) later(500, () => { const id = QUEST_TEACHES[ev.id]; if (mode !== 'play' && LESSON_OUTSIDE.has(id)) { if (!tutSeenSet().has(id) && !lessonDue.some((l) => l.id === id)) lessonDue.push({ id, at: performance.now() }); } else teach(id, false, true); /* (2.84.2) at once: he asked for it. Waiting for a pause (2.77.2), it came a minute after the quest was taken, on another map */ }); // (2.4) a system's own quest: its guide
         if (ev.what === 'accepted') {
           hud.feedText(`Quest accepted: ${ev.name}${ev.pre ? ` (${ev.pre} already done from before${ev.state === 'ready' ? ': ready to hand in' : ''})` : ''}`);
           // (1.7) once the talk panel has closed; (1.11.5) a boss's own scene waits until you are in its room
@@ -13449,8 +13449,8 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'eventStart':
         sfx.wave(false);
         if (ev.kind === 'rune') { // (gear rework, stage 5)
-          hud.banner('A rune has appeared', `On ${ev.map}: stand in its ring and hold still for twice the EXP, and a power of its own.`);
-          hintOnce('rune', 'Stand in the rune\'s ring and hold still to take it. Twice the EXP for five minutes, and a power that lasts while you stay on this map.', 9);
+          hud.banner('A rune has appeared', `${ev.map}. Stand in its ring and hold still.`);
+          hintOnce('rune', 'A rune gives twice the EXP for five minutes. It also has a power of its own, for a minute: the card at the top says which.', 9);
         } else if (ev.kind === 'hunt') {
           hud.banner('A Bounty Hunt portal', `On ${ev.map}: step into it for thirty seconds of foes, paid in EXP.`);
           hintOnce('hunt', 'A Bounty Hunt has opened. Step into the portal under the blue light: thirty seconds of foes, and the more you take the more EXP it pays.', 9);
@@ -13645,7 +13645,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'runeFx': renderer.runeFx && renderer.runeFx(ev); if (!ev.ally) sfx.hit(false); break; // (2.77.4) render/runefx.js
       case 'runeTaken': // (gear rework, stage 5)
-        if (!ev.ally) { const RN = RUNES[ev.rune]; sfx.upgrade(); hud.banner(RN ? RN.name : 'A rune', RN ? `For ${ev.power} seconds ${RN.text}. And +${ev.more}% EXP for ${Math.round(ev.secs / 60)} minutes.` : `+${ev.more}% EXP`); renderer.runeTaken && renderer.runeTaken(ev); }
+        if (!ev.ally) { const RN = RUNES[ev.rune]; sfx.upgrade(); hud.banner(RN ? RN.name : 'A rune', RN ? `${RN.short}.` : `+${ev.more}% EXP`); /* (2.84.2) the rest is on its card: hud.js runeCard */ renderer.runeTaken && renderer.runeTaken(ev); }
         break;
       case 'huntStart':
         sfx.wave(true);

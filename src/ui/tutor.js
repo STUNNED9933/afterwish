@@ -230,7 +230,8 @@ export function createTutor(env) {
       card.style.width = sp.w ? `${sp.w}px` : ''; card.style.left = `${sp.x}px`; card.style.top = `${sp.y}px`;
     } else {
       card.style.width = ''; hole.classList.add('none'); // nothing to light (a window still to open): the card waits in the middle, the screen dim
-      card.style.left = `${(vw - (card.offsetWidth || 340)) / 2}px`; card.style.top = `${Math.max(12, Math.min(vh * 0.62, vh - (card.offsetHeight || 160) - 24))}px`;
+      const bar = document.getElementById('ability-wrap'), br = bar && bar.getBoundingClientRect(), floor = br && br.height && br.top > vh * 0.4 ? br.top : vh - 10; // (2.84.2) never on the skill bar (Ko Ko: "the tutorial text stuck on top the skill UI")
+      card.style.left = `${(vw - (card.offsetWidth || 340)) / 2}px`; card.style.top = `${Math.max(12, Math.min(vh * 0.62, floor - (card.offsetHeight || 160) - 14))}px`;
       // (2.78.0) over an open window it stands beside it: the job's lesson lay on the skills it was about
       const win = document.querySelector('.screen:not(.hidden) .menu-card'), wr = win && win.getBoundingClientRect();
       if (wr && wr.width) { const right = vw - wr.right - 22, left = wr.left - 22, room = Math.max(right, left); if (room >= 270) { const w = Math.min(340, room); card.style.width = `${w}px`; card.style.left = `${right >= left ? wr.right + 10 : wr.left - 10 - w}px`; } }

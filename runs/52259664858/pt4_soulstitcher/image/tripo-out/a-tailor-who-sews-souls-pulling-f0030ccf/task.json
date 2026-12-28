@@ -1,0 +1,20 @@
+{
+  "task_id": "f0030ccf-ad5f-4da3-b455-5e9dadca3899",
+  "type": "text_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "A tailor who sews souls, pulling her thread tight: a woman of thirty with dark crimson hair pinned up in a twist with three long steel needles, two loose strands across her cheek, narrow bright amber eyes, a small mole under her left eye, dark red lips, a look of cold amusement. A fitted high-collared black dress coat with red thread stitched along every seam, black gloves with silver thimble rings, a long split skirt over slim black trousers. She bites a glowing red thread between her teeth and draws it taut to one side with her left hand held high, while her right arm is drawn far back behind her holding a steel needle as long as a spear, threaded with the same red light, ready to throw; her body is twisted at the waist, her eyes straight on us along the thread; behind her the thread crosses in a great web of thin red lines. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her late twenties, East Asian features, fair skin, attractive, dangerous, confident. A twisted, coiled silhouette like a drawn bow, one arm high in front and one arm far behind, shown from the thighs up, close to the viewer. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep wine red with a few cut threads drifting and glowing at the ends. Vertical composition, the face in the upper third, clearly lit. No text, no letters, no logo, no watermark, no border, no frame.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-28T08:48:29.740581Z",
+  "completed_at": "2026-12-28T08:49:01.933806Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "task_id": "c7a7eb76-dd3b-46a1-b736-0619e4816d89",
+  "type": "text_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "A singer calling her whale up out of a black sea at night: a woman of twenty-eight with very long loose sea-teal hair with one white lock at the brow, pale grey-blue eyes, a few freckles, her face fearless, lit from below. A long fitted harbour coat of deep navy wool with silver trim, open over a white high-collared shirt, slim black trousers, tall boots. She rides crouched low on the brow of an immense whale made of deep blue light as it breaks out of the water straight toward the viewer, one knee down and one boot forward, leaning out over us; one hand is pressed flat to the whale's glowing brow, the other is held beside her open mouth as she sends out one long note, and rings of blue light spread from it through the spray; her hair and coat stream back. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her late twenties, East Asian features, fair skin, attractive, dangerous, confident. A low, forward-leaning silhouette on top of the whale's huge head, seen from below and in front, the whale filling the lower half of the picture, her whole face visible. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and midnight blue with drops of water and points of blue light. Vertical composition, the face in the upper third, clearly lit. No text, no letters, no logo, no watermark, no border, no frame.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-28T08:47:46.829837Z",
+  "completed_at": "2026-12-28T08:48:23.064570Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

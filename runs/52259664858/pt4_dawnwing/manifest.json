@@ -1,0 +1,29 @@
+{
+  "id": "pt4_dawnwing",
+  "prompt": "A winged spearwoman coming down at first light: a woman of twenty-six with windswept pale gold hair and one long thin braid whipping behind her, bright gold eyes, a fierce joyful grin. Fitted plate armour of dark steel and gold over a short white coat torn at the hem, a collar of white feathers. She dives head first out of the sky straight at the viewer, great white wings thrown up behind her in a high V, their edges burning gold, driving a long golden spear down toward us with both hands: her right hand grips the shaft just behind the blazing spearhead in the near foreground and her left hand grips it farther back beside her hip, both armoured arms fully visible from shoulder to fingers; one knee drawn up, the other leg stretched out behind. The spear's point burns white-gold and lights her face from below; torn feathers and sparks stream past. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her late twenties, East Asian features, fair skin, attractive, dangerous, confident. A steep diving arrow of a silhouette with strong foreshortening, the spearhead nearest to us at the lower left, the wings filling the top of the picture. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep umber storm cloud with one thin line of gold dawn far below. Vertical composition, the face in the upper third, clearly lit. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 385,
+  "steps": {
+    "image": {
+      "task": "07874d3c-949c-42a3-af48-17a0b88b86b6",
+      "result": {
+        "task_id": "07874d3c-949c-42a3-af48-17a0b88b86b6",
+        "type": "text_to_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt4_dawnwing/image/tripo-out/a-winged-spearwoman-coming-down-07874d3c",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt4_dawnwing/image/tripo-out/a-winged-spearwoman-coming-down-07874d3c/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 375,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/a-winged-spearwoman-coming-down-07874d3c/generated_image.png",
+    "image/tripo-out/a-winged-spearwoman-coming-down-07874d3c/preview.png",
+    "image/tripo-out/a-winged-spearwoman-coming-down-07874d3c/task.json"
+  ]
+}

@@ -33,7 +33,7 @@ export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 
 export const LEDGER = {
   berserker: [0.333, 0.456, 0.559, 0.642, 0.568, 0.554],
   bulwark: [0.36, 0.576, 0.739, 0.69, 0.692, 0.744],
-  samurai: [0.732, 0.845, 0.846, 0.697, 0.599, 0.629],
+  samurai: [0.665, 0.846, 0.842, 0.663, 0.586, 0.579],
   sharpshooter: [0.444, 0.484, 0.607, 0.613, 0.413, 0.389],
   windrunner: [0.608, 0.513, 0.925, 1.426, 1.035, 0.743],
   grovekeeper: [1.354, 1.937, 2.133, 2.366, 1.604, 1.233],

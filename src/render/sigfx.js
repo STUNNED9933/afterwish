@@ -160,9 +160,9 @@ export function sigShotView(R, pr) {
   } else if (fx === 'wyrm') {
     // a small golden wyrm flying a tight circle: a ring on the ground under it, and its body a curl with a head
     m = new THREE.Mesh(geo(R, 'wyrmring', () => new THREE.RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2)), HIDDEN); // (28 Dec) no ring on the ground: six of a roar's brood drew six of them over the whole fight
-    const orbit = new THREE.Group();
-    const body = new THREE.Mesh(geo(R, 'wyrmbody', () => new THREE.TorusGeometry(0.62, 0.06, 5, 20, Math.PI * 1.2).rotateX(Math.PI / 2)), mat(R, 0xffc23a, 1, false));
-    const head = new THREE.Mesh(geo(R, 'wyrmhead', () => new THREE.ConeGeometry(0.13, 0.36, 5).rotateZ(-Math.PI / 2)), mat(R, 0xfff0b0, 1, false));
+    const orbit = new THREE.Group(); // (28 Dec) the curl that stood in until the model came is not shown: with the model long loaded, it still flashed for a frame, six horns of plain yellow
+    const body = new THREE.Mesh(geo(R, 'wyrmbody', () => new THREE.TorusGeometry(0.62, 0.06, 5, 20, Math.PI * 1.2).rotateX(Math.PI / 2)), HIDDEN);
+    const head = new THREE.Mesh(geo(R, 'wyrmhead', () => new THREE.ConeGeometry(0.13, 0.36, 5).rotateZ(-Math.PI / 2)), HIDDEN);
     head.position.set(0.62, 0, 0); head.rotation.y = -Math.PI / 2;
     orbit.add(body); orbit.add(head);
     m.add(orbit);

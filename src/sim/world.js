@@ -3823,7 +3823,7 @@ export class World {
     const p = this.player;
     if (p.ride && p.ride.k === 'shield' && p.rk && p.rk.slot !== slot && !this.castDepth && !p.dead && this.kit[slot] && !(p.cd[slot] > 0) && this.abilityUnlocked(slot)) { this.rkKick(p.ride.a); p.castLock = 0; } // (2.80.0) any other skill while she rides: the shield is kicked on, and she is off it with the blow
     if (slot === 'q' && p.sigBrace && !this.castDepth && this.braceShove(x, z)) return; // (2.80.0) Q behind the raised shield: a shove
-    if (p.moon && !this.castDepth && slot !== p.moon.slot) this.moonOut(); // (2.82.0) anything else he does, and the cut goes out first
+    if (p.moon && !this.castDepth && slot !== p.moon.slot) { this.moonOut(); p.castLock = 0; } // (2.82.0) anything else he does, and the cut goes out first
     if (p.spec === 'berserker' && !this.castDepth && !p.dead) { // (2.81.0)
       if (slot === 'r' && p.frenzyOn && p.form && this.time - (p.j3oathAt ?? 0) > 1) { this.oathEnd(); this.leaveForm('oath'); return; }
       if (p.rend && p.rend.slot === slot) { if (this.time - p.rend.at < RED.rend.gap) return; if (this.time <= p.rend.until) { this.rendBack(); return; } p.rend = null; }
@@ -8536,10 +8536,12 @@ export class World {
    */
   swapStart() {
     const p = this.player;
-    if (!p || p.swapV || this.trial || globalThis.__afterwishLegacySkills) return;
-    p.swapV = 1;
+    if (!p || p.swapV === 2 || this.trial || globalThis.__afterwishLegacySkills) return;
+    const was = p.swapV; p.swapV = 2;
     if (!p.spec || p.treeRefund || p.treeAutoV2) return; // (points given back just now: they are spent again from nothing)
     const tree = this.tree() || [];
+    // (2.82.0) a path whose S became its own (Moon on Water, Pirouette, Deck Gun ...): a hero who has the class's S learnt finds the new one on the key, for the one point the page has to spare for it
+    if (was) { for (const t of tree) if (t.src === 'spec' && t.kind === 'active' && SWAP_SLOTS.includes(t.slot) && !(this.treeLevel(t) > 0) && ((p.sk || {})[`${this.cls}_${t.slot}`] || 0) > 0 && !this.treeBlock(t)) p.sk[t.id] = 1; return; }
     for (const t of tree) if (t.src === 'spec' && t.kind === 'active' && SWAP_SLOTS.includes(t.slot) && !(this.treeLevel(t) > 0)) { p.sk = p.sk || {}; p.sk[t.id] = 1; }
   }
 

@@ -4592,6 +4592,26 @@
    },
    "style": "",
    "prompt": "A golden dragon out of an age nobody remembers, bound to one archer: half living creature, half something that was forged. A long serpent's body, thickest at the chest and tapering finely to the tail, about twelve times as long as it is thick. A sleek arrowhead-shaped skull of layered pale-gold plates with a sharp hooked beak-like snout, narrow glowing amber eyes and three blade-like horns swept straight back. Its scales are long overlapping plates like the fletching of arrows, pale gold edged in dark steel blue, and between them a warm amber light glows softly in thin lines, brightest in the throat and along the belly. In place of a mane a row of slender blade-shaped fins runs down the spine, translucent amber like stained glass, growing into a long arrowhead-shaped tail fin. Two long thin ribbon-like whiskers. Four slim legs with curved steel-dark talons. Elegant, fast, a little frightening, never robotic. It lies in the air in exact side profile, facing left, its whole body in one long level line from the nose at the left edge to the tail tip at the right edge: no coil, no curve, legs folded back flat against the body, whiskers and mane blown straight back, nothing cut off by the frame. Exactly one dragon. Creature design sheet for an action role-playing game: polished painterly semi-realistic illustration in the manner of East Asian online-game key art, crisp confident shapes, sharp readable silhouette, rich hand-painted detail on every scale, soft even light from above so that all of it can be seen, plain flat light grey background, no ground, no shadow on the ground, no text, no other characters. An original design."
+  },
+  "pc_dragon_star2": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "style": "",
+   "prompt": "A fully grown dragon in its prime, huge, ancient and regal, the kind that fills the sky in an anime film: never a snake or a worm. Big heavy head, nearly as deep as its chest, with a strong square jaw, long fanged muzzle, hard brow and a short spiked beard. A thick arched neck covered by a great mane of long blade-shaped golden plumes. A deep broad chest like a lion's and massive muscular shoulders, forelegs as thick as tree trunks bent and reaching forward with huge open claws, powerful haunches with the hind legs trailing back; the waist narrower, the body only about six times as long as it is deep, then a long strong tail with blade fins, ending in a great arrowhead-shaped fan. Its skin is the thing to keep: long overlapping plates like the fletching of arrows, pale gold edged in dark steel blue, a warm amber light glowing softly in thin lines between them, brightest in the throat and chest; narrow burning amber eyes; three pairs of long blade-like horns swept back; dark steel talons. Exact side profile facing left, whole body level and stretched out from the nose at the left edge to the tail tip at the right edge, nothing cut off. Exactly one dragon, one single picture, nothing else on the page: no panels, no close-ups, no text, no letters, no emblem. Plain flat light grey background, no ground. Creature art for an action role-playing game: polished painterly semi-realistic illustration in the manner of East Asian online-game and anime film key art, crisp confident shapes, strong readable silhouette, soft even light from above. An original design."
+  },
+  "pc_dragon_star3": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "style": "",
+   "prompt": "A fully grown dragon in its prime, huge, ancient and regal, the kind that fills the sky in an anime film: never a snake or a worm. Big heavy horned head with a strong square jaw and long fanged muzzle on a thick muscular arched neck. A deep broad chest and massive shoulders, four powerful legs with huge claws folded back in flight, a strong narrowing waist, a long tail with blade fins ending in an arrowhead. Two enormous wings raised and open above its back, each wing as long as the body, with dark steel-blue finger bones and membranes of translucent amber gold like stained glass, their trailing edges cut like the feathers of an arrow. Its skin is the thing to keep: long overlapping plates like the fletching of arrows, pale gold edged in dark steel blue, a warm amber light glowing softly in thin lines between them, brightest in the throat and chest; narrow burning amber eyes; three pairs of long blade-like horns swept back; dark steel talons. Exact side profile facing left, whole body level and stretched out from the nose at the left edge to the tail tip at the right edge, nothing cut off. Exactly one dragon, one single picture, nothing else on the page: no panels, no close-ups, no text, no letters, no emblem. Plain flat light grey background, no ground. Creature art for an action role-playing game: polished painterly semi-realistic illustration in the manner of East Asian online-game and anime film key art, crisp confident shapes, strong readable silhouette, soft even light from above. An original design."
   }
  }
 }

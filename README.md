@@ -166,7 +166,7 @@ also keeps its own beat instead of the frame that noticed it.
 
 ### Gifts nobody opened (2.78.2)
 
-- **The Ember Road says so.** The rogue bot, a Burning hero, passed three stops with gear in them, never claimed one, and was knocked out twelve times by level 34; with the chests opened, three times, in half the
+- **The Ember Road says so.** The rogue bot, a Burning hero, passed three stops with gear in them, never claimed one, and was knocked out twelve times by level 34; with the chests opened, twice, in half the
   time. A stop with gear is now said when it is reached, and the knocked-out card names unclaimed chests first, then an empty potion slot, then the points and the anvil.
 - A new job's card (`whenClear`) waits for the fight to end: held back by a talk and a lesson, "1st Job" came up a minute later on top of a Spitter.
 - "You lifted its cut2" (a blow's name in the code) and "Go does not lead out of The Spirit Realm The Threshold" say what they mean.

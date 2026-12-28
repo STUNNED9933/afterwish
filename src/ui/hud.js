@@ -2916,7 +2916,7 @@ export class Hud {
     const n = on ? roadReady(p).length : 0, key = `${on}|${n}|${ev}`;
     if (this.emberKey === key) return;
     this.emberKey = key;
-    // (2.78.2) said when a stop with gear is reached, not only shown as a number: a rogue who passed three of them fell four times as often as one who claimed them
+    // (2.78.2) said when a stop with gear is reached, not only shown as a number: a rogue who passed three of them fell twelve times by level 34, one who claimed them twice
     if (on && n > this.emberN && roadReady(p).some((R) => R.gives.some(([id]) => EMBER_CHEST[id]))) this.feedText('The Ember Road has a chest of gear for you: click Burning.');
     this.emberN = n;
     b.classList.toggle('hidden', !on && !ev);

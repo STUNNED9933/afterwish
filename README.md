@@ -164,6 +164,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### One dragon (2.79.2)
+
+- Wyrm's Roar (what T sets off when her dragon has its target within reach) put a small copy of the dragon on up to six enemies. Ko Ko: "it looks like the dragon cloned itself. can dragons in our world do that?" They burn instead (`fx: 'dragonfire'`, drawn by `sigShotStep` in `src/render/sigfx.js`): the same blows, one dragon. Both of T's descriptions say it.
+
 ### Side by side (2.79.1)
 
 - A friend's dragon is kept under their number (`guardDragons`, `src/render/renderer.js`), and the clean-up called `startsWith` on every key: with a friend's dragon and one more in the air, `syncEnemies` threw every frame and nothing after it was drawn. It goes with them when they leave, too.

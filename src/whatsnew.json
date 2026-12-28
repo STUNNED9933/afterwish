@@ -1,5 +1,13 @@
 [
  {
+  "version": "2.79.2",
+  "title": "One dragon",
+  "items": [
+   "Sharpshooter: the roar from T sets enemies on fire now. It used to put small copies of her dragon on them.",
+   "T says plainly what burns them, how hard and for how long."
+  ]
+ },
+ {
   "version": "2.79.1",
   "title": "Side by side",
   "items": [

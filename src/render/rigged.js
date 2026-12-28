@@ -2884,6 +2884,7 @@ for (const [k, hue, sat] of [['mender', -0.16, 0.8], ['spec_whalesinger', -0.09,
 export const troopLook = (cls, gender, rar = 0) => (YOUNG_RECRUIT[cls] === gender && !(rar > 0) ? `young_${cls}` : `keep_${cls}_${gender}`);
 
 export function heroLook(cls, spec, eternal = false, outfit = null, form = null) {
+  if (form === 'sharpshooter') form = null; // (28 Dec) her dragon grows, never she: "I don't want the player to become a dragon"
   if (form && outfit === 'u' && RIGGED[`hero_form_${form}_u`]) return `form_${form}_u`; // (1.21.3) an earned look's own bossing form (the grown Berserker's)
   if (form && RIGGED[`hero_form_${form}`]) return `form_${form}`; // (1.14) a bossing form comes before everything
   void eternal; // (0.76) the Eternal form came first; (1.19) it is a trail at the feet now, and the hero keeps their own look

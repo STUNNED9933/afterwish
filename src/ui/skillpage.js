@@ -74,7 +74,7 @@ function cdLine(world, slot) {
   if (def.filler) return 'No cooldown';
   let c = 0;
   try { c = world.abilityCooldown(slot); } catch { c = def.cd || 0; }
-  if (slot === 'q') c = Math.min(c, world.qPace()); // (2.15.4) Q is free for everyone, at its own pace (sim/weave.js)
+  if (slot === 'q' && !(world.kit.q && world.kit.q.ownWait)) c = Math.min(c, world.qPace()); // (2.15.4) Q is free for everyone, at its own pace (sim/weave.js)
   return c > 0 ? `Cooldown ${secs(c)} s` : '';
 }
 

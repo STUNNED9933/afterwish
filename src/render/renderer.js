@@ -3609,6 +3609,20 @@ export class Renderer {
     for (const W of [D.baseWyrm, ...Object.values(D.looks || {})]) if (W) { W.geo.dispose(); if (W.ownMat) W.ownMat.dispose(); }
     this.guardDragons.delete(key);
   }
+  /** (28 Dec) Where hero `pid`'s dragon is drawn (its owner at x, z): { x, z, circle, size, run }, or null when it is only at the shoulder. */
+  dragonAt(world, pid, x, z, dt) {
+    const pr = (world.projectiles || []).find((q) => q.fx === 'dragon' && !q.dead && q.pid === pid);
+    if (!pr) return null;
+    this.dragonSeen = this.dragonSeen || new Map();
+    let V = this.dragonSeen.get(pid);
+    if (!V) { V = { x: pr.x, z: pr.z, size: 1, out: 0, run: null }; this.dragonSeen.set(pid, V); }
+    const big = (pr.radius || 0) >= 4.6, near = Math.hypot(pr.x - x, pr.z - z) < 1.2, a = 1 - Math.exp(-dt * 18);
+    if (V.run && (V.run.t += dt) > V.run.secs) V.run = null;
+    if (Math.hypot(pr.x - V.x, pr.z - V.z) > 45) { V.x = pr.x; V.z = pr.z; } else { V.x += (pr.x - V.x) * a; V.z += (pr.z - V.z) * a; }
+    V.size += ((big ? 2.7 : 1.25) - V.size) * (1 - Math.exp(-dt * 3.5)); // (it grows, and it is seen to)
+    V.out += ((near && !big ? 0 : 1) - V.out) * (1 - Math.exp(-dt * 7));
+    return { x: V.x, z: V.z, size: V.size, circle: V.out < 0.08 ? 0 : 1.25 + V.out * (big ? 0.15 : 0.65), run: V.run };
+  }
   guardDragon(key, x, z, on, dt, opt = null) {
     this.guardDragons = this.guardDragons || new Map();
     let D = this.guardDragons.get(key);
@@ -3704,28 +3718,40 @@ export class Renderer {
       });
     }
     if (!D.on) { D.on = true; D.g.visible = true; if (!D.lunge) D.trail.length = 0; }
-    if (opt) { D.look = opt.look; D.wild = opt.wild; D.catchK = opt.k || 0; D.circle = opt.circle || 0; } // (1.71.9) circle: the ring it flies round a foe (a Circling Wyrm) // (1.62) a wild wyrm: the look it has, and whether it is spent (2); (1.65) or caught (3: its last flight, k from 0 to 1)
+    if (opt) { D.look = opt.look; D.wild = opt.wild; D.catchK = opt.k || 0; D.circle = opt.circle || 0; D.big = opt.size || 1; D.run = opt.run || null; } // (1.71.9) circle: the ring it flies round a foe (a Circling Wyrm) // (1.62) a wild wyrm: the look it has, and whether it is spent (2); (1.65) or caught (3: its last flight, k from 0 to 1)
     { // (1.65) Ko Ko: "Wild dragons should be much bigger (boss size)". Everything in its group is placed in the world's
       // own coordinates, so the whole group is scaled about the spot it circles: body, wings, ring and height together.
-      const S = D.wild === 3 ? WYRM.size * (1 - D.catchK) * (1 - D.catchK) + 0.05 : D.wild ? WYRM.size : 1;
+      const S = D.wild === 3 ? WYRM.size * (1 - D.catchK) * (1 - D.catchK) + 0.05 : D.wild ? WYRM.size : D.big || 1;
       if (D.sizeNow !== S) { D.sizeNow = S; D.g.scale.setScalar(S); }
-      if (S !== 1) D.g.position.set(x * (1 - S), 0, z * (1 - S)); else if (D.g.position.x || D.g.position.y || D.g.position.z) D.g.position.set(0, 0, 0);
+      if (D.wild) { if (S !== 1) D.g.position.set(x * (1 - S), 0, z * (1 - S)); else D.g.position.set(0, 0, 0); D.home = null; }
+      else {
+        // (28 Dec) hers moves, and grows: its group stands where it is, and the path its body lies along is measured from there. Moved or grown, the path is measured afresh, so the body stays where it was in the world.
+        const H = D.home || [0, 0, 1];
+        for (const q of D.trail) { q[0] = (q[0] * H[2] + H[0] - x) / S; q[1] = (q[1] * H[2]) / S; q[2] = (q[2] * H[2] + H[1] - z) / S; }
+        D.home = [x, z, S]; D.g.position.set(x, 0, z);
+      }
     }
     D.t += dt;
     const base = 0; // (2.45.0) above the land: its shader lifts it
     let hx, hy, hz;
+    const Hm = D.home, ox = Hm ? Hm[0] : 0, oz = Hm ? Hm[1] : 0, os = Hm ? Hm[2] : 1, land = (X, Y, Z) => [X * os + ox, Y * os, Z * os + oz]; // from its own measure to the world's
+    if (Hm) { x = 0; z = 0; }
     if (D.lunge) {
       // it has taken a blow for her: straight at whoever struck, faster as it goes, and gone in a burst of gold
       const L = D.lunge;
+      if (Hm) { D.run = null; } const f0 = Hm ? (L.from[0] - ox) / os : L.from[0], f1 = Hm ? L.from[1] / os : L.from[1], f2 = Hm ? (L.from[2] - oz) / os : L.from[2], t0 = Hm ? (L.to[0] - ox) / os : L.to[0], t1 = Hm ? L.to[1] / os : L.to[1], t2 = Hm ? (L.to[2] - oz) / os : L.to[2];
       L.t += dt;
       const k = Math.min(1, L.t / L.dur), e = k * k;
-      hx = L.from[0] + (L.to[0] - L.from[0]) * e; hy = L.from[1] + (L.to[1] - L.from[1]) * e + Math.sin(k * Math.PI) * 0.5; hz = L.from[2] + (L.to[2] - L.from[2]) * e;
+      hx = f0 + (t0 - f0) * e; hy = f1 + (t1 - f1) * e + Math.sin(k * Math.PI) * 0.5; hz = f2 + (t2 - f2) * e;
       if (k >= 1) {
         this.burst(L.to[0], L.to[1], L.to[2], { count: 26, color: 0xffd25a, speed: 7, up: 3, life: 0.5 });
         this.flash(this.ringGeo(), { x: L.to[0], z: L.to[2], y: 0.3, color: 0xffcf5a, from: 0.3, to: 2.2, dur: 0.35, opacity: 0.9 });
         D.lunge = null; D.g.visible = false; D.on = false; D.trail.length = 0;
         return;
       }
+    } else if (D.run) {
+      // (28 Dec) sent down a line: straight and low, its head where the fire is
+      hx = 0; hz = 0; hy = 1.05 + 0.1 * Math.sin(D.t * 9);
     } else {
       // its head: round her, rising and falling, a little faster at times
       // (1.62) a winged one flies a wider ring, above her head: its wings are not to pass through her
@@ -3737,7 +3763,7 @@ export class Renderer {
       // it turns over her shoulders and never across her: from in front, a body that wide hid her once a lap (seen)
       if (wide && !wild && !D.circle) hz = z - 1.25 + Math.sin(a) * 1.1;
     }
-    D.at = [hx, hy, hz];
+    D.at = land(hx, hy, hz);
     if (D.wyrm) {
       // where its head has been, by distance (the same dragon at 30 frames a second and at 144), a little longer than its body
       const T = D.trail, Wy = D.wyrm;
@@ -3765,8 +3791,8 @@ export class Renderer {
           show(B);
         }
       }
-      wyrmBend(D.wyrm, T, D.t, !!D.lunge);
-      if ((D.mote = (D.mote || 0) - dt) <= 0) { D.mote = D.lunge ? 0.03 : 0.12; this.vfx.emit({ x: hx, y: hy, z: hz, n: 1, frame: 8, color: 0xffffff, color2: 0xffcf5a, size: 0.14, life: 0.5, speed: 0.1 }); }
+      wyrmBend(D.wyrm, T, D.t, !!D.lunge || !!D.run);
+      if ((D.mote = (D.mote || 0) - dt) <= 0) { D.mote = D.lunge ? 0.03 : 0.12; this.vfx.emit({ x: D.at[0], y: D.at[1], z: D.at[2], n: 1, frame: 8, color: 0xffffff, color2: 0xffcf5a, size: 0.14, life: 0.5, speed: 0.1 }); }
       return;
     }
     if (D.model) {
@@ -3776,7 +3802,7 @@ export class Renderer {
       D.mx = hx; D.mz = hz;
       D.model.position.set(hx, hy - D.model.userData.half, hz);
       D.model.rotation.set(Math.sin(D.t * 2.1) * 0.12, -(D.ma || 0), D.lunge ? -0.5 : 0.1 + Math.sin(D.t * 2.6) * 0.1);
-      if ((D.mote = (D.mote || 0) - dt) <= 0) { D.mote = D.lunge ? 0.03 : 0.1; this.vfx.emit({ x: hx, y: hy, z: hz, n: 1, frame: 8, color: 0xffffff, color2: 0xffcf5a, size: 0.16, life: 0.6, speed: 0.1 }); }
+      if ((D.mote = (D.mote || 0) - dt) <= 0) { D.mote = D.lunge ? 0.03 : 0.1; this.vfx.emit({ x: D.at[0], y: D.at[1], z: D.at[2], n: 1, frame: 8, color: 0xffffff, color2: 0xffcf5a, size: 0.16, life: 0.6, speed: 0.1 }); }
       return;
     }
     // where its head has been, by distance and not by frame (so it is the same dragon at 30 frames a second and at 144)
@@ -3824,7 +3850,7 @@ export class Renderer {
     }
     D.body.geometry.attributes.position.needsUpdate = true;
     D.fins.geometry.attributes.position.needsUpdate = true;
-    if ((D.mote = (D.mote || 0) - dt) <= 0) { D.mote = D.lunge ? 0.03 : 0.12; this.vfx.emit({ x: hx, y: hy, z: hz, n: 1, frame: 8, color: 0xffffff, color2: 0xffcf5a, size: 0.16, life: 0.6, speed: 0.1 }); } // a glint of gold behind it
+    if ((D.mote = (D.mote || 0) - dt) <= 0) { D.mote = D.lunge ? 0.03 : 0.12; this.vfx.emit({ x: D.at[0], y: D.at[1], z: D.at[2], n: 1, frame: 8, color: 0xffffff, color2: 0xffcf5a, size: 0.16, life: 0.6, speed: 0.1 }); } // a glint of gold behind it
     const flap = Math.sin(D.t * (D.lunge ? 26 : 11)) * 0.75;
     D.wings[0].rotation.z = 0.25 + flap;
     D.wings[1].rotation.z = -0.25 - flap;
@@ -6305,7 +6331,11 @@ export class Renderer {
     this.eternalTrail('me', x, z, !!myRankTrail || myEform, dt, myRankTrail);
     this.eternalAura('me', x, z, myEform && !p.dead, dt); // (1.33)
     { const WS = p.spec === 'sharpshooter' && p.shop && p.shop.wyrms ? p.shop.wyrms : null; this.wyrmTint = WS ? WS.look : null; } // (1.61) the look she wears (a tint of the base body until each wyrm has its own)
-    this.guardDragon('me', x, z, p.spec === 'sharpshooter' && p.dguard !== false && !p.dead, dt); // (1.21.3) her dragon guard, up
+    { // (28 Dec) one dragon, a companion (sim/dragonkit.js): at her shoulder while it has nothing to do, on whatever she struck when it has, and full grown in Dragonsight. (It was two: the guard here, and a wyrm that came and went.)
+      this.dragonMe = world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0;
+      const Dg = p.spec === 'sharpshooter' && !p.dead ? this.dragonAt(world, this.dragonMe, x, z, dt) : null;
+      this.guardDragon('me', Dg ? Dg.x : x, Dg ? Dg.z : z, !!Dg || (p.spec === 'sharpshooter' && p.dguard !== false && !p.dead), dt, { look: this.wyrmTint, wild: 0, circle: Dg ? Dg.circle : 0, size: Dg ? Dg.size : 1, run: Dg ? Dg.run : null });
+    }
     g.rotation.y = Math.PI / 2 - (pr ? pr.facing : p.facing);
     this.syncChampion('me', h, this.tried('champ') !== undefined ? this.tried('champ') : world.champs && !p.plain && !p.champOff ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z, this.heroCls === 'statue'); // (1.9.35)
     this.syncMantle(h, (this.tried('regalia') !== undefined ? !!this.tried('regalia') : !!p.regalia && !p.plain) && this.heroCls !== 'statue', dt, !!p.moving); // (1.9.36)
@@ -8868,7 +8898,8 @@ export class Renderer {
         if (theirEform) this.eformOn.add(a.pid); else this.eformOn.delete(a.pid);
         this.eternalTrail(a.pid, x, z, !!theirRankTrail || theirEform, dt, theirRankTrail); // (1.19) their Eternal trail; (1.21) or their rank's
         this.eternalAura(a.pid, x, z, theirEform && !a.dead, dt); // (1.33)
-        this.guardDragon(a.pid, x, z, !!a.dguard && !a.troop, dt, { look: a.wlook || null, wild: 0 }); // (1.21.3); (1.63.1) in the look she wears
+        { const Dg = a.spec === 'sharpshooter' && !a.dead && !a.troop ? this.dragonAt(world, a.pid, x, z, dt) : null; // (28 Dec) a friend's, as she sees it herself
+          this.guardDragon(a.pid, Dg ? Dg.x : x, Dg ? Dg.z : z, !!Dg || (!!a.dguard && !a.troop), dt, { look: a.wlook || null, wild: 0, circle: Dg ? Dg.circle : 0, size: Dg ? Dg.size : 1, run: Dg ? Dg.run : null }); } // (1.21.3); (1.63.1) in the look she wears
         // their attacks, skills, rolls and leaps, like this player's own (0.41.1)
         const wound = an.wind || null; // (a skill they have begun to cast: their body winds up for it too)
         an.wind = null;

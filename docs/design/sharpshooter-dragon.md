@@ -1,6 +1,8 @@
-# The Sharpshooter, reworked around her dragon (28 December 2026: a proposal, waiting for Ko Ko)
+# The Sharpshooter, reworked around her dragon (28 December 2026: being built)
 
 Ko Ko, 28 December, 19:35, from a friend who mains her: "it is one of the weaker designs now, not making use of the dragon and not good enough dragon attacks. bossing form is also hard to trigger for mobbing. overall i think could use major rework."
+
+Ko Ko, 28 December, 20:07, on the proposal: "I don't want the player to become a dragon (too much like fire mage), it should be a companion that fight along sider her." So she keeps her own body in Dragonsight too (no form model): the dragon is what grows.
 
 ## What is wrong, read from the code
 

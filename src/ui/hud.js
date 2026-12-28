@@ -133,6 +133,7 @@ import { RARITIES, itemName, EFFECTS } from '../sim/items.js';
 import { AUGMENTS } from '../sim/augments.js';
 import { GLYPHS, CLASS_HUE } from './skillglyphs.js';
 import { FORMS, FORM, FINALE } from '../sim/forms.js'; // (1.14)
+import { DRAGON } from '../sim/dragonkit.js'; // (28 Dec)
 
 import { QUESTS, NPCS, SIGNS, questOpensAt } from '../sim/story.js';
 import { ENEMIES } from '../sim/defs.js';
@@ -1214,11 +1215,12 @@ export class Hud {
         // (1.16.13) the Frostblade's Whiteout fills the same way, in frost
         const white = F && F.id === 'frostbinder' && !p.whiteout ? Math.min(1, (F.meter || 0) / 100) : 0;
         const reso = p.spec === 'leymage' && !F ? Math.min(1, (p.reso || 0) / LEY.max) : 0; // (1.31) the Ley Mage's Resonance fills Cataclysm
-        const gale = p.spec === 'windrunner' && !F ? Math.min(1, (p.gale || 0) / FORM.galeMax) : reso || white;
+        const gale = p.spec === 'windrunner' && !F ? Math.min(1, (p.gale || 0) / FORM.galeMax) : p.spec === 'sharpshooter' && !F ? Math.min(1, (p.hunger || 0) / DRAGON.hunger.max) : reso || white; // (28 Dec) and her dragon's Hunger, in ember
         r.style.setProperty('--gale', gale);
         r.classList.toggle('gale', gale > 0);
         r.classList.toggle('gale-full', gale >= 1);
         r.classList.toggle('frosty', !!white);
+        r.classList.toggle('ember', p.spec === 'sharpshooter');
       }
     }
     for (const s of BORROW_SLOTS) {

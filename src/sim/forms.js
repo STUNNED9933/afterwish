@@ -102,15 +102,15 @@ export const FORMS = {
   // ------------------------------------------------------------------- Archer
   sharpshooter: {
     // (1.16.18) remade for the sniper's fantasy: one huge dragon shot at a time, drawn and loosed, across the whole field
-    name: 'Dragonsight', look: 'form_sharpshooter', dur: 12, viaR: false, rReady: true, refreshOnHit: true, renewMost: 2, rest: 14, // (2.37.0) renewed twice at the most, and then 14 seconds on foot: renewed by every shot, the dragon never left, and she pressed four of her thirteen skills a fight (tools/kitaudit.mjs)
-    // (opened by Wyrmmarks, not by R; (1.21.3) every Wyrmshot that strikes renews it in full, and a draw still held when it runs out keeps it until the shot is loosed)
-    blurb: 'Three Wyrmmarks on one enemy wake the dragon, and Wyrmshot is ready at once. Hold R to draw through five stages, a second each, every stage five times a tap (25 times at the fifth); let go to loose one great dragon straight through everything on a 46 m line, and let go in the bright moment just after a stage for a Perfect shot, ten times a tap a stage (50 times at the fifth). Twice, a Wyrmshot that strikes as it wanes renews Dragonsight in full; then the dragon rests. A draw still held when it runs out keeps it until you let go. Dragonfire Ricochet (Q) looses a dragon that glances through up to six enemies and makes the next shot burst, and Dragon\'s Gaze (W) fixes the dragon\'s eye on one enemy, three dragonlings with it, so it takes more from every shot.',
+    // (28 Dec) and it is her companion that grows, never she who changes (Ko Ko: "I don't want the player to become a dragon ... it should be a companion"): no body of its own (rigged.js heroLook). R calls it when its Hunger is full (dragonkit.js)
+    name: 'Dragonsight', look: 'spec_sharpshooter', dur: 12, viaR: false, rReady: true, refreshOnHit: true, renewMost: 2, rest: 8, // (2.37.0) renewed twice at the most, then a rest: renewed by every shot, the dragon never left, and she pressed four of her thirteen skills a fight (tools/kitaudit.mjs). (28 Dec) 8 seconds of it, not 14: its Hunger has to fill again after
+    // ((1.21.3) every Wyrmshot that strikes renews it in full, and a draw still held when it runs out keeps it until the shot is loosed)
+    blurb: 'Your dragon has eaten its fill. Press R and it grows to its full size and fights beside you: its bites reach 5 m and hit far harder. Q sends it across the whole field in fire, for a crowd. R is the great shot, for a boss: hold it to draw through five stages, a second each, and let go to loose one dragon of light straight through everything on a 46 m line (5 times a tap at the first stage, 25 at the fifth). Let go in the bright moment just after a stage and it is Perfect: twice that. Twice, a Wyrmshot that strikes as Dragonsight wanes renews it in full; then the dragon rests. A draw still held when it runs out keeps it until you let go. Dragon\'s Gaze (W) fixes its eye on one enemy, which takes more from every Wyrmshot after.',
     kit: {
-      // (1.30) Q and W shoot again: Ricochet grown into a dragon (it was only a buff for the next Wyrmshot, a step down
-      // from the Q he had on foot), and the Gaze looses three dragonlings as it lands
-      q: { key: 'Q', name: 'Dragonfire Ricochet', type: 'ricochet', icon: 'wyrmfang', unlock: 1, cd: 6, range: 16, bounces: 5, speed: 46, big: true,
-        burst: { r: 3, share: 0.4 }, kindle: { n: 1, mult: 1.35, splash: 5 }, dmg: ad(1.4, 16, 5),
-        desc: 'Loose a dragon at the enemy nearest your cursor (16 m). It glances on to the next enemy within 16 m, and the next, through up to 6 different enemies, bursting 3 m round each one it strikes (40% of the hit). It loads the dragonfire too: your next Wyrmshot hits 35% harder and bursts 5 m round everything it strikes. Works while you draw.' },
+      // (28 Dec) Q was a ricochet of light through six enemies: it is the dragon itself now, and the key for a pack
+      q: { key: 'Q', name: 'Fire Across the Field', type: 'sig', sig: 'firepass', icon: 'wyrmfang', unlock: 1, cd: 4, range: 38, free: true, lock: 0, ownWait: true,
+        kindle: { n: 1, mult: 1.35, splash: 5 }, dmg: ad(14, 160, 50), // (more than D's own line of fire, and well over the bite or two it misses while it is away)
+        desc: 'Your dragon, full grown, flies across the whole field through where you aim, breathing fire: everything within 4.5 m of its path is burned, from 15 m behind you to 38 m ahead. It loads the dragonfire too: your next Wyrmshot hits 35% harder and bursts 5 m round everything it strikes. Works while you draw.' },
       w: { key: 'W', name: "Dragon's Gaze", type: 'gaze', icon: 'dragon_gaze', unlock: 2, cd: 10, range: 46, gaze: { dur: 8, per: 0.12, max: 5, start: 1 }, darts: { n: 3, speed: 50, gap: 0.12 }, dmg: ad(1.0, 11, 3.6),
         desc: "Fix the dragon's eye on the enemy nearest your cursor (46 m) for 8 seconds, and three small dragons fly at it at once. It starts with a stack already: every Wyrmshot that strikes it makes it take 12% more from the next (from 12%, up to 60%), and the Perfect moment is longer while you aim at it. Works while you draw." },
       e: { key: 'E', name: 'Wyrmstep', type: 'blinkTo', icon: 'wyrmstep', fx: 'wyrmstep', unlock: 3, cd: 3.5, range: 7, minRange: 2,
@@ -643,20 +643,16 @@ export const formMethods = {
     return best;
   },
 
-  /** (Sharpshooter) a Wyrmmark on an enemy; at three the dragon wakes (Dragonsight). */
+  /** (Sharpshooter) a Wyrmmark on an enemy, three at the most: her dragon bites the marked harder, and her great shots spend them. (28 Dec) Three on one enemy woke Dragonsight; its Hunger does now (dragonkit.js). */
   addWyrmmark(e, n) {
     const p = this.player;
-    if (this.player.spec !== 'sharpshooter' || p.form || e.dead || p.formRestT > 0) return; // (no marks while the dragon rests)
+    if (p.spec !== 'sharpshooter' || e.dead) return;
     const pid = this.cur.pid;
     const w = e.wyrm && e.wyrm.pid === pid && e.wyrm.t > this.time ? e.wyrm : { pid, n: 0, t: 0 };
     w.n = Math.min(FORM.wyrmMarks, w.n + n);
     w.t = this.time + FORM.wyrmTime;
     e.wyrm = w;
     this.emit('wyrmmark', { id: e.id, x: e.x, z: e.z, n: w.n });
-    if (w.n >= FORM.wyrmMarks) {
-      e.wyrm = null;
-      this.enterForm('sharpshooter');
-    }
   },
 
   /** Held skills: Dragonfire pours, Line of Fire is drawn. */

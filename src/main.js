@@ -4921,7 +4921,7 @@ if (!open) covers.push(cover(at, true));
     if (!el) { el = document.createElement('div'); el.id = 'wyrm-prompt'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
     const W = WYRM_BY_ID[ev.id], mine = world.player && world.player.spec === 'sharpshooter';
     el.style.setProperty('--c', W ? WYRM_COLOR[W.rarity] : '#ffd98a'); el.style.setProperty('--secs', `${ev.secs || WYRM.spentFor}s`);
-    el.innerHTML = mine ? `<kbd>${esc((slotKey('b1') || 'D'))}</kbd><span><b>Catch the ${esc(W ? W.name : 'wyrm')}</b><small>It is spent. Cast Circling Wyrm on it before it flies off.</small></span><i></i>` : `<span><b>The ${esc(W ? W.name : 'wyrm')} is spent</b><small>Only a Sharpshooter can catch it.</small></span><i></i>`;
+    el.innerHTML = mine ? `<kbd>${esc((slotKey('b1') || 'D'))}</kbd><span><b>Catch the ${esc(W ? W.name : 'wyrm')}</b><small>It is spent. Send your dragon over it before it flies off.</small></span><i></i>` : `<span><b>The ${esc(W ? W.name : 'wyrm')} is spent</b><small>Only a Sharpshooter can catch it.</small></span><i></i>`;
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); popFresh(el);
     clearTimeout(wyrmPrompt.t); wyrmPrompt.t = setTimeout(() => el.classList.remove('on'), (ev.secs || WYRM.spentFor) * 1000);
   }
@@ -12233,7 +12233,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'wyrmWild': // (1.61) a wild wyrm is drawn out: never missed. (1.65) It has been announced: now it lands.
         renderer.wyrmLand({ x: ev.x, z: ev.z, color: parseInt(WYRM_COLOR[ev.rarity].slice(1), 16) });
         hud.screenFlash(0.18); sfx.slam();
-        hud.hint(`It cannot be killed. Wear the ${ev.name} down to a tenth of its health, then press ${(slotKey('b1') || 'D')} (Circling Wyrm) on it.`, 9);
+        hud.hint(`It cannot be killed. Wear the ${ev.name} down to a tenth of its health, then press ${(slotKey('b1') || 'D')} (Strafing Fire) on it.`, 9);
         wyrmDue = null;
         break;
       case 'wyrmSpent':
@@ -12349,7 +12349,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         else if (ev.k === 'cast' || ev.k === 'sink') (ev.sig === 'leywalk' ? sfx.blink() : sfx.swing());
         if (sigDef && SIG_LANDS.includes(ev.k) && sfx.named(sigDef.name, { burst: true })) { if (ev.kills > 0) sfx.rankUp(); break; }
         if (ev.k === 'shot' && ev.sig === 'draw') sfx.whoosh(1.9, ev.ally ? 0.06 : 0.12, 0); // (2.15.0) Long Draw's quick arrows
-        if (ev.k === 'burst' && ev.sig === 'hound') { sfx.impact(); sfx.hit(true); } // (2.15.0) the wyrm's dive
+        if (ev.k === 'strafe') { if (sfx.dragonRoar) sfx.dragonRoar(!!ev.big); if (ev.big) sfx.impact(); } // (28 Dec) her dragon goes down the line
+        if (!ev.ally && ev.sig === 'hound' && ev.k === 'bite' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(500, () => { if (mode === 'play') teach('dragon'); });
         if (ev.k === 'cast' && ev.sig === 'wounds' && !ev.ally && !sigDef) sfx.sheathe(); // (1.74.24) the hiss and the click home
         else if (ev.k === 'mark' || ev.k === 'flow') sfx.ping(); // (1.44) a chain or a cancel rings
         else if (ev.k === 'wind') sfx.swing();
@@ -13505,6 +13506,12 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'galeFull':
         sfx.ping && sfx.ping();
+        break;
+      case 'hungerFull': // (28 Dec) the Sharpshooter's dragon has eaten its fill (sim/dragonkit.js)
+        if (ev.ally) break;
+        if (sfx.dragonRoar) sfx.dragonRoar(false); else sfx.ping && sfx.ping();
+        hud.float(renderer, ev.x, 3.4, ev.z, `${slotKey('r') || 'R'}: Dragonsight`, 'word perfect');
+        if (CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(300, () => { if (mode === 'play') teach('dragonhunger'); });
         break;
       case 'feedBag': // (1.13.8)
         sfx.upgrade();

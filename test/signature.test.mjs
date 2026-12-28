@@ -212,14 +212,15 @@ function setup(spec, spots) {
   const S3 = setup('samurai', [[10, 0]]); S3.run(0.05); S3.cast('b1', 10, 0); S3.run(SIG.anchor.lasts + 0.3);
   ok(!S3.p.sigRe, '...left for 4 seconds, the blade is gone');
 }
-{ // Sharpshooter, Circling Wyrm: bites the one aimed at and those near it, and flies to whomever you strike next
+{ // (28 Dec) Sharpshooter: her dragon never leaves (it was Circling Wyrm, a wyrm for 6 seconds in 10); D is a line of fire, and it flies to whomever she strikes next
   const { w, p, foes, run, cast, took } = setup('sharpshooter', [[10, 0], [11.5, 1], [10, 12]]);
   run(0.05); cast('b1', 10, 0); run(2);
   const a = took(foes[0]), b = took(foes[1]);
-  ok(a > 0 && b > 0 && took(foes[2]) === 0 && w.projectiles.some((q) => q.kind === 'sig' && q.sig === 'hound'), 'Circling Wyrm: it bites the enemy aimed at and those within 3 m, not the far one');
+  ok(a > 0 && b > 0 && took(foes[2]) === 0 && w.dragonOf(), 'Strafing Fire: what it flies over and what it bites after, not the far one');
   w.hitEnemy(foes[2], 100, { source: 'basic', basic: true }); const c0 = took(foes[2]); run(1.5);
   ok(took(foes[2]) > c0 && took(foes[0]) - a < (took(foes[2]) - c0), '...strike another enemy and it flies to that one');
-  run(3.5); ok(!w.projectiles.some((q) => q.kind === 'sig'), '...and is gone after 6 seconds');
+  run(3.5); const d0 = took(foes[2]); run(2); const pr = w.dragonOf();
+  ok(pr && pr.home && took(foes[2]) === d0, '...and when she stops shooting, it comes home and bites nobody');
 }
 { // Windrunner, Turning Wind: enemy shots that enter are sent back; enemies in it are cut and slowed
   const { w, p, foes, run, cast, took } = setup('windrunner', [[10, 0], [10, -9]]);

@@ -72,9 +72,9 @@ export const FOLLOWS = {
     c: { after: 'e', name: 'Rolling Volley', more: 0.2, slow: [0.5, 2], text: 'loosed out of a roll, the scatter hits 20% harder and slows by 50% for 2 seconds.' },
     x: { after: 'c', name: 'Stake Down', stun: 0.6, text: 'the scattered are pinned where they stand: stunned for 0.6 seconds (a boss keeps its feet).' },
     z: { after: 'x', name: 'Through the Pinned', crit: true, text: 'the arrow through what is pinned always crits.' },
-    q: { after: 'z', name: 'Wild Bounce', more: 0.2, prime: 1, text: 'the ricochet hits 20% harder, and your wyrm turns to what it struck.' },
-    b1: { after: 'q', name: 'Scent of Blood', refund: 3, text: 'loosed after the ricochet, the wyrm comes back 3 seconds sooner.' },
-    b2: { after: 'b1', name: 'Wyrm Spotter', crit: true, text: 'with the wyrm to show where, the arrow from the sky always crits.' },
+    q: { after: 'z', name: 'Wild Bounce', more: 0.2, prime: 1, text: 'the ricochet hits 20% harder, and your dragon turns to what it struck.' },
+    b1: { after: 'q', name: 'Scent of Blood', refund: 3, text: 'sent after the ricochet, the dragon can be sent again 3 seconds sooner.' },
+    b2: { after: 'b1', name: 'Wyrm Spotter', crit: true, text: 'with the dragon to show where, the arrow from the sky always crits.' },
     w: { after: 'b2', name: 'Held Breath', back: [['b3', 4]], text: 'breathing as the sky falls: Long Draw comes 4 seconds sooner.' },
     b3: { after: 'w', name: 'Full Draw', more: 0.25, text: 'drawn on a steady breath, the arrow flies 25% harder still.' },
     r: { after: 'b3', name: 'Second Dragon', refund: 5, text: 'loosed after a long draw, Deadeye comes back 5 seconds sooner.' },
@@ -195,7 +195,7 @@ export function primeOn(w, e, spec, pid) {
     case 'pyromancer': w.addBurn(e, 2); break;
     case 'frostbinder': w.addFrost(e, 2); break;
     case 'leymage': { const fresh = !(e.leyMarkT > now && e.leyMarkPid === pid); if (fresh) e.leySince = now; e.leyMarkT = now + LEY_MARK.lasts; e.leyMarkPid = pid; if (fresh) w.emit('leyMark', { id: e.id, x: e.x, z: e.z, lasts: LEY_MARK.lasts }); break; }
-    case 'sharpshooter': for (const pr of w.projectiles) if (!pr.dead && pr.kind === 'sig' && pr.sig === 'hound' && pr.pid === pid) pr.targetId = e.id; break; // the wyrm turns to it
+    case 'sharpshooter': { const h = w.heroByPid(pid); if (h) { h.player.lastHitId = e.id; h.player.lastHitAt = w.time; } break; } // the dragon turns to it
     default: break;
   }
 }

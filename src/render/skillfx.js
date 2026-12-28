@@ -1335,7 +1335,7 @@ case 'stepMode': V.ring({ x: ev.x, z: ev.z, r0: 3, r1: 0.5, color: 0xc8a4ff, dur
       return true;
     }
     case 'wyrmmark':
-      V.decal({ x: ev.x, z: ev.z, kind: 'sun', size: 2 + ev.n * 0.6, color: 0xffc23a, dur: 1.2, spin: 3, alpha: 0.7 });
+      { const e = world.enemies && world.enemies.find((o) => o.id === ev.id); V.decal({ x: ev.x, z: ev.z, kind: 'sun', size: 1.5 + ev.n * 0.35, color: 0xffc23a, dur: 0.7, spin: 3, alpha: 0.55, follow: e ? () => (e.dead ? null : e) : null }); } // (28 Dec) under its feet as it walks, smaller and shorter: her dragon marks a whole line at once
       V.emit({ x: ev.x, y: 2.6, z: ev.z, n: 6 * ev.n, frame: F.STAR, color: 0xffd27a, size: 0.3, life: 0.8, speed: 1.5, up: 1, spread: 0.4 });
       return true;
     case 'mark':

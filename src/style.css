@@ -2666,6 +2666,12 @@ button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a
 .slot.gale-full.frosty::after { background: radial-gradient(circle, rgba(220, 242, 255, 0.45), rgba(150, 215, 255, 0.12) 72%); }
 .slot.gale-full.frosty { box-shadow: 0 0 0 2px #ffffff, 0 0 18px 4px #9ad8ff, 0 0 36px 8px rgba(154, 216, 255, 0.45); animation-name: frostPulse; }
 @keyframes frostPulse { 50% { box-shadow: 0 0 0 2px #ffffff, 0 0 28px 8px #9ad8ff, 0 0 52px 14px rgba(154, 216, 255, 0.55); } }
+.slot.gale.ember:not(.gale-full) > img.skill-art, .slot.gale.ember:not(.gale-full) > svg { filter: none; } /* (R is Deadeye meanwhile: it can be pressed) */
+.slot.gale.ember::after { background: linear-gradient(to top, rgba(255, 140, 40, 0.42) var(--lv), transparent calc(var(--lv) + 6%)); }
+.slot.gale.ember::before { background: conic-gradient(#ffb040 calc(var(--gale) * 360deg), rgba(255, 255, 255, 0.14) 0); }
+.slot.gale-full.ember::after { background: radial-gradient(circle, rgba(255, 220, 140, 0.42), rgba(255, 130, 30, 0.14) 72%); }
+.slot.gale-full.ember { box-shadow: 0 0 0 2px #fff0c8, 0 0 18px 4px #ff9a30, 0 0 36px 8px rgba(255, 140, 40, 0.45); animation-name: emberPulse; }
+@keyframes emberPulse { 50% { box-shadow: 0 0 0 2px #fff8e0, 0 0 28px 8px #ff9a30, 0 0 52px 14px rgba(255, 140, 40, 0.55); } }
 @keyframes galePulse { 50% { box-shadow: 0 0 0 2px #e8fff6, 0 0 28px 8px #6affc8, 0 0 52px 14px rgba(106, 255, 200, 0.55); } }
 img.skill-art { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; pointer-events: none; }
 #abilities { position: relative; } /* (1.14) for the form bar */

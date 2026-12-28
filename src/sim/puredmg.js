@@ -12,7 +12,7 @@ export const PURE = {
   Rend: W, 'Flail Swing': W, 'Blood Frenzy': 3, 'Send Off': 2, 'Crimson Rush': 2, 'Shield Bash': W, 'Shield Toss': 2.5, "Dawn's Call": 2, 'Judgment Bell': 2.5,
   'Crescent Moon': 2, 'Flash Draw': W, 'One Breath': 2.6, 'Quiet Sheath': W, 'Hundred Moons': 2.5, 'Hundred Blossoms': 2.5, 'Field of Blades': 2,
   // the Archer
-  'Piercing Shot': W, 'Bank Shot': 2.5, 'Circling Wyrm': 4, Skyfall: 3, Deadeye: 4, 'Sky Lance': 2, 'Gale Arrow': W, Crosswind: 3, 'Turning Wind': 4, 'Eye of Heaven': 4, 'Thorn Lash': W, Uproot: 2.5, Worldroot: 2.5,
+  'Piercing Shot': W, 'Bank Shot': 2.5, 'Strafing Fire': 4, Skyfall: 3, Deadeye: 4, 'Sky Lance': 2, 'Gale Arrow': W, Crosswind: 3, 'Turning Wind': 4, 'Eye of Heaven': 4, 'Thorn Lash': W, Uproot: 2.5, Worldroot: 2.5,
   // the Rogue
   'Death Lotus': W, 'Black Needle': W, 'Whirl of Blades': W, Hush: 2.5, "Death's Cross": 2.5, 'Shadow Waltz': 3, 'Twin Fangs': W, 'Hanging Blades': 3, 'Moon Arc': 2.5, 'Eclipse Gate': 2.5, 'Quick Draw': W,
   'Boarding Hook': 2.5, 'Chain Shot': 2.5, "Kraken's Call": 2.5, Broadside: 2.5,

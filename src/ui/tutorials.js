@@ -681,6 +681,26 @@ export const TUTORIALS = {
       { target: '.slot[data-slot="q"]', title: 'Grace', text: '<b>A mend is never wasted.</b> With nobody hurt it becomes Grace, the gold ring on this key. Your third Q spends it all: a full ring hits two and a half times as hard.', next: true },
     ],
   },
+  dragon: { // (28 Dec) sim/dragonkit.js: her dragon's first bite
+    cls: 'archer', spec: 'sharpshooter',
+    name: 'Your dragon',
+    about: 'It fights beside you, and goes for whatever you shoot.',
+    where: 'the skill bar',
+    soft: true,
+    steps: () => [
+      { target: '.slot[data-slot="b1"]', title: 'Your dragon', text: '<b>Shoot something and your dragon goes for it.</b> It bites everything around it too. Press this to send it through a crowd, breathing fire.', next: true },
+    ],
+  },
+  dragonhunger: { // the first time its Hunger is full
+    cls: 'archer', spec: 'sharpshooter',
+    name: 'A full dragon',
+    about: 'What your dragon eats fills the ring around R.',
+    where: 'the skill bar',
+    soft: true,
+    steps: () => [
+      { target: '.slot[data-slot="r"]', title: 'It has eaten its fill', text: '<b>Press this and your dragon grows to its full size.</b> Everything it strikes fills the ring. A crowd fills it fast, and so does a boss.', next: true },
+    ],
+  },
   whale: { // sim/menderkit.js: the first Fluke
     cls: 'mender', spec: 'whalesinger',
     name: 'The Whale',

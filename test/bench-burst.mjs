@@ -99,6 +99,7 @@ function bot(w, near, nd, ranged) {
     return { x: near.x, z: near.z };
   };
   const castK = (k, hold = false) => { const at = aimAt(k); w.command({ type: 'cast', slot: k, x: at.x, z: at.z, ...(hold ? { hold: true } : {}) }); if (AVG) w._avg.ready[k] = null; };
+  if (p.spec === 'sharpshooter' && !p.form && (p.hunger || 0) >= 100) castK('r'); // (28 Dec) her dragon's Hunger is full: R wakes it
   if (p.spec === 'windrunner' && !p.form && (p.gale || 0) >= 150 && ok('r')) castK('r'); // (1.14) the storm when the Gale is full
   // (1.16.18) Dragonsight's Wyrmshot: drawn in full, let go in the Perfect moment; (1.16.24) an average player picks a
   // stage (2 to 5) and lets go a little off the moment (late by about a tenth of a second, give or take 0.15)

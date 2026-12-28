@@ -125,6 +125,7 @@ import { kitMethods, LEY } from './newkits.js'; // (1.31) the Samurai, Grovekeep
 import { sigMethods, SIG, FLOW, baseLinked } from './signature.js'; // (1.36) signature skills: a mechanic of its own for each
 import { sig2Methods, SIG2 } from './signature2.js'; // (1.43) twelve more; (1.74.17) SIG2 for Brace's guard
 import { chainMethods, REACTIONS, LEY_MARK, LUST, PASSIVE_MAX } from './chains.js';
+import { DRAGON, dragonMethods } from './dragonkit.js'; // (28 Dec) the Sharpshooter's dragon, a companion
 import { applyRotation, rotationMods, RESET_NEVER } from './rotation.js'; // (skills rework) kits on the 2-minute rotation
 import { treeFor, treeData, TABS, TAB_LEVEL, TREE_V, treePointsAt, tabPointsAt, levelRank, treeComp, SWAP_SLOTS } from './skilltree.js'; // (skills rework) the skill page by job // (1.55) chain reactions
 import { troveMethods, TROVES, trovePower } from './troves.js'; // (1.74) a collection for every subclass
@@ -3859,9 +3860,9 @@ export class World {
     if (watched && !((this.castSeq || 0) > seq)) this.pureHit(slot); // (it did not go off)
     if (slot === 'e' && this.cls === 'mender' && (this.castSeq || 0) > seq) this.liftPast(ax0, az0); // sim/mender.js
     if (this.cls === 'mender' && p.spec && (this.castSeq || 0) > seq) this.menderPathCast(slot, x, z, ax0, az0); // sim/menderkit.js
-    if (slot === 'q' && (this.castSeq || 0) > seq) { p.qAt = this.time; if (!this.recasting) p.cd.q = Math.min(p.cd.q, this.qPace()); }
+    if (slot === 'q' && (this.castSeq || 0) > seq) { p.qAt = this.time; if (!this.recasting && !(this.kit.q && this.kit.q.ownWait)) p.cd.q = Math.min(p.cd.q, this.qPace()); } // (28 Dec) ownWait: Dragonsight's Q is a great blow, not the quick key: it keeps its cooldown
     if (qn && (this.castSeq || 0) > seq) this.qStringAfter(qn, x, z); // (2.7.0) on to the next step, or the wait
-    if (mine && (this.castSeq || 0) > seq) { this.weaveAfter(slot); if (slot !== 'e' && !this.sigEchoing) this.blowLanded(slot, slot === 'q' ? this.qPace() : CANCEL.down); } // (2.68.0) (2.72.0)
+    if (mine && (this.castSeq || 0) > seq) { this.weaveAfter(slot); if (slot !== 'e' && !this.sigEchoing) this.blowLanded(slot, slot === 'q' && !(this.kit.q && this.kit.q.ownWait) ? this.qPace() : CANCEL.down); } // (2.68.0) (2.72.0)
     if (j3 && (this.castSeq || 0) > seq) this.job3Cast(slot, x, z, j3); // (1.74.38) Job Advancement v3 (sim/jobs3.js)
     if (p.enlPuppet && slot !== 'en1' && (this.castSeq || 0) > seq && !this.recasting && !this.sigEchoing && !this.verdictCast) this.enlPuppetAnswer(); // (1.75) Shadow Puppet
     if ((this.castSeq || 0) > seq && (slot === 'q' || slot === 'w' || slot === 'e')) this.awakenCast(slot, x, z, { x: ax0, z: az0 }); // (1.76) Skill Awakenings
@@ -3931,6 +3932,7 @@ export class World {
       this.emit('cast', { slot, fx: 'windCalm', x: p.x, z: p.z, noMove: true });
       return;
     }
+    if (this.dragonWake(slot)) return; // (28 Dec) her dragon's Hunger is full: R calls it to its full size
     if (slot === 'r' && !this.recasting && p.spec === 'windrunner' && !p.form && (p.gale || 0) >= FORM.galeMax && this.abilityUnlocked('r') && !p.dead) {
       // (1.14) the Gale is full: R calls the storm (Stormborne), Hurricane or not
       p.gale = 0;
@@ -4029,7 +4031,7 @@ export class World {
       // Blood Rage: Cleave and Whirlwind are paid for in health, but never below 10%.
       // (2.16.0) with Q free (Q_FREE), Q's price is shared over its presses: the health a second it cost when Q waited its
       // full cooldown (4% a press, pressed every 0.35 s, was 11% of his health a second: he bled out on his own Q)
-      const share = slot === 'q' ? Math.min(1, this.qPace() / Math.max(this.qPace(), this.abilityCooldown('q'))) : 1;
+      const share = slot === 'q' && !(this.kit.q && this.kit.q.ownWait) ? Math.min(1, this.qPace() / Math.max(this.qPace(), this.abilityCooldown('q'))) : 1;
       const cost = Math.min(p.stats.maxHp * m.bloodCost * share, Math.max(0, p.hp - p.stats.maxHp * 0.1));
       if (cost >= 1) {
         p.hp -= cost;
@@ -5290,7 +5292,7 @@ export class World {
     if (p.pure) this.pureTick(); // (2.77.3)
     if (p.expBank > 0 && p.level < CONFIG.MAX_LEVEL) this.bankPay();
     for (const k in p.cd) p.cd[k] = Math.max(0, p.cd[k] - dt * cdRate * (p.afterT > 0 && SLOT4.has(k) ? 1.5 : 1));
-    { const g = this.qPace(); if (p.cd.q > g) p.cd.q = g; } // (2.15.4) free Q, for everyone; (2.68.0) at its own pace (sim/weave.js)
+    if (!(this.kit.q && this.kit.q.ownWait)) { const g = this.qPace(); if (p.cd.q > g) p.cd.q = g; } // (2.15.4) free Q, for everyone; (2.68.0) at its own pace (sim/weave.js)
     this.masteryCast(p); // (1.35) a mastery that is ready casts itself at the nearest enemy in its reach
     this.stepSigHero(p, dt); // (1.36)
     if (p.fangT > 0) p.fangT -= dt;
@@ -5479,6 +5481,7 @@ export class World {
     }
     if (p.lustT > 0) { p.lustT -= dt; if (p.lustT <= 0) { p.lustT = 0; p.lustN = 0; this.recalcStats(); } } // (1.57) Bloodlust runs out
     if (this.mods.pRule) this.passiveTick(p); // (1.58)
+    this.dragonTick(p); // (28 Dec)
     if (this.mods.pr) this.prTick(p); // (1.62)
     if (p.spec === 'sharpshooter' || this.wyrmDue) this.wyrmTick(p); // (1.65) the wyrm on its way; sign-bearers
     if (p.fishing) this.fishTick(p, dt); // (1.66)
@@ -6359,6 +6362,7 @@ export class World {
     if (on.oath && p.borrowed && (p.borrowed.d === 'berserker' || p.borrowed.f === 'berserker')) p.oathOn = true;
     if (Number.isFinite(on.limit)) p.limit = Math.max(0, Math.min(100, on.limit));
     p.still = null; // (2.62.0) a still point stays where it was set
+    if (Number.isFinite(on.hunger) && on.hunger > 0) p.hunger = Math.max(p.hunger || 0, Math.min(DRAGON.hunger.max, on.hunger)); // (28 Dec) and her dragon's Hunger
     if (Number.isFinite(on.gale) && on.gale > 0) p.gale = Math.max(p.gale || 0, Math.min(FORM.galeMax, on.gale)); // (1.16.19) the Gale comes along too
   }
 
@@ -15857,7 +15861,7 @@ export class World {
     if (dmg > 0 && p.redT > this.time) this.stringStruck(e, dmg, opts);
     if (dmg > 0 && isMenderPath(p.spec)) this.menderStruck(e, dmg, opts); // sim/menderkit.js
     if (dmg > 0 && (p.sigTrance || (opts.source && (p.afterimage || p.spec === 'corsair')))) this.reworkStruck(e, dmg, opts); // (1.67); (1.69) and a blow landed in a Blood Frenzy
-    if (!opts.dot && !opts.sigPet && !opts.sigEcho) p.lastHitId = e.id; // (1.39) whom you struck last: the Circling Wyrm goes to it
+    if (!opts.dot && !opts.sigPet && !opts.sigEcho) { p.lastHitId = e.id; p.lastHitAt = this.time; } // (1.39) whom you struck last: the Circling Wyrm goes to it
     if (p.form && p.form.id === 'frostbinder' && dmg > 0 && !p.whiteout && (opts.source === 'basic' || ['q', 'w', 'e'].includes(opts.source))) this.whiteoutGain(opts.source); // (1.16.13)
     if (p.form && p.form.id === 'assassin' && !opts.harvest && dmg > 0) {
       // (1.16.10) the Reaper stores half of all he deals, enemy by enemy, for Final Harvest
@@ -18295,6 +18299,7 @@ Object.assign(World.prototype, kitMethods); // (1.31) sim/newkits.js
 Object.assign(World.prototype, sigMethods); // (1.36) sim/signature.js
 Object.assign(World.prototype, sig2Methods); // (1.43) sim/signature2.js
 Object.assign(World.prototype, chainMethods); // (1.55) sim/chains.js
+Object.assign(World.prototype, dragonMethods); // (28 Dec) sim/dragonkit.js
 Object.assign(World.prototype, breathMethods); // (2.47.0) sim/lastbreath.js
 Object.assign(World.prototype, practiceMethods); // (1.74.23) sim/practice.js
 Object.assign(World.prototype, realmMethods); // (2.12.0) sim/realm.js

@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.79.0",
+  "title": "A dragon at her side",
+  "items": [
+   "Sharpshooter: your dragon never leaves you now. It goes for whatever you shoot and bites everything around it.",
+   "Strafing Fire (D) sends it through a crowd in fire. It takes the place of Circling Wyrm.",
+   "All it strikes fills the ring around R. When it is full, press R and it grows to its full size: Dragonsight.",
+   "Dragonsight comes as fast in a crowd as on a boss, and you stay yourself. Q sends the dragon across the whole field.",
+   "The Windrunner has a new portrait."
+  ]
+ },
+ {
   "version": "2.78.3",
   "title": "Yours to keep",
   "items": [

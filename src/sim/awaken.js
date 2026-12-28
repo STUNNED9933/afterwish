@@ -63,7 +63,7 @@ export const AWAKEN = {
     q: { name: 'Wyrmbound Arrow', kind: 'spread', most: 2, reach: 8, share: 0.6, text: 'Ricochet bounces to 2 more enemies within 8 m (60%).' },
     w: { name: "Hunter's Calm", kind: 'openAim', more: 0.6, secs: 6, text: 'Steady Breath opens the enemy nearest your aim: your next blow on it deals 60% more (within 6 seconds).' },
     e: { name: 'Caltrops', kind: 'field', r: 3, secs: 4, slow: 0.5, mult: 0.4, at: 'from', text: 'Evasive Roll leaves caltrops where you rolled from: enemies there are slowed 50% and struck (40%) each second, for 4 seconds.' },
-    r: { name: "Wyrm's Welcome", kind: 'formBurst', r: 7, src: 'q', mult: 1.5, text: 'As Dragonsight wakes, the dragon breathes once round you (7 m, 150% of Ricochet).' },
+    r: { name: "Wyrm's Welcome", kind: 'formBurst', r: 7, src: 'q', mult: 0.2, text: 'As Dragonsight wakes, the dragon breathes once round you (7 m, 20% of Fire Across the Field).' },
   },
   windrunner: {
     q: { name: 'Gust Front', kind: 'after', r: 4, mult: 0.6, delay: 0.3, at: 'aim', text: 'Headwind ends in a gust that bursts where you aimed (4 m, 60%).' },

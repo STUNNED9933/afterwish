@@ -17,7 +17,7 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
   ok(WYRMS.every((w) => w.own || w.all || (w.maps && w.maps.length && w.maps.every((m) => MAPS[m]))), 'every wild wyrm lives on real maps', WYRMS.filter((w) => !w.own && !w.all && !(w.maps && w.maps.every((m) => MAPS[m]))).map((w) => w.id).join(','));
   ok(WYRMS.filter((w) => w.rarity === 4).every((w) => (w.tier || 1) >= 3), 'the Immortal ones only on World Tier III and up');
   ok(WYRM_AD.every((x, i) => i === 0 || x > WYRM_AD[i - 1]) && WYRM_ODDS.every((x, i) => i === 0 || x > WYRM_ODDS[i - 1]), 'rarer is stronger, and rarer');
-  const E = WYRM_BY_ID.evenstar.fx; ok(E.leap >= 2 && E.roar >= 3 && E.lasts >= 3 && E.marks >= 2 && E.bite >= 0.25, 'the Eternal has all five Immortal effects');
+  const E = WYRM_BY_ID.evenstar.fx; ok(E.leap >= 2 && E.roar >= 3 && E.far >= 6 /* (28 Dec) it was `lasts`: her dragon never leaves now, and Strafing Fire flies further instead */ && E.marks >= 2 && E.bite >= 0.25, 'the Eternal has all five Immortal effects');
   { const H = wyrmsHere('greenwood', 1, cleanWyrms(null));
     ok(H.length === 7 && H.slice(0, 2).every((w) => w.maps.includes('greenwood')) && !H.some((w) => w.rarity === 4) && wyrmsHere('greenwood', 3, cleanWyrms(null))[0].maps.includes('greenwood'), '(1.65) every wyrm of this World Tier can be met on any map, its own first', H.map((w) => w.id).join(',')); }
   ok(wyrmRate(WYRM_BY_ID.jadeplume, 'greenwood') === WYRM.home && wyrmRate(WYRM_BY_ID.jadeplume, 'frost') === 1 && WYRM.home >= 5, '(1.65) a base rate everywhere, five times it on its own maps');
@@ -35,7 +35,7 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
   ok(!e.dead && e.hp > 0, 'and nothing more harms it');
   ok(!w.wyrmState(p).caught.includes('emberling'), 'not hers yet');
   p.cd.b1 = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'b1', x: e.x, z: e.z }); const ev2 = run(w, 0.3);
-  ok(w.wyrmState(p).caught.includes('emberling') && e.dead && ev2.some((x) => x.type === 'wyrmCaught'), 'Circling Wyrm on a spent wyrm: caught');
+  ok(w.wyrmState(p).caught.includes('emberling') && e.dead && ev2.some((x) => x.type === 'wyrmCaught'), 'Strafing Fire aimed at a spent wyrm: caught');
 }
 { // spent and not caught: it flies off
   const w = make(), p = w.player, e = w.wyrmAppear('fernwing', p.x + 5, p.z);

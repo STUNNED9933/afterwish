@@ -98,7 +98,7 @@ export const SPECS = {
     blurb: 'One arrow, one problem solved. Built for the big fights: breathe, take aim, and put a single shot through a boss from across the map. Ricochet keeps the small fry honest on the way there.',
     perk: {
       name: 'Long Watch',
-      desc: 'Your hits deal 4% more for every metre between you and the target past the first 2, up to 40% more (about 30% at your normal range). Damage numbers turn gold at long range. Piercing Shot becomes Ricochet, Barrage becomes Steady Breath, and Arrow Storm becomes Deadeye. Wyrmmarks: every enemy Deadeye hits takes a Wyrmmark (two after Steady Breath; they last 20 s). Three on one enemy wake the dragon: Dragonsight, 12 seconds of Dragonfire Ricochet, Dragon\'s Gaze, Wyrmstep and Wyrmshot (renewed by every 3 fully drawn shots that strike). Dragon guard: a small golden dragon circles you. A blow that would fell you, or take a fifth of your life, it takes instead, and it darts at whoever struck: a bite for 250% of your attack damage and a Wyrmmark. It returns 10 seconds after you were last hit. In Dragonsight it is awake: it takes any blow for a tenth of your life, and is back in 6 seconds whether you are hit or not.',
+      desc: 'Your hits deal 4% more for every metre between you and the target past the first 2, up to 40% more (about 30% at your normal range). Damage numbers turn gold at long range. Piercing Shot becomes Ricochet, Barrage becomes Steady Breath, and Arrow Storm becomes Deadeye. Wyrmmarks: every enemy Deadeye hits takes a Wyrmmark (two after Steady Breath; they last 20 s). Your dragon bites whatever is marked harder. All it strikes feeds its Hunger, and when that is full, R calls it to its full size: Dragonsight, 12 seconds with Fire Across the Field, Dragon\'s Gaze, Wyrmstep and Wyrmshot. Dragon guard: it watches over you too. A blow that would fell you, or take a fifth of your life, it takes instead, and it darts at whoever struck: a bite for 250% of your attack damage and a Wyrmmark. It returns 10 seconds after you were last hit. In Dragonsight it is awake: it takes any blow for a tenth of your life, and is back in 6 seconds whether you are hit or not.',
       apply: (m) => { m.farShot = Math.max(m.farShot, 0.04); m.farShotMax = Math.max(m.farShotMax, 0.4); },
     },
     kit: {
@@ -109,7 +109,7 @@ export const SPECS = {
       },
       w: {
         // (2.15.0) Ko Ko: "sharpshooter a and d skills are too basic now". The breath looses a spotting flare too: a
-        // blow where she aims and a Wyrmmark on everything round it, for Deadeye, Long Draw and the wyrm's dive to spend.
+        // blow where she aims and a Wyrmmark on everything round it, for Deadeye, Long Draw and her dragon.
         key: 'W', name: 'Steady Breath', type: 'focus', icon: 'passive_keen', unlock: 2, cd: 12, time: 6, mult: 1.6, range: 18, flare: { radius: 5, marks: 1 },
         dmg: (s, lvl) => 0.9 * s.ad + 20 + 6 * lvl,
         desc: 'Slow your breathing and loose a spotting flare where you aim (up to 18 m): it strikes everything within 5 m and leaves a Wyrmmark on each. The next skill you press within 6 seconds (not Ricochet or your roll) deals 60% more and always crits, and your next basic attack is a Steady Aim crit. Breathe before Deadeye, Long Draw or Skyfall.',
@@ -118,7 +118,7 @@ export const SPECS = {
         key: 'R', name: 'Deadeye', type: 'deadeye', icon: 'deadeye', unlock: 6, cd: 18, range: 44, width: 1.3, channel: 0.5, channelSlow: 0.6, // (0.51) drawn, slowed (0.52: half a second)
         // one shot, multiplied by attacks per second: the faster your hands, the harder the one shot lands
         dmg: (s, lvl) => (3.4 * s.ad + 60 + 16 * lvl) * Math.max(1, s.as || 1), // (1.14) every 18 s instead of 40, and it leaves Wyrmmarks; (1.16.18) a true sniper's shot again: far heavier
-        desc: 'Draw for half a second (you can walk, slowly), then loose a dragon of light across the whole map at your cursor. It always crits, leaves a Wyrmmark on everything it hits (two after Steady Breath; three wake Dragonsight), its damage is multiplied by your attacks per second, and it pierces up to 3 times: the 2nd enemy takes 70% and is Marked (20% more damage for 5 s), the 3rd takes 50% and is Pinned (stunned 1.5 s; bosses less), the 4th takes 35% and Splinters, shards hitting everything within 3 m for 35%. Long Watch makes a far one hurt most.',
+        desc: 'Draw for half a second (you can walk, slowly), then loose a dragon of light across the whole map at your cursor. It always crits, leaves a Wyrmmark on everything it hits (two after Steady Breath), its damage is multiplied by your attacks per second, and it pierces up to 3 times: the 2nd enemy takes 70% and is Marked (20% more damage for 5 s), the 3rd takes 50% and is Pinned (stunned 1.5 s; bosses less), the 4th takes 35% and Splinters, shards hitting everything within 3 m for 35%. Long Watch makes a far one hurt most.',
       },
     },
     talents: [

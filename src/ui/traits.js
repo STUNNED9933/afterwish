@@ -27,8 +27,12 @@ export function traitsOf(w) {
   if (spec === 'sharpshooter') {
     const up = p.dguard !== false;
     out.push({
+      group: S.name, name: 'Your Dragon',
+      text: 'It goes for whatever you shoot and bites everything around it. All it strikes feeds its Hunger, the ring around R. When the ring is full, press R and it grows to its full size.',
+    });
+    out.push({
       group: S.name, name: 'Dragon Guard',
-      text: `A dragon of light coils round you. A blow that would knock you out, or take ${pc(DRAGON_GUARD.big)} or more of your health at once, it takes instead, whole, and bites whoever struck (${pc(DRAGON_GUARD.bite)} of your attack damage, and a Wyrmmark). Then it is gone until ${DRAGON_GUARD.regen} seconds pass without a blow landing on you. ${up ? 'It is with you now.' : 'It is gone for now.'}`,
+      text: `Your dragon watches over you. A blow that would knock you out, or take ${pc(DRAGON_GUARD.big)} or more of your health at once, it takes instead, whole, and bites whoever struck (${pc(DRAGON_GUARD.bite)} of your attack damage, and a Wyrmmark). Then it can't do it again until ${DRAGON_GUARD.regen} seconds pass without a blow landing on you. ${up ? 'It is ready now.' : 'It is not ready yet.'}`,
     });
   }
   const advanced = !!spec && w.jobOn && w.jobOn() === spec;

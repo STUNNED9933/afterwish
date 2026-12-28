@@ -129,11 +129,12 @@ export const SKILL_SHORT = {
   'Flowing Water': 'Passive: three different skills in a row and the third strikes again.',
   'One Cut': 'Passive: the more of your skills are on cooldown, the harder you hit.',
   // ---- Sharpshooter book
-  'Circling Wyrm': 'Send a small wyrm to bite your target and whatever you hit next.',
+  'Strafing Fire': 'Your dragon flies the way you aim and burns everything on its path.',
+  'Fire Across the Field': 'Your dragon burns a path across the whole field.',
   'Long Draw': 'Hold to draw: the longer you hold, the further and harder the shot.',
-  "Hunter's Eye": 'Passive: crits on your wyrm\'s target hit much harder.',
+  "Hunter's Eye": 'Passive: crits on what your dragon is biting hit much harder.',
   'Patient Needles': 'Passive: each hit in a row on the same enemy is stronger.',
-  "Dragon's Blood": 'Passive: each bite of your wyrm makes you hit harder for a while.',
+  "Dragon's Blood": 'Passive: each bite of your dragon makes you hit harder for a while.',
   // ---- Windrunner book
   'Kestrel': 'Leap on the wind, raining arrows as you go; the landing throws enemies up.',
   'Crosswind': 'A twister that lifts enemies, whirls them round and flings them out.',
@@ -197,7 +198,6 @@ export const SKILL_SHORT = {
   'Dawnbreaker': 'Three blows in a row, each reaching further. Hits hardest at the far end.',
   'Aegis Charge': 'Charge behind your shield, stunning everything you run through, even bosses.',
   'Judgment': 'A column of light hits and stuns everything around you. Ends the Aegis.',
-  'Dragonfire Ricochet': 'A dragon that bounces through up to 6 enemies and powers up your Wyrmshot.',
   "Dragon's Gaze": 'Mark one enemy: each Wyrmshot that hits it makes it take more.',
   'Wyrmstep': 'Blink a short way; a Wyrmshot you are drawing stays drawn.',
   'Wyrmshot': 'Hold to draw a huge dragon shot, let go to fire it across the map.',

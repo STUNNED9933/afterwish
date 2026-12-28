@@ -34,7 +34,7 @@ export const wyrmPlums = (lv) => 1 + Math.floor(lv / 5);
 export const wyrmGift = (rarity) => 3 + 2 * rarity;
 
 /**
- * fx (what it changes in her dragon skills): bite (+share of Circling Wyrm's bite), lasts (+s), leap (+enemies for
+ * fx (what it changes in her dragon skills): bite (+share of her dragon's bite), far (+m of Strafing Fire), leap (+enemies for
  * Wyrmfire), reach (+m for Wyrmfire), slow (reactions slow by this for 2 s), marks (+Wyrmmarks from Wyrmbrand),
  * roar (+m for Wyrm's Roar), brood (+s for its brood), share (+ to every reaction's share), wide (+m to the bite's reach).
  * maps: where it is met; tier: how far past The Unmade its hunter must have come (endgame.js reachOf; it was a World Tier).
@@ -42,7 +42,7 @@ export const wyrmGift = (rarity) => 3 + 2 * rarity;
 export const WYRMS = [
   { id: 'goldling', name: 'Goldling', rarity: 0, fx: {}, text: 'The dragon she starts with: the base form.', own: true, tint: 0xffffff },
   { id: 'emberling', name: 'Emberling', rarity: 0, fx: { bite: 0.08 }, text: 'Its bites are 8% harder.', maps: ['greenwood', 'fen', 'ridge', 'keep'], tint: 0xff9a5a },
-  { id: 'fernwing', name: 'Fernwing', rarity: 0, fx: { lasts: 1 }, text: 'Circling Wyrm lasts 1 second longer.', maps: ['greenwood', 'fen', 'ridge', 'keep'], tint: 0x9fe07a },
+  { id: 'fernwing', name: 'Fernwing', rarity: 0, fx: { far: 3 }, text: 'Strafing Fire flies 3 m further.', maps: ['greenwood', 'fen', 'ridge', 'keep'], tint: 0x9fe07a },
   { id: 'stormwhisker', name: 'Stormwhisker', rarity: 1, fx: { leap: 1 }, text: 'Wyrmfire reaches 1 more enemy.', maps: ['frost', 'dunes', 'hollow'], tint: 0x8fd0ff },
   { id: 'rimefang', name: 'Rimefang', rarity: 1, fx: { slow: 0.25 }, text: 'Her chain reactions slow what they strike by 25% for 2 seconds.', maps: ['frost', 'dunes', 'hollow'], tint: 0xcfefff },
   { id: 'duskcoil', name: 'Duskcoil', rarity: 2, fx: { marks: 1 }, text: 'Wyrmbrand leaves 1 more Wyrmmark.', maps: ['spire', 'maw'], tint: 0x8a6ad0 },
@@ -52,7 +52,7 @@ export const WYRMS = [
   { id: 'dawnsail', name: 'Dawnsail', rarity: 4, fx: { roar: 3, brood: 2 }, text: "Wyrm's Roar is 3 m wider and its brood lasts 2 seconds longer.", maps: ['spire', 'dunes'], tier: 3, tint: 0xff9aa8 },
   { id: 'jadeplume', name: 'Jadeplume', rarity: 4, fx: { leap: 2, reach: 3 }, text: 'Wyrmfire reaches 2 more enemies and leaps 3 m further.', maps: ['greenwood', 'fen'], tier: 3, tint: 0x4ad08a },
   { id: 'trine', name: 'Trine', rarity: 4, fx: { bite: 0.15, share: 0.1 }, text: "Three heads: its bites are 15% harder, and every chain reaction's share is 10 points higher.", maps: ['asterfell', 'wilds'], tier: 4, tint: 0xa85ac0 },
-  { id: 'starveil', name: 'Starveil', rarity: 4, fx: { lasts: 3, marks: 2 }, text: 'Circling Wyrm lasts 3 seconds longer, and Wyrmbrand leaves 2 more Wyrmmarks.', maps: ['frost', 'skyroad'], tier: 4, tint: 0x4a7aff },
+  { id: 'starveil', name: 'Starveil', rarity: 4, fx: { far: 6, marks: 2 }, text: 'Strafing Fire flies 6 m further, and Wyrmbrand leaves 2 more Wyrmmarks.', maps: ['frost', 'skyroad'], tier: 4, tint: 0x4a7aff },
   { id: 'evenstar', name: 'The Evenstar Drake', rarity: 5, fx: {}, text: 'All five Immortal wyrms in one: every one of their effects at once.', all: true, tint: 0x2a2440 },
 ];
 export const WYRM_BY_ID = Object.fromEntries(WYRMS.map((w) => [w.id, w]));
@@ -232,7 +232,7 @@ export const wyrmMethods = {
     return take;
   },
   /**
-   * Circling Wyrm cast on a spent wild wyrm: it is hers (the account's). (1.65) Either way it leaves a chest and Ember
+   * Strafing Fire aimed at a spent wild wyrm: it is hers (the account's). (1.65) Either way it leaves a chest and Ember
    * Plums where it lay: one she already has is calmed, not caught, and pays the same.
    */
   wyrmCatch(e) {

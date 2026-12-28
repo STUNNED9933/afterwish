@@ -58,7 +58,7 @@ const LIT = new Map();
 /** A lit material (light and shade, a little metal), for things that are objects and not light. */
 function lit(color, metal = 0.5) { const k = color + '|' + metal; if (!LIT.has(k)) { const m = new THREE.MeshStandardMaterial({ color, metalness: metal, roughness: 0.45 }); m.userData.shared = true; LIT.set(k, m); } return LIT.get(k); }
 
-export const SIG_COLOR = { crescent: 0xb9c8ff, returning: 0xd9c2ff, xmark: 0xff4a5c, phantom: 0x9a7cff, kick: 0xff7a3a, lifegift: 0x8fe39a, leywalk: 0xb48cff, bounce: 0xffe08a, wheel: 0xff8a2a, sheathe: 0xeaf4ff, lane: 0xa8f0e0, skyfall: 0xffe27a, brand: 0xbfe8ff, plough: 0xa9dcff, hook: 0xd8c9a0, chain: 0xc8ccd6, carry: 0xff5a3a, gather: 0xffe9a8, anchor: 0xeaf4ff, hound: 0xffd25a, gyre: 0xa8f0e0, totem: 0x8fe39a, mine: 0xff8a2a, tether: 0xc9a8ff, trance: 0xe0281c, brace: 0xffe08a, wounds: 0xf4f8ff, draw: 0xffd25a, stream: 0xa8f0e0, uproot: 0x8fe39a, hush: 0xc9b8ff, eclipse: 0x8a6cff, double: 0xffd25a, backdraft: 0xff7a2a, freeze: 0xbfe8ff, circle2: 0xc9a8ff, fan: 0xff8a2a };
+export const SIG_COLOR = { firepass: 0xffb040, crescent: 0xb9c8ff, returning: 0xd9c2ff, xmark: 0xff4a5c, phantom: 0x9a7cff, kick: 0xff7a3a, lifegift: 0x8fe39a, leywalk: 0xb48cff, bounce: 0xffe08a, wheel: 0xff8a2a, sheathe: 0xeaf4ff, lane: 0xa8f0e0, skyfall: 0xffe27a, brand: 0xbfe8ff, plough: 0xa9dcff, hook: 0xd8c9a0, chain: 0xc8ccd6, carry: 0xff5a3a, gather: 0xffe9a8, anchor: 0xeaf4ff, hound: 0xffd25a, gyre: 0xa8f0e0, totem: 0x8fe39a, mine: 0xff8a2a, tether: 0xc9a8ff, trance: 0xe0281c, brace: 0xffe08a, wounds: 0xf4f8ff, draw: 0xffd25a, stream: 0xa8f0e0, uproot: 0x8fe39a, hush: 0xc9b8ff, eclipse: 0x8a6cff, double: 0xffd25a, backdraft: 0xff7a2a, freeze: 0xbfe8ff, circle2: 0xc9a8ff, fan: 0xff8a2a };
 const lerp = (a, b, k) => a + (b - a) * k;
 
 function geo(R, key, make) {
@@ -155,9 +155,11 @@ export function sigShotView(R, pr) {
     // a cinder waiting on the ground: a hot coal and the ring it watches
     m = new THREE.Mesh(geo(R, 'coal', () => new THREE.IcosahedronGeometry(0.26, 0)), mat(R, 0xffb04a, 1));
     m.add(reachMark(R, 'crack', 0xff8a3a, pr.radius || 1.4)); // (2.21.0) glowing cracks, where a flat ring was
+  } else if (fx === 'dragon') {
+    m = new THREE.Object3D(); m.geometry = geo(R, 'coal', () => new THREE.IcosahedronGeometry(0.26, 0)); m.material = mat(R, 0xffb04a, 1); // (28 Dec) her own dragon: drawn by renderer.js guardDragon, nothing here
   } else if (fx === 'wyrm') {
     // a small golden wyrm flying a tight circle: a ring on the ground under it, and its body a curl with a head
-    m = new THREE.Mesh(geo(R, 'wyrmring', () => new THREE.RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2)), mat(R, 0xffd25a, 0.55));
+    m = new THREE.Mesh(geo(R, 'wyrmring', () => new THREE.RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2)), HIDDEN); // (28 Dec) no ring on the ground: six of a roar's brood drew six of them over the whole fight
     const orbit = new THREE.Group();
     const body = new THREE.Mesh(geo(R, 'wyrmbody', () => new THREE.TorusGeometry(0.62, 0.06, 5, 20, Math.PI * 1.2).rotateX(Math.PI / 2)), mat(R, 0xffc23a, 1, false));
     const head = new THREE.Mesh(geo(R, 'wyrmhead', () => new THREE.ConeGeometry(0.13, 0.36, 5).rotateZ(-Math.PI / 2)), mat(R, 0xfff0b0, 1, false));
@@ -258,7 +260,8 @@ export function sigShotStep(R, pr, m, alpha, S) {
     m.scale.setScalar(0.85 + 0.2 * Math.sin(R.time * 9 + pr.id));
     if (R.vfx && Math.random() < 0.35) R.vfx.emit({ x: pr.x, y: 0.35, z: pr.z, n: 1, frame: 3, color: 0xffd36a, color2: 0xff4a10, size: 0.55, size1: 0.1, life: 0.45, speed: 0.3, up: 1.4, grav: -0.5 }); // (1.74.5) a live cinder
     if (Math.random() < 0.2) R.burst(pr.x, 0.4, pr.z, { count: 1, color: 0xffd36a, speed: 0.6, up: 1.8, gravity: -1, life: 0.5, size: 1 });
-  } else if (fx === 'wyrm') {
+  } else if (fx === 'dragon') { m.position.set(x, 0, z); }
+  else if (fx === 'wyrm') {
     m.position.set(x, 0.1, z);
     m.scale.setScalar(pr.radius || 3);
     const o = m.userData.orbit;
@@ -613,13 +616,10 @@ export function sigEvent(R, ev, S) {
       else if (k === 'strike') { const L = Math.hypot(ev.tx - ev.x, ev.tz - ev.z); band(ev.x, ev.z, ev.dir, L, S.anchor.width, { color: 0x8fb0ff, opacity: 0.5, dur: 0.3 }); band(ev.x, ev.z, ev.dir, L, 0.25, { y: 1.0, color: 0xffffff, dur: 0.28, opacity: 1 }); circ(ev.tx, ev.tz, 0.4, ev.radius, { dur: 0.3, color: 0xffffff }); puff(ev.tx, ev.tz, 24, { speed: 7, up: 5, color: 0xeaf4ff }); puff(ev.x, ev.z, 8, { speed: 2, up: 2, gravity: 0, color: 0x9fc0ff }); }
       break;
     case 'hound':
-      if (k === 'cast') { band(ev.x, ev.z, Math.atan2(ev.tz - ev.z, ev.tx - ev.x), Math.hypot(ev.tx - ev.x, ev.tz - ev.z), 0.18, { y: 1.3, color: 0xffe08a, dur: 0.3 }); circ(ev.tx, ev.tz, 0.4, S.hound.radius, { dur: 0.3 }); }
-      else if (k === 'bite') puff(ev.x, ev.z, 5, { speed: 4, up: 2, life: 0.3 });
-      else if (k === 'burst') { // (2.15.0) the dive: a streak down from the sky, then gold fire round where it struck
-        band(ev.x - 3, ev.z - 3, Math.atan2(3, 3), 4.2, 0.3, { y: 2.4, color: 0xfff2c0, dur: 0.2, opacity: 0.95 });
-        circ(ev.x, ev.z, 0.3, ev.radius, { dur: 0.35, color: 0xffffff });
-        circ(ev.x, ev.z, 0.6, ev.radius * 0.8, { dur: 0.5, color: 0xffb040 });
-        puff(ev.x, ev.z, 22 + 4 * (ev.marks || 0), { speed: 7, up: 6, life: 0.6, color: 0xffd070 });
+      if (k === 'strafe') strafeFx(R, ev);
+      else if (k === 'bite') {
+        puff(ev.x, ev.z, ev.big ? 9 : 5, { speed: ev.big ? 7 : 4, up: 2, life: 0.3 });
+        if (R.vfx) { R.vfx.emit({ x: ev.x, y: 1.1, z: ev.z, n: ev.big ? 7 : 3, frame: VF.FLAME, color: 0xffd27a, color2: 0xff5a10, size: ev.big ? 1.1 : 0.6, size1: 0.1, life: 0.35, speed: ev.big ? 5 : 3, up: 1.5 }); if (ev.big) R.vfx.ring({ x: ev.x, z: ev.z, r0: 1, r1: 5, color: 0xffb040, dur: 0.3, thick: 0.08 }); }
       }
       break;
     case 'brand':
@@ -735,6 +735,28 @@ export function sigEvent(R, ev, S) {
     default:
       break;
   }
+}
+
+/** (28 Dec) Her dragon sent down a line: fire poured on the ground under it as it goes, left burning a moment, and the ground glowing where it passed. */
+function strafeFx(R, ev) {
+  const V = R.vfx, who = ev.ally ? ev.hero : 'me', c = Math.cos(ev.dir), s = Math.sin(ev.dir), big = !!ev.big, half = ev.width / 2;
+  const seen = R.dragonSeen && R.dragonSeen.get(who === 'me' ? R.dragonMe : who);
+  if (seen) seen.run = { t: 0, secs: ev.secs };
+  if (!V) return;
+  if (big) R.shake = Math.max(R.shake, 0.45);
+  let t = 0, done = 0;
+  const step = big ? 1.5 : 1.0;
+  V.items.push({ update: (dt) => {
+    t += dt;
+    const to = Math.min(ev.len, (t / ev.secs) * ev.len);
+    for (; done <= to; done += step) {
+      const x = ev.x + c * done, z = ev.z + s * done;
+      for (let i = 0; i < (big ? 5 : 3); i++) { const o = (Math.random() * 2 - 1) * half; V.emit({ x: x - s * o, y: 0.35, z: z + c * o, n: 1, frame: VF.FLAME, color: 0xffe08a, color2: 0xff3a08, size: (big ? 2.1 : 1.35) * (1 - 0.35 * Math.abs(o) / half), size1: 0.2, life: 0.55 + Math.random() * 0.3, speed: 0.8, up: 3.2, grav: -1.5 }); }
+      V.emit({ x, y: big ? 1.8 : 1.3, z, n: 1, frame: VF.GLOW, color: 0xffa030, size: big ? 3 : 2.2, size1: 0.8, life: 0.25 }); // (small enough to clear the ground: a big one was cut off along it in a straight line)
+      V.emit({ x, y: 0.6, z, n: big ? 4 : 2, frame: VF.EMBER, color: 0xfff0b0, color2: 0xff7a20, size: 0.2, life: 0.8, speed: 4, up: 5 });
+    }
+    return t < ev.secs + 0.1;
+  } });
 }
 
 /**

@@ -2054,7 +2054,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   }
   {
     const { w, p } = setup('archer', 'sharpshooter');
-    p.stats.crit = 0;
+    w.dragonTick = () => {}; /* (28 Dec) her dragon bites whatever she strikes now (test/sharpshooter.test.mjs): kept away here, so only the shot is measured */ p.stats.crit = 0;
     const far = dummy(w, 20);
     const hits = () => w.events.filter((ev) => ev.type === 'damage' && ev.who === 'enemy' && ev.id === far.id).map((ev) => ev.amount);
     p.cd.r = 0; w.events.length = 0; cast(w, 'r', 40, 0);
@@ -4630,7 +4630,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     p.cd.q = 0; p.castLock = 0;
     w.command({ type: 'cast', slot: 'q', x: pack[0].x, z: pack[0].z }); w.runCommands();
     stepFor(w, 1);
-    check('Dragonfire Ricochet (1.30): a dragon that glances through the pack, and loads the next Wyrmshot', w.kit.q.type === 'ricochet' && pack.every((o) => o.hp < o.maxHp) && p.kindle && p.kindle.n === 1, pack.map((o) => Math.round(o.maxHp - o.hp)).join());
+    check('Fire Across the Field (28 Dec; it was Dragonfire Ricochet, 1.30): her dragon burns the whole pack in one pass, and loads the next Wyrmshot', w.kit.q.sig === 'firepass' && pack.every((o) => o.hp < o.maxHp) && p.kindle && p.kindle.n === 1, pack.map((o) => Math.round(o.maxHp - o.hp)).join());
     for (const o of w.enemies) o.dead = true;
     p.kindle = null; p.cd.q = 0; p.castLock = 0;
     w.command({ type: 'cast', slot: 'q', x: p.x + 5, z: p.z }); w.runCommands();
@@ -4674,6 +4674,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const p = w.player;
     w.player.level = 30; w.recalcStats && w.recalcStats();
     w.enterForm('sharpshooter');
+    w.dragonTick = () => {}; /* (28 Dec) her dragon bites whatever she strikes now (test/sharpshooter.test.mjs): kept away here, so only the shot is measured */
     check('Dragonsight (1.16.18): Wyrmshot is ready the moment it wakes', p.form && w.kit.r.name === 'Wyrmshot' && !(p.cd.r > 0), p.cd.r);
     for (const o of w.enemies) o.dead = true;
     const mk = (dx) => { const o = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z, level: p.level }); o.x = o.px = p.x + dx; o.z = o.pz = p.z; o.hp = o.maxHp = 1e12; o.state = 'recover'; o.t = 1e9; return o; };
@@ -4689,7 +4690,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Wyrmshot: held, it draws', !!p.hold && p.hold.type === 'charge');
     p.cd.q = 0; p.cd.w = 0; p.castLock = 0;
     w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); w.command({ type: 'cast', slot: 'w', x: e.x, z: e.z }); w.runCommands();
-    check('...Dragonfire Round and Dragon\'s Gaze go while you draw', !!p.hold && p.kindle && p.kindle.n === 1 && e.gazeT > 0);
+    check('...Fire Across the Field and Dragon\'s Gaze go while you draw', !!p.hold && p.kindle && p.kindle.n === 1 && e.gazeT > 0);
     for (let t = 0; t < 1.1; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); }
     w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
     const shot = w.events.find((ev) => ev.type === 'cast' && ev.fx === 'wyrmshot');
@@ -4726,6 +4727,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Wyrmshot (1.16.24): let go between stages, it says how late (and it is not Perfect)', late && !late.perfect && late.timing === 'late' && late.off > 0.2, late && `${late.timing} ${late.off}`);
     check('Dragonsight (1.16.18): a fully drawn shot that strikes renews it in full', renewed >= 1 && p.form && p.form.t > 9, `${renewed} ${p.form && p.form.t.toFixed(1)}`);
     // (1.21.3) Perfect is ten times a tap a stage, not five: twice an early or late shot at the same stage
+    w.dragonTick = () => {}; for (const q of w.projectiles) if (q.keep) q.dead = true; // (28 Dec) her dragon kept away: only the shot is measured
     const draw1 = (secs) => {
       fresh();
       for (let i = 0; i < 60; i++) w.step(CONFIG.TICK);

@@ -254,7 +254,7 @@ export const enlightMethods = {
     if (spec === 'berserker') mark('berserker', 5);
     else if (spec === 'bulwark') { e.tauntPid = pid; e.tauntT = Math.max(e.tauntT || 0, 4); e.tauntVuln = this.mods.tauntVuln || 0; }
     else if (spec === 'samurai') { for (let i = 0; i < 3; i++) this.job3Touch(e, { wound: true }); }
-    else if (spec === 'sharpshooter') { /* (her primer is the circling wyrm: nothing laid here; Wyrmmarks would wake the dragon off its time) */ }
+    else if (spec === 'sharpshooter') { /* (her primer is her dragon, wherever it is: nothing laid here) */ }
     else if (spec === 'windrunner') mark('windrunner', 5);
     else if (spec === 'grovekeeper') mark('grovekeeper', 5);
     else if (spec === 'assassin') { e.exposedT = Math.max(e.exposedT || 0, 4); e.exposedPid = pid; }

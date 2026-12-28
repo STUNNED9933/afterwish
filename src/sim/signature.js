@@ -13,6 +13,7 @@
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { FORM } from './forms.js';
 import { LEY } from './newkits.js';
+import { DRAGON } from './dragonkit.js';
 import { SIG2 } from './signature2.js';
 import { unliftable } from './juggle.js';
 
@@ -80,7 +81,7 @@ export const SIG = {
   carry: { speed: 26, width: 1.5, pass: 0.35, slam: 2.8, slamShare: 0.5, stun: 1.2, wall: 1.5, wallStun: 0.6 }, // a charge that carries the first enemy met; harder if it ends against the map's edge
   gather: { delay: 0.45, radius: 6, pullTo: 1.4, speed: 30, stun: 0.8 }, // everything round a spot is drawn to its middle
   anchor: { radius: 2.2, first: 0.4, lasts: 4, width: 2, burst: 2.6, burstShare: 0.5 }, // a blade left in the ground; again: you are there, having cut all between
-  hound: { lasts: 6, tick: 0.5, radius: 3, speed: 22, seek: 5, leash: 26, dive: 0.9, diveR: 3.5, perMark: 0.15, pin: 1.6, refund: 0.4 }, // (2.15.0) dive: D again // a small wyrm circles whatever you struck last, biting all near it
+  hound: { tick: 0.5, radius: 3, speed: 22, seek: 5, leash: 26 }, // (28 Dec) her dragon's own numbers are in dragonkit.js; these are a brood wyrm's (Wyrm's Roar), and how near D's aim a spent wild one must be // a small wyrm circles whatever you struck last, biting all near it
   // (1.40) the fourth wave
   gyre: { radius: 5, lasts: 4.5, tick: 0.5, slow: 0.3 }, // a turning wind on the ground: enemy shots that enter it are sent back
   totem: { lasts: 8, tick: 1, radius: 6, heal: 0.025, root: 1.2 }, // a sapling: mends heroes near it, lashes enemies, roots each of them once
@@ -122,30 +123,6 @@ export const sigMethods = {
     const pr = { id: this.nextId++, owner: 'player', kind: 'sig', pid: this.cur.pid, x: p.x, z: p.z, px: p.x, pz: p.z, vx: 0, vz: 0, radius: 0.9, parryable: false, reflected: false, life: 12, dead: false, t: 0, hit: new Set(), ...o };
     this.projectiles.push(pr);
     return pr;
-  },
-
-  /**
-   * (2.15.0) Ko Ko: "sharpshooter a and d skills are too basic now". Circling Wyrm pressed again while its wyrm flies: it
-   * dives on what it circles and bursts (S.dive of the bites it had left, and S.perMark more for each Wyrmmark there),
-   * striking everything within S.diveR, the one it circled pinned (slowed hard) for S.pin seconds; and it gives back
-   * S.refund of its wait. Bites it has spent are spent: a dive late in its flight is lighter.
-   */
-  wyrmDive(slot) {
-    const p = this.player, S = SIG.hound;
-    p.sigRe = null;
-    const pr = this.projectiles.find((q) => !q.dead && q.sig === 'hound' && q.pid === this.cur.pid);
-    if (!pr) return false;
-    const left = Math.max(0.25, pr.life / S.lasts);
-    const t = pr.targetId != null ? this.enemyById(pr.targetId) : null;
-    const marks = t && t.wyrm && t.wyrm.pid === this.cur.pid && t.wyrm.t > this.time ? t.wyrm.n : 0;
-    const hit = pr.dmg * S.dive * left * (1 + S.perMark * marks);
-    let n = 0;
-    for (const e of this.sigRingFoes(pr.x, pr.z, S.diveR)) { this.hitEnemy(e, e === t ? hit : hit * 0.5, { source: slot }); n++; }
-    if (t && !t.dead && !t.def.boss) { t.slowT = Math.max(t.slowT || 0, S.pin); t.slow = Math.max(t.slow || 0, 0.6); }
-    pr.dead = true;
-    if (p.cd[slot] > 0) p.cd[slot] *= 1 - S.refund;
-    this.emit('sig', { k: 'burst', slot, sig: 'hound', x: pr.x, z: pr.z, radius: S.diveR, n, marks });
-    return true;
   },
 
   /** Cast a signature skill at (x, z): `a` the way to it, `dmg` its whole damage, `range` its reach. */
@@ -373,15 +350,19 @@ export const sigMethods = {
         say('mark', { tx: ax, tz: az, radius: S.radius, lasts: S.lasts });
         break;
       case 'hound': {
-        // a small wyrm for the enemy nearest where you aim (or where you aim, until you strike someone)
+        // (28 Dec) her dragon goes down the line she aims, in fire (dragonkit.js); on a spent wild wyrm, it is the catch
         let t = null, best = S.seek;
         for (const e of this.enemies) { if (e.dead || e.state === 'spawn') continue; const d = dist(e.x, e.z, ax, az) - e.radius; if (d < best) { best = d; t = e; } }
-        p.lastHitId = t ? t.id : null;
         if (t && t.wyrmId && t.spentT > 0 && this.wyrmCatch(t)) { say('cast', { tx: t.x, tz: t.z }); break; } // (1.61) on a spent wild wyrm: the catch
-        { const fx = this.wyrmFx ? this.wyrmFx(p) : {}; // (1.61) the wyrm she has equipped: harder bites, a longer flight, a wider reach
-          this.sigShot({ sig: 'hound', fx: 'wyrm', slot, dmg: dmg * (1 + (fx.bite || 0)) * ((S.lasts + (fx.lasts || 0)) / S.lasts), x: t ? t.x : ax, z: t ? t.z : az, px: t ? t.x : ax, pz: t ? t.z : az, targetId: t ? t.id : null, life: S.lasts + (fx.lasts || 0), tick: S.tick * 0.5, n: Math.round((S.lasts + (fx.lasts || 0)) / S.tick), radius: S.radius + (fx.wide || 0) }); }
-        say('cast', { tx: t ? t.x : ax, tz: t ? t.z : az });
-        p.sigRe = { slot, until: this.time + S.lasts, dive: true }; // (2.15.0) D again: the wyrm dives
+        const fx = this.wyrmFx ? this.wyrmFx(p) : {};
+        this.dragonSend(slot, dmg, { x: p.x, z: p.z, a, len: DRAGON.strafe.len + (fx.far || 0), width: DRAGON.strafe.width, speed: DRAGON.strafe.speed });
+        break;
+      }
+      case 'firepass': {
+        // (28 Dec) Dragonsight's Q: full grown, it crosses the whole field through where she aims, from behind her
+        const G = DRAGON.great;
+        this.dragonSend(slot, dmg, { x: p.x - cos * G.back, z: p.z - sin * G.back, a, len: G.len + G.back, width: G.width, speed: G.speed, loud: true });
+        if (def.kindle) p.kindle = { ...def.kindle };
         break;
       }
       case 'gyre':
@@ -522,7 +503,6 @@ export const sigMethods = {
     if (re.back) return this.swapHome(slot); // (2.13.2) Swap Back
     if (re.rip) return this.ripKnives(slot); // (2.13.2) Fan of Knives: ripped back
     if (re.flail) return this.flailThrow(x, z); // (2.9.0) Flail Swing: let go
-    if (re.dive) return this.wyrmDive(slot); // (2.15.0) Circling Wyrm: it dives
     if (re.two) return this.sigRecast2(slot, re, x, z); // (1.43)
     if (p.sigWalk) { this.sigErupt(); return true; }
     if (re.anchor) {
@@ -891,7 +871,10 @@ export const sigMethods = {
         this.emit('sig', { k: 'burst', slot: pr.slot, sig: 'mine', x: pr.x, z: pr.z, radius: S.burst });
         for (const q of this.projectiles) if (q !== pr && !q.dead && q.sig === 'mine' && q.grp === pr.grp && q.fuse == null && dist(q.x, q.z, pr.x, pr.z) <= S.chain) q.fuse = S.fuse; // and lights the next
       }
+    } else if (pr.keep) {
+      this.dragonStep(pr, dt); // (28 Dec) her own dragon (dragonkit.js)
     } else if (pr.sig === 'hound') {
+      // (a brood wyrm, of Wyrm's Roar)
       // it flies to whatever its owner struck last, and bites everything round it twice a second
       pr.life -= dt;
       const own = this.heroByPid(pr.pid), hp = own ? own.player : this.player;

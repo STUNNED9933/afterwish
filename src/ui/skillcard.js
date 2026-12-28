@@ -147,7 +147,7 @@ export function skillStats(world, slot, b) {
   if (def.bind) out.push({ k: 'Holds a boss', v: `${num(def.bind)} s` }); // C
   let cd = 0;
   try { cd = b && b.cd ? b.cd.final : world.abilityCooldown(slot); } catch { cd = def.cd || 0; }
-  if (slot === 'q') cd = Math.min(cd, world.qPace());
+  if (slot === 'q' && !(world.kit.q && world.kit.q.ownWait)) cd = Math.min(cd, world.qPace());
   out.push({ k: 'Cooldown', v: def.filler || !(cd > 0) ? 'None' : `${secs(cd)} s` });
   const mana = world.manaCost ? world.manaCost(slot) : 0;
   if (mana > 0) out.push({ k: 'Mana', v: String(mana), mana: true });

@@ -76,9 +76,10 @@ export const BOOK = {
 
   // ---- the Archer's paths
   sharpshooter: {
-    b1: sig('b1', 'hound', { name: 'Circling Wyrm', icon: 'split_arrow', cd: 10, range: 16,
-      rule: 'Wyrmmarks: every third bite leaves one on the enemy it circles, for Deadeye to spend.',
-      desc: 'Loose a small wyrm at the enemy nearest where you aim (up to 16 m). For 6 seconds it circles whatever you struck last, biting it and everything within 3 m twice a second, and flies to each new enemy you strike. Press again and it dives: it bursts on what it circles (harder for every Wyrmmark there, and for the bites it had left), strikes everything within 3.5 m for half that, pins its mark (slowed 60%) and gives back 40% of the wait.' }),
+    // (28 Dec) her dragon is always there now (sim/dragonkit.js); D is the order she gives it. It was Circling Wyrm: a small wyrm for 6 seconds in 10
+    b1: sig('b1', 'hound', { name: 'Strafing Fire', icon: 'split_arrow', cd: 8, range: 18,
+      rule: 'Hunger: everything your dragon strikes feeds it. When it is full, press R and it grows to its full size (Dragonsight).',
+      desc: 'Your dragon flies with you. It circles whatever you struck last, bites it and everything within 3 m twice a second (12% harder for each Wyrmmark on them), and every third bite leaves a Wyrmmark. Press this and it flies 18 m the way you aim, breathing fire: everything on its path, 4.6 m wide, is burned and takes a Wyrmmark. Then it goes for the last one it burned.' }),
     b2: sig('b2', 'skyfall', { name: 'Skyfall', icon: 'flare', cd: 12, range: 16,
       rule: 'Steady Breath: breathe first and the arrow lands at once and crits (the breath is spent).',
       desc: 'Loose an arrow into the sky. A moment later it lands where you aimed (up to 16 m), 4 m wide: whoever stands in its bullseye takes double and is pinned for 0.8 seconds. Then it breaks into a rain of six arrows round it, each striking what is under it for a third as much.' }),
@@ -191,7 +192,7 @@ export const LINKS = {
   berserker: [['b1', 'b3'], ['b2', 'b1']], // Red Road into Send Off; Blood Frenzy into Red Road
   bulwark: [['b2', 'b1'], ['b1', 'b3']], // Dawn's Call into Shield Toss; Shield Toss into Brace
   samurai: [['b1', 'b2'], ['b2', 'b3']], // Waiting Blade into Sheathed Cut into Quiet Sheath
-  sharpshooter: [['b1', 'b2'], ['b2', 'b3']], // Circling Wyrm into Skyfall into Long Draw
+  sharpshooter: [['b1', 'b2'], ['b2', 'b3']], // Strafing Fire into Skyfall into Long Draw
   windrunner: [['b3', 'b2'], ['b2', 'b1']], // Turning Wind into Crosswind into Slipstream
   grovekeeper: [['b1', 'b3'], ['b3', 'b2']], // Heartwood into Uproot into Sap Gift
   assassin: [['b1', 'b2'], ['b2', 'b3']], // Hush into There and Back into Death's Cross
@@ -298,8 +299,8 @@ const MORE_PASSIVES = {
     p3: { name: 'Ley Heart', icon: 'pv_leymage_p3', apply: pr('leyHeart'), desc: `An enemy standing in your Ley Circle takes ${pct(PR.leyHeart.amp)}% more from everything you do. Draw the circle where the fight will be.` },
   },
   sharpshooter: {
-    p1: { name: "Hunter's Eye", icon: 'pv_sharpshooter_p1', apply: pr('huntersEye'), desc: `Your critical hits on the enemy your wyrm is circling deal a further ${pct(PR.huntersEye.crit)}% damage. It shows you where to shoot.` },
-    p3: { name: "Dragon's Blood", icon: 'pv_sharpshooter_p3', apply: pr('dragonBlood'), desc: `Each bite of your wyrm warms your blood for ${PR.dragonBlood.lasts} seconds, up to ${PR.dragonBlood.max} times: ${pct(PR.dragonBlood.per)}% harder hits for each. While it hunts, so do you.` },
+    p1: { name: "Hunter's Eye", icon: 'pv_sharpshooter_p1', apply: pr('huntersEye'), desc: `Your critical hits on an enemy within your dragon\'s reach deal a further ${pct(PR.huntersEye.crit)}% damage. It shows you where to shoot.` },
+    p3: { name: "Dragon's Blood", icon: 'pv_sharpshooter_p3', apply: pr('dragonBlood'), desc: `Each bite of your dragon warms your blood for ${PR.dragonBlood.lasts} seconds, up to ${PR.dragonBlood.max} times: ${pct(PR.dragonBlood.per)}% harder hits for each. While it hunts, so do you.` },
   },
   grovekeeper: {
     p1: { name: 'Deep Roots', icon: 'pv_grovekeeper_p1', apply: pr('deepRoots'), desc: `Within ${PR.deepRoots.reach} m of one of your spirits, every hit you deal is ${pct(PR.deepRoots.amp)}% harder. Stand in your grove.` },

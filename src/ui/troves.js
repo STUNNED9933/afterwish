@@ -83,7 +83,7 @@ export function trovePrompt(world, keyOf) {
     const steps = [
       [`Go to <b>the wild ${esc(W ? W.name : 'wyrm')}</b>.`, far < 14],
       ['Wear it down. It cannot die: at a tenth of its health it lies spent.', spent],
-      [`Cast Circling Wyrm (${k('b1')}) on it to catch it${wild.spentT > 0 ? `: <b class="${wild.spentT < 8 ? 'warn' : 'ok'}">${Math.ceil(wild.spentT)} s</b> before it flies off` : ''}.`, false],
+      [`Aim Strafing Fire (${k('b1')}) at it to catch it${wild.spentT > 0 ? `: <b class="${wild.spentT < 8 ? 'warn' : 'ok'}">${Math.ceil(wild.spentT)} s</b> before it flies off` : ''}.`, false],
     ];
     const at = Math.max(0, steps.findIndex((x) => !x[1]));
     return { html: steps[at][0], color: W ? WYRM_COLOR[W.rarity] : '#ffd98a', urgent: false, title: `The Roost · ${esc(W ? W.name : 'a wild wyrm')}`, steps: steps.map((x) => x[0]), done: steps.map((x, i) => !!x[1] && i !== at), at, secs: null };

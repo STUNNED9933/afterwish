@@ -18,6 +18,7 @@ import { SIGIL, inTriangle, triArea } from '../sim/magekit.js'; // (2.11.0)
 import { MIRACLES } from '../sim/wishkeep.js';
 import { inLane, SIG, curveAt } from '../sim/signature.js'; // (1.36)
 import { SIG2 } from '../sim/signature2.js'; // (1.43)
+import { DRAGON } from '../sim/dragonkit.js'; // (28 Dec)
 
 /** Abilities that are aimed while held. */
 export const HELD_TYPES = new Set(['deadeye']);
@@ -464,13 +465,12 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       band(hx, hz, dir, reach, 0.06, 0.45, 0xcfe0ff); // (faint: the cut the second press will make)
       break;
     }
-    case 'hound': {
-      ring(hx, hz, range, 0.3);
-      let t = null, best = S.seek;
-      for (const e of foes) { const d = Math.hypot(e.x - ax, e.z - az) - (e.radius || 0.6); if (d < best) { best = d; t = e; } }
-      const x = t ? t.x : ax, z = t ? t.z : az;
-      ring(x, z, S.radius, 0.9, 0xffd25a); disc(x, z, S.radius, 0.1, 0xffd25a); band(hx, hz, Math.atan2(z - hz, x - hx), Math.hypot(x - hx, z - hz), 0.07, 0.6, 0xffd25a);
-      if (t) ring(t.x, t.z, (t.radius || 0.6) + 0.35, 1, 0xffffff);
+    case 'hound': case 'firepass': {
+      // (28 Dec) her dragon's line of fire; full grown, it begins behind her and crosses the field
+      const G = def.sig === 'firepass' ? { len: DRAGON.great.len, width: DRAGON.great.width, back: DRAGON.great.back } : { len: DRAGON.strafe.len + ((world.wyrmFx && world.wyrmFx(p).far) || 0), width: DRAGON.strafe.width, back: 0 };
+      const ox = hx - Math.cos(dir) * G.back, oz = hz - Math.sin(dir) * G.back, L = G.len + G.back;
+      lane(ox, oz, dir, L, G.width / 2, 0xffb040); band(ox, oz, dir, L, 0.08, 0.8, 0xfff0c0); arrow(ox + Math.cos(dir) * (L - 0.6), oz + Math.sin(dir) * (L - 0.6), dir, 1.2, 0.95, 0xffd25a);
+      for (const e of foes) if (inLane(e.x, e.z, ox, oz, Math.cos(dir), Math.sin(dir), L, G.width / 2, e.radius || 0.6)) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff);
       break;
     }
     case 'brand': {

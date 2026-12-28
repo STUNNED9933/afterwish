@@ -52,7 +52,7 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
 }
 { // Wyrmfire: Ricochet on the circled enemy, the wyrm spits at others
   const A = setup('sharpshooter', [[6, 0], [6, 9], [6, -9], [30, 30]]);
-  A.cast('b1', 6, 0); A.run(0.6);
+  A.cast('b1', 6, 0); A.run(1.2); /* (28 Dec: it flies its line of fire first, then circles) */
   const before = A.foes.map((e) => A.took(e));
   A.cast('q', 6, 0); const evs = A.run(0.5);
   const c = chains(evs, 'Wyrmfire');
@@ -61,7 +61,7 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
 }
 { // the wait: the same skill does not set it off twice on one enemy inside CHAIN.icd; what a reaction strikes sets off nothing
   const A = setup('sharpshooter', [[6, 0]]);
-  A.cast('b1', 6, 0); A.run(0.4);
+  A.cast('b1', 6, 0); A.run(1.2);
   A.cast('q', 6, 0); const e1 = A.run(0.3); A.cast('q', 6, 0); const e2 = A.run(0.3);
   ok(chains(e1.concat(e2), 'Wyrmfire').length === 1 && CHAIN.icd >= 0.5, 'one reaction per skill each second', String(chains(e1.concat(e2)).length));
   A.run(1.0); A.cast('q', 6, 0); ok(chains(A.run(0.3), 'Wyrmfire').length === 1, '...and again once the second has passed');
@@ -73,14 +73,13 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   const c = chains(evs, 'Dragonfall');
   ok(c.length === 1 && c[0].n >= 2 && A.foes[1].state === 'stunned' || (c.length === 1 && c[0].n >= 2), 'Dragonfall: Skyfall on the circled enemy bursts around it', JSON.stringify(c.map((x) => x.n)));
 }
-{ // Wyrmbrand: Long Draw leaves two more Wyrmmarks and the wyrm stays longer
+{ // Wyrmbrand: Long Draw leaves two more Wyrmmarks and feeds the dragon (28 Dec: it kept the wyrm longer; the dragon never leaves now)
   const A = setup('sharpshooter', [[10, 0]]);
   A.cast('b1', 10, 0); A.run(0.5);
-  const wyrm = A.w.projectiles.find((pr) => pr.sig === 'hound'), life0 = wyrm.life, m0 = A.foes[0].wyrmmarks || 0;
+  const h0 = A.p.hunger || 0;
   A.cast('b3', 10, 0); A.run(0.15); A.again('b3', 10, 0); const evs = A.run(1.2).concat(A.all);
   const c = chains(evs, 'Wyrmbrand');
-  ok(c.length >= 1 && wyrm.life > life0 - 1.4, 'Wyrmbrand: Long Draw on the circled enemy brands it and keeps the wyrm', `${c.length} ${life0.toFixed(2)} -> ${wyrm.life.toFixed(2)}`);
-  void m0;
+  ok(c.length >= 1 && A.foes[0].wyrm && A.foes[0].wyrm.n >= 2 && A.p.hunger > h0 + 8, 'Wyrmbrand: Long Draw on an enemy her dragon has in reach brands it and feeds the dragon', `${c.length} ${h0} -> ${A.p.hunger}`);
 }
 { // Wyrm's Roar: Deadeye, the biggest: a burst, and a wyrm for each enemy it strikes
   const A = setup('sharpshooter', [[10, 0], [12, 2], [12, -2], [40, 40]]);
@@ -212,7 +211,7 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   ok(chains(le, 'Twin Quarry').length === 1 && L.took(L.foes[1]) - l1 > 0.2 * L.took(L.foes[0]), /* (2.37.0) of what the first took: the kit's own factor (ledger.js) is on both */ 'a skill on one marked enemy is copied to the other');
   const S = setup('sharpshooter', [[6, 0], [9, 0]]);
   ok(S.w.kit.p2.name === 'Patient Needles', 'Sharpshooter: Patient Needles is a rule');
-  const hit = (e) => { const b = S.took(e); S.w.hitEnemy(e, 1000, { source: 'x', canCrit: false }); S.run(0.05); return S.took(e) - b; };
+  const hit = (e) => { const b = S.took(e); S.w.hitEnemy(e, 1000, { source: 'x', canCrit: false }); S.p.lastHitAt = -99; /* (28 Dec: her dragon stays at home, only the arrows are counted) */ S.run(0.05); return S.took(e) - b; };
   const h1 = hit(S.foes[0]), h2 = hit(S.foes[0]), h3 = hit(S.foes[0]); hit(S.foes[1]); const h5 = hit(S.foes[0]);
   ok(h2 / h1 > 1.05 && h3 / h1 > 1.11 && Math.abs(h5 / h1 - 1) < 0.01, 'each hit in a row on one quarry is harder; another target starts it over', `${h1} ${h2} ${h3} ${h5}`);
 }

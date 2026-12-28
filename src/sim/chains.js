@@ -15,6 +15,7 @@
 //
 // This file holds the table and the rails; each subclass's reactions are added to REACTIONS as they are built. The
 // Sharpshooter's are the first.
+import { DRAGON } from './dragonkit.js';
 import { on, M_REACTIONS, M_ENL_BY, M_PR, M_PR_STRENGTH } from './menderpaths.js';
 import { dHypot } from './dmath.js';
 
@@ -123,22 +124,22 @@ export const LUST = { as: 0.08, max: 5, lasts: 6, leap: 0.3, reach: 7 };
  */
 /** (1.62) An enemy bearing this kit's mark (laid by `mark.slot` or any of `mark.slots`). */
 const marked = (spec) => (w, e, pid) => (e.cmT > w.time && e.cmPid === pid && e.cmSpec === spec ? e : null);
-const hound = (w, e, pid) => { for (const pr of w.projectiles) if (!pr.dead && pr.kind === 'sig' && pr.sig === 'hound' && pr.pid === pid && pr.targetId === e.id && dist(pr.x, pr.z, e.x, e.z) <= e.radius + 2.5) return pr; return null; }; // the one it circles, once it is there
+const hound = (w, e, pid) => { for (const pr of w.projectiles) if (!pr.dead && pr.kind === 'sig' && pr.sig === 'hound' && pr.pid === pid && !pr.run && !pr.home && dist(pr.x, pr.z, e.x, e.z) <= e.radius + (pr.keep ? pr.radius : 2.5) && (pr.keep || pr.targetId === e.id)) return pr; return null; }; // (28 Dec) anything within her dragon's reach, not only the one it circles: in a pack her skills struck the others, and it did nothing
 export const REACTIONS = {
   sharpshooter: {
-    primer: 'Circling Wyrm', primerSlot: 'b1', when: 'an enemy your wyrm is circling', primed: hound,
+    primer: 'Your dragon', primerSlot: 'b1', when: 'an enemy within your dragon\'s reach', primed: hound,
     by: {
       // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
-      z: { name: 'Wyrm-guided', share: 0.35, leap: { most: 2, reach: 9 }, text: 'the wyrm guides the arrow on: up to 2 other enemies within 9 m take 35% of the hit.' },
-      x: { name: 'Pinned for the Wyrm', hold: 0.6, more: 1, text: 'the arrow pins it for the wyrm: stunned for 0.6 seconds (a boss keeps its feet), and the wyrm stays 1 second longer.', then: (w, { rx, prime }) => { if (prime && !prime.dead) prime.life += rx.more; } },
-      c: { name: 'Wyrm Swarm', share: 0.4, radius: 4.5, slow: [0.4, 2], text: 'the wyrm dives into the scatter: everything within 4.5 m takes 40% of the hit and is slowed by 40% for 2 seconds.' },
-      q: { name: 'Wyrmfire', share: 0.5, leap: { most: 3, reach: 9 }, text: 'the wyrm spits fire at up to 3 other enemies within 9 m, for 50% of the hit each.' },
-      b2: { name: 'Dragonfall', share: 0.6, radius: 4, stun: 0.6, text: 'the wyrm dives with the arrow: everything within 4 m takes 60% of the hit and is stunned for 0.6 seconds.' },
-      b3: { name: 'Wyrmbrand', marks: 2, more: 2, text: 'the wyrm brands it: 2 Wyrmmarks at once, and the wyrm stays 2 seconds longer.',
-        then: (w, { e, rx, prime }) => { if (e && !e.dead) w.addWyrmmark(e, rx.marks); if (prime && !prime.dead) prime.life += rx.more; } },
-      r: { name: "Wyrm's Roar", share: 0.7, radius: 6, brood: 4, big: true, text: 'the wyrm rides the shot and roars: everything within 6 m takes 70% of the hit, and each enemy it strikes gets a wyrm of its own for 4 seconds. The biggest of them.',
+      z: { name: 'Wyrm-guided', share: 0.35, leap: { most: 2, reach: 9 }, text: 'the dragon guides the arrow on: up to 2 other enemies within 9 m take 35% of the hit.' },
+      x: { name: 'Pinned for the Wyrm', hold: 0.6, feed: 5, text: 'the arrow pins it for the dragon: stunned for 0.6 seconds (a boss keeps its feet), and the dragon eats well (5 more Hunger).', then: (w, { rx }) => w.dragonFeed(w.player, rx.feed) },
+      c: { name: 'Wyrm Swarm', share: 0.4, radius: 4.5, slow: [0.4, 2], text: 'the dragon dives into the scatter: everything within 4.5 m takes 40% of the hit and is slowed by 40% for 2 seconds.' },
+      q: { name: 'Wyrmfire', share: 0.5, leap: { most: 3, reach: 9 }, text: 'the dragon spits fire at up to 3 other enemies within 9 m, for 50% of the hit each.' },
+      b2: { name: 'Dragonfall', share: 0.6, radius: 4, stun: 0.6, text: 'the dragon dives with the arrow: everything within 4 m takes 60% of the hit and is stunned for 0.6 seconds.' },
+      b3: { name: 'Wyrmbrand', marks: 2, feed: 8, text: 'the dragon brands it: 2 Wyrmmarks at once, and 8 more Hunger.',
+        then: (w, { e, rx }) => { if (e && !e.dead) w.addWyrmmark(e, rx.marks); w.dragonFeed(w.player, rx.feed); } },
+      r: { name: "Wyrm's Roar", share: 0.7, radius: 6, brood: 4, big: true, text: 'the dragon rides the shot and roars: everything within 6 m takes 70% of the hit, and each enemy it strikes gets a wyrm of its own for 4 seconds. The biggest of them.',
         // a wyrm of its own for each (not the one already circled), biting as the first does, for a little while
-        then: (w, { d, struck, rx, prime }) => { if (!prime || prime.dead) return; let n = 0; for (const o of struck) { if (o.dead || o.id === d.id || ++n > 6) continue; w.sigShot({ sig: 'hound', fx: 'wyrm', slot: prime.slot, dmg: prime.dmg * (rx.brood / (prime.n * 0.5)), x: o.x, z: o.z, px: o.x, pz: o.z, targetId: o.id, life: rx.brood, tick: 0.25, n: Math.round(rx.brood / 0.5), radius: prime.radius, brood: true, fixed: true }); } } },
+        then: (w, { d, struck, rx, prime }) => { if (!prime || prime.dead) return; let n = 0; for (const o of struck) { if (o.dead || o.id === d.id || ++n > 6) continue; w.sigShot({ sig: 'hound', fx: 'wyrm', slot: prime.slot, dmg: prime.dmg * (rx.brood / (prime.n * 0.5)), x: o.x, z: o.z, px: o.x, pz: o.z, targetId: o.id, life: rx.brood, tick: 0.25, n: Math.round(rx.brood / 0.5), radius: Math.min(4, prime.radius), brood: true, fixed: true }); } } },
     },
   },
   // (1.56) The Pyromancer: an enemy well alight (3 burns or more). Fire spreads: each reaction carries it to others.
@@ -353,8 +354,8 @@ const ENL_REACT = {
     en2: { name: 'Petal Storm', share: 0.5, radius: 5, spare: true, wounds: 1, text: 'the blossoms scatter off the wounds: every other enemy within 5 m takes 50% of the hit and an Open Wound.', then: woundsOn },
   },
   sharpshooter: {
-    en1: { name: 'Bone Splinters', share: 0.3, leap: { most: 3, reach: 8 }, text: 'the snare splinters off the circling wyrm: up to 3 other enemies within 8 m take 30% of the hit.' },
-    en2: { name: "Wyrm's Roar", share: 0.6, radius: 6, spare: true, text: 'the dragonfire roars off its wyrm: every other enemy within 6 m takes 60% of the lance.' },
+    en1: { name: 'Bone Splinters', share: 0.3, leap: { most: 3, reach: 8 }, text: 'the snare splinters off the dragon\'s bite: up to 3 other enemies within 8 m take 30% of the hit.' },
+    en2: { name: "Wyrm's Roar", share: 0.6, radius: 6, spare: true, text: 'the dragonfire roars off the dragon: every other enemy within 6 m takes 60% of the lance.' },
   },
   windrunner: {
     en1: { name: 'Crosswind', share: 0.3, leap: { most: 3, reach: 8 }, remark: true, text: 'the road blows on through it: up to 3 other enemies within 8 m take 30% of the hit and are Windswept.' },
@@ -747,6 +748,7 @@ export const chainMethods = {
       if (rx.back && p && p.cd && p.cd[rx.back[0]] > 0) p.cd[rx.back[0]] = Math.max(0, p.cd[rx.back[0]] - rx.back[1]);
     }
     if (rx.then) rx.then(this, { e, d, struck, rx, prime });
+    if (d.spec === 'sharpshooter') this.dragonFeed(this.player, DRAGON.hunger.answer * Math.min(DRAGON.hunger.most, Math.max(1, struck.length))); // (28 Dec) it is her dragon that answers, and it eats
     this.emit('chain', { spec: d.spec, slot: d.slot, name: rx.name, big: !!rx.big, x, z, n: struck.length || moved, ...(rx.radius || rx.pull ? { radius: rx.radius || rx.pull } : {}), ...(to ? { to } : {}) });
   },
 };

@@ -1,5 +1,13 @@
 [
  {
+  "version": "2.84.1",
+  "title": "Easier to find",
+  "items": [
+   "Choosing a character: Delete character is a real button now, with a bin on it.",
+   "Sharpshooter and Windrunner hit harder at the start of a boss fight: X, C and Z carry more of their damage."
+  ]
+ },
+ {
   "version": "2.84.0",
   "title": "Three bows, three ways",
   "items": [

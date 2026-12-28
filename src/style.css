@@ -4634,8 +4634,10 @@ body.is-down #world-ui { filter: grayscale(1); }
 .ch-stats dd { margin: 0 0 0 auto; color: #fff5d9; font-size: 1.2em; font-weight: 700; }
 .ch-start { width: 100%; height: 2.55em; margin-top: clamp(18px, 4vh, 46px); font-size: 1.4em; font-weight: 700; color: #35210e; border-radius: 5px; border: 1px solid #ffe3a4; background: linear-gradient(#ffe09a, #edac49); box-shadow: inset 0 0 0 3px #b579303d, 0 5px 20px #080c1877; }
 .ch-start:hover { filter: brightness(1.1); }
-.ch-delete { border: none; background: none; padding: .9em; font-size: .95em; color: #bbc4d3; }
-.ch-delete:hover { color: #ffa8a1; }
+/* (2.84.1) Ko Ko: "the delete character button can be hard to spot": grey words on a painting; a button now, with a bin on it, quieter than Start */
+.ch-delete { display: inline-flex; align-items: center; justify-content: center; gap: .5em; margin-top: 1em; padding: .5em 1.1em; font-size: 1em; font-weight: 600; color: #ffc9c2; border: 1px solid #d8695f; border-radius: 5px; background: rgba(66, 16, 20, .82); text-shadow: 0 1px 2px #0009; }
+.ch-delete svg { width: 1.25em; height: 1.25em; stroke-width: 1.9; flex: none; }
+.ch-delete:hover { color: #fff; border-color: #ff9a8e; background: #8c2626; }
 .ch-hint { color: #c5cede; margin: .8em 0; }
 @media (max-width: 1050px) {
   #chars { --pad: 2.5vw; font-size: 14px; }
@@ -4667,7 +4669,7 @@ body.is-down #world-ui { filter: grayscale(1); }
   .ch-stats { font-size: .9em; }
   .ch-stats dt { gap: .2em; }
   .ch-turn { bottom: 5%; }
-  .ch-delete { padding: .35em; }
+  .ch-delete { padding: .35em .8em; margin-top: .6em; }
   .ch-level { font-size: .85em; }
   .ch-job { font-size: 1em; }
 }

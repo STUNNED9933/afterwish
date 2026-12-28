@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Easier to find (2.84.1)
+
+- **Delete character** is a button with a bin on it (`.ch-delete`): it was grey words on the painting (Ko Ko, 29 December 2026).
+- **Sharpshooter, Windrunner**: X, C and Z carry more of what they deal (`FIT` in `src/sim/rotation.js`): theirs was the weakest opening of the twelve. Even on the ledger as before.
+
 ### Three bows, three ways (2.84.0)
 
 The last three of the paths whose keys were gone through (`docs/design/berserker-and-bosses.md`), released together with 2.83.0. All in `src/sim/skywork.js`, `src/render/skyfx.js`, `test/skywork.test.mjs`.

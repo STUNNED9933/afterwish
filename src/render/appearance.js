@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { pieceLook, WEAR_SLOTS, fullLook } from '../sim/appearance.js';
 import { makeWearables } from './wearables.js';
-import { armourState, armourTick, makeArmour, pinSkin, tuckHair } from './armour.js';
+import { FORM_CLOTH, FORM_SUIT, armourState, armourTick, makeArmour, pinSkin, tuckHair } from './armour.js';
 import { setWeaponLook, weaponLook } from './rigged.js';
 import { sculptHero, avatarsReady, costumeMap, faceMap, headState, headTick, reliefMaps, eyeAt } from './sculpt.js';
 import { bindSurface } from './surface.js';
@@ -49,7 +49,9 @@ const wornAs = (cls, look) => (cls !== 'mender' ? cls : /dawnwing/.test(look || 
 // visible codes. Rebuild geometry on an actual slot change, never on a tick.
 export function dressHero(model, cls, appearance, gear, equipped = null, plain = false) {
   const rig = model.rig;
-  if (!rig || model.lookId === 'statue' || model.lookId?.startsWith('form_')) return;
+  // (28 Dec) a Mender's form is her own body, as the player made it, in the form's suit; the others' forms are models of their own
+  const suit = (model.lookId?.startsWith('form_') && FORM_SUIT[model.lookId.slice(5)]) || 0;
+  if (!rig || model.lookId === 'statue' || (model.lookId?.startsWith('form_') && !suit)) return;
   const weapon = equipped ? equipped.weapon : null;
   const code = equipped ? pieceLook(weapon) : gear?.[4] || 0;
   if (model.weaponCode !== code) {
@@ -64,13 +66,14 @@ export function dressHero(model, cls, appearance, gear, equipped = null, plain =
   }
   const f = model.fitting;
   if (!f.body) return;
-  const worn = wornAs(cls, model.lookId);
-  const a = plain ? null : appearance;
+  const worn = suit ? model.lookId.slice(5) : wornAs(cls, model.lookId);
+  let a = plain ? null : appearance;
+  if (suit) { if (f.suitOf !== appearance || !f.suited) { f.suitOf = appearance; f.suited = { ...appearance, cloth: FORM_CLOTH[model.lookId.slice(5)] }; } a = f.suited; }
   // The earned Unmasked costume and boss forms have their own geometry.
   let changed = avatarsReady() && !model.lookId?.endsWith('_u') && refit(f, rig, a, cls);
   for (let i = 0; i < WEAR_SLOTS.length; i++) {
     const hide = plain || (i === 0 ? a?.hideHelm : a?.hideArmor);
-    const value = hide ? 0 : equipped ? pieceLook(equipped[WEAR_SLOTS[i]]) : gear?.[i] || 0;
+    const value = suit ? (i < 3 ? suit : 0) : hide ? 0 : equipped ? pieceLook(equipped[WEAR_SLOTS[i]]) : gear?.[i] || 0;
     if (value !== f.codes[i]) { f.codes[i] = value; changed = true; }
   }
   if (f.armourAt !== armourTick.n) { f.armourAt = armourTick.n; if (f.waiting) changed = true; } // (23 Dec) a family of armour it waited for has come

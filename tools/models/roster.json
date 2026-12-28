@@ -3061,73 +3061,73 @@
    "prompt": "A rogue waiting on a rooftop: a lean man in his mid-twenties with short messy dark hair and sharp amused eyes, a crooked half-smile. A fitted charcoal leather jacket with the hood down, a dark scarf lifting in the wind, leather bracers, belts with small pouches. He perches in a deep crouch on the corner of a roof ledge, balanced on the balls of his feet, one elbow on his knee, spinning a dagger on one fingertip while he looks down over his shoulder at the street below; a second dagger is held loosely in the other hand. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in his mid-twenties with East Asian features, attractive, dangerous, confident and stylish. A compact crouched silhouette high in the frame with empty dark space below, the full figure in view, seen slightly from below. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of a night sky and roofs in charcoal and dull violet with one thin shaft of cold moonlight. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame."
   },
   "pt4_whalesinger": {
-    "kind": "image",
-    "imageModel": "chat_image_2",
-    "params": {
-      "size": "1024x1536",
-      "quality": "medium"
-    },
-    "style": "",
-    "prompt": "A singer riding her whale through the night sea: a woman of twenty-eight with very long loose sea-teal hair with one white lock at the brow, pale grey-blue eyes, a few freckles, a beautiful calm face, her lips just parted on a note. A long fitted navy harbour coat with silver trim, open over a white high-collared shirt, slim black trousers. She stands sideways on the back of a great humpback whale made of blue light: knees deeply bent, one boot far ahead of the other, leaning into the turn with one hand trailing low on the whale's glowing skin and the other arm swept out behind her, looking over her shoulder straight at us; hair and coat streaming back. The whale is seen from the side, whole and plainly a whale, long ridged throat, small wise eye, one huge fin raised, curving down across the picture from upper right to lower left through glowing spray. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her late twenties, East Asian features, fair skin, attractive, dangerous, confident. A low, leaning, wind-blown silhouette like a surfer's, she is large in the upper half and close to us, the whale sweeping under her across the lower half, her whole face visible. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and midnight blue with drops of water and points of blue light. Vertical composition, the face in the upper third, clearly lit. No text, no letters, no logo, no watermark, no border, no frame."
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1024x1536",
+    "quality": "medium"
+   },
+   "style": "",
+   "prompt": "A singer riding her whale through the night sea: a woman of twenty-eight with very long loose sea-teal hair with one white lock at the brow, pale grey-blue eyes, a few freckles, a beautiful calm face, her lips just parted on a note. A long fitted navy harbour coat with silver trim, open over a white high-collared shirt, slim black trousers. She stands sideways on the back of a great humpback whale made of blue light: knees deeply bent, one boot far ahead of the other, leaning into the turn with one hand trailing low on the whale's glowing skin and the other arm swept out behind her, looking over her shoulder straight at us; hair and coat streaming back. The whale is seen from the side, whole and plainly a whale, long ridged throat, small wise eye, one huge fin raised, curving down across the picture from upper right to lower left through glowing spray. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her late twenties, East Asian features, fair skin, attractive, dangerous, confident. A low, leaning, wind-blown silhouette like a surfer's, she is large in the upper half and close to us, the whale sweeping under her across the lower half, her whole face visible. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and midnight blue with drops of water and points of blue light. Vertical composition, the face in the upper third, clearly lit. No text, no letters, no logo, no watermark, no border, no frame."
   },
   "pt4_soulstitcher": {
-    "kind": "image",
-    "imageModel": "chat_image_2",
-    "params": {
-      "size": "1024x1536",
-      "quality": "medium"
-    },
-    "style": "",
-    "prompt": "A tailor who sews souls, pulling her thread tight: a woman of thirty with dark crimson hair pinned up in a twist with three long steel needles, two loose strands across her cheek, narrow bright amber eyes, a small mole under her left eye, dark red lips, a look of cold amusement. A fitted high-collared black dress coat with red thread stitched along every seam, black gloves with silver thimble rings, a long split skirt over slim black trousers. She bites a glowing red thread between her teeth and draws it taut to one side with her left hand held high, while her right arm is drawn far back behind her holding a steel needle as long as a spear, threaded with the same red light, ready to throw; her body is twisted at the waist, her eyes straight on us along the thread; behind her the thread crosses in a great web of thin red lines. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her late twenties, East Asian features, fair skin, attractive, dangerous, confident. A twisted, coiled silhouette like a drawn bow, one arm high in front and one arm far behind, shown from the thighs up, close to the viewer. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep wine red with a few cut threads drifting and glowing at the ends. Vertical composition, the face in the upper third, clearly lit. No text, no letters, no logo, no watermark, no border, no frame."
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1024x1536",
+    "quality": "medium"
+   },
+   "style": "",
+   "prompt": "A tailor who sews souls, pulling her thread tight: a woman of thirty with dark crimson hair pinned up in a twist with three long steel needles, two loose strands across her cheek, narrow bright amber eyes, a small mole under her left eye, dark red lips, a look of cold amusement. A fitted high-collared black dress coat with red thread stitched along every seam, black gloves with silver thimble rings, a long split skirt over slim black trousers. She bites a glowing red thread between her teeth and draws it taut to one side with her left hand held high, while her right arm is drawn far back behind her holding a steel needle as long as a spear, threaded with the same red light, ready to throw; her body is twisted at the waist, her eyes straight on us along the thread; behind her the thread crosses in a great web of thin red lines. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her late twenties, East Asian features, fair skin, attractive, dangerous, confident. A twisted, coiled silhouette like a drawn bow, one arm high in front and one arm far behind, shown from the thighs up, close to the viewer. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep wine red with a few cut threads drifting and glowing at the ends. Vertical composition, the face in the upper third, clearly lit. No text, no letters, no logo, no watermark, no border, no frame."
   },
   "pt4_dawnwing": {
-    "kind": "image",
-    "imageModel": "chat_image_2",
-    "params": {
-      "size": "1024x1536",
-      "quality": "medium"
-    },
-    "style": "",
-    "prompt": "A winged spearwoman coming down at first light: a woman of twenty-six with windswept pale gold hair and one long thin braid whipping behind her, bright gold eyes, a fierce joyful grin. Fitted plate armour of dark steel and gold over a short white coat torn at the hem, a collar of white feathers. She dives head first out of the sky straight at the viewer, great white wings thrown up behind her in a high V, their edges burning gold, driving a long golden spear down toward us with both hands: her right hand grips the shaft just behind the blazing spearhead in the near foreground and her left hand grips it farther back beside her hip, both armoured arms fully visible from shoulder to fingers; one knee drawn up, the other leg stretched out behind. The spear's point burns white-gold and lights her face from below; torn feathers and sparks stream past. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her late twenties, East Asian features, fair skin, attractive, dangerous, confident. A steep diving arrow of a silhouette with strong foreshortening, the spearhead nearest to us at the lower left, the wings filling the top of the picture. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep umber storm cloud with one thin line of gold dawn far below. Vertical composition, the face in the upper third, clearly lit. No text, no letters, no logo, no watermark, no border, no frame."
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1024x1536",
+    "quality": "medium"
+   },
+   "style": "",
+   "prompt": "A winged spearwoman coming down at first light: a woman of twenty-six with windswept pale gold hair and one long thin braid whipping behind her, bright gold eyes, a fierce joyful grin. Fitted plate armour of dark steel and gold over a short white coat torn at the hem, a collar of white feathers. She dives head first out of the sky straight at the viewer, great white wings thrown up behind her in a high V, their edges burning gold, driving a long golden spear down toward us with both hands: her right hand grips the shaft just behind the blazing spearhead in the near foreground and her left hand grips it farther back beside her hip, both armoured arms fully visible from shoulder to fingers; one knee drawn up, the other leg stretched out behind. The spear's point burns white-gold and lights her face from below; torn feathers and sparks stream past. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her late twenties, East Asian features, fair skin, attractive, dangerous, confident. A steep diving arrow of a silhouette with strong foreshortening, the spearhead nearest to us at the lower left, the wings filling the top of the picture. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep umber storm cloud with one thin line of gold dawn far below. Vertical composition, the face in the upper third, clearly lit. No text, no letters, no logo, no watermark, no border, no frame."
   },
   "wd_dawnwing": {
-    "kind": "image",
-    "imageModel": "chat_image_2",
-    "params": {
-      "size": "1536x1024",
-      "quality": "medium"
-    },
-    "style": "",
-    "inputs": [
-      "tools/models/concepts/portrait_dawnwing.jpg"
-    ],
-    "prompt": "The same character as in the reference picture, with exactly the same face, hair, outfit, weapon, pose, effects and colours, repainted as one wide cinematic picture. She is large, in the right half of the picture, her face at one third of the height, cut off by nothing but the bottom edge. The plain dark background is gone: behind and below her is the home she left, a temple of white stone on a mountain above the clouds, its thousand-step stair and tall gate, prayer flags and slow bells, a sea of cloud at the break of dawn, and through a gap in the cloud far below a small town burning red. The left third is only scenery and calm; the lowest fifth is dark and without detail. One light for the figure and the place, so she truly stands in it: the place's light on her edges, air and depth between her and the distance. Low-key, dramatic, rich shadows; the place is darker and softer than she is, so she stays the brightest thing. Polished semi-realistic anime game splash art, painterly, the same rendering as the reference. No text, no letters, no logo, no watermark, no border, no frame, no other people."
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "style": "",
+   "inputs": [
+    "tools/models/concepts/portrait_dawnwing.jpg"
+   ],
+   "prompt": "The same character as in the reference picture, with exactly the same face, hair, outfit, weapon, pose, effects and colours, repainted as one wide cinematic picture. She is large, in the right half of the picture, her face at one third of the height, cut off by nothing but the bottom edge. The plain dark background is gone: behind and below her is the home she left, a temple of white stone on a mountain above the clouds, its thousand-step stair and tall gate, prayer flags and slow bells, a sea of cloud at the break of dawn, and through a gap in the cloud far below a small town burning red. The left third is only scenery and calm; the lowest fifth is dark and without detail. One light for the figure and the place, so she truly stands in it: the place's light on her edges, air and depth between her and the distance. Low-key, dramatic, rich shadows; the place is darker and softer than she is, so she stays the brightest thing. Polished semi-realistic anime game splash art, painterly, the same rendering as the reference. No text, no letters, no logo, no watermark, no border, no frame, no other people."
   },
   "wd_whalesinger": {
-    "kind": "image",
-    "imageModel": "chat_image_2",
-    "params": {
-      "size": "1536x1024",
-      "quality": "medium"
-    },
-    "style": "",
-    "inputs": [
-      "tools/models/concepts/portrait_whalesinger.jpg"
-    ],
-    "prompt": "The same character as in the reference picture, with exactly the same face, hair, outfit, weapon, pose, effects and colours, repainted as one wide cinematic picture. She is large, in the right half of the picture, her face at one third of the height, cut off by nothing but the bottom edge. The plain dark background is gone: behind her is her home, a small harbour island at night, an old lighthouse with its lamp lit on a rocky point, fishing boats with one lantern each coming in through thick fog, wet black rocks, nets drying, a low moon, long swells with blue light in them. The left third is only scenery and calm; the lowest fifth is dark and without detail. One light for the figure and the place, so she truly stands in it: the place's light on her edges, air and depth between her and the distance. Low-key, dramatic, rich shadows; the place is darker and softer than she is, so she stays the brightest thing. Polished semi-realistic anime game splash art, painterly, the same rendering as the reference. No text, no letters, no logo, no watermark, no border, no frame, no other people."
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "style": "",
+   "inputs": [
+    "tools/models/concepts/portrait_whalesinger.jpg"
+   ],
+   "prompt": "The same character as in the reference picture, with exactly the same face, hair, outfit, weapon, pose, effects and colours, repainted as one wide cinematic picture. She is large, in the right half of the picture, her face at one third of the height, cut off by nothing but the bottom edge. The plain dark background is gone: behind her is her home, a small harbour island at night, an old lighthouse with its lamp lit on a rocky point, fishing boats with one lantern each coming in through thick fog, wet black rocks, nets drying, a low moon, long swells with blue light in them. The left third is only scenery and calm; the lowest fifth is dark and without detail. One light for the figure and the place, so she truly stands in it: the place's light on her edges, air and depth between her and the distance. Low-key, dramatic, rich shadows; the place is darker and softer than she is, so she stays the brightest thing. Polished semi-realistic anime game splash art, painterly, the same rendering as the reference. No text, no letters, no logo, no watermark, no border, no frame, no other people."
   },
   "wd_soulstitcher": {
-    "kind": "image",
-    "imageModel": "chat_image_2",
-    "params": {
-      "size": "1536x1024",
-      "quality": "medium"
-    },
-    "style": "",
-    "inputs": [
-      "tools/models/concepts/portrait_soulstitcher.jpg"
-    ],
-    "prompt": "The same character as in the reference picture, with exactly the same face, hair, outfit, weapon, pose, effects and colours, repainted as one wide cinematic picture. She is large, in the right half of the picture, her face at one third of the height, cut off by nothing but the bottom edge. The plain dark background is gone: behind her is her home, a grave-keepers' village on a black marsh at night, a lamp with a red flame hung over every grave, leaning wooden houses on stilts, a bridal and burial tailor's shop with its window lit and coats hanging in it, reeds, still water full of reflections, low mist, and thin red threads running from roof to roof. The left third is only scenery and calm; the lowest fifth is dark and without detail. One light for the figure and the place, so she truly stands in it: the place's light on her edges, air and depth between her and the distance. Low-key, dramatic, rich shadows; the place is darker and softer than she is, so she stays the brightest thing. Polished semi-realistic anime game splash art, painterly, the same rendering as the reference. No text, no letters, no logo, no watermark, no border, no frame, no other people."
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1536x1024",
+    "quality": "medium"
+   },
+   "style": "",
+   "inputs": [
+    "tools/models/concepts/portrait_soulstitcher.jpg"
+   ],
+   "prompt": "The same character as in the reference picture, with exactly the same face, hair, outfit, weapon, pose, effects and colours, repainted as one wide cinematic picture. She is large, in the right half of the picture, her face at one third of the height, cut off by nothing but the bottom edge. The plain dark background is gone: behind her is her home, a grave-keepers' village on a black marsh at night, a lamp with a red flame hung over every grave, leaning wooden houses on stilts, a bridal and burial tailor's shop with its window lit and coats hanging in it, reeds, still water full of reflections, low mist, and thin red threads running from roof to roof. The left third is only scenery and calm; the lowest fifth is dark and without detail. One light for the figure and the place, so she truly stands in it: the place's light on her edges, air and depth between her and the distance. Low-key, dramatic, rich shadows; the place is darker and softer than she is, so she stays the brightest thing. Polished semi-realistic anime game splash art, painterly, the same rendering as the reference. No text, no letters, no logo, no watermark, no border, no frame, no other people."
   },
   "pt3_leymage": {
    "kind": "image",
@@ -4559,6 +4559,19 @@
    "rig": false,
    "gender": "f",
    "note": "(27 Dec 2026) heads for heroes, picked from the free pictures; Ko Ko said yes to 300 credits for these five. A head only (no rig), for hero_own.py"
+  },
+  "pt5_windrunner": {
+   "kind": "image",
+   "imageModel": "chat_image_2",
+   "params": {
+    "size": "1024x1536",
+    "quality": "medium"
+   },
+   "inputs": [
+    "tools/models/concepts/portrait_windrunner.jpg"
+   ],
+   "style": "",
+   "prompt": "The same young man as in the reference picture, same face, same windswept dark ash-green hair with feathers in it, same white and sky-blue sleeveless tunic with long pale scarf, brown leather belts, bracers and boots, grey-white trousers, the same carved recurve bow, in a new and stronger pose. He has just landed at a full run and slid to a stop side-on, low and wide like a sprinter braking: his front leg reaches far forward, almost straight, heel dug into bare rock and throwing up dust and leaves; his back knee is only a little bent and drives the ground behind him. Both feet are on the ground, legs wide apart in one long diagonal line, weight low, stance solid and masculine. His back is straight, chest turned to us, the bow held out level at full draw past the picture's edge, string to his cheek, an arrow of bright wind on it; he looks along it at us with an easy, dangerous half-smile. The wind arrives a moment after him: scarf, hair and leaves whip forward past him in long pale curls. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp eyes, dramatic rim light. One original character, an adult of twenty-six, athletic, broad-shouldered, East Asian features, fair skin. He is large and close to us, seen from slightly below, head to boots, his whole face visible. Low-key lighting, strong contrast, deep shadows, a limited palette. Very dark background of black and deep teal with wind and torn leaves. Vertical composition, the face in the upper third, clearly lit. No text, no logo, no watermark, no border."
   }
  }
 }

@@ -390,7 +390,7 @@ def forge(sex, fam=1):
     if fam > 1: DESIGNS[fam](type('Forge', (), locals()))
     # ---- pack
     names = b.names; out = dict(pos=[], ch=[], sh=[], bi=[], bw=[], near=[], tri=[], pi=[], pb=[], pw=[]); groups = []; tuck = {}
-    pins(b, None, None, out, True, cape=True); groups.append(dict(slot='chest', cls=['warrior', 'archer', 'rogue', 'mage'], lv=0, v=[0, 0], t=[0, 0], p=[0, len(out['pi'])]))
+    pins(b, None, None, out, True, cape=True); groups.append(dict(slot='chest', cls=['warrior', 'archer', 'rogue', 'mage'] if fam < 5 else ['whalesinger', 'soulstitcher', 'dawnwing'], lv=0, v=[0, 0], t=[0, 0], p=[0, len(out['pi'])]))
     for g in S.G:
         res, tri = S.finish(g); v0 = len(out['ch']); t0 = len(out['tri'])
         for p, n, ch, sh, near, w in res:
@@ -604,7 +604,8 @@ def ember(g):
         for k in 'LR': F, s = leg[k]; S.on('Calf', 'calf'+k); [g.horn([F.at(.27, t, .008), F.at(.27, t, .035)+Z*.02+Y*.01, F.at(.27, t, .055)+Z*.075+Y*.03], .011, TRIM, m=7) for t in (.10, .22)]; c is L_ and g.toe(k, HIDE)
         S.group('boots', c, 2); [(S.on('Calf', 'calf'+k), S.stone(leg[k][0].at(0, .17, .034), leg[k][0].dir(0), .016, .013)) for k in 'LR']
 def hxy(u): a = .62+1.05*u; return (sin(a)*.121, -cos(a)*.137)
-DESIGNS = {2: warden, 3: dawn, 4: ember}
+def signature(g): import menderforms; menderforms.build(g)   # (28 Dec) family 5: what each of the Mender's three wears as her form
+DESIGNS = {2: warden, 3: dawn, 4: ember, 5: signature}
 def squeeze(a, k):
     """neighbours differ little: each number less the one before it (k at a time), low bytes then high, for deflate"""
     a = a.astype(np.int64).reshape(-1, k); d = np.diff(a, axis=0, prepend=np.zeros((1, k), np.int64)); u = (d & 0xffff).astype('<u2').T.reshape(-1); return (u & 255).astype('u1').tobytes()+(u >> 8).astype('u1').tobytes()

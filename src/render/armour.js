@@ -15,11 +15,18 @@ import { softWeights } from './articulation.js';
 export const FAMILIES = [{ url: 'models/armour1.bin?v=4', tiers: { 10: 0, 30: 1, 50: 2 } },
   { url: 'models/armour2.bin?v=4', tiers: { 70: 0, 90: 1, 100: 2 } },
   { url: 'models/armour3.bin?v=4', tiers: { 120: 0, 140: 2 } },
-  { url: 'models/armour4.bin?v=4', tiers: { 160: 0, 180: 1, 200: 2 } }];
+  { url: 'models/armour4.bin?v=4', tiers: { 160: 0, 180: 1, 200: 2 } },
+  { url: 'models/armour5.bin?v=2', tiers: { 201: 0, 202: 0, 203: 0 } }]; // (28 Dec) no gear: what each of the Mender's three wears while her form lasts (tools/models/kit/menderforms.py)
+/** The codes of a form's own suit, by path. */
+export const FORM_SUIT = { whalesinger: 201 << 5, soulstitcher: 202 << 5, dawnwing: 203 << 5 };
+/** ...and the cloth under it (surface.js dyes). */
+export const FORM_CLOTH = { whalesinger: 1, soulstitcher: 7, dawnwing: 6 };
 /** Each tier's plate and trim. */
 const PAINT = { 10: [0x5f8a7a, 0xe2c17c], 30: [0x7486a8, 0xdfe6ee], 50: [0x5fa6c8, 0xf0fbff],
   70: [0x8a4f86, 0xe8b984], 90: [0x4f55a0, 0xffdb9a], 100: [0x2f8a8c, 0xb8f7ec],
   120: [0x7a56a8, 0xe2bcff], 140: [0x8da2dc, 0xffebc5],
+  // the forms' five, each its own: plate, trim, stone, leather, cloth
+  201: [0xe8f4fa, 0xb8d0e4, 0x46d8ff, 0x141c30, 0x16264e], 202: [0xc8ccd8, 0xb81424, 0xff2438, 0x141216, 0x1a1519], 203: [0xc89030, 0xffd878, 0xfff0b0, 0x2a211c, 0xf4efe6],
   160: [0xa83a48, 0xffa552], 180: [0xc2a676, 0xfff0a8], 200: [0x565a9c, 0xffdc8c] };
 const familyOf = (code) => FAMILIES.find((F) => F.tiers[code >> 5] != null) || null;
 /** Whether a piece in this slot (0 helm, 1 chest, 2 boots) is one of a family's: 'ready', 'wait' or null (the old bands). */
@@ -72,15 +79,18 @@ float awN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   float awC = (0.5 + 0.5 * sin(vRest.y * 1500.0) * sin((vRest.x + vRest.z) * 1500.0)) * awFine;
   diffuseColor.rgb *= mix(0.86 + 0.28 * awG - 0.10 * awC, 0.80 + 0.36 * awG + 0.22 * awS, awM);`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n  roughnessFactor = clamp(vFeel.x + (awG - 0.5) * 0.35 * awM, 0.08, 1.0);')
-      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor = vFeel.y;');
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\n  metalnessFactor = vFeel.y;')
+      .replace('#include <opaque_fragment>', '  if (!gl_FrontFacing) outgoingLight *= 0.3; // (28 Dec) the lining of a coat or a gown is in its own shade: it was lit as if it faced the sky\n#include <opaque_fragment>');
   };
-  m.customProgramCacheKey = () => 'aw-armour-1';
+  m.customProgramCacheKey = () => 'aw-armour-2';
   return (shared = m);
 }
 const mixC = (a, b, k) => a.clone().lerp(b, k);
 // (leather is dark, well away from any skin: a brown bodice or a tall boot read as bare from the game's camera)
 function paints(code) {
-  const [p, t] = PAINT[code >> 5].map((c) => new THREE.Color(c)), stone = new THREE.Color(RARITIES[code & 7]?.color || 0xffffff);
+  const [p, t, g, h, c] = PAINT[code >> 5].map((c) => new THREE.Color(c));
+  if (g) return [p, t, g.multiplyScalar(1.7), h, c];
+  const stone = new THREE.Color(RARITIES[code & 7]?.color || 0xffffff);
   return [p, t, stone.multiplyScalar(1.7), mixC(new THREE.Color(0x3c2a22), p, 0.16), mixC(p, new THREE.Color(0x1c2030), 0.35)];
 }
 

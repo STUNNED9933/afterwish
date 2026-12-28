@@ -55,3 +55,21 @@ Order: Samurai (also falls most in boss fights), Assassin, Shadowdancer, Corsair
 
 Done (2.82.0): Samurai (`sim/stillwork.js`: Q three draws, W Hanging Cut, S Moon on Water, nothing touches him in Q's dash), Assassin (`sim/darkwork.js`: Q2 both blades, W three needles torn out, A the lotus thrown, D Hush the dark).
 Next, Shadowdancer: Q's third throw something else, W Twin Fangs crosses where she points and so do her shadows', S her own (it is the Assassin's Shadow Swap).
+
+Shadowdancer done too (`sim/veilwork.js`). What is wrong in the other seven, and what takes its place (W was the same "line 14 m long, quick to come back" in all of them; the three archers share one S):
+
+| Path | Its idea | Replace | With |
+|---|---|---|---|
+| Corsair | powder and luck | Q one shot over and over | a shot; two from the hip at the two nearest; a blunderbuss (a short wide blast that leaves three casks) |
+| | | W Quick Draw | Powder Trail: poured along a line as he steps back; any shot or cask lights it, and the fire runs along it |
+| | | S Shadow Swap (the Assassin's) | Deck Gun: set down where he stands, 8 s; press again and it fires where he aims, three rounds |
+| | | D Boarding Hook (E is a hook) | Coin Toss: a coin in the air where he aims; a Q that meets it goes to everybody within 9 m, all sure crits |
+| Pyromancer | fire that gathers | Q the same lash | lash, lash, and everything burning goes up |
+| | | W Ember Lance | Firefly: hops from one to the next by itself, a burn more each time; press again and it goes off where it is |
+| Frostbinder | ice that stands | Q (26 m line) and W (14 m line) are one shape | W Prism: a pillar of ice where she aims, three at most; a lance that meets one leaves it as three |
+| Ley Mage | places | W Ley Lance | Ley Well: draws in, Marks, and for 4 s her bolts bend into it and burst twice |
+| Windrunner | height | W Gale Arrow | Updraft: a column of wind: they go up; she goes up in it too, and arrows through it double |
+| | | S Bank Shot | an arrow that circles her on the wind, and goes where she aims when pressed again |
+| Grovekeeper | what grows | W Thorn Lash | Briar Wall: a hedge across the way; what crosses it is torn, arrows through it carry thorns |
+| | | S Bank Shot | a seed pod: thrown, and every spirit shoots at it; it bursts by how many did |
+| Sharpshooter | distance | W Piercing Shot | the same shot, with a sweet spot: who stands in the last 3 m of it takes double and a Wyrmmark. S Bank Shot stays hers |

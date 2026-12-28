@@ -357,7 +357,7 @@ function nmLive(save) {
 }
 
 /** (2.77.2) A hero's own things with a place on the map (Threefold Sigil's corners and walls, a snare, a thrown dagger, traps). */
-const LEFT_BEHIND = ['sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ley2', 'enlAnchor', 'ride', 'rk', 'kite', 'sigHeavy'];
+const LEFT_BEHIND = ['sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ley2', 'enlAnchor', 'ride', 'rk', 'kite', 'sigHeavy', 'dark', 'inDark', 'pirouette', 'hang', 'moon', 'rend', 'orbit'];
 /** (1.10) The four skills threads are woven on. */
 const SLOT4 = new Set(['q', 'w', 'e', 'r']);
 /** (1.27.1) Skills an Echo augment may simply cast again (they hit and are done); the rest echo as a falling star. */
@@ -4445,7 +4445,7 @@ export class World {
           if (m.kunaiTwice) from.push({ x: s.x, z: s.z, ang: sa + 0.12 }); // Starglass Edge: two from each afterimage
         }
         // (2.82.0) every third throw is a star: wide, through everything (sim/veilwork.js)
-        const starry = p.spec === 'shadowdancer' && slot === 'q' && !p.form && !this.recasting; if (starry) p.throwN = ((p.throwN || 0) % VEIL.star.every) + 1; const star = starry && p.throwN === VEIL.star.every;
+        const starry = p.spec === 'shadowdancer' && slot === 'q' && !p.form && !p.verdict && !this.recasting; if (starry) p.throwN = ((p.throwN || 0) % VEIL.star.every) + 1; const star = starry && p.throwN === VEIL.star.every;
         const width = (def.width || 1) * (m[slot + 'Radius'] || 1) * (star ? VEIL.star.width : 1);
         const kdmg = dmg * (starry ? (star ? VEIL.star.mult : VEIL.star.rest) : 1) * (p.veilT > 0 ? 1 + (m.veilKunai || 0) : 1); // (Starglass Edge: more while Veiled)
         for (const f of from) {

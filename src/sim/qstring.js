@@ -92,7 +92,7 @@ export function qStepDef(base, cls, n) {
   if (S.gap) { d.gap = true; d.behind = !!S.behind; }
   if (S.become === 'leap') Object.assign(d, { type: 'leap', range: S.leapRange, duration: S.leapDur, radius: Math.max(S.radius, (base.range || 0) * (S.reachShare || 0)), stun: S.stun, launch: S.launch || 0 });
   if (!['line', 'cone'].includes(S.become) && base.qSteps) { if (S.range) d.range = S.range; if (S.castFx) d.castFx = S.castFx; } // (2.81.0)
-  if (S.become === 'cone') { Object.assign(d, { type: 'cone', range: S.range, angle: S.angle, castFx: S.castFx }); delete d.gap; delete d.behind; } // (2.82.0) the Assassin's second
+  if (S.become === 'cone') { Object.assign(d, { type: 'cone', range: S.range, angle: S.angle, castFx: S.castFx }); delete d.gap; } /* (`behind` stays: the stab before it is still on its way, and lands by this definition) */ // (2.82.0) the Assassin's second
   if (S.become === 'line') Object.assign(d, { type: 'line', range: S.range, width: S.width, stride: S.stride || 0, shove: S.shove || 0, castFx: S.castFx, ...(S.launch ? { launch: S.launch } : {}) });
   if (S.aim) d.leapAim = true;
   if (S.icon) d.icon = S.icon;

@@ -14,7 +14,7 @@ export const DARKS = {
 };
 export const BLADES = {
   names: { type: 'strike', names: ['Shadowstrike', 'Both Blades', 'Through the Shadow'], says: ['a stab', 'both blades through everything in front of you', 'you step through the shadow behind your target and strike its back'] },
-  steps: [{ mult: 0.5 }, { mult: 0.56, become: 'cone', range: 4.6, angle: 2.4, castFx: 'night_cross' }, { mult: 1.58, gap: true, behind: true, rangeMult: 1.9, heavy: true }],
+  steps: [{ mult: 0.5 }, { mult: 0.56, become: 'cone', range: 5.4, angle: 2.4, castFx: 'night_cross' }, { mult: 1.58, gap: true, behind: true, rangeMult: 1.9, heavy: true }],
 };
 export const darkworkMethods = {
   // ---- W

@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Blood and chain (2.81.0)
+
+- **The Berserker** (`src/sim/redwork.js`, `src/render/redfx.js`, `test/redwork.test.mjs`). Q is three blows (`CLAWS`, `src/sim/qstring.js`), each feeding the spin; W (Rend) goes out 14 m and a second press tears it back with what it caught; R is Chain Axe (`p.rk` kind `axe`: it grinds where it stands, rides a boss, and hauls him in); D is the leap; E runs on the ground, in the Limit Break too. Crimson Oath is no switch any more: thirty seconds every two minutes on the rotation's `form` like every other path's, and `oathEnd` sends it out in the wave that used to be the 4th Job's alone. Rampage, Red Road's carrying charge and Demon Leap are gone from the code. The ledger is fitted again (100% at every rung).
+- His pictures are the two painted for his 5th Job skill (`assets/fx/f5_berserker_*`), laid along the blow or standing in it; the chains are real links (`ChainView`).
+- **Traits** (`src/ui/traitcards.js`, `test/traitcards.test.mjs`): a picture, a name and one line each, the numbers when asked for; the path-choosing cards use the same. What keeps a hero standing (`saveOf`: Last Breath, Dragon Guard, Arcane Ward, a cut shadow, a Close Call, a raised guard) comes first, and has a mark of its own by the health bar.
+- The white flash of every impact was cut off by the ground in a straight line; it stands clear of it now (`impact`, `src/render/vfx.js`).
+
 ### Sword, then shield (2.80.0)
 
 - **The Bulwark** (`src/sim/shieldwork.js`, `src/render/shieldfx.js`, `test/shieldwork.test.mjs`). One rule: a skill pressed within 0.8 s of Q landing is cast as its combination (`COMBOS`: a definition laid over the skill for one cast, so mods, ranks and cooldowns read it as the same skill), with no cast time, a guard of 5% of her health, her Reckoning spent on it, and Q ready behind it. Q's three blows are her own (`BLADE`), A is a stomp, S a vault; in the Aegis every combination is open. The keys wear their combination's picture while the moment lasts (`hud.js`), and every path's Limit Break keys glow.

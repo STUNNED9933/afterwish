@@ -25,9 +25,9 @@ export const CLASS_CARDS = {
 };
 export const SPEC_CARDS = {
   berserker: [
-    ['undying_star', 'Last Breath', 'A blow that would kill you leaves you standing at 1 health.', 'Only while you are below half health. Once every 30 s.', 'save'],
+    ['passive_heart', 'Last Breath', 'A blow that would kill you leaves you standing at 1 health.', 'Only while you are below half health. Once every 30 s.', 'save'],
     ['pv_berserker_p1', 'Bloodied', 'Below half health you hit harder, swing faster and take less.', '+15% damage, +20% attack speed, 15% less damage taken.'],
-    ['moon_arc', 'Crimson Reach', 'While Bloodied, your swings fly on as red crescents.', 'Up to 6 m. {q} reaches 35% further and 20% wider, Whirlwind spins 35% wider.'],
+    ['red_horizon', 'Crimson Reach', 'While Bloodied, your swings fly on as red crescents.', 'Up to 6 m. {q} reaches 35% further and 20% wider, Whirlwind spins 35% wider.'],
     ['pv_berserker_p2', 'Red Embrace', 'While Bloodied, get close: that is where it pays.', '30% more from basic attacks, {q} and Whirlwind to enemies within 3 m.'],
     ['red_whirl', 'Red Tempo', 'Whirlwind keeps time with your hands: attack faster, spin faster.', 'One beat for each basic attack you could make, 2 to 10 a second. {q} feeds it.'],
     ['fx_blood_sigil', 'Paid in blood', '{q} and Whirlwind cost a little of your own health.', '4% of your maximum health each, never below 10%.'],
@@ -41,9 +41,9 @@ export const SPEC_CARDS = {
   ],
   samurai: [['iai', 'Iaijutsu', 'Critical hits cut deeper, and Q brings your step back sooner.', '20% more from critical hits. Each Iai Slash that lands takes 0.4 s off Swift Step.']],
   sharpshooter: [
-    ['dragons_tooth', 'Dragon Guard', 'Your dragon takes the blow that would have felled you.', `Any blow that would knock you out or take ${Math.round(DRAGON_GUARD.big * 100)}% of your health. Back ${DRAGON_GUARD.regen} s after you were last hit.`, 'save'],
+    ['dragon_gaze', 'Dragon Guard', 'Your dragon takes the blow that would have felled you.', `Any blow that would knock you out or take ${Math.round(DRAGON_GUARD.big * 100)}% of your health. Back ${DRAGON_GUARD.regen} s after you were last hit.`, 'save'],
     ['deadeye', 'Long Watch', 'The further away you stand, the harder you hit.', '4% more for each metre past the first 2, up to 40%.'],
-    ['dragon_gaze', 'Your Dragon', 'It bites what you shoot, and marked enemies harder.', 'Everything it strikes fills its Hunger. Full, your Limit Break is ready.'],
+    ['dragonfire', 'Your Dragon', 'It bites what you shoot, and marked enemies harder.', 'Everything it strikes fills its Hunger. Full, your Limit Break is ready.'],
   ],
   windrunner: [
     ['gale_arrow', 'Skirmisher', 'Your arrows are gusts: they blow through everything in their path.', '30% more, and Reflective enemies cannot turn them back.'],
@@ -87,9 +87,9 @@ export const SPEC_CARDS = {
 
 const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
 /** Cards as HTML. `full`: with the numbers. `kit`: names the skills by what this hero calls them. */
-export function cardsHtml(cards, { full = false, kit = null, short = false } = {}) {
+export function cardsHtml(cards, { full = false, kit = null, short = false, tag = true } = {}) {
   const say = (t) => esc(t).replace(/\{(\w+)\}/g, (m, k) => (kit && kit[k] ? kit[k].name.replace(/ [IVX]+$/, '') : { q: 'Q', w: 'your spin' }[k] || m));
-  return cards.map(([icon, name, line, more, kind]) => `<div class="tc${kind === 'save' ? ' save' : ''}"><img src="icons/${icon}.webp" alt="" draggable="false"><div><b>${esc(name)}</b>${kind === 'save' && !short ? '<em>keeps you standing</em>' : ''}<span>${say(line)}</span>${full && more ? `<small>${say(more)}</small>` : ''}</div></div>`).join('');
+  return cards.map(([icon, name, line, more, kind]) => `<div class="tc${kind === 'save' ? ' save' : ''}"><img src="icons/${icon}.webp" alt="" draggable="false"><div><b>${esc(name)}</b>${kind === 'save' && tag && !short ? '<em>keeps you standing</em>' : ''}<span>${say(line)}</span>${full && more ? `<small>${say(more)}</small>` : ''}</div></div>`).join('');
 }
 
 /**

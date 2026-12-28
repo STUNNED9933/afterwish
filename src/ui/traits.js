@@ -46,5 +46,5 @@ export function traitsOf(w) {
 export function traitsHtml(w, short = false, full = false) {
   const t = traitsOf(w);
   if (!t.length) return '<div>Nothing yet.</div>';
-  return t.map((G) => `<div class="tr-group"><div class="tr-head">${G.group}</div>${cardsHtml(G.cards, { full, short, kit: w.kit })}</div>`).join('');
+  return t.map((G) => `<div class="tr-group"><div class="tr-head">${G.group}</div>${cardsHtml(G.cards, { full, short, kit: w.kit, tag: false })}</div>`).join('');
 }

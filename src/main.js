@@ -12089,7 +12089,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         sfx.levelUp();
         hud.screenFlash(0.45);
         freeze = Math.max(freeze, 0.12); // (2.81.0) long enough to know what it did
-        hintOnce('save_bz', 'Last Breath: that blow should have knocked you out. The star by your health lights when it can do it again (30 seconds).', 9);
+        hintOnce('save_bz', 'Last Breath: that blow should have knocked you out. The heart by your health lights when it can do it again (30 seconds).', 9);
         break;
       case 'frostShatter':
         hud.float(renderer, ev.x, 3.0, ev.z, 'Shatter', 'word');

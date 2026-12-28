@@ -1174,7 +1174,7 @@ case 'stepMode': V.ring({ x: ev.x, z: ev.z, r0: 3, r1: 0.5, color: 0xc8a4ff, dur
       } else if (ev.fx === 'demonleap' || ev.fx === 'phoenixdive') {
         const fire = ev.fx === 'phoenixdive';
         V.emit({ x: ev.x, y: 0.5, z: ev.z, n: 20, frame: F.FLAME, color: fire ? 0xffc040 : 0xff4a2a, color2: fire ? 0xff2a08 : 0x400000, size: 0.9, size1: 0.2, life: 0.6, up: 4, speed: 3 });
-        V.decal({ x: ev.ex, z: ev.ez, kind: 'rune', size: (ev.radius || 4.5) * 2, color: fire ? 0xffa040 : 0xff3a2a, dur: (ev.dur || 0.4) + 0.2, spin: 4, alpha: 0.7 });
+        V.decal({ x: ev.ex, z: ev.ez, kind: 'rune', size: (ev.radius || 4.5) * 2, color: fire ? 0xffa040 : 0xff3a2a, dur: (ev.dur || 0.4) + 0.2, spin: 4, alpha: fire ? 0.7 : 0.36 });
         if (fire && r.phoenix && r.phoenix.dive) r.phoenix.dive(ev.dur || 0.9); // (1.16.5) the bird climbs, folds and dives
         if (fire) {
           // (1.16) the dive: a comet of fire along its arc, feathers shed behind it

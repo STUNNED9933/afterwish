@@ -5004,7 +5004,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.command({ type: 'cast', slot: 'r', x: p.x + 1, z: p.z }); w.runCommands();
   for (let i = 0; i < 600; i++) { p.hp = p.stats.maxHp; w.step(CONFIG.TICK); }
   check('Crimson Oath (0.71.2): a toggle, on until you turn it off (10 s later, still on, still held at 40%)', p.frenzyOn && w.frenzyActive() && p.hp <= p.stats.maxHp * 0.49 + 1 && w.bloodReach() === 2);
-  check('...the wait between presses is short', p.cd.r <= 0);
+  check('...(2.81.0) no switch: thirty seconds every two minutes, like every Limit Break', p.cd.r > 60 && p.form && p.form.t < 100, `${p.cd.r}`); p.form.t = 1e6; // (held, for what follows)
   w.command({ type: 'cast', slot: 'r', x: p.x + 1, z: p.z }); w.runCommands();
   p.hp = p.stats.maxHp; w.step(CONFIG.TICK);
   check('...pressed again it goes off, and you heal past 40% again', !p.frenzyOn && p.hp > p.stats.maxHp * 0.9 && p.cd.r > 0);
@@ -5036,6 +5036,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.command({ type: 'cast', slot: 'r', x: p.x + 1, z: p.z }); w.runCommands(); w.step(CONFIG.TICK);
   p.hp = 1;
   w.step(CONFIG.TICK);
+  if (p.form) p.form.t = 1e6; // (2.81.0) it is timed now: held, for what follows
   check('Crimson Oath (0.71.5): no healing by waiting (1 health stays 1)', p.hp < 2);
   const foe = w.enemies.find((o) => !o.dead && o.state !== 'spawn');
   foe.hp = foe.maxHp = 1e9; for (const o of w.enemies) if (o !== foe) { o.dead = true; o.gone = true; } w.camps = []; // (2.51.1) him and it alone: other packs hear a fight now
@@ -5059,7 +5060,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const w2 = new World({ seed: 107, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
     w2.loadMap('greenwood', 'town');
     w2.restoreToggles({ frenzy: true, oath: true, limit: 80 });
-    check('Toggles (1.8.5): online, arriving on a new map, Crimson Oath is still on (no Blood Oath any more), the Step gauge kept', w2.player.frenzyOn && !w2.player.oathOn && w2.player.limit === 80);
+check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s edge like the others): online, arriving on a new map, the Step gauge is kept', !w2.player.frenzyOn && !w2.player.oathOn && w2.player.limit === 80);
   }
   // Glacier Spin
   const g = new World({ seed: 108, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 100, 5), { spec: 'bulwark', talents: {}, acctLives: all, borrowed: { d: 'frostbinder' } }) });

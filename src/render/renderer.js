@@ -237,6 +237,12 @@ const GLOW_STYLE = {
  */
 /** (1.62) The winged looks (sim/wyrms.js ids): `turn` if its nose was read as its tail, `roll` if it lies on its back. */
 const WING_LOOKS = { nightplume: {}, dawnsail: {}, jadeplume: {}, trine: { roll: true }, starveil: {}, evenstar: { len: 2.3 } };
+/**
+ * (2.82.0) The Sharpshooter's own dragon. Ko Ko, 28 December 2026: "dragon looks like a worm", and of the drawing this model was made from, "yes! d looks good. it may be a challenge to make it work in game though". A serpent can be laid
+ * along its path like a rope; a beast with a chest, legs and shoulders cannot. `stiff`: from here to here along it nothing bends (shares of its length); the neck and the tail follow the path from there. It leans into its turns, and glides
+ * between runs of wing-beats. axes: its length, its up, its side, and which end is its head.
+ */
+const STAR_BODY = { len: 2.55, axes: [0, 1, 2], hinge: 0.052, stiff: [0.13, 0.52], rest: -0.1, sweep: 0.5, rate: 4.4, lean: 1.5 };
 function wyrmBody(P, length = 2.3, wing = null) {
   const src = P.geometry, pos = src.attributes.position, nor = src.attributes.normal;
   if (!pos || !nor) return null;
@@ -244,7 +250,8 @@ function wyrmBody(P, length = 2.3, wing = null) {
   const b = src.boundingBox, size = [b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z];
   const get = (attr, i, k) => (k === 0 ? attr.getX(i) : k === 1 ? attr.getY(i) : attr.getZ(i));
   let L = size.indexOf(Math.max(...size)), wUp = -1, wSide = -1;
-  if (wing) {
+  if (wing && wing.axes) [L, wUp, wSide] = wing.axes; // (2.82.0) known, not read from its shape
+  else if (wing) {
     // (1.62) a winged wyrm lies flat with its wings spread: up is its thinnest way, and of the other two the one it is
     // the same on both sides of (left wing, right wing) is across it; the other is its length, whichever is longer
     wUp = size.indexOf(Math.min(...size));
@@ -290,7 +297,7 @@ function wyrmBody(P, length = 2.3, wing = null) {
     const tail = [];
     for (let i = 0; i < n; i++) if (along[i] > length * 0.62) tail.push(Math.abs(side[i]));
     tail.sort((p, q) => p - q);
-    const hinge = Math.max(length * 0.04, Math.min(length * 0.085, (tail[(tail.length * 0.85) | 0] || 0) * 1.3));
+    const hinge = wing.hinge ? wing.hinge * length : Math.max(length * 0.04, Math.min(length * 0.085, (tail[(tail.length * 0.85) | 0] || 0) * 1.3));
     const lever = new Float32Array(n), amt = new Float32Array(n), out = new Float32Array(n);
     let reach = 0;
     for (let i = 0; i < n; i++) { lever[i] = Math.max(0, Math.abs(side[i]) - hinge); if (lever[i] > reach) reach = lever[i]; }
@@ -317,8 +324,10 @@ function wyrmBody(P, length = 2.3, wing = null) {
   const mesh = new THREE.Mesh(geo, P.material);
   mesh.frustumCulled = false; mesh.castShadow = true;
   const K = 40;
-  return { mesh, geo, n, along, up, side, nrm, len: length, K, c: new Float32Array(K * 3), t: new Float32Array(K * 3), s: new Float32Array(K * 3), u: new Float32Array(K * 3), wings: W2, axes: [L, upAxis, sideAxis, noseAtLo ? 1 : 0] };
+  return { mesh, geo, n, along, up, side, nrm, len: length, look: wing && wing.stiff ? wing : null, lean: 0, K, c: new Float32Array(K * 3), t: new Float32Array(K * 3), s: new Float32Array(K * 3), u: new Float32Array(K * 3), wings: W2, axes: [L, upAxis, sideAxis, noseAtLo ? 1 : 0] };
 }
+/** (2.82.0) The beat of a dragon's wings: `b` where in the stroke they are, `a` how much of one it is (it beats a few times, then glides). */
+function starBeat(time, fast) { if (fast) return { b: time * 9.5, a: 0.85 }; const g = 0.5 + 0.5 * Math.sin(time * 0.75); return { b: time * STAR_BODY.rate, a: 0.22 + 0.78 * Math.min(1, g * 1.5) }; }
 /** (1.59) Lay a wyrm's body along `trail` (points from the head back, metres apart by distance), swimming. */
 function wyrmBend(W, trail, time, fast) {
   const { K, len, c, t, s, u } = W;
@@ -330,6 +339,19 @@ function wyrmBend(W, trail, time, fast) {
     const a = trail[Math.min(seg - 1, trail.length - 1)], b = trail[Math.min(seg, trail.length - 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) || 1e-6, q = Math.max(0, Math.min(1.5, (d - acc) / l));
     c[i * 3] = a[0] + (b[0] - a[0]) * q; c[i * 3 + 1] = a[1] + (b[1] - a[1]) * q; c[i * 3 + 2] = a[2] + (b[2] - a[2]) * q;
   }
+  const Bd = W.look; let ln = 0, lk = 1;
+  if (Bd) {
+    // (2.82.0) the trunk is one piece: it lies along the line from its hips to its neck, and the neck and tail go on from its two ends, turning toward the path bit by bit
+    const i0 = Math.round(Bd.stiff[0] * (K - 1)), i1 = Math.round(Bd.stiff[1] * (K - 1)), st = len / (K - 1), P0 = (i, o) => c[i * 3 + o];
+    let dx = P0(i0, 0) - P0(i1, 0), dy = P0(i0, 1) - P0(i1, 1), dz = P0(i0, 2) - P0(i1, 2); const dl = Math.hypot(dx, dy, dz) || 1; dx /= dl; dy /= dl; dz /= dl;
+    const m = (i0 + i1) >> 1, mx = (P0(i0, 0) + P0(i1, 0)) / 2, my = (P0(i0, 1) + P0(i1, 1)) / 2, mz = (P0(i0, 2) + P0(i1, 2)) / 2, tan = [];
+    for (let i = 0; i < K; i++) { const a = Math.max(0, i - 1), b = Math.min(K - 1, i + 1), x = P0(a, 0) - P0(b, 0), y = P0(a, 1) - P0(b, 1), z = P0(a, 2) - P0(b, 2), l = Math.hypot(x, y, z) || 1; tan.push([x / l, y / l, z / l]); }
+    { const a = tan[0], b = tan[i1], turn = Math.atan2(b[0] * a[2] - b[2] * a[0], b[0] * a[0] + b[2] * a[2]); W.lean += (Math.max(-0.85, Math.min(0.85, turn * Bd.lean * 0.5)) - W.lean) * 0.12; ln = Math.sin(W.lean); lk = Math.cos(W.lean); }
+    for (let i = i0; i <= i1; i++) { const d = (m - i) * st; c[i * 3] = mx + dx * d; c[i * 3 + 1] = my + dy * d; c[i * 3 + 2] = mz + dz * d; }
+    const on = (i, sg, w) => { const T0 = tan[i], j = i + sg; let x = dx + (T0[0] - dx) * w, y = dy + (T0[1] - dy) * w, z = dz + (T0[2] - dz) * w; const l = Math.hypot(x, y, z) || 1; c[i * 3 + 1] = c[j * 3 + 1] + sg * (y / l) * st; c[i * 3 + 2] = c[j * 3 + 2] + sg * (z / l) * st; c[i * 3] = c[j * 3] + sg * (x / l) * st; };
+    for (let i = i0 - 1; i >= 0; i--) on(i, 1, 0.65 * (i0 - i) / i0);
+    for (let i = i1 + 1; i < K; i++) on(i, -1, 0.9 * (i - i1) / (K - 1 - i1));
+  }
   for (let i = 0; i < K; i++) {
     // forward (toward the nose), then the body's own side and up; a wave runs down it, wider toward the tail
     const i0 = Math.max(0, i - 1), i1 = Math.min(K - 1, i + 1);
@@ -339,6 +361,10 @@ function wyrmBend(W, trail, time, fast) {
     const ux = -fy * sz, uy = fx * sz - fz * sx, uz = fy * sx; // up = side x forward
     t[i * 3] = fx; t[i * 3 + 1] = fy; t[i * 3 + 2] = fz; s[i * 3] = sx; s[i * 3 + 1] = 0; s[i * 3 + 2] = sz;
     const ul = Math.hypot(ux, uy, uz) || 1; u[i * 3] = ux / ul; u[i * 3 + 1] = uy / ul; u[i * 3 + 2] = uz / ul;
+    if (Bd) { // it leans into its turn, all of a piece, and only its tail sways
+      const o = i * 3, ax = s[o], az = s[o + 2], bx = u[o], by = u[o + 1], bz = u[o + 2]; s[o] = ax * lk + bx * ln; s[o + 1] = by * ln; s[o + 2] = az * lk + bz * ln; u[o] = bx * lk - ax * ln; u[o + 1] = by * lk; u[o + 2] = bz * lk - az * ln;
+      const k = Math.max(0, (i / (K - 1) - Bd.stiff[1]) / (1 - Bd.stiff[1])), w = Math.sin(k * 4.2 - time * (fast ? 9 : 3.1)) * 0.17 * k * k; c[o] += sx * w; c[o + 2] += sz * w; c[o + 1] += Math.sin(k * 3 - time * 2.3) * 0.07 * k * k - Math.sin(starBeat(time, fast).b) * 0.05 * starBeat(time, fast).a; continue;
+    }
     const k = i / (K - 1), wave = Math.sin(k * 7.5 - time * (fast ? 16 : 7)) * (0.02 + 0.11 * k) * (fast ? 0.4 : 1) * (W.wings ? 0.55 : 1), heave = Math.sin(k * 5 - time * 4.2 + 1) * 0.05 * k;
     c[i * 3] += sx * wave; c[i * 3 + 2] += sz * wave; c[i * 3 + 1] += heave + (W.wings ? Math.cos(time * (fast ? 13 : 5.2)) * 0.07 * (1 - k * 0.6) : 0); // (a winged one rides its own beat: up as the wings come down)
   }
@@ -347,17 +373,18 @@ function wyrmBend(W, trail, time, fast) {
   // tip trails the root on every stroke. Slow while it circles, quick when it darts. A wing is carried whole by the
   // body where it joins (the shoulder), not bent along the path with it: a wing sheared round a tight turn folds.
   const G = W.wings, beat = time * (fast ? 13 : 5.2);
-  const root = G ? 0.1 + 0.52 * Math.sin(beat) : 0, tip = G ? 0.6 * Math.sin(beat - 1.15) : 0;
+  let root = G ? 0.1 + 0.52 * Math.sin(beat) : 0, tip = G ? 0.6 * Math.sin(beat - 1.15) : 0, hsy = 0;
+  if (Bd) { const B = starBeat(time, fast); root = Bd.rest + 0.14 * (1 - B.a) + Bd.sweep * B.a * Math.sin(B.b); tip = 0.42 * B.a * Math.sin(B.b - 1.05) - 0.05; }
   let hx = 0, hy = 0, hz = 0, hsx = 0, hsz = 0, hux = 0, huy = 0, huz = 0, htx = 0, hty = 0, htz = 0;
   if (G) {
     const f = Math.max(0, Math.min(K - 1.001, G.shoulder / step)), j = f | 0, q = f - j, a = j * 3, b = a + 3;
     hx = c[a] + (c[b] - c[a]) * q; hy = c[a + 1] + (c[b + 1] - c[a + 1]) * q; hz = c[a + 2] + (c[b + 2] - c[a + 2]) * q;
-    hsx = s[a]; hsz = s[a + 2]; hux = u[a]; huy = u[a + 1]; huz = u[a + 2]; htx = t[a]; hty = t[a + 1]; htz = t[a + 2];
+    hsx = s[a]; hsy = s[a + 1]; hsz = s[a + 2]; hux = u[a]; huy = u[a + 1]; huz = u[a + 2]; htx = t[a]; hty = t[a + 1]; htz = t[a + 2];
   }
   for (let i = 0; i < W.n; i++) {
     const f = Math.max(0, Math.min(K - 1.001, W.along[i] / step)), j = f | 0, q = f - j, a = j * 3, b = a + 3, o = i * 3;
     const cx = c[a] + (c[b] - c[a]) * q, cy = c[a + 1] + (c[b + 1] - c[a + 1]) * q, cz = c[a + 2] + (c[b + 2] - c[a + 2]) * q;
-    const sx = s[a] + (s[b] - s[a]) * q, sz = s[a + 2] + (s[b + 2] - s[a + 2]) * q;
+    const sx = s[a] + (s[b] - s[a]) * q, sy = s[a + 1] + (s[b + 1] - s[a + 1]) * q, sz = s[a + 2] + (s[b + 2] - s[a + 2]) * q; // (sy: 0 for a serpent, which never leans)
     const ux = u[a] + (u[b] - u[a]) * q, uy = u[a + 1] + (u[b + 1] - u[a + 1]) * q, uz = u[a + 2] + (u[b + 2] - u[a + 2]) * q;
     const tx = t[a] + (t[b] - t[a]) * q, ty = t[a + 1] + (t[b + 1] - t[a + 1]) * q, tz = t[a + 2] + (t[b + 2] - t[a + 2]) * q;
     let vs = W.side[i], vu = W.up[i], nu = W.nrm[o + 1], ns = W.nrm[o + 2];
@@ -368,11 +395,11 @@ function wyrmBend(W, trail, time, fast) {
       const n1 = nu * cs + sg * ns * sn, n2 = ns * cs - sg * nu * sn; nu = n1; ns = n2;
       // bent with the body by the hinge, carried whole by the shoulder further out
       const d = G.shoulder - W.along[i];
-      const bx = cx + sx * vs + ux * vu, by = cy + uy * vu, bz = cz + sz * vs + uz * vu;
-      const rx = hx + htx * d + hsx * vs + hux * vu, ry = hy + hty * d + huy * vu, rz = hz + htz * d + hsz * vs + huz * vu;
+      const bx = cx + sx * vs + ux * vu, by = cy + uy * vu + sy * vs, bz = cz + sz * vs + uz * vu;
+      const rx = hx + htx * d + hsx * vs + hux * vu, ry = hy + hty * d + huy * vu + hsy * vs, rz = hz + htz * d + hsz * vs + huz * vu;
       P[o] = bx + (rx - bx) * w; P[o + 1] = by + (ry - by) * w; P[o + 2] = bz + (rz - bz) * w;
-    } else { P[o] = cx + sx * vs + ux * vu; P[o + 1] = cy + uy * vu; P[o + 2] = cz + sz * vs + uz * vu; }
-    N[o] = tx * nf + ux * nu + sx * ns; N[o + 1] = ty * nf + uy * nu; N[o + 2] = tz * nf + uz * nu + sz * ns;
+    } else { P[o] = cx + sx * vs + ux * vu; P[o + 1] = cy + uy * vu + sy * vs; P[o + 2] = cz + sz * vs + uz * vu; }
+    N[o] = tx * nf + ux * nu + sx * ns; N[o + 1] = ty * nf + uy * nu + sy * ns; N[o + 2] = tz * nf + uz * nu + sz * ns;
   }
   W.geo.attributes.position.needsUpdate = true; W.geo.attributes.normal.needsUpdate = true;
 }
@@ -3696,9 +3723,9 @@ export class Renderer {
       // good animations". No found animation is needed for a serpent: this model is the dragon laid out straight
       // (assets/models/p_wyrm_straight.glb, Tripo), and every frame its body is bent along the path its head has
       // flown (wyrmBend), with a swimming wave down its length. The statue above is what flies until this has loaded.
-      loadProp('wyrmStraight').then((P) => {
+      loadProp('dragonStar').then((P) => {
         if (!P || !this.guardDragons || this.guardDragons.get(key) !== D) return;
-        const W = wyrmBody(P);
+        const W = wyrmBody(P, STAR_BODY.len, STAR_BODY);
         if (!W) return;
         D.baseWyrm = W;
         if (!D.wyrm) D.wyrm = W; else W.mesh.visible = false;

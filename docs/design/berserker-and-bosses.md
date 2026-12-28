@@ -37,3 +37,18 @@
 > side note: when i left the tutorial room for the animation cancelling, I was logged into a different character entirely at (mage lv 1) and not my initial character which was a lv 200 bulwark. please check that they return from the training room to as the same character. Also i realized a mage has a basic portrait and so do the first 3 classes but not mender. I think it will be best to remove the basic portrait to avoid confusions such as the female base archer becoming a male windrunner. otherwise if you disagree as the base characters all have the same skill so they should have the same portrait, I am also agreeable to that.
 
 Order: 1. the wrong character after a lesson. 2. what is in hand (finding your way) released with it. 3. the Bulwark's kit, with the Whalesinger's R and the Crest Hall. 4. the Berserker. 5. the dragon. 6. basic portraits out (the class's emblem in their place).
+
+## 29 December 2026, 02:10: the remaining subclasses
+
+> uh sorry i am too lazy to go through the remaining subclasses but they likely need many of their skills reworked too (excluding menders of course as we just did them). you can look at the skills we reworked and replace all the unfun skills.
+
+What the reworked ones have taught (the rule each skill of the other ten is read against):
+1. Q is three different blows (shape, reach, picture), never one twice.
+2. No two skills of a kit do the same job; no weaker copy of another class's.
+3. Nothing too short to be fun; nothing that is only "a dash" where the E is one.
+4. A second press, or a press after another skill, does something: the choice is in the hands.
+5. The picture is as strong as the damage. Painted, not drawn.
+6. The Limit Break is a moment with an end.
+7. Each class keeps one idea the others do not have (Bulwark: sword, then shield. Berserker: throw it, and tear it back).
+8. What Ko Ko has said he likes stays.
+Order: Samurai (also falls most in boss fights), Assassin, Shadowdancer, Corsair, Pyromancer, Frostbinder, Ley Mage, Windrunner, Grovekeeper, Sharpshooter (just done: only what is left).

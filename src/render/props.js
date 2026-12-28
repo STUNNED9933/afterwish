@@ -56,7 +56,7 @@ export const PROPS = {
   // (1.36.2) the Sharpshooter's guard dragon: a small golden dragon reared in an S, its head toward +x
   guardDragon: { url: 'models/p_guard_dragon.glb', turn: 0 },
   // (1.59) the same dragon laid out straight, so the game can bend it along the path it flies (renderer.js wyrmBend)
-  wyrmStraight: { url: 'models/p_wyrm_straight.glb', turn: 0 },
+  dragonStar: { url: 'models/p_dragon_star.glb', turn: 0 }, // (2.82.0) hers, as Ko Ko chose it: a dragon and no worm
   // (1.62) the six winged wyrms (docs/design/wyrms.md): each laid out straight with its wings spread flat, so the game
   // can bend the body along its flight and beat the wings (renderer.js wyrmBody, wyrmBend)
   wyrm_nightplume: { url: 'models/p_wyrm_nightplume.glb', turn: 0 },

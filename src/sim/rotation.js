@@ -82,7 +82,7 @@ function cycle({ eff, keep = [], scale = 1, r = null, formDmg = 0, formTime = 0,
 // about a sixth of the fight or more now; the ledger is fitted again, so what a hero deals over a whole fight is what it was.
 const SPEC_CYCLES = {
   ...Object.fromEntries(Object.entries(on(M_CYCLE)).map(([s, o]) => [s, cycle(o)])), // (the Mender: menderpaths.js)
-  berserker: cycle({ eff: { q: 1.4, e: 1.9, z: 1.1, x: 1.8, c: 4.3, w: 2.6, b1: 3.2, b2: 5, b3: 6.4, en1: 5, en2: 7.9, r: 28.6 }, cd: { b1: 11 }, keep: ['q', 'w'], r: 'form', formTime: 18, formDmg: 0.35, scale: 0.75 } /* (2.81.0) his Oath is a Limit Break like the rest: thirty seconds every two minutes */),
+  berserker: cycle({ eff: { q: 1.4, e: 1.9, z: 1.1, x: 1.8, c: 4.3, w: 2.6, b1: 3.2, b2: 5, b3: 6.4, en1: 5, en2: 7.9, r: 28.6 }, cd: { b1: 11 }, keep: ['q', 'w'], r: 'form', formTime: 18, formDmg: 0.1, scale: 0.75 } /* (2.81.0) his Oath is a Limit Break like the rest: thirty seconds every two minutes */),
   bulwark: cycle({ eff: { q: 1.4, e: 1.9, z: 1.1, x: 1.8, c: 4.3, w: 3.2, b1: 3.2, b2: 5, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, cd: { w: 9, b1: 11 }, keep: ['q'], r: 'finisher', scale: 1.388 } /* (2.80.0) her A is a stomp every 9 seconds, not a spin every 30 (sim/shieldwork.js) */),
   // (2.15.4) Ko Ko: "sharpshooter's 'a' skill ... has too long cooldown": Steady Breath every 12 seconds (it was 30), its flare as much lighter
   // (2.17.1) Ko Ko, 9 December: bosses "must not die to one hit or within seconds"; 22 December: "do whatever you think
@@ -123,7 +123,7 @@ export const isRotationSpec = (spec) => !!ROTATION[spec];
 export const SHARE_LEVELS = [60, 100, 200];
 // @share-table
 export const SHARE = {
-  berserker: { q: [1.02, 1.25, 1.37], e: [0.885, 1.07, 1.64], z: [4.2, 1.25, 1.2], x: [2.96, 0.947, 1.28], c: [10.6, 2.36, 4.2], b1: [10, 2.6, 3.8], b2: [2.54, 0.623, 1.57], b3: [20, 2.7, 1.9], en1: [1, 1.22, 2.4], en2: [1, 14.1, 11.6], w: [0.917, 0.47, 0.402] },
+  berserker: { q: [1.02, 1.35, 1.9], e: [0.885, 1.07, 1.64], z: [4.2, 1.25, 1.2], x: [2.96, 0.947, 1.28], c: [10.6, 2.36, 4.2], b1: [10, 2.6, 3.8], b2: [2.54, 0.623, 1.57], b3: [20, 2.7, 1.9], en1: [1, 1.1, 1.7], en2: [1, 14.1, 11.6], w: [0.917, 0.5, 0.5] },
   bulwark: { q: [0.21, 0.19, 0.198], w: [0.65, 1.1, 1.2], e: [0.335, 0.332, 0.368], z: [3.16, 5.31, 6.52], x: [2.95, 4.81, 5.66], c: [9, 14, 18], b1: [4.19, 6.35, 8.11], b2: [7, 11, 15], b3: [21.4, 11.4, 13], r: [5.39, 6.84, 9.94], en1: [1, 3.62, 3.9], en2: [1, 9.1, 4.66] },
   sharpshooter: { q: [8.05, 6.72, 9.92], w: [4.93, 5.71, 15.5], e: [60, 60, 60], z: [3.65, 1.1, 1.38], x: [6.22, 2.82, 7.27], c: [3.61, 0.697, 1.18], b1: [3.19, 1.55, 2.32], b2: [1.21, 0.235, 0.342], b3: [2.57, 0.275, 0.576], en1: [1, 0.154, 0.393], en2: [1, 0.384, 0.716], r: [7.91, 2.42, 0.352] },
   windrunner: { q: [0.288, 0.138, 0.163], w: [0.376, 0.1, 0.1], z: [2.48, 0.153, 0.357], x: [12.7, 0.615, 1.65], c: [3.1, 0.165, 0.37], b1: [2.26, 0.126, 0.349], b2: [2.08, 0.123, 0.286], b3: [15.6, 0.362, 1.1], en1: [1, 0.121, 0.391], en2: [1, 0.657, 0.653] },

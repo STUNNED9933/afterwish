@@ -31,7 +31,7 @@ export const LEDGER_NOISY = { sharpshooter: 0.35, corsair: 0.3, shadowdancer: 0.
 export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 'windrunner', 'grovekeeper', 'assassin', 'shadowdancer', 'corsair', 'pyromancer', 'frostbinder', 'leymage', ...(CONFIG.MENDER ? MENDER_SPECS : [])];
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
-  berserker: [0.286, 0.403, 0.467, 0.567, 0.492, 0.478],
+  berserker: [0.33, 0.458, 0.53, 0.622, 0.551, 0.541],
   bulwark: [0.36, 0.576, 0.739, 0.69, 0.692, 0.744],
   samurai: [0.612, 0.78, 0.793, 0.633, 0.551, 0.615],
   sharpshooter: [0.444, 0.484, 0.607, 0.613, 0.413, 0.389],

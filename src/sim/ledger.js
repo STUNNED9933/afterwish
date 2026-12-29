@@ -83,12 +83,9 @@ export const FIELD = {
   assassin: [2.72, 2.67, 2.42, 1.62, 1.16, 1.11],
   shadowdancer: [2.8, 2.64, 1.99, 1.41, 1.16, 1.12],
   corsair: [0.65, 0.65, 0.67, 0.7, 0.71, 0.8],
-  pyromancer: [0.71, 0.9, 1, 1.28, 1.36, 1.25],
-  frostbinder: [0.5, 0.56, 0.68, 0.61, 0.7, 0.8],
-  leymage: [1.54, 2.17, 3, 3.15, 1.95, 1.35], // (2.80.0) the middle of the twelve moved (the Bulwark was the slowest with a pack, and is the fastest)
-  whalesinger: [0.5, 0.5, 0.61, 0.74, 0.72, 0.8],
-  soulstitcher: [1.74, 1.32, 1.18, 1.11, 1.33, 1.25],
-  dawnwing: [0.5, 0.51, 0.52, 0.59, 0.95, 1.09],
+  pyromancer: [0.54, 0.69, 0.99, 1.19, 1.07, 0.92],
+  frostbinder: [0.84, 1.11, 1.24, 1.14, 1.05, 0.97],
+  leymage: [1.54, 2.17, 3, 3.15, 1.95, 1.35],
 };
 // @field-end
 export function fieldFactor(spec, level) {

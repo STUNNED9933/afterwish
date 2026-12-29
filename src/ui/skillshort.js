@@ -38,7 +38,7 @@ export const SKILL_SHORT = {
   'Shield Ride': 'Ride your shield, ramming what you meet; press again to kick it on.',
   'One Breath': 'A ring closes on you: press as it closes for a cut twice as hard.',
   Dragonline: 'An arrow on a chain. Again: your dragon hauls them all where you point.',
-  Slipstream: 'Sweep everything along the way into one heap. Again: the wind takes you there and throws them up.',
+  Windfall: 'Sweep everything along the way into one heap. Again: the wind takes you there and throws them up.',
   'Four Winds': 'Dart up to four times, untouchable, loosing arrows. The fourth throws everyone up.',
   'Wake the Elder': 'An old tree gets up and fights for you. Again: he charges where you point.',
   'Curtain Call': 'Cut through an enemy, and every shadow of yours with you.',

@@ -32,11 +32,11 @@ export const OPTS = {
       tiers: [
         [
           { id: 'stakes', name: 'Two Stakes', text: 'Press again while the rope is out to loose a second arrow: the rope is strung between the two arrows instead, a trap line that stands for 6 seconds and trips any enemy that crosses it (each once every 1.5 seconds). No snap back.', behaviour: ['second arrow', 'standing trap line'] },
-          { id: 'through', name: 'Through and Into', text: 'The arrow goes through every enemy on its line, tripping each as it passes, and sticks only in wood or stone (or the ground at 20 m). The snap back always pulls you to it. A Dragonline or a Slipstream reaches 5 m further; the Elder charges 5 m further.', behaviour: ['pierces', 'sticks only in terrain'] },
+          { id: 'through', name: 'Through and Into', text: 'The arrow goes through every enemy on its line, tripping each as it passes, and sticks only in wood or stone (or the ground at 20 m). The snap back always pulls you to it. A Dragonline or a Windfall reaches 5 m further; the Elder charges 5 m further.', behaviour: ['pierces', 'sticks only in terrain'] },
         ],
         [
           { id: 'drag', name: 'Drag Line', text: 'The snap back drags every enemy the rope tripped to your feet as well (a boss holds its ground).', behaviour: ['drags the tripped'] },
-          { id: 'volley', name: 'Snap Volley', text: 'As the rope snaps back, an arrow flies at every enemy it tripped that still stands within 20 m, for 60% of Tripline. (A Dragonline or a Slipstream: at everyone it has moved. The Elder: at everyone his charge has thrown up.)', behaviour: ['arrow at each tripped'] },
+          { id: 'volley', name: 'Snap Volley', text: 'As the rope snaps back, an arrow flies at every enemy it tripped that still stands within 20 m, for 60% of Tripline. (A Dragonline or a Windfall: at everyone it has moved. The Elder: at everyone his charge has thrown up.)', behaviour: ['arrow at each tripped'] },
         ],
       ],
     },
@@ -155,7 +155,7 @@ export const JOB_UPGRADES = {
     // Tripline: Through and Into first (one shot trips a whole line of a pack: the trick most fights use), then Snap
     // Volley (the snap pays off every enemy it tripped, from range: an Archer keeps her distance, so not Drag Line,
     // which pulls them onto her). Two Stakes, a trap, changes what the second press does: kept for a skill of its own.
-    x: { skill: 'Tripline', skills: ['Tripline', 'Dragonline', 'Slipstream', 'Wake the Elder'], steps: [opt('archer', 'x', 'through'), opt('archer', 'x', 'volley'), null] },
+    x: { skill: 'Tripline', skills: ['Tripline', 'Dragonline', 'Windfall', 'Wake the Elder'], steps: [opt('archer', 'x', 'through'), opt('archer', 'x', 'volley'), null] },
     // Bank Shot: Splinters (each rebound bursts: it clears packs among trees), then Off the Armour (it has walls to use in
     // a boss fight, where it was weakest), then Echo Path at the 4th (the whole path again, backwards).
     c: { skill: 'Bank Shot', skills: ['Bank Shot', 'Homeward Arrow', 'Seed Pod'], steps: [opt('archer', 'c', 'splinter'), opt('archer', 'c', 'armour'), opt('archer', 'c', 'echo')] },

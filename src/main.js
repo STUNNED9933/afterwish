@@ -13827,7 +13827,8 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
           sfx.eternal();
           hud.screenFlash(0.35);
           hud.banner('An Eternal has fallen', 'White and crimson, on the ground: an Eternal. Take it before you go.');
-        } else if (ev.rarity >= 6) sfx.dropChime(6); // (1.4.1) heard as it falls (not one of the pickups); (1.4.3) once for a pile
+          later(1150, () => { sfx.impact(); sfx.impact(); }); // (2.87.0) it comes down (render/lootfx.js)
+        } else if (ev.rarity >= 6) { sfx.dropChime(6); later(950, () => sfx.impact()); } else if (ev.rarity >= 4) sfx.dropChime(ev.rarity); // (1.4.1) heard as it falls (not one of the pickups); (1.4.3) once for a pile
         break;
       case 'walkPace':
         hud.feedText(ev.on ? 'Walking at an even pace. Ctrl or Caps Lock to run again.' : 'Running. Ctrl or Caps Lock to walk.'); // (0.94)

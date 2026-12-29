@@ -4,7 +4,7 @@
 //
 //   Windrunner:
 //     A  Four Winds   up to four darts in a row, untouchable on each, arrows flying from every one of them; the fourth comes down in a gust that throws everything up
-//     R  Slipstream   an arrow so quick that the air shuts behind it: everything along the way is swept to where it stops. Press again and the wind takes him there too
+//     R  Windfall   an arrow so quick that the air shuts behind it: everything along the way is swept to where it stops. Press again and the wind takes him there too
 //     F  Crosswind    goes as far as he points, and takes as long whether that is near or far (signature.js 'lane')
 //     T  the storm, and only with the Gale full (world.js)
 //   Grovekeeper:
@@ -33,7 +33,7 @@ export const galeworkMethods = {
   },
   windShot(d) { const e = this.enemyById(d.id); if (!e || e.dead) return; this.hitEnemy(e, d.dmg, { source: d.slot, canCrit: true }); this.sigGale(1); },
   windGust(d) { const S = GALE.winds; let n = 0; if (this.jobOn && this.jobOn() === 'windrunner') this.delayed.push({ t: 0.05, kind: 'job3', what: 'galeRing', pid: this.cur.pid }); /* (the 3rd Job's Gale Ring) */ for (const e of this.sigRingFoes(d.x, d.z, S.r)) { n++; this.hitEnemy(e, d.dmg, { source: d.slot, heavy: true }); if (!e.dead) this.launch(e, S.air); } this.sigGale(n * 2); this.emit('sig', { k: 'gust', slot: d.slot, sig: 'winds', x: d.x, z: d.z, radius: S.r, n }); },
-  // ---- the Windrunner's R: Slipstream
+  // ---- the Windrunner's R: Windfall
   castSlip(slot, x, z, a, dmg, say) {
     const p = this.player, S = GALE.slip, most = S.len + (this.evoOn(slot, 'through') ? 5 : 0), d = Math.max(S.least, Math.min(most, dist(x, z, p.x, p.z) + 1)), to = this.clampToArena(p.x + dCos(a) * d, p.z + dSin(a) * d, 0.8), len = dist(to.x, to.z, p.x, p.z); p.facing = a; p.castLock = 0.12; const ids = []; let i = 0;
     for (const e of this.sigLaneFoes(p.x, p.z, a, len + 1, S.width).sort((u, v) => dist(u.x, u.z, p.x, p.z) - dist(v.x, v.z, p.x, p.z)).slice(0, S.most)) {

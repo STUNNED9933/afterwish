@@ -26,7 +26,7 @@ const BAR = process.env.FARMBAR ? process.env.FARMBAR.split(',') : ['q', 'w', 'r
 const ROT_BAR = ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3'];
 /** (2.11.0) The recasts the bot presses: the class skills of 2.7 to 2.11 (Tripline is left out to trip; the R key has its own rule, rkWait). */
 const BOT_RECAST = new Set(['flail', 'pick', 'swap', 'sigil', 'rend', 'comet', 'needles', 'gun' /* (2.82.0) 'moon' is left to run: a player waits for the blow */]);
-/** (2.86.0) The second press of a skill that is only half done without it (Flush, Dragonline, Four Winds, Slipstream, the Elder's charge): the slot to press now, as an ordinary player would, or null. */
+/** (2.86.0) The second press of a skill that is only half done without it (Flush, Dragonline, Four Winds, Windfall, the Elder's charge): the slot to press now, as an ordinary player would, or null. */
 const HALVES = { flush: 0.25, dline: 0.3, winds: 0.3, slip: 0.4, elder: 7 }; // (seconds after the press before it)
 export function secondPress(w, p) {
   const R = p.sigRe, d = R && w.kit[R.slot]; if (!d || HALVES[d.sig] == null || p.dash || p.leap || p.dead) return null;

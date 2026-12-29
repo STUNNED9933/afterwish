@@ -54,7 +54,7 @@ const RKEY_TEACH = {
   Flush: '<b>Your dragon throws them up.</b> Press again while they are in the air and shoot them all.',
   Dragonline: '<b>Everything the arrow hits is on the chain.</b> Press again and your dragon hauls them to where you point.',
   Dragonback: '<b>Steer with the mouse.</b> Nothing can touch you up there. Press again to dive.',
-  Slipstream: '<b>Everything along the way is swept into one heap.</b> Press again and the wind takes you there too.',
+  Windfall: '<b>Everything along the way is swept into one heap.</b> Press again and the wind takes you there too.',
   'Wake the Elder': '<b>He fights whoever is near.</b> Press again and he charges where you point, carrying them with him.',
   'Whirl of Blades': '<b>Round once, then again somewhere else.</b> Press again and you are behind the enemy you point at.',
   'Curtain Call': '<b>Your shadows go with you.</b> Each cuts in from where it stands, so set them out first.',

@@ -6,7 +6,7 @@
 //   Berserker      Chain Axe       thrown, it stands grinding; press again and its chain hauls him to it (sim/redwork.js; it was Rampage, three leaps)
 //   Bulwark        Shield Ride     onto the shield and away, steering: what you ram is thrown aside and half of every blow glances off; press again to kick it on ahead of you
 //   Samurai        One Breath      a ring closes on you; press as it closes and the cut is twice as hard, twice as long, and Iai Slash is ready
-//   Archers        each their own: Dragonline (sim/wyrmwork.js), Slipstream and Wake the Elder (sim/galework.js); it was the Tripline, with a different end for each
+//   Archers        each their own: Dragonline (sim/wyrmwork.js), Windfall and Wake the Elder (sim/galework.js); it was the Tripline, with a different end for each
 //   Rogue          Pickpocket (the class's; the Corsair keeps it, with his loaded dice)
 //     Assassin       Whirl of Blades  press again: behind the enemy you point at, and round once more
 //     Shadowdancer   Curtain Call  she cuts through the enemy you point at, and every shadow of hers with her, from wherever it stands

@@ -4999,6 +4999,7 @@ export class World {
       if (d.kind === 'pathShot') { this.pathShot(d); continue; } // (2.42.0) sim/pathkit.js
       if (d.kind === 'mender') { this.menderDelayed(d); continue; } // sim/mender.js
       if (d.kind === 'rkStar') { this.rkStarFall(d); continue; } // (2.68.0) sim/rkeys.js
+      if (d.kind === 'reapCut') { const e = this.enemyById(d.id); if (e && !e.dead) this.hitEnemy(e, d.dmg, { raw: true, canCrit: false, source: 'r', harvest: true }); continue; }
       if (d.kind === 'gale') { this.galeDelayed(d); continue; } // (2.87.0) sim/galework.js
       if (d.kind === 'wyrm') { this.wyrmDelayed(d); continue; } // (2.86.0) sim/wyrmwork.js
       if (d.kind === 'podAgain') { this.podAgain(d); continue; } // (2.84.0) sim/skywork.js

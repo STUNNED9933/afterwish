@@ -61,7 +61,7 @@ const D = (p) => Math.hypot(p.x, p.z);
     Z.press(4, 9); Z.run(0.7); ok(!Z.p.dline && Z.foes.every((e) => Math.hypot(e.x - 4, e.z - 9) < 3) && Z.took(Z.foes[2]) > h, 'press again: hauled to where she points, and slammed', Z.foes.map((e) => `${e.x.toFixed(1)},${e.z.toFixed(1)}`).join(' '));
     const Y = setup('sharpshooter', [[8, 0], [6, 0]]); Y.foes[0].def = { ...Y.foes[0].def, boss: true }; const x0 = Y.foes[0].x; Y.press(20, 0); Y.run(0.2); const a = Y.took(Y.foes[0]); Y.press(8, 0); Y.run(0.7); ok(Math.abs(Y.foes[0].x - x0) < 1.5 && Y.took(Y.foes[0]) > a, 'a boss takes the slam where it stands');
   }
-  // (2.87.0) the Windrunner's Slipstream and the Grovekeeper's Elder: test/galework.test.mjs
+  // (2.87.0) the Windrunner's Windfall and the Grovekeeper's Elder: test/galework.test.mjs
 }
 { // the Rogues
   const A = setup('assassin', [[1.5, 0], [8, 0]]); A.press(1.5, 0); A.run(0.2); const t0 = A.took(A.foes[0]); ok(t0 > 0 && A.took(A.foes[1]) === 0 && A.p.rk, 'Whirl of Blades: round once'); A.press(8, 0); A.run(0.3); ok(A.took(A.foes[1]) > 0 && A.p.x > 8 && !A.p.rk, 'press again: behind the one she points at, and round again', A.p.x.toFixed(1));

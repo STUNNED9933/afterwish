@@ -15,7 +15,7 @@ const press = (w, slot, x, z) => w.command({ type: 'cast', slot, x, z, free: tru
   const q = make('windrunner'); press(q, 'w', 5, 0); run(q, GALE.winds.wait + 0.4); ev.length = 0; press(q, 'w', 0, 0); run(q, 0.2); ok(!sig('winds', 'dart').length, 'wait too long and the wind has dropped');
   const m = make('windrunner'); ev.length = 0; press(m, 'w', 6, 0); run(m, 0.03); press(m, 'w', 6, 6); run(m, 0.5); ok(sig('winds', 'dart').length === 2, 'pressed on the way, the next one goes as he lands');
 }
-{ // R: Slipstream
+{ // R: Windfall
   const w = make('windrunner'), p = w.player, L = [foe(w, 5, 0.5), foe(w, 9, -1), foe(w, 13, 0)], off = foe(w, 8, 6), big = foe(w, 7, 1, true); ev.length = 0; press(w, 'x', 15, 0); run(w, 0.5); ok(L.every((e) => Math.hypot(e.x - 16, e.z) < 2.2), `swept to where it stops: ${L.map((e) => e.x.toFixed(1))}`); ok(lost(off) === 0 && lost(big) > 0 && Math.abs(big.x - 7) < 1.5, 'not the one beside the way; a boss is struck where it stands');
   p.cd.e = 5; press(w, 'x', 0, 0); run(w, 0.4); ok(p.x > 14 && L.every((e) => e.airT > 0) && !(p.cd.e > 0), 'again: he is there, they are in the air, and the roll is ready'); ok(p.cd.x > 5, 'and it rests');
 }

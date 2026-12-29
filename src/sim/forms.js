@@ -146,7 +146,7 @@ export const FORMS = {
         desc: 'Throw the scythe spinning 20 m at the enemy nearest your cursor (or toward your cursor); it cuts everything on the way out and again on the way back.' },
       e: { key: 'E', name: "Death's Stride", type: 'dash', icon: 'death_stride', fx2: 'deathstride', unlock: 3, cd: 5, range: 8, minRange: 2, duration: 0.18, width: 2.2, hide: 0.7, dmg: ad(1.6, 20, 6),
         desc: 'Stride 8 m through the shadow, cutting what you pass; you stay in it a moment longer, untouchable (0.7 s).' },
-      r: { key: 'R', name: 'Final Harvest', type: 'harvest', icon: 'final_harvest', fx: 'harvest', unlock: 6, cd: 1, radius: 20, finale: true, finaleMult: 1.6, dmg: () => 0,
+      r: { key: 'R', name: 'Final Harvest', type: 'harvest', icon: 'final_harvest', fx: 'harvest', unlock: 6, cd: 1, radius: 20, finale: true, finaleMult: 1.35 /* (2.87.0) it was 1.6: over half a boss's health in one blow */, dmg: () => 0,
         desc: 'As the Reaper, half of all the damage you deal is stored, enemy by enemy. Final Harvest reaps it: every enemy within 20 m takes all that was stored on it at once. It comes by itself when the Reaper ends; press R to reap it now (and end the Reaper).' },
     },
   },
@@ -297,7 +297,8 @@ export const formMethods = {
   },
   /** Leave the form: the base cooldowns come back, less the time that passed (the R that opened it starts now). */
   /** (1.16.10) Final Harvest: every enemy within reach takes all that was stored on it while you were the Reaper. */
-  reapHarvest() {
+  /** (2.87.0) in three cuts, one after another when there is time for it: all of it at once was one blow for over half of a boss's health. */
+  reapHarvest(paced = false) {
     const p = this.player, pid = this.cur.pid;
     if (p.harvested) return;
     p.harvested = true;
@@ -308,7 +309,7 @@ export const formMethods = {
       if (!(st > 0)) continue;
       delete e.harvest[pid];
       if (e.dead || dist(e.x, e.z, p.x, p.z) > R + e.radius) continue;
-      this.hitEnemy(e, st, { raw: true, canCrit: false, source: 'r', harvest: true });
+      for (let i = 0; i < 3 && !e.dead; i++) { if (paced && i) this.delayed.push({ t: i * 0.11, kind: 'reapCut', pid, id: e.id, dmg: st / 3 }); else this.hitEnemy(e, st / 3, { raw: true, canCrit: false, source: 'r', harvest: true }); }
       pts.push([Math.round(e.x * 10) / 10, Math.round(e.z * 10) / 10]);
     }
     this.emit('cast', { slot: 'r', fx: 'harvest', x: p.x, z: p.z, radius: R, pts: pts.slice(0, 40) });
@@ -1056,7 +1057,7 @@ export const formMethods = {
       }
       case 'harvest': {
         // (1.16.10) Final Harvest: reap what was stored, then the Reaper ends
-        this.reapHarvest();
+        this.reapHarvest(true);
         p.castLock = 0.3;
         if (!this.recasting) this.delayed.push({ t: 0.35, kind: 'formEnd', pid: this.cur.pid });
         return true;

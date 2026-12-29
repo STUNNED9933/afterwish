@@ -174,16 +174,25 @@ further."
 `src/sim/galework.js`, drawn by `src/render/galefx.js`:
 
 - **Windrunner, A: Four Winds** (it was Barrage). A dart where he points, nothing can touch him on the way, arrows flying from it; up to four in a row, and the fourth throws them all up.
-- **Windrunner, R: Slipstream.** An arrow so quick the air shuts behind it: everything along the way is swept into one heap. Again, and the wind takes him there and throws them up.
+- **Windrunner, R: Windfall.** An arrow so quick the air shuts behind it: everything along the way is swept into one heap. Again, and the wind takes him there and throws them up.
 - **Windrunner, F: Crosswind** goes as far as he points, up to 26 m, and takes as long whether that is near or far.
 - **Windrunner, T** is the storm alone, at a full Gale. The Gale fills in four quarters round the key, each with a note higher than the last. His 3rd Job gives a Second Wind in place of Gale Step: it
   fills a third faster, and a third of it is left when the storm ends.
 - **Grovekeeper, R: Wake the Elder.** The oldest tree of the grove gets up (a model that had been waiting since her Limit Break got its own), stamps on whoever is near for ten seconds, and charges where
   she points with all of them in his arms. A spirit takes root where he goes back into the ground.
 
+**What lies on the ground** (`src/render/lootfx.js`). "i would like gear drops to look cooler the higher level they are ... use real good proper effects ... rather than drawn effects like in the past for immortal
+gear, and no excess beacon of light unless you think it is worthy". Every drop had a cylinder of light and a flat ring. Now the thing itself is the show: larger the better it is, lit in its own colour, and thrown
+up out of the fallen. From Rare its light breathes; from Mythic it lands with a thud, with sparks whirling round it; an Immortal comes down hard, scorches the ground and goes on burning; an Eternal more than that,
+with glass in the air and the one pillar of light there is.
+
+**The North Watchtower** was red leaves on red ground under a red sun. It is late autumn on the ridge now: straw and olive grass, gold maples and birches, dark pines, paths you can see.
+
+**Final Harvest** comes in three cuts: it was one blow for over half of a boss's health.
+
 **Limit Breaks counted rightly.** The bench player that evens the twelve classes (test/bench-dps.mjs) stopped pressing nearly every key while it kept a finisher for the end of its form, so what a Limit
 Break is worth was hardly counted. Measured rightly, a Corsair dealt 173% of the middle and a Shadowdancer 97%. All are fitted again to where the middle really was: Berserker, Shadowdancer, Windrunner and
-Sharpshooter hit about a fifth harder, Corsair, Ley Mage and Bulwark softer. The second press of a skill (Flush, Dragonline, Slipstream, Four Winds) is pressed by the bench too now.
+Sharpshooter hit about a fifth harder, Corsair, Ley Mage and Bulwark softer. The second press of a skill (Flush, Dragonline, Windfall, Four Winds) is pressed by the bench too now.
 
 ### Her dragon does it (2.86.0)
 

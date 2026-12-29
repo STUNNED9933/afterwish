@@ -104,6 +104,7 @@ import { warmFifth } from './fifthpaint.js';
 import { MenderPathView, menderPathEv, PATH_CAST } from './menderpathfx.js';
 import { RKEY } from '../sim/rkeys.js';
 import { PingLights } from './pingfx.js'; // (2.66.0)
+import { lootGlow, lootStep } from './lootfx.js'; // (2.87.0) what is round a drop
 import { Vfx, F as VF, skillIce, UP as VUP, windMat, wellMat, softBeam } from './vfx.js'; // (1.14) real skill effects
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; // (2.45.0)
 import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
@@ -7208,137 +7209,22 @@ export class Renderer {
   }
 
   /**
-   * (0.95) An Immortal on the ground, unmistakable beside an Ancient: a white-hot heart in a larger gold gem,
-   * a tall double beam (a white core in gold) that breathes, three gold rings turning round it, a turning sun
-   * on the ground, a halo of light, a warm light on everything near, and sparks rising. An Eternal the same in
-   * white and crimson.
-   */
-  lootRelic(v, eternal) {
-    const g = v.group;
-    const main = eternal ? 0xff3d4f : 0xffd24a, hot = eternal ? 0xffffff : 0xfff6d8;
-    const add = (c, o = 1) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: o, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    // the gem: larger, and a white-hot heart inside it
-    v.gem.scale.setScalar(1.45);
-    const heart = new THREE.Mesh(new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: hot }));
-    v.gem.add(heart);
-    // the beam, doubled and taller
-    const H = 16;
-    const outer = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.5, H, 16, 1, true), softBeam(add(main, 0.6)));
-    const core = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, H, 12, 1, true), softBeam(add(hot, 0.95)));
-    outer.position.y = core.position.y = H / 2;
-    // three rings turning round the gem, each its own way
-    const rings = [0, 1, 2].map((i) => {
-      const r = new THREE.Mesh(new THREE.TorusGeometry(0.55 + i * 0.18, 0.035, 6, 32), add(i === 1 ? hot : main, 0.85));
-      r.rotation.x = Math.PI / 2 + (i - 1) * 0.5;
-      return r;
-    });
-    // a sun on the ground: a ring and twelve rays, turning
-    const sun = new THREE.Group();
-    const disc = new THREE.Mesh(this.ringGeo(), add(main, 0.8));
-    disc.scale.setScalar(1.5);
-    sun.add(disc);
-    for (let i = 0; i < 12; i++) {
-      const ray = new THREE.Mesh(new THREE.PlaneGeometry(0.08, i % 2 ? 0.9 : 1.5).rotateX(-Math.PI / 2), add(main, 0.7));
-      const a = (i / 12) * Math.PI * 2;
-      ray.position.set(Math.cos(a) * (i % 2 ? 1.9 : 2.2), 0, Math.sin(a) * (i % 2 ? 1.9 : 2.2));
-      ray.rotation.y = -a + Math.PI / 2;
-      sun.add(ray);
-    }
-    sun.position.y = 0.05;
-    disc.visible = false; // (1.4.1) no ring on the ground: the rays alone
-    if (v.ring) v.ring.visible = false;
-    // a halo of light round the gem. (1.4.1) No real light: a new light in the scene made every lit material
-    // recompile at once (the freeze as a boss dropped one), and it painted a wide circle on the ground
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex(), color: main, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-    halo.scale.set(3.6, 3.6, 1);
-    g.add(outer, core, ...rings, sun, halo);
-    v.relic = { outer, core, rings, sun, halo, main };
-    if (eternal) this.lootEternal(v, add);
-  }
-  /**
-   * (0.96) An Eternal goes far past an Immortal: a beam twice as tall wound round by a white and a crimson
-   * strand, a crown of eight blades turning round the gem, a second sun turning the other way, a shockwave
-   * along the ground every moment, and a deeper light.
-   */
-  lootEternal(v, add) {
-    const g = v.group, R = v.relic;
-    v.gem.scale.setScalar(1.9);
-    R.outer.scale.set(1.6, 1.8, 1.6);
-    R.outer.position.y = 14.4;
-    R.core.scale.set(1.4, 1.8, 1.4);
-    R.core.position.y = 14.4;
-    // two strands wound round the beam
-    const helix = (phase, color) => {
-      const pts = [];
-      for (let i = 0; i <= 120; i++) {
-        const t = i / 120, a = phase + t * Math.PI * 14;
-        pts.push(new THREE.Vector3(Math.cos(a) * 0.75, t * 22, Math.sin(a) * 0.75));
-      }
-      return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 240, 0.05, 5, false), add(color, 0.9));
-    };
-    const strands = new THREE.Group();
-    strands.add(helix(0, 0xffffff), helix(Math.PI, 0xff2a3a));
-    // a crown of eight blades turning round the gem
-    const crown = new THREE.Group();
-    for (let i = 0; i < 8; i++) {
-      const b = new THREE.Mesh(new THREE.OctahedronGeometry(0.2, 0), add(i % 2 ? 0xffffff : 0xff3d4f, 0.95));
-      b.scale.set(0.5, 0.5, 2.6);
-      const a = (i / 8) * Math.PI * 2;
-      b.position.set(Math.cos(a) * 1.35, 0, Math.sin(a) * 1.35);
-      b.rotation.y = -a + Math.PI / 2;
-      crown.add(b);
-    }
-    // a second sun, white, turning the other way, wider
-    const sun2 = R.sun.clone();
-    sun2.traverse((o) => { if (o.material) { o.material = o.material.clone(); o.material.color.set(0xffffff); } });
-    sun2.scale.setScalar(1.45);
-    g.add(strands, crown, sun2);
-    Object.assign(R, { strands, crown, sun2, wave: 0 });
-  }
-  stepLootRelic(v, l) {
-    const R = v.relic, t = this.time + l.id;
-    const breath = 0.5 + 0.5 * Math.sin(t * 2.4);
-    R.outer.material.opacity = 0.35 + 0.3 * breath;
-    R.core.material.opacity = 0.6 + 0.35 * breath;
-    R.rings.forEach((r, i) => {
-      r.position.y = v.gem.position.y;
-      r.rotation.z += (i % 2 ? -1 : 1) * 0.03 * (1 + i * 0.4);
-      r.rotation.y += 0.012 * (i + 1);
-    });
-    R.sun.rotation.y = t * 0.6;
-    R.halo.position.y = v.gem.position.y;
-    R.halo.material.opacity = 0.55 + 0.35 * breath;
-    if (Math.random() < (R.crown ? 0.6 : 0.25)) this.burst(v.group.position.x + (Math.random() - 0.5) * 1.6, 0.3, v.group.position.z + (Math.random() - 0.5) * 1.6, { count: 1, color: R.crown && Math.random() < 0.5 ? 0xffffff : R.main, speed: 0.3, up: 3, gravity: -0.5, life: 1.2, size: 0.6 });
-    if (R.crown) {
-      // (0.96) the Eternal's own
-      R.strands.rotation.y = t * 1.4;
-      R.crown.rotation.y = -t * 1.1;
-      R.crown.position.y = v.gem.position.y + 0.9 + 0.15 * Math.sin(t * 2);
-      R.sun2.rotation.y = -t * 0.45;
-      R.wave -= this.lastDt || 1 / 60;
-      if (R.wave <= 0) {
-        R.wave = 1.6;
-        this.flash(this.ringGeo(), { x: v.group.position.x, z: v.group.position.z, y: 0.08, color: 0xff3d4f, from: 0.8, to: 7, dur: 1.1, opacity: 0.7 });
-      }
-    }
-  }
-  /**
    * (1.68) Ko Ko: "Item drops should have better model (not drawn, but still easy to differentiate)". A drop shows
    * what it is: a weapon is its own class's weapon, in the look its rarity gives it, hanging point-down; a helm, a
-   * cuirass and boots are models of their own; a ring is a band with a stone. Its rarity is still the colour of its
-   * beam and its ring on the ground, and now a light of that colour on the thing itself. The gem stays until the
+   * cuirass and boots are models of their own; a ring is a band with a stone. Its rarity is the light, the
+   * sparks and the fire round it (lootfx.js, 2.87.0), and a light of that colour on the thing itself. The gem stays until the
    * model has loaded, and for anything without one (a bow, for now).
    */
   lootModel(v, item, color) {
     const done = (obj, y, mats) => {
       if (!v.group.parent) return; // picked up before it loaded
-      for (const m of mats) { if (m.emissive) { m.emissive.copy(color); m.emissiveIntensity = 0.22; if (m.map && !m.emissiveMap) m.emissiveMap = m.map; } }
+      const T = v.glow ? v.glow.T : 0; v.lit = [];
+      for (const m of mats) { if (m.emissive) { m.emissive.copy(T >= 7 ? new THREE.Color(0xff8a94) : color); m.emissiveIntensity = 0.18 + T * 0.05; v.lit.push(m); if (m.map && !m.emissiveMap) m.emissiveMap = m.map; } }
       const hold = new THREE.Group(); hold.add(obj); hold.position.y = y;
       // (1.70.1) compiled and its picture sent to the card before it is shown: the first drop of each kind on a map hitched the fight
       const show = () => { if (!v.group.parent) return; v.model = hold; v.modelY = y; v.gem.visible = false; v.group.add(hold); };
       if (this.warm) this.warm(hold).then(show, show); else show();
-      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.glowTex(), color, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
-      halo.scale.setScalar(1.5); halo.material.opacity = 0.32; hold.add(halo);
+      if (v.glow) hold.scale.setScalar(v.glow.L.size);
     };
     const prop = (name, size, y) => loadProp(name).then((P) => {
       if (!P) return false;
@@ -7377,34 +7263,26 @@ export class Renderer {
         const color = new THREE.Color(l.item.set ? SET_COLOR : RARITIES[l.item.rarity].color); // set pieces glow green (0.29)
         const group = new THREE.Group();
         const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.32), new THREE.MeshBasicMaterial({ color }));
-        const beamH = 2.5 + l.item.rarity * 1.5;
-        const beam = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.09, 0.2, beamH, 12, 1, true),
-          softBeam(new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.4 + l.item.rarity * 0.08, blending: THREE.AdditiveBlending, depthWrite: false }))
-        );
-        beam.position.y = beamH / 2;
-        const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.7, depthWrite: false }));
-        ring.scale.setScalar(0.6);
-        ring.position.y = 0.04;
-        group.add(gem, beam, ring);
-        this.scene.add(group);
-        v = { group, gem, ring };
-        if ((l.item.rarity >= 6 || l.item.struck) && !l.item.set) this.lootRelic(v, l.item.rarity >= 7); // (0.95) Immortal (and Eternal): a look of their own; (1.32) and a Wishstruck piece, whatever it is
+        group.add(gem); const glow = lootGlow(l.item, color); group.add(glow.group); this.scene.add(group);
+        v = { group, gem, glow };
         this.lootModel(v, l.item, color); // (1.68) the thing itself, not a gem: a blade, a helm, a cuirass, boots, a ring
         v.born = (l.age || 0) < 0.3 ? this.time : -9; // (2.14.0) a fresh drop pops up out of the fallen and lands (one already lying there does not)
         this.lootViews.set(l.id, v);
       }
       v.group.position.set(l.x, 0, l.z);
-      if (this.time - v.born < 0.5) {
-        // (2.14.0) the pop: up and down in half a second, two small bounces, a turn as it flies
-        const t = (this.time - v.born) / 0.5;
-        v.group.position.y = t < 0.7 ? Math.sin((t / 0.7) * Math.PI) * 1.6 : Math.sin(((t - 0.7) / 0.3) * Math.PI) * 0.25;
-        v.group.rotation.y = (1 - t) * 6;
-      } else if (v.born > -9 && v.group.rotation.y) { v.group.rotation.y = 0; }
-      v.gem.position.y = 0.7 + Math.sin(this.time * 3 + l.id) * 0.15;
-      v.gem.rotation.y = this.time * 2;
-      if (v.model) { v.model.position.y = v.modelY + Math.sin(this.time * 2.2 + l.id) * 0.1; v.model.rotation.y = v.face ? Math.atan2(this.camera.position.x - l.x, this.camera.position.z - l.z) + Math.sin(this.time * 1.4 + l.id) * 0.3 : this.time * 1.3 + l.id; }
-      if (v.relic) this.stepLootRelic(v, l);
+      const L = v.glow.L, age = this.time - v.born, fresh = v.born > -9; let up = 0, turn = 0;
+      if (fresh && age < L.air + 0.24) {
+        // (2.14.0, 2.87.0) thrown up out of the fallen, turning, the higher the better it is; it comes down, gives a little, and lies there
+        if (age < L.air) { const t = age / L.air; up = Math.sin(t * Math.PI) * L.high; turn = (1 - t) * (5 + L.high * 1.6); } else up = Math.sin(((age - L.air) / 0.24) * Math.PI) * 0.22;
+      }
+      if (!v.model) v.gem.visible = age > 2 && v.born > -9 || (v.gemT = (v.gemT || 0) + 1) > 240; // (only if the thing itself never comes)
+      v.gem.position.y = 0.7 + up + Math.sin(this.time * 3 + l.id) * 0.15;
+      v.gem.rotation.y = this.time * 2 + turn;
+      const lie = (v.modelY || 0.85) * (L.size > 1 ? 0.5 + L.size * 0.5 : 1) + Math.sin(this.time * 2.2 + l.id) * 0.1;
+      if (v.model) { v.model.position.y = lie + up; v.model.rotation.y = (v.face ? Math.atan2(this.camera.position.x - l.x, this.camera.position.z - l.z) + Math.sin(this.time * 1.4 + l.id) * 0.3 : this.time * 1.3 + l.id) + turn; }
+      if (v.lit && L.breathe) { const b = 0.18 + v.glow.T * 0.05 + L.breathe * (0.5 + 0.5 * Math.sin(this.time * 2.4 + l.id)); for (const m of v.lit) m.emissiveIntensity = b; }
+      const hp = this.hero && this.hero.group.position, away = hp ? Math.hypot(hp.x - l.x, hp.z - l.z) : 0;
+      if (away < 34) lootStep(this, v.glow, l.x, l.z, lie, fresh ? up : -1 * (v.glow.landed ? 0 : 1) || 0, !fresh || age >= L.air, this.lastDt || 1 / 60, l.id, away > 24 ? 0.4 : world.loot.length > 14 ? 0.5 : 1);
     }
     for (const [id, v] of this.lootViews) {
       if (!seen.has(id)) {

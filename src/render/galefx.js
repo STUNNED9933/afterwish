@@ -1,4 +1,4 @@
-// (2.87.0) The Windrunner's darts and his Slipstream, and the Grovekeeper's Elder (sim/galework.js): air seen by what it carries, and an old tree on his own feet.
+// (2.87.0) The Windrunner's darts and his Windfall, and the Grovekeeper's Elder (sim/galework.js): air seen by what it carries, and an old tree on his own feet.
 import * as THREE from 'three';
 import { F } from './vfx.js';
 import { gust, burstOfAir } from './windfx.js';

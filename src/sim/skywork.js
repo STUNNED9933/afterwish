@@ -2,7 +2,7 @@
 //
 //   Windrunner, whose idea is the wind under everything:
 //     W  Updraft         a column of wind where she aims: they go up, and every arrow of her Q that passes through it throws up whatever is in it again; in it herself she is quicker, and blows find her less
-//     S  Homeward Arrow  goes out and comes back in a curve to where she is heading: be there and she catches it, and it is ready again and harder, three times over; the fourth is the great one
+//     S  Homeward Arrow  goes out, turns for where she is by then, and comes back in a curve: be there and she catches it, and it is ready again and harder, three times over; the fourth is the great one
 //   Grovekeeper, whose idea is what grows:
 //     W  Briar Wall      a hedge across the way: what stands in it is torn and held back; press again and it closes on everything near
 //     S  Seed Pod        thrown, and every spirit of hers shoots at it; it swells, and bursts by how much they gave it

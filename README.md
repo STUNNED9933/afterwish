@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Skills with pictures of their own, and a quicker Windrunner (2.100.0)
+
+- Forty-two skill icons that had been turned, mirrored or cropped from other icons are paintings of their own now (`tools/art/kits2.js`).
+- The Homeward Arrow turns for where the hero is when it reaches its far end, not for where they were heading when it left (`sim/skywork.js` homeStep, `turn`): a dodge in between does not lose it. In played boss fights it is caught 12 times where it was caught 5.
+- The Windrunner took 160 to 180 seconds over bosses that took the other eleven about 125 (`tools/bossttk.mjs`, all twelve, six bosses): his X and C open harder (`tools/sharefit.mjs`) and the ledger counts what a real fight costs him. 137 to 157 now.
+- `tools/playtest/friendview.py` presses strings: `--slots q+z` is Q until W comes out as its combination. All six of the Samurai's reach a friend's screen.
+
 ### Two dreams: a fire, and a dog (2.99.0)
 
 - **The Undying Sun, part one** (`src/lives/pyromancer1.js`) and **The Endless Gale, part one** (`src/lives/windrunner1.js`), each from level 30. A place can have fires of its own size (`dress.fires`), and one can be lit in the middle of a chapter (`d.flare`).

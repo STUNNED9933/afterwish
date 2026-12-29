@@ -164,6 +164,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Frostbinder, her ice sent on its way (2.89.0)
+
+Ko Ko, 29 December 2026: "the ice mage effects and sounds are pretty satisfying, but the kit itself is horrible comparatively. could also use a revamp." Her ice and its sounds stay; what the keys do with it is new.
+One idea: freeze them solid, then send the ice. `src/sim/rimework.js`, drawn by `src/render/rimefx.js`:
+
+- **W: Flash Freeze.** Everything before her freezes, and a stone of ice stands there. Again: she sends the lot where she points. What slides knocks the next one on ahead of it, frozen too, and breaks.
+- **A: Frozen Orb** turns over her head and shoots as she moves; again, and it is thrown. **S: Great Icicle** (it was the Prism, on W): her lances split on it; again, and it topples.
+- **R: Skate** is longer, and a ring skated round somebody freezes everything inside it. **Q** is as it was, but the Glacier Spear sends on what is frozen.
+- **D: Deep Freeze** holds for four seconds, and breaks when she says so. **F: Icejaw** freezes what it shuts on (it was a brand to be set off). **X: Mirror Ice** goes where she goes.
+- Gone: Rime Sigil, Rime Brand. The Pyromancer's C is Suncrash (another path has a Noonfall).
+
 ### The Pyromancer, a whole new kit (2.88.0)
 
 Ko Ko, 29 December 2026: "everything about the pyromancer is really bad compared to the best of the other classes, i think the entire kit needs a rehaul", and "maybe with this in mind i will be

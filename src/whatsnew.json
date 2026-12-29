@@ -1,5 +1,15 @@
 [
  {
+  "version": "2.89.0",
+  "title": "The Frostbinder sends the ice",
+  "items": [
+   "W freezes everything in front of you. Press again and they all slide where you point, knocking the next ones over and freezing them too.",
+   "A puts an orb of ice over your head that shoots while you move. Press again to throw it.",
+   "S drops an icicle as tall as a tower. Your lances split on it, and a second press topples it.",
+   "R lasts longer: skate a ring round enemies and everything inside freezes. D breaks when you say so, and F freezes at once."
+  ]
+ },
+ {
   "version": "2.88.0",
   "title": "The Pyromancer, all new",
   "items": [

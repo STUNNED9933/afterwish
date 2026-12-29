@@ -2556,7 +2556,7 @@ export class Hud {
         if (!trackPins.has(key) && !(p.quests && p.quests[auto.main])) { // (pinned, or in hand (2.6.2: a job advancement's): its own row says the same)
           const why = auto.at ? `Opens at level ${auto.at} (you are ${p.level}) · then ${who}` : `New quest · talk to ${who} to take it`;
           const req = jobTrialLines(world, auto.main).map((l) => `<span class="qt-req">${escT(l)}</span>`).join(''); // (2.6.7)
-          (byCat.main = byCat.main || []).push({ key, ahead: true, cat: 'main', html: `<div class="qt ahead auto-main${auto.at ? ' locked' : ''}">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${escT(why)}</span>${req}</div>` });
+          (byCat.main = byCat.main || []).push({ key, ahead: true, cat: 'main', waits: !!auto.at, html: `<div class="qt ahead auto-main${auto.at ? ' locked' : ''}">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${escT(why)}</span>${req}</div>` });
         }
         this.autoMain = key;
       }
@@ -2665,6 +2665,8 @@ export class Hud {
       focus = [trialRow, ...focus.filter((r) => r !== trialRow && !(suggested && call(r)))]; // the call says only "see your instructor": the trial says what to do
     }
     if (collectRow && collectRow.pinned && !focus.includes(collectRow)) focus.splice(mainRow ? 1 : 0, 0, collectRow); // (1.74) a tracked collection thing, pinned like a quest
+    // (2.96.0) the story's next quest that only waits for a level goes under what can be done now: on a small screen it was the one row that fitted, with a Go that goes nowhere, and the quest being tracked was "4 more below"
+    if (focus[0] && focus[0].waits) { const n = focus.findIndex((r) => !r.waits); if (n > 0) { const [w] = focus.splice(0, 1); focus.splice(Math.max(n, Math.min(focus.length, 3)), 0, w); } }
     // (1.26) the quest trail: the quest you chose to follow (while it's in the list), then Focus's quests in order,
     // then the main story's (main.js takes the first of these it can show a way to)
     if (trailFollow && !all.some((r) => r.key === trailFollow)) trailFollow = null;

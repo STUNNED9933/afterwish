@@ -167,6 +167,7 @@ also keeps its own beat instead of the frame that noticed it.
 ### The Ley Mage dreams too (2.96.0)
 
 - **The Oracle of Ruin, part one** (`src/lives/leymage1.js`), for the Ley Mage from level 30: two of its three things to do are not fights. A story can mark places to go (`spots`), and let the hero say something out loud (`d.me`).
+- In Focus, the main quest that only waits for a level goes under what can be done now (`fitQuestTracker` cut the tracked one off at 1280x720).
 - Lines of ley in the ground that run in to where they cross (`src/render/dreamset.js`).
 
 ### The Bulwark dreams too (2.95.0)

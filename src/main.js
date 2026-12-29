@@ -15636,7 +15636,7 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     CONFIG,
     loadStats, // (1.106) for the loading check (test/loadscreen.py)
     pictures: () => picturesPending(),
-    dreamSpots: () => dream.spots,
+    dreamRing: () => dream.ring || null, dreamSpots: () => dream.spots,
     talkTo: (id) => { talkTo = id; talkNote = ''; setMode('talk'); }, // (2.102.0) for tests: the window somebody talks in
     quickMake: () => { makeChar(specsFor(settings.cls)[0], 'Tester'); if (mode === 'chars') startExplore(); }, // (15 Dec) for tests: a character, as the creation page makes one, and Start
     // (2.20.0) for filming and checks, never on the live site: a Test Realm hero of any class, subclass, level and gear,

@@ -45,7 +45,7 @@ export function* story(d) {
     ['lv_ferris', "And I can hear something else. Oh, I don't like that. Something's coming up the beach.", { do: 'lean', turn: 'you', view: 'close' }],
   ]);
   const R = 6, need = 36, live = [], calls = [[0.12, 'One! Two! Three! Hob says he got a crab!'], [0.34, "That's Jessa! Six! And seven!"], [0.6, 'Little Dob is in! Nine! Keep going!'], [0.86, 'Eleven! I make it eleven!']]; let held = 0, off = 0;
-  const more = () => { while (live.filter((e) => !e.dead).length < (held > need * 0.6 ? 5 : 3)) live.push(d.foe('brineborn', (d.rnd() - 0.5) * 18, 5 + d.rnd() * 3, { name: 'Something out of the fog', hits: 3 })); };
+  const more = () => { while (live.filter((e) => !e.dead).length < (held > need * 0.6 ? 5 : 3)) live.push(d.foe('brineborn', (d.rnd() - 0.5) * 11, -2.2 + d.rnd() * 2, { name: 'Something out of the fog', hits: 3 })); };
   yield d.goal('Keep singing', { hint: 'Stay by the lamp, so that they can find you', ring: [...LAMP, R], bar: () => held / need, until: (dt) => {
     if (d.near(...LAMP, R)) { held += dt; off = 0; } else { off += dt; if (off > 2) { off = -5; d.shout('lv_ferris', "Come back! They've stopped rowing, they can't hear you!"); } }
     while (calls.length && held / need > calls[0][0]) d.shout('lv_ferris', calls.shift()[1]);

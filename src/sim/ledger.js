@@ -38,9 +38,9 @@ export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 
 export const LEDGER_PLAYED = { windrunner: 1.14, grovekeeper: 1.14, samurai: 1.08 };
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
-  berserker: [0.338, 0.441, 0.473, 0.513, 0.502, 0.508],
+  berserker: [0.325, 0.475, 0.533, 0.546, 0.53, 0.478],
   bulwark: [0.317, 0.549, 0.615, 0.617, 0.667, 0.694],
-  samurai: [0.492, 0.758, 0.807, 0.695, 0.604, 0.575],
+  samurai: [0.398, 0.624, 0.581, 0.495, 0.49, 0.502],
   sharpshooter: [0.483, 0.604, 0.614, 0.355, 0.309, 0.36],
   windrunner: [0.728, 0.615, 1.013, 1.552, 1.17, 0.91],
   grovekeeper: [0.759, 1.12, 1.256, 1.515, 1.115, 0.913],
@@ -48,7 +48,7 @@ export const LEDGER = {
   shadowdancer: [0.111, 0.229, 0.407, 0.331, 0.224, 0.166],
   corsair: [0.965, 1.396, 1.559, 1.121, 1, 0.988],
   pyromancer: [0.419, 0.617, 0.741, 0.621, 0.74, 0.684],
-  frostbinder: [0.448, 0.427, 0.427, 0.43, 0.484, 0.425],
+  frostbinder: [0.448, 0.427, 0.427, 0.43, 0.484, 0.429],
   leymage: [0.206, 0.285, 0.321, 0.382, 0.404, 0.405],
   whalesinger: [1.498, 1.18, 1.496, 2.021, 2.266, 1.272],
   soulstitcher: [0.567, 0.478, 0.698, 1.093, 1.07, 0.816],
@@ -74,9 +74,9 @@ export function ledgerFactor(spec, level) {
 export const FIELD_LEVELS = [30, 45, 60, 80, 100, 200];
 // @field-table
 export const FIELD = {
-  berserker: [0.97, 1.03, 1.08, 1.07, 1.08, 1.12],
+  berserker: [0.5, 0.5, 0.5, 0.69, 0.93, 1.04],
   bulwark: [0.5, 0.5, 0.5, 0.5, 0.7, 0.8],
-  samurai: [0.5, 0.5, 0.5, 0.53, 0.74, 0.84],
+  samurai: [0.5, 0.5, 0.63, 0.74, 0.89, 0.93],
   sharpshooter: [0.65, 0.72, 1.37, 2.46, 1.8, 1.35],
   windrunner: [1.5, 1.67, 1.98, 2.19, 1.8, 1.35],
   grovekeeper: [1.88, 1.84, 1.32, 0.89, 0.7, 0.8],
@@ -84,7 +84,7 @@ export const FIELD = {
   shadowdancer: [2.34, 1.98, 1.8, 1.54, 1.4, 1.28],
   corsair: [0.82, 0.7, 0.76, 0.74, 0.76, 0.8],
   pyromancer: [0.58, 0.72, 0.95, 1.16, 1.07, 0.84],
-  frostbinder: [1.14, 1.26, 1.3, 1.65, 1.66, 1.35],
+  frostbinder: [1.14, 1.15, 1.26, 1.76, 1.8, 1.35],
   leymage: [0.56, 0.66, 0.59, 0.5, 0.7, 0.8],
 };
 // @field-end

@@ -164,6 +164,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A dream you keep having (2.94.0)
+
+Ko Ko, 29 December 2026: "keep ... adding the story content ... i just want something we can work on in the future".
+
+- **A dream** is a short chapter of the life a hero had before this one, played: a place of its own, people in it, and one thing to do at a time (`src/ui/dream.js`). It is opened from the Journal, in The story so far, once the hero is of the level.
+- **One file is one chapter** (`src/lives/`): who is in it, where they stand, what is said and done. It can be rewritten or taken out without touching a save, which keeps only that it was dreamed (`dreams`, `src/sim/lives.js`).
+- **Its place** can have what no town has (`src/render/dreamset.js`): here the ribs over the street, and the washing between them. Nobody in it can be hurt for good, nothing in it is kept, and the hero wakes where they were.
+- First: The Kingbreaker, part one, for the Berserker from level 30. Later chapters are not described here (AGENTS.md, rule 7).
+- `test/lives.test.mjs` plays it in the rules, `test/dream.py` in the page.
+
 ### The Grovekeeper fights for herself (2.93.0)
 
 Ko Ko, 29 December 2026: "groove keeper's q is just a summon, should have her own attacks ... the small plants seem to do very little dmg during my boss fight, and attack so fast that the sounds get annoying".

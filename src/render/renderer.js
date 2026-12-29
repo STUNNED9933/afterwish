@@ -21,6 +21,7 @@ import { buildVillager, VILLAGER_KINDS } from './keepmodels.js'; // (0.81.1)
 import { benchSpots, villagerRole, stepVillager, heroDay } from './village.js'; // (0.91)
 import { buildHero, buildEnemy, buildNpc, buildSign, buildGlimmer, buildBoard, buildAnvil, buildAltar } from './models.js';
 import { makeActor } from './acting.js'; // (2.77.2)
+import { dressDream } from './dreamset.js'; // (2.94.0)
 import { creatureSpec, reflect, loadCreature, loadPerson, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
 import { MAPS, OPENING_PLACES, BRUSH } from '../sim/maps.js';
 import { SIG, BIND as SIG_BIND } from '../sim/signature.js'; // (1.36); (2.34.0) and Undertow's growth, for the ring that shows its reach
@@ -896,7 +897,7 @@ export class Renderer {
     // (1.8) hills: this map's land shaped (terrain.js), and a ground fine enough to follow it
     this.terrainArgs = [map, look, biome.pools || []];
     if (this.terrainExplore !== false) shapeTerrain(map, look, biome.pools || []); // (not under the arena while it is up)
-    const gmat = groundMaterial(look, R, this.quality, { mask, shards: mask.shards, clock: this.windClock, snow: map.theme === 'town' ? SNOW : null, pool: poolKind(B, biome.pools), poolColor: LAKE[map.theme === 'keep' ? 'keep' : (poolsOf(map, map.radius)[0] || {}).water] });
+    const gmat = groundMaterial(look, R, this.quality, { mask, shards: mask.shards, clock: this.windClock, snow: map.theme === 'town' && !map.dream ? SNOW : null, pool: poolKind(B, biome.pools), poolColor: LAKE[map.theme === 'keep' ? 'keep' : (poolsOf(map, map.radius)[0] || {}).water] });
     gmat.defines = Object.assign({}, gmat.defines, { AW_GROUND: '' });
     const ground = new THREE.Mesh(groundGeometry(R + 45, hillsOn() ? 1.25 : 6), gmat); // (flat: a coarse ground is plenty)
     ground.receiveShadow = true;
@@ -1775,7 +1776,7 @@ export class Renderer {
     this.flutter = buildButterflies(look, this.quality); // (2.14.13) butterflies over the day's woods and meadows
     if (this.flutter) g.add(this.flutter.mesh);
     // (1.9.4) snow over the towns while the Frostlight Festival is on
-    this.festSnow = map.theme === 'town' && look !== 'frost' && festivalOn(Date.now(), this.festForce) && (this.festForce != null || festivalAt(Date.now()).snow) ? buildMotes('snowfall', Math.round(Q.motes * 2)) : null;
+    this.festSnow = map.theme === 'town' && !map.dream && look !== 'frost' && festivalOn(Date.now(), this.festForce) && (this.festForce != null || festivalAt(Date.now()).snow) ? buildMotes('snowfall', Math.round(Q.motes * 2)) : null;
     if (this.festSnow && this.flutter) { g.remove(this.flutter.mesh); this.flutter.mesh.dispose(); this.flutter = null; } // (2.42.0) no butterflies in the snow
     SNOW.value = this.festSnow || look === 'frost' ? 1 : 0; // (2.40.0) and lying on the roofs
     if (this.festSnow) g.add(this.festSnow.points);
@@ -6949,6 +6950,10 @@ export class Renderer {
     }
     return true;
   }
+  /** (2.94.0) Somebody goes and stands somewhere else (a dream's people: ui/dream.js): there at once, between two scenes. */
+  preloadBodies(types) { preload(modelsFor(types)); }
+  dressDream(D) { dressDream(this, D); } // (2.94.0)
+  movePerson(id, x, z) { const g = this.npcGroups && this.npcGroups.get(id), n = (this.people || []).find((q) => q.id === id); if (g) g.position.set(x, 0, z); if (n) { n.x = x; n.z = z; } }
   actEnd() { for (const n of this.people || []) if (n.scene) { n.scene.over = true; n.scene.turn = 'rest'; n.actor.rest(); n.actor.carry(null); } this.sceneView = null; }
 
   syncPeople(world, dt) {

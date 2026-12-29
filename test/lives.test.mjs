@@ -1,0 +1,26 @@
+// (2.94.0) The lives before yours (src/sim/lives.js, src/lives/, src/ui/dream.js). Every dream is played through here by a hand that does what it is asked. node test/lives.test.mjs
+import { readdirSync } from 'node:fs';
+import { World } from '../src/sim/world.js';
+import { CONFIG } from '../src/config.js';
+import { realmHero } from '../src/sim/realmhero.js';
+import { practiceSave } from '../src/sim/practice.js';
+import { LIVES, allLives, lifeNext, cleanLives } from '../src/sim/lives.js';
+import { dreamPlace, dreamHands } from '../src/ui/dream.js';
+import { SPECS } from '../src/sim/talents.js';
+let good = 0; const bad = [], ok = (c, w) => { if (c) good++; else bad.push(w); };
+ok(Object.keys(LIVES).every((s) => SPECS[s]), 'every life is a path there is'); const files = readdirSync(new URL('../src/lives/', import.meta.url)).filter((f) => f.endsWith('.js')).map((f) => f.slice(0, -3)); ok(allLives().every((o) => files.includes(o.id)) && files.length === allLives().length, `a file for each, and none left over: ${files}`);
+{ // the mark, and its pay, once
+  const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: realmHero({ cls: 'warrior', spec: 'berserker', level: 60, gear: 'typical', story: 'done' }) }), p = w.player; ok(lifeNext(p) && lifeNext(p).open, 'a Berserker of 60 has a dream'); const g = p.gold; ok(!w.lifeDone('berserker9') && !w.lifeDone('samurai1'), 'not one that is not his'); ok(w.lifeDone('berserker1') && p.gold > g, 'dreamed: marked and paid'); const g2 = p.gold; ok(!w.lifeDone('berserker1') && p.gold === g2, 'once'); const s = JSON.parse(JSON.stringify(w.toSave())); ok(s.dreams && s.dreams.berserker1 === 1, 'and saved'); const w2 = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: s }); ok(w2.player.dreams.berserker1 === 1, 'and loaded'); ok(JSON.stringify(cleanLives({ berserker1: 1, '__proto__x': 1, bad: 1, nosuchlife7: 1 })) === '{"berserker1":1,"nosuchlife7":1}', 'a part taken out for a while is not forgotten; rubbish is'); delete s.dreams; ok(JSON.stringify(new World({ seed: 3, mode: 'explore', cls: 'warrior', save: s }).player.dreams) === '{}', 'an old save has none');
+  const y = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: realmHero({ cls: 'warrior', spec: 'berserker', level: 24, gear: 'typical', story: 'done' }) }); ok(!(lifeNext(y.player) && lifeNext(y.player).open) && !y.lifeDone('berserker1'), 'not before its level');
+}
+for (const L of allLives()) {
+  const T = await import(`../src/lives/${L.id}.js`), cls = SPECS[L.spec].cls, w = new World({ seed: 7, mode: 'explore', cls, save: practiceSave({ cls }, cls, L.spec), practice: true }); dreamPlace(w, T); w.practice.god = true; w.manaCost = () => 0; const p = w.player, seen = [], words = []; let said = 0; const gen = T.story(dreamHands(w, {})); w.step(CONFIG.TICK);
+  const act = (S) => { const foes = w.enemies.filter((e) => !e.dead && !e.gone), t = foes.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0], quiet = /hands off|Don't touch/i.test(S.hint || '') && /step back/i.test(S.goal); if (quiet) { w.command({ type: 'stop' }); p.autoAttack = false; return; } if (S.ring && Math.hypot(p.x - S.ring[0], p.z - S.ring[1]) > S.ring[2] - 3) return w.command({ type: 'move', x: S.ring[0], z: S.ring[1] }); if (t) { if (Math.hypot(t.x - p.x, t.z - p.z) > 3.4 && !(S.ring && Math.hypot(t.x - S.ring[0], t.z - S.ring[1]) > S.ring[2])) w.command({ type: 'move', x: t.x, z: t.z }); w.command({ type: 'cast', slot: p.cd.w > 0 ? 'q' : 'w', x: t.x, z: t.z, free: true }); } else if (S.at) w.command({ type: 'move', x: S.at[0], z: S.at[1] }); };
+  let steps = 0, stuck = null; for (let r = gen.next(); !r.done; r = gen.next()) { const S = r.value; if (++steps > 200) { stuck = 'too many steps'; break; } if (S.say || S.dark) { for (const l of S.say || S.dark.map((x) => ['', x])) { said++; words.push(l); } w.step(CONFIG.TICK); continue; } seen.push(S.goal); let t = 0; for (; t < 90; t += CONFIG.TICK) { if (Math.round(t * 60) % 12 === 0) act(S); w.step(CONFIG.TICK); w.events.length = 0; if (S.until(CONFIG.TICK)) break; } if (t >= 90) { stuck = S.goal; break; } }
+  ok(!stuck, `${L.id}: it can be played to the end (stopped at "${stuck}")`); ok(seen.length >= 4 && said >= 20, `${L.id}: ${seen.length} things to do, ${said} lines`);
+  for (const [who, text] of words) { ok(text.length <= 210, `${L.id}: a line that long is not read: ${text.length} ${text.slice(0, 50)}`); ok(!/\b(I'd|he'd|she'd|they'd|you'd)\b/.test(text), `${L.id}: "had" or "would", said whole: ${text.slice(0, 60)}`); ok(!who || T.PEOPLE[who], `${L.id}: somebody who is not there speaks: ${who}`); ok(!/\u2014|\u2013/.test(text), `${L.id}: no dashes: ${text.slice(0, 40)}`); }
+  for (const g of seen) ok(g.length <= 60, `${L.id}: a goal is short: ${g}`);
+}
+// nobody out of a dream stands in the waking world after it (NPCS without a map of their own are Haven's)
+{ const w = new World({ seed: 7, mode: 'explore', cls: 'warrior' }); for (const m of ['town', 'ribcamp']) { w.loadMap(m); ok(!w.obstacles.some((o) => /^l[vx]_/.test(o.id || '')), `${m}: nobody has followed`); } }
+console.log(`the lives before: ${good} passed, ${bad.length} failed`); for (const b of bad) console.log('   FAIL ' + b); process.exit(bad.length ? 1 : 0);

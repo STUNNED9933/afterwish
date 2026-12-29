@@ -1,0 +1,54 @@
+# (2.94.0) The first dream (src/lives/berserker1.js), from the Journal to waking up, in the real page. python3 -I test/dream.py dist [shots]
+import pathlib, urllib.parse, mimetypes, sys, json
+from playwright.sync_api import sync_playwright
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent / 'helpers')); from patient import dock  # noqa: F401 (waits for the loading screen, as a player does)
+ROOT = pathlib.Path(__file__).resolve().parent.parent / (sys.argv[1] if len(sys.argv) > 1 else 'dist'); SHOTS = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else None
+if SHOTS: SHOTS.mkdir(parents=True, exist_ok=True)
+def handle(route):
+    p = urllib.parse.urlparse(route.request.url).path.lstrip('/') or 'index.html'
+    try: route.fulfill(path=str(ROOT / p), content_type=mimetypes.guess_type(p)[0] or 'application/octet-stream')
+    except Exception: route.fulfill(status=404, body='')
+fails, n = [], [0]
+def check(name, ok, info=''):
+    print(('PASS ' if ok else 'FAIL ') + name + ('  ' + str(info) if info else ''))
+    if not ok: fails.append(name)
+with sync_playwright() as pw:
+    b = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
+    pg = b.new_context(viewport={'width': 1600, 'height': 900}).new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.route('http://g.local/**', handle)
+    pg.add_init_script("localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'" + ('low' if SHOTS else 'lowest') + "', volume:0, muted:true, cls:'warrior', viewSouthTold:true, sizesTold:true, openingSeen:true, tips:false, tutorialsOff:true, wrenCall:false}))")
+    def shot(name):
+        if SHOTS: n[0] += 1; pg.screenshot(path=str(SHOTS / f'{n[0]:02d}-{name}.png'))
+    J = pg.evaluate
+    pg.goto('http://g.local/index.html'); pg.wait_for_timeout(2500); pg.click('#btn-explore'); pg.wait_for_timeout(500); J("() => game.quickMake()"); pg.wait_for_timeout(3000)
+    pg.wait_for_function("() => typeof game !== 'undefined' && !game.scene.state().load", timeout=90000)
+    J("() => { const w = game.world, p = w.player; p.level = 60; p.spec = 'berserker'; p.path = 'berserker'; p.job = 2; w.recalcStats(); window.__gold = p.gold; }"); pg.wait_for_timeout(1500)
+    J("() => { for (const t of document.querySelectorAll('#tutor .tu-skip')) t.click(); }")
+    pg.keyboard.press('j'); pg.wait_for_timeout(900); pg.click('#jt-story'); pg.wait_for_timeout(500); shot('journal')
+    txt = J("() => document.getElementById('journal-dream').innerText"); check('the Journal offers the dream', 'A Good Day' in txt and 'Close your eyes' in txt, txt[:80].replace('\n', ' '))
+    pg.click('#journal-dream [data-dream]'); pg.wait_for_function("() => document.body.classList.contains('dreaming')", timeout=60000); pg.wait_for_function("() => /Kingbreaker/.test(document.getElementById('dream').innerText)", timeout=60000); pg.wait_for_timeout(1200); shot('dark'); check('it goes dark, with its name', 'Kingbreaker' in J("() => document.getElementById('dream').innerText"))
+    goals, lines, t, last = [], 0, 0, ''
+    STATE = "() => { const d = document.getElementById('dream'), m = document.getElementById('moment'); return { on: document.body.classList.contains('dreaming'), dark: d.classList.contains('dark'), goal: (d.querySelector('.dr-goal') || {}).innerText || '', up: !!d.querySelector('[data-up]'), scene: document.body.classList.contains('in-scene'), line: m.classList.contains('on') ? m.innerText : '', mode: game.mode }; }"
+    ACT = """() => { const w = game.world, p = w.player, d = document.getElementById('dream'), g = d.querySelector('.dr-goal'), txt = g ? g.innerText : ''; if (/step back/i.test(txt)) { w.command({ type: 'stop' }); return; } const foes = w.enemies.filter((e) => !e.dead && !e.gone).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)), e = foes[0];
+      if (/argue/.test(txt) && Math.hypot(p.x - 1, p.z) > 5) return w.command({ type: 'move', x: 1, z: 0 }); if (e) { if (Math.hypot(e.x - p.x, e.z - p.z) > 3.2) w.command({ type: 'move', x: e.x, z: e.z }); w.command({ type: 'cast', slot: p.cd.w > 0 ? 'q' : 'w', x: e.x, z: e.z }); } else if (/ring/.test(txt)) w.command({ type: 'move', x: 9, z: -4 }); }"""
+    for i in range(1500):
+        s = J(STATE)
+        if s['up'] or not s['on']: break
+        if s['dark']:
+            pg.mouse.click(800, 700); pg.wait_for_timeout(500)
+        elif s['scene']:
+            if s['line'] and s['line'] != last:
+                last = s['line']; lines += 1
+                if lines in (1, 2, 4, 7, 8, 13, 17, 20, 27, 30, 32, 36, 37): pg.wait_for_timeout(900); shot(f'line{lines}')
+            pg.keyboard.press('Space'); pg.wait_for_timeout(350)
+        elif s['goal']:
+            pg.mouse.move(400, 420)
+            if not goals or goals[-1] != s['goal'].split('\n')[0]: goals.append(s['goal'].split('\n')[0]); pg.wait_for_timeout(700); shot(f'goal{len(goals)}'); print('  ', goals[-1])
+            J(ACT); pg.wait_for_timeout(300)
+        else: pg.wait_for_timeout(200)
+    shot('end'); s = J(STATE); check('it is played to its end', s['up'], [i, goals, lines]); check('five things to do, and thirty lines at least', len(goals) >= 5 and lines >= 25, [len(goals), lines])
+    if s['up']: pg.click('#dream [data-up]')
+    pg.wait_for_timeout(3000); pg.wait_for_function("() => !document.body.classList.contains('dreaming') && !game.scene.state().load && game.world && !game.world.practice", timeout=90000); pg.wait_for_timeout(3000); shot('awake')
+    a = J("() => { const p = game.world.player; return { map: game.world.map.id, dreams: p.dreams, lvl: p.level, gold: p.gold, was: window.__gold, scene: document.body.classList.contains('in-scene'), strays: game.world.map.obstacles.filter((o) => /^l[vx]_/.test(o.id || '')).length }; }")
+    check('awake where you were, the same hero, marked and paid', a['map'] == 'town' and a['dreams'].get('berserker1') == 1 and a['lvl'] >= 60 and a['gold'] > a['was'] and not a['scene'], a); check('and nobody out of the dream has followed', a['strays'] == 0, a['strays'])
+    pg.keyboard.press('j'); pg.wait_for_timeout(800); pg.click('#jt-story'); pg.wait_for_timeout(300); check('and it can be dreamed again', 'Dream it again' in J("() => document.getElementById('journal-dream').innerText")); check('no page errors', not errs, errs[:3])
+print(f'dream: {len(fails)} failed'); sys.exit(1 if fails else 0)

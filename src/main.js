@@ -185,6 +185,9 @@ import { FB_FILES, shrinkImage, recordClip, uploadFile, sizeText } from './ui/fe
 import { goalsFor, nextGoal, GOAL_GROUPS, GOAL_FROM } from './ui/goals.js'; // (1.74.25) every chase in one place
 import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld, TRAINERS } from './sim/opening.js';
+import { createDream, dreamPlace, dreamHands } from './ui/dream.js'; // (2.94.0) a dream of the life before this one
+import { lifeNext, lifeOf, allLives } from './sim/lives.js';
+import * as LIFE_BERSERKER1 from './lives/berserker1.js';
 import { replay } from './ui/replay.js';
 import { makeSteady } from './ui/steady.js';
 import { gpuKind, gpuSay, autoStart } from './ui/gpu.js'; // (2.74.0)
@@ -5410,8 +5413,8 @@ if (!open) covers.push(cover(at, true));
     el.classList.toggle('narration', !n);
     $('moment-name').textContent = n ? n.name : '';
     $('moment-line').textContent = text;
-    if (n && PORTRAITS.has(who)) setFace($('moment-face').querySelector('img'), `portraits/${who}.webp`);
-    $('moment-face').style.visibility = n && PORTRAITS.has(who) ? '' : 'hidden';
+    const faceOf = (n && n.face) || who; if (n && PORTRAITS.has(faceOf)) setFace($('moment-face').querySelector('img'), `portraits/${faceOf}.webp`); // (2.94.0) face: somebody in a dream
+    $('moment-face').style.visibility = n && PORTRAITS.has(faceOf) ? '' : 'hidden';
     el.classList.add('on');
     popFresh(el); // (1.73) each line stays its first second (a click meant for the fight does not skip it)
     if (n && npcSpot(who) && !how) hud.say(renderer, npcSpot(who), n.name, text.length > 90 ? text.slice(0, 88) + '…' : text, 3.5); // (14 Dec) over their head too
@@ -6513,6 +6516,11 @@ if (!open) covers.push(cover(at, true));
     // (everything up to the furthest part reached: a reborn hero has the early quests to do again, but has lived them)
     const reached = STORY_SO_FAR.reduce((m, s, i) => (!s.after || world.questState(s.after) === 'done' || (s.after === 'unwish' && world.afterWish()) ? i : m), 0);
     const told = STORY_SO_FAR.slice(0, reached + 1);
+    { // (2.94.0) the life before this one, a dream at a time, on top of the story so far
+      const p = world.player, N = lifeNext(p), all = lifeOf(p), told2 = all.filter((o) => p.dreams && p.dreams[o.id]), box = $('journal-dream'), can = N && LIFE_FILES[N.life.id];
+      box.classList.toggle('hidden', !all.length || !!world.practice); box.innerHTML = all.length ? `<h4>A dream you keep having</h4>${told2.map((o) => `<p class="jd-told"><b>${esc(o.name)}</b> <button type="button" class="link-btn" data-dream="${o.id}">Dream it again</button></p>`).join('')}${can ? `<p><b>${esc(N.life.title)}: ${esc(N.life.name)}</b><br>${esc(N.life.line)}</p><button type="button" class="primary" data-dream="${N.life.id}"${N.open ? '' : ' disabled'}>${N.open ? 'Close your eyes' : esc(N.why)}</button> <small>About ${N.life.mins} minutes. You come straight back here.</small>` : told2.length ? '<p class="setting-desc">There is more of this, another night.</p>' : ''}` : '';
+      for (const b of box.querySelectorAll('[data-dream]')) b.addEventListener('click', () => { setMode('play'); openDream(b.dataset.dream); });
+    }
     $('journal-story').innerHTML = told.map((s) => `<div class="so-far"><h4>${esc(s.title)}</h4><p>${esc(s.text)}</p></div>`).join('') + (told.length < STORY_SO_FAR.length ? '<p class="setting-desc">More is written here as the story goes on.</p>' : '<p class="setting-desc">The page after this one is blank. Not empty: blank, the way a page is before someone writes on it.</p>'); // (1.12.1) the end of Chapter 2 leaves the book open
     $('journal-lore').innerHTML = SIGN_IDS.map((id) => {
       const sg = SIGNS[id];
@@ -10506,7 +10514,7 @@ if (!open) covers.push(cover(at, true));
   });
   for (const id of ['btn-talk-close', 'btn-read-close', 'btn-journal-close', 'btn-casebook-close', 'btn-talents-close']) $(id).addEventListener('click', () => setMode('play'));
   // (1.0) the journal's right side: the quests you could take up, or the glimmers found (was "what the road remembers")
-  const JTABS = [['jt-goals', 'journal-goals'], ['jt-avail', 'journal-avail'], ['jt-lore', 'journal-lore-wrap'], ['jt-story', 'journal-story'], ['jt-coll', 'journal-coll'], ['jt-codex', 'journal-codex']]; // (1.77) and the Chain Codex // (1.7) and the story so far; (1.9.10) the collection
+  const JTABS = [['jt-goals', 'journal-goals'], ['jt-avail', 'journal-avail'], ['jt-lore', 'journal-lore-wrap'], ['jt-story', 'journal-story-wrap'], ['jt-coll', 'journal-coll'], ['jt-codex', 'journal-codex']]; // (1.77) and the Chain Codex // (1.7) and the story so far; (1.9.10) the collection
   for (const [btn, show] of JTABS) $(btn).addEventListener('click', () => {
     for (const [b, el] of JTABS) { $(b).classList.toggle('on', b === btn); $(el).classList.toggle('hidden', el !== show); }
   });
@@ -10975,6 +10983,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   function leavePractice() {
     if (!world || !world.practice) return;
     if (lesson.on) lesson.stop(); // (2.75.0)
+    if (dream.on) dream.stop(); // (2.94.0)
     $('practice-bar').classList.add('hidden');
     $('practice-panel').classList.add('hidden'); // (1.74.26)
     if (practiceSnap) { const was = JSON.parse(practiceSnap); for (const k of Object.keys(account)) delete account[k]; Object.assign(account, was); }
@@ -11908,6 +11917,44 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     world: () => world, leave: () => leaveLesson(), barKept: () => !!settings.cancelBar, keepBar: (v) => { settings.cancelBar = v; storeSettings(settings); const c = $('cancel-timing'); if (c) c.checked = v; },
     sound: (k) => { if (k === 'good') { sfx.weave(1); sfx.ui(); } else sfx.ui(); },
   });
+  // (2.94.0) the life before this one, in dreams (sim/lives.js, ui/dream.js): played as the lesson is, in a world of its own; the hero is saved, and comes straight back
+  const LIFE_FILES = { berserker1: LIFE_BERSERKER1 };
+  const dream = createDream({ world: () => world, ready: () => !(loading && loading.open), hands: dreamHands, keyOf: (s) => (slotKey(s) || s).toUpperCase(), leave: (told) => leaveDream(told), say: (lines, then) => { afterMoments = then; playLines(lines); },
+    sound: (k) => { if (k === 'good') sfx.weave(1); else if (k === 'end') sfx.questDone ? sfx.questDone() : sfx.ui(); else sfx.ui(); } });
+  let dreamBack = null;
+  function openDream(id) {
+    const L = allLives().find((o) => o.id === id); if (!L || !LIFE_FILES[id] || dream.on || lesson.on || !world || !world.player || switching || (net && net.role === 'host') || opening.active || trialRun || world.practice) return;
+    const p = world.player, who = { cls: world.cls, spec: p.spec || p.path, appearance: p.appearance };
+    if (world.enemies.some((e) => !e.dead && !e.ally && e.aggro && Math.hypot(e.x - p.x, e.z - p.z) < 14)) { hud.hint('Finish this fight first.', 4); return; }
+    if (!(net && net.server)) { if (!net && world.mode === 'explore' && mode !== 'title') persist(); const D = world.map && MAPS[world.map.id]; dreamBack = { here: true, realm: realmOn, map: D ? (D.lairOf || D.id || world.map.id) : null, life: id }; enterDream(who, L); return; }
+    const was = net; loading.show('You close your eyes');
+    finalSave(was).then(() => { if (net !== was) { loading.hide(); return; } dreamBack = { url: was.url, alone: !!was.alone, channel: was.channel || 0, life: id }; leaveRoom('You left the server world. Your progress is saved.'); enterDream(who, L); });
+  }
+  function enterDream({ cls, spec, appearance }, L) {
+    practiceSnap = JSON.stringify(account); practiceOn = true; practicePick = { cls, spec };
+    world = makeWorld({ save: { ...practiceSave({ cls, appearance }, cls, spec), appearance }, cls, mode: 'explore', practice: true });
+    dreamPlace(world, LIFE_FILES[L.id]); world.practice.god = true; world.practice.noCd = false; world.manaCost = () => 0;
+    renderer.preloadBodies(Object.keys(LIFE_FILES[L.id].BODIES || {})); renderer.setMap(world.map); renderer.dressDream(LIFE_FILES[L.id].PLACE.dress); resetViews(); sfx.unlock(); setMode('play'); arrive(world.map.name, { min: 400 });
+    dream.start(LIFE_FILES[L.id], L, { moved: (id, x, z) => renderer.movePerson(id, x, z), shout: (id, t) => { const s = npcSpot(id); if (s) hud.say(renderer, s, NPCS[id].name, t, 3.2); }, dusk: () => document.body.classList.add('dream-dusk') });
+  }
+  function leaveDream(told) {
+    const back = dreamBack; dreamBack = null; if (sceneOn) { momentQ.length = 0; afterMoments = null; nextMoment(); } dream.stop(); document.body.classList.remove('dream-dusk'); if (back) loading.show('You wake up', 'town'); const tell = () => { if (told && back) later(900, () => applyNow({ type: 'lifeDone', id: back.life })); };
+    leavePractice();
+    if (back && back.here) { const kept = back.realm && realmLoad(); if (kept && kept.save) enterRealm(kept.save, kept); else startExplore(); if (back.map && back.map !== (world.map && world.map.id) && MAPS[back.map]) world.goMap(back.map, null); tell(); return; }
+    if (back) { lifeTold = told ? back.life : null; goOnline(back.alone, back.url, back.channel); }
+  }
+  let lifeTold = null; // (online: said to the server once it has the hero again: dreamFrame)
+  function dreamFrame(dt) {
+    if (lifeTold && net && net.server && world && !world.practice && mode === 'play' && world.player && world.player.level > 0 && !(loading && loading.open)) { const id = lifeTold; lifeTold = null; later(1200, () => applyNow({ type: 'lifeDone', id })); }
+    if (!dream.on || !world || !world.practice) return; dream.tick(dt);
+    const V = renderer.vfx, R = dream.ring, A = dream.at; if (V && (dreamGlow -= dt) <= 0) { dreamGlow = 0.9; if (R) V.decal({ x: R[0], z: R[1], kind: 'sun', size: R[2] * 2, color: 0xc98a2a, dur: 1.4, fadeIn: 0.4, alpha: 0.35 }); if (A) { V.ring({ x: A[0], z: A[1], r0: 0.4, r1: 2.2, color: 0xffe2a0, dur: 0.8, thick: 0.08 }); } }
+  }
+  let dreamGlow = 0, dreamCallT = 0;
+  /** In Haven, with a dream not dreamed yet: told where it is, once for each. */
+  function dreamCall(dt) {
+    if (!world || !world.player || world.practice || mode !== 'play' || sceneOn || opening.active || tutor.active || !world.map || world.map.id !== 'town' || (loading && loading.open)) { dreamCallT = 0; return; } if ((dreamCallT += dt) < 6) return; dreamCallT = -1e9;
+    const N = lifeNext(world.player); if (!N || !N.open || !LIFE_FILES[N.life.id] || (settings.dreamsTold || {})[N.life.id]) return; settings.dreamsTold = { ...(settings.dreamsTold || {}), [N.life.id]: 1 }; storeSettings(settings); hud.hint('You keep having the same dream. It is in your Journal, under The story so far.', 9);
+  }
   function openLesson() {
     if (lesson.on || !world || !world.player || switching || (net && net.role === 'host') || opening.active || trialRun) return;
     const p = world.player, who = { cls: world.cls, spec: p.path || p.spec || specsFor(world.cls)[0], appearance: p.appearance };
@@ -11957,6 +12004,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   function cancelFrame(dt) {
     const p = world && world.player, want = !!p && !p.dead && mode === 'play' && !!settings.cancelBar && !lesson.on;
     if (lesson.on) lesson.tick(dt);
+    dreamFrame(dt); // (2.94.0)
     if (want !== cancelBar.on) cancelBar.set(want);
     const told = want || !!settings.cancelBar || lesson.on, t = performance.now();
     if (p && (cancelAsked !== told || (told && t > cancelAskAt))) { cancelAsked = told; cancelAskAt = t + 4000; world.command({ type: 'cancelWatch', on: told }); }
@@ -14192,6 +14240,9 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'spinTick': // (2.92.0) the Berserker's combinations, taught on his first spin with one of them to press (sim/warwork.js)
         if (!ev.ally && ev.first && p.spec === 'berserker' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && world.comboOf && tutSeenSet().has('qstring') && ['z', 'x', 'c', 'b1'].some((s) => world.abilityUnlocked(s) && !(p.cd[s] > 0) && world.comboOf(s))) teach('spinwork');
         break;
+      case 'lifeTold': // (2.94.0) a dream dreamed to the end (sim/lives.js)
+        if (!(net && ev.hero !== undefined && ev.hero !== net.pid)) { const L = allLives().find((o) => o.id === ev.id); hud.banner(L ? L.name : 'A dream', `+${(ev.exp || 0).toLocaleString('en-US')} EXP · ${(ev.gold || 0).toLocaleString('en-US')} gold`); }
+        break;
       case 'shieldwork': // (2.80.0) the Bulwark: a skill came out as its combination
         if (!(net && ev.hero !== undefined && ev.hero !== net.pid)) sfx.named(ev.name, { vol: 0.5 });
         break;
@@ -15364,6 +15415,7 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     if (opening.active) opening.tick(dt); // (1.73)
     if (sceneOn) sceneTick(dt); // (14 Dec) a story scene's walk to the speaker
     wrenCallTick(dt); // (14 Dec) after the opening, Wren's call
+    dreamCall(dt); // (2.94.0)
     lessonTick(); // (2.6.3) the first minutes' lessons
     nudgeTick(); // (2.6.9) and the nudges: a glow where to click, to get stronger
     troveFrame(performance.now()); // (1.74) the collection button and prompt

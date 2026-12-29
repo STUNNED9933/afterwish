@@ -428,7 +428,7 @@ export function buildBiome(map, { quality, mats, fishing = [] }) {
       const L = listsAt(x, z);
       if (!L.decor || !L.decor.length) continue;
       const sp = pick(L.decor, a);
-      if (sp.w === 0) continue;
+      if (sp.w === 0 || (map.dream && (sp.name === 'heather' || Math.hypot(x, z) < 11))) continue; // (2.94.0: a street people live in is swept)
       place(sp, x, 0, z, b * 6.28, 0.75 + b * 0.6, undefined, undefined, 0.85 + a * 0.3, { shadow: false });
     }
   }

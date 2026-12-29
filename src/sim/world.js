@@ -25,6 +25,7 @@ import { darkworkMethods, DARKS } from './darkwork.js'; // (2.82.0) the Assassin
 import { stillworkMethods, STILL } from './stillwork.js'; // (2.82.0) the Samurai
 import { bloodrageMethods, RAGE } from './bloodrage.js'; // (2.85.0)
 import { redworkMethods, RED } from './redwork.js'; // (2.81.0) the Berserker
+import { livesMethods, cleanLives } from './lives.js'; // (2.94.0) the lives before yours
 import { groveworkMethods } from './grovework.js'; // (2.93.0) the Grovekeeper
 import { warworkMethods } from './warwork.js'; // (2.92.0) the Berserker's and the Samurai's combinations
 import { shieldworkMethods, withCombos, COMBO_SETS } from './shieldwork.js'; // (2.80.0) the Bulwark: a skill pressed just after Q comes out as something more
@@ -1144,6 +1145,7 @@ export class World {
       tomasMet: !!save?.tomasMet, // Pip's father came home and you saw him
       delveBest: save?.delveBest ?? 0, // the highest tier of delve cleared (0.46)
       run: cleanRun(save?.run), // (2.68.0) the Echo Rift: grades by tier, and cards not yet turned
+      dreams: cleanLives(save?.dreams), // (2.94.0) the dreams of the life before this one that have been dreamed (sim/lives.js)
       spirit: cleanSpirit(save?.spirit), // (2.21.0) the Spirit Realm: depths opened, best times, today's clears
       choices: Object.assign({}, save?.choices), // side stories (0.47): { scarf: 'rest' | 'walk' }, never undone
       acctRebirths: save?.acctRebirths ?? 0, // rebirths on every hero of the account (main.js keeps it current)
@@ -1711,6 +1713,7 @@ export class World {
       tomasMet: p.tomasMet,
       delveBest: p.delveBest,
       run: p.run ? cleanRun(p.run) : undefined, // (2.68.0)
+      dreams: p.dreams && Object.keys(p.dreams).length ? cleanLives(p.dreams) : undefined, // (2.94.0)
       spirit: p.spirit ? cleanSpirit(p.spirit) : undefined, // (2.21.0) the Spirit Realm
       choices: p.choices,
       job: p.job && Object.keys(p.job).length ? p.job : undefined, // (1.24)
@@ -2345,6 +2348,7 @@ export class World {
           this.unwish(c.choice);
           break;
         case 'echoRun': if (c.do === 'enter') this.enterRun(c.tier); else if (c.do === 'card') this.runTurn(c.i); else if (c.do === 'home') this.runHome(); break; // (2.68.0)
+        case 'lifeDone': this.lifeDone(String(c.id || '')); break; // (2.94.0) sim/lives.js
         case 'spirit': if (c.do === 'enter') this.enterSpirit(c.tier); break; // (2.21.0) draw the Sleeping Blade (sim/spirit.js)
         case 'enterDelve':
           this.enterDelve(c.tier);
@@ -18453,6 +18457,7 @@ Object.assign(World.prototype, wyrmworkMethods); // (2.86.0) sim/wyrmwork.js
 Object.assign(World.prototype, galeworkMethods); // (2.87.0) sim/galework.js
 Object.assign(World.prototype, bloodrageMethods); // (2.85.0) sim/bloodrage.js
 Object.assign(World.prototype, shieldworkMethods); // (2.80.0) sim/shieldwork.js
+Object.assign(World.prototype, livesMethods); // (2.94.0) sim/lives.js
 Object.assign(World.prototype, groveworkMethods); // (2.93.0) sim/grovework.js
 Object.assign(World.prototype, warworkMethods); // (2.92.0) sim/warwork.js
 Object.assign(World.prototype, qStringMethods); // (2.7.0) sim/qstring.js

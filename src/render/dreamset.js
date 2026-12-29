@@ -1,0 +1,48 @@
+// (2.94.0) What a dream's place has that no town in the waking world has (src/lives/, PLACE.dress). 'bones': a city built in the ribs of a giant: the ribs over the street, and the washing hung between them.
+import * as THREE from 'three';
+import { heightAt } from './terrain.js';
+const V3 = THREE.Vector3, TAU = Math.PI * 2, hash = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); }, G = {};
+
+/** Old bone: long grain, pits, cracks and weather stains. Its light and dark is its height as well. */
+function boneSkin() {
+  if (G.skin) return G.skin; const W = 256, H = 512, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = W; c.height = H; x.fillStyle = '#d8d2c4'; x.fillRect(0, 0, W, H); let n = 1; const r = () => hash(n++);
+  for (let i = 0; i < 60; i++) { const px = r() * W, py = r() * H, q = 20 + r() * 60, g = x.createRadialGradient(px, py, 0, px, py, q), d = r() < 0.6; g.addColorStop(0, d ? 'rgba(120,98,66,0.28)' : 'rgba(255,250,236,0.35)'); g.addColorStop(1, 'rgba(120,98,66,0)'); x.fillStyle = g; for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) { x.setTransform(1, 0, 0, 1, ox, oy); x.fillRect(px - q, py - q, q * 2, q * 2); } } x.setTransform(1, 0, 0, 1, 0, 0);
+  for (let i = 0; i < 900; i++) { const px = r() * W, py = r() * H, l = 14 + r() * 90; x.strokeStyle = r() < 0.6 ? `rgba(96,78,52,${0.08 + r() * 0.2})` : `rgba(255,252,240,${0.1 + r() * 0.2})`; x.lineWidth = 0.6 + r() * 1.6; for (const oy of [0, -H]) { x.beginPath(); x.moveTo(px, py + oy); x.quadraticCurveTo(px + (r() - 0.5) * 7, py + l / 2 + oy, px + (r() - 0.5) * 5, py + l + oy); x.stroke(); } }
+  for (let i = 0; i < 26; i++) { let px = r() * W, py = r() * H; x.strokeStyle = 'rgba(58,44,28,0.62)'; x.lineWidth = 0.8 + r() * 1.3; x.beginPath(); x.moveTo(px, py); for (let j = 0; j < 9; j++) { px += (r() - 0.5) * 12; py += 6 + r() * 14; x.lineTo(px, py); } x.stroke(); }
+  for (let i = 0; i < 420; i++) { x.fillStyle = `rgba(70,54,34,${0.2 + r() * 0.35})`; x.beginPath(); x.ellipse(r() * W, r() * H, 0.6 + r() * 1.5, 1 + r() * 3, 0, 0, TAU); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; const map = t, bump = t.clone(); map.colorSpace = THREE.SRGBColorSpace; bump.colorSpace = THREE.NoColorSpace; return (G.skin = { map, bump });
+}
+/** One rib: out of the ground, up, and over. Flat as a rib is, thick where it is bent, with the long grain of old bone in it. */
+function ribGeometry(high, over, seed) {
+  const N = 40, M = 18, C = new THREE.CatmullRomCurve3([new V3(0.6, -1.4, 0), new V3(-0.5, high * 0.24, 0.1), new V3(-0.2, high * 0.55, 0.2), new V3(over * 0.3, high * 0.86, 0.1), new V3(over * 0.68, high, -0.1), new V3(over, high * 0.93, -0.3)]);
+  const pos = [], col = [], uv = [], idx = [], P = new V3(), T = new V3(), S = new V3(0, 0, 1), O = new V3(), base = new THREE.Color(0xd9caa6), dark = new THREE.Color(0x8f7a58), c = new THREE.Color();
+  for (let i = 0; i <= N; i++) {
+    const k = i / N; C.getPointAt(k, P); C.getTangentAt(k, T); O.crossVectors(S, T).normalize(); const r = (0.62 + 0.42 * Math.sin(Math.min(1, k * 1.5) * Math.PI * 0.8) + 0.1 * Math.sin(k * 9 + seed)) * (k > 0.8 ? 1 - ((k - 0.8) / 0.2) ** 2 * 0.72 : 1);
+    for (let j = 0; j <= M; j++) { const a = (j / M) * TAU, jj = j % M, groove = 0.14 * Math.exp(-((Math.cos(a) - 1) ** 2) * 9), rough = 0.035 * (hash(jj * 7 + seed) - 0.5) + 0.03 * Math.sin(k * 31 + jj * 2 + seed), q = r * (1 - groove + rough), y = Math.cos(a) * q * 0.62, z = Math.sin(a) * q * 1.12;
+      pos.push(P.x + O.x * y, P.y + O.y * y, P.z + O.z * y + z); const w = 0.5 * hash(jj * 3 + seed * 5) + 0.28 * hash(Math.floor(k * 26) * 13 + jj) + (k < 0.16 ? (0.16 - k) * 3.4 : 0) + groove * 2; c.copy(base).lerp(dark, Math.min(0.85, w * 0.62)); col.push(c.r, c.g, c.b); uv.push((j / M) * 2, k * 4 + seed * 0.37); }
+  }
+  const W = M + 1; for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) { const a = i * W + j, b = a + 1, d = a + W, e = b + W; idx.push(a, d, b, b, d, e); }
+  pos.push(P.x, P.y, P.z); col.push(base.r, base.g, base.b); uv.push(0.5, 0); for (let j = 0; j < M; j++) idx.push(N * W + j, (N + 1) * W, N * W + j + 1);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+/** The washing: a cord with a sag in it, and cloths pegged along it that move in the wind. */
+function washing(clock, a, b, sag, n, seed) {
+  const g = new THREE.Group(), at = (k) => new V3().lerpVectors(a, b, k).add(new V3(0, -sag * 4 * k * (1 - k), 0)), dir = Math.atan2(-(b.z - a.z), b.x - a.x);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0, 0.2, 0.4, 0.6, 0.8, 1].map(at)), 30, 0.035, 5), G.cord ||= new THREE.MeshStandardMaterial({ color: 0x6a5638, roughness: 1 })));
+  for (let i = 0; i < n; i++) {
+    const k = (i + 0.7 + (hash(i + seed) - 0.5) * 0.5) / (n + 0.4), w = 0.7 + hash(i * 3 + seed) * 0.7, h = 0.8 + hash(i * 5 + seed) * 0.9, geo = new THREE.PlaneGeometry(w, h, 6, 8).translate(0, -h / 2, 0), m = new THREE.Mesh(geo, cloth(clock, [0xe8dcc0, 0xa8442e, 0xd9b45a, 0x4f7086, 0xe8dcc0, 0x7a8a52, 0xc87a4a][Math.floor(hash(i * 11 + seed) * 7)]));
+    m.position.copy(at(k)); m.rotation.y = dir; m.castShadow = true; g.add(m);
+  } return g;
+}
+function cloth(clock, color) {
+  const key = 'c' + color; if (G[key]) return G[key]; const m = new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide });
+  m.onBeforeCompile = (S) => { S.uniforms.uWind = clock; S.vertexShader = S.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWind;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat hang = clamp(-position.y / 1.4, 0.0, 1.3); float ph = modelMatrix[3].x * 0.9 + modelMatrix[3].z * 0.6; transformed.z += hang * (0.26 * sin(uWind * 1.7 + ph) + 0.09 * sin(uWind * 4.1 + ph * 2.0 + position.x * 3.0)); transformed.y += hang * hang * 0.05 * sin(uWind * 1.7 + ph + 1.0);'); };
+  m.customProgramCacheKey = () => 'dreamcloth'; return (G[key] = m);
+}
+/** Called once the map is up; what it adds goes with the map. `ribs`: [x, z, height, how far over]. `lines`: pairs of [x, y, z]. */
+export function dressDream(R, D) {
+  const g = R.exploreGroup; if (!g || !D) return; const set = new THREE.Group(); set.name = 'dream-set'; if (!G.bone) { const S = boneSkin(); G.bone = new THREE.MeshStandardMaterial({ vertexColors: true, map: S.map, bumpMap: S.bump, bumpScale: 3, roughness: 0.86 }); }
+  (D.ribs || []).forEach(([x, z, h, over], i) => { const m = new THREE.Mesh(ribGeometry(h, over, i + 1), G.bone); m.position.set(x, heightAt(x, z), z); m.rotation.y = x > 0 ? Math.PI : 0; m.castShadow = m.receiveShadow = true; set.add(m); });
+  (D.lines || []).forEach(([a, b, sag, n], i) => set.add(washing(R.windClock, new V3(...a), new V3(...b), sag, n, i * 17 + 2))); g.add(set);
+  for (const [name, x, z, o] of D.props || []) R.placeProp(name, g, { x, z, y: heightAt(x, z), ...o });
+}

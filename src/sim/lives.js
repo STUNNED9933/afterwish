@@ -1,0 +1,23 @@
+// (2.94.0) The lives before yours. A subclass is somebody who lived once, long ago, and wanted something with their whole heart; one of them stayed in the hero. They come back in dreams, a part at a time.
+// Ko Ko, 28 December 2026: "each subclass should be deeper than how they gain their powers"; 29 December: "keep working on ... adding the story content". What a dream says and does is in src/lives/, a file each,
+// put there when it is released (AGENTS.md rule 7). This is the little the game itself knows: which there are, who may dream them, and that each has been dreamed.
+// A dream is played in a world of its own (src/ui/dream.js), as the lessons are: nothing in it touches the hero but this one mark and what it pays, once. Take a line out of LIVES and its dream is gone; the mark in the save harms nothing.
+import { expToNext } from './defs.js';
+export const LIVES = {
+  berserker: [{ id: 'berserker1', title: 'The Kingbreaker', name: 'A Good Day', level: 30, mins: 6, line: 'A city built in the bones of a giant, where everything is settled in the ring. You are very good at settling things.' }],
+};
+export const LIFE_PAY = { exp: 0.5, gold: 200, tickets: 3 }; // a share of a level, gold for each level, tickets
+export const allLives = () => Object.entries(LIVES).flatMap(([spec, L]) => L.map((o, part) => ({ ...o, spec, part: part + 1 })));
+/** The save's marks, cleaned: only the dreams there are. (An unknown one is left as it is: a part taken out for a while is not forgotten.) */
+export function cleanLives(raw) { const out = {}; if (raw && typeof raw === 'object') for (const k of Object.keys(raw)) if (/^[a-z]{3,14}\d$/.test(k) && raw[k]) out[k] = 1; return out; }
+export const lifeOf = (p) => LIVES[(p && (p.spec || p.path)) || ''] || [];
+/** The next dream this hero has: { life, open, why } or null. */
+export function lifeNext(p) { const L = lifeOf(p); for (let i = 0; i < L.length; i++) if (!(p.dreams && p.dreams[L[i].id])) return { life: { ...L[i], part: i + 1 }, open: p.level >= L[i].level, why: p.level >= L[i].level ? '' : `From level ${L[i].level}` }; return null; }
+export const livesMethods = {
+  /** (the command `lifeDone`) dreamed to the end: marked, and paid once. */
+  lifeDone(id) {
+    const p = this.player, L = lifeOf(p), i = L.findIndex((o) => o.id === id); if (i < 0 || p.dead || p.level < L[i].level || (p.dreams && p.dreams[id]) || L.slice(0, i).some((o) => !(p.dreams && p.dreams[o.id]))) return false;
+    p.dreams = { ...(p.dreams || {}), [id]: 1 }; const exp = Math.round(expToNext(p.level) * LIFE_PAY.exp), gold = LIFE_PAY.gold * p.level;
+    if (exp > 0 && this.gainExp) this.gainExp(exp); p.gold = (p.gold || 0) + gold; this.emit('lifeTold', { id, exp, gold }); return true;
+  },
+};

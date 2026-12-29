@@ -32,6 +32,8 @@ own. Never copy MapleStory's (or anyone's) names, art, music or sounds.
    private docs and private repository, never in a file, a commit message or a comment here before the chapter is out.
 8. **Long texts carry icons** (Ko Ko, 28 Dec 2026: "all long texts should have icons to support the context, even in detailed mode"): a skill, a cost, a warning, a place is shown beside its words. What T opens is called the
    **Limit Break**.
+9. **A dream is one file** (`src/lives/<subclass><part>.js`, 2.94.0): people, place and words together, so any of them can be rewritten or taken out; the save keeps only that it was dreamed. A chapter is put in this repository on the day it is
+   released (rule 7), is played through by `test/lives.test.mjs`, and is looked at in the page before it goes out (`LIFE=<subclass> python3 -I test/dream.py dist <folder>`). Nobody in it has a place in the waking world (`map: 'dream'`).
 
 ## Map of the code
 

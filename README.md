@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Ley Mage dreams too (2.96.0)
+
+- **The Oracle of Ruin, part one** (`src/lives/leymage1.js`), for the Ley Mage from level 30: two of its three things to do are not fights. A story can mark places to go (`spots`), and let the hero say something out loud (`d.me`).
+- Lines of ley in the ground that run in to where they cross (`src/render/dreamset.js`).
+
 ### The Bulwark dreams too (2.95.0)
 
 - **The Wall at World's End, part one** (`src/lives/bulwark1.js`), for the Bulwark from level 30: a yard, a wall and a gate of their own (`src/render/dreamset.js`), her parry used against a friend, and ground to hold.

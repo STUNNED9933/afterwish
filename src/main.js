@@ -187,7 +187,7 @@ import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld, TRAINERS } from './sim/opening.js';
 import { createDream, dreamPlace, dreamHands } from './ui/dream.js'; // (2.94.0) a dream of the life before this one
 import { lifeNext, lifeOf, allLives } from './sim/lives.js';
-import * as LIFE_BERSERKER1 from './lives/berserker1.js'; import * as LIFE_BULWARK1 from './lives/bulwark1.js';
+import * as LIFE_BERSERKER1 from './lives/berserker1.js'; import * as LIFE_BULWARK1 from './lives/bulwark1.js'; import * as LIFE_LEYMAGE1 from './lives/leymage1.js';
 import { replay } from './ui/replay.js';
 import { makeSteady } from './ui/steady.js';
 import { gpuKind, gpuSay, autoStart } from './ui/gpu.js'; // (2.74.0)
@@ -11918,7 +11918,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     sound: (k) => { if (k === 'good') { sfx.weave(1); sfx.ui(); } else sfx.ui(); },
   });
   // (2.94.0) the life before this one, in dreams (sim/lives.js, ui/dream.js): played as the lesson is, in a world of its own; the hero is saved, and comes straight back
-  const LIFE_FILES = { berserker1: LIFE_BERSERKER1, bulwark1: LIFE_BULWARK1 };
+  const LIFE_FILES = { berserker1: LIFE_BERSERKER1, bulwark1: LIFE_BULWARK1, leymage1: LIFE_LEYMAGE1 };
   const dream = createDream({ world: () => world, ready: () => !(loading && loading.open), hands: dreamHands, keyOf: (s) => (s === 'parry' ? 'Space' : (slotKey(s) || s).toUpperCase()), leave: (told) => leaveDream(told), say: (lines, then) => { afterMoments = then; playLines(lines); },
     sound: (k) => { if (k === 'good') sfx.weave(1); else if (k === 'end') sfx.questDone ? sfx.questDone() : sfx.ui(); else sfx.ui(); } });
   let dreamBack = null;
@@ -11935,7 +11935,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     world = makeWorld({ save: { ...practiceSave({ cls, appearance }, cls, spec), appearance }, cls, mode: 'explore', practice: true });
     dreamPlace(world, LIFE_FILES[L.id]); world.practice.god = true; world.practice.noCd = false; world.manaCost = () => 0;
     renderer.preloadBodies(Object.keys(LIFE_FILES[L.id].BODIES || {})); renderer.setMap(world.map); renderer.dressDream(LIFE_FILES[L.id].PLACE.dress); resetViews(); sfx.unlock(); setMode('play'); arrive(world.map.name, { min: 400 });
-    dream.start(LIFE_FILES[L.id], L, { moved: (id, x, z) => renderer.movePerson(id, x, z), shout: (id, t) => { const s = npcSpot(id); if (s) hud.say(renderer, s, NPCS[id].name, t, 3.2); }, dusk: (on) => document.body.classList.toggle('dream-dusk', on) });
+    dream.start(LIFE_FILES[L.id], L, { moved: (id, x, z) => renderer.movePerson(id, x, z), shout: (id, t) => { if (id === 'me') { hud.say(renderer, { x: world.player.x, z: world.player.z }, hud.myName || 'You', t, 3.4); return; } const s = npcSpot(id); if (s) hud.say(renderer, s, NPCS[id].name, t, 3.2); }, dusk: (on) => document.body.classList.toggle('dream-dusk', on) });
   }
   function leaveDream(told) {
     const back = dreamBack; dreamBack = null; if (sceneOn) { momentQ.length = 0; afterMoments = null; nextMoment(); } dream.stop(); document.body.classList.remove('dream-dusk'); if (back) loading.show('You wake up', 'town'); const tell = () => { if (told && back) later(900, () => applyNow({ type: 'lifeDone', id: back.life })); };
@@ -11947,7 +11947,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   function dreamFrame(dt) {
     if (lifeTold && net && net.server && world && !world.practice && mode === 'play' && world.player && world.player.level > 0 && !(loading && loading.open)) { const id = lifeTold; lifeTold = null; later(1200, () => applyNow({ type: 'lifeDone', id })); }
     if (!dream.on || !world || !world.practice) return; dream.tick(dt);
-    const V = renderer.vfx, R = dream.ring, A = dream.at; if (V && (dreamGlow -= dt) <= 0) { dreamGlow = 0.9; if (R) V.decal({ x: R[0], z: R[1], kind: 'sun', size: R[2] * 2, color: 0xc98a2a, dur: 1.4, fadeIn: 0.4, alpha: 0.35 }); if (A) { V.ring({ x: A[0], z: A[1], r0: 0.4, r1: 2.2, color: 0xffe2a0, dur: 0.8, thick: 0.08 }); } }
+    const V = renderer.vfx, R = dream.ring; if (V && (dreamGlow -= dt) <= 0) { dreamGlow = 0.9; if (R) V.decal({ x: R[0], z: R[1], kind: 'sun', size: R[2] * 2, color: 0xc98a2a, dur: 1.4, fadeIn: 0.4, alpha: 0.35 }); for (const A of dream.spots) { V.ring({ x: A[0], z: A[1], r0: 0.4, r1: 2.2, color: 0xffe2a0, dur: 0.8, thick: 0.08 }); } }
   }
   let dreamGlow = 0, dreamCallT = 0;
   /** In Haven, with a dream not dreamed yet: told where it is, once for each. */
@@ -15614,6 +15614,7 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     CONFIG,
     loadStats, // (1.106) for the loading check (test/loadscreen.py)
     pictures: () => picturesPending(),
+    dreamSpots: () => dream.spots,
     quickMake: () => { makeChar(specsFor(settings.cls)[0], 'Tester'); if (mode === 'chars') startExplore(); }, // (15 Dec) for tests: a character, as the creation page makes one, and Start
     // (2.20.0) for filming and checks, never on the live site: a Test Realm hero of any class, subclass, level and gear,
     // set down on a map ({ cls, spec, level, gear: 'typical' | 'fit', story }, { map, cmd })

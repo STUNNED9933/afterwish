@@ -136,7 +136,7 @@ export function trovePrompt(world, keyOf) {
       dowse: () => [
         [`Draw your Ley Circle (${k('w')}) and stand in it: its needle points to <b>the ley node</b>.`, inLey],
         [`Follow the needle: <b>${Math.round(far)} m</b> to go.`, inLey && far < 6],
-        [`Draw your Ley Circle (${k('w')}) on the node.`, false],
+        ['Bring your circle onto the node.', false],
       ],
       hear: () => [
         ['Go to <b>the calf of light</b>.', far < 14],
@@ -180,7 +180,7 @@ export function troveTip(ev, keyOf) {
     shade: `Only your shadow shows it. Throw your shadow (${k('w')}) around until it glints, then press ${k('w')} again to trade places and take it. ${W.shade.secs} seconds.`,
     kindle: `Raise your Volcano (${k('w')}) right beside the brazier. ${W.kindle.secs} seconds.`,
     glacier: `Blows only chip the ice. Stack Hoarfrost on it, then Shatter it: ${W.glacier.need[r]} Shatter${W.glacier.need[r] === 1 ? '' : 's'} within ${W.glacier.secs} seconds.`,
-    dowse: `Stand in your Ley Circle (${k('w')}): a needle points to the node, louder the nearer you are. Draw your circle on the node. ${W.dowse.secs} seconds.`,
+    dowse: `Stand in your Ley Circle (${k('w')}): a needle points to the node, louder the nearer you are. Bring your circle onto the node. ${W.dowse.secs} seconds.`,
     hear: `Keep it between you and your whale for ${W.hear.need[r]} seconds in all. Point ${k('q')} past it, and your whale swims to the far side.`,
     stitch: `${W.stitch.need[r]} enemies here carry a red scrap each. Sew them all at once.`,
     toll: `Strike until your wings are open, then come down on the bell: ${W.toll.need[r]} time${W.toll.need[r] === 1 ? '' : 's'}.`,

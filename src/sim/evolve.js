@@ -64,10 +64,10 @@ export const OPTS = {
       ],
     },
     c: {
-      skill: 'Threefold Sigil', skills: ['Threefold Sigil', 'Combustion', 'Great Icicle', 'Ley Sigil'],
+      skill: 'Threefold Sigil', skills: ['Threefold Sigil', 'Combustion', 'Great Icicle', 'Upfall'],
       tiers: [
-        [{ id: 'binding', name: 'Binding', text: 'What it erupts under is held where it stands for 1.5 seconds (a boss is not).', behaviour: ['holds what it strikes'] }],
-        [{ id: 'glyph', name: 'Living Glyph', text: 'The closed triangle stays for 3 seconds, a glyph pulsing through everything inside it. (Combustion goes off a second time, for half. A Great Icicle bursts where its point comes down.)', behaviour: ['stays and pulses'] }],
+        [{ id: 'binding', name: 'Binding', text: 'What it erupts under is held where it stands for 1.5 seconds (a boss is not). (An Upfall hangs half a second longer.)', behaviour: ['holds what it strikes'] }],
+        [{ id: 'glyph', name: 'Living Glyph', text: 'The closed triangle stays for 3 seconds, a glyph pulsing through everything inside it. (Combustion goes off a second time, for half. A Great Icicle bursts where its point comes down. What an Upfall drops shakes the ground: everything within 3 m of where it lands is struck for a third.)', behaviour: ['stays and pulses'] }],
       ],
     },
   },
@@ -141,7 +141,7 @@ export const JOB_UPGRADES = {
   // (2.13.3) the Mage's: Flame Fan's fires follow, then the fan sweeps there and back; Threefold Sigil holds, then stays
   mage: {
     x: { skill: 'Flame Fan', skills: ['Flame Fan', 'Fire Torrent'], steps: [opt('mage', 'x', 'wildfire'), opt('mage', 'x', 'firestorm'), null] },
-    c: { skill: 'Threefold Sigil', skills: ['Threefold Sigil', 'Combustion', 'Great Icicle', 'Ley Sigil'], steps: [opt('mage', 'c', 'binding'), opt('mage', 'c', 'glyph'), null] },
+    c: { skill: 'Threefold Sigil', skills: ['Threefold Sigil', 'Combustion', 'Great Icicle', 'Upfall'], steps: [opt('mage', 'c', 'binding'), opt('mage', 'c', 'glyph'), null] },
   },
   rogue: {
     x: { skill: 'Pickpocket', steps: [opt('rogue', 'x', 'sleight'), opt('rogue', 'x', 'shatter'), null] },

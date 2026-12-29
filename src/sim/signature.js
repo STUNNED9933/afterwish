@@ -401,7 +401,6 @@ export const sigMethods = {
           }
           this.delayed.push({ t: S.meet, kind: 'sig', sig: 'tether', slot, x: mx, z: mz, dmg, pid: this.cur.pid });
         } else if (!A.dead && !fixed(A)) this.stun(A, S.alone); // nothing to bind it to: held where it stands
-        if (p.spec === 'leymage' && p.inLey) p.reso = Math.min(this.mods.leyMax || LEY.max, (p.reso || 0) + (B ? 2 : 1)); // (1.42) cast from her Circle, it builds Resonance for each enemy bound
         say('cast', { tx: a0.x, tz: a0.z, bx: b0 ? b0.x : null, bz: b0 ? b0.z : null, pair: !!B });
         break;
       }
@@ -429,6 +428,10 @@ export const sigMethods = {
       case 'pod': this.castPod(slot, x, z, a, dmg, say); break;
       case 'prism': this.castPrism(slot, x, z, a, dmg, say); break; // (2.83.0) sim/prismwork.js
       case 'well': this.castWell(slot, x, z, a, dmg, say); break; // (2.83.0) sim/wellwork.js
+      case 'stars': this.castStars(slot, x, z, a, dmg, say); break; // (2.90.0) sim/starwork.js
+      case 'upfall': this.castUp(slot, x, z, a, dmg, say); break;
+      case 'wide': this.castWide(slot, a, dmg, say); break;
+      case 'tie': this.castTie(slot, x, z, a, dmg, say); break;
       case 'flash': this.castFlash(slot, x, z, a, dmg, say); break; // (2.89.0) sim/rimework.js
       case 'forb': this.castForb(slot, x, z, a, dmg, say); break;
       case 'whirl': this.castWhirl(slot, x, z, a, dmg, say); break; // (2.88.0) sim/emberwork.js

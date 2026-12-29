@@ -13,7 +13,7 @@ export function lessonSkills(list) {
 }
 /** Pure: what a hero has for it: skills that stand still and strike (one that carries them off, or is laid down to wait, shows nothing here). */
 export function lessonList(w) {
-  return ['q', 'z', 'x', 'w', 'c', 'b1', 'b2'].filter((s) => w.kit[s] && !w.kit[s].passive && !w.kit[s].toggle && (w.kit[s].type !== 'sig' || ['rend', 'hang', 'needles', 'scissor', 'powder', 'whirl', 'volcano', 'prism', 'flash', 'forb', 'backdraft', 'brand', 'snap', 'well', 'updraft', 'briar', 'flush', 'dline'].includes(w.kit[s].sig) /* (2.81.0) the Berserker's W: cast like any other */) && typeof w.kit[s].dmg === 'function' && w.abilityUnlocked(s)).map((slot) => ({ slot, cast: w.castTimeOf(slot) })).filter((s) => s.slot === 'q' || s.cast > 0);
+  return ['q', 'z', 'x', 'w', 'c', 'b1', 'b2'].filter((s) => w.kit[s] && !w.kit[s].passive && !w.kit[s].toggle && (w.kit[s].type !== 'sig' || ['rend', 'hang', 'needles', 'scissor', 'powder', 'whirl', 'upfall', 'stars', 'tie', 'volcano', 'prism', 'flash', 'forb', 'backdraft', 'brand', 'snap', 'well', 'updraft', 'briar', 'flush', 'dline'].includes(w.kit[s].sig) /* (2.81.0) the Berserker's W: cast like any other */) && typeof w.kit[s].dmg === 'function' && w.abilityUnlocked(s)).map((slot) => ({ slot, cast: w.castTimeOf(slot) })).filter((s) => s.slot === 'q' || s.cast > 0);
 }
 /** Pure: a try's line for the graph: [[seconds, damage]...] as an SVG path over `w` by `h`, `secs` and `most` across and up. */
 export function linePath(pts, w, h, secs, most) {

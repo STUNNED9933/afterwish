@@ -22,7 +22,7 @@
 //   pyromancer    The Lamplight Shelf a cold brazier: raise your Volcano beside it and the old flame wakes, in its colour
 //   frostbinder   The Glacier Blades a blade locked in ice: blows only chip it; Shatter it, again and again, until it frees
 //   grovekeeper   The Seed Satchel   a wild seed: plant it, grow it with fights nearby (your spirits twice as fast), pick the bloom
-//   leymage       The Ley Stones     a node stirs unseen: stand in your Ley Circle and its needle points; draw the circle on it
+//   leymage       The Ley Stones     a node stirs unseen: stand in your Ley Circle and its needle points; bring the circle onto it
 //   corsair       The Doubloon Chest torn map pieces from kills: three make a map; dig at the X and roll the dice for the coin
 
 import { dCos, dSin, dHypot, dAtan2 } from './dmath.js';
@@ -200,7 +200,7 @@ export const TROVES = {
   },
   leymage: {
     title: 'Ley-Dowser', name: 'The Ley Stones', noun: 'stone', nouns: 'stones', stat: 'haste', method: 'dowse', color: '#c07aff',
-    how: 'A ley node stirs somewhere near, unseen. Stand in your Ley Circle: its needle points to the node, and hums louder the nearer you are. Draw your circle on the node and its stone rises.',
+    how: 'A ley node stirs somewhere near, unseen. Stand in your Ley Circle: its needle points to the node, and hums louder the nearer you are. Bring your circle onto the node and its stone rises.',
     items: [
       it('hearthstone', 'Hearthstone', 0, ['greenwood', 'fen'], 'Marks where two small lines cross, under a farmhouse. The farm has very good luck.'),
       it('milestone', 'Old milestone', 0, ['ridge', 'keep'], 'The road was built along a ley line without knowing it. The stone knew.'),
@@ -589,11 +589,11 @@ export const troveMethods = {
     this.emit('trove', { what: 'step', kind: 'kindle', far: Math.round(dHypot(x - on.x, z - on.z)), x: on.x, z: on.z });
   },
   /** (newkits) a Ley Circle is drawn: on the node? */
-  troveLey(x, z) {
+  troveLey(x, z, quiet = false) {
     const on = this.troveOn;
     if (!on || on.kind !== 'dowse' || !this.cur || this.cur.pid !== on.pid) return;
     if (dHypot(x - on.x, z - on.z) <= WAYS.dowse.near) this.troveWin(on.x, on.z);
-    else this.emit('trove', { what: 'step', kind: 'dowse', far: Math.round(dHypot(x - on.x, z - on.z)), x, z });
+    else if (!quiet) this.emit('trove', { what: 'step', kind: 'dowse', far: Math.round(dHypot(x - on.x, z - on.z)), x, z });
   },
   /** (castAbility) she trades places with her shadow: onto the starglass? */
   troveSwap(x, z) {

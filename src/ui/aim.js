@@ -20,6 +20,7 @@ import { PRISM } from '../sim/prismwork.js'; // (2.83.0)
 import { WELL } from '../sim/wellwork.js'; // (2.83.0)
 import { EMBERS } from '../sim/emberwork.js'; // (2.83.0)
 import { RIME } from '../sim/rimework.js'; // (2.89.0)
+import { STARS } from '../sim/starwork.js'; // (2.90.0)
 import { POWDER } from '../sim/powderwork.js'; // (2.83.0)
 import { DARKS } from '../sim/darkwork.js'; // (2.82.0)
 import { STILL } from '../sim/stillwork.js'; // (2.82.0)
@@ -329,6 +330,10 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
     case 'briar': { const B = p && p.briar, d = Math.max(2, Math.min(GROVE.wall.reach, Math.hypot(gx - hx, gz - hz))), x = B ? B.x : hx + cos * d, z = B ? B.z : hz + sin * d, a = B ? B.a : dir + Math.PI / 2, L = GROVE.wall.len / 2; lane(x - Math.cos(a) * L, z - Math.sin(a) * L, a, L * 2, B ? GROVE.wall.deep + GROVE.wall.near * 2 : GROVE.wall.deep, 0xb8f08a); break; }
     case 'pod': { const P = p && p.pod, d = Math.max(1.5, Math.min(GROVE.pod.reach, Math.hypot(gx - hx, gz - hz))); if (P) ring(P.x, P.z, GROVE.pod.r, 1, 0xb8f08a); else { ring(hx, hz, GROVE.pod.reach, 0.25, 0xb8f08a); ring(hx + cos * d, hz + sin * d, GROVE.pod.r, 1, 0xb8f08a); } break; }
     case 'prism': { const P = p && p.prisms && p.prisms[p.prisms.length - 1]; if (P) { const a = Math.atan2(gz - P.z, gx - P.x); lane(P.x, P.z, a, RIME.icicle.len, RIME.icicle.width, 0xbfe8ff); ring(P.x, P.z, PRISM.near, 0.7, 0xffffff); break; } const d = Math.min(PRISM.reach, Math.max(1.5, Math.hypot(gx - hx, gz - hz))); ring(hx, hz, PRISM.reach, 0.25, 0xbfe8ff); ring(hx + cos * d, hz + sin * d, PRISM.r, 1, 0xbfe8ff); break; } // (2.89.0)
+    case 'stars': { const S = STARS.fall, n = Math.max(S.least, (p && p.reso) || 0), d = Math.min(S.reach, Math.hypot(gx - hx, gz - hz)); ring(hx, hz, S.reach, 0.25, 0xc0a0ff); ring(hx + cos * d, hz + sin * d, n >= STARS.most ? S.greatR : S.r, 1, 0xc0a0ff); break; } // (2.90.0)
+    case 'upfall': { const S = STARS.up, U = p && p.upfall; if (U) ring(U.x, U.z, S.r, 1, 0xffffff); else { const d = Math.min(S.reach, Math.hypot(gx - hx, gz - hz)); ring(hx, hz, S.reach, 0.25, 0xc0a0ff); ring(hx + cos * d, hz + sin * d, S.r, 1, 0xc0a0ff); } break; }
+    case 'wide': ring(hx, hz, p && p.wide ? STARS.wide.pull : STARS.wide.r, 1, 0xc0a0ff); break;
+    case 'tie': { const S = STARS.tie; ring(hx, hz, S.reach, 0.25, 0xc0a0ff); let A = null, bd = 1e9; for (const e of foes) { if (e.dead || Math.hypot(e.x - hx, e.z - hz) > S.reach + (e.radius || 0.6)) continue; const d = Math.hypot(e.x - gx, e.z - gz); if (d < bd) { bd = d; A = e; } } if (A) { ring(A.x, A.z, S.r, 0.8, 0xc0a0ff); for (const e of foes) if (e !== A && !e.dead && Math.hypot(e.x - A.x, e.z - A.z) <= S.r + (e.radius || 0.6)) band(e.x, e.z, Math.atan2(A.z - e.z, A.x - e.x), Math.hypot(A.x - e.x, A.z - e.z), 0.08, 0.8, 0xe0d0ff); } break; }
     case 'flash': { const S = RIME.flash, T = p && p.stone; if (T) { lane(T.x, T.z, dir, RIME.block.len, 2, 0xbfe8ff); for (const e of foes) if (!e.dead && e.blockT > world.time) { band(e.x, e.z, dir, RIME.block.len, 0.1, 0.7, 0xeafaff); ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); } } else for (const o of [-S.arc / 2, 0, S.arc / 2]) band(hx, hz, dir + o, S.len, 0.1, o ? 0.7 : 0.35, 0xbfe8ff); break; }
     case 'forb': { const S = RIME.orb, O = (world.projectiles || []).find((q) => q.fx === 'forb' && !q.dead && q.pid === pid); if (O) { const d = Math.max(1.5, Math.min(S.throw, Math.hypot(gx - hx, gz - hz))); band(hx, hz, dir, d, 0.1, 0.7, 0xbfe8ff); ring(hx + cos * d, hz + sin * d, S.r, 1, 0xbfe8ff); } else ring(hx, hz, S.seek, 0.6, 0xbfe8ff); break; }
     case 'well': { const d = Math.min(WELL.reach, Math.hypot(gx - hx, gz - hz)), W = p && p.well; ring(hx, hz, WELL.reach, 0.25, 0xc0a0ff); if (W) ring(W.x, W.z, WELL.burst, 1, 0xffffff); else ring(hx + cos * d, hz + sin * d, WELL.r, 1, 0xc0a0ff); break; }
@@ -373,13 +378,6 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       for (const e of foes) { const d = Math.hypot(e.x - ax, e.z - az) - (e.radius || 0.6); if (d < best) { best = d; A = e; } }
       if (!A) { ring(ax, az, 1.2, 0.5); break; }
       ring(A.x, A.z, (A.radius || 0.6) + 0.45, 1, 0xffffff); ring(A.x, A.z, S.radius, 0.45); disc(A.x, A.z, S.radius, 0.07);
-      break;
-    }
-    case 'circle2': {
-      ring(hx, hz, range, 0.3);
-      ring(ax, az, S.r); disc(ax, az, S.r, 0.14);
-      const fx = p.ley ? p.ley.x : hx, fz = p.ley ? p.ley.z : hz;
-      lane(fx, fz, Math.atan2(az - fz, ax - fx), Math.hypot(ax - fx, az - fz), S.width);
       break;
     }
     case 'crescent': {

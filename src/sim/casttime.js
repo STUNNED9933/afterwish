@@ -32,7 +32,7 @@ export const CAST_BALANCE = { bulwark: 1.165, samurai: 1.075, windrunner: 1.055,
 const NO_CAST = new Set(['dash', 'blinkTo', 'leystep', 'leap', 'iaidash', 'transform', 'combo', 'dice', 'calm', 'overclock', 'grapple', 'spin', 'umbralshadows', 'turret']);
 // (1.73) the kinds that strike one enemy they must find first (strikeTargetFor looks as their own code does)
 const NEEDS_FOE = new Set(['strike', 'barrage', 'ricochet', 'blink', 'requiem', 'verdict', 'shot', 'gaze']);
-const SIG_CAST = new Set(['slip', 'elder' /* (2.87.0; Four Winds is off at once) */, 'flush', 'dline' /* (2.86.0; Dragonback is off at once) */, 'updraft', 'briar', 'home', 'pod', 'well', 'prism', 'snap', /* (2.88.0: the Pyromancer's other keys are off at once; 2.89.0: and the Frostbinder's) */ 'powder', 'scissor', 'needles', 'hang', 'rend' /* (2.81.0) */, 'tripline', 'bank', 'flail', 'swap', 'sigil' /* (2.7.1, 2.9.0, 2.10.0; not Pickpocket: a slip past an enemy's blow must be at once): the short wind-up, and its pay, of the line, cone and ring skills they replaced */, 'skyfall', 'gather', 'bounce', 'totem', 'lifegift', 'uproot', 'hush', 'xmark', 'crescent', 'eclipse', 'chain', 'hook', 'mine', 'backdraft', 'freeze', 'brand', 'circle2', 'tether', 'lane', 'gyre']);
+const SIG_CAST = new Set(['slip', 'elder' /* (2.87.0; Four Winds is off at once) */, 'flush', 'dline' /* (2.86.0; Dragonback is off at once) */, 'updraft', 'briar', 'home', 'pod', 'upfall', 'tie', 'prism', 'snap', /* (2.88.0: the Pyromancer's other keys are off at once; 2.89.0: and the Frostbinder's) */ 'powder', 'scissor', 'needles', 'hang', 'rend' /* (2.81.0) */, 'tripline', 'bank', 'flail', 'swap', 'sigil' /* (2.7.1, 2.9.0, 2.10.0; not Pickpocket: a slip past an enemy's blow must be at once): the short wind-up, and its pay, of the line, cone and ring skills they replaced */, 'skyfall', 'gather', 'bounce', 'totem', 'lifegift', 'uproot', 'hush', 'xmark', 'crescent', 'eclipse', 'chain', 'hook', 'mine', 'backdraft', 'freeze', 'brand', 'tether', 'lane', 'gyre']);
 /**
  * (2.78.0) Ko Ko, 28 December 2026: "I also feel attacks should not have delayed damage from the instant the skill is cast. Players will know that they successfully hit by the hit effects and dmg number
  * popping up." These were waited for twice: the cast, and then again while the thing they called fell (a rain of arrows, a glacier, a pillar), up to a second in all. What falls now starts falling while
@@ -42,7 +42,7 @@ export const FALLS = {
   berserker: { fifth: 0.4 }, bulwark: { b2: 0.4, fifth: 0.4 }, samurai: { en1: 0.2, fifth: 0.4 },
   sharpshooter: { b2: 0.3, fifth: 0.4 }, windrunner: { b2: 0.2, b3: 0.25, fifth: 0.4 }, grovekeeper: { b1: 0.25, b3: 0.3, fifth: 0.4 },
   assassin: { b3: 0.45, fifth: 0.4 }, shadowdancer: { b2: 0.23, b3: 0.17, fifth: 0.4 }, corsair: { fifth: 0.4 },
-  pyromancer: { b2: 0.33, en2: 0.38, fifth: 0.4 }, frostbinder: { b2: 0.33, en2: 0.38, fifth: 0.4 }, leymage: { r: 0.25, b1: 0.33, en1: 0.2, en2: 0.38, fifth: 0.4 },
+  pyromancer: { b2: 0.33, en2: 0.38, fifth: 0.4 }, frostbinder: { b2: 0.33, en2: 0.38, fifth: 0.4 }, leymage: { r: 0.25, en1: 0.2, en2: 0.38, fifth: 0.4 },
   whalesinger: { en1: 0.2, en2: 0.13, fifth: 0.4 }, soulstitcher: { en1: 0.2, en2: 0.35, fifth: 0.4 }, dawnwing: { en1: 0.2, en2: 0.35, fifth: 0.4 },
 };
 /** Seconds to cast a skill of this damage (as a multiple of attack damage) and cooldown. */

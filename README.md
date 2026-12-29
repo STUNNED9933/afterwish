@@ -164,6 +164,18 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Ley Mage, and her stars (2.90.0)
+
+Ko Ko, 29 December 2026: "its effects and sounds are not bad just that the kit itself is not good compared to the other kits, also a little to complicated especially with the r using resonance whose term also overlaps with out arcane force".
+Her light, runes and sounds stay. One idea: every skill she lands puts a star in orbit round her. `src/sim/starwork.js`, drawn by `src/render/starfx.js`:
+
+- **Stars** (up to five; seven with the Limit Break's perk) strike what they touch. The word Resonance is only the Sigils' now.
+- **R: Starfall** throws them all, near the cursor; the fifth is a great one. A small count on the key says how many.
+- **A: Ley Circle** goes where she goes and pulses; stars come two at a time in it. Again: it opens out and throws them up. **E: Ley Step**, and again within three seconds: back.
+- **S: Upfall**: they fall up, hang and come down. **D: Wide Orbit**: the stars swing out; again, in, with everybody. **F: Ley Tether** pulls everybody near into the one it is thrown at.
+- **X: Event Horizon**: a hole over her head that draws in and eats shots, each one a star. **T: Cataclysm** always wakes the Ley Ascendant.
+- Gone: Resonance, Orrery, Ley Sigil, Second Circle, Ley Anchor.
+
 ### The Frostbinder, her ice sent on its way (2.89.0)
 
 Ko Ko, 29 December 2026: "the ice mage effects and sounds are pretty satisfying, but the kit itself is horrible comparatively. could also use a revamp." Her ice and its sounds stay; what the keys do with it is new.

@@ -26,7 +26,7 @@ function setup(spec, spots) {
 // every subclass has one, and its text names what the numbers say
 {
   let n = 0;
-  for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig') { n++; ok((SIG[B[k].sig] || SIG2[B[k].sig] || MENDER_SIGS.has(B[k].sig) || B[k].sig === 'dback' /* (2.86.0) sim/wyrmwork.js */ || B[k].sig === 'blastjump' /* (2.88.0) sim/emberwork.js */ || B[k].sig === 'coin' /* (2.83.0) sim/powderwork.js */) && typeof B[k].dmg === 'function' && B[k].desc.length > 40, `${spec} ${B[k].name}: a known mechanic with a text`); }
+  for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig') { n++; ok((SIG[B[k].sig] || SIG2[B[k].sig] || MENDER_SIGS.has(B[k].sig) || B[k].sig === 'dback' /* (2.86.0) sim/wyrmwork.js */ || B[k].sig === 'blastjump' /* (2.88.0) sim/emberwork.js */ || B[k].sig === 'wide' || B[k].sig === 'tie' /* (2.90.0) sim/starwork.js */ || B[k].sig === 'coin' /* (2.83.0) sim/powderwork.js */) && typeof B[k].dmg === 'function' && B[k].desc.length > 40, `${spec} ${B[k].name}: a known mechanic with a text`); }
   ok(n === 3 * Object.keys(BOOK).length && Object.keys(BOOK).every((sp) => ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length >= 2) && Object.keys(BOOK).every((sp) => new Set(['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').map((k) => BOOK[sp][k].sig)).size === ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length), 'thirty-six signature skills: every subclass has three, and no bar has two of a kind', String(n) + ' ' + Object.keys(BOOK).filter((sp) => !['b1', 'b2', 'b3'].some((k) => BOOK[sp][k].type === 'sig')).join(','));
   ok(inLane(5, 0.5, 0, 0, 1, 0, 8, 2) && !inLane(5, 1.5, 0, 0, 1, 0, 8, 2) && !inLane(9, 0, 0, 0, 1, 0, 8, 2), 'a lane is a lane');
   const c = { sx: 0, sz: 0, cx: 5, cz: 5, ex: 10, ez: 0 }, mid = curveAt(c, 0.5);
@@ -210,15 +210,6 @@ function setup(spec, spots) {
   run(3); ok(!w.projectiles.some((q) => q.sig === 'totem'), '...gone after 8 seconds');
 }
 // (2.88.0) Cinder Chain is gone: the Pyromancer's D is Blast Jump (test/emberwork.test.mjs)
-{ // Ley Mage, Ley Tether: two enemies pulled into each other; one alone is held; a boss is not moved
-  const { foes, run, cast, took } = setup('leymage', [[8, -3], [8, 3], [8, 14]]);
-  run(0.05); cast('b2', 8, -3); const evs = run(0.8);
-  const gap = Math.hypot(foes[0].x - foes[1].x, foes[0].z - foes[1].z);
-  ok(gap < 2 && took(foes[0]) > 0 && took(foes[1]) > 0 && took(foes[2]) === 0 && foes[0].state === 'stunned' && evs.some((e) => e.type === 'sig' && e.sig === 'tether' && e.k === 'meet'), 'Ley Tether: the two are struck, pulled into each other and held; the ground bursts where they meet', `${gap.toFixed(1)} m apart`);
-  const A = setup('leymage', [[8, 0]]); A.run(0.05); const x0 = A.foes[0].x; A.cast('b2', 8, 0); A.run(0.3);
-  ok(A.took(A.foes[0]) > 0 && A.foes[0].state === 'stunned' && Math.abs(A.foes[0].x - x0) < 0.01, '...one alone is struck and held where it stands');
-  const B = setup('leymage', [[8, -3], [8, 3]]); B.foes[0].def = Object.assign({}, B.foes[0].def, { boss: true }); B.run(0.05); const bx = B.foes[0].x, bz = B.foes[0].z; B.cast('b2', 8, -3); B.run(0.8);
-  ok(Math.abs(B.foes[0].x - bx) < 0.01 && Math.abs(B.foes[0].z - bz) < 0.01 && Math.hypot(B.foes[1].x - bx, B.foes[1].z - bz) < 2.6, '...a boss is not moved: the other is pulled to it');
-}
+// (2.90.0) Ley Tether pulls everybody near into the one it is thrown at (test/starwork.test.mjs)
 console.log(`signature: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

@@ -28,7 +28,6 @@ export const SKILL_SHORT = {
   'Pinning Shot': 'A heavy arrow through a line that slows everything it hits.',
   'Threefold Sigil': 'Set three sigils as you move; the third closes a triangle and it erupts.', // (2.11.0)
   Combustion: 'Snap your fingers: everything burning goes up where it stands. No aiming.',
-  'Ley Sigil': 'Set three ley sigils as you move; the third closes a triangle and it erupts.',
   Pickpocket: 'Slip past an enemy; mid wind-up, steal its blow and throw it back.', // (2.10.0)
   'Shadow Swap': 'Throw a dagger, then trade places with it (an enemy is left facing away).', // (2.10.0)
 // (2.68.0) the R key (sim/rkeys.js)
@@ -42,7 +41,8 @@ export const SKILL_SHORT = {
   'Wake the Elder': 'An old tree gets up and fights for you. Again: he charges where you point.',
   'Curtain Call': 'Cut through an enemy, and every shadow of yours with you.',
   Skate: 'Skate off on your own ice. A ring round them freezes what is inside; again: the track shatters.',
-  Orrery: 'Stars circle you and strike; press again to drop them where you aim.',
+  Starfall: 'Throw every star round you, one after another. The fifth is a great one.',
+  Upfall: 'They fall up into the air, hang there, and come down hard. Again: down now.',
   'Shield Stomp': 'Stomp the ground: drag everything near to you and make it fight you.', // (2.80.0)
   'Vault': 'Leap over your shield to where you aim, and land on them.',
   'Flail Swing': 'Swing an enemy round you as a club, then throw it.', // (2.9.0)
@@ -109,9 +109,9 @@ export const SKILL_SHORT = {
   'Leaf on the Wind': 'Bound forward; your spirits hit harder and you attack faster for a while.',
   'Heart of the Grove': 'Become a Spirit of the Grove: bark takes your hits and thorns fly by themselves.',
   'Ley Bolt': 'A bolt, two that cross where you aim, and a heavy one.',
-  'Ley Circle': 'Draw a circle at your feet: inside it you hit harder and cast faster. Press again to put it away.',
-  'Ley Step': 'Blink back into your circle from anywhere, or blink forward.',
-  'Cataclysm': 'Drop a star on a spot. Stronger the more Resonance you have built.',
+  'Ley Circle': 'A circle goes where you go: you hit harder, and it pulses. Again: it throws them up.',
+  'Ley Step': 'Blink forward. Press again within 3 seconds to go back.',
+  'Cataclysm': 'A star the size of a house falls, and you wake as the Ley Ascendant.',
   'Flintlock Shot': 'Shots leave powder casks; the third press, the blunderbuss, sets them off.',
   'Loaded Dice': 'Roll a die for 10 seconds of luck: speed, crits, damage, or all three.',
   'Grapple Hook': 'Pull yourself to an enemy. Your next skill hits harder and always crits.',
@@ -196,8 +196,8 @@ export const SKILL_SHORT = {
   'Brittle': 'Passive: frozen or very chilled enemies stagger when you hit them.',
   "Winter's Heart": 'Passive: you chill enemies near you, and chilled enemies take more from you.',
   // ---- Ley Mage book
-  'Second Circle': 'Draw a second circle; a burning line runs between your circles.',
-  'Ley Tether': 'Bind two enemies together: they are pulled in and held.',
+  'Wide Orbit': 'Your stars swing out wide. Again: they snap in and bring everybody with them.',
+  'Ley Tether': 'Everybody near the one you point at is pulled into it, and they smash together.',
   'Undertow': 'Hold to sink under the world, untouchable and fast. Let go to breach: the longer under, the bigger.',
   'Twin Quarry': 'Passive: hitting a marked enemy copies some damage to other marked ones.',
   'Clear Sight': 'Passive: your Ley Mark grows stronger the longer it stays on an enemy.',

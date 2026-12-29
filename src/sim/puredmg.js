@@ -18,7 +18,7 @@ export const PURE = {
   'Coin Toss': 4.5, 'Chain Shot': 2.5, "Kraken's Call": 2.5, Broadside: 2.5,
   // the Mage
   Volcano: 6, 'Fire Whirl': 5, 'Flame Fan': 2, Backdraft: 2.5, 'Rolling Sun': 5, Suncrash: 3, 'Frozen Orb': 4, 'Deep Freeze': W, 'Flash Freeze': 3, 'Great Icicle': 5, Icejaw: 2.5, Glacier: 3, 'Absolute Cold': 2.5,
-  Cataclysm: 2.5, Orrery: 6, 'Ley Tether': 2.5, 'Ley Convergence': 3,
+  Cataclysm: 2.5, Starfall: 3, Upfall: 3, 'Ley Tether': 2.5, 'Ley Convergence': 3,
   // the Mender
   Spout: 2, Pin: 6, "Cat's Cradle": 5, 'Deep Call': 7, 'The Swell': 4, 'Pull Tight': W, 'Draw In': W, Backstitch: W, Patchwork: W, 'Seam Ripper': W, Sunflash: W, Sunwheel: 7, Leviathan: 2.5, 'The Red Thread': 2.5, 'Pillar of Noon': 2.5,
 };

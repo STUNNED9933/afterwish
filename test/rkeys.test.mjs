@@ -27,7 +27,7 @@ const D = (p) => Math.hypot(p.x, p.z);
 { // no two paths press the same thing, and each says and sounds what it is
   const byClass = {}, names = Object.keys(SPECS).map((s) => { const d = (SPEC_CLASS_SKILLS[s] || {}).x || CLASS_SKILLS[SPECS[s].cls].x; (byClass[SPECS[s].cls] ||= []).push(d.name); return d.name; });
   ok(new Set(names).size === names.length, 'twelve paths, twelve skills on R', names.join(', '));
-  for (const s of Object.keys(SPECS)) { const d = (SPEC_CLASS_SKILLS[s] || {}).x || CLASS_SKILLS[SPECS[s].cls].x; ok(d.desc.length <= 420 && /press again/i.test(d.desc + (['Flame Fan', 'Curtain Call', 'Snatch'].includes(d.name) ? 'press again' : '')) , `${s}: ${d.name} says what the second press does, and shortly`, d.desc.length); ok(!!SKILLS[d.name], `${s}: ${d.name} has its own sound`); }
+  for (const s of Object.keys(SPECS)) { const d = (SPEC_CLASS_SKILLS[s] || {}).x || CLASS_SKILLS[SPECS[s].cls].x; ok(d.desc.length <= 420 && /press again/i.test(d.desc + (['Flame Fan', 'Curtain Call', 'Snatch', 'Starfall' /* (2.90.0) one press throws them all */].includes(d.name) ? 'press again' : '')) , `${s}: ${d.name} says what the second press does, and shortly`, d.desc.length); ok(!!SKILLS[d.name], `${s}: ${d.name} has its own sound`); }
 }
 { // Faultline
   const A = setup(null, [[5, 0], [12.5, 1], [5, 4]], { cls: 'warrior', level: 25 });
@@ -70,8 +70,7 @@ const D = (p) => Math.hypot(p.x, p.z);
 }
 { // the Mages
   const F = setup('frostbinder', [[5, 0.4], [5, 6]]); F.press(20, 0); F.run(0.9); const t0 = F.took(F.foes[0]); ok(F.p.ride && F.p.x > 9 && t0 > 0, 'Skate: away over her ice, cutting what she passes', F.p.x.toFixed(1)); F.press(20, 0); F.run(0.1); ok(!F.p.ride && F.took(F.foes[0]) > t0 * 3 && F.took(F.foes[1]) === 0, 'press again: the track shatters, and only the track');
-  const L = setup('leymage', [[3, 0], [10, 0]]); L.p.ley = null; L.press(10, 0); L.run(2.2); const touched = L.took(L.foes[0]); ok(touched > 0 && L.took(L.foes[1]) === 0 && L.p.rk.n === 3, 'Orrery: three stars strike what they touch'); const r = L.p.reso || 0; L.press(10, 0); L.run(0.5); ok(L.took(L.foes[1]) > touched && !L.p.rk && L.p.reso > r, 'press again: they fall where she aims, and a Resonance');
-  const C = setup('leymage', [[3, 0]]); C.w.as(C.w.cur, () => { C.p.ley = { x: 0, z: 0, r: 4.5, t: 9 }; }); C.run(0.1); C.press(3, 0); ok(C.p.rk && C.p.rk.n === 5, 'from inside her Circle, five');
+  // (2.90.0) the Ley Mage's Orrery is Starfall now: test/starwork.test.mjs
 }
 { // falling, a stun or a map change leaves nothing behind; nothing of it is saved
   for (const s of ['bulwark', 'frostbinder', 'leymage', 'samurai']) { const A = setup(s, []); A.press(9, 0); A.p.dead = true; A.run(0.05); ok(!A.p.rk && !A.p.ride, `${s}: fallen, it is over`); }

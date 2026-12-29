@@ -109,7 +109,7 @@ export const AWAKEN = {
   },
   leymage: {
     q: { name: 'Arc Bolt', kind: 'spread', most: 2, reach: 7, share: 0.4, text: 'Ley Bolt arcs to 2 more enemies within 7 m (40%).' },
-    w: { name: 'Circle of Binding', kind: 'pull', at: 'circle', r: 0, text: 'Ley Circle draws the enemies inside it to its middle as it is drawn (bosses hold their ground).' },
+    w: { name: 'Circle of Binding', kind: 'pull', at: 'circle', r: 0, text: 'Ley Circle draws the enemies inside it in to you as it comes (bosses hold their ground).' },
     e: { name: 'Phase Step', kind: 'after', r: 4, mult: 0.7, delay: 0.3, at: 'from', text: 'Where Ley Step took you from bursts a moment later (4 m, 70%).' },
     r: { name: 'Ascension', kind: 'formBurst', r: 8, src: 'q', mult: 1.5, ley: true, text: 'As the Ascendant wakes, a wave of ley rolls out (8 m, 150% of Ley Bolt) and Ley Marks everything it strikes.' },
   },

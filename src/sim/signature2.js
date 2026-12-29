@@ -51,8 +51,7 @@ export const SIG2 = {
   // (2.15.4) Samurai, Hundred Moons (Z, a minute's wait): `cuts` crossings of everything within `radius` over `dur`
   // seconds while nothing reaches him, each `share` of the skill; the last stuns `stun` and opens every wound.
   moons: { radius: 9, dur: 1.2, cuts: 8, share: 0.22, stun: 1 }, // (share: the Z slot's damage is scaled to its minute; eight of these about what Quiet Sheath opened there)
-  // Ley Mage, Second Circle: a small circle, and a line of ley between it and the first (or herself).
-  circle2: { r: 3, lasts: 8, every: 0.5, width: 1.6, share: 0.16 },
+
 };
 
 // (1.45) The Mage's Flame Fan (a class skill, sim/classskills.js): no longer one flat cone. Five tongues of fire sweep
@@ -170,10 +169,6 @@ export const sig2Methods = {
         say('cast', { arc: F.arc, len: range });
         break;
       }
-      case 'circle2':
-        p.ley2 = { x: r2(ax), z: r2(az), r: S.r, t: S.lasts, slot, dmg, next: S.every };
-        say('cast', { tx: p.ley2.x, tz: p.ley2.z, radius: S.r, lasts: S.lasts });
-        break;
       default:
         break;
     }
@@ -392,7 +387,7 @@ export const sig2Methods = {
   },
 
   stepSigHero2(p, dt) {
-    if (p.dead) { p.sigFall = null; p.sigTrance = p.sigBrace = p.sigDraw = p.sigDouble = p.ley2 = p.sigHeavy = p.sigLink = null; p.sigStreamT = 0; }
+    if (p.dead) { p.sigFall = null; p.sigTrance = p.sigBrace = p.sigDraw = p.sigDouble = p.sigHeavy = p.sigLink = null; p.sigStreamT = 0; }
     const Hv = p.sigHeavy;
     if (Hv && (Hv.t -= dt) <= 0) {
       // (1.44) a heavy blow: the wind-up is over and it goes; or its recovery is
@@ -453,20 +448,6 @@ export const sig2Methods = {
         if (I.t <= 0 || !e || e.dead) { I.done = true; this.sigIceBreak(I); }
       }
       p.sigIce = p.sigIce.filter((I) => !I.done);
-    }
-    const L = p.ley2;
-    if (L) {
-      const S = SIG2.circle2;
-      L.t -= dt; L.next -= dt;
-      if (L.t <= 0 || p.spec !== 'leymage') p.ley2 = null;
-      else if (L.next <= 0) {
-        L.next += S.every;
-        // the line of ley: from the first circle if one stands, from herself if not
-        const fx = p.ley ? p.ley.x : p.x, fz = p.ley ? p.ley.z : p.z, len = dist(L.x, L.z, fx, fz);
-        let n = 0;
-        if (len > 0.5) for (const e of this.sigLaneFoes(fx, fz, dAtan2(L.z - fz, L.x - fx), len, S.width)) { this.hitEnemy(e, L.dmg * S.share, { source: L.slot }); n++; }
-        this.emit('sig', { k: 'beat', slot: L.slot, sig: 'circle2', x: fx, z: fz, tx: L.x, tz: L.z, n, w: S.width, radius: S.r });
-      }
     }
   },
 

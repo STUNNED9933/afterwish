@@ -2,6 +2,7 @@ import { skyFx } from './skyfx.js'; // (2.84.0) the three archers'
 import { galeFx, elderView, elderStep } from './galefx.js'; // (2.87.0) the Windrunner's, and the Grovekeeper's Elder
 import { wyrmFx, diveFx } from './wyrmfx.js'; // (2.86.0) the Sharpshooter's
 import { prismFx, wellFx } from './prismfx.js'; // (2.83.0) the Frostbinder's and the Ley Mage's
+import { starFx } from './starfx.js'; // (2.90.0) the Ley Mage's
 import { rimeFx, forbView, forbStep } from './rimefx.js'; // (2.89.0) the Frostbinder's
 import { emberFx, whirlView, whirlStep, volcanoView, volcanoStep, sunView, sunStep } from './emberfx.js'; // (2.83.0) the Pyromancer's
 import { powderFx } from './powderfx.js'; // (2.83.0) the Corsair's
@@ -479,6 +480,7 @@ export function sigEvent(R, ev, S) {
     case 'flush': case 'dline': case 'dback': case 'wyrmfire': wyrmFx(R, ev); break; // (2.86.0) wyrmfx.js
     case 'updraft': case 'home': case 'briar': case 'pod': case 'pierce': skyFx(R, ev); break; // (2.84.0) skyfx.js
     case 'prism': prismFx(R, ev); break; // (2.83.0) prismfx.js
+    case 'stars': case 'ring': case 'upfall': case 'wide': case 'tie': case 'hole': starFx(R, ev); break; // (2.90.0) starfx.js
     case 'rime': case 'flash': case 'forb': rimeFx(R, ev); break; // (2.89.0) rimefx.js
     case 'well': wellFx(R, ev); break;
     case 'ember': case 'whirl': case 'torrent': case 'volcano': case 'snap': case 'blastjump': case 'living': case 'backdraft': case 'wheel': emberFx(R, ev); break; // (2.88.0) emberfx.js
@@ -507,10 +509,6 @@ export function sigEvent(R, ev, S) {
         for (const f of [0.35, 0.7, 1]) puff(ev.x + Math.cos(ev.dir) * ev.len * f, ev.z + Math.sin(ev.dir) * ev.len * f, 6, { y: 0.5, color: f === 1 ? C[4] : C[3], speed: 3, up: ev.el === 'ice' ? 2 : 5, life: 0.4 });
         circ(ev.tx, ev.tz, 0.3, ev.radius, { dur: 0.25, color: C[3] }); R.flash(disc, { x: ev.tx, z: ev.tz, y: 0.09, color: C[5], from: ev.radius, to: ev.radius, dur: ev.lasts, opacity: 0.22 });
       }
-      break;
-    case 'circle2':
-      if (k === 'cast') { circ(ev.tx, ev.tz, 0.3, ev.radius, { dur: 0.3, color: 0xffffff }); circ(ev.tx, ev.tz, ev.radius, ev.radius, { dur: ev.lasts, opacity: 0.9 }); circ(ev.tx, ev.tz, ev.radius * 0.6, ev.radius * 0.6, { dur: ev.lasts, opacity: 0.45, color: 0xffffff }); R.flash(disc, { x: ev.tx, z: ev.tz, y: 0.09, color: 0x7a4ae0, from: ev.radius, to: ev.radius, dur: ev.lasts, opacity: 0.16 }); }
-      else if (k === 'beat') { const d = Math.atan2(ev.tz - ev.z, ev.tx - ev.x), L = Math.hypot(ev.tx - ev.x, ev.tz - ev.z); band(ev.x, ev.z, d, L, ev.w, { dur: 0.5, opacity: 0.3 }); band(ev.x, ev.z, d, L, 0.14, { y: 0.5, dur: 0.5, color: 0xffffff, opacity: 0.95 }); if (ev.n > 0) puff(ev.x + Math.cos(d) * L * 0.5, ev.z + Math.sin(d) * L * 0.5, 6, { speed: 3, up: 3 }); }
       break;
     case 'crescent':
       if (k === 'burst') { circ(ev.x, ev.z, 0.4, ev.radius); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x5a7aff, from: ev.radius, to: ev.radius, dur: 0.3, opacity: 0.35 }); puff(ev.x, ev.z, 22, { color: 0xffffff }); }

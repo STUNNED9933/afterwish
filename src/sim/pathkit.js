@@ -17,7 +17,6 @@
 //   Mage      the Fan         Pyromancer: it blows her fires on the ground forward, and each flares as it goes
 //             the Sigil       Pyromancer: every fire of hers inside the triangle goes up with it
 //                             Frostbinder: its edges stand as walls of ice
-//                             Ley Mage: closed round her Ley Circle it gives Resonance; with none drawn, it draws one
 import { dHypot, dAtan2, dCos, dSin } from './dmath.js';
 import { RKEY } from './rkeys.js'; // (2.68.0)
 
@@ -48,9 +47,6 @@ export const PATH = {
   },
   sharpshooter: {
     c: { name: 'Called Angle', text: 'From its first rebound on, the arrow always crits.' },
-  },
-  leymage: {
-    c: { name: 'Drawn Circle', text: 'Close it round the middle of your Ley Circle for 2 Resonance. With no circle standing, it draws one there for 7 seconds.' },
   },
   assassin: {
     c: { name: 'Left Open', text: 'Whatever you trade places with is Exposed for 4 seconds, and Shadowstrike is ready.' },
@@ -201,11 +197,6 @@ export const pathKitMethods = {
     const p = this.player, pid = this.cur.pid;
     if (!this.pathOf(slot)) return 1;
     const inside = (o) => (small ? dist(o.x, o.z, x, z) <= 3 : triHas(o.x, o.z, pts));
-    if (p.spec === 'leymage') {
-      const L = p.ley && p.ley.t > 0 ? p.ley : null;
-      if (L && inside(L)) { p.reso = Math.min(this.mods.leyMax || 5, (p.reso || 0) + PATHN.reso); this.emit('path', { k: 'ring', spec: 'leymage', x: L.x, z: L.z, r: L.r }); }
-      else if (!L) { p.ley = { x: r1(x), z: r1(z), r: PATHN.circleR, t: PATHN.circleFor }; this.emit('path', { k: 'ring', spec: 'leymage', x: r1(x), z: r1(z), r: PATHN.circleR }); }
-    }
     return 1;
   },
   /** (each step while they stand) A Frostbinder's edges: whoever is on one side of a wall stays there. */

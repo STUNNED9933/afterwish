@@ -254,7 +254,6 @@ export const rkeyMethods = {
   rkStarFall(d) {
     const p = this.player, foes = this.sigRingFoes(d.x, d.z, RKEY.orrery.fallR);
     for (const e of foes) this.hitEnemy(e, d.dmg, { source: d.slot, heavy: true });
-    if (foes.length && p.spec === 'leymage') p.reso = Math.min(this.mods.leyMax || 5, (p.reso || 0) + 1);
     this.emit('sig', { k: 'land', slot: d.slot, sig: 'orrery', x: d.x, z: d.z, r: RKEY.orrery.fallR, n: d.n });
   },
 

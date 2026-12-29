@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.90.0",
+  "title": "The Ley Mage throws stars",
+  "items": [
+   "Every skill you land puts a star round you, up to five. They hit whatever they touch. R throws them all, and the fifth is a great one.",
+   "A: your Ley Circle now goes where you go, and pulses. Press again and it opens out and throws everyone up.",
+   "S: the ground lets go. Enemies fall up, hang there and come down hard. D: your stars swing out wide, then snap in and drag everybody with them.",
+   "E: step away, and press again to step back. F pulls everyone near your target into it. X is a black hole over your head that eats shots.",
+   "T no longer needs charging. One press: a star falls and you are the Ley Ascendant."
+  ]
+ },
+ {
   "version": "2.89.0",
   "title": "The Frostbinder sends the ice",
   "items": [

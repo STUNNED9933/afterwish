@@ -90,8 +90,8 @@ export const CODEX_ENTRIES = {
   ],
   leymage: [
     P('q', 'e', 'Bolt Step', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'from' }, 'Bolt, then step.', 'Ley Step within a moment of Ley Bolt bursts where you were (4 m, 80% of the bolt).'),
-    P('w', 'q', 'Charged Circle', 'spread', { most: 3, reach: 8, share: 0.4, ley: true }, 'Draw the circle, then the bolt.', 'Ley Bolt right after Ley Circle arcs to 3 more enemies within 8 m (40%), Ley Marking them.'),
-    P('e', 'w', 'Ley Shelter', 'guard', { share: 0.12, secs: 5 }, 'Step, then draw.', 'Ley Circle straight after Ley Step shields you for 12% of your health, for 5 seconds.'),
+    P('w', 'q', 'Charged Circle', 'spread', { most: 3, reach: 8, share: 0.4, ley: true }, 'The circle, then the bolt.', 'Ley Bolt right after Ley Circle arcs to 3 more enemies within 8 m (40%), Ley Marking them.'),
+    P('e', 'w', 'Ley Shelter', 'guard', { share: 0.12, secs: 5 }, 'Step, then turn.', 'Ley Circle straight after Ley Step shields you for 12% of your health, for 5 seconds.'),
     P('z', 'e', 'Well Step', 'nova', { r: 4, mult: 1, src: 'z', at: 'land' }, 'Open the Well, then step.', 'Ley Step after Ley Well bursts where you land (4 m, 100% of Ley Well).'),
   ],
   ...on(M_CODEX), // (the Mender: menderpaths.js, only while it is open)

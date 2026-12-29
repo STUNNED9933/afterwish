@@ -1246,7 +1246,8 @@ export class Hud {
       if (r) {
         // (1.16.13) the Frostblade's Whiteout fills the same way, in frost
         const white = F && F.id === 'frostbinder' && !p.whiteout ? Math.min(1, (F.meter || 0) / 100) : 0;
-        const reso = p.spec === 'leymage' && !F ? Math.min(1, (p.reso || 0) / LEY.max) : 0; // (1.31) the Ley Mage's Resonance fills Cataclysm
+        const reso = 0; // (2.90.0: the Ley Mage's stars circle her; nothing fills Cataclysm)
+        { const xs = this.slots.x && this.slots.x.el, n = p.spec === 'leymage' ? p.reso || 0 : -1; if (xs && this.starN !== n) { this.starN = n; xs.dataset.stars = n > 0 ? n : ''; xs.classList.toggle('stars-full', n >= LEY.max); } } // (2.90.0) how many Starfall would throw
         const gale = p.spec === 'windrunner' && !F ? Math.min(1, (p.gale || 0) / FORM.galeMax) : reso || white; // (28 Dec) and her dragon's Hunger, in ember
         r.style.setProperty('--gale', gale);
         r.classList.toggle('gale', gale > 0 || (p.spec === 'windrunner' && !F));

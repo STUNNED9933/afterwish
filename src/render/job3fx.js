@@ -1,5 +1,6 @@
 // (1.74.38) Job Advancement v3's effects (sim/jobs3.js emits 'jobFx' with these kinds). Particles, light and rings
 // only: no drawn lines (Ko Ko, 11 December 2026: "i don't really like these lines as skill effect").
+import { holeFx } from './starfx.js'; // (2.90.0)
 import { livingFx } from './emberfx.js'; // (2.88.0)
 import { tetherFx, rushFx, rushSlamFx } from './redfx.js'; // (2.81.0)
 import * as THREE from 'three';
@@ -402,6 +403,7 @@ export function enlFx(r, ev) {
     case 'zero': V.iceSpikes({ x, z, radius: ev.r || 8, n: 18, dur: 1.6 }); burst(V, x, z, ev.r || 8, { c1: 0xffffff, c2: 0x9adfff, frame: F.SNOW, n: 40 }); r.shake = Math.max(r.shake, 0.45); return true;
     case 'domeShatter': V.iceSpikes({ x, z, radius: ev.r || 5, n: 12, dur: 1.2 }); fan(V, x, z, ev.pts, { frame: F.SHARD, c1: 0xffffff, c2: 0x9adfff, T: 0.18, arc: 0.6, n: 2 }); return true;
     // ---- Ley Mage
+    case 'hole': holeFx(r, ev); return true; // (2.90.0) starfx.js
     case 'anchor': V.well({ x, z, radius: 1.1, dur: ev.secs || 10 }); // (2.49.0) a door kept open for her
        lasting(r, null, ev.secs || 10, () => { if (Math.random() < 0.3) V.emit({ x: x + rnd(1), y: 0.3, z: z + rnd(1), n: 1, frame: F.RUNE, color: 0xd8d0ff, color2: 0x7a6aff, size: 0.4, life: 0.8, up: 1.2, always: true }); }); return true;
     case 'anchorBack': burst(V, x, z, ev.r || 4, { c1: 0xe0d8ff, c2: 0x7a6aff, frame: F.RUNE, n: 20 }); burst(V, ev.ex, ev.ez, ev.r || 4, { c1: 0xe0d8ff, c2: 0x7a6aff, frame: F.RUNE, n: 20 }); return true;

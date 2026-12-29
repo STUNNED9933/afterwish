@@ -312,7 +312,7 @@ export const REACTIONS = {
   },
   // (1.57) The Ley Mage: an enemy that bears her Ley Mark (Ley Well lays it). The mark is the point of the Well: her
   // other skills strike it 15% harder (that is her gain on a lone boss), and each sets off its own reaction onto the
-  // others near it. (Unspared, Convergence fed Cataclysm's own resonance and more than doubled her: measured.)
+  // others near it. (Unspared, Convergence more than doubled her: measured.)
   leymage: {
     primer: 'Ley Mark', primerSlot: 'z', when: 'an enemy that bears your Ley Mark', primed: (w, e, pid) => (e.leyMarkT > w.time && e.leyMarkPid === pid ? e : null),
     by: {
@@ -320,11 +320,11 @@ export const REACTIONS = {
       q: { name: 'Bolt Along the Line', share: 0.3, leap: { most: 2, reach: 9 }, text: 'the bolt runs on along the mark: up to 2 other enemies within 9 m take 30% of the hit.' },
       w: { name: 'Charged Circle', share: 0.35, radius: 4.5, spare: true, text: 'the circle charges round the mark: every other enemy within 4.5 m takes 35% of the hit.' },
       e: { name: 'Ley Flare', share: 0.3, radius: 3, spare: true, text: 'the step flares on the mark: every other enemy within 3 m takes 30% of the hit.' },
-      c: { name: 'Seal Resonance', share: 0.35, radius: 5.5, spare: true, stun: 0.3, text: 'the sigil resonates with the mark: every other enemy within 5.5 m takes 35% of the hit and is stunned for 0.3 seconds.' },
+      c: { name: 'Falling Together', share: 0.35, radius: 5.5, spare: true, stun: 0.3, text: 'what falls on the mark falls on its neighbours: every other enemy within 5.5 m takes 35% of the hit and is stunned for 0.3 seconds.' },
       b3: { name: 'Eruption Line', share: 0.4, radius: 4.8, spare: true, text: 'the ground breaks along the mark: every other enemy within 4.8 m takes 40% of the hit.' },
-      x: { name: 'Prism', share: 0.4, leap: { most: 3, reach: 7 }, text: 'the mark splits the light: up to 3 other enemies within 7 m take 40% of the hit and are marked too.',
+      x: { name: 'Split Light', share: 0.4, leap: { most: 3, reach: 7 }, text: 'the mark splits the star: up to 3 other enemies within 7 m take 40% of the hit and are marked too.',
         then: (w, { struck, d }) => { for (const o of struck) if (!o.dead) { leyMarkOn(w, o, d.pid); } } },
-      b1: { name: 'Resonance', share: 0.5, radius: 4, spare: true, text: 'the circle rings on it: every other enemy within 4 m of the marked one takes 50% of the hit.' },
+      b1: { name: 'Ringing Orbit', share: 0.5, radius: 4, spare: true, text: 'the orbit rings on it: every other enemy within 4 m of the marked one takes 50% of the hit.' },
       b2: { name: 'Crosscurrent', share: 0.5, leap: { most: 2, reach: 9 }, text: 'the tether runs on through the mark: up to 2 other enemies within 9 m take 50% of the hit and are marked too.',
         then: (w, { struck, d }) => { for (const o of struck) if (!o.dead) { leyMarkOn(w, o, d.pid); } } },
       r: { name: 'Convergence', share: 0.7, radius: 7, spare: true, big: true, text: 'every line meets at the mark: every other enemy within 7 m takes 70% of the hit and is marked. The biggest of them.',
@@ -387,7 +387,7 @@ const ENL_REACT = {
     en2: { name: 'Glacial Heart', share: 0.6, radius: 7, spare: true, frost: 2, text: 'the cold reaches the heart of the frost: every other enemy within 7 m takes 60% of the hit and 2 Hoarfrost.', then: frostOn },
   },
   leymage: {
-    en1: { name: 'Ley Echo', share: 0.3, leap: { most: 3, reach: 8 }, text: 'the anchor echoes through the mark: up to 3 other enemies within 8 m take 30% of the hit and are Ley Marked.', then: leyOn },
+    en1: { name: 'Ley Echo', share: 0.3, leap: { most: 3, reach: 8 }, text: 'the hole pulls through the mark: up to 3 other enemies within 8 m take 30% of the hit and are Ley Marked.', then: leyOn },
     en2: { name: 'Convergent Lines', share: 0.6, radius: 6, spare: true, text: 'the beams meet at the mark: every other enemy within 6 m takes 60% of the hit and is Ley Marked.', then: leyOn },
   },
   ...on(M_ENL_BY), // (the Mender: menderpaths.js, only while it is open)
@@ -594,7 +594,7 @@ export const chainMethods = {
     }
     if (pr.winter && e.frostT > 0 && e.frostStacks > 0) k *= 1 + this.prK('winter').amp;
     if (pr.clearSight && e.leyMarkT > now && e.leyMarkPid === pid && e.leySince <= now) k *= 1 + Math.min(this.prK('clearSight').max, this.prK('clearSight').per * (now - e.leySince));
-    if (pr.leyHeart && p.ley2 && dist(e.x, e.z, p.ley2.x, p.ley2.z) <= p.ley2.r + e.radius) k *= 1 + this.prK('leyHeart').amp;
+    if (pr.leyHeart && p.ley && dist(e.x, e.z, p.x, p.z) <= p.ley.r + e.radius) /* (2.90.0) her circle goes where she goes; it only ever counted in the Second Circle */ k *= 1 + this.prK('leyHeart').amp;
     if (pr.dragonBlood && p.dbT > now) k *= 1 + this.prK('dragonBlood').per * (p.dbN || 0);
     if (pr.deepRoots && this.turrets.some((t) => t.pid === pid && dist(t.x, t.z, p.x, p.z) <= this.prK('deepRoots').reach)) k *= 1 + this.prK('deepRoots').amp;
     if (pr.oldGrowth) k *= 1 + this.prK('oldGrowth').per * (p.growN || 0);

@@ -66,7 +66,7 @@ export const FREE_AIM = new Set([
   // moving yourself
   'dash', 'blinkTo', 'leystep', 'grapple', 'leap', 'phantom', 'anchor', 'stream', 'leywalk',
   // putting something down
-  'turret', 'leycircle', 'totem', 'circle2', 'shadowcast',
+  'turret', 'leycircle', 'totem', 'shadowcast',
   // for an ally
   'lifegift',
   ...(CONFIG.MENDER ? ['bubble', 'snatch', 'whaleride', 'noon'] : []), // (the Mender's: sim/menderkit.js; Snatch finds its own, whoever is nearest the cursor, friend or foe)
@@ -80,7 +80,7 @@ export const FREE_AIM = new Set([
  * a kick sent somewhere (Send Off), and moves of your own (Crimson Rush, Hundred Blossoms, Shadow Swap, Eclipse Gate).
  * By the skill's name without its rank (Ricochet III is Ricochet).
  */
-export const HAND_AIM = new Set(['Blast Jump', 'Tripline', 'Dragonline', 'Flush', 'Dragonback', 'Windfall', 'Four Winds', 'Wake the Elder', 'Shield Ride', 'Skate', 'Frozen Orb', 'Chain Axe', 'Hanging Cut', 'Moon on Water', 'Powder Line', 'Deck Gun', 'Coin Toss', 'Bank Shot', 'Homeward Arrow', 'Briar Wall', 'Updraft', 'Wyrm Snare', 'Seedfall', 'Sunwall', 'Mirror Ice', 'Turning Wind', 'Tailwind Trail', 'Send Off', 'Crimson Rush', 'Hundred Blossoms', 'Shadow Swap', 'Eclipse Gate']);
+export const HAND_AIM = new Set(['Blast Jump', 'Tripline', 'Dragonline', 'Flush', 'Dragonback', 'Windfall', 'Four Winds', 'Wake the Elder', 'Shield Ride', 'Skate', 'Frozen Orb', 'Ley Step', 'Chain Axe', 'Hanging Cut', 'Moon on Water', 'Powder Line', 'Deck Gun', 'Coin Toss', 'Bank Shot', 'Homeward Arrow', 'Briar Wall', 'Updraft', 'Wyrm Snare', 'Seedfall', 'Sunwall', 'Mirror Ice', 'Turning Wind', 'Tailwind Trail', 'Send Off', 'Crimson Rush', 'Hundred Blossoms', 'Shadow Swap', 'Eclipse Gate']);
 export const handAimByDefault = (def) => !!def && HAND_AIM.has(String(def.name || '').replace(/ [IVX]+$/, ''));
 
 /** Does this skill aim itself? */

@@ -68,7 +68,7 @@ ok(BAR_ROWS[2][1] === 'en1' && BAR_ROWS[2][2] === 'en2', 'and stand on the bar w
   ok(enlightOf(w3.player) === 0, 'never the Second before the First');
 }
 // ---- every subclass's X and C
-const CHAIN = { whalesinger: 'It bounces', soulstitcher: 'All the others', dawnwing: 'A second noon', berserker: 'The tether snaps', bulwark: 'Sunwall tolls', sharpshooter: 'Sky Lance splits', windrunner: 'Eye of Heaven over the road', assassin: 'Shadow Waltz ends on the brand', shadowdancer: 'The puppet steps through', corsair: 'The kraken hurls', leymage: 'The anchor answers', pyromancer: 'A second sun', grovekeeper: 'Worldroot draws the seeds', samurai: 'Hundred Blossoms, there and back', frostbinder: 'Mirror Ice shatters' };
+const CHAIN = { whalesinger: 'It bounces', soulstitcher: 'All the others', dawnwing: 'A second noon', berserker: 'The tether snaps', bulwark: 'Sunwall tolls', sharpshooter: 'Sky Lance splits', windrunner: 'Eye of Heaven over the road', assassin: 'Shadow Waltz ends on the brand', shadowdancer: 'The puppet steps through', corsair: 'The kraken hurls', leymage: 'The hole answers', pyromancer: 'A second sun', grovekeeper: 'Worldroot draws the seeds', samurai: 'Hundred Blossoms, there and back', frostbinder: 'Mirror Ice shatters' };
 for (const spec of Object.keys(ENL_SKILLS)) {
   const X = ENL_SKILLS[spec].en1, C = ENL_SKILLS[spec].en2;
   // X alone, then C alone (each strikes)
@@ -97,14 +97,7 @@ for (const spec of Object.keys(ENL_SKILLS)) {
   }
 }
 // ---- a few of them more closely
-{
-  const t = setup('leymage');
-  t.cast('en1', t.e.x, t.e.z, 0.2);
-  const ax = t.p.x;
-  t.p.x = t.p.px = t.x0 - 6; t.run(0.1);
-  t.w.command({ type: 'cast', slot: 'en1', x: t.e.x, z: t.e.z, free: true }); t.run(0.1);
-  ok(Math.abs(t.p.x - ax) < 0.5 && t.fx('anchorBack').length === 1, 'Ley Anchor: X again blinks you back to it, pulsing both places');
-}
+// (2.90.0) the Ley Mage's X is Event Horizon now: test/starwork.test.mjs
 {
   const t = setup('berserker');
   t.cast('en1', t.e.x, t.e.z, 0.3);

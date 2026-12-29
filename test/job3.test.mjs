@@ -230,10 +230,8 @@ u.run(9.5); // (2.88.0) it was a Line of Fire that rose again further on
   ok(t.fx('leyLine').length === 1, 'Ley Line: Ley Step leaves a Ley Line');
   const u = setup('leymage');
   u.p.reso = 5; u.cast('r', u.e, 1.6);
-  ok(u.fx('secondStar').length === 1, 'Twin Stars: at full Resonance a second star falls');
-  const v = setup('leymage');
-  v.p.reso = 1; v.cast('r', v.e, 1.6);
-  ok(v.fx('secondStar').length === 0, 'and not below it');
+  ok(u.fx('secondStar').length === 1, 'Twin Stars: a second star falls');
+  // (2.90.0) it no longer asks how many stars she has
 }
 // ---- the talents and gear that only lengthened autopilot, made effects of their own (1.74.38)
 {

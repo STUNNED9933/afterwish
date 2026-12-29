@@ -79,8 +79,8 @@ export const SPEC_CARDS = {
     ['long_winter', 'Deep Winter', 'They can be frozen over again sooner than anybody else would.', '0.6 s after a Shatter, not 1.5. Frozen Orb comes back 20% sooner.'],
   ],
   leymage: [
-    ['ley_circle', 'Ley Lines', 'Stand in your circle: you hit harder there.', '25% more, and a 15% chance that a skill has no cooldown.'],
-    ['convergence', 'Resonance', 'Each skill cast there is a note. Cataclysm plays them all.', 'Up to 5.'],
+    ['orrery', 'Falling Stars', 'Every skill you land puts a star round you. They strike what they touch.', 'Up to 5. Starfall (R) throws them all.'],
+    ['ley_circle', 'Ley Circle', 'It goes where you go. While it turns you hit harder, and stars come in twos.', '25% more, and a 15% chance that a skill has no cooldown.'],
   ],
   corsair: [
     ['loaded_dice', 'Close Call', 'Bad luck looks after you: a low roll, and the next blow glances off.', `A one, two or three. Half the blow. ${CLOSE_CALL.most} can wait.`, 'save'],

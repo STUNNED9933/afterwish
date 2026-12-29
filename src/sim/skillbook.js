@@ -171,15 +171,15 @@ export const BOOK = {
       desc: 'A wall of ice 7 m wide slides 12 m away from you, carrying everything in front of it. Where it stops it shatters: what it carried, and whatever stands there, is hit again and frozen for 1.5 seconds. (A boss is too heavy to carry: the ice breaks over it.)' }),
   },
   leymage: {
-    b1: sig('b1', 'circle2', { name: 'Second Circle', icon: 'second_circle', cd: 12, range: 14,
-      rule: 'The Circle: stand in either and you are in your Ley Circle.',
-      desc: 'A second, smaller circle (3 m) on a spot up to 14 m away, for 8 seconds. A line of ley runs between your two circles and burns what stands on it twice a second. With no first circle drawn, the line runs from the circle to you, and moves as you move.' }),
-    b2: sig('b2', 'tether', { name: 'Ley Tether', icon: 'trine', cd: 14, range: 13,
-      rule: 'Resonance: cast from inside your Ley Circle, it builds one for each enemy bound.',
-      desc: 'Bind the enemy nearest where you aim (up to 13 m) to the enemy nearest it (within 9 m) with a ley line: both are struck, pulled into each other and held for 1 second, and where they meet the ground bursts, 3 m round. An enemy with no one near is struck and held for 1.5 seconds. (A boss is not moved: the other is pulled to it.)' }),
+    b1: sig('b1', 'wide', { name: 'Wide Orbit', icon: 'second_circle', cd: 12, range: 0, radius: 5.6,
+      rule: 'Stars: with fewer than three, there are three.',
+      desc: 'For 5 seconds your stars swing out to 5.6 m and circle twice as fast, striking everybody round you as you run. Press again and they snap back in and bring everybody within 7.5 m with them, to your feet. They do that by themselves at the end.' }),
+    b2: sig('b2', 'tie', { name: 'Ley Tether', icon: 'convergence', cd: 14, range: 13,
+      rule: 'Ley Mark: it leaves your mark on everyone it ties.',
+      desc: 'Everybody within 7 m of the enemy you point at (up to 13 m away, ten of them) is tied to it and pulled into it. They are held for a second, and where they meet the ground bursts, 3.6 m round: harder for each of them. (Something too heavy to move stays, and the rest come to it.)' }),
     // (2.34.0) Undertow (it was Ley Walk). Ko Ko, 24 Dec 2026: "she should sink into another dimension while the skill is
     // held, and come out dealing massive damage". Held now, and the Breach grows with the time under (SIG.leywalk).
-    b3: sig('b3', 'leywalk', { name: 'Undertow', icon: 'convergence', cd: 20, range: 0, radius: 4.8,
+    b3: sig('b3', 'leywalk', { name: 'Undertow', icon: 'ley_sigil', cd: 20, range: 0, radius: 4.8,
       rule: 'The Circle: breach inside it and the tear is a third wider and harder.',
       desc: 'Hold to sink under the world: for up to 3 seconds nothing can touch you, you move much faster, and you pass under trees, rocks and walls. Let go to breach: the ground tears open where you come up. The longer you stayed under, the bigger the breach: from 4.8 m wide at a touch to 7.2 m and six times as hard after the full 3 seconds. You cast nothing while under. A quick tap stays under; press again to come up.' }),
   },
@@ -201,7 +201,7 @@ export const LINKS = {
   corsair: [['b1', 'b2'], ['b3', 'b1']], // Coin Toss into Chain Shot; Double or Nothing into Coin Toss
   pyromancer: [['b1', 'b2'], ['b3', 'b2']], // Blast Jump into Backdraft; Rolling Sun into Backdraft
   frostbinder: [['b2', 'b3'], ['b1', 'b2']], // Icejaw into Glacier; Deep Freeze into Icejaw
-  leymage: [['b1', 'b2'], ['b2', 'b3']], // Second Circle into Ley Tether into Undertow
+  leymage: [['b1', 'b2'], ['b2', 'b3']], // Wide Orbit into Ley Tether into Undertow
   ...on(M_LINKS), // (the Mender: menderpaths.js, only while it is open)
 };
 for (const [spec, list] of Object.entries(LINKS)) for (const [from, to] of list) {
@@ -297,7 +297,7 @@ const MORE_PASSIVES = {
   },
   leymage: {
     p2: { name: 'Clear Sight', icon: 'pv_leymage_p2', apply: pr('clearSight'), desc: `The longer your Ley Mark has stood on an enemy, the more it gives: ${pct(PR.clearSight.per)}% more for each second, up to ${pct(PR.clearSight.max)}% (on top of the mark's own). Keep the Lance on it and the mark never lapses.` },
-    p3: { name: 'Ley Heart', icon: 'pv_leymage_p3', apply: pr('leyHeart'), desc: `An enemy standing in your Ley Circle takes ${pct(PR.leyHeart.amp)}% more from everything you do. Draw the circle where the fight will be.` },
+    p3: { name: 'Ley Heart', icon: 'pv_leymage_p3', apply: pr('leyHeart'), desc: `An enemy standing in your Ley Circle takes ${pct(PR.leyHeart.amp)}% more from everything you do.` },
   },
   sharpshooter: {
     p1: { name: "Hunter's Eye", icon: 'pv_sharpshooter_p1', apply: pr('huntersEye'), desc: `Your critical hits on an enemy within your dragon\'s reach deal a further ${pct(PR.huntersEye.crit)}% damage. It shows you where to shoot.` },

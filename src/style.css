@@ -2672,6 +2672,9 @@ button.ghost.danger:hover:not(:disabled) { color: #ffd0d6; border-color: #ff7a8a
     linear-gradient(0deg, transparent calc(var(--lv) - 3px), #ffffff calc(var(--lv) - 2px), #ffffff var(--lv), transparent var(--lv)),
     linear-gradient(0deg, rgba(150, 215, 255, 0.6) 0, rgba(205, 238, 255, 0.32) var(--lv), transparent var(--lv)); } /* (1.16.13) Whiteout */
 .slot.gale.frosty::before { background: conic-gradient(#d6f2ff calc(var(--gale) * 360deg), rgba(255, 255, 255, 0.14) 0); }
+/* (2.90.0) the Ley Mage's Starfall: how many stars it would throw */
+.slot[data-stars]:not([data-stars=""])::before { content: '\2605' attr(data-stars); position: absolute; left: 50%; top: -9px; transform: translateX(-50%); z-index: 4; padding: 1px 6px; border-radius: 9px; background: #2a1c5c; color: #e8deff; font: 700 11px/14px var(--ui, inherit); box-shadow: 0 0 0 1px #8a6cf0; pointer-events: none; }
+.slot.stars-full[data-stars]::before { background: #8a5cff; color: #fff; box-shadow: 0 0 10px 2px #b69aff; }
 .slot.gale-full.frosty::after { background: radial-gradient(circle, rgba(220, 242, 255, 0.45), rgba(150, 215, 255, 0.12) 72%); }
 .slot.gale-full.frosty { box-shadow: 0 0 0 2px #ffffff, 0 0 18px 4px #9ad8ff, 0 0 36px 8px rgba(154, 216, 255, 0.45); animation-name: frostPulse; }
 @keyframes frostPulse { 50% { box-shadow: 0 0 0 2px #ffffff, 0 0 28px 8px #9ad8ff, 0 0 52px 14px rgba(154, 216, 255, 0.55); } }

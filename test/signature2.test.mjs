@@ -24,7 +24,7 @@ function setup(spec, spots, seed = 5) {
 { // all twelve are in the book, one for each subclass, and no book skill is only a shape any more
   const kinds = new Set(), shapes = [];
   for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) { if (B[k].type !== 'sig') shapes.push(`${spec} ${B[k].name}`); if (SIG2[B[k].sig]) kinds.add(B[k].sig); }
-  ok(kinds.size === 12, 'twelve new signature skills (2.86.0: the Sharpshooter\'s Long Draw is gone: sim/wyrmwork.js Dragonback)', [...kinds].join(' '));
+  ok(kinds.size === 11, 'eleven of the twelve new signature skills (2.90.0: the Ley Mage\'s Second Circle is gone: sim/starwork.js Wide Orbit; 2.86.0: the Sharpshooter\'s Long Draw is gone: sim/wyrmwork.js Dragonback)', [...kinds].join(' '));
   ok(shapes.length === 0, 'no skill of the book is only a shape', shapes.join(', '));
 }
 { // Berserker: Blood Frenzy (Battle Trance until 1.69)
@@ -141,16 +141,11 @@ function setup(spec, spots, seed = 5) {
   A.run(3.6); // (2.89.0: it stands for 4 s)
   ok(iced && b1 > b0 && A.took(A.foes[1]) > b1 && !(A.foes[0].iceT > 0), 'Deep Freeze: a block of ice her hits glance off, and it breaks for what it kept', `${iced} ${b0} ${b1}`);
 }
-{ // Ley Mage: Second Circle
-  const A = setup('leymage', [[5, 0]]); A.cast('b1', 10, 0); A.run(1.3);
-  ok(A.p.ley2 && A.took(A.foes[0]) > 0 && !A.p.inLey, 'Second Circle: with no first circle the line of ley runs from it to her and burns what stands on it');
-  A.p.x = A.p.px = A.p.ley2.x; A.p.z = A.p.pz = A.p.ley2.z; A.run(0.1);
-  ok(A.p.inLey, 'and standing in it she is in her Ley Circle');
-}
+// (2.90.0) Second Circle is gone: the Ley Mage's D is Wide Orbit (test/starwork.test.mjs)
 { // (1.51) the Mage's class skills in each subclass's own element
   const names = {};
   for (const spec of ['pyromancer', 'frostbinder', 'leymage']) { const A = setup(spec, [[4, 0]]); names[spec] = ['z', 'x', 'c'].map((k) => A.w.kit[k].name).join(', '); }
-  ok(/Skate/.test(names.frostbinder) /* (2.68.0) the R key is each path's own */ && !/Flame|Fire|Ember|Cinder|Spark/.test(names.frostbinder) && !/Frost|Ice|Rime|Icicle/.test(names.pyromancer) && /Ley Well, Orrery, Ley Sigil/.test(names.leymage) /* (2.11.0) the ring is Threefold Sigil now, in her element */, 'no Mage subclass carries another element\'s class skill', JSON.stringify(names));
+  ok(/Skate/.test(names.frostbinder) /* (2.68.0) the R key is each path's own */ && !/Flame|Fire|Ember|Cinder|Spark/.test(names.frostbinder) && !/Frost|Ice|Rime|Icicle/.test(names.pyromancer) && /Ley Well, Starfall, Upfall/.test(names.leymage) /* (2.11.0) the ring is Threefold Sigil now, in her element */, 'no Mage subclass carries another element\'s class skill', JSON.stringify(names));
   const F = setup('frostbinder', [[4, 0.3]]); F.cast('x', 6, 0); F.run(1.8);
   ok(F.foes[0].frostStacks >= 1 && !(F.foes[0].burnStacks > 0) , 'Skate leaves Hoarfrost, and nothing burns', `${F.foes[0].frostStacks} frost, ${F.foes[0].burnStacks || 0} burn`);
   const P = setup('pyromancer', [[4, 0.3]]); P.cast('x', 6, 0); P.run(0.6);

@@ -55,12 +55,7 @@ const sit = (A) => { for (const e of A.foes) if (!e.dead) { e.state = 'recover';
   const D = setup('corsair', [[5, 0]]); D.foes[0].state = 'windup'; D.foes[0].t = 5; D.foes[0].atk = { name: 'x', parryable: true }; D.cast('x', 5, 0); D.w.step(CONFIG.TICK); ok(D.p.sureSix, 'Stolen Luck: the dice are loaded'); D.p.castLock = 0; D.p.dash = null; D.all.length = 0; D.cast('q', 5, 0); D.run(0.1); ok(D.all.some((e) => e.type === 'jackpot') && !D.p.sureSix, 'and the next skill is a Jackpot');
 }
 // (2.88.0) Bellows and Kiln went with the Pyromancer's fan and sigil: her R and S are her own now (test/emberwork.test.mjs)
-{ // Mage: the Sigil
-  const close = (A, pts) => { A.cast('c', ...pts[0], true); A.run(0.15); A.again('c', ...pts[1]); A.run(0.15); A.again('c', ...pts[2]); A.run(0.1); };
-  const tri = [[2, -4], [8, -4], [5, 5]];
-  const L = setup('leymage', [[5, 0]]); L.p.ley = null; close(L, tri); ok(L.p.ley && L.p.ley.t > 5 && evs(L, 'ring').length === 1, 'Drawn Circle: with none standing it draws one'); L.p.cd.c = 0; const r0 = L.p.reso || 0; close(L, tri); ok(L.p.reso >= Math.min(5, r0 + 2), 'closed round it, two Resonance', `${r0} ${L.p.reso}`);
-// (2.89.0) Walled In went with the Frostbinder's Rime Sigil: her S is the Great Icicle
-}
+// (2.89.0, 2.90.0) Walled In and Drawn Circle went with the Mages' sigils: a Great Icicle (test/rimework.test.mjs) and an Upfall (test/starwork.test.mjs) now
 // ------------------------------------------------------------------ (2.44.0) an ultimate worth pressing
 { // Corsair: the die he rolls loads his ship
   const A = boss('corsair', [[6, 0]]); A.w.as ? A.w.as(A.w.cur, () => A.w.enterForm('corsair')) : A.w.enterForm('corsair'); A.run(0.2); sit(A);

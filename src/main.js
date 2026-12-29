@@ -6978,7 +6978,7 @@ if (!open) covers.push(cover(at, true));
     corsair: 'Cutlass, flintlock and dice: steady fighting, with lucky rolls that pay out big.',
     pyromancer: 'Sets the ground alight and keeps everything burning, then becomes the Phoenix.',
     frostbinder: 'Piles frost on enemies and shatters it; later, a sword of ice and a dance.',
-    leymage: 'Draws a circle and fights from inside it: there every spell is faster and stronger.',
+    leymage: 'Every spell brings a star down to circle them. Then they throw the lot.',
     whalesinger: 'A great whale of light fights beside her. Whatever stands between the two of them is struck twice.',
     soulstitcher: 'Sews enemies together: strike one, and all the others feel it. Then pull the thread.',
     dawnwing: 'A spear and a pair of wings, up close: she climbs with every blow, and comes down with a shield for everyone near.',
@@ -12262,12 +12262,6 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         hud.float(renderer, ev.x, 1.8, ev.z, ev.stage + 1 >= ev.of ? 'Land it!' : 'It fights!', 'chain big');
         sfx.ping();
         fishHud('bite', ev);
-        break;
-      case 'leyOff': // (1.71.5) the Ley Mage puts her circle away
-        if (ev.pid != null && ev.pid !== myPid()) break;
-        renderer.vfx && renderer.vfx.emit({ x: ev.x, y: 0.4, z: ev.z, n: 18, frame: 14, color: 0xd8c8ff, color2: 0x6a50ff, size: 0.45, life: 0.6, speed: 2, spread: ev.r * 0.8, up: 2, drag: 2 });
-        hud.feedText('Ley Circle put away: Ley Step blinks where you aim.');
-        sfx.ui();
         break;
       case 'fishPress': { // (1.71.3) Bad, Good or Perfect, said the moment you press
         if (ev.pid != null && world.cur && ev.pid !== myPid()) break;

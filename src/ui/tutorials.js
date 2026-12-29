@@ -60,7 +60,7 @@ const RKEY_TEACH = {
   'Whirl of Blades': '<b>Round once, then again somewhere else.</b> Press again and you are behind the enemy you point at.',
   'Curtain Call': '<b>Your shadows go with you.</b> Each cuts in from where it stands, so set them out first.',
   Skate: '<b>Skate a ring round them.</b> What is inside it freezes. Press again and your whole track shatters.',
-  Orrery: '<b>Stay close and the stars do the work.</b> Press again to drop them where you point.',
+  Starfall: '<b>Land your skills, and stars gather round you.</b> At five, throw them: the last one is a great one.',
 };
 
 import { SIGIL_DAILY, DEPTH_RES, caelumNeed } from '../sim/sigils.js'; import { CAELUM } from '../sim/endgame.js'; // (2.78.0)

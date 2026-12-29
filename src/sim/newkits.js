@@ -12,15 +12,15 @@
 //               near her and shoots on its own, bosses first; up to four at once (a fifth sends the oldest home), and
 //               enemies' blows can banish them
 //   overclock   (Grovekeeper) Spirit Song: every spirit shoots twice as fast for a while, and is mended
-//   leycircle   (Ley Mage) a ley circle at your feet: inside it you hit harder and cast faster, and build Resonance
-//   leystep     (Ley Mage) blink back into your circle (or toward the cursor, with none or already in it)
-//   cataclysm   (Ley Mage) a star at the cursor a moment later, harder for every Resonance it spends; at full
-//               Resonance it wakes the Ley Ascendant
+//   leycircle   (Ley Mage) a ley circle at your feet, that goes where you go (sim/starwork.js)
+//   leystep     (Ley Mage) blink toward the cursor; again, back
+//   cataclysm   (Ley Mage) a star at the cursor a moment later; it wakes the Ley Ascendant
 //   dice        (Corsair) roll for a buff: speed, a keen eye, a heavy hand, or all three
 //   grapple     (Corsair) hook the enemy nearest the cursor and pull yourself to it; the next shot is a sure crit
 //   broadside   (Corsair, Ghost Captain) a line of cannon shot walking toward the cursor
 //
 // Every number is a placeholder to be tuned on the benches (balance.js POWER and ETERNAL_POWER carry the rest).
+import { STARS } from './starwork.js'; // (2.90.0)
 import { BOLTS } from './wellwork.js'; // (2.83.0)
 import { PISTOLS, DICE } from './powderwork.js'; // (2.83.0)
 import { DRAWS, STILL } from './stillwork.js'; // (2.82.0)
@@ -36,7 +36,7 @@ const adAs = (k, flat = 0, lvl = 0) => (s, l) => (k * s.ad + flat + lvl * l) * M
 
 /** The Grovekeeper's Sylvan Spirits (turrets, in the code): how many, their reach, shots, health, and their follow. */
 export const TURRET = { max: 4, range: 16, every: 0.7, hp: 0.6, burst: 2.5, overclock: 2, ring: 2.6, speed: 7 };
-/** The Ley Mage's circle and Resonance. */
+/** The Ley Mage's circle, and how many stars she holds. */
 export const LEY = { dmg: 0.25, haste: 150, max: 5 }; // (gear rework) haste is a cooldown-reset chance now: 150 points, 15%
 /** The Corsair's dice: what each face gives for 10 seconds (a 6 gives all three). */
 export { DICE }; // (2.83.0) sim/powderwork.js holds it now
@@ -109,25 +109,25 @@ export const NEW_SPECS = {
   },
   leymage: {
     cls: 'mage', name: 'Ley Mage',
-    blurb: 'Power runs in lines under the world. Draw a circle where they cross, stand in it, and every spell comes faster and lands harder, building toward one devastating star. Step out and you are only a mage.',
+    blurb: 'Power runs in lines under the world, and the stars hang on them. Every spell you land pulls one down into orbit round you. Keep them, and they fight beside you. Throw them, and the sky falls in.',
     perk: {
-      name: 'Ley Lines',
-      desc: `Inside your Ley Circle you deal ${Math.round(LEY.dmg * 100)}% more and have a ${LEY.haste / 10}% chance that a cooldown does not start, and every skill you cast there builds Resonance (up to ${LEY.max}). Cataclysm spends it all.`,
+      name: 'Falling Stars',
+      desc: `Every skill you land puts a star in orbit round you, up to ${LEY.max}. They go where you go and strike whatever they touch. Starfall (R) throws them all. In your Ley Circle you deal ${Math.round(LEY.dmg * 100)}% more, have a ${LEY.haste / 10}% chance that a cooldown does not start, and stars come two at a time.`,
       apply: (m) => { m.leyLines = 1; },
     },
     kit: {
       q: { key: 'Q', name: 'Ley Bolt', type: 'bolt', icon: 'ley_bolt', qNames: BOLTS.names, qSteps: BOLTS.steps, unlock: 1, cd: 1.6, range: 24, speed: 46, splash: 1.6, splashMult: 0.5,
         dmg: ad(1.2, 12, 4.5),
         desc: 'A quick bolt of raw ley toward your cursor, bursting a little round what it hits.' },
-      w: { key: 'W', name: 'Ley Circle', type: 'leycircle', icon: 'ley_circle', unlock: 2, cd: 15, radius: 4.5, duration: 14,
+      w: { key: 'W', name: 'Ley Circle', type: 'leycircle', icon: 'ley_circle', unlock: 2, cd: 15, radius: 5, duration: 10,
+        dmg: ad(2.6, 26, 9),
+        desc: `A circle of ley turns under your feet for 10 seconds and goes where you go (5 m). It pulses every second, striking everything on it. While it turns you deal ${Math.round(LEY.dmg * 100)}% more and your stars come two at a time. Press again and it opens out, 8.5 m, and throws everything it passes into the air, harder the more of its time was left. It does that by itself at the end.` },
+      e: { key: 'E', name: 'Ley Step', type: 'leystep', icon: 'ley_step', unlock: 3, cd: 5, range: 9,
         dmg: () => 0,
-        desc: `Draw a Ley Circle at your feet (4.5 m) for 14 seconds. Inside it you deal ${Math.round(LEY.dmg * 100)}% more, cast faster, and build Resonance. A new one replaces the old. Press it again while it is coming back to put the circle away (Ley Step then blinks where you aim).` },
-      e: { key: 'E', name: 'Ley Step', type: 'leystep', icon: 'ley_step', unlock: 3, cd: 5, range: 8,
-        dmg: () => 0,
-        desc: 'Out of your circle, blink straight back into it (from anywhere on the map); in it, or with none, blink 8 m toward your cursor.' },
-      r: { key: 'R', name: 'Cataclysm', type: 'cataclysm', icon: 'cataclysm', unlock: 6, cd: 9, range: 20, radius: 6, delay: 0.6, per: 0.5,
+        desc: 'Blink 9 m toward your cursor. Press again within 3 seconds and you are back where you left.' },
+      r: { key: 'R', name: 'Cataclysm', type: 'cataclysm', icon: 'cataclysm', unlock: 6, cd: 9, range: 20, radius: 6, delay: 0.45, per: 0, wakes: true,
         dmg: ad(4.5, 50, 16),
-        desc: `A star falls by your cursor a moment later (6 m), 50% harder for every Resonance it spends. At full Resonance (${LEY.max}) it wakes the Ley Ascendant for 12 seconds: every line is yours, wherever you stand.` },
+        desc: 'A star the size of a house falls where you aim (6 m), and you wake as the Ley Ascendant for 12 seconds: a star comes to you nearly every second by itself, all you do is as if inside your Ley Circle, and Annihilation ends it.' },
     },
     talents: [
       { id: 'lm_flow', row: 'minor', name: 'Deep Flow', max: 5, desc: (r) => `+${4 * r}% spell power.`, apply: (m, r) => { m.adPct += 0.04 * r; } },
@@ -135,7 +135,7 @@ export const NEW_SPECS = {
       { id: 'lm_bolt', row: 'minor', name: 'Charged Bolt', max: 5, desc: (r) => `Ley Bolt deals ${8 * r}% more.`, apply: (m, r) => { m.qDmg *= 1 + 0.08 * r; } },
       { id: 'lm_circle', row: 'major', name: 'Wide Lines', max: 3, desc: (r) => `Your Ley Circle is ${10 * r}% wider and lasts ${2 * r} seconds longer.`, apply: (m, r) => { m.wRadius *= 1 + 0.1 * r; m.wDuration = (m.wDuration || 0) + 2 * r; } },
       { id: 'lm_ascend', row: 'major', name: 'Ascendance', max: 3, desc: (r) => `As the Ley Ascendant you deal ${10 * r}% more, and it lasts ${r} second${r > 1 ? 's' : ''} longer.`, apply: (m, r) => { m.formDmg += 0.1 * r; m.formTime = (m.formTime || 0) + r; } },
-      { id: 'lm_cap', row: 'capstone', name: 'Convergence', max: 1, desc: () => 'Cataclysm spends Resonance for 70% each (from 50%).', apply: (m) => { m.leyPer = Math.max(m.leyPer || 0, 0.7); } },
+      { id: 'lm_cap', row: 'capstone', name: 'Convergence', max: 1, desc: () => 'You can hold seven stars (from five).', apply: (m) => { m.leyMax = Math.max(m.leyMax || 0, 7); } },
     ],
   },
   corsair: {
@@ -213,7 +213,7 @@ export const NEW_FORMS = {
   },
   leymage: {
     name: 'Ley Ascendant', look: 'form_leymage', dur: 12,
-    blurb: 'At full Resonance, Cataclysm wakes the Ley Ascendant: every line under the world is hers, wherever she stands.',
+    blurb: 'Cataclysm wakes the Ley Ascendant: every line under the world is hers, and the stars come to her by themselves.',
     kit: {
       q: { key: 'Q', name: 'Ley Lance', type: 'line', icon: 'ley_lance', unlock: 1, cd: 1.6, range: 26, width: 2,
         dmg: ad(1.6, 16, 6),
@@ -274,7 +274,7 @@ export const NEW_JOBS = {
     blurb: 'Where you stand, the lines meet.',
     perks: [
       { name: 'Wide Lines', key: 'W', text: 'Your Ley Circle is 40% wider.' },
-      { name: 'Overflow', key: 'R', text: 'Resonance builds up to 7 (Cataclysm wakes the Ascendant at 5 or more, and spends it all).' },
+      { name: 'Overflow', key: 'R', text: 'You can hold up to seven stars.' },
     ],
     dmg: 1.35,
     apply: () => {}, // (1.74.38) Wide Lines and Overflow replaced
@@ -467,41 +467,31 @@ export const kitMethods = {
       case 'leycircle': {
         p.castLock = 0.15;
         const r = c.radius;
-        p.ley = { x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100, r, t: def.duration + (m.wDuration || 0) };
+        p.ley = { x: Math.round(p.x * 100) / 100, z: Math.round(p.z * 100) / 100, r, t: def.duration + (m.wDuration || 0), dmg, next: 0.6 }; p.sigRe = { slot, until: this.time + p.ley.t, ring: true }; // (2.90.0) it goes where she goes: sim/starwork.js
         if (this.troveOn) this.troveLey(p.ley.x, p.ley.z); // (1.74) drawn on the ley node?
         this.emit('cast', { slot, fx: 'leycircle', x: p.x, z: p.z, radius: r, dur: p.ley.t, noMove: true });
         return true;
       }
       case 'leystep': {
-        const L = p.ley && p.ley.t > 0 ? p.ley : null;
-        let to;
-        if (L && dist(p.x, p.z, L.x, L.z) > L.r && !p.form) to = { x: L.x, z: L.z };
-        else {
-          const len = Math.min(c.d ?? range, range);
-          to = this.clampToArena(p.x + dCos(a) * len, p.z + dSin(a) * len, p.radius);
-        }
+        const len = Math.min(c.d ?? range, range), to = this.clampToArena(p.x + dCos(a) * len, p.z + dSin(a) * len, p.radius);
         const fx = p.x, fz = p.z;
         p.x = p.px = to.x;
         p.z = p.pz = to.z;
         p.moveTarget = null;
         p.castLock = 0.08;
+        if (!this.recasting) { p.leyBack = { x: Math.round(fx * 100) / 100, z: Math.round(fz * 100) / 100, until: this.time + STARS.back.secs }; p.sigRe = { slot, until: p.leyBack.until, back: true }; } // (2.90.0) again: back
         this.emit('cast', { slot, fx: 'blink', x: fx, z: fz, ex: to.x, ez: to.z, ley: true });
         return true;
       }
       case 'cataclysm': {
         const at = c.aimPoint();
-        const max = m.leyMax || LEY.max;
-        const stacks = Math.min(max, p.reso || 0);
-        const per = def.per > 0 ? Math.max(def.per, m.leyPer || 0) : 0;
-        const k = per > 0 ? 1 + per * stacks : 1;
-        if (per > 0) p.reso = 0;
         p.facing = a;
         p.castLock = 0.2;
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: at.x, z: at.z, dir: 0, radius: c.radius, t: 0, dur: def.delay, parryable: false };
         this.telegraphs.push(tele);
-        this.delayed.push({ t: def.delay, kind: 'quake', x: at.x, z: at.z, radius: c.radius, dmg: dmg * k, tele, stun: 0, slot, fx: 'leyfall', big: true }); // (2.46.0) a violet star (it landed as anybody's gold one)
-        this.emit('cast', { slot, fx: 'meteor', x: at.x, z: at.z, radius: c.radius, delay: def.delay, tele: tele.id, ley: true, stacks, big: true });
-        if (per > 0 && stacks >= LEY.max && !p.form && !this.recasting) this.delayed.push({ t: def.delay + 0.05, kind: 'kitForm', pid: this.cur.pid, spec: 'leymage' });
+        this.delayed.push({ t: def.delay, kind: 'quake', x: at.x, z: at.z, radius: c.radius, dmg, tele, stun: 0, slot, fx: 'leyfall', big: true }); // (2.46.0) a violet star (it landed as anybody's gold one)
+        this.emit('cast', { slot, fx: 'meteor', x: at.x, z: at.z, radius: c.radius, delay: def.delay, tele: tele.id, ley: true, big: true });
+        if (def.wakes && !p.form && !this.recasting) this.delayed.push({ t: def.delay + 0.05, kind: 'kitForm', pid: this.cur.pid, spec: 'leymage' });
         if (def.finale && p.form && !this.recasting) this.delayed.push({ t: def.delay + 0.15, kind: 'formEnd', pid: this.cur.pid }); // (1.74.36) the finale
         return true;
       }
@@ -620,10 +610,12 @@ export const kitMethods = {
     if (p.turretBuffT > 0) p.turretBuffT = Math.max(0, p.turretBuffT - dt);
     // the ley circle: where it is, and whether she stands in it
     if (p.ley) {
-      p.ley.t -= dt;
-      if (p.ley.t <= 0 || p.spec !== 'leymage') p.ley = null;
+      p.ley.t -= dt; p.ley.x = Math.round(p.x * 100) / 100; p.ley.z = Math.round(p.z * 100) / 100; // (2.90.0) under her, wherever she goes
+      if (this.troveOn && this.troveOn.kind === 'dowse' && !p.dead) this.troveLey(p.ley.x, p.ley.z, true);
+      if ((p.ley.next -= dt) <= 0) { p.ley.next += STARS.ring.every; this.ringPulse(); }
+      if (p.spec !== 'leymage') p.ley = null; else if (p.ley.t <= 0) this.ringOpen();
     }
-    const inLey = p.spec === 'leymage' && ((p.form && p.form.id === 'leymage') || (p.ley && dist(p.x, p.z, p.ley.x, p.ley.z) <= p.ley.r + 0.3) || (p.ley2 && dist(p.x, p.z, p.ley2.x, p.ley2.z) <= p.ley2.r + 0.3)); // (1.43) the Second Circle is her circle too
+    const inLey = p.spec === 'leymage' && ((p.form && p.form.id === 'leymage') || p.ley);
     if (!!inLey !== !!p.inLey) { p.inLey = !!inLey; this.recalcStats(); }
     if (this.turrets && this.turrets.length) this.stepTurrets(dt);
     const F = p.form;
@@ -753,16 +745,10 @@ export const kitMethods = {
     return false;
   },
 
-  /** (1.31) A skill was cast: the Ley Mage builds Resonance in her circle; the Corsair's die. Returns a damage factor. */
+  /** (1.31) A skill was cast: the Corsair's die. Returns a damage factor. */
   castLuck(slot) {
     const p = this.player, m = this.mods;
     if (!['q', 'w', 'e', 'r'].includes(slot) || this.recasting) return 1;
-    if (m.leyLines && p.inLey) {
-      const max = m.leyMax || LEY.max;
-      const was = p.reso || 0;
-      p.reso = Math.min(max, was + 1);
-      if (p.reso !== was) this.emit('resonance', { x: p.x, z: p.z, n: p.reso, max });
-    }
     if (m.luck > 0) {
       let roll = 1 + Math.floor(this.rng() * 6);
       if (p.sureSix) { p.sureSix = undefined; roll = 6; } // (2.42.0) Stolen Luck (sim/pathkit.js)

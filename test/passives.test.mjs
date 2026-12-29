@@ -104,8 +104,8 @@ function setup(spec, more = []) {
   const A = setup('leymage'); const t = A.w.time; A.e.leyMarkT = t + 8; A.e.leyMarkPid = A.pid; A.e.leySince = t; const d0 = A.hit();
   A.e.leySince = t - 5; ok(near(A.hit() / d0, 1 + 5 * PR.clearSight.per), 'Clear Sight: a mark five seconds old gives 5% more');
   A.e.leySince = t - 60; ok(near(A.hit() / d0, 1 + PR.clearSight.max), '...ten at the most');
-  A.e.leySince = t; A.p.ley2 = { x: A.e.x, z: A.e.z, r: 3, t: 5, slot: 'b1', dmg: 0, next: 9 }; ok(near(A.hit() / d0, 1 + PR.leyHeart.amp), 'Ley Heart: an enemy in her circle');
-  A.p.ley2 = { x: A.e.x + 20, z: A.e.z, r: 3, t: 5, slot: 'b1', dmg: 0, next: 9 }; ok(near(A.hit() / d0, 1), '...not one outside it');
+  A.e.leySince = t; A.p.ley = { x: A.p.x, z: A.p.z, r: 40, t: 5, dmg: 0, next: 9 }; /* (2.90.0) under her feet */ ok(near(A.hit() / d0, 1 + PR.leyHeart.amp), 'Ley Heart: an enemy in her circle');
+  A.p.ley = { x: A.p.x, z: A.p.z, r: 0.1, t: 5, dmg: 0, next: 9 }; ok(near(A.hit() / d0, 1), '...not one outside it');
   const B = setup('leymage'); B.w.hitEnemy(B.e, 1000, { source: LEY_MARK.slot, canCrit: false }); ok(B.e.leySince === B.w.time, 'the Lance writes down when its mark began');
 }
 { // Sharpshooter

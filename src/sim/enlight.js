@@ -178,12 +178,12 @@ export const ENL_SKILLS = {
       short: 'Freeze everything near you; harder for each Hoarfrost it carries.' }),
   },
   leymage: {
-    en1: X({ kind: 'anchor', k: 3, move: 'zone', name: 'Ley Anchor', icon: 'focus',
-      desc: 'Set a ley anchor where you stand, for 10 seconds: it strikes as it sets, and enemies near it are Ley Marked. Press it again while it stands to blink back to it: the place you left and the anchor both pulse (4 m).',
-      short: 'Set an anchor; press again to blink back, pulsing where you left and where you land.' }),
+    en1: X({ kind: 'hole', k: 3, move: 'zone', name: 'Event Horizon', icon: 'focus', range: 0, radius: 8,
+      desc: 'A hole opens over your head for 4 seconds. It draws everybody within 10 m in to you, and swallows every shot that comes near: each one is a star in your orbit. Then it bursts, 8 m round, and throws them all up.',
+      short: 'Draw them in and swallow their shots for 4 seconds; then it bursts.' }),
     en2: C({ kind: 'converge', k: 5, move: 'bolt', name: 'Ley Convergence', icon: 'ley_meeting', range: 14,
       desc: 'Three ley beams converge on where you aim from three sides, striking everything along them (Ley Marked enemies 30% harder), and burst where they meet (4 m), Ley Marking what they strike.',
-      withX: 'With Ley Anchor standing: a fourth beam fires from the anchor.',
+      withX: 'While your Event Horizon is open: a fourth beam comes out of it.',
       short: 'Three ley beams converge where you aim and burst there.' }),
   },
   ...on(M_ENL), // (the Mender: menderpaths.js, only while it is open)
@@ -222,19 +222,8 @@ export const enlightMethods = {
     if (got) this.recalcStats();
   },
 
-  /** A press of X or C that does something else first (Ley Anchor's return). True when it did. */
+  /** A press of X or C that does something else first (nothing does now: 2.90.0). True when it did. */
   enlRecast(slot, def, x, z) {
-    const p = this.player;
-    if (def.enl === 'anchor' && p.enlAnchor && this.time <= p.enlAnchor.until && !p.dead && !p.dash && !p.leap) {
-      const A = p.enlAnchor, fx = p.x, fz = p.z;
-      p.enlAnchor = null;
-      p.x = p.px = A.x; p.z = p.pz = A.z; p.moveTarget = null;
-      const d = this.job3Dmg(slot) * 0.6;
-      this.job3Blast(fx, fz, 4, d, slot);
-      this.job3Blast(A.x, A.z, 4, d, slot);
-      this.enlFx('anchorBack', { x: fx, z: fz, ex: A.x, ez: A.z, r: 4 });
-      return true;
-    }
     return false;
   },
 
@@ -282,7 +271,7 @@ export const enlightMethods = {
       case 'corsair': return this.enlMine('keg').length > 0 || (this.casks || []).some((c) => c.pid === pid && !c.fuseAt);
       case 'pyromancer': return !!p.living; // (2.88.0)
       case 'frostbinder': return this.enlMine('dome').some((z) => dist(p.x, p.z, z.x, z.z) <= z.r);
-      case 'leymage': return !!(p.enlAnchor && p.enlAnchor.until > this.time);
+      case 'leymage': return !!p.hole; // (2.90.0)
       default: return false;
     }
   },
@@ -540,20 +529,17 @@ export const enlightMethods = {
         break;
       }
       // ---------------------------------------------------------------- Ley Mage
-      case 'anchor': {
-        p.enlAnchor = { x: r1(p.x), z: r1(p.z), until: this.time + 10 };
-        this.job3Blast(p.x, p.z, 4, dmg * 0.5, slot); // it strikes as it sets
-        for (const e of this.job3Near(p.x, p.z, 5)) this.enlPrime(e, spec);
-        this.enlFx('anchor', { x: p.x, z: p.z, secs: 10 });
+      case 'hole': { // (2.90.0) sim/starwork.js
+        this.holeStart(slot, dmg); this.enlFx('hole', { x: p.x, z: p.z, secs: 4, r: 10 });
         break;
       }
       case 'converge': {
-        const c = at(range), A = linked && p.enlAnchor ? p.enlAnchor : null;
+        const c = at(range), A = linked && p.hole ? { x: p.x, z: p.z } : null;
         const from = [0, 2.094, 4.189].map((k) => ({ x: c.x + dCos(a + Math.PI + k) * 9, z: c.z + dSin(a + Math.PI + k) * 9 }));
         if (A) from.push({ x: A.x, z: A.z });
         this.delayed.push({ t: 0.4, kind: 'jobEnl', what: 'converge', pid, x: c.x, z: c.z, from, dmg });
         this.enlFx('converge', { x: c.x, z: c.z, pts: from.map((f) => [r1(f.x), r1(f.z)]), delay: 0.4 });
-        if (A) named('The anchor answers', c.x, c.z, true);
+        if (A) named('The hole answers', c.x, c.z, true);
         break;
       }
       default: break;
@@ -682,7 +668,6 @@ export const enlightMethods = {
     const p = this.player, pid = this.cur ? this.cur.pid : 0, Z = this.enlZones;
     this.guardStep(dt); // (2.63.0)
     if (p.enlPuppet && this.time > p.enlPuppet.until) p.enlPuppet = null;
-    if (p.enlAnchor && this.time > p.enlAnchor.until) p.enlAnchor = null;
     for (const e of this.enemies) {
       if (e.enlBrand && e.enlBrand.pid === pid && (this.time > e.enlBrand.until || e.dead)) this.enlBrandBurst(e);
       if (e.enlTether && e.enlTether.pid === pid && e.enlTether.until > this.time) { e.cmT = Math.max(e.cmT || 0, this.time + 0.5); e.cmPid = pid; e.cmSpec = 'berserker'; }

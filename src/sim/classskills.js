@@ -7,6 +7,7 @@ import { PRISM } from './prismwork.js'; // (2.83.0)
 import { WELL } from './wellwork.js'; // (2.83.0)
 import { EMBERS } from './emberwork.js'; // (2.83.0)
 import { RIME } from './rimework.js'; // (2.89.0)
+import { STARS } from './starwork.js'; // (2.90.0)
 import { POWDER } from './powderwork.js'; // (2.83.0)
 import { STILL } from './stillwork.js';
 import { DARKS } from './darkwork.js';
@@ -247,8 +248,8 @@ export const SPEC_CLASS_SKILLS = {
   },
   leymage: {
     z: { ...M.z, name: 'Ley Well', type: 'sig', sig: 'well', icon: 'ley_well', element: 'ley', range: WELL.reach, width: undefined, radius: WELL.r, desc: 'Open a well in the ley where you aim, up to 14 m. It draws in everything within 5.5 m and leaves your Ley Mark on it for 8 seconds: your other skills strike a marked enemy 15% harder, and each sets off its own chain reaction on it. For 4 seconds every bolt of yours that passes near bends into the well and bursts there, twice. Press again to shut it, or it shuts by itself: a blow that is harder for each bolt it drank.', short: 'Draws them in and Marks them. Your bolts bend into it and burst there twice. Press again to shut it: harder for each bolt it drank.' },
-    x: { ...M.x, name: 'Orrery', sig: 'orrery', icon: 'orrery', element: 'ley', range: 12, desc: 'Three stars of ley circle you for 4 seconds, striking what they touch (five of them, if you call them from inside your Ley Circle). Press again and they fall where you aim, up to 12 m away, all at once: the more stars, the harder, and a Resonance if they strike. Left alone, they fall on the nearest enemy.' },
-    c: { ...M.c, name: 'Ley Sigil', icon: 'ley_sigil', element: 'ley', desc: 'Each press sets a sigil of ley light where you aim (within 9 m; it pulses where it lands), three within 6 seconds. The first two are joined by a line that strikes what crosses it; the third closes the triangle: everything inside erupts, and its edges hum for 3 seconds. Draw it round them to close them in (three on one spot burst there).' },
+    x: { ...M.x, name: 'Starfall', sig: 'stars', icon: 'orrery', element: 'ley', range: STARS.fall.reach, angle: undefined, dmg: (s, lvl) => 1.5 * M.x.dmg(s, lvl), desc: 'Every star round you is thrown, one after another, at the enemies near your cursor (2.5 m round each). With five or more, the last is a great one: 5 m, three times as hard, and it throws them into the air. With none, two come for it. Until you throw them they circle you, and strike what they touch.' },
+    c: { ...M.c, name: 'Upfall', sig: 'upfall', icon: 'trine', element: 'ley', range: STARS.up.reach, radius: STARS.up.r, desc: 'The ground lets go of everything within 5 m of where you aim, up to 14 m off. Up they fall, hang there for a second, and come down hard. Press again and they come down at once, a fifth harder. (A boss is too heavy to lift: it is struck harder instead.)' },
   },
   ...on(M_CLASS_SKILLS), // (the Mender: menderpaths.js, only while it is open)
 };

@@ -8685,7 +8685,7 @@ export class Renderer {
       this.leyMat = mat;
     }
     this.leyRing.visible = true;
-    this.leyRing.position.set(L.x, 0.06, L.z);
+    { const g = this.hero && this.hero.group ? this.hero.group.position : L; this.leyRing.position.set(g.x, 0.06, g.z); } // (2.90.0) under her, wherever she goes
     this.leyRing.scale.setScalar(L.r);
     this.leyRing.rotation.y = this.time * 0.3;
     this.leyMat.opacity = (world.player.inLey ? 0.65 : 0.4) * Math.min(1, L.t / 1.5) + 0.05 * Math.sin(this.time * 3);

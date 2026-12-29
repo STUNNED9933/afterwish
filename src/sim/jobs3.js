@@ -133,10 +133,10 @@ export const JOB3 = {
     dmg: 1.03,
     drop: ['Wide Lines', 'Overflow'], formTime: 4,
     perks: [
-      { name: 'Pulsing Circle', key: 'W', text: 'Ley Step into or out of your Ley Circle makes it pulse: everything inside takes 100% of Ley Bolt and is pulled 2 m toward its middle (bosses are not moved).' },
+      { name: 'Pulsing Circle', key: 'W', text: 'Ley Step makes your Ley Circle pulse where you land: everything inside takes 100% of Ley Bolt and is pulled 2 m toward you (bosses are not moved).' },
       { name: 'Ley Line', key: 'E', text: 'Ley Step leaves a Ley Line for 5 seconds between where you left and where you landed; enemies on it are slowed 30%.' },
     ],
-    ult: { name: 'Twin Stars', text: 'At full Resonance, Cataclysm drops a second star a moment after the first, onto the enemy nearest where the first fell; the Ascendant lasts 4 seconds longer.' },
+    ult: { name: 'Twin Stars', text: 'Cataclysm drops a second star a moment after the first, onto the enemy nearest where the first fell; the Ascendant lasts 4 seconds longer.' },
     chain: { name: 'Split Bolt', text: 'A Ley Bolt striking an enemy on one of your Ley Lines splits: two more bolts fly at the two enemies nearest it (40% each).' },
     rot: { seq: ['w', 'e', 'q'], name: 'Ley Storm', text: 'Ley Circle, Ley Step, Ley Bolt: bolts circle you for 4 seconds, flying at whatever comes within 10 m (50% of Ley Bolt each, three a second).' },
   },
@@ -251,7 +251,7 @@ export const job3Methods = {
     if (spec === 'pyromancer' && fin) for (let k = 1; k <= 5; k++) this.delayed.push({ t: k, kind: 'job3', what: 'sun', pid, x: pre.x, z: pre.z, first: k === 1 });
     if (spec === 'frostbinder' && slot === 'q' && p.form && p.form.id === 'frostbinder') { const M = p.form.j3mirrors || (p.form.j3mirrors = []); if (M.length < 12) { M.push({ x: r1(p.x), z: r1(p.z), dmg: this.job3Dmg('q') }); this.job3Fx('mirror', { x: p.x, z: p.z }); } }
     if (spec === 'frostbinder' && fin) this.delayed.push({ t: 0.35, kind: 'job3', what: 'mirrors', pid, list: pre.mirrors || [] });
-    if (spec === 'leymage' && slot === 'r' && !pre.form && def.type === 'cataclysm' && pre.reso >= 5) this.delayed.push({ t: 1.1, kind: 'job3', what: 'star', pid, x, z, dmg: this.job3Dmg('r') });
+    if (spec === 'leymage' && slot === 'r' && !pre.form && def.type === 'cataclysm') this.delayed.push({ t: 1.1, kind: 'job3', what: 'star', pid, x, z, dmg: this.job3Dmg('r') });
     // ---- the key perks
     if (spec === 'berserker' && slot === 'e' && p.dash) this.job3Zone('bloodTide', pre.x, pre.z, p.dash.ex, p.dash.ez, 2.4, 3);
     if (spec === 'samurai' && slot === 'e') { const ex = p.dash ? p.dash.ex : p.x, ez = p.dash ? p.dash.ez : p.z; this.delayed.push({ t: 0.4, kind: 'job3', what: 'echo', pid, sx: pre.x, sz: pre.z, ex, ez, dmg: this.job3Dmg('q') * 0.6 }); }
@@ -276,7 +276,7 @@ export const job3Methods = {
     if (spec === 'leymage' && slot === 'e' && dist(pre.x, pre.z, p.x, p.z) > 1) {
       this.job3Zone('leyLine', pre.x, pre.z, p.x, p.z, 2.4, 5);
       const L = p.ley && p.ley.t > 0 ? p.ley : null;
-      if (L && (dist(pre.x, pre.z, L.x, L.z) <= L.r) !== (dist(p.x, p.z, L.x, L.z) <= L.r)) this.job3Pulse(L);
+      if (L) { L.x = p.x; L.z = p.z; this.job3Pulse(L); }
     }
   },
 

@@ -1,5 +1,6 @@
 // (2.68.0) What the R key's skills look like (sim/rkeys.js): their moments (rkeyFx, from the game's events) and what stays with the hero while one lasts (RKeyView, each frame): the shield under a
 // Bulwark's feet, a Frostbinder's track, the ring that closes on a Samurai, a Ley Mage's stars.
+import { starOrbits } from './starfx.js'; // (2.90.0)
 import { rimeFx } from './rimefx.js'; // (2.89.0)
 import * as THREE from 'three';
 import { RKEY } from '../sim/rkeys.js';
@@ -87,6 +88,7 @@ export class RKeyView {
   }
   update(world, dt) {
     const R = this.R, list = world.heroes && world.heroes.length ? world.heroes.map((h) => h.player) : [world.player], any = list.some((p) => p && (p.rk || p.ride)) || this.thrown;
+    starOrbits(R, list, dt, (p) => (p === world.player && R.hero ? R.hero.group.position : p)); // (2.90.0) starfx.js
     if (!any && !this.on) return;
     if (!this.ready) this.make();
     this.on = any;

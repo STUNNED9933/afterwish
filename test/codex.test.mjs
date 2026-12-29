@@ -42,7 +42,7 @@ for (const spec of Object.keys(CODEX_ENTRIES)) {
   const t = setup(spec);
   for (const E of CODEX_ENTRIES[spec]) {
     ok(!(FOLLOWS[spec] && FOLLOWS[spec][E.then] && FOLLOWS[spec][E.then].after === E.first), `${spec}: ${E.name} is not a follow-up's pair`);
-    t.w.projectiles.length = 0; t.p.whirl = null; t.p.sigRe = null; // (2.88.0: a Volcano still standing from the pair before would only blow its top)
+    t.w.projectiles.length = 0; t.p.whirl = null; t.p.sigRe = null; t.p.ley = null; /* (2.90.0) nor a Ley Circle: pressed again it opens */ // (2.88.0: a Volcano still standing from the pair before would only blow its top)
     t.cast(E.first, 0.3); t.cast(E.then, 0.6);
     const fired = t.evs.filter((v) => v.type === 'chain' && v.name === E.name).length, got = t.evs.filter((v) => v.type === 'codexFound' && v.id === E.id).length;
     ok(fired >= 1 && got === 1 && t.p.codex[spec][E.id], `${spec}: ${E.first.toUpperCase()} then ${E.then.toUpperCase()} sets off ${E.name}, and it is found`, `${fired} ${got}`);

@@ -52,7 +52,7 @@ export function trySkill(build, { slot, from }, { cast = true, dist, seed = 3, p
       if (i < warm && i % 20 === 5 && pre[(i - 5) / 20]) w.command({ type: 'cast', slot: pre[(i - 5) / 20], x: e.x, z: e.z });
       if (i === warm) {
         w.command({ type: 'stop' });
-        // a skill that waits on a meter gets its meter (the Frostblade's Whiteout, the Windrunner's storm)
+        // a skill that waits on a meter gets its meter (the Windrunner's storm)
         if (p.form) p.form.meter = 100;
         if (p.spec === 'windrunner' && !p.form) p.gale = 150;
         p.cd[slot] = 0; p.castLock = 0;

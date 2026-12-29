@@ -12404,6 +12404,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'qStep': // (2.7.0) Q's string (sim/qstring.js): taught the first time it is pressed
         if (!ev.ally && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(600, () => { if (mode === 'play') teach('qstring'); });
         if (!ev.ally && ev.n > 1 && p.spec === 'bulwark' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.comboOf('z')) teach('shieldwork'); // (2.80.0)
+        if (!ev.ally && ev.n === 3 && p.spec === 'samurai' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.comboOf && ['z', 'w', 'x', 'c'].some((s) => world.abilityUnlocked(s) && !(p.cd[s] > 0) && world.comboOf(s))) { teach('moonwork'); break; } // (2.92.0)
         if (!ev.ally && ev.n === 3 && p.spec !== 'bulwark' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.abilityUnlocked('e')) { if (p.level >= 20 && !world.practice) teach('cancel'); } // (2.75.0) Ko Ko: it opened by itself, in Haven, and held people still. It is asked for now
         break;
       case 'swing': case 'castStart': case 'blow': case 'cancel': // (2.72.0) sim/cancel.js
@@ -13595,15 +13596,6 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'windHold': // (1.16.13) R pressed again too soon: the wind holds
         if (!ev.ally) hud.float(renderer, ev.x, 3.0, ev.z, `The wind holds ${ev.left}s`, 'word');
         break;
-      case 'whiteoutCut': // (1.16.13)
-        if (ev.last) sfx.impact(); else { sfx.swing(); sfx.hit(true); }
-        break;
-      case 'whiteoutFull':
-        if (!ev.ally) { sfx.ping && sfx.ping(); hintOnce('whiteout', keyed('Whiteout is full: press R to end the Frostblade in ten cuts.'), 6); }
-        break;
-      case 'whiteoutEmpty':
-        if (!ev.ally) { sfx.denied(); hud.float(renderer, ev.x, 3.0, ev.z, `Whiteout ${ev.meter}%`, 'word warn'); }
-        break;
       case 'galeFull':
         if (ev.ally) break;
         sfx.note('bells', 91, { vol: 0.22, dur: 0.9 }); sfx.note('bells', 98, { vol: 0.16, dur: 1.1, delay: 0.07 }); hud.float(renderer, ev.x, 3.4, ev.z, `${keyName(slotKey('r')) || 'T'}: the storm is yours`, 'word perfect'); // (2.87.0)
@@ -14196,6 +14188,9 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         }
         { const n = wallNote(ev.boss); $('lair-pick-wall').textContent = n; $('lair-pick-wall').classList.toggle('hidden', !n); } // (2.59.0)
         $('lair-pick').classList.remove('hidden');
+        break;
+      case 'spinTick': // (2.92.0) the Berserker's combinations, taught on his first spin with one of them to press (sim/warwork.js)
+        if (!ev.ally && ev.first && p.spec === 'berserker' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && world.comboOf && tutSeenSet().has('qstring') && ['z', 'x', 'c', 'b1'].some((s) => world.abilityUnlocked(s) && !(p.cd[s] > 0) && world.comboOf(s))) teach('spinwork');
         break;
       case 'shieldwork': // (2.80.0) the Bulwark: a skill came out as its combination
         if (!(net && ev.hero !== undefined && ev.hero !== net.pid)) sfx.named(ev.name, { vol: 0.5 });

@@ -133,7 +133,7 @@ import { SPECS } from '../sim/talents.js';
 import { RARITIES, itemName, EFFECTS } from '../sim/items.js';
 import { AUGMENTS } from '../sim/augments.js';
 import { GLYPHS, CLASS_HUE } from './skillglyphs.js';
-import { COMBOS, COMBO } from '../sim/shieldwork.js'; // (2.80.0)
+import { COMBO_SETS, COMBO_RULE } from '../sim/shieldwork.js'; // (2.80.0)
 import { FORMS, FORM, FINALE } from '../sim/forms.js'; // (1.14)
 import { DRAGON } from '../sim/dragonkit.js'; // (28 Dec)
 
@@ -533,12 +533,13 @@ const ALIAS = {
 };
 /** (1.14) Skills with a painted icon (assets/icons/<id>.webp, tools/art/icons.json), filled in as they are made. */
 // (1.15) the painted icons (tools/art/icons.json, Tripo images, assets/icons): a skill whose icon is here shows the painting
-export const PAINTED = new Set(['sunfeathers_2', 'sunfeathers_3', 'upfall', 'fire_whirl', 'fire_torrent', 'volcano', 'blast_jump', 'living_flame', 'firebrand', 'firebrand_2', 'firebrand_3', 'four_winds', 'slipstream', 'elder', 'wyrm_flush', 'dragonline', 'dragonback', 'dragonsight', 'kunai_2', 'kunai_3', 'updraft', 'homeward_arrow', 'briar_wall', 'seed_pod', 'ricochet_2', 'ricochet_3', 'rime_prism', 'frost_lance_2', 'frost_lance_3', 'ley_well', 'searing_chain_2', 'searing_chain_3', 'firefly', 'flintlock_2', 'flintlock_3', 'powder_line', 'deck_gun', 'coin_toss', 'double_nothing', 'pirouette', 'iai_2', 'iai_3', 'shield_stomp', 'blood_tether', 'hellrush', 'vault', 'shield_thrust', 'dawn_wheel', 'dawnquake', 'falling_dawn', 'dawns_grip', 'orbit_shield', 'dimension_step', 'orrery', 'skate', 'shield_ride', 'surge', 'turning_wind', 'gale_arrow', 'downburst', 'storm_eye', 'gale_rush', 'stormborne', 'gale_crossing', 'red_horizon', 'hold_line', 'dawnbreaker', 'dragon_gaze', 'wyrm_snare', 'shadow_swap', 'blackbrand', 'shadow_waltz', 'gathering_dark', 'fire_seed', 'sunfall', 'absolute_cold', 'long_winter', 'horizon_cut', 'thorn_lash', 'rootwake', 'second_circle', 'ley_meeting', 'ley_collapse', 'quick_draw', 'boarding_hook', 'last_broadside' /* (2.51.3) tools/art/iconvariants.py */, 'frenzy', 'hs_att', 'hs_boss', 'hs_crit', 'hs_critdmg', 'hs_dmg', 'hs_exp', 'hs_guard', 'hs_haste', 'hs_ied', 'hs_hp', 'hs_mp', 'line', 'pv_assassin_p1', 'pv_assassin_p2', 'pv_assassin_p3', 'pv_berserker_p1', 'pv_berserker_p2', 'pv_berserker_p3', 'pv_bulwark_p1', 'pv_bulwark_p2', 'pv_bulwark_p3', 'pv_corsair_p1', 'pv_corsair_p2', 'pv_corsair_p3', 'pv_frostbinder_p1', 'pv_frostbinder_p2', 'pv_frostbinder_p3', 'pv_grovekeeper_p1', 'pv_grovekeeper_p2', 'pv_grovekeeper_p3', 'pv_leymage_p1', 'pv_leymage_p2', 'pv_leymage_p3', 'pv_pyromancer_p1', 'pv_pyromancer_p2', 'pv_pyromancer_p3', 'pv_samurai_p1', 'pv_samurai_p2', 'pv_samurai_p3', 'pv_shadowdancer_p1', 'pv_shadowdancer_p2', 'pv_shadowdancer_p3', 'pv_sharpshooter_p1', 'pv_sharpshooter_p2', 'pv_sharpshooter_p3', 'pv_windrunner_p1', 'pv_windrunner_p2', 'pv_windrunner_p3', 'strike', 'traits', 'veil', /* (1.106) the passives' own, Summit Stats, Traits, the borrowed four */ 'passive_might', 'passive_heart', 'passive_keen', 'passive_swift', 'passive_flurry', 'antlers', 'black_blossom', 'blood_cross', 'briar_ring', 'broadside', 'butchers_wheel', 'cinder_bloom', 'convergence', 'crosswind', 'dawn_ring', 'dragons_tooth', 'eight_directions', 'eye_of_the_storm', 'falling_petals', 'feather_fan', 'flame_pillars', 'flare', 'frozen_cross', 'glacier_wall', 'grapeshot', 'icicle_volley', 'kunai_fan', 'ley_lance', 'moon_arc', 'paired_crescents', 'pillars_of_dawn', 'powder_keg', 'red_comet', 'scissor', 'shield_line', 'split_arrow', 'sun_wheel', 'there_and_back', 'thornline', 'thread_the_needle', 'trine', /* (1.34) the skill book */ 'rising_cut', 'pinning_shot', 'whirl_of_blades', 'flame_fan', /* (1.33) the third class skill */ 'lunge', 'groundbreaker', 'snap_shot', 'scatter_shot', 'flying_dagger', 'twin_fangs', 'spark_lance', 'frost_ring', /* (1.32) the class skills */ 'absolute_zero', 'aegis_charge', 'ambush', 'barrage', 'bastion', 'blink', 'blood_pact', 'bloodletter', 'breakthrough', 'cast_shadow', 'cinderfall', 'cleave', 'cyclone', 'deadeye', 'death_stride', 'demon_leap', 'dragonfire', 'eclipse', 'final_harvest', 'fire_line', 'firebolt', 'flamestep', 'focus', 'frost_lance', 'frostorb', 'gale_hop', 'hellcleave', 'hurricane', 'icebolt', 'inferno', 'judgment', 'knives', 'kunai', 'kunai_storm', 'lotus', 'meteor', 'nightstep', 'oath', 'parry', 'phoenix', 'phoenix_dive', 'pierce', 'reap', 'rebirth_nova', 'red_whirl', 'requiem', 'ricochet', 'rime_slash', 'rimestep', 'riposte', 'rites', 'roll', 'scythe_throw', 'searing_chain', 'shadowstrike', 'shield_bash', 'skirmish', 'skyfall', 'smoulder', 'snow_waltz', 'stab', 'starwake', 'storm', 'sunfeathers', 'tempest', 'verdict', 'wall', 'whirl', 'whiteout', 'wingbeat', 'winters_edge', 'wyrmfang', 'wyrmstep', 'iai', 'iai_whirl', 'swift_step', 'way_sword', 'thousand_cuts', 'field_blades', 'heaven_splitter', 'call_spirit', 'spirit_song', 'leaf_wind', 'heart_grove', 'thorn_volley', 'spring_rain', 'root_stride', 'strangling_roots', 'ley_bolt', 'ley_circle', 'ley_step', 'cataclysm', 'ley_fracture', 'annihilation', 'flintlock', 'loaded_dice', 'grapple', 'ghost_tide', 'fan_hammer', 'all_cannons', 'black_needle', 'cinder_sigil', 'ember_lance', 'icicle_fan', 'kraken_call', 'ley_fan', 'ley_sigil', 'leyline_lance', 'rime_lance', 'shadow_puppet', 'ten_thousand', 'threefold_sigil', 'world_gale', 'chain_shot', 'flash_draw', 'one_breath', 'hundred_blossoms', 'unending_edge', 'judgment_bell', 'last_light_volley', 'zipline', 'sky_lance', 'eye_of_heaven', 'endless_night', 'night_without_stars', 'reaping_arc', 'curtain_call', 'shadow_cut', 'undying_star', 'falling_sun', 'slingvine', 'cleave_2', 'cleave_3', 'pierce_2', 'pierce_3', 'stab_2', 'stab_3', 'firebolt_2', 'firebolt_3', 'skirmish_2', 'skirmish_3', 'shadowstrike_2', 'shadowstrike_3', 'ley_bolt_2', 'ley_bolt_3',
+export const PAINTED = new Set(['snapjaw', 'thorn_row', 'uprooted', 'red_cyclone', 'axe_storm', 'hammer_throw', 'blood_meteor', 'blood_storm', 'crossed_moons', 'no_breath', 'full_moon_ring', 'moonrise', 'there_and_home', 'second_silence', 'cold_grasp', 'palm_ride', 'sunfeathers_2', 'sunfeathers_3', 'upfall', 'fire_whirl', 'fire_torrent', 'volcano', 'blast_jump', 'living_flame', 'firebrand', 'firebrand_2', 'firebrand_3', 'four_winds', 'slipstream', 'elder', 'wyrm_flush', 'dragonline', 'dragonback', 'dragonsight', 'kunai_2', 'kunai_3', 'updraft', 'homeward_arrow', 'briar_wall', 'seed_pod', 'ricochet_2', 'ricochet_3', 'rime_prism', 'frost_lance_2', 'frost_lance_3', 'ley_well', 'searing_chain_2', 'searing_chain_3', 'firefly', 'flintlock_2', 'flintlock_3', 'powder_line', 'deck_gun', 'coin_toss', 'double_nothing', 'pirouette', 'iai_2', 'iai_3', 'shield_stomp', 'blood_tether', 'hellrush', 'vault', 'shield_thrust', 'dawn_wheel', 'dawnquake', 'falling_dawn', 'dawns_grip', 'orbit_shield', 'dimension_step', 'orrery', 'skate', 'shield_ride', 'surge', 'turning_wind', 'gale_arrow', 'downburst', 'storm_eye', 'gale_rush', 'stormborne', 'gale_crossing', 'red_horizon', 'hold_line', 'dawnbreaker', 'dragon_gaze', 'wyrm_snare', 'shadow_swap', 'blackbrand', 'shadow_waltz', 'gathering_dark', 'fire_seed', 'sunfall', 'absolute_cold', 'long_winter', 'horizon_cut', 'thorn_lash', 'rootwake', 'second_circle', 'ley_meeting', 'ley_collapse', 'quick_draw', 'boarding_hook', 'last_broadside' /* (2.51.3) tools/art/iconvariants.py */, 'frenzy', 'hs_att', 'hs_boss', 'hs_crit', 'hs_critdmg', 'hs_dmg', 'hs_exp', 'hs_guard', 'hs_haste', 'hs_ied', 'hs_hp', 'hs_mp', 'line', 'pv_assassin_p1', 'pv_assassin_p2', 'pv_assassin_p3', 'pv_berserker_p1', 'pv_berserker_p2', 'pv_berserker_p3', 'pv_bulwark_p1', 'pv_bulwark_p2', 'pv_bulwark_p3', 'pv_corsair_p1', 'pv_corsair_p2', 'pv_corsair_p3', 'pv_frostbinder_p1', 'pv_frostbinder_p2', 'pv_frostbinder_p3', 'pv_grovekeeper_p1', 'pv_grovekeeper_p2', 'pv_grovekeeper_p3', 'pv_leymage_p1', 'pv_leymage_p2', 'pv_leymage_p3', 'pv_pyromancer_p1', 'pv_pyromancer_p2', 'pv_pyromancer_p3', 'pv_samurai_p1', 'pv_samurai_p2', 'pv_samurai_p3', 'pv_shadowdancer_p1', 'pv_shadowdancer_p2', 'pv_shadowdancer_p3', 'pv_sharpshooter_p1', 'pv_sharpshooter_p2', 'pv_sharpshooter_p3', 'pv_windrunner_p1', 'pv_windrunner_p2', 'pv_windrunner_p3', 'strike', 'traits', 'veil', /* (1.106) the passives' own, Summit Stats, Traits, the borrowed four */ 'passive_might', 'passive_heart', 'passive_keen', 'passive_swift', 'passive_flurry', 'antlers', 'black_blossom', 'blood_cross', 'briar_ring', 'broadside', 'butchers_wheel', 'cinder_bloom', 'convergence', 'crosswind', 'dawn_ring', 'dragons_tooth', 'eight_directions', 'eye_of_the_storm', 'falling_petals', 'feather_fan', 'flame_pillars', 'flare', 'frozen_cross', 'glacier_wall', 'grapeshot', 'icicle_volley', 'kunai_fan', 'ley_lance', 'moon_arc', 'paired_crescents', 'pillars_of_dawn', 'powder_keg', 'red_comet', 'scissor', 'shield_line', 'split_arrow', 'sun_wheel', 'there_and_back', 'thornline', 'thread_the_needle', 'trine', /* (1.34) the skill book */ 'rising_cut', 'pinning_shot', 'whirl_of_blades', 'flame_fan', /* (1.33) the third class skill */ 'lunge', 'groundbreaker', 'snap_shot', 'scatter_shot', 'flying_dagger', 'twin_fangs', 'spark_lance', 'frost_ring', /* (1.32) the class skills */ 'absolute_zero', 'aegis_charge', 'ambush', 'barrage', 'bastion', 'blink', 'blood_pact', 'bloodletter', 'breakthrough', 'cast_shadow', 'cinderfall', 'cleave', 'cyclone', 'deadeye', 'death_stride', 'demon_leap', 'dragonfire', 'eclipse', 'final_harvest', 'fire_line', 'firebolt', 'flamestep', 'focus', 'frost_lance', 'frostorb', 'gale_hop', 'hellcleave', 'hurricane', 'icebolt', 'inferno', 'judgment', 'knives', 'kunai', 'kunai_storm', 'lotus', 'meteor', 'nightstep', 'oath', 'parry', 'phoenix', 'phoenix_dive', 'pierce', 'reap', 'rebirth_nova', 'red_whirl', 'requiem', 'ricochet', 'rime_slash', 'rimestep', 'riposte', 'rites', 'roll', 'scythe_throw', 'searing_chain', 'shadowstrike', 'shield_bash', 'skirmish', 'skyfall', 'smoulder', 'snow_waltz', 'stab', 'starwake', 'storm', 'sunfeathers', 'tempest', 'verdict', 'wall', 'whirl', 'whiteout', 'wingbeat', 'winters_edge', 'wyrmfang', 'wyrmstep', 'iai', 'iai_whirl', 'swift_step', 'way_sword', 'thousand_cuts', 'field_blades', 'heaven_splitter', 'call_spirit', 'spirit_song', 'leaf_wind', 'heart_grove', 'thorn_volley', 'spring_rain', 'root_stride', 'strangling_roots', 'ley_bolt', 'ley_circle', 'ley_step', 'cataclysm', 'ley_fracture', 'annihilation', 'flintlock', 'loaded_dice', 'grapple', 'ghost_tide', 'fan_hammer', 'all_cannons', 'black_needle', 'cinder_sigil', 'ember_lance', 'icicle_fan', 'kraken_call', 'ley_fan', 'ley_sigil', 'leyline_lance', 'rime_lance', 'shadow_puppet', 'ten_thousand', 'threefold_sigil', 'world_gale', 'chain_shot', 'flash_draw', 'one_breath', 'hundred_blossoms', 'unending_edge', 'judgment_bell', 'last_light_volley', 'zipline', 'sky_lance', 'eye_of_heaven', 'endless_night', 'night_without_stars', 'reaping_arc', 'curtain_call', 'shadow_cut', 'undying_star', 'falling_sun', 'slingvine', 'cleave_2', 'cleave_3', 'pierce_2', 'pierce_3', 'stab_2', 'stab_3', 'firebolt_2', 'firebolt_3', 'skirmish_2', 'skirmish_3', 'shadowstrike_2', 'shadowstrike_3', 'ley_bolt_2', 'ley_bolt_3',
   // (27 Dec) the Mender's, only while she is open
   ...(CONFIG.MENDER ? 'alight backstitch breach bubble cats_cradle cocoon dawn_lance dawn_lance_2 dawn_lance_3 deep_call draw_in evensong farbell first_light fluke fluke_2 fluke_3 folded_wings great_fluke great_loom harmony held_breath high_morning hundred_needles kindly_light lantern_seed larks_rise leviathan lift loose_ends lullaby mending_stitch needlework needlework_2 needlework_3 noonfall old_friend patchwork peal peal_2 peal_3 pillar_of_noon pin pull_tight red_thread seam_ripper second_wind slip_stitch slipstream snatch song_of_the_deep spout sunspear sunthread sunwheel swell tension thousand_mornings tight_knot undersong unravel updraft warm_light whale_ride whalefall whalesong wingbeat zenith'.split(' ').map((n) => `md_${n}`) : [])]); // (1.31.1) and the four new subclasses' (they were left off, so their skills showed a blank glyph)
 export const svg = (name) => (PAINTED.has(name) ? `<img class="skill-art" src="icons/${name}.webp" alt="" aria-hidden="true" draggable="false">` : `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name] || ICONS[ALIAS[name]] || ICONS.hero}</svg>`);
 /** (1.14) Put a skill's icon in a button (whatever icon it showed before). */
-const COMBO_SLOTS = Object.keys(COMBOS);
+const COMBO_SLOTS = [...new Set(Object.values(COMBO_SETS).flatMap((S) => Object.keys(S)))]; // (2.92.0) every warrior's
+const comboSet = (p) => COMBO_SETS[p && p.spec] || {};
 export function setIcon(el, name) {
   const old = el.querySelector('svg, img.skill-art');
   if (!old) return;
@@ -677,10 +678,11 @@ function combosHtml(world, slot, detail) {
 }
 /** (2.80.0) The Bulwark: what a skill comes out as just after Q; on Q, all five of them. */
 function shieldworkHtml(world, slot) {
-  const row = (k) => { const C = COMBOS[k]; return `<div class="tt-combo swk"><span class="tt-cseq">${comboChip(world, 'q', slot === 'q')}<i>&rarr;</i>${comboChip(world, k, slot === k)}<i>=</i><span class="tt-swic">${svg(C.icon)}</span></span><span class="tt-ceff"><b>${escT(C.name)}</b>${slot === 'q' ? '' : ` ${escT(C.text)}`}</span></div>`; };
-  const on = (k) => COMBOS[k] && world.kit[k] && world.abilityUnlocked(k) && !(k === 'z' && world.kit.z.name !== 'Shield Bash') && !(k === 'c' && world.kit.c.name !== 'Vault');
-  const L = slot === 'q' ? COMBO_SLOTS.filter(on) : COMBOS[slot] ? [slot] : [];
-  return L.length ? `<div class="tt-combos swk"><b>${slot === 'q' ? 'The moment Q lands, press' : 'Right after Q'}</b>${L.map(row).join('')}</div>` : '';
+  const set = comboSet(world.player), R = COMBO_RULE[world.player.spec], src = R.src; // (2.92.0) each warrior's own rule: after Q, in the spin, after the third draw
+  const row = (k) => { const C = set[k]; return `<div class="tt-combo swk"><span class="tt-cseq">${comboChip(world, src, slot === src)}<i>&rarr;</i>${comboChip(world, k, slot === k)}<i>=</i><span class="tt-swic">${svg(C.icon)}</span></span><span class="tt-ceff"><b>${escT(C.name)}</b>${slot === src && k !== slot ? '' : ` ${escT(C.text)}`}</span></div>`; };
+  const on = (k) => set[k] && world.kit[k] && world.abilityUnlocked(k) && !(set[k].of && !String(world.kit[k].name || '').startsWith(set[k].of));
+  const L = slot === src || (slot === 'q' && !set.q) ? COMBO_SLOTS.filter(on) : on(slot) ? [slot] : [];
+  return L.length ? `<div class="tt-combos swk"><b>${L.length > 1 ? R.head : R.line}</b>${L.map(row).join('')}</div>` : '';
 }
 export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const a = world.kit[slot];
@@ -707,7 +709,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   { const S = skillStats(world, slot, b); html += `<div class="tt-stats${S.length > 4 ? ' two' : ''}">${S.map((x) => `<div class="${x.hot ? 'hot' : x.mana ? 'mana' : ''}"><span>${x.k}</span><b>${x.v}</b></div>`).join('')}</div>`; } // (2.64.0) two rows of three once there are more than four: 'Untouchabl' and 'Cooldowr' were cut off
   for (const line of buffLines(world, a, slot, b)) html += `<div class="tt-dmg"><span>${line[0].toUpperCase() + line.slice(1)}</span></div>`;
   html += detail ? fullDesc(a.desc) : `<div class="tt-sdesc">${shortDesc(a)}</div>`;
-  if (p.spec === 'bulwark') html += shieldworkHtml(world, slot); // (2.80.0)
+  if (COMBO_SETS[p.spec]) html += shieldworkHtml(world, slot); // (2.80.0)
   html += combosHtml(world, slot, detail);
   // (1.73) skill-shots aim themselves (sim/aim.js); one that does not says so, with the rest of the detail
   if (detail && a.range > 0 && !a.passive && !aimsItself(a)) html += `<div class="tt-desc tt-aim">Goes where you point (it does not aim itself).</div>`;
@@ -907,9 +909,6 @@ export class Hud {
     };
     add('parry', 'parry', 'Space', 'parry', () => {
       const w = this.world;
-      // (1.16.17) as the Frostblade, Space is her guard: say so
-      const G = w && w.player && w.player.form && FORMS[w.player.form.id] && FORMS[w.player.form.id].guard;
-      if (G) return `<div class="tt-name">${G.name}</div><div class="tt-meta">Space &middot; ${G.cd} s cooldown</div><div>${G.desc}</div>`;
       const pr = CONFIG.PARRY_PRESETS[(w && w.parryPreset) || CONFIG.DEFAULT_PARRY_PRESET];
       const win = Math.round(pr.window * (w ? w.mods.parryWindow : 1) * 1000);
       const augs = w ? w.augments.filter((id) => AUGMENTS[id] && AUGMENTS[id].slot === 'parry').map((id) => `<div class="plus">${AUGMENTS[id].name}: ${AUGMENTS[id].desc}</div>`) : [];
@@ -1243,15 +1242,13 @@ export class Hud {
       }
       const r = this.slots.r && this.slots.r.el;
       if (r) {
-        // (1.16.13) the Frostblade's Whiteout fills the same way, in frost
-        const white = F && F.id === 'frostbinder' && !p.whiteout ? Math.min(1, (F.meter || 0) / 100) : 0;
         const reso = 0; // (2.90.0: the Ley Mage's stars circle her; nothing fills Cataclysm)
         { const xs = this.slots.x && this.slots.x.el, n = p.spec === 'leymage' ? p.reso || 0 : -1; if (xs && this.starN !== n) { this.starN = n; xs.dataset.stars = n > 0 ? n : ''; xs.classList.toggle('stars-full', n >= LEY.max); } } // (2.90.0) how many Starfall would throw
-        const gale = p.spec === 'windrunner' && !F ? Math.min(1, (p.gale || 0) / FORM.galeMax) : reso || white; // (28 Dec) and her dragon's Hunger, in ember
+        const gale = p.spec === 'windrunner' && !F ? Math.min(1, (p.gale || 0) / FORM.galeMax) : reso; // (28 Dec) and her dragon's Hunger, in ember
         r.style.setProperty('--gale', gale);
         r.classList.toggle('gale', gale > 0 || (p.spec === 'windrunner' && !F));
         r.classList.toggle('gale-full', gale >= 1);
-        r.classList.toggle('frosty', !!white);
+        r.classList.toggle('frosty', false);
         { // (2.87.0) Ko Ko: "also make the gauge fill up more satifying": the Windrunner's turns as it fills, its four quarters light one by one, each with a note higher than the last, and it goes off when it is full
           const wind = p.spec === 'windrunner' && !F, q = wind ? Math.floor(gale * 4 + 1e-6) : 0; r.classList.toggle('windy', wind); r.dataset.gq = wind ? q : '';
           if (wind && this.galeQ != null && q > this.galeQ) { r.classList.remove('gale-pop'); void r.offsetWidth; r.classList.add('gale-pop'); if (this.onGale) this.onGale(q); } this.galeQ = wind ? q : null;
@@ -1324,10 +1321,10 @@ export class Hud {
         slot.sw = C; slot.swKit = world.kit; setIcon(slot.el, C ? C.icon : world.kit[s] ? world.kit[s].icon || 'hero' : 'hero'); slot.el.classList.toggle('swk', !!C);
         if (C) slot.el.dataset.sw = C.name; else delete slot.el.dataset.sw;
       }
-      if (C) slot.el.style.setProperty('--sw', p.comboT > world.time ? Math.min(1, (p.comboT - world.time) / COMBO.window).toFixed(2) : '1');
+      if (C) slot.el.style.setProperty('--sw', (p.spec === 'berserker' && p.spin ? Math.min(1, (p.spin.left * p.spin.tick) / COMBO_RULE.berserker.win) : p.spec !== 'berserker' && p.comboT > world.time ? Math.min(1, (p.comboT - world.time) / COMBO_RULE[p.spec].win) : 1).toFixed(2));
     }
     // (2.80.0) Ko Ko: "in limit break the skills that are changed should have a glow on the skill icons": for every path, the keys its Limit Break has changed
-    { const F = p.form && FORMS[p.form.id], own = F && F.kit; for (const s in this.slots) { const slot = this.slots[s], on = !!(own && own[s] && world.kit[s]) || !!(p.form && p.form.id === 'bulwark' && COMBO_SLOTS.includes(s)); if (slot && slot.el && !!slot.lb !== on) { slot.lb = on; slot.el.classList.toggle('lb', on); } } }
+    { const F = p.form && FORMS[p.form.id], own = F && F.kit; for (const s in this.slots) { const slot = this.slots[s], on = !!(own && own[s] && world.kit[s]) || !!(p.form && p.form.id === p.spec && comboSet(p)[s]); if (slot && slot.el && !!slot.lb !== on) { slot.lb = on; slot.el.classList.toggle('lb', on); } } }
     let canRank = false;
     // (1.74.26) Ko Ko: "skills affected by job advancements should also be differentiated (With relevant info in the
     // description)": a skill the hero's Job Advancement remakes wears the job's colour on the bar (when it is on)
@@ -1344,7 +1341,7 @@ export class Hud {
       this.setCooldown(slot, locked ? 0 : p.cd[s], world.abilityCooldown(s));
       if (s === 'q') { // (2.7.0) Q's string (sim/qstring.js). (2.68.0) Ko Ko: "the q icons do not correctly indicate what version of the skill is going to be thrown next": the key wears the picture of the blow that comes next, and three bars across its top say which it is, the next one running down as its window does
         const fs = !!(p.form && def.steps && def.steps.length === 3), fn = fs && p.combo && p.combo.slot === 'q' ? p.combo.n : 0; // (2.91.0) a form's own three blows (the Phoenix, the Frostblade)
-        const on = !locked && (fs || !!(def.qStep && !p.form)), step = on ? (fs ? fn + 1 : def.qStep) : 0;
+        const on = !locked && (fs || !!def.qStep), step = on ? (fs ? fn + 1 : def.qStep) : 0;
         let pips = slot.qpips;
         if (!pips && on) { pips = slot.qpips = document.createElement('span'); pips.className = 'qpips'; pips.innerHTML = '<i></i><i></i><i></i>'; slot.el.appendChild(pips); }
         if (pips) {
@@ -1422,14 +1419,10 @@ export class Hud {
       const word = !open || surge ? '' : echo ? 'Echo' : 'Still'; if (v.word !== word) { v.word = word; v.el.dataset.mode = word; }
     }
     const ps = this.slots.parry;
-    // (1.16.13) as the Frostblade, Space is her guard (Moonlit Riposte)
-    const guardF = p.form && FORMS[p.form.id] && FORMS[p.form.id].guard;
-    const pIcon = guardF ? 'riposte' : 'parry';
-    if (ps.iconNow !== pIcon) { ps.iconNow = pIcon; setIcon(ps.el, pIcon); }
     // (1.74.28) Ko Ko: "why is my parry skill flashing faintly and rapidly": with no form, guardF was undefined, so this
     // was toggle('active', undefined), which flips the class every frame instead of setting it. Always a true or false now.
-    ps.el.classList.toggle('active', !!(p.parryT > 0 || (guardF && p.guardT > 0)));
-    this.setCooldown(ps, p.parryT > 0 || (guardF && p.guardT > 0) ? 0 : p.parryCd, guardF ? guardF.cd : world.parry.cooldown);
+    ps.el.classList.toggle('active', p.parryT > 0);
+    this.setCooldown(ps, p.parryT > 0 ? 0 : p.parryCd, world.parry.cooldown);
     { // (1.100) the potion slots: one number each, the potions of that key's kind you carry
       const draught = world.draughtMode();
       for (const [key, kind, cdKey] of [['potion', 'hp', 'potionCd'], ['mana', 'mp', 'manaCd']]) {

@@ -107,6 +107,7 @@ import { PingLights } from './pingfx.js'; // (2.66.0)
 import { lootGlow, lootStep } from './lootfx.js'; // (2.87.0) what is round a drop
 import { Vfx, F as VF, skillIce, UP as VUP, windMat, wellMat, softBeam } from './vfx.js'; // (1.14) real skill effects
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; // (2.45.0)
+import { syncHands } from './handfx.js'; // (2.92.0)
 import { PhoenixBody, phoenixAct, syncFlock } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
 import { createTroveFx } from './trovefx.js'; // (1.74)
@@ -8008,7 +8009,7 @@ export class Renderer {
     }
     if (this.hero && this.hero.group) this.hero.group.visible = !(world.player.requiem || world.player.verdict || (world.player.form && world.player.form.id === 'windrunner') || this.phoenixOn);
     this.leyPool(world, dt); // (1.56) // (1.14) melted into the shadow; (1.16) or become the wind, or the Phoenix
-    this.syncAllies(world, alpha, dt); syncFlock(this, world, dt, alpha); // (2.91.0) friends who are the Phoenix, and the birds of fire thrown (phoenix.js)
+    this.syncAllies(world, alpha, dt); syncFlock(this, world, dt, alpha); syncHands(this, world, dt); // (2.92.0) handfx.js; (2.91.0) friends who are the Phoenix, and the birds of fire thrown (phoenix.js)
     this.syncEchoes(world, dt); // (1.87)
     {
       // (1.9) stickers over heads: yours and every other player's here

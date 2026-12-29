@@ -118,16 +118,16 @@ export class ChainView {
     for (let i = 0; i < n && this.n < 240; i++) { const q = (i + 0.5) / n, w = Math.sin(q * Math.PI); D.position.set(ax + (bx - ax) * q, ay + (by - ay) * q - sag * w, az + (bz - az) * q); D.rotation.set(i % 2 ? Math.PI / 2 : 0, yaw, Math.atan2(by - ay - sag * Math.PI * Math.cos(q * Math.PI), Math.hypot(bx - ax, bz - az) || 1), 'YXZ'); D.updateMatrix(); M.setMatrixAt(this.n++, D.matrix); }
   }
   update(world, dt) {
-    const R = this.R, list = world.heroes && world.heroes.length ? world.heroes.map((h) => [h.player, h.pid]) : [[world.player, 0]], any = this.binds.length || list.some(([p]) => p && p.rk && p.rk.k === 'axe');
+    const R = this.R, list = world.heroes && world.heroes.length ? world.heroes.map((h) => [h.player, h.pid]) : [[world.player, 0]], any = this.binds.length || list.some(([p]) => p && ((p.rk && p.rk.k === 'axe') || p.axeStorm));
     if (!any && !this.on) return; this.on = !!any; this.n = 0;
     const at = (p) => (p === world.player && R.hero ? R.hero.group.position : p), seen = new Set();
     for (const [p, id] of list) {
-      const A = p && !p.dead && p.rk && p.rk.k === 'axe' ? p.rk : null; if (!A) continue; seen.add(id);
+      let A = p && !p.dead && p.rk && p.rk.k === 'axe' ? p.rk : null; if (!A && p && !p.dead && p.axeStorm) { const g = at(p), b = R.time * 9.5; A = { at: 0, land: 0.12, x: g.x + Math.cos(b) * 6.4, z: g.z + Math.sin(b) * 6.4, storm: b }; } /* (2.92.0) Axe Storm: round him on its chain */ if (!A) continue; seen.add(id);
       let m = this.axes.get(id);
       if (!m) { m = new THREE.Group(); m.userData.born = R.time; R.scene.add(m); this.axes.set(id, m); loadProp('chain_axe').then((P) => { if (!P || !P.geometry) return; const s = new THREE.Mesh(P.geometry, P.material), k = 2.5 / Math.max(0.01, P.size.y); s.scale.setScalar(k); s.position.y = -0.55 * P.size.y * k; s.castShadow = true; const t = new THREE.Group(); t.add(s); t.rotation.z = Math.PI / 2; m.add(t); }); }
       const g = at(p), S = RED.axe, L = Math.max(0.1, A.land - A.at), q = Math.min(1, (R.time - m.userData.born) / L), flying = q < 1; // (its own clock: a friend's comes with their word of it)
       const x = g.x + (A.x - g.x) * q, z = g.z + (A.z - g.z) * q, y = V3h(R, x, z) + 0.95 + (flying ? Math.sin(q * Math.PI) * 0.8 : 0);
-      m.position.set(x, y, z); m.rotation.y -= dt * (A.go ? 0 : flying ? 26 : 17); this.run(g.x, V3h(R, g.x, g.z) + 1.15, g.z, x, y, z, A.go ? 0.05 : 0.5); void S;
+      m.position.set(x, y, z); if (A.storm) m.rotation.y = -A.storm - Math.PI / 2; else m.rotation.y -= dt * (A.go ? 0 : flying ? 26 : 17); this.run(g.x, V3h(R, g.x, g.z) + 1.15, g.z, x, y, z, A.go || A.storm ? 0.05 : 0.5); void S;
     }
     for (const [id, m] of this.axes) if (!seen.has(id)) { R.scene.remove(m); this.axes.delete(id); }
     this.binds = this.binds.filter((B) => B.until > R.time);

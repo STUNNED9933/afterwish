@@ -23,6 +23,11 @@ if '--only=red' in sys.argv: V=RW; sys.argv.remove('--only=red')
 # (2.83.0) the Corsair's (sim/powderwork.js), until they are painted (tools/art/kits.js): --only=powder
 PW={'updraft':('world_gale',150,0,.3,1.5),'homeward_arrow':('skirmish',158,1,.3,.8),'briar_wall':('thorn_lash',108,1,.4,1),'seed_pod':('cinderfall',96,1,.5,1),'ricochet_2':('split_arrow',40,1,.15,1),'ricochet_3':('wyrmstep',42,1,.1,1),'rime_prism':('hs_mp',208,0,.6,1.1),'frost_lance_2':('absolute_zero',206,1,.5,1),'frost_lance_3':('pierce_3',212,1,.3,.9),'ley_well':('eye_of_the_storm',272,0,.2,2.6),'searing_chain_2':('dawns_grip',18,1,.4,1.3),'searing_chain_3':('dawnquake',14,1,.5,1.3),'firefly':('wingbeat',24,0,.5,1.1),'powder_line':('line',30,1,.5,1.1)}
 if '--only=powder' in sys.argv: V=PW; sys.argv.remove('--only=powder')
+# (2.92.0) what the Berserker's and the Samurai's skills become (sim/warwork.js), and the hands of ice: --only=war
+WW={'red_cyclone':('searing_chain_2',354,1,.35,1.1),'axe_storm':('whirl_of_blades',6,1,.35,1.3),'hammer_throw':('grapple',4,0,.35,1.1),'blood_meteor':('meteor',4,1,.12,1.05),'blood_storm':('eye_of_the_storm',354,0,.3,1.5),'crossed_moons':('twin_fangs',214,1,.35,.7),'no_breath':('sky_lance',212,1,.35,.6),'full_moon_ring':('eclipse',216,1,.35,.75),'moonrise':('ambush',216,1,.35,.7),'there_and_home':('lunge',212,1,.35,.65),'second_silence':('lotus',218,1,.35,.65),'cold_grasp':('dawns_grip',202,1,.35,.95),'palm_ride':('shield_ride',204,1,.08,.8)}
+GW={'snapjaw':('lotus',104,0,.35,1),'thorn_row':('fire_line',98,1,.3,.9),'uprooted':('elder',70,1,.5,.9)} # (2.93.0) --only=grove
+if '--only=grove' in sys.argv: V=GW; sys.argv.remove('--only=grove')
+if '--only=war' in sys.argv: V=WW; sys.argv.remove('--only=war')
 def turn(n,h,flip,keep,sat):
     a=np.asarray(Image.open(D+n+'.webp').convert('HSV')).astype(np.float32); H,S,L=a[...,0]*360/255,a[...,1],a[...,2]
     w=S*L; ang=np.deg2rad(H); mid=np.rad2deg(np.arctan2((np.sin(ang)*w).sum(),(np.cos(ang)*w).sum())); d=(H-mid+180)%360-180

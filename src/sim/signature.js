@@ -15,6 +15,7 @@ import { RKEY } from './rkeys.js'; // (2.86.0)
 import { GALE } from './galework.js'; // (2.87.0)
 import { RIME } from './rimework.js'; // (2.89.0)
 import { SW_SIGS } from './shieldwork.js';
+import { WAR_SIGS } from './warwork.js'; // (2.92.0)
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { FORM } from './forms.js';
 import { LEY } from './newkits.js';
@@ -456,6 +457,7 @@ export const sigMethods = {
       case 'flail': this.castFlail(slot, def, x, z, a, dmg, range, say); break; // (2.9.0) the Warrior's S
       case 'bank': this.castBankShot(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's S
       default:
+        if (WAR_SIGS.has(def.sig)) { this.castWarwork(slot, def, x, z, a, dmg, say); break; } // (2.92.0) sim/warwork.js
         if (SW_SIGS.has(def.sig)) { this.castShieldwork(slot, def, dmg, say); break; } // (2.80.0) sim/shieldwork.js
         if (SIG2[def.sig]) this.castSig2(slot, def, x, z, a, dmg, range, ax, az, say); // (1.43) sim/signature2.js
         break;
@@ -489,7 +491,7 @@ export const sigMethods = {
       if (!e || p.dead || (T.t = (T.t || 0) + dt) > 1.2) { T.done = true; continue; }
       // (1.39) to the hero's feet (the hook), or to a spot on the ground (Dawn's Call: `tx`, `tz`, `stop`)
       const spot = T.tx != null, gx = spot ? T.tx : p.x, gz = spot ? T.tz : p.z;
-      const d = dist(e.x, e.z, gx, gz) || 1, go = Math.min(d - (spot ? T.stop : e.radius + p.radius + 0.7), (spot ? SIG.gather.speed : S.pull) * dt);
+      const d = dist(e.x, e.z, gx, gz) || 1, go = Math.min(d - (spot ? T.stop : e.radius + p.radius + 0.7), (T.speed || (spot ? SIG.gather.speed : S.pull)) * dt);
       if (go <= 0.01) { T.done = true; if (!spot) this.emit('sig', { k: 'land', slot: T.slot, sig: 'hook', x: e.x, z: e.z }); continue; }
       e.x += ((gx - e.x) / d) * go; e.z += ((gz - e.z) / d) * go; e.kx = e.kz = 0;
     }

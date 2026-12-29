@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Two hands of ice, and warriors who combine (2.92.0)
+
+- **The Frostbinder's Limit Break is Winter's Hands** (`src/sim/handwork.js`, `src/render/handfx.js`): two jointed hands of ice in place of the sword, its guard and its gauge. Q rakes, rakes back and hammers; A closes a hand on a pack and makes one ball of it, and again throws it (it rolls up whoever it meets and bursts); E carries her on a palm; T shuts both hands on the whole fight.
+- **Three Qs in every Limit Break** (`qs3` in `src/sim/forms.js` and `newkits.js`, laid over the first by `src/sim/qstring.js`; effects `src/render/formqfx.js`). The third strikes at least about three times as hard as the first and reaches further (`test/handwork.test.mjs`).
+- **The Berserker's and the Samurai's combinations** (`src/sim/warwork.js`, `src/render/warfx.js`), each with one rule of its own: the Berserker's skills change while he spins (what was left of the spin goes into the blow, and Whirlwind is ready again), the Samurai's for three seconds after his third draw. In their Limit Breaks they come out so by themselves. The keys light up as the Bulwark's do, and each has its lesson.
+- A blow that follows a Q (an Awakening, a job's perk) is worth the Q it follows; it was reckoned from the next one on the key.
+
 ### The Phoenix, alive (2.91.0)
 
 Ko Ko, 29 December 2026: "it needs great animations on the attacks, and the model needs to feel alive like a real phoenix", "his bossing form q needs q1-q3. it needs proper flapping of wings when moving as well".

@@ -29,7 +29,7 @@ const BOT_RECAST = new Set(['flail', 'pick', 'swap', 'sigil', 'rend', 'comet', '
 /** (2.86.0) The second press of a skill that is only half done without it (Flush, Dragonline, Four Winds, Windfall, the Elder's charge): the slot to press now, as an ordinary player would, or null. */
 const HALVES = { flush: 0.25, dline: 0.3, winds: 0.3, slip: 0.4, elder: 7, torrent: 1.7, upfall: 0.9, wide: 4.6, flash: 0.35, forb: 6.5, prism: 4, freeze: 3.4, whirl: 4.8 }; // (seconds after the press before it)
 export function secondPress(w, p) {
-  const R = p.sigRe, d = R && w.kit[R.slot]; if (!d || HALVES[d.sig] == null || p.dash || p.leap || p.dead) return null;
+  const R = p.sigRe, d = R && w.kit[R.slot]; if (R && R.ball && p.iceBall && !p.iceBall.run) return w.time > p.iceBall.until - 2.2 ? R.slot : null; if (!d || HALVES[d.sig] == null || p.dash || p.leap || p.dead) return null;
   const S = p.halfAt && p.halfAt.R === R ? p.halfAt : (p.halfAt = { R, at: w.time }); return w.time - S.at >= HALVES[d.sig] ? R.slot : null;
 }
 /** (2.68.0) The R key's second press (sim/rkeys.js) as an ordinary player makes it: is it too soon? (It was Earthsplitter's rule, fissureWait.) */

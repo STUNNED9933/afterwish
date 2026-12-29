@@ -125,7 +125,7 @@ export const JOB3 = {
       { name: 'Shattering Orb', key: 'W', text: 'When Frozen Orb shatters it throws ice shards at up to six enemies beyond its burst (up to 7 m further out), for 2 Hoarfrost each.' },
       { name: 'Frozen Lane', key: 'E', text: 'Rimestep leaves a lane of ice behind you for 4 seconds: enemies in it are slowed 40% and gain a Hoarfrost every second.' },
     ],
-    ult: { name: 'Mirror of Winter', text: "Winter's Edge lasts 3 seconds longer, and every Rime Slash leaves a mirror of ice that slashes again when the form's finale lands (60% of the slash)." },
+    ult: { name: 'Mirror of Winter', text: "Winter's Hands last 3 seconds longer, and every Rake leaves a mirror of ice that strikes again when the form's finale lands (60% of the blow)." },
     chain: { name: 'Deep Freeze', text: 'Frost Lance striking an enemy held in ice or carrying 2 Hoarfrost freezes everything within 4 m for a second (bosses are slowed).' },
     rot: { seq: ['e', 'w', 'q'], name: 'Glacier', text: 'Rimestep, Frozen Orb, Frost Lance: the lance raises a wall of ice along its line that holds the enemies on it in place for 2 seconds (bosses are slowed) and gives each 2 Hoarfrost.' },
   },
@@ -191,7 +191,7 @@ export const job3Methods = {
   job3Near(x, z, r, skip = null) {
     return this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && e !== skip && dist(e.x, e.z, x, z) <= r + e.radius).sort((a, b) => dist(a.x, a.z, x, z) - dist(b.x, b.z, x, z) || a.id - b.id);
   },
-  job3Dmg(slot) { try { return this.abilityDamage(slot) || 0; } catch { return 0; } },
+  job3Dmg(slot) { const L = slot === 'q' && this.player.qLast; if (L && this.time < L.until && this.kit.q && this.kit.q.qStep) return L.d; try { return this.abilityDamage(slot) || 0; } catch { return 0; } },
   /** A dash the job moves you by (the wind, Gale Step): a slide, as the slide back after a heavy blow is. */
   job3Slide(a, len, dur) {
     const p = this.player, to = this.clampToArena(p.x + dCos(a) * len, p.z + dSin(a) * len, p.radius);

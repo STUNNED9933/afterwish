@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.92.0",
+  "title": "Two hands of ice, and warriors who combine",
+  "items": [
+   "The Frostbinder's Limit Break is two giant hands of ice. They rake, hammer, carry her, and squeeze a whole pack into a ball of ice for her to throw.",
+   "Every Limit Break has three different Qs now, and the third is the big one: a black moon, a beam of ley light, a ghost ship's cannon.",
+   "Berserker: press a skill while you spin and you come out of the spin with it, far harder. Then A is ready again.",
+   "Samurai: after your third Q your other skills light up for three seconds. The next one comes out as something stronger.",
+   "Fixed: blows that follow a Q used the strength of the next Q, so they came out too weak after the third."
+  ]
+ },
+ {
   "version": "2.91.0",
   "title": "A living phoenix",
   "items": [

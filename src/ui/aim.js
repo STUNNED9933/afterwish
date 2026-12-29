@@ -20,6 +20,7 @@ import { PRISM } from '../sim/prismwork.js'; // (2.83.0)
 import { WELL } from '../sim/wellwork.js'; // (2.83.0)
 import { EMBERS } from '../sim/emberwork.js'; // (2.83.0)
 import { RIME } from '../sim/rimework.js'; // (2.89.0)
+import { HANDS } from '../sim/handwork.js'; // (2.92.0)
 import { STARS } from '../sim/starwork.js'; // (2.90.0)
 import { POWDER } from '../sim/powderwork.js'; // (2.83.0)
 import { DARKS } from '../sim/darkwork.js'; // (2.82.0)
@@ -110,6 +111,7 @@ function miracleOf(world, slot) {
 function shapeOf(def) {
   if (!def) return null;
   if (def.type === 'sig') return 'sig'; // (1.36) an indicator of its own parts (sigParts)
+  if (def.type === 'hands') return def.hand === 'rake' ? 'cone' : def.hand === 'close' ? 'self' : 'circle'; // (2.92.0) sim/handwork.js
   if (def.noAim) return null; // (1.16.5) nothing to aim (Searing Chain hits all within reach): it goes at once
   if (def.at && def.range && def.radius) return 'circle'; // (2.77.3) a nova set down where you aim, not round you (the giant's Great Fluke, a form's last blow): it showed nothing at all
   if (SHAPE[def.type]) return SHAPE[def.type];
@@ -225,6 +227,7 @@ export function skillPreview(world, slot, gx, gz, hx, hz) {
   let R = { range: 1, radius: 1 };
   try { if (world.skillReach) R = world.skillReach(slot); } catch { /* an older world */ }
   const m = Object.assign({}, world.mods || {}, { [slot + 'Range']: ((world.mods && world.mods[slot + 'Range']) || 1) * R.range, [slot + 'Radius']: ((world.mods && world.mods[slot + 'Radius']) || 1) * R.radius });
+  if (def.hand === 'grasp' && p.iceBall && !p.iceBall.run) { const B = p.iceBall, d = Math.atan2(gz - B.z, gx - B.x) || 0, L = HANDS.ball.len; return { shape: 'line', hx: B.x, hz: B.z, dir: d, range: L, radius: 0, width: HANDS.ball.r * 2, len: L, tx: B.x + Math.cos(d) * L, tz: B.z + Math.sin(d) * L }; } // (2.92.0) the throw, from the ball
   if (def.type === 'peal') return pealShape(world, def, gx, gz, hx, hz);
   if (def.type === 'kunai') {
     // (1.4.1) a kunai: it flies at the enemy nearest the cursor (within its seek) and follows it; a Long Kunai that

@@ -114,7 +114,7 @@ const CLASS_AUGMENTS = {
   mage_e_rift: { notSpec: ['pyromancer', 'frostbinder'], name: 'Rift', slot: 'e', cls: 'mage', tier: 1, desc: 'Starwake leaves a blast where you were standing for 120% spell power.', apply: (m) => { m.eBlast = 1.2; } },
   mage_e_motes: { notSpec: ['pyromancer', 'frostbinder'], name: 'Constellation', slot: 'e', cls: 'mage', tier: 1, desc: 'Starwake looses 2 more motes.', apply: (m) => { m.eMotes = (m.eMotes || 0) + 2; } },
   // Subclass augments (offered only to that subclass).
-  py_pyre: { name: 'Pyre', slot: 'w', cls: 'mage', spec: 'pyromancer', tier: 1, desc: 'Line of Fire burns 30% wider and Searing Chain sets 3 burns instead of 2.', apply: (m) => { m.wRadius *= 1.3; m.chainBurn = Math.max(m.chainBurn || 0, 3); } },
+  py_pyre: { name: 'Pyre', slot: 'w', cls: 'mage', spec: 'pyromancer', tier: 1, desc: 'Volcano is 30% wider and Firebrand sets 3 burns instead of 2.', apply: (m) => { m.wRadius *= 1.3; m.chainBurn = Math.max(m.chainBurn || 0, 3); } },
   py_inferno: { name: 'Inferno', slot: 'hero', cls: 'mage', spec: 'pyromancer', tier: 2, desc: 'Burns stack up to 30 more times.', apply: (m) => { m.burnMax += 3; } },
   fb_hard: { name: 'Hard Frost', slot: 'q', cls: 'mage', spec: 'frostbinder', tier: 1, desc: 'Frost Lance gives 1 more Hoarfrost and is 30% wider.', apply: (m) => { m.qFrost += 1; m.qRadius *= 1.3; } },
   fb_avalanche: { name: 'Avalanche', slot: 'hero', cls: 'mage', spec: 'frostbinder', tier: 2, desc: 'Shatter deals 40% more, and its shards reach 1.5 m further.', apply: (m) => { m.frostDmg *= 1.4; m.frostReach += 1.5; } },

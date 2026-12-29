@@ -160,12 +160,12 @@ export const ENL_SKILLS = {
       short: 'Tentacles seize and slam five enemies; Rigged ones twice.' }),
   },
   pyromancer: {
-    en1: X({ kind: 'seed', k: 1.3, move: 'bolt', name: 'Fire Seed', icon: 'fire_seed', range: 14,
-      desc: 'Plant a seed of fire in the enemy nearest your aim, for 8 seconds. Each of your skills that strikes it makes it flare (2.5 m, 30%, 2 burns), and the third flare erupts (5 m, 150%, 4 burns). At its cap of burns it erupts at once.',
-      short: 'A seed of fire: each skill on it flares, and the third erupts.' }),
-    en2: C({ kind: 'sunfall', k: 1.8, move: 'meteor', name: 'Sunfall', icon: 'falling_sun', range: 14, radius: 6,
-      desc: 'A sun falls where you aim: after a moment everything within 6 m is struck and catches 6 burns, and the ground burns for 4 seconds (2 burns a second).',
-      withX: 'On a Fire Seed: the seed erupts at once, and the ground burns twice as long.',
+    en1: X({ kind: 'living', k: 1.3, move: 'nova', name: 'Living Flame', icon: 'living_flame', range: 14,
+      desc: 'You are fire itself for 4 seconds: 40% faster, and everyone you run through catches it. When it leaves you, each of them goes up where they stand.',
+      short: 'Be fire for 4 seconds. Run through them, and they go up when it ends.' }),
+    en2: C({ kind: 'sunfall', k: 1.8, move: 'meteor', name: 'Noonfall', icon: 'falling_sun', range: 14, radius: 6,
+      desc: 'A sun falls where you aim: everything within 6 m is struck and catches 6 burns, and the ground burns for 4 seconds. A Fire Whirl it falls on is at its full size at once.',
+      withX: 'While you are a Living Flame: a second sun falls after it, for 40%.',
       short: 'A sun falls: 6 burns, and the ground burns for 4 seconds.' }),
   },
   frostbinder: {
@@ -280,7 +280,7 @@ export const enlightMethods = {
       case 'assassin': return this.enemies.some((e) => !e.dead && e.enlBrand && e.enlBrand.pid === pid && e.enlBrand.until > this.time);
       case 'shadowdancer': return !!(p.enlPuppet && p.enlPuppet.until > this.time && p.enlPuppet.n > 0);
       case 'corsair': return this.enlMine('keg').length > 0 || (this.casks || []).some((c) => c.pid === pid && !c.fuseAt);
-      case 'pyromancer': return this.enemies.some((e) => !e.dead && e.enlSeed && e.enlSeed.pid === pid && e.enlSeed.until > this.time);
+      case 'pyromancer': return !!p.living; // (2.88.0)
       case 'frostbinder': return this.enlMine('dome').some((z) => dist(p.x, p.z, z.x, z.z) <= z.r);
       case 'leymage': return !!(p.enlAnchor && p.enlAnchor.until > this.time);
       default: return false;
@@ -514,18 +514,15 @@ export const enlightMethods = {
         break;
       }
       // ---------------------------------------------------------------- Pyromancer
-      case 'seed': {
-        const t = this.foeFor(x, z, 4, range, range + 2, range);
-        if (!t) break; // (2.63.0)
-        t.enlSeed = { pid, until: this.time + 8, n: 0, dmg };
-        this.hitEnemy(t, dmg * 0.4, { source: slot });
-        this.enlFx('seed', { x: t.x, z: t.z, id: t.id, secs: 8 });
+      case 'living': { // (2.88.0) sim/emberwork.js
+        this.livingStart(slot, dmg); this.enlFx('living', { x: p.x, z: p.z, secs: 4 });
         break;
       }
       case 'sunfall': {
         const c = at(range), R = def.radius || 6;
-        const seed = linked ? this.enemies.find((e) => !e.dead && e.enlSeed && e.enlSeed.pid === pid && e.enlSeed.until > this.time && dist(e.x, e.z, c.x, c.z) <= R + e.radius) : null;
-        this.delayed.push({ t: 0.7, kind: 'jobEnl', what: 'sun', pid, x: c.x, z: c.z, r: R, dmg, burnFor: seed ? 8 : 4, seed: seed ? seed.id : null });
+        { const w = this.whirlOf(); if (w && dist(w.x, w.z, c.x, c.z) <= R + w.radius) this.whirlGrow(w, 3); } // (2.88.0) her whirl catches it, and is at its full size
+        this.delayed.push({ t: 0.7, kind: 'jobEnl', what: 'sun', pid, x: c.x, z: c.z, r: R, dmg, burnFor: 4 });
+        if (linked) { this.delayed.push({ t: 1.2, kind: 'jobEnl', what: 'sun', pid, x: c.x, z: c.z, r: R, dmg: dmg * 0.4, burnFor: 4 }); this.enlFx('sunfall', { x: c.x, z: c.z, r: R * 0.8, delay: 1.2 }); }
         this.enlFx('sunfall', { x: c.x, z: c.z, r: R, delay: 0.7 });
         break;
       }
@@ -655,15 +652,6 @@ export const enlightMethods = {
       e.enlBrand.stored += dmg / 4;
       if (e.dead) this.enlBrandBurst(e);
     }
-    if (e.enlSeed && e.enlSeed.pid === pid && e.enlSeed.until > this.time && src !== 'basic' && !opts.basic && opts.source !== 'burn') {
-      const S = e.enlSeed, capped = e.burnT > 0 && (e.burnStacks || 0) >= (e.burnCap || this.burnCap());
-      if (S.seq !== this.castSeq) {
-        S.seq = this.castSeq;
-        S.n++;
-        if (S.n >= 3 || capped) this.enlSeedErupt(e);
-        else { this.job3Blast(e.x, e.z, 2.5, S.dmg * 0.3, 'en1', { burn: 2, enl: true }); this.enlFx('seedFlare', { x: e.x, z: e.z, n: S.n }); }
-      }
-    }
     if (p.spec === 'corsair' && src === 'q') for (const K of this.enlMine('keg')) if (dist(K.x, K.z, e.x, e.z) <= 3.5) this.enlKegBlow(K);
     if (opts.basic && !opts.job && this.enlMine('road').some((R) => (R.trail ? R.run >= 1.5 : segDist(p.x, p.z, R.sx, R.sz, R.ex, R.ez) <= R.w / 2 + 0.5))) { // (2.16.8) the Trail: while she runs
       const o = this.job3Near(e.x, e.z, 10, e)[0];
@@ -680,14 +668,6 @@ export const enlightMethods = {
     for (const o of this.job3Near(e.x, e.z, 4)) this.hitEnemy(o, amount, { source: 'en1', enl: true, chainEcho: true, raw: true, canCrit: false });
     this.job3Name('Blackbrand bursts', e.x, e.z, true);
     this.enlFx('brandBurst', { x: e.x, z: e.z, r: 4 });
-  },
-  enlSeedErupt(e) {
-    const S = e.enlSeed;
-    if (!S) return;
-    e.enlSeed = null;
-    this.job3Blast(e.x, e.z, 5, S.dmg * 1.5, 'en1', { burn: 4, enl: true });
-    this.job3Name('Fire Seed erupts', e.x, e.z, true);
-    this.enlFx('seedErupt', { x: e.x, z: e.z, r: 5 });
   },
   enlKegBlow(K) {
     if (!K || K.gone) return;
@@ -706,7 +686,6 @@ export const enlightMethods = {
     if (p.enlAnchor && this.time > p.enlAnchor.until) p.enlAnchor = null;
     for (const e of this.enemies) {
       if (e.enlBrand && e.enlBrand.pid === pid && (this.time > e.enlBrand.until || e.dead)) this.enlBrandBurst(e);
-      if (e.enlSeed && e.enlSeed.pid === pid && this.time > e.enlSeed.until) e.enlSeed = null;
       if (e.enlTether && e.enlTether.pid === pid && e.enlTether.until > this.time) { e.cmT = Math.max(e.cmT || 0, this.time + 0.5); e.cmPid = pid; e.cmSpec = 'berserker'; }
     }
     if (!Z || !Z.length) return;
@@ -855,7 +834,6 @@ export const enlightMethods = {
         case 'sun': {
           this.job3Blast(d.x, d.z, d.r, d.dmg, 'en2', { burn: 6 });
           this.enlZone('sunfire', { x: d.x, z: d.z, r: d.r, until: this.time + d.burnFor });
-          if (d.seed != null) { const e = this.enemyById(d.seed); if (e && e.enlSeed) this.enlSeedErupt(e); }
           this.enlFx('sunLand', { x: d.x, z: d.z, r: d.r, secs: d.burnFor });
           break;
         }

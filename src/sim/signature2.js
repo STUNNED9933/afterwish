@@ -140,6 +140,7 @@ export const sig2Methods = {
         for (const zn of this.zones) if (zn.pid === pid && (zn.fire || zn.burn) && zn.left > 0.05 && pts.length < S.max && dist(zn.x, zn.z, ax, az) <= S.seek) { pts.push([r2(zn.x), r2(zn.z)]); zn.left = 0.02; }
         for (const pr of this.projectiles) if (!pr.dead && pr.kind === 'sig' && pr.pid === pid && (pr.sig === 'mine' || pr.sig === 'wheel' || (pr.sig === 'fan' && pr.el === 'fire')) && pts.length < S.max && dist(pr.x, pr.z, ax, az) <= S.seek) { pts.push([r2(pr.x), r2(pr.z)]); pr.dead = true; }
         if (p.sigRe && !this.projectiles.some((q) => q.id === p.sigRe.id && !q.dead)) p.sigRe = p.sigRe.id != null ? null : p.sigRe;
+        { const w = this.draftPull(slot, ax, az); if (w && pts.length < S.max) pts.push([r2(ax), r2(az)]); } // (2.88.0) sim/emberwork.js: everybody near, and the whirl
         this.delayed.push({ t: S.delay, kind: 'sig', sig: 'backdraft', slot, dmg, pid, x: ax, z: az, n: pts.length });
         say('mark', { tx: ax, tz: az, delay: S.delay, radius: S.radius * (1 + S.grow * pts.length), pts });
         break;
@@ -357,7 +358,7 @@ export const sig2Methods = {
     } else if (d.sig === 'backdraft') {
       const S = SIG2.backdraft, r = S.radius * (1 + S.grow * d.n);
       let n = 0;
-      for (const e of this.sigRingFoes(d.x, d.z, r)) { this.hitEnemy(e, d.dmg * (1 + S.per * d.n), { source: d.slot }); if (!e.dead) this.addBurn(e, S.burns + d.n); n++; }
+      for (const e of this.sigRingFoes(d.x, d.z, r)) { this.hitEnemy(e, d.dmg * (1 + S.per * d.n), { source: d.slot, heavy: true }); if (!e.dead) { this.addBurn(e, S.burns + d.n); this.launch(e, 0.8); } n++; }
       this.emit('sig', { k: 'burst', slot: d.slot, sig: 'backdraft', x: d.x, z: d.z, radius: r, fires: d.n, n });
     } else if (d.sig === 'freeze' && d.echo) {
       const e = this.enemyById(d.id);

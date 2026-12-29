@@ -469,7 +469,7 @@ export class Input {
 
   update(now) {
     const world = this.getWorld();
-    if (world && world.player && (world.player.sigDraw || world.player.ride /* (2.68.0) steering: sim/rkeys.js */) && now >= (this.drawAimAt || 0) && this.isPlaying()) {
+    if (world && world.player && (world.player.sigDraw || world.player.ride /* (2.68.0) steering: sim/rkeys.js */ || world.player.whirl || world.player.torrent /* (2.88.0) */) && now >= (this.drawAimAt || 0) && this.isPlaying()) {
       // (2.15.0) Long Draw follows the cursor while it is drawn: where it points, 15 times a second
       this.drawAimAt = now + 66;
       const g = this.ground();

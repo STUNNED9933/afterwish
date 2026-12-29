@@ -49,10 +49,6 @@ export const PATH = {
   sharpshooter: {
     c: { name: 'Called Angle', text: 'From its first rebound on, the arrow always crits.' },
   },
-  pyromancer: {
-    x: { name: 'Bellows', text: 'It blows your fires on the ground 5 m forward. Each flares as it goes, striking and burning what it passes.' },
-    c: { name: 'Kiln', text: 'Every fire of yours inside the triangle goes up with it: 15% harder for each, up to six.' },
-  },
   frostbinder: {
     c: { name: 'Walled In', text: 'The edges stand as walls of ice while they last. Nothing smaller than a boss gets through them, either way.' },
   },
@@ -201,19 +197,6 @@ export const pathKitMethods = {
   pathFan(slot, dmg, a, range, n, arc) {
     const p = this.player, pid = this.cur.pid;
     if (!this.pathOf(slot)) return { n, arc };
-    if (p.spec === 'pyromancer') {
-      const cos = dCos(a), sin = dSin(a), pts = [], half = arc / 2 + 0.35;
-      const ahead = (o) => { const dx = o.x - p.x, dz = o.z - p.z, d = dHypot(dx, dz); if (!(d <= range + 2)) return false; const t = dAtan2(dz, dx) - a; return d < 1.5 || Math.abs(dAtan2(dSin(t), dCos(t))) <= half; };
-      const blow = (o) => {
-        const x = o.x, z = o.z, at = this.clampToArena(x + cos * PATHN.blow, z + sin * PATHN.blow, 0.5);
-        o.x = at.x; o.z = at.z; if (o.px != null) { o.px = at.x; o.pz = at.z; } if (o.tele) { o.tele.x = at.x; o.tele.z = at.z; }
-        for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && segDist(e.x, e.z, x, z, at.x, at.z) <= PATHN.flareR + e.radius) { this.hitEnemy(e, dmg * PATHN.flare, { source: slot }); if (!e.dead) this.addBurn(e, 1); }
-        pts.push([r1(x), r1(z), r1(at.x), r1(at.z)]);
-      };
-      for (const zn of this.zones) if (zn.pid === pid && (zn.fire || zn.burn) && zn.left > 0.2 && Number.isFinite(zn.x) && !zn.segs && pts.length < 10 && ahead(zn)) blow(zn);
-      for (const pr of this.projectiles) if (!pr.dead && pr.kind === 'sig' && pr.pid === pid && (pr.sig === 'mine' || (pr.sig === 'fan' && pr.el === 'fire')) && pts.length < 10 && ahead(pr)) blow(pr);
-      if (pts.length) this.emit('path', { k: 'bellows', spec: 'pyromancer', x: p.x, z: p.z, pts });
-    }
     return { n, arc };
   },
   /** The third sigil is set (pts: the triangle; mid: its middle; small: all on one spot). Returns how much harder it erupts. */
@@ -221,13 +204,6 @@ export const pathKitMethods = {
     const p = this.player, pid = this.cur.pid;
     if (!this.pathOf(slot)) return 1;
     const inside = (o) => (small ? dist(o.x, o.z, x, z) <= 3 : triHas(o.x, o.z, pts));
-    if (p.spec === 'pyromancer') {
-      const used = [];
-      for (const zn of this.zones) if (used.length < PATHN.kilnMost && zn.pid === pid && (zn.fire || zn.burn) && zn.left > 0.05 && Number.isFinite(zn.x) && !zn.segs && inside(zn)) { used.push([r1(zn.x), r1(zn.z)]); zn.left = 0.02; }
-      for (const pr of this.projectiles) if (used.length < PATHN.kilnMost && !pr.dead && pr.kind === 'sig' && pr.pid === pid && (pr.sig === 'mine' || (pr.sig === 'fan' && pr.el === 'fire')) && inside(pr)) { used.push([r1(pr.x), r1(pr.z)]); pr.dead = true; }
-      if (used.length) this.emit('path', { k: 'kiln', spec: 'pyromancer', x: r1(x), z: r1(z), pts: used });
-      return 1 + PATHN.kiln * used.length;
-    }
     if (p.spec === 'leymage') {
       const L = p.ley && p.ley.t > 0 ? p.ley : null;
       if (L && inside(L)) { p.reso = Math.min(this.mods.leyMax || 5, (p.reso || 0) + PATHN.reso); this.emit('path', { k: 'ring', spec: 'leymage', x: L.x, z: L.z, r: L.r }); }

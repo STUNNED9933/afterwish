@@ -749,7 +749,6 @@ export const formMethods = {
       this.zones = this.zones.filter((z) => !(z.line && z.slot === h.slot && (z.pid ?? this.cur.pid) === this.cur.pid)); // one line of yours burns at a time
       this.zones.push({ x: h.pts[0].x, z: h.pts[0].z, radius: 0, segs, width: h.width || def.width, left: def.life, dur: def.life, next: 0, tick: def.tick, dmg: h.dmg, burn: def.burn, exact: true, slow: 0.25, slowDur: 1, slot: h.slot, fire: true, line: true });
       this.emit('fireLine', { pts: h.pts, life: def.life, width: h.width || def.width });
-      if (this.troveOn) this.troveFire(h.pts); // (1.74) does it ring the cold brazier?
     }
   },
 
@@ -1034,7 +1033,8 @@ export const formMethods = {
           const B = def.wingBurst;
           const hitDef = Object.assign({}, def, { knock: B.knock, burn: B.burn });
           for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && dist(e.x, e.z, to.x, to.z) <= B.radius + e.radius) this.applyHit2(e, dmg, slot, hitDef, to.x, to.z);
-          this.emit('wingBurst', { x: to.x, z: to.z, radius: B.radius, dir: a });
+          if (B.quiet) this.emit('sig', { k: 'land', slot, sig: 'ember', x: to.x, z: to.z, radius: B.radius, dir: a }); // (2.88.0) Flamestep
+          else this.emit('wingBurst', { x: to.x, z: to.z, radius: B.radius, dir: a });
         }
         if (def.decoy) {
           const fr = (def.decoy.frost || 0) + Math.max(0, (m.moteFrost || 1) - 1); // (Frostwalkers)
@@ -1053,6 +1053,7 @@ export const formMethods = {
         }
         if (def.empower) p.empowerNext = def.empower; // (1.23) Umbral Blink: the next skill strikes harder
         this.emit('cast', { slot, fx: def.fx || 'blink', x: fx, z: fz, ex: to.x, ez: to.z, dir: a, noMove: true });
+        if (p.whirl) this.flamestepped(slot, fx, fz, to.x, to.z); // (2.88.0) sim/emberwork.js
         return true;
       }
       case 'harvest': {
@@ -1219,7 +1220,7 @@ export const formMethods = {
         const bounces = def.bounces + (m.qBounces || 0) + (oath && oath.chain ? oath.chain : 0);
         const cdmg = dmg * (oath && oath.chain ? oath.mult : 1);
         const burn = Math.max(def.burn || 0, (m.chainBurn || 0) - 2); // (Everything Burns already sets 2; Second Sun and its kin set more)
-        if (this.lashStep(slot, def, cdmg, burn)) return true; // (2.83.0) sim/emberwork.js
+        if (this.lashStep(slot, def, cdmg, burn, x, z)) return true; // (2.88.0) sim/emberwork.js
         if (def.all) {
           // (1.16.5) every enemy within reach, at once
           const all = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) - e.radius <= range);

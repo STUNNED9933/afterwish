@@ -147,12 +147,12 @@ export const REACTIONS = {
     primer: 'Burning', primerSlot: 'q', when: 'an enemy with 3 or more burns', primed: (w, e) => (e.burnT > 0 && e.burnStacks >= 3 ? e : null),
     by: {
       // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
-      w: { name: 'Wildfire', share: 0.35, leap: { most: 3, reach: 7 }, burns: 1, text: 'the wall catches the fire on it: up to 3 other enemies within 7 m take 35% of the hit and a burn each.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); } },
+      w: { name: 'Wildfire', share: 0.35, leap: { most: 3, reach: 7 }, burns: 1, text: 'the lava catches the fire on it: up to 3 other enemies within 7 m take 35% of the hit and a burn each.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); } },
       e: { name: 'Ember Wake', share: 0.3, radius: 3.5, spare: true, burns: 1, text: 'your trail flares on it: every other enemy within 3.5 m takes 30% of the hit and a burn.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); } },
-      z: { name: 'Shed Cinders', share: 0.35, leap: { most: 2, reach: 8 }, text: 'the firefly sheds its cinders as it bites: up to 2 other enemies within 8 m take 35% of the hit.' },
-      x: { name: 'Spreading Fan', share: 0.3, radius: 3.5, spare: true, burns: 1, text: 'the fan spreads the fire round it: every other enemy within 3.5 m takes 30% of the hit and a burn.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); } },
-      c: { name: 'Ember Seal', share: 0.35, radius: 5.5, spare: true, stun: 0.3, text: 'the fire of the sigil bursts off the burning: every other enemy within 5.5 m takes 35% of the hit and is stunned for 0.3 seconds.' },
-      b1: { name: 'Flashover', share: 0.4, leap: { most: 3, reach: 7 }, burns: 2, text: 'the fire jumps to up to 3 other enemies within 7 m: 40% of the hit and 2 burns each.',
+      z: { name: 'Flying Embers', share: 0.35, leap: { most: 2, reach: 8 }, text: 'the whirl throws embers off it: up to 2 other enemies within 8 m take 35% of the hit.' },
+      x: { name: 'Spreading Fire', share: 0.3, radius: 3.5, spare: true, burns: 1, text: 'the torrent spreads the fire round it: every other enemy within 3.5 m takes 30% of the hit and a burn.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); } },
+      c: { name: 'Sympathetic Fire', share: 0.35, radius: 5.5, spare: true, stun: 0.3, text: 'it takes its neighbours with it: every other enemy within 5.5 m takes 35% of the hit and is stunned for 0.3 seconds.' },
+      b1: { name: 'Flashover', share: 0.4, leap: { most: 3, reach: 7 }, burns: 2, text: 'the blast throws the fire on, to up to 3 other enemies within 7 m: 40% of the hit and 2 burns each.',
         then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); } },
       b2: { name: 'Firestorm', share: 0.5, radius: 4.5, spare: true, burns: 2, text: 'the blast feeds on it: every other enemy within 4.5 m takes 50% of the hit, and all of them 2 more burns.',
         then: (w, { e, struck, rx }) => { for (const o of struck) if (!o.dead) w.addBurn(o, rx.burns); if (e && !e.dead) w.addBurn(e, rx.burns); } },
@@ -379,7 +379,7 @@ const ENL_REACT = {
     en2: { name: 'Drowned Deck', share: 0.6, radius: 6, stun: 0.5, text: 'the kraken drags the rigging under: everything within 6 m takes 60% of the slam and is stunned for half a second.' },
   },
   pyromancer: {
-    en1: { name: 'Kindling', share: 0.3, leap: { most: 3, reach: 8 }, burns: 2, text: 'the seed throws sparks off the fire: up to 3 other enemies within 8 m take 30% of the hit and 2 burns.', then: burnsOn },
+    en1: { name: 'Kindling', share: 0.3, leap: { most: 3, reach: 8 }, burns: 2, text: 'what you run through throws sparks off the fire: up to 3 other enemies within 8 m take 30% of the hit and 2 burns.', then: burnsOn },
     en2: { name: 'Solar Flare', share: 0.6, radius: 6, spare: true, burns: 3, text: 'the sun flares off the fire: every other enemy within 6 m takes 60% of the fall and 3 burns.', then: burnsOn },
   },
   frostbinder: {

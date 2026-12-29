@@ -37,7 +37,7 @@ export const SPEC_MEND = {
   assassin: { q: { chance: 0.25, hp: 0.04 } }, // Shadowstrike
   shadowdancer: { q: { chance: 0.12, hp: 0.02 } }, // Starglass Kunai
   corsair: { q: { chance: 0.12, hp: 0.02 } }, // Flintlock Shot
-  pyromancer: { q: { chance: 0.15, mp: 0.03 }, w: { chance: 0.15, hp: 0.02 } }, // Searing Chain (mana), Line of Fire
+  pyromancer: { q: { chance: 0.15, mp: 0.03 }, w: { chance: 0.15, hp: 0.02 } }, // Firebrand (mana), Volcano
   frostbinder: { q: { chance: 0.15, mp: 0.03 }, w: { chance: 0.15, hp: 0.02, mp: 0.02 } }, // Frost Lance (mana), Frozen Orb
   leymage: { q: { chance: 0.1, mp: 0.02 }, w: { chance: 0.2, hp: 0.03 } }, // Ley Bolt (mana), Ley Circle
   ...on(M_SAME({ q: { chance: 0.15, mp: 0.03 }, z: { chance: 0.12, hp: 0.02 } })), // (the Mender: menderpaths.js, only while it is open)

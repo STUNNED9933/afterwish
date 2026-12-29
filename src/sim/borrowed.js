@@ -42,7 +42,7 @@ export const OATH = {
   windrunner: { name: 'Hurricane', text: 'Hurricane looses 3 more arrows, each 50% stronger.', extra: 3, mult: 1.5 },
   assassin: { name: 'Shadowstrike', text: 'Shadowstrike reaches 60% further and deals 50% more, and every ability heals you for 15% of what it deals.', range: 1.6, mult: 1.5, leech: 0.15 },
   shadowdancer: { name: 'Shadows', text: 'Your shadows copy your blows at twice the strength, and Starglass Kunai deal 40% more.', copy: 2, kunai: 1.4 },
-  pyromancer: { name: 'Searing Chain', text: 'Searing Chain leaps 3 more times and deals 40% more.', chain: 3, mult: 1.4 },
+  pyromancer: { name: 'Firebrand', text: 'Firebrand throws sparks at 3 more enemies and deals 40% more.', chain: 3, mult: 1.4 },
   frostbinder: { name: 'Frost Lance', text: 'Frost Lance is twice as wide and deals 40% more, and Shatter deals 40% more.', lanceW: 2, mult: 1.4, shatter: 1.4 },
   none: { name: 'your abilities', text: 'Your abilities deal 25% more.', mult: 1.25 },
 };
@@ -61,7 +61,7 @@ export const BLOOD_PACT = {
     windrunner: { name: 'Hurricane', extra: 3, mult: 1 },
     assassin: { name: 'Shadowstrike', range: 1.6, leech: 0.1 },
     shadowdancer: { name: 'Shadows', copy: 2 },
-    pyromancer: { name: 'Searing Chain', chain: 3, mult: 1 },
+    pyromancer: { name: 'Firebrand', chain: 3, mult: 1 },
     frostbinder: { name: 'Frost Lance', lanceW: 2, mult: 1, shatter: 1.4 },
   },
   keys: { sharpshooter: ['r'], windrunner: ['r'], assassin: ['q', 'r'], shadowdancer: ['q'], pyromancer: ['q', 'e'], frostbinder: ['q', 'w'], berserker: ['q', 'w'], bulwark: ['q', 'w'] },
@@ -103,7 +103,7 @@ export const BORROWED = {
     sharpshooter: { name: 'Elemental Lance', type: 'deadeye', icon: 'deadeye', unlock: 1, cd: 10, range: 34, width: 2.2, channel: 0.4, channelSlow: 0.6, lance: { burn: 14, frost: 8 }, apply: (m) => { lendBurn(m); lendFrost(m); }, dmg: ad(8.0, 80, 18), desc: 'Draw a beam of fire or frost (as your subclass leans, both before it), then loose it through everything in a 34 m line: heavy burns or Hoarfrost on all it pierces.' },
     // (0.93) every cast and every attack, not only spells
     windrunner: { name: 'Gale Motes', passive: true, icon: 'hurricane', apply: (m) => { gale(m, 1, 1.8, 3, 3.6); }, desc: 'The wind answers everything you do: every basic attack brings an arrow of wind down on the nearest foe (180% spell power) and every skill you cast brings down 3 (360% each), at the enemies nearest you.' },
-    berserker: pactFor('a Pyromancer\'s Q and E (Searing Chain and Flamestep, or the Phoenix\'s), a Frostbinder\'s Q and W (Frost Lance, or the Frostblade\'s Rime Slash and Absolute Zero)', 'A Pyromancer\'s Searing Chain leaps 3 more times. A Frostbinder\'s Frost Lance is twice as wide, and Shatter deals 40% more.'), // (1.16.13: was the Crimson Pact)
+    berserker: pactFor('a Pyromancer\'s Q and E (Firebrand and Flamestep, or the Phoenix\'s), a Frostbinder\'s Q and W (Frost Lance, or the Frostblade\'s Rime Slash and Absolute Zero)', 'A Pyromancer\'s Firebrand throws sparks at 3 more enemies. A Frostbinder\'s Frost Lance is twice as wide, and Shatter deals 40% more.'), // (1.16.13: was the Crimson Pact)
     bulwark: { name: 'Gravity Anchor', passive: true, icon: 'bastion', apply: (m) => { m.rGravity = Math.max(m.rGravity || 0, 9); m.wGravity = Math.max(m.wGravity || 0, 6); m.gravityVuln = Math.max(m.gravityVuln || 0, 0.25); }, desc: 'Your R drags every enemy within 9 m of where it lands into its centre first (your W, within 6 m) and stuns them for 1.5 s. What is dragged takes 25% more from you for 5 seconds.' },
     assassin: { name: 'Blink Strike', type: 'blink', icon: 'veil', unlock: 1, cd: 7, range: 14, empower: 2.0, burst: 4, dmg: ad(4.5, 45, 12), desc: 'Vanish and appear behind the enemy nearest your cursor (up to 14 m), bursting for damage around you. Your next spell deals twice as much and always crits.' },
     shadowdancer: { name: 'Echo Caster', passive: true, icon: 'kunai', apply: (m) => { m.shadeEcho = Math.max(m.shadeEcho || 0, 0.7); m.shadeCast = Math.max(m.shadeCast || 0, 0.7); }, desc: 'A shade beside you copies everything you do, a moment after you, for 70%: every basic attack and every skill (one that would move you, it strikes where you aimed instead).' },

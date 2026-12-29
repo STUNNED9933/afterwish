@@ -19,7 +19,7 @@
 //   windrunner    The Sky Feathers   a gust of rings across the map: through each before it fades, and the feather falls
 //   assassin      The Quiet Ledger   a mark hides among ordinary foes: once you strike it, finish it in seconds or it slips away
 //   shadowdancer  The Starglass Case starglass hidden where it fell: only your shadow shows it; trade places with the shadow on it
-//   pyromancer    The Lamplight Shelf a cold brazier: ring it with your Line of Fire and the old flame wakes, in its colour
+//   pyromancer    The Lamplight Shelf a cold brazier: raise your Volcano beside it and the old flame wakes, in its colour
 //   frostbinder   The Glacier Blades a blade locked in ice: blows only chip it; Shatter it, again and again, until it frees
 //   grovekeeper   The Seed Satchel   a wild seed: plant it, grow it with fights nearby (your spirits twice as fast), pick the bloom
 //   leymage       The Ley Stones     a node stirs unseen: stand in your Ley Circle and its needle points; draw the circle on it
@@ -158,7 +158,7 @@ export const TROVES = {
   },
   pyromancer: {
     title: 'Keeper of Old Flames', name: 'The Lamplight Shelf', noun: 'flame', nouns: 'flames', stat: 'ad', method: 'kindle', color: '#ff9a4a',
-    how: 'A cold brazier stands where an old fire died. Ring it with your Line of Fire (all the way round) and the old flame wakes, in its own colour, into your lantern.',
+    how: 'A cold brazier stands where an old fire died. Raise your Volcano beside it and the old flame wakes, in its own colour, into your lantern.',
     items: [
       it('hearth', 'Hearth flame', 0, ['greenwood', 'fen'], 'The plain orange flame of a kitchen fire, kept warm for someone coming home.'),
       it('candle', 'Vigil candle', 0, ['ridge', 'keep'], 'Lit for a traveller, and never let go out while they were away.'),
@@ -581,15 +581,12 @@ export const troveMethods = {
     this.emit('trove', { what: 'step', kind: 'glacier', n: on.n, need: on.need, x: e.x, z: e.z });
     if (on.n >= on.need) this.troveWin(e.x, e.z);
   },
-  /** (endHold) a Line of Fire is let go: does it ring the brazier? */
-  troveFire(pts) {
+  /** (emberwork.js) (2.88.0) her Volcano comes up: beside the brazier? (It was a Line of Fire, drawn all the way round it.) */
+  troveFire(x, z) {
     const on = this.troveOn, W = WAYS.kindle;
-    if (!on || on.kind !== 'kindle' || !pts || pts.length < 3 || !this.cur || this.cur.pid !== on.pid) return;
-    let near = 1e9, far = 0;
-    for (const q of pts) { const d = dHypot(q.x - on.x, q.z - on.z); near = Math.min(near, d); far = Math.max(far, d); }
-    const turn = ringTurn([...pts, pts[0]], on.x, on.z);
-    if (near >= W.clear && far <= W.reach + 0.6 && turn >= W.turn) return void this.troveWin(on.x, on.z);
-    this.emit('trove', { what: 'step', kind: 'kindle', turn: Math.min(1, turn / (2 * Math.PI)), x: on.x, z: on.z });
+    if (!on || on.kind !== 'kindle' || !this.cur || this.cur.pid !== on.pid) return;
+    if (dHypot(x - on.x, z - on.z) <= W.reach) return void this.troveWin(on.x, on.z);
+    this.emit('trove', { what: 'step', kind: 'kindle', far: Math.round(dHypot(x - on.x, z - on.z)), x: on.x, z: on.z });
   },
   /** (newkits) a Ley Circle is drawn: on the node? */
   troveLey(x, z) {

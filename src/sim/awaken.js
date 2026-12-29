@@ -96,8 +96,8 @@ export const AWAKEN = {
     r: { name: 'Ghost Broadside', kind: 'formBurst', r: 8, src: 'q', mult: 1.5, text: 'As the ghost ship comes, its cannons fire once round you (8 m, 150% of Flintlock Shot).' },
   },
   pyromancer: {
-    q: { name: 'Wildfire Chain', kind: 'spread', most: 2, reach: 7, share: 0.5, burn: 2, text: 'Searing Chain leaps to 2 more enemies within 7 m (50%, and 2 burns).' },
-    w: { name: 'Fire Wall', kind: 'after', r: 4, mult: 0.8, delay: 0.5, at: 'aim', burn: 3, text: 'The far end of Line of Fire erupts a moment later (4 m, 80%, 3 burns).' },
+    q: { name: 'Flying Sparks', kind: 'spread', most: 2, reach: 7, share: 0.5, burn: 2, text: 'Firebrand throws sparks at 2 more enemies within 7 m (50%, and 2 burns).' },
+    w: { name: 'Aftershock', kind: 'after', r: 4, mult: 0.8, delay: 0.5, at: 'aim', burn: 3, text: 'The ground where your Volcano came up goes off once more a moment later (4 m, 80%, 3 burns).' },
     e: { name: 'Ember Step', kind: 'trail', secs: 3, w: 2.4, mult: 0, burn: 1, text: 'Flamestep leaves a trail of fire for 3 seconds: enemies in it catch a burn twice a second.' },
     r: { name: 'Rebirth Flame', kind: 'formBurst', r: 7, src: 'q', mult: 0.5, burn: 4, guard: 0.15, text: 'As the Phoenix rises, a ring of fire (7 m, 4 burns) and a shield of 15% of your health.' },
   },

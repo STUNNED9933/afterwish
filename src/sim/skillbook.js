@@ -149,15 +149,15 @@ export const BOOK = {
   },
   // ---- the Mage's paths
   pyromancer: {
-    b1: sig('b1', 'mine', { name: 'Cinder Chain', icon: 'flame_pillars', cd: 9, range: 12,
-      rule: 'Burns: every cinder sets 2 on all it catches.',
-      desc: 'Lay four cinders in a row away from you, 3 m apart. The first enemy to step on one sets it off, 2.6 m round, and each one that goes off lights the next. Any left after 8 seconds go off by themselves.' }),
-    b2: sig('b2', 'backdraft', { name: 'Backdraft', icon: 'cinder_bloom', cd: 14, range: 14,
+    b1: sig('b1', 'blastjump', { name: 'Blast Jump', icon: 'blast_jump', cd: 9, range: 10,
+      rule: 'Burns: 2 on everything either blast catches.',
+      desc: 'The ground goes off under your feet. Everything within 4.6 m is thrown up and away, and you fly to where you point, up to 10 m, and come down in fire of your own (3.8 m).' }),
+    b2: sig('b2', 'backdraft', { name: 'Backdraft', icon: 'searing_chain_2', cd: 14, range: 14,
       rule: 'Burns: 2 on everything it catches, and 1 more for each fire it drew.',
-      desc: 'Call every fire you have on the ground to one spot up to 14 m away: burning ground, cinders not yet set off, a Sun Wheel still rolling. Half a second later it all goes up there, 4.2 m round: a third harder and a tenth wider for each fire that came (up to six).' }),
-    b3: sig('b3', 'wheel', { name: 'Sun Wheel', heavy: { wind: 0.5, recover: 0.4, mult: 1.4 }, recoil: 3, icon: 'sun_wheel', cd: 20, range: 14,
+      desc: 'It breathes in, up to 14 m away: every enemy within 9 m and every fire you have on the ground is drawn to one spot, and so is your Fire Whirl. Half a second later it all goes up there, 4.2 m round: a third harder and a tenth wider for each fire that came (up to six).' }),
+    b3: sig('b3', 'wheel', { name: 'Rolling Sun', heavy: { wind: 0.5, recover: 0.4, mult: 1.4 }, recoil: 3, icon: 'sun_wheel', cd: 20, range: 16,
       rule: 'Burns: 1 for every beat it rolls over an enemy, 2 more from its burst.',
-      desc: 'A wheel of fire rolls 14 m the way you aim, burning what it rolls over, and bursts at the end of its road. Press again to burst it where it is.' }),
+      desc: 'A sun rolls 16 m the way you aim. What it rolls over it takes along, and it grows with each, up to eight; then it bursts at the end of its road, wider and harder for every one it took. Press again to burst it where it is.' }),
   },
   frostbinder: {
     b1: sig('b1', 'freeze', { name: 'Deep Freeze', icon: 'icicle_volley', cd: 12, range: 14,
@@ -199,7 +199,7 @@ export const LINKS = {
   assassin: [['b1', 'b2'], ['b2', 'b3']], // Hush into There and Back into Death's Cross
   shadowdancer: [['b1', 'b3'], ['b3', 'b2']], // Hanging Blades into Eclipse into Moon Arc
   corsair: [['b1', 'b2'], ['b3', 'b1']], // Coin Toss into Chain Shot; Double or Nothing into Coin Toss
-  pyromancer: [['b1', 'b2'], ['b3', 'b2']], // Cinder Chain into Backdraft; Sun Wheel into Backdraft
+  pyromancer: [['b1', 'b2'], ['b3', 'b2']], // Blast Jump into Backdraft; Rolling Sun into Backdraft
   frostbinder: [['b2', 'b3'], ['b1', 'b2']], // Rime Brand into Glacier; Deep Freeze into Rime Brand
   leymage: [['b1', 'b2'], ['b2', 'b3']], // Second Circle into Ley Tether into Undertow
   ...on(M_LINKS), // (the Mender: menderpaths.js, only while it is open)

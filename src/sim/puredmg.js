@@ -17,7 +17,7 @@ export const PURE = {
   'Death Lotus': W, 'Black Needle': W, 'Whirl of Blades': W, Hush: 2.5, "Death's Cross": 2.5, 'Shadow Waltz': 3, 'Twin Fangs': W, 'Hanging Blades': 3, 'Moon Arc': 2.5, 'Eclipse Gate': 2.5, 'Powder Line': 3,
   'Coin Toss': 4.5, 'Chain Shot': 2.5, "Kraken's Call": 2.5, Broadside: 2.5,
   // the Mage
-  'Line of Fire': 6, Firefly: 3, 'Flame Fan': 2, 'Cinder Chain': 7, Backdraft: 2.5, 'Sun Wheel': 5, Sunfall: 3, 'Frozen Orb': 4, 'Deep Freeze': W, 'Rime Brand': 2.5, Glacier: 3, 'Absolute Cold': 2.5,
+  Volcano: 6, 'Fire Whirl': 5, 'Flame Fan': 2, Backdraft: 2.5, 'Rolling Sun': 5, Noonfall: 3, 'Frozen Orb': 4, 'Deep Freeze': W, 'Rime Brand': 2.5, Glacier: 3, 'Absolute Cold': 2.5,
   Cataclysm: 2.5, Orrery: 6, 'Ley Tether': 2.5, 'Ley Convergence': 3,
   // the Mender
   Spout: 2, Pin: 6, "Cat's Cradle": 5, 'Deep Call': 7, 'The Swell': 4, 'Pull Tight': W, 'Draw In': W, Backstitch: W, Patchwork: W, 'Seam Ripper': W, Sunflash: W, Sunwheel: 7, Leviathan: 2.5, 'The Red Thread': 2.5, 'Pillar of Noon': 2.5,

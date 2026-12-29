@@ -111,12 +111,12 @@ export const JOB3 = {
     dmg: 1.02,
     drop: ['Inferno Heart', 'Wildfire'], formTime: 4,
     perks: [
-      { name: 'Marching Fire', key: 'W', text: 'When your Line of Fire burns out it marches: it rises again 4 m further on, away from where you stand, and burns as long again.' },
+      { name: 'Marching Fire', key: 'W', text: 'When your Volcano blows its top, a smaller one comes up under the enemy nearest it and burns for 4 seconds.' },
       { name: 'Leaping Flame', key: 'E', text: 'Flamestep bursts into fire where you leave and where you land: everything within 3 m of either catches 3 burns.' },
     ],
     ult: { name: 'Undying Flame', text: 'The Phoenix lasts 4 seconds longer, and its finale leaves a small sun on the ground for 5 seconds that sets 3 burns a second on everything within 4.5 m.' },
-    chain: { name: 'Fire Pillar', text: 'Searing Chain striking an enemy burning at its cap raises a pillar of fire under it: every other enemy within 3 m takes 100% of the lash and 2 burns.' },
-    rot: { seq: ['e', 'w', 'q'], name: 'Firestorm', text: 'Flamestep, Line of Fire, Searing Chain: a ring of fire closes round the farthest enemy the chain struck (5 m), setting 4 burns on everything in it.' },
+    chain: { name: 'Fire Pillar', text: 'Firebrand striking an enemy burning at its cap raises a pillar of fire under it: every other enemy within 3 m takes 100% of the hit and 2 burns.' },
+    rot: { seq: ['e', 'w', 'q'], name: 'Firestorm', text: 'Flamestep, Volcano, Firebrand: a ring of fire closes round the farthest enemy the Firebrand struck (5 m), setting 4 burns on everything in it.' },
   },
   frostbinder: {
     dmg: 1.37,
@@ -526,7 +526,6 @@ export const job3Methods = {
         this.job3Fx('sapling', { x: p.x, z: p.z });
       }
     }
-    if (this.mods.job === 'pyromancer') this.job3March();
     if (this.turrets && this.turrets.length) {
       for (let i = this.turrets.length - 1; i >= 0; i--) {
         const t = this.turrets[i];
@@ -534,25 +533,6 @@ export const job3Methods = {
         t.j3life -= dt;
         if (t.j3life <= 0) { this.turrets.splice(i, 1); this.emit('turretGone', { id: t.id, x: t.x, z: t.z }); }
       }
-    }
-  },
-
-  /** (Pyromancer) Marching Fire: a Line of Fire of yours about to burn out rises again 4 m on, away from you, once. */
-  job3March() {
-    const pid = this.cur.pid, p = this.player;
-    for (const Z of this.zones) {
-      if (!Z.line || Z.j3marched || (Z.pid ?? pid) !== pid || !(Z.left <= 0.05) || !Z.segs || !Z.segs.length) continue;
-      Z.j3marched = true;
-      const s0 = Z.segs[0], s1 = Z.segs[Z.segs.length - 1], mx = (s0[0] + s1[2]) / 2, mz = (s0[1] + s1[3]) / 2;
-      let nx = -(s1[3] - s0[1]), nz = s1[2] - s0[0];
-      const L = Math.max(0.01, dHypot(nx, nz));
-      nx /= L; nz /= L;
-      if ((mx - p.x) * nx + (mz - p.z) * nz < 0) { nx = -nx; nz = -nz; }
-      const segs = Z.segs.map(([ax, az, bx, bz]) => { const a = this.clampToArena(ax + nx * 4, az + nz * 4, 0.5), b = this.clampToArena(bx + nx * 4, bz + nz * 4, 0.5); return [a.x, a.z, b.x, b.z]; });
-      this.zones.push(Object.assign({}, Z, { x: segs[0][0], z: segs[0][1], segs, left: Z.dur, next: 0, j3marched: true }));
-      const pts = [{ x: segs[0][0], z: segs[0][1] }, ...segs.map((s) => ({ x: s[2], z: s[3] }))];
-      this.emit('fireLine', { pts, life: Z.dur, width: Z.width });
-      this.job3Fx('marchingFire', { x: mx + nx * 4, z: mz + nz * 4 });
     }
   },
 

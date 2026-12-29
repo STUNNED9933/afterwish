@@ -57,17 +57,17 @@ export const OPTS = {
   // (2.13.3) the Mage's (Flame Fan in each element: sim/signature2.js; Threefold Sigil: sim/magekit.js)
   mage: {
     x: {
-      skill: 'Flame Fan',
+      skill: 'Flame Fan', skills: ['Flame Fan', 'Fire Torrent'], // (2.88.0) each path's own R
       tiers: [
-        [{ id: 'wildfire', name: 'Wildfire', text: 'The small fires each tongue leaves creep toward the nearest enemy within 7 m: what flees the fan is followed.', behaviour: ['its fires creep after enemies'] }],
-        [{ id: 'firestorm', name: 'Firestorm', text: 'A moment after the five tongues, five more sweep back the other way: one press, a fan there and back.', behaviour: ['sweeps there and back'] }],
+        [{ id: 'wildfire', name: 'Wildfire', text: 'The small fires each tongue leaves creep toward the nearest enemy within 7 m: what flees the fan is followed. (A Fire Torrent burns 0.8 seconds longer.)', behaviour: ['its fires creep after enemies'] }],
+        [{ id: 'firestorm', name: 'Firestorm', text: 'A moment after the five tongues, five more sweep back the other way: one press, a fan there and back. (A Fire Torrent\'s last blast goes out all round you.)', behaviour: ['sweeps there and back'] }],
       ],
     },
     c: {
-      skill: 'Threefold Sigil', skills: ['Threefold Sigil', 'Cinder Sigil', 'Rime Sigil', 'Ley Sigil'],
+      skill: 'Threefold Sigil', skills: ['Threefold Sigil', 'Combustion', 'Rime Sigil', 'Ley Sigil'],
       tiers: [
-        [{ id: 'binding', name: 'Binding', text: 'What the closed triangle erupts under is held where it stands for 1.5 seconds (a boss is not).', behaviour: ['holds what it strikes'] }],
-        [{ id: 'glyph', name: 'Living Glyph', text: 'The closed triangle stays for 3 seconds, a glyph pulsing through everything inside it.', behaviour: ['stays and pulses'] }],
+        [{ id: 'binding', name: 'Binding', text: 'What the closed triangle erupts under is held where it stands for 1.5 seconds (a boss is not). (Combustion holds everything it sets off.)', behaviour: ['holds what it strikes'] }],
+        [{ id: 'glyph', name: 'Living Glyph', text: 'The closed triangle stays for 3 seconds, a glyph pulsing through everything inside it. (Combustion goes off again a second later, for half.)', behaviour: ['stays and pulses'] }],
       ],
     },
   },
@@ -140,8 +140,8 @@ export const JOB_UPGRADES = {
   // makes its swap count (sure crits)
   // (2.13.3) the Mage's: Flame Fan's fires follow, then the fan sweeps there and back; Threefold Sigil holds, then stays
   mage: {
-    x: { skill: 'Flame Fan', steps: [opt('mage', 'x', 'wildfire'), opt('mage', 'x', 'firestorm'), null] },
-    c: { skill: 'Threefold Sigil', skills: ['Threefold Sigil', 'Cinder Sigil', 'Rime Sigil', 'Ley Sigil'], steps: [opt('mage', 'c', 'binding'), opt('mage', 'c', 'glyph'), null] },
+    x: { skill: 'Flame Fan', skills: ['Flame Fan', 'Fire Torrent'], steps: [opt('mage', 'x', 'wildfire'), opt('mage', 'x', 'firestorm'), null] },
+    c: { skill: 'Threefold Sigil', skills: ['Threefold Sigil', 'Combustion', 'Rime Sigil', 'Ley Sigil'], steps: [opt('mage', 'c', 'binding'), opt('mage', 'c', 'glyph'), null] },
   },
   rogue: {
     x: { skill: 'Pickpocket', steps: [opt('rogue', 'x', 'sleight'), opt('rogue', 'x', 'shatter'), null] },

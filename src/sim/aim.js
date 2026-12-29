@@ -9,7 +9,7 @@ import { SIG2 } from './signature2.js';
 // enemy nearest you in its reach (1.74.15, Ko Ko: "enemies near cursor first"); with none, where you point. It is the rule targeted skills already used (strikeTargetFor), now for every aimed skill.
 // Otherwise stated (they go exactly where you point, because where is the point of them):
 //   - moving yourself: dashes, blinks, leaps, charges, Grapple, There and Back, Waiting Blade, Eclipse, Slipstream
-//   - putting something down: circles, a turret, a sapling, cinders, your shadow, a line of fire you draw
+//   - putting something down: circles, a turret, a sapling, your shadow
 //   - a gift for an ally (Sap Gift)
 // A skill can also say so itself with `aim: 'free'`. A player who would rather aim everything by hand turns it off in
 // Settings ("Aim skill-shots for me"); their casts then carry `free: true`.
@@ -80,7 +80,7 @@ export const FREE_AIM = new Set([
  * a kick sent somewhere (Send Off), and moves of your own (Crimson Rush, Hundred Blossoms, Shadow Swap, Eclipse Gate).
  * By the skill's name without its rank (Ricochet III is Ricochet).
  */
-export const HAND_AIM = new Set(['Tripline', 'Dragonline', 'Flush', 'Dragonback', 'Windfall', 'Four Winds', 'Wake the Elder', 'Shield Ride', 'Skate', 'Chain Axe', 'Hanging Cut', 'Moon on Water', 'Powder Line', 'Deck Gun', 'Coin Toss', 'Bank Shot', 'Homeward Arrow', 'Briar Wall', 'Updraft', 'Wyrm Snare', 'Seedfall', 'Sunwall', 'Mirror Ice', 'Turning Wind', 'Tailwind Trail', 'Send Off', 'Crimson Rush', 'Hundred Blossoms', 'Shadow Swap', 'Eclipse Gate']);
+export const HAND_AIM = new Set(['Blast Jump', 'Tripline', 'Dragonline', 'Flush', 'Dragonback', 'Windfall', 'Four Winds', 'Wake the Elder', 'Shield Ride', 'Skate', 'Chain Axe', 'Hanging Cut', 'Moon on Water', 'Powder Line', 'Deck Gun', 'Coin Toss', 'Bank Shot', 'Homeward Arrow', 'Briar Wall', 'Updraft', 'Wyrm Snare', 'Seedfall', 'Sunwall', 'Mirror Ice', 'Turning Wind', 'Tailwind Trail', 'Send Off', 'Crimson Rush', 'Hundred Blossoms', 'Shadow Swap', 'Eclipse Gate']);
 export const handAimByDefault = (def) => !!def && HAND_AIM.has(String(def.name || '').replace(/ [IVX]+$/, ''));
 
 /** Does this skill aim itself? */

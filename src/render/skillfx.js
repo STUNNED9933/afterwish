@@ -3,7 +3,7 @@
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
 import { stompFx } from './shieldfx.js';
 import { wellBoltFx, spearFx } from './prismfx.js'; // (2.83.0)
-import { rollFx, allUpFx } from './emberfx.js'; // (2.83.0)
+import { brandFx } from './emberfx.js'; // (2.88.0)
 import { hipFx, blunderFx, coinShotFx } from './powderfx.js'; // (2.83.0)
 import { bothBladesFx, lotusFx } from './nightfx.js'; // (2.82.0)
 import { oneLineFx } from './hangfx.js'; // (2.82.0)
@@ -204,8 +204,7 @@ export function skillFx(r, ev, world, an, fx) {
   const shake = (s) => { if (!ev.echo) r.shake = Math.max(r.shake, s); };
   switch (fx) {
     case 'wellbolt': wellBoltFx(r, ev); return true; // (2.83.0) prismfx.js
-    case 'rollfire': rollFx(r, ev); return true; // (2.83.0) emberfx.js
-    case 'allup': allUpFx(r, ev); return true;
+    case 'brand': case 'crossfire': case 'comet': brandFx(r, ev); return true; // (2.88.0) emberfx.js
     case 'hip_shot': hipFx(r, ev); return true; // (2.83.0) powderfx.js
     case 'blunderbuss': blunderFx(r, ev); return true;
     case 'coin_shot': coinShotFx(r, ev); return true;

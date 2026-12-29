@@ -13,7 +13,7 @@ import { cancelMethods, CANCEL } from './cancel.js'; // (2.72.0) animation cance
 import { skyworkMethods, SKY, SNIPE } from './skywork.js'; // (2.84.0) the three archers
 import { prismworkMethods } from './prismwork.js'; // (2.83.0) the Frostbinder
 import { wellworkMethods } from './wellwork.js'; // (2.83.0) the Ley Mage
-import { emberworkMethods } from './emberwork.js'; // (2.83.0) the Pyromancer
+import { emberworkMethods, EMBERS } from './emberwork.js'; // (2.88.0) the Pyromancer
 import { powderworkMethods } from './powderwork.js'; // (2.83.0) the Corsair
 import { wyrmworkMethods } from './wyrmwork.js'; // (2.86.0) the Sharpshooter
 import { galeworkMethods } from './galework.js'; // (2.87.0) the Windrunner, the Grovekeeper's R
@@ -365,7 +365,7 @@ function nmLive(save) {
 }
 
 /** (2.77.2) A hero's own things with a place on the map (Threefold Sigil's corners and walls, a snare, a thrown dagger, traps). */
-const LEFT_BEHIND = ['winds', 'slip', 'flush', 'dline', 'sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ley2', 'enlAnchor', 'ride', 'rk', 'kite', 'sigHeavy', 'dark', 'inDark', 'pirouette', 'hang', 'moon', 'rend', 'orbit', 'powder', 'gun', 'coin', 'reroll', 'fly', 'prisms', 'well', 'updraft', 'lofted', 'homing', 'briar', 'pod'];
+const LEFT_BEHIND = ['whirl', 'torrent', 'living', 'winds', 'slip', 'flush', 'dline', 'sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ley2', 'enlAnchor', 'ride', 'rk', 'kite', 'sigHeavy', 'dark', 'inDark', 'pirouette', 'hang', 'moon', 'rend', 'orbit', 'powder', 'gun', 'coin', 'reroll', 'fly', 'prisms', 'well', 'updraft', 'lofted', 'homing', 'briar', 'pod'];
 /** (1.10) The four skills threads are woven on. */
 const SLOT4 = new Set(['q', 'w', 'e', 'r']);
 /** (1.27.1) Skills an Echo augment may simply cast again (they hit and are done); the rest echo as a falling star. */
@@ -2161,6 +2161,7 @@ export class World {
           // (1.14) where a held skill points now (Dragonfire, Line of Fire)
           if (p.hold && Number.isFinite(c.x) && Number.isFinite(c.z)) { p.hold.aim = { x: c.x, z: c.z }; p.hold.lastAim = p.hold.t; }
           if (p.ride && Number.isFinite(c.x) && Number.isFinite(c.z)) { p.ride.aim = { x: c.x, z: c.z }; p.moveTarget = null; } // (2.68.0)
+          if ((p.whirl || p.torrent) && Number.isFinite(c.x) && Number.isFinite(c.z)) this.emberAim(c.x, c.z); // (2.88.0)
           // (2.15.0) and Long Draw follows the cursor while it is drawn
           if (p.sigDraw && Number.isFinite(c.x) && Number.isFinite(c.z) && dist(c.x, c.z, p.x, p.z) > 0.3) p.sigDraw.a = dAtan2(c.z - p.z, c.x - p.x);
           break;
@@ -3994,7 +3995,7 @@ export class World {
       }
     }
     if (def && def.type === 'enl' && !this.recasting && this.abilityUnlocked(slot) && this.enlRecast(slot, def, x, z)) return; // (1.75) Ley Anchor's return
-    if (def && !this.recasting && (this.powderAgain(slot, x, z) || this.emberAgain(slot) || this.wellAgain(slot) || this.skyAgain(slot) || this.wyrmAgain(slot, x, z) || this.galeAgain(slot, x, z))) return; // (2.83.0) the Corsair's three that stand at once: her powder, her gun, her dice (sim/powderwork.js)
+    if (def && !this.recasting && (this.powderAgain(slot, x, z) || this.emberAgain(slot, x, z) || this.wellAgain(slot) || this.skyAgain(slot) || this.wyrmAgain(slot, x, z) || this.galeAgain(slot, x, z))) return; // (2.83.0) the Corsair's three that stand at once: her powder, her gun, her dice (sim/powderwork.js)
     if (def && (def.type === 'sig' || def.rip || def.again) && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot, x, z)) return; // (1.36) a second press: the wheel bursts, the walker surfaces; (2.13.2) Fan of Knives' rip
     // (2.34.0) Under the world (Undertow) she casts nothing: three untouchable seconds are paid for with three seconds'
     // casting. (She could cast from under, unseen and untouchable, and the Breach was extra on top.)
@@ -5005,7 +5006,7 @@ export class World {
       if (d.kind === 'podAgain') { this.podAgain(d); continue; } // (2.84.0) sim/skywork.js
       if (d.kind === 'prismSplit') { this.prismSplit(d); continue; } // (2.83.0) sim/prismwork.js
       if (d.kind === 'wellBurst') { this.wellBurst(d); continue; } // (2.83.0) sim/wellwork.js
-      if (d.kind === 'pyreRound') { this.pyreRound(d); continue; } // (2.83.0) sim/emberwork.js
+      if (d.kind === 'ember') { this.emberDelayed(d); continue; } // (2.88.0) sim/emberwork.js
       if (d.kind === 'powderFire') { this.powderFire(d); continue; } // (2.83.0) sim/powderwork.js
       if (d.kind === 'deckBall') { this.deckBall(d); continue; }
       if (d.kind === 'coinRing') { this.coinRing(d); continue; }
@@ -5284,7 +5285,7 @@ export class World {
     if (this.player && this.player.pod) this.podStep();
     if (this.player && this.player.prisms) this.prismStep(); // (2.83.0) sim/prismwork.js
     if (this.player && this.player.well) this.wellStep(dt); // (2.83.0) sim/wellwork.js
-    if (this.player && this.player.fly) this.flyStep(); // (2.83.0) sim/emberwork.js
+    if (this.player && (this.player.whirl || this.player.torrent || this.player.living)) this.emberStep(dt); // (2.88.0) sim/emberwork.js
     if (this.player && (this.player.powder || this.player.gun || this.player.coin)) this.powderStep(); // (2.83.0) sim/powderwork.js
     if (this.player && this.player.pirouette) this.pirouetteStep(); // (2.82.0) sim/veilwork.js
     if (this.player && this.player.dark) this.darkStep(); // (2.82.0) sim/darkwork.js
@@ -5747,7 +5748,7 @@ export class World {
 
     if (!target && p.atkWind > 0) p.atkWind = 0; // (2.16.6) its target gone mid-swing: no swing (it ran down only with a target, and a hero left "swinging" was never still enough for a door)
     const parrying = p.parryT > 0;
-    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (p.moon ? STILL.moon.walk : 1) * (p.pirouette ? VEIL.spin.speed : 1) * (p.lofted ? SKY.up.speed : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.gustT > 0 ? 1 + BREATH.gust.speed : 1) /* a Dawnwing's road */ * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
+    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (p.moon ? STILL.moon.walk : 1) * (p.pirouette ? VEIL.spin.speed : 1) * (p.lofted ? SKY.up.speed : 1) * (p.living ? 1 + EMBERS.living.speed : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.gustT > 0 ? 1 + BREATH.gust.speed : 1) /* a Dawnwing's road */ * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
 
     if (target) {
       const d = dist(target.x, target.z, p.x, p.z) - target.radius;
@@ -16025,7 +16026,8 @@ export class World {
       if (!opts.basic && opts.source && dmg > 0 && !opts.echo) this.mendHit(opts.source);
     }
     this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit, stunned, school: opts.raw ? 'true' : atkKey(this.cls) === 'sp' ? 'magic' : undefined /* (2.13.1) its colour: physical, magic or true */, far, basic: !!opts.basic, src: opts.basic ? undefined : opts.of || opts.source || undefined, qn: opts.source === 'q' && this.player && this.kit && this.kit.q && this.kit.q.qStep ? this.player.qHitN : undefined /* (2.72.0) hitstyle.js */, dot: !!opts.dot, heavy: opts.heavy || (opts.source === 'q' && this.qHeavyUntil > this.time) ? true : undefined /* (2.7.0) a finisher: a deeper hitstop */, burn: opts.burn ? Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)) : undefined }); // (1.23) burn: how full the burn is (0..1)
-    if ((enlightOf(p) > 0 || this.practice || e.enlTether || e.enlBrand || e.enlSeed) && !opts.dot && dmg > 0) this.enlOnHit(e, dmg, opts); // (1.75) X's and C's marks
+    if (p.whirl && !opts.dot && dmg > 0) this.whirlFeed(e, opts.source); // (2.88.0) sim/emberwork.js
+    if ((enlightOf(p) > 0 || this.practice || e.enlTether || e.enlBrand) && !opts.dot && dmg > 0) this.enlOnHit(e, dmg, opts); // (1.75) X's and C's marks
     if ((p.twMany || p.twSkill) && !opts.dot) this.twistHit(e, opts); // (1.80) a quest's "catch K with one skill"
     if (p.spec && !opts.dot && dmg > 0) this.awakenHit(e, dmg, opts); // (1.76) Skill Awakenings: the feats, and the awakened
     if (this.mods.job && !opts.job && !opts.dot && dmg > 0) this.jobOnHit(e, dmg, opts); // (1.24) the advanced subclasses' own

@@ -224,9 +224,9 @@ export const SPEC_IMMORTALS = {
   },
   pyromancer: {
     weapon: { name: 'Emberheart', desc: 'Burns stack [n30] higher, and every stack burns [20%] more.', apply: (m) => { m.burnMax += 3; m.burnMult *= 1.2; } },
-    helm: { name: 'Crown of Cinders', desc: 'Line of Fire burns [50%] wider, and Searing Chain sets [2+n2] burns instead of 2.', apply: (m) => { m.wRadius *= 1.5; m.chainBurn = Math.max(m.chainBurn || 0, 4); } },
+    helm: { name: 'Crown of Cinders', desc: 'Volcano is [50%] wider, and Firebrand sets [2+n2] burns instead of 2.', apply: (m) => { m.wRadius *= 1.5; m.chainBurn = Math.max(m.chainBurn || 0, 4); } },
     chest: { name: 'Ashen Robe', desc: 'For each burning enemy within 8 m, you deal [4%] more damage (up to [4%*6]).', apply: (m) => { m.burnRage += 0.04; } },
-    boots: { name: 'Cinderwalk', desc: 'Searing Chain comes back [-30%] sooner and deals [25%] more.', apply: (m) => { m.qCd *= 0.7; m.qDmg *= 1.25; } },
+    boots: { name: 'Cinderwalk', desc: 'Firebrand comes back [-30%] sooner and deals [25%] more.', apply: (m) => { m.qCd *= 0.7; m.qDmg *= 1.25; } },
     ring: { name: 'Seal of the Second Sun', desc: 'The Phoenix comes back [-40%] sooner, and Rebirth Nova deals [70%] more.', apply: (m) => { m.rCd *= 0.6; m.rDmg *= 1.7; } },
   },
   frostbinder: {

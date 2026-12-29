@@ -75,7 +75,7 @@ export const QSTR_NAMES = {
 };
 
 /** (2.68.0) Each step's own picture, by what the Q's own is (none of them on another key of the same hero: test/weave.test.mjs). */
-export const QSTR_ICONS = { ricochet: ['ricochet', 'ricochet_2', 'ricochet_3'], frost_lance: ['frost_lance', 'frost_lance_2', 'frost_lance_3'], searing_chain: ['searing_chain', 'searing_chain_2', 'searing_chain_3'], flintlock: ['flintlock', 'flintlock_2', 'flintlock_3'], iai: ['iai', 'iai_2', 'iai_3'], ...Object.fromEntries(['md_fluke', 'md_needlework', 'md_dawn_lance', 'md_peal'].map((n) => [n, [n, `${n}_2`, `${n}_3`]])),  cleave: ['cleave', 'cleave_2', 'cleave_3'], pierce: ['pierce', 'pierce_2', 'pierce_3'], stab: ['stab', 'stab_2', 'stab_3'], firebolt: ['firebolt', 'firebolt_2', 'firebolt_3'], skirmish: ['skirmish', 'skirmish_2', 'skirmish_3'], shadowstrike: ['shadowstrike', 'shadowstrike_2', 'shadowstrike_3'], ley_bolt: ['ley_bolt', 'ley_bolt_2', 'ley_bolt_3'] };
+export const QSTR_ICONS = { ricochet: ['ricochet', 'ricochet_2', 'ricochet_3'], frost_lance: ['frost_lance', 'frost_lance_2', 'frost_lance_3'], firebrand: ['firebrand', 'firebrand_2', 'firebrand_3'], flintlock: ['flintlock', 'flintlock_2', 'flintlock_3'], iai: ['iai', 'iai_2', 'iai_3'], ...Object.fromEntries(['md_fluke', 'md_needlework', 'md_dawn_lance', 'md_peal'].map((n) => [n, [n, `${n}_2`, `${n}_3`]])),  cleave: ['cleave', 'cleave_2', 'cleave_3'], pierce: ['pierce', 'pierce_2', 'pierce_3'], stab: ['stab', 'stab_2', 'stab_3'], firebolt: ['firebolt', 'firebolt_2', 'firebolt_3'], skirmish: ['skirmish', 'skirmish_2', 'skirmish_3'], shadowstrike: ['shadowstrike', 'shadowstrike_2', 'shadowstrike_3'], ley_bolt: ['ley_bolt', 'ley_bolt_2', 'ley_bolt_3'] };
 
 const typeOf = (def) => (def && QSTR_STEPS[def.type] ? def.type : 'line');
 
@@ -106,8 +106,7 @@ export function qStepDef(base, cls, n) {
   if (S.twin) d.twin = true; // (2.83.0)
   if (S.spear) d.spear = true;
   if (S.cross) d.cross = true;
-  if (S.roll) d.roll = true;
-  if (S.pyre) d.pyre = true;
+  if (S.comet) d.comet = true; // (2.88.0)
   if (S.hip) d.hip = true;
   if (S.blast) d.blast = true; // (2.83.0)
   if (S.aim) d.leapAim = true;

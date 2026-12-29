@@ -20,7 +20,7 @@ import { BLADE, STOMP } from './shieldwork.js';
 import { GLANCES } from './skywork.js'; // (2.84.0)
 import { GLASS } from './veilwork.js'; // (2.85.0)
 import { LANCES } from './prismwork.js'; // (2.83.0)
-import { LASHES } from './emberwork.js'; // (2.83.0)
+import { LASHES, EMBERS } from './emberwork.js'; // (2.88.0)
 import { CLAWS } from './redwork.js';
 import { BLADES, DARKS } from './darkwork.js'; // (2.82.0) // (2.81.0)
 import { on, M_SPECS } from './menderpaths.js';
@@ -259,27 +259,27 @@ key: 'R', name: 'Dragonsight', type: 'transform', icon: 'dragonsight', unlock: 6
   // --------------------------------------------------------------------- Mage
   pyromancer: {
     cls: 'mage', name: 'Pyromancer',
-    blurb: 'Everything burns, and keeps burning. Draw fire on the ground with your own hand, lash it from foe to foe, and when it is time, become the Phoenix.',
+    blurb: 'Everything burns, and keeps burning. Steer a whirlwind of fire, throw everything you have into it, and when it is time, become the Phoenix.',
     perk: {
       name: 'Everything Burns',
-      desc: "Fire Bolt and your basic attacks set their target burning, 2 stacks a hit. Burns stack up to 50 times and last 4 seconds; a new stack renews them all. Each stack burns for 3% spell power plus 0.3 per level every second, growing with Fire Bolt's rank. Roaring: a burn gets hotter as it piles up; at a full burn every stack burns twice as hot. When a burning enemy dies, its burn jumps to the nearest enemy within 5 m, every stack of it. Searing: your burns can crit, and an enemy can carry more stacks from level 75, and more again from 100. Fire Bolt becomes Searing Chain, Frozen Orb becomes Line of Fire, Starwake becomes Flamestep, and Meteor becomes Phoenix: 12 seconds reborn in fire, 30% faster, with Sunfeathers, Skyfall Dive, Wingbeat, and Rebirth Nova to end it.",
+      desc: "Fire Bolt and your basic attacks set their target burning, 2 stacks a hit. Burns stack up to 50 times and last 4 seconds; a new stack renews them all. Each stack burns for 3% spell power plus 0.3 per level every second, growing with Fire Bolt's rank. Roaring: a burn gets hotter as it piles up; at a full burn every stack burns twice as hot. When a burning enemy dies, its burn jumps to the nearest enemy within 5 m, every stack of it. Searing: your burns can crit, and an enemy can carry more stacks from level 75, and more again from 100. Fire Bolt becomes Firebrand, Frozen Orb becomes Volcano, Starwake becomes Flamestep, and Meteor becomes Phoenix: 12 seconds reborn in fire, 30% faster, with Sunfeathers, Skyfall Dive, Wingbeat, and Rebirth Nova to end it.",
       apply: (m) => { m.burnCrit = true; m.burnHaste = Math.max(m.burnHaste, 120); m.burnSpread = Math.max(m.burnSpread, 1); m.qBurn = Math.max(m.qBurn, 1); m.basicBurn = 1; m.burnPerStack = Math.max(m.burnPerStack, 0.15); m.burnPerLevel = Math.max(m.burnPerLevel, 1.5); m.burnMax = Math.max(m.burnMax, 5); m.burnTime = Math.max(m.burnTime, 4); m.smoulderAmp = Math.max(m.smoulderAmp, 0.5); },
     },
     kit: {
       q: {
-        key: 'Q', name: 'Searing Chain', type: 'chain', qNames: LASHES.names, qSteps: LASHES.steps, all: true, noAim: true, icon: 'searing_chain', unlock: 1, cd: 3.2, range: 12, bounces: 0, bounceRange: 8, perStack: 0.006, // (its 2 burns: Everything Burns, as Fire Bolt's were)
+        key: 'Q', name: 'Firebrand', type: 'chain', brand: true, qNames: LASHES.names, qSteps: LASHES.steps, noAim: true, icon: 'firebrand', unlock: 1, cd: 3.2, range: 14, bounces: 0, bounceRange: 8, perStack: 0.006, // (its 2 burns: Everything Burns, as Fire Bolt's were)
         dmg: (s, lvl) => 1.35 * s.ad + 14 + 5 * lvl,
-        desc: 'No aiming, three presses. Lashes of fire leap to every enemy within 12 m; a ring of fire rolls out through them; and everything that is burning within 15 m goes up where it stands, burning whoever is within 3 m of it for 30%. Each hit sets 2 burns, and deals 0.6% more for every burn already on it (up to 36% more).',
+        desc: 'Three presses, thrown for you at the enemy nearest your cursor. A ball of fire that bursts, 3 m round; two more, one from each hand, that meet there; then a comet, 18 m long, through everything on its way, that bursts at the end of it. Each hit sets 2 burns, and deals 0.6% more for every burn already on the one you threw it at (up to 36% more).',
       },
       w: {
-        key: 'W', name: 'Line of Fire', type: 'draw', icon: 'fire_line', hold: true, unlock: 2, cd: 9, range: 16, maxLen: 16, maxT: 2.5, width: 3, life: 5, tick: 0.5, burn: 2, // (1.16.5: twice as wide)
-        dmg: (s, lvl) => 0.42 * s.ad + 5 + 2 * lvl, // every half second
-        desc: 'Hold W and draw on the ground with your mouse (up to 16 m of line, within 16 m of you); let go and the line bursts into a broad wall of fire (3 m wide) for 5 seconds. Everything that touches it is hurt and gets 2 burns every half second, and walks slower.',
+        key: 'W', name: 'Volcano', type: 'sig', sig: 'volcano', icon: 'volcano', unlock: 2, cd: 14, range: EMBERS.volcano.reach, radius: EMBERS.volcano.r,
+        dmg: (s, lvl) => 2.6 * s.ad + 26 + 9 * lvl,
+        desc: 'A volcano breaks out of the ground where you aim, up to 13 m, and throws everything on it into the air. For 8 seconds it throws lava at whoever is within 12 m of it, twice a second, and the ground round it burns. Press again and it blows its top, 6.6 m round: all it still had in it, at once. It does that by itself at the end.',
       },
       e: {
-        key: 'E', name: 'Flamestep', type: 'blinkTo', icon: 'flamestep', fx: 'flamestep', unlock: 3, cd: 7, range: 8.5, minRange: 2, trailFire: { life: 4, width: 1.6, burn: 2 }, seekers: { n: 2, range: 16, speed: 16, life: 2.4, width: 1.8 },
+        key: 'E', name: 'Flamestep', type: 'blinkTo', icon: 'flamestep', fx: 'flamestep', unlock: 3, cd: 7, range: 8.5, minRange: 2, trailFire: { life: 4, width: 1.6, burn: 2 }, wingBurst: { radius: 3.2, knock: 0, burn: 1, quiet: true },
         dmg: (s, lvl) => 0.4 * s.ad + 5 + 2 * lvl,
-        desc: 'Blink toward your cursor and leave a line of fire where you passed, burning for 4 seconds (2 burns every half second). Two trails of fire run on from where you land, each chasing an enemy (the two nearest within 16 m) and burning the ground behind them.',
+        desc: 'Go out like a flame and light again where you point, 8.5 m at most. The way you went burns for 4 seconds (2 burns every half second), and where you land everything within 3 m is burnt. Through your Fire Whirl, it makes the whirl a size bigger and is ready again at once.',
       },
       r: {
         key: 'R', name: 'Phoenix', type: 'transform', icon: 'phoenix', unlock: 6, cd: 40, burst: true, burstR: 6,
@@ -290,10 +290,10 @@ key: 'R', name: 'Dragonsight', type: 'transform', icon: 'dragonsight', unlock: 6
     talents: [
       { id: 'py_power', row: 'minor', name: 'Kindling', max: 5, desc: (r) => `+${4 * r}% spell power.`, apply: (m, r) => { m.adPct += 0.04 * r; } },
       { id: 'py_crit', row: 'minor', name: 'Slow Burn', max: 5, desc: (r) => `Burns deal ${8 * r}% more and last ${(0.3 * r).toFixed(1)} seconds longer.`, apply: (m, r) => { m.burnTime += 0.3 * r; m.burnMult *= 1 + 0.08 * r; } },
-      { id: 'py_haste', row: 'minor', name: 'Hot Line', max: 5, desc: (r) => `Line of Fire burns ${10 * r}% hotter.`, apply: (m, r) => { m.wDmg *= 1 + 0.1 * r; } },
-      { id: 'py_ball', row: 'major', name: 'Chainfire', max: 3, desc: (r) => `Searing Chain deals ${15 * r}% more and leaps ${r} more time${r > 1 ? 's' : ''}.`, apply: (m, r) => { m.qDmg *= 1 + 0.15 * r; m.qBounces += r; } },
+      { id: 'py_haste', row: 'minor', name: 'Hot Ground', max: 5, desc: (r) => `Volcano burns ${10 * r}% hotter.`, apply: (m, r) => { m.wDmg *= 1 + 0.1 * r; } },
+      { id: 'py_ball', row: 'major', name: 'Chainfire', max: 3, desc: (r) => `Firebrand deals ${15 * r}% more, and throws sparks at ${r} more enem${r > 1 ? 'ies' : 'y'} (40%).`, apply: (m, r) => { m.qDmg *= 1 + 0.15 * r; m.qBounces += r; } },
       { id: 'py_burn', row: 'major', name: 'Wildfire', max: 3, desc: (r) => `A dying enemy's burn jumps to ${r} more enem${r > 1 ? 'ies' : 'y'} (${r + 1} in all), and as the Phoenix you deal ${8 * r}% more.`, apply: (m, r) => { m.burnSpread += r; m.formDmg += 0.08 * r; } },
-      { id: 'py_cap', row: 'capstone', name: 'Second Sun', max: 1, desc: () => 'The Phoenix lasts 4 seconds longer, Rebirth Nova is 15% wider, and Searing Chain sets 4 burns instead of 2.', apply: (m) => { m.formTime = (m.formTime || 0) + 4; m.rRadius *= 1.15; m.chainBurn = 4; m.qBurn = Math.max(m.qBurn, 2); } },
+      { id: 'py_cap', row: 'capstone', name: 'Second Sun', max: 1, desc: () => 'The Phoenix lasts 4 seconds longer, Rebirth Nova is 15% wider, and Firebrand sets 4 burns instead of 2.', apply: (m) => { m.formTime = (m.formTime || 0) + 4; m.rRadius *= 1.15; m.chainBurn = 4; m.qBurn = Math.max(m.qBurn, 2); } },
     ],
   },
   frostbinder: {

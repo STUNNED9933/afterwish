@@ -1,5 +1,6 @@
 // (1.74.38) Job Advancement v3's effects (sim/jobs3.js emits 'jobFx' with these kinds). Particles, light and rings
 // only: no drawn lines (Ko Ko, 11 December 2026: "i don't really like these lines as skill effect").
+import { livingFx } from './emberfx.js'; // (2.88.0)
 import { tetherFx, rushFx, rushSlamFx } from './redfx.js'; // (2.81.0)
 import * as THREE from 'three';
 import { F } from './vfx.js';
@@ -392,9 +393,7 @@ export function enlFx(r, ev) {
     case 'slam2': burst(V, x, z, 2.2, { c1: 0xb0ffe0, c2: 0x2a8a6a, frame: F.SPARK, n: 16, glow: false }); return true;
     case 'hurl': fly(V, x, z, ev.ex, ev.ez, { frame: F.SMOKE, c1: 0x8a6a4a, c2: 0x3a2a1a, T: 0.4, arc: 4, n: 2, burst: 6 }); V.later(0.4, () => { V.impact({ x: ev.ex, z: ev.ez, radius: ev.keg ? 6 : 3 }); r.shake = Math.max(r.shake, ev.keg ? 0.5 : 0.25); }); return true;
     // ---- Pyromancer
-    case 'seed': riding(r, ev.id, ev.secs || 8, { kind: 'sun', c1: 0xffe08a, c2: 0xff6a10, frame: F.EMBER, size: 2.4 }); return true;
-    case 'seedFlare': burst(V, x, z, 2.5, { c1: 0xffe08a, c2: 0xff3a08, frame: F.FLAME, n: 14, glow: false }); return true;
-    case 'seedErupt': V.impact({ x, z, radius: ev.r || 5 }); burst(V, x, z, ev.r || 5, { c1: 0xffe08a, c2: 0xff3a08, frame: F.FLAME, n: 36, up: 5 }); r.shake = Math.max(r.shake, 0.45); return true;
+    case 'living': livingFx(r, ev); return true; // (2.88.0) emberfx.js
     case 'sunfall': V.meteor({ x, z, delay: ev.delay || 0.7, radius: ev.r || 6, color: 0xffd060, color2: 0xff3a08, scale: 1.3 }); return true;
     case 'sunLand': pool(V, x, z, ev.r || 6, ev.secs || 4, { c1: 0xffe08a, c2: 0xff4a10, frame: F.FLAME, kind: 'scorch', up: 2, rate: 26 }); r.shake = Math.max(r.shake, 0.5); return true;
     // ---- Frostbinder

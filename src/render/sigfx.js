@@ -2,7 +2,7 @@ import { skyFx } from './skyfx.js'; // (2.84.0) the three archers'
 import { galeFx, elderView, elderStep } from './galefx.js'; // (2.87.0) the Windrunner's, and the Grovekeeper's Elder
 import { wyrmFx, diveFx } from './wyrmfx.js'; // (2.86.0) the Sharpshooter's
 import { prismFx, wellFx } from './prismfx.js'; // (2.83.0) the Frostbinder's and the Ley Mage's
-import { emberFx } from './emberfx.js'; // (2.83.0) the Pyromancer's
+import { emberFx, whirlView, whirlStep, volcanoView, volcanoStep, sunView, sunStep } from './emberfx.js'; // (2.83.0) the Pyromancer's
 import { powderFx } from './powderfx.js'; // (2.83.0) the Corsair's
 import { shieldFx } from './shieldfx.js';
 import { veilFx } from './veilfx.js'; // (2.82.0) the Shadowdancer's
@@ -110,12 +110,8 @@ export function sigShotView(R, pr) {
     m = new THREE.Mesh(geo(R, 'shieldHub', () => new THREE.BufferGeometry()), HIDDEN); // (a mesh, as the renderer takes a thrown thing away as one)
     const tumble = new THREE.Group(); m.add(tumble); m.userData.tumble = tumble;
     modelIn(tumble, 'shield', 1.5, { at: [0, 0.75, 0], self: false }); // (its face in the plane it flies in; KayKit's origin is its middle, modelIn's its foot)
-  } else if (fx === 'wheel') {
-    m = new THREE.Mesh(geo(R, 'wheel', () => new THREE.TorusGeometry(1.05, 0.2, 6, 22)), HIDDEN); // (1.74.5) its rim is the flames it sheds (sigShotStep), not a painted hoop
-    const spokes = new THREE.Group();
-    for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(geo(R, 'spoke', () => new THREE.BoxGeometry(2.1, 0.12, 0.08)), mat(R, 0xffd36a, 0.3)); b.rotation.z = (i * Math.PI) / 3; spokes.add(b); }
-    m.add(spokes);
-    m.userData.spokes = spokes;
+  } else if (fx === 'wheel') { m = sunView(); // (2.88.0) emberfx.js
+  } else if (fx === 'whirl' || fx === 'volcano') { m = fx === 'whirl' ? whirlView() : volcanoView(); m.geometry = geo(R, 'coal', () => new THREE.IcosahedronGeometry(0.26, 0)); m.material = mat(R, 0xffb04a, 1);
   } else if (fx === 'twister') { // (2.37.0) the thing itself is only a place: the body of air follows it (windfx.js)
     m = new THREE.Mesh(geo(R, 'windhub', () => new THREE.BufferGeometry()), HIDDEN);
   } else if (fx === 'glacier') {
@@ -211,6 +207,7 @@ export function sigShotStep(R, pr, m, alpha, S) {
   m.visible = true;
   if (fx === 'lantern' || fx === 'evensong') { menderShotStep(R, pr, m); return; }
   if (isPathShot(fx)) { pathShotStep(R, { ...pr, x, z }, m); return; }
+  if (fx === 'whirl' || fx === 'volcano' || fx === 'wheel') { const now = performance.now() / 1000, U = m.userData, dt = Math.min(0.1, Math.max(0.001, now - (U.was ?? now - 0.016))); U.was = now; if (fx === 'whirl') whirlStep(R, pr, m, x, z, dt); else if (fx === 'volcano') volcanoStep(R, pr, m, x, z, dt); else sunStep(R, pr, m, x, z, dt, Math.atan2(pr.vz, pr.vx)); return; } // (2.88.0) emberfx.js
   if (fx === 'elder') { const now = performance.now() / 1000, U = m.userData; elderStep(R, pr, m, x, z, Math.min(0.1, Math.max(0.001, now - (U.was ?? now - 0.016)))); U.was = now; return; }
   if (fx === 'moon') {
     const w = Math.max(0.9, (pr.radius || 1.3) * 1.5);
@@ -239,13 +236,6 @@ export function sigShotStep(R, pr, m, alpha, S) {
         R.vfx.emit({ x: px, y: 1.4, z: pz, n: 1, frame: 0, color: 0xfff6dc, color2: 0xffa82a, size: 0.55, size1: 0.15, alpha: 0.8, life: 0.28, always: true });
       }
     }
-  } else if (fx === 'wheel') {
-    m.position.set(x, 1.15, z);
-    if (moved) m.rotation.set(0, -a, 0);
-    m.userData.spokes.rotation.z -= 0.35;
-    if (R.vfx) for (let i = 0; i < 9; i++) { const t = Math.random() * Math.PI * 2; R.vfx.emit({ x: x + Math.cos(a) * Math.cos(t) * 1.05, y: 1.15 + Math.sin(t) * 1.05, z: z + Math.sin(a) * Math.cos(t) * 1.05, n: 1, frame: 3, color: 0xffe08a, color2: 0xff3a10, size: 1.0, size1: 0.15, life: 0.4, speed: 0.6, up: 1.2, grav: -1 }); } // (1.74.5) the rim burns
-    if (R.vfx && Math.random() < 0.5) R.vfx.emit({ x, y: 1.15, z, n: 1, frame: 0, color: 0xffb040, size: 2.6, size1: 1.8, life: 0.18, alpha: 0.55 }); // its heart
-    R.burst(x, 0.3, z, { count: 3, color: Math.random() < 0.5 ? 0xff7a2a : 0xffd36a, speed: 1.6, up: 2.2, gravity: -2, life: 0.55, size: 1.5 });
   } else if (fx === 'twister') {
     m.position.set(x, 0, z);
     m.userData.air = { x, z, at: R.time };
@@ -487,7 +477,7 @@ export function sigEvent(R, ev, S) {
     case 'updraft': case 'home': case 'briar': case 'pod': case 'pierce': skyFx(R, ev); break; // (2.84.0) skyfx.js
     case 'prism': prismFx(R, ev); break; // (2.83.0) prismfx.js
     case 'well': wellFx(R, ev); break;
-    case 'firefly': emberFx(R, ev); break; // (2.83.0) emberfx.js
+    case 'ember': case 'whirl': case 'torrent': case 'volcano': case 'snap': case 'blastjump': case 'living': case 'backdraft': case 'wheel': emberFx(R, ev); break; // (2.88.0) emberfx.js
     case 'powder': case 'gun': case 'coin': powderFx(R, ev); break; // (2.83.0) powderfx.js
     case 'scissor': case 'pirouette': veilFx(R, ev); break; // (2.82.0) veilfx.js
     case 'hush': case 'needles': nightFx(R, ev); break; // (2.82.0) nightfx.js
@@ -499,10 +489,6 @@ export function sigEvent(R, ev, S) {
       else if (k === 'hop') { circ(ev.x, ev.z, 0.4, 2.4, { dur: 0.3 }); puff(ev.x, ev.z, 16, { y: 1.6, speed: 5, up: 5 }); }
       else if (k === 'miss') puff(ev.x, ev.z, 10, { y: 1.6, color: 0x8a8a8a, speed: 2, up: 2 });
       else if (k === 'after') circ(ev.x, ev.z, 2.2, 0.5, { dur: 0.22, color: 0xffffff });
-      break;
-    case 'backdraft':
-      if (k === 'mark') { circ(ev.tx, ev.tz, ev.radius, ev.radius, { dur: ev.delay, opacity: 0.9 }); circ(ev.tx, ev.tz, ev.radius, 0.4, { dur: ev.delay, color: 0xffe9a0 }); for (const [x, z] of ev.pts || []) { const d = Math.atan2(ev.tz - z, ev.tx - x), L = Math.hypot(ev.tx - x, ev.tz - z); band(x, z, d, L, 0.5, { dur: ev.delay, opacity: 0.45 }); band(x, z, d, L, 0.12, { y: 0.6, dur: ev.delay, color: 0xfff0b0, opacity: 1 }); puff(x, z, 10, { y: 0.3, speed: 3, up: 4 }); } }
-      else if (k === 'burst') { circ(ev.x, ev.z, 0.4, ev.radius, { dur: 0.4, color: 0xffffff }); circ(ev.x, ev.z, 0.2, ev.radius * 0.8, { dur: 0.5 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0xff5a1a, from: ev.radius * 0.3, to: ev.radius, dur: 0.5, opacity: 0.65 }); puff(ev.x, ev.z, 34 + 10 * (ev.fires || 0), { speed: 8, up: 10 + 2 * (ev.fires || 0) }); puff(ev.x, ev.z, 14, { color: 0xffe9a0, speed: 4, up: 14 }); R.shake = Math.max(R.shake || 0, 0.12 + 0.03 * (ev.fires || 0)); }
       break;
     case 'freeze':
       if (k === 'cast') { circ(ev.tx, ev.tz, 2.6, 0.6, { dur: 0.25, color: 0xffffff }); circ(ev.tx, ev.tz, 1.7, 1.7, { dur: ev.secs, opacity: 0.6 }); puff(ev.tx, ev.tz, 20, { color: 0xeaf8ff, speed: 4, up: 3 }); }
@@ -598,9 +584,6 @@ export function sigEvent(R, ev, S) {
         }
         R.shake = Math.max(R.shake || 0, 0.12);
       } else if (k === 'catch' && R.vfx) R.vfx.emit({ x: ev.x, y: 1.3, z: ev.z, n: 8, frame: 1, color: 0xfff6dc, color2: 0xffc24a, size: 0.16, life: 0.25, speed: 5, up: 1, drag: 4, stretch: 2, always: true });
-      break;
-    case 'wheel':
-      if (k === 'burst') { circ(ev.x, ev.z, 0.5, ev.radius, { dur: 0.4 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0xff5a1a, from: ev.radius * 0.4, to: ev.radius, dur: 0.45, opacity: 0.6 }); puff(ev.x, ev.z, 36, { speed: 8, up: 7 }); puff(ev.x, ev.z, 14, { color: 0xffe9a0, speed: 4, up: 10 }); }
       break;
     case 'skyfall':
       if (k === 'rain') { R.flash(rect, { x: ev.x, z: ev.z, y: 0.1, dir: 0, color: 0xfff6d0, sx: 0.18, sz: 0.18, dur: 0.16, opacity: 1 }); circ(ev.x, ev.z, 0.2, ev.radius, { dur: 0.25 }); puff(ev.x, ev.z, 6, { speed: 3, up: 2, gravity: 4 }); break; } // (2.15.4) the rain after it

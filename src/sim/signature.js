@@ -69,7 +69,7 @@ export const SIG = {
     // her at 106% of the middle subclass (8 put her at 108%, and at 114% while she could still cast from under).
     hi: 6, grow: 1.5, minUnder: 0.25 },
   bounce: { speed: 34, hops: 3, hop: 8, fall: 0.8, radius: 0.9, back: 0.6 }, // a shield from foe to foe, then home, cutting what is in its way back
-  wheel: { speed: 8, tick: 0.2, radius: 1.5, burst: 3.4, tickShare: 0.08, burstShare: 0.7 }, // rolls and burns; again: bursts
+  wheel: { speed: 9, tick: 0.2, radius: 1.8, burst: 4, tickShare: 0.08, burstShare: 0.7 }, // rolls and burns; again: bursts
   sheathe: { dash: 8, dur: 0.14, width: 1.8, after: 0.75, first: 0.25 }, // a cut through; the wound opens as the blade is put away
   // (2.37.0) a twister: how far, how wide, how fast, a cut every tick (n: how many the damage is shared over), how fast it whirls what it has
   // (turns in radians a second, at `ring` m), how many it can lift, how long a heavy thing holds it, then the burst: its share, reach and fling
@@ -428,7 +428,11 @@ export const sigMethods = {
       case 'pod': this.castPod(slot, x, z, a, dmg, say); break;
       case 'prism': this.castPrism(slot, x, z, a, dmg, say); break; // (2.83.0) sim/prismwork.js
       case 'well': this.castWell(slot, x, z, a, dmg, say); break; // (2.83.0) sim/wellwork.js
-      case 'firefly': this.castFly(slot, x, z, a, dmg, say); break; // (2.83.0) sim/emberwork.js
+      case 'whirl': this.castWhirl(slot, x, z, a, dmg, say); break; // (2.88.0) sim/emberwork.js
+      case 'torrent': this.castTorrent(slot, x, z, a, dmg, say); break;
+      case 'volcano': this.castVolcano(slot, x, z, a, dmg, say); break;
+      case 'snap': this.castSnap(slot, x, z, a, dmg, say); break;
+      case 'blastjump': this.castBlastJump(slot, x, z, a, dmg, say); break;
       case 'powder': this.castPowder(slot, x, z, a, dmg, say); break; // (2.83.0) sim/powderwork.js
       case 'gun': this.castGun(slot, a, dmg, say, x, z); break;
       case 'coin': this.castCoin(slot, x, z, a, dmg, say); break;
@@ -552,10 +556,10 @@ export const sigMethods = {
     this.emit('sig', { k: 'erupt', slot: W.slot, sig: 'leywalk', x: p.x, z: p.z, radius: W.radius * wide * ley, ley: ley > 1, power: k });
   },
   sigWheelBurst(pr, early) {
-    const S = SIG.wheel;
+    const S = SIG.wheel, B = this.sunSize(pr), R = S.burst + B.r; // (2.88.0) wider and harder for each it took along
     pr.dead = true;
-    for (const e of this.sigRingFoes(pr.x, pr.z, S.burst)) { this.hitEnemy(e, pr.dmg * S.burstShare, { source: pr.slot }); if (!e.dead) this.addBurn(e, BIND.burnBurst); }
-    this.emit('sig', { k: 'burst', slot: pr.slot, sig: 'wheel', x: pr.x, z: pr.z, radius: S.burst, early: !!early });
+    for (const e of this.sigRingFoes(pr.x, pr.z, R)) { this.hitEnemy(e, pr.dmg * S.burstShare * B.k, { source: pr.slot, heavy: true }); if (!e.dead) { this.addBurn(e, BIND.burnBurst); this.launch(e, 1); } }
+    this.emit('sig', { k: 'burst', slot: pr.slot, sig: 'wheel', x: pr.x, z: pr.z, radius: R, early: !!early, n: (pr.took || []).length });
     const p = this.player;
     if (p.sigRe && p.sigRe.id === pr.id) p.sigRe = null;
   },
@@ -769,6 +773,7 @@ export const sigMethods = {
     } else if (pr.sig === 'wheel') {
       pr.x += pr.vx * dt; pr.z += pr.vz * dt;
       pr.left -= S.speed * dt;
+      this.sunTake(pr); // (2.88.0) sim/emberwork.js
       if ((pr.tick -= dt) <= 0) { pr.tick = S.tick; for (const e of this.sigRingFoes(pr.x, pr.z, pr.radius)) { this.hitEnemy(e, pr.dmg * S.tickShare, { source: pr.slot }); if (!e.dead) this.addBurn(e, BIND.burnWheel); } } // (1.42) what it rolls over burns
       if (pr.left <= 0) this.sigWheelBurst(pr, false);
     } else if (pr.sig === 'lane') {
@@ -874,6 +879,8 @@ export const sigMethods = {
       }
     } else if (pr.keep) {
       this.dragonStep(pr, dt); // (28 Dec) her own dragon (dragonkit.js)
+    } else if (pr.sig === 'whirl') { this.whirlStep(pr, dt); // (2.88.0) sim/emberwork.js
+    } else if (pr.sig === 'volcano') { this.volcanoStep(pr);
     } else if (pr.sig === 'elder') { this.elderStep(pr, dt); // (2.87.0) sim/galework.js
     } else if (pr.sig === 'hound') {
       // (the dragonfire a Wyrm's Roar leaves on an enemy: it stays with them, and passes to nobody)

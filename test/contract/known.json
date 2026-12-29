@@ -15,6 +15,12 @@
         "q"
       ],
       "why": "Backstitch (2.102.0) goes back over what is sewn: the needle is thrown first."
+    },
+    "mender/soulstitcher:b2": {
+      "pre": [
+        "q"
+      ],
+      "why": "Patchwork (2.102.0) cuts the thread between the sewn: the needle is thrown first."
     }
   },
   "effects": {

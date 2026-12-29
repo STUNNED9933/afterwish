@@ -32,7 +32,7 @@ export const MPK = {
   rain: { reach: 14, r: 7, secs: 6, first: 0.04, mend: 0.018, shove: 12 },
   // Soulstitcher
   string: { reach: 14, r: 7, secs: 8, more: 0.2, share: 0.1, icd: 0.15 },
-  needle: { len: [11, 11, 14], w: [1.3, 1.3, 2.4], most: [3, 3, 6] },
+  needle: { len: [11, 11, 14], w: [1.3, 1.3, 2.4], most: [4, 4, 7] },
   run: { reach: 26, most: 10, wind: 0.1, gap: 0.075, first: 0.62, more: 0.08, lone: 0.55 }, // the third Q along the seam
   pin: { secs: 5, r: 3.2, every: 1, share: 0.3, slow: 0.35 },
   tight: { reach: 18, stun: 0.6 },
@@ -224,7 +224,7 @@ export const M_LINKS = { whalesinger: [['b1', 'b3']], soulstitcher: [['b1', 'b2'
 // ------------------------------------------------------------------ passives (skillbook.js RULE_PASSIVES; their rules: sim/menderkit.js, their numbers here, into chains.js PR)
 export const M_PR = {
   wsHarmony: { per: 0.05, max: 0.2 }, wsLullaby: { amp: 0.1 }, wsFriend: { amp: 0.12, reach: 6 },
-  ssTension: { per: 0.02, max: 0.12 }, ssMending: { heal: 0.006, icd: 0.5 }, ssKnot: { amp: 0.12 },
+  ssTension: { per: 0.02, max: 0.12 }, ssMending: { heal: 0.012, icd: 0.5 }, ssKnot: { amp: 0.12 },
   dwUpdraft: { amp: 0.1, lasts: 3 }, dwWarm: { share: 0.08, lasts: 5 }, dwZenith: { crit: 0.4 },
 };
 export const M_PR_STRENGTH = { wsHarmony: ['per', 'max'], wsLullaby: ['amp'], wsFriend: ['amp'], ssTension: ['per', 'max'], ssMending: ['heal'], ssKnot: ['amp'], dwUpdraft: ['amp'], dwWarm: ['share'], dwZenith: ['crit'] };

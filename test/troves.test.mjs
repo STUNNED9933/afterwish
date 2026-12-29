@@ -25,7 +25,7 @@ const begin = (w, spec, id) => { const ev0 = w.events.length; const on = w.trove
 const got = (w, spec, id) => !!w.troveState()[spec].got[id];
 
 { // the tables
-  const ALL = process.env.AW_MENDER === '1' ? 14 : 11; ok(TROVE_SPECS.length === ALL && !TROVES.sharpshooter && TROVE_SPECS.every((s) => SPECS[s]), 'eleven collections, one for every subclass but the Sharpshooter (hers is the Roost)');
+  const ALL = 14; ok(TROVE_SPECS.length === ALL && !TROVES.sharpshooter && TROVE_SPECS.every((s) => SPECS[s]), 'fourteen collections, one for every subclass but the Sharpshooter (hers is the Roost)');
   const methods = new Set(TROVE_SPECS.map((s) => TROVES[s].method)), names = new Set(TROVE_SPECS.map((s) => TROVES[s].name));
   ok(methods.size === ALL && names.size === ALL, 'no two share a way of finding, or a name');
   for (const s of TROVE_SPECS) {

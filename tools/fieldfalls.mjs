@@ -7,12 +7,14 @@ import { MAPS } from '../src/sim/maps.js';
 import { SPECS as ALL } from '../src/sim/talents.js';
 import { LEDGER_RUNGS } from '../src/sim/ledger.js';
 import { geared } from '../test/balance.mjs';
+import { realmHero } from '../src/sim/realmhero.js';
 import { avgBot } from '../test/helpers/avgbot.mjs';
 const T = CONFIG.TICK, MINS = Number(process.env.MINS) || 5, SEEDS = (process.env.SEEDS || '11,23').split(',').map(Number), WHO = process.env.SPECS ? process.env.SPECS.split(',') : Object.keys(ALL).filter((s) => s !== 'mender');
 const WHERE = ((process.argv[2] || '').includes(':') ? process.argv[2] : 'longnight:61,sporefall:61,skullhollow:150').split(',').map((x) => x.split(':')).map(([m, l]) => [m, Number(l) || MAPS[m].level]);
 export function field(spec, map, lv, seed) {
   const cls = ALL[spec].cls, R = LEDGER_RUNGS.reduce((r, x) => (lv >= x.level - 5 ? x : r), LEDGER_RUNGS[0]), save = geared(cls, lv, R.rarity); for (const k in save.equipped) { save.equipped[k].plus = R.plus; save.equipped[k].stars = Math.round(R.plus / 2); }
-  const w = new World({ seed, mode: 'explore', cls, save, castTimes: true }); w.step(T); w.command({ type: 'chooseSpec', id: spec }); w.step(T); w.command({ type: 'autoTalents' }); w.step(T); if (R.job) { w.player.job = { [spec]: 1 }; w.recalcStats(); }
+  const made = process.env.REALM ? realmHero({ cls, spec, level: lv, gear: 'typical', story: true, seed }) : null; // (2.102.0) REALM=1: in a Test Realm hero's gear instead, as tools/playtest/newplayer.py plays
+  const w = new World({ seed, mode: 'explore', cls, save: made ? made.save || made : save, castTimes: true }); w.step(T); w.command({ type: 'chooseSpec', id: spec }); w.step(T); w.command({ type: 'autoTalents' }); w.step(T); if (R.job) { w.player.job = { [spec]: 1 }; w.recalcStats(); }
   w.loadMap(map, 'town'); w.botSeed = seed; const p = w.player, by = {}, seen = new Set(), ranged = w.basic.range > 5; let falls = 0, kills = 0, wait = 0, low = 0, target = null, stuck = 0, was = 0;
   for (let t = 0; t < MINS * 3600; t++) {
     if (p.dead) { if (!wait) { falls++; wait = 1; } if (++wait > 300) { p.dead = false; p.hp = p.stats.maxHp; p.state = 'idle'; wait = 0; w.loadMap(map, 'town'); } w.step(T); w.events.length = 0; continue; }

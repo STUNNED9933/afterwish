@@ -90,7 +90,7 @@ export const FIELD = {
   frostbinder: [1.15, 1.07, 1.2, 1.62, 1.59, 1.39],
   leymage: [0.73, 0.65, 0.67, 0.87, 0.77, 0.77],
   whalesinger: [1, 1, 1, 1, 1, 1], dawnwing: [1, 1, 1, 1, 1, 1],
-  soulstitcher: [2, 1.4, 1, 1, 1, 1], // (2.102.0) three at a time is slow going while a pack is eight and her thread is new
+  soulstitcher: [2, 1.4, 1.25, 1, 1, 1], // (2.102.0) three at a time is slow going while a pack is eight and her thread is new
 };
 // @field-end
 export function fieldFactor(spec, level) {

@@ -6,7 +6,7 @@ import { SPECS } from '../src/sim/talents.js';
 import { CONFIG } from '../src/config.js';
 import { skillPreview, previewKind, canPreview } from '../src/ui/aim.js';
 import { openMender } from '../src/sim/menderopen.js';
-if (process.env.AW_MENDER) openMender();
+
 const only = process.argv[2] ? process.argv[2].split(',') : Object.keys(SPECS), rows = [];
 const SLOTS = ['q', 'w', 'e', 'r', 'z', 'x', 'c', 'b1', 'b2', 'b3', 'en1', 'en2'];
 function covers(P, e) {

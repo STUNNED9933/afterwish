@@ -1251,7 +1251,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       for (let i = 0; i < 60; i++) { p.stats.maxHp = 1000; p.hp = 100; p.woundAt = -1e9; w.hitEnemy(e, 1000, { canCrit: false, basic: true }); tries++; if (p.hp > 100) mended++; }
       check('an Oath (2.15.4): a blow on an Open Wound sometimes mends him (about a third of the time)', mended > 8 && mended < 35, `${mended} of ${tries}`);
       p.hp = 100; p.woundAt = -1e9; let one = 0; for (let i = 0; i < 40 && !one; i++) { p.woundAt = -1e9; const h0 = p.hp; w.hitEnemy(e, 1000, { canCrit: false, basic: true }); one = p.hp - h0; }
-      check('...by 4% of his health', Math.abs(one - 40) < 1, String(one));
+      check('...by 3% of his health (2.85.0)', Math.abs(one - 30) < 1, String(one));
       e.pairT = 0; p.hp = 100; let none = 0; for (let i = 0; i < 40; i++) { p.woundAt = -1e9; const h0 = p.hp; w.hitEnemy(e, 1000, { canCrit: false, basic: true }); none += p.hp - h0; }
       check('...and never from an enemy with no wound', none === 0, String(none));
     }
@@ -1298,21 +1298,17 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     dummy(w, 2);
     const max = p.stats.maxHp;
     w.command({ type: 'cast', slot: 'q', x: 3, z: 0 }); w.runCommands();
-    const cost = w.events.find((ev) => ev.type === 'bloodCost');
-    // (2.16.0) with Q free (0.35 s), Q's 4% is shared over how often it comes back now: 4% x 0.35 / its full cooldown
-    const share = Math.min(1, Q_PACE.berserker / Math.max(Q_PACE.berserker, w.abilityCooldown('q')));
-    check('Berserker: Cleave costs 4% of maximum health (a Q press: shared over its free presses)', !!cost && Math.abs(cost.amount - max * 0.04 * share) <= 1, cost ? String(cost.amount) : 'none');
+    // (2.85.0) the rule changed: his Rage gives what being under half health gave, and nothing costs him health (sim/bloodrage.js)
+    check('Berserker: no skill costs health', p.hp === max && !w.events.some((ev) => ev.type === 'bloodCost'));
+    p.rage = 0; w.step(CONFIG.TICK); w.recalcStats();
     const as0 = p.stats.as;
-    p.hp = max * 0.45; w.step(CONFIG.TICK);
-    check('Berserker: below half health you are Bloodied, attacking 20% faster', p.bloodied && Math.abs(p.stats.as / as0 - (1 + 0.2 / (as0 / (1.05 * 1.2) - 0))) < 1 || (p.bloodied && p.stats.as > as0 * 1.1), `${as0.toFixed(2)} -> ${p.stats.as.toFixed(2)}`);
+    p.rage = 10; p.rageAt = w.time; w.step(CONFIG.TICK); w.recalcStats();
+    check('Berserker: at full Rage you attack 20% faster, whatever your health', p.bloodied && Math.abs(p.stats.as / as0 - (1 + 0.2 / (as0 / (1.05 * 1.2) - 0))) < 1 || (p.bloodied && p.stats.as > as0 * 1.1), `${as0.toFixed(2)} -> ${p.stats.as.toFixed(2)}`);
     const e = dummy(w, 2.5);
-    const dealt = (hp) => { p.hp = hp; e.hp = 1e9; w.hitEnemy(e, 1000, { canCrit: false }); return 1e9 - e.hp; };
-    check('Berserker: and deal 15% more damage', Math.abs(dealt(max * 0.45) - dealt(max) * 1.15) <= 1, `${dealt(max * 0.45)} vs ${dealt(max)}`);
-    p.hp = max * 0.11; p.cd.q = 0;
-    w.command({ type: 'cast', slot: 'q', x: 3, z: 0 }); w.runCommands();
-    check('Berserker: the health cost never takes you below 10%', p.hp >= max * 0.1 - 0.01 && !p.dead);
-    p.hp = max; w.step(CONFIG.TICK);
-    check('Berserker: healing back over half ends Bloodied', !p.bloodied && Math.abs(p.stats.as - as0) < 1e-9);
+    const dealt = (rage) => { p.rage = rage; e.hp = 1e9; w.hitEnemy(e, 1000, { canCrit: false }); return 1e9 - e.hp; };
+    check('Berserker: and deal 15% more damage', Math.abs(dealt(10) - dealt(0) * 1.15) <= 1, `${dealt(10)} vs ${dealt(0)}`);
+    const kept = w.enemies; w.enemies = []; p.targetId = null; p.rageAt = w.time - 6; p.rage = 10; run(w, 4); check('Berserker: and six seconds after his last blow it is running out', p.rage < 6 && p.rage > 2, String(p.rage)); w.enemies = kept; p.rage = 0; run(w, 0.05); w.recalcStats();
+    check('Berserker: with no Rage he is not Enraged', !p.bloodied && Math.abs(p.stats.as - as0) < 1e-9);
     const { w: w2, p: p2 } = setup('warrior', 'bulwark');
     dummy(w2, 2); const hp2 = p2.hp;
     w2.command({ type: 'cast', slot: 'q', x: 3, z: 0 }); w2.runCommands();
@@ -2019,9 +2015,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   {
     const { w, p } = setup('warrior', 'berserker');
     const far = dummy(w, 5);
-    check('Crimson Reach: not Bloodied, a swing is a swing (no reach)', w.bloodReach() === 0 && w.basicRange() < 3);
-    p.hp = p.stats.maxHp * 0.3; run(w, 0.05);
-    check('Crimson Reach: Bloodied, swings reach 6 m', w.bloodReach() === 1 && Math.abs(w.basicRange() - 6) < 1e-9);
+    check('Crimson Reach: not Enraged, a swing is a swing (no reach)', w.bloodReach() === 0 && w.basicRange() < 3);
+    p.rage = 6; p.rageAt = w.time; run(w, 0.05);
+    check('Crimson Reach: Enraged, swings reach 6 m', w.bloodReach() === 1 && Math.abs(w.basicRange() - 6) < 1e-9);
     w.projectiles = [];
     far.hp = far.maxHp = 1e9;
     w.basicAttack(far);
@@ -2175,29 +2171,29 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const { w, p } = setup('warrior', 'berserker');
     check('Berserker: R is Crimson Oath', w.kit.r.name === 'Crimson Oath');
     const e = dummy(w, 2);
-    p.hp = p.stats.maxHp * 0.4; run(w, 0.05);
-    check('Blood Rage: Bloodied below half', p.bloodied);
+    p.rage = 10; p.rageAt = w.time; run(w, 0.05);
+    check('Blood Rage: Enraged from 5 Rage', p.bloodied);
     const dmgAt = () => { const hp = p.hp; w.hitPlayer(100, { parryable: false, src: e }); const d = hp - p.hp; p.hp = hp; return d; };
     const bloodiedHit = dmgAt();
-    p.hp = p.stats.maxHp * 0.9; run(w, 0.05);
+    p.rage = 0; p.rageAt = -99; run(w, 0.05);
     const healthyHit = dmgAt();
-    check('Blood Rage: 15% less damage taken while Bloodied', Math.abs(bloodiedHit / healthyHit - 0.85) < 0.03, `${healthyHit} -> ${bloodiedHit}`);
+    check('Blood Rage: 15% less damage taken at full Rage', Math.abs(bloodiedHit / healthyHit - 0.85) < 0.03, `${healthyHit} -> ${bloodiedHit}`);
     p.hp = p.stats.maxHp * 0.45; run(w, 0.05);
     { const h0 = p.hp; for (let i = 0; i < 40; i++) w.hitEnemy(e, 5000, { basic: true, canCrit: false });
       check('Blood Rage (1.104): with Crimson Oath off, blows do not heal (there is no lifesteal)', p.hp === h0, (p.hp / p.stats.maxHp).toFixed(3)); }
     p.hp = p.stats.maxHp * 0.45; p.frenzyOn = true; run(w, 0.05);
     for (let i = 0; i < 40; i++) w.hitEnemy(e, 5000, { basic: true, canCrit: false });
-    check('Blood Rage: under Crimson Oath, the drain stops just below half health', p.hp <= p.stats.maxHp * 0.5 && p.hp > p.stats.maxHp * 0.45, (p.hp / p.stats.maxHp).toFixed(3));
+    check('Crimson Oath (2.85.0): holds his health under nothing, and his Rage full', p.hp >= p.stats.maxHp * 0.45 && p.rage === 10, (p.hp / p.stats.maxHp).toFixed(3));
     p.frenzyOn = false;
-    p.hp = 20; run(w, 0.05);
+    p.hp = 20; p.rage = 10; p.rageAt = w.time; run(w, 0.05);
     w.hitPlayer(1e6, { parryable: false, src: e });
-    check('Blood Rage: a killing blow while Bloodied leaves you at 1 health', !p.dead && p.hp === 1);
+    check('Blood Rage: a killing blow while Enraged leaves you at 1 health', !p.dead && p.hp === 1);
     w.hitPlayer(1e6, { parryable: false, src: e });
     check('...but only once every 30 seconds', p.dead || p.hp <= 0);
     const b = setup('warrior', 'berserker');
     const e2 = dummy(b.w, 2);
     b.p.cd.r = 0; cast(b.w, 'r', 2, 0);
-    check('Crimson Oath: drops you to 40% health at once and roars (its lifesteal stops below half)', b.p.hp / b.p.stats.maxHp >= 0.39 && b.p.hp / b.p.stats.maxHp < 0.5 && b.p.bloodied && e2.hp < 1e9, (b.p.hp / b.p.stats.maxHp).toFixed(3));
+    check('Crimson Oath (2.85.0): costs no health, fills his Rage and roars', b.p.hp / b.p.stats.maxHp > 0.99 && b.p.rage === 10 && b.p.bloodied && e2.hp < 1e9, (b.p.hp / b.p.stats.maxHp).toFixed(3));
     run(b.w, 0.05);
     b.w.hitPlayer(1e6, { parryable: false, src: e2 });
     b.w.hitPlayer(1e6, { parryable: false, src: e2 });
@@ -2206,10 +2202,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       // (0.60.3) Red Embrace: up close, a Bloodied Berserker hits far harder; more in Crimson Oath
       const r = setup('warrior', 'berserker');
       const close = dummy(r.w, 1.5), far = dummy(r.w, 5.5);
-      const hitOf = (t) => { r.p.hp = r.p.stats.maxHp * 0.3; r.w.events.length = 0; r.w.hitEnemy(t, 1000, { basic: true, source: 'basic', canCrit: false }); return r.w.events.find((ev) => ev.type === 'damage' && ev.id === t.id).amount; };
-      r.p.hp = r.p.stats.maxHp * 0.3; run(r.w, 0.05);
+      const hitOf = (t) => { r.p.rage = 10; r.p.rageAt = r.w.time; r.w.events.length = 0; r.w.hitEnemy(t, 1000, { basic: true, source: 'basic', canCrit: false }); return r.w.events.find((ev) => ev.type === 'damage' && ev.id === t.id).amount; };
+      r.p.rage = 10; r.p.rageAt = r.w.time; run(r.w, 0.05);
       const c1 = hitOf(close), f1 = hitOf(far);
-      check('Red Embrace: Bloodied, a blow up close deals 30% more than one from range', Math.abs(c1 / f1 - 1.3) < 0.02, `${c1} vs ${f1}`);
+      check('Red Embrace: Enraged, a blow up close deals 30% more than one from range', Math.abs(c1 / f1 - 1.3) < 0.02, `${c1} vs ${f1}`);
       r.p.frenzyT = 5;
       const c2 = hitOf(close), f2 = hitOf(far);
       check('Red Embrace: in Crimson Oath, 50% more', Math.abs(c2 / f2 - 1.5) < 0.02, `${c2} vs ${f2}`);
@@ -5003,11 +4999,11 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   p.hp = p.stats.maxHp; p.cd.r = 0;
   w.command({ type: 'cast', slot: 'r', x: p.x + 1, z: p.z }); w.runCommands();
   for (let i = 0; i < 600; i++) { p.hp = p.stats.maxHp; w.step(CONFIG.TICK); }
-  check('Crimson Oath (0.71.2): a toggle, on until you turn it off (10 s later, still on, still held at 40%)', p.frenzyOn && w.frenzyActive() && p.hp <= p.stats.maxHp * 0.49 + 1 && w.bloodReach() === 2);
+  check('Crimson Oath (0.71.2): a toggle, on until you turn it off (10 s later, still on, and (2.85.0) at full health)', p.frenzyOn && w.frenzyActive() && p.hp > p.stats.maxHp * 0.99 && w.bloodReach() === 2);
   check('...(2.81.0) no switch: thirty seconds every two minutes, like every Limit Break', p.cd.r > 60 && p.form && p.form.t < 100, `${p.cd.r}`); p.form.t = 1e6; // (held, for what follows)
   w.command({ type: 'cast', slot: 'r', x: p.x + 1, z: p.z }); w.runCommands();
   p.hp = p.stats.maxHp; w.step(CONFIG.TICK);
-  check('...pressed again it goes off, and you heal past 40% again', !p.frenzyOn && p.hp > p.stats.maxHp * 0.9 && p.cd.r > 0);
+  check('...pressed again it goes off, at full health', !p.frenzyOn && p.hp > p.stats.maxHp * 0.9 && p.cd.r > 0);
 }
 
 // --- 0.71.3: the road's "go there" quests are done for you once it is open ---------------------------
@@ -5051,7 +5047,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('...he lives by hitting: an Open Wound mends him (2.15.4, was lifesteal)', p.hp > 1 + p.stats.maxHp * 0.1, `${once} -> ${p.hp}`);
   const top = p.hp;
   p.hp = p.stats.maxHp; w.step(CONFIG.TICK);
-  check('...but never above 49%', Math.abs(top - p.stats.maxHp * 0.49) < 1 && p.hp <= p.stats.maxHp * 0.49 + 1e-6, `${top / p.stats.maxHp}`);
+  check('...(2.85.0) and nothing holds him under half', p.hp > p.stats.maxHp * 0.99, `${top / p.stats.maxHp}`);
   w.loadMap('frost', 'town');
   w.step(CONFIG.TICK);
   check('...and (1.8.5) it stays on from map to map', p.frenzyOn);

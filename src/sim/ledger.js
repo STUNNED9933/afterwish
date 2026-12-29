@@ -32,12 +32,13 @@ export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 
 // (2.84.2) What a bench cannot see: a boss that breaks early pays the kits that open hardest, and these two are the steadiest of the twelve. Even on
 // the bench at every length from 60 to 240 s, they took 200 s where the others took 130 to 158 (tools/bossttk.mjs, 12 fights each). So from level 100
 // they are fitted this much over the middle; tools/ledger.mjs measures against it.
-export const LEDGER_PLAYED = { windrunner: 1.14, grovekeeper: 1.14 };
+// (2.85.0) the Samurai: his numbers are for a hand that catches One Breath's ring and dashes back through a Hanging Cut. Ko Ko, trying him: "it seems to be lacking damage or i don't understand his damage rotation well enough"
+export const LEDGER_PLAYED = { windrunner: 1.14, grovekeeper: 1.14, samurai: 1.08 };
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
-  berserker: [0.333, 0.456, 0.559, 0.642, 0.568, 0.554],
+  berserker: [0.275, 0.362, 0.388, 0.419, 0.41, 0.414],
   bulwark: [0.36, 0.576, 0.739, 0.69, 0.692, 0.744],
-  samurai: [0.665, 0.846, 0.842, 0.663, 0.586, 0.579],
+  samurai: [0.665, 0.846, 0.842, 0.716, 0.633, 0.625],
   sharpshooter: [0.448, 0.486, 0.564, 0.412, 0.312, 0.306],
   windrunner: [0.375, 0.364, 0.626, 0.626, 0.443, 0.39],
   grovekeeper: [1.325, 1.745, 1.949, 2.301, 1.594, 1.233],

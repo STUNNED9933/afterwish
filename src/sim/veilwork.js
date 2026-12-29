@@ -1,14 +1,20 @@
 // (2.82.0) The Shadowdancer, reworked (docs/design/berserker-and-bosses.md, 29 December 2026). One idea: whatever she does, her shadows do, from where they stand: so where they stand is the skill.
 //
-//   Q  Starglass Kunai  held, as Ko Ko asked for it, and every third throw is a star: wide, through everything, from her and from each shadow (every throw was the same)
+//   Q  Starglass Kunai  a string of three (2.85.0; Ko Ko: "shadowdancer is miss q2 and q3, just having q1 is boring"): one kunai; three in a fan; and a star, wide, through everything, that comes back
+//      to whoever threw it. Every shadow throws each of them too
 //   W  Scissor          two blades out to either side, and they cross where she points: what stands there takes both; every shadow's cross there too (it was the line that nine paths had)
 //   S  Pirouette        she spins as she goes, and every shadow spins where it stands (it was the Assassin's Shadow Swap)
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz), r2 = (v) => Math.round(v * 100) / 100;
 export const VEIL = {
-  star: { every: 3, mult: 1.9, rest: 0.55, width: 2.6 },
+  star: { width: 2.6, out: 0.66, home: 0.34 }, // (2.85.0) `out`, `home`: what it deals going and coming
+  fan: { n: 3, turn: 0.3, bend: 7, share: 0.4 }, // three from each hand, the outer two swinging in; each this much of the throw
   cross: { reach: 13, bow: 0.42, width: 0.9, way: 0.5, at: 0.24, r: 3, hit: 1.05, shadow: 0.4 },
   spin: { secs: 1.4, every: 0.2, r: 4, share: 0.24, shadow: 0.5, speed: 1.2, less: 0.3, end: 5.4, last: 0.9 },
+};
+export const GLASS = {
+  names: { type: 'kunai', names: ['Starglass Kunai', 'Glass Fan', 'Falling Star'], says: ['one kunai, that follows its mark', 'three in a fan, swinging in', 'a star through everything in 22 m, and back to your hand'] },
+  steps: [{ mult: 0.5 }, { mult: 0.56, fan: true, icon: 'kunai_2' }, { mult: 1.58, star: true, rangeMult: 22 / 16, heavy: true, icon: 'kunai_3' }],
 };
 /** The way one blade of a pair goes: bowed out to one side of the line from (ax, az) to (bx, bz). */
 export function bowed(ax, az, bx, bz, side, n = 8) {

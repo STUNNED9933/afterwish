@@ -39,13 +39,13 @@ export const BOOK = {
   berserker: {
     // (2.81.0) Ko Ko: "d skill is just a dash could be on e"; "perhaps we can stick to leaping as a skill that does dmg in an aoe": the leap is here now, and the ground is his running
     b1: sig('b1', 'comet', { name: 'Red Comet', icon: 'demon_leap', cd: 9, range: 12, radius: 5.4,
-      rule: 'Blood: while you are Bloodied, every enemy under you gives back 3% of your health.',
+      rule: 'Blood: while you are Enraged, every enemy under you gives back 1.5% of your health.',
       desc: 'Leap up to 12 m to where you aim and come down on all of it: everything within 5.4 m is struck and thrown into the air. Nothing touches you on the way. Press again within 2 seconds of landing and the crater erupts: everything within 8.5 m of it is struck again, half as hard, and thrown back.' }),
     b2: sig('b2', 'trance', { name: 'Blood Frenzy', icon: 'butchers_wheel', cd: 14, range: 9, radius: 5.2,
-      rule: 'Blood: the frenzy takes you down into the red, where your other skills feed you. What it takes from you is a Blood Debt: Send Off pays it.',
-      desc: "A blood frenzy for up to 6 seconds, woken with a roar that strikes everything within 4.6 m: every blow you land costs 2% of your health (never below 12%) and is a stack, up to 12. Press again to end it with Reaver's Fall: you leap up to 9 m to where you aim and come down on everything within 5.2 m, 20% harder for each stack, and a quarter of the health the frenzy took comes back for each enemy struck. Left to run out, it falls where you stand." }),
+      rule: 'Rage: every blow landed in the frenzy fills your Rage faster. Its stacks are a Blood Debt: Send Off pays it.',
+      desc: "A blood frenzy for up to 6 seconds, woken with a roar that strikes everything within 4.6 m: every blow you land is a stack, up to 12. Press again to end it with Reaver's Fall: you leap up to 9 m to where you aim and come down on everything within 5.2 m, 20% harder for each stack, and each enemy struck gives you back 2% of your health (up to 8%). Left to run out, it falls where you stand." }),
     b3: sig('b3', 'kick', { name: 'Send Off', heavy: { wind: 0.4, recover: 0.45, mult: 1.5 }, recoil: 3.5, icon: 'red_comet', cd: 18, range: 9,
-      rule: 'Blood: while you are Bloodied, every crash gives back 3% of your health. Blood Debt: for 10 seconds after Blood Frenzy, this kick is 1.5% harder for each 1% of your health the frenzy took (its cost and every blow that landed on you in it), up to +90%.',
+      rule: 'Blood: while you are Enraged, every crash gives back 1.5% of your health. Blood Debt: for 10 seconds after Blood Frenzy, this kick is 7.5% harder for each stack the frenzy had, up to +90%.',
       desc: 'Kick the enemy in front of you the way you aim. It flies 9 m: every enemy it crashes into is struck and thrown down for 1 second, and each crash hurts the one flying a quarter as much again. (A boss stands its ground: the blow goes down the lane instead.)' }),
   },
   bulwark: {
@@ -260,7 +260,7 @@ const pr = (name) => (m, f = 1) => { (m.pr || (m.pr = {}))[name] = f; }; // (ski
 const pct = (x) => Math.round(x * 1000) / 10;
 const MORE_PASSIVES = {
   berserker: {
-    p1: { name: 'Red Mist', icon: 'pv_berserker_p1', apply: pr('redMist'), desc: `The less health you have, the harder you hit: 1% for every ${PR.redMist.per}% of your health that is missing, up to ${pct(PR.redMist.max)}%. Under the Crimson Oath you are always in it.` },
+    p1: { name: 'Red Mist', icon: 'pv_berserker_p1', apply: pr('redMist'), desc: `The longer you fight, the harder you hit: up to ${pct(PR.redMist.max)}% more at full Rage, a tenth of it for each step.` },
     p3: { name: 'No Mercy', icon: 'pv_berserker_p3', apply: pr('noMercy'), desc: `An enemy your Rend has Gashed takes ${pct(PR.noMercy.amp)}% more from you, and when one dies Rend is ready again at once. Mark it, then give it nothing.` },
   },
   bulwark: {

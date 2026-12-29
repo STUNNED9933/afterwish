@@ -35,7 +35,7 @@ export const OATH = {
   // second: 3.4 bars a minute there, and on a map of his own level as many kills as before (36 a minute, no falls).
   // (2.15.4) and no drain at all now (Ko Ko: no life steal): `wound`, a blow on an enemy his Rend opened has `chance`
   // (`chanceOath` under the Oath) to mend `heal` of his health, no oftener than every `gap` seconds
-  wound: { chance: 0.2, chanceOath: 0.35, heal: 0.04, gap: 0.3 },
+  wound: { chance: 0.2, chanceOath: 0.35, heal: 0.03, gap: 0.3 },
   hpTo: 0.4, hpCap: 0.49, drain: 0.4, abilityShare: 0.3, perSec: 0.07, duration: 8, cd: 3, dmg: 0.2, // (1.104) under an Oath: you heal half of what a basic attack deals (a third of that from an ability), never above 49% health
   // health held at 40%; everything you deal +20%. (0.71.2) A toggle: cd is the wait between presses
   sharpshooter: { name: 'Deadeye', text: 'Deadeye fires with no draw, 2.2 times as wide, and deals 40% more.', width: 2.2, mult: 1.4, noChannel: true },

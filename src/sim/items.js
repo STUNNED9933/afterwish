@@ -181,10 +181,10 @@ export const EFFECTS = {
 // (before that, the class effect above). The item keeps its slot and name; only the effect follows you.
 export const SPEC_IMMORTALS = {
   berserker: {
-    weapon: { name: 'Bloodreaver', desc: 'While Bloodied, Bloodletter and Whirlwind deal [25%] more, and Bloodletter comes back twice as fast.', apply: (m) => { m.bloodQW += 0.25; m.bloodQcd = true; } },
+    weapon: { name: 'Bloodreaver', desc: 'While Enraged, Bloodletter and Whirlwind deal [25%] more, and Bloodletter comes back twice as fast.', apply: (m) => { m.bloodQW += 0.25; m.bloodQcd = true; } },
     helm: { name: 'Crown of the Last Breath', desc: "You deal [3%] more damage for every 10% of health you are missing (up to [3%*9]), and Blood Rage's last breath gives you [s3] seconds of Crimson Oath.", apply: (m) => { m.missingDmg = Math.max(m.missingDmg, 0.03); m.lastBreathOath = 3; } },
-    chest: { name: 'Scarred Hauberk', desc: 'While Bloodied, you deal a further [15%] damage.', apply: (m) => { m.lowHpDmg += 0.15; } },
-    boots: { name: 'Red Stride', desc: 'While Bloodied, Bloodletter and Whirlwind deal [15%] more, and Whirlwind spins [s1] second{s} longer.', apply: (m) => { m.bloodQW += 0.15; m.wSpinTime += 1; } },
+    chest: { name: 'Scarred Hauberk', desc: 'While Enraged, you deal a further [15%] damage.', apply: (m) => { m.lowHpDmg += 0.15; } },
+    boots: { name: 'Red Stride', desc: 'While Enraged, Bloodletter and Whirlwind deal [15%] more, and Whirlwind spins [s1] second{s} longer.', apply: (m) => { m.bloodQW += 0.15; m.wSpinTime += 1; } },
     ring: { name: 'Oathblood Signet', desc: 'While Crimson Oath is on, you deal [15%] more damage, and its roar (as it begins) deals [100%] more.', apply: (m) => { m.oathDmg += 0.15; m.oathRoar += 1; } }, // (0.71.2) for the toggle
   },
   bulwark: {
@@ -529,7 +529,7 @@ export function unLifestealImprint(imp) {
 // from Remnant bosses (always), Rare enemies (sometimes) and radiant chests (now and then).
 export const SETS = {
   bloodbound: { name: 'Bloodbound', cls: 'warrior', spec: 'berserker',
-    two: { desc: 'While Bloodied, deal a further 10% damage.', apply: (m) => { m.lowHpDmg += 0.1; } },
+    two: { desc: 'While Enraged, deal a further 10% damage.', apply: (m) => { m.lowHpDmg += 0.1; } },
     four: { desc: 'Whirlwind spins 1 second longer, and nothing can drop you below 1 health while it spins.', apply: (m) => { m.wSpinTime += 1; m.spinGuard = true; } } },
   wardstone: { name: 'Wardstone', cls: 'warrior', spec: 'bulwark',
     two: { desc: '+15% armor.', apply: (m) => { m.armorPct += 0.15; } },

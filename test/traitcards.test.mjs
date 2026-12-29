@@ -23,7 +23,7 @@ for (const [spec, S] of Object.entries(SPECS)) {
 }
 { // a Berserker's last breath: ready, spent, counting
   const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: realmHero({ cls: 'warrior', spec: 'berserker', level: 60, gear: 'typical', story: 'done' }) }), p = w.player; w.step(CONFIG.TICK);
-  ok(saveOf(w).ready && !saveOf(w).now, 'ready, and no matter yet'); p.hp = p.stats.maxHp * 0.3; ok(saveOf(w).now, 'below half it is what stands between'); w.takeDamage(p.stats.maxHp, null);
+  ok(!saveOf(w).ready && !saveOf(w).now, '(2.85.0) not without his Rage'); p.rage = 8; p.rageAt = w.time; w.step(CONFIG.TICK); p.hp = p.stats.maxHp * 0.3; ok(saveOf(w).ready && saveOf(w).now, 'Enraged, and low, it is what stands between'); w.takeDamage(p.stats.maxHp, null);
   ok(p.hp >= 1 && !p.dead && !saveOf(w).ready && saveOf(w).left > 29, `it held: ${p.hp}, back in ${saveOf(w).left}`);
 }
 ok(cardsHtml(SPEC_CARDS.berserker, { kit: null }).includes('Q'), 'before there is a kit, a key is named'); ok(Object.keys(CLASS_CARDS).every((c) => CLASSES[c]), 'every class named is one');

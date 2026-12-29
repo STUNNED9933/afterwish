@@ -34,7 +34,7 @@ const seen = (w) => { const out = [], was = w.emit.bind(w); w.emit = (t, o) => {
   const w2 = make(), g = foe(w2, 9, 2), gh = g.hp; press(w2, 'b1', 9, 0); run(w2, 0.4); ok(!!w2.player.leap || w2.player.x > 6, 'D is a leap'); run(w2, 0.4); ok(g.hp < gh, 'and it strikes all round where he lands'); const g1 = g.hp; press(w2, 'b1', 0, 0); run(w2, 0.1); ok(g.hp < g1 && !w2.player.sigRe, 'pressed again, the crater erupts, once');
 }
 { // T: thirty seconds, two minutes
-  const w = make(), p = w.player, ev = seen(w); press(w, 'r', 3, 0); run(w, 0.5, false); ok(p.frenzyOn && p.form && p.form.id === 'berserker', 'the Fiend wakes'); ok(p.hp <= p.stats.maxHp * 0.5, 'for its price');
+  const w = make(), p = w.player, ev = seen(w); press(w, 'r', 3, 0); run(w, 0.5, false); ok(p.frenzyOn && p.form && p.form.id === 'berserker', 'the Fiend wakes'); ok(p.hp > p.stats.maxHp * 0.95 && p.rage === 10, '(2.85.0) for no price, and in full Rage');
   ok(p.cd.r > 60, `its cooldown runs from the start (${(p.cd.r || 0).toFixed(0)})`); ok(w.kit.e.type === 'dash' && w.kit.e.name === 'Hellrush', 'E still runs');
   run(w, RED.oath.secs - 2, false); ok(!!p.form, 'it holds'); run(w, 3, false); ok(!p.form && !p.frenzyOn, 'and goes out at thirty seconds'); ok(ev.some((e) => e.type === 'buffEnd'), 'and says so');
   const w2 = make(200), q = w2.player, e2 = seen(w2); press(w2, 'r', 3, 0); run(w2, 5, false); press(w2, 'r', 3, 0); run(w2, 0.3, false); ok(!q.form && !q.frenzyOn, 'T again lets it go early'); ok(JSON.stringify(e2).includes('oathbreaker'), 'in the wave'); ok(q.cd.r > 60, 'and the wait is not shorter for it');

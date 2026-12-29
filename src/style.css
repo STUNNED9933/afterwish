@@ -274,13 +274,13 @@ body.slowmo #slowtint { opacity: 1; }
 @keyframes mphit { 0% { box-shadow: 0 0 0 2px #d8e8ff, 0 0 16px #8ab8ff; } 100% { box-shadow: none; } }
 .bar.mp.nomana { animation: nomana 0.35s ease-out; }
 .tt-mana { color: #8ab8ff; }
-.bar.hp .hp-half { display: none; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: linear-gradient(rgba(255, 255, 255, 0.8) 0 4px, transparent 4px calc(100% - 4px), rgba(255, 255, 255, 0.8) calc(100% - 4px)); }
-.bar.hp.berserk .hp-half { display: block; }
+/* (2.85.0) the Berserker's Rage (ui/hud.js) */
+#rage-bar { position: relative; height: 6px; margin-bottom: 3px; border-radius: 3px; background: rgba(20, 6, 8, 0.85); box-shadow: 0 0 0 1px rgba(255, 90, 70, 0.35); overflow: hidden; } #rage-bar.hidden { display: none; }
+#rage-bar i { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(90deg, #5a0a10, #c8202a 60%, #ff5a3a); }
+#rage-bar::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(255, 220, 200, 0.7); }
+#rage-bar.hot { box-shadow: 0 0 0 1px #ff6a4a, 0 0 8px rgba(255, 60, 40, 0.6); } #rage-bar.full { box-shadow: 0 0 0 1px #ffb08a, 0 0 14px rgba(255, 80, 40, 0.95); } #rage-bar.full i { background: linear-gradient(90deg, #ff3a2a, #ff8a3a 70%, #ffe0a0); }
 /* Arcane Ward (Mage): a pale blue layer over the health it guards */
 .bar.hp .ward { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(rgba(170, 220, 255, 0.85), rgba(110, 170, 255, 0.75)); box-shadow: inset 0 0 0 1px rgba(220, 240, 255, 0.9); transition: transform 0.12s linear; pointer-events: none; }
-.bar.hp.bloodied { border-color: #ff4a55; box-shadow: 0 0 10px rgba(255, 60, 70, 0.7); animation: bloodpulse 0.9s ease-in-out infinite alternate; }
-.bar.hp.bloodied .fill { background: linear-gradient(#ff6a6a, #b5172b); }
-@keyframes bloodpulse { to { box-shadow: 0 0 18px rgba(255, 60, 70, 0.95); } }
 .bar.xp { height: 10px; }
 .bar.xp .fill { background: linear-gradient(#f3e2b8, #bfa66a); }
 .bar.xp .bar-text { font-size: 11px; }
@@ -7043,10 +7043,15 @@ body:has(.screen:not(.hidden)) #realm-note { display: none; }
 /* (2.80.0) just after Q (the Bulwark): the key is what it would come out as, named, with the moment running down along its foot */
 #skill-grid > .slot.swk { box-shadow: 0 0 0 2px #ffe08a, 0 0 18px 4px rgba(255, 200, 80, 0.85); z-index: 5; transform: translateY(-2px); }
 #skill-grid > .slot.swk::after { content: ''; position: absolute; left: 3px; bottom: 3px; height: 4px; width: calc((100% - 6px) * var(--sw, 1)); border-radius: 2px; background: #fff3c4; box-shadow: 0 0 6px #ffcf5a; z-index: 4; }
-/* the keys a Limit Break has changed */
-.slot.lb:not(.locked) { animation: lbGlow 1.1s ease-in-out infinite alternate; }
-@keyframes lbGlow { from { box-shadow: 0 0 0 1.5px rgba(255, 214, 120, 0.75), 0 0 8px 1px rgba(255, 170, 60, 0.45); } to { box-shadow: 0 0 0 2.5px #ffe6a0, 0 0 20px 5px rgba(255, 180, 60, 0.9); } }
-@media (prefers-reduced-motion: reduce) { .slot.lb:not(.locked) { animation: none; box-shadow: 0 0 0 2px #ffe6a0, 0 0 14px 3px rgba(255, 180, 60, 0.8); } }
+/* (2.85.0) the keys a Limit Break has changed. Ko Ko: "it is still hard to tell which skills are enhanced during bossing form ... perhaps the border can change". A heavy frame in the form's own colour with a gem at its head; the keys it leaves alone stand back. */
+#abilities[data-form='samurai'] { --form-c: #a8ccff; --form-c2: #3a68c8; } #abilities[data-form='grovekeeper'] { --form-c: #b8f08a; --form-c2: #3a8a3a; } #abilities[data-form='leymage'] { --form-c: #d8c0ff; --form-c2: #7a4ae0; } #abilities[data-form='corsair'] { --form-c: #8af0d8; --form-c2: #2a9a80; }
+#abilities.formed .slot:not(.lb):not(.potion) { box-shadow: none; filter: saturate(0.6) brightness(0.8); }
+#abilities.formed .slot.lb { overflow: visible; }
+.slot.lb:not(.locked) { z-index: 3; animation: lbGlow 1.1s ease-in-out infinite alternate; }
+.slot.lb:not(.locked)::before { content: ''; position: absolute; inset: -4px; z-index: 3; padding: 4px; border-radius: 9px; background: linear-gradient(160deg, #fff, var(--form-c, #ffe6a0) 28%, var(--form-c2, #b07a20) 72%, var(--form-c, #ffe6a0)); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); pointer-events: none; }
+.slot.lb:not(.locked) > .lb-gem { display: block; } .lb-gem { display: none; position: absolute; top: -9px; left: 50%; width: 12px; height: 12px; margin-left: -6px; z-index: 5; transform: rotate(45deg); background: linear-gradient(135deg, #fff 20%, var(--form-c, #ffe6a0) 55%, var(--form-c2, #b07a20)); box-shadow: 0 0 0 1.5px rgba(10, 12, 20, 0.9), 0 0 10px var(--form-c, #ffe6a0); pointer-events: none; }
+@keyframes lbGlow { from { box-shadow: 0 0 8px 2px var(--form-c2, rgba(255, 170, 60, 0.45)); } to { box-shadow: 0 0 20px 6px var(--form-c, rgba(255, 180, 60, 0.9)); } }
+@media (prefers-reduced-motion: reduce) { .slot.lb:not(.locked) { animation: none; box-shadow: 0 0 14px 3px var(--form-c, #ffe6a0); } }
 #tooltip .tt-swic, .tt-swic { display: inline-flex; width: 26px; height: 26px; } .tt-swic > * { width: 100%; height: 100%; border-radius: 4px; box-shadow: 0 0 0 1.5px #ffe08a, 0 0 8px rgba(255, 190, 70, 0.7); }
 .tt-combos.swk > b { width: auto; white-space: nowrap; }
 .tt-combos.swk .tt-ceff b { color: #ffe6a8; }

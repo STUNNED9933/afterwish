@@ -31,7 +31,7 @@ export const BIND = {
   spiritFast: 1.2, spiritMend: 0.05, giftMend: 0.3, // Grovekeeper: Heartwood quickens and mends her spirits; Sap Gift mends those near her
   shadowShare: 0.5, // Shadowdancer: his shadows throw the blades and the crescent too, at half strength
   openFor: 4, openExecute: 0.35, // Assassin: the phantom leaves what it passes Exposed; Death's Cross kills the Exposed from 35%
-  bloodBack: 0.03, // Berserker: while Bloodied, 3% of his health back for every enemy a signature skill strikes
+  bloodBack: 0.015, // Berserker: while Enraged (2.85.0; it was 3% below half health), 1.5% of his health back for every enemy a signature skill strikes
   taunt: 2, tauntCall: 3, // Bulwark: the shield and the call make them look at him
   galeLane: 2, galeTurn: 6, // Windrunner: Gale from every enemy his lane cuts, and from every shot his wind turns back
   luck: 3, // Corsair: a hook that catches or a chain that binds brings Loaded Dice back 3 seconds sooner

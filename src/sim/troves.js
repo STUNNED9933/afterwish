@@ -13,7 +13,7 @@
 // subclass (a seed planted and a map's X are kept: they wait for you).
 //
 // What is each its own (theme, and the way it is won):
-//   berserker     The Trophy Wall    a Challenger beast: it gives its trophy only if it falls while you are below half health
+//   berserker     The Trophy Wall    a Challenger beast: it falls only to a Berserker at full Rage
 //   bulwark       The Crest Hall     a herald knight: no blow harms it; parry its blows and it yields its house's crest
 //   samurai       The Duel Scrolls   a wandering master stands before you; strike them with Iai Slash (Q), and with nothing else (2.62.0)
 //   windrunner    The Sky Feathers   a gust of rings across the map: through each before it fades, and the feather falls
@@ -74,7 +74,7 @@ const it = (id, name, rarity, maps, text, o = {}) => ({ id, name, rarity, maps, 
 export const TROVES = {
   berserker: {
     title: 'Trophy-Taker', name: 'The Trophy Wall', noun: 'trophy', nouns: 'trophies', stat: 'ad', method: 'edge', color: '#e0533a',
-    how: 'A Challenger, a great beast, comes for you. It will not fall while you are above half your health: bring it to its last breath, then finish it bloodied.',
+    how: 'A Challenger, a great beast, comes for you. It only falls to full Rage: wear it down, keep hitting until your Rage is full, then finish it.',
     items: [
       it('oldtusk', "Old Tusk's tusk", 0, ['greenwood', 'fen'], 'A boar of the Greenwood who never once backed down. Half a tusk, broken on a shield.', { beast: 'thornhog', foe: 'Old Tusk' }),
       it('greymane', "Greymane's mane", 0, ['greenwood', 'ridge'], 'The wolf who led the Ridge packs for nine winters. A tuft of grey, coarse as wire.', { beast: 'wolf', foe: 'Greymane' }),
@@ -236,7 +236,7 @@ export const troveItem = (spec, id) => (TROVES[spec] ? TROVES[spec].items.find((
 
 /**
  * Each way's numbers (by rarity where it is a list).
- * edge: the Challenger's health in ordinary enemies of the map, its size, the health you must be under.
+ * edge: the Challenger's health in ordinary enemies of the map, its size, the Rage that fells it.
  * parry: blows to parry, seconds before it marches off. draw: how many of your own Iai Slashes.
  * gale: rings, seconds per ring, metres between rings, seconds to reach the first. mark: seconds to finish it once struck,
  * the red thread's reach, how long it hides before it moves on. shade: seconds it lies, how near your shadow shows it,
@@ -247,7 +247,7 @@ export const troveItem = (spec, id) => (TROVES[spec] ? TROVES[spec].items.find((
  */
 export const WAYS = {
   // (1.101) every clock about half again to twice as long, every window wider (the old numbers are in the notes)
-  edge: { hp: [14, 18, 24, 30, 40], size: 1.6, below: 0.5, secs: 240 },
+  edge: { hp: [14, 18, 24, 30, 40], size: 1.6, rage: 10, secs: 240 },
   parry: { need: [2, 3, 3, 4, 5], secs: 120, tempo: 0.15, pace: 1.5 }, // (1.74.17) 60 s (was 40): time to learn the white flash; (1.101) 120
   draw: { need: [2, 2, 3, 3, 4], again: 0.4, secs: 150 }, // (2.62.0) `need`: Iai Slashes (Q) that find the master; `again`: seconds before the next one counts
   gale: { rings: [5, 6, 6, 7, 8], per: [5, 4.6, 4.3, 4, 3.7], gap: 7, first: 40, ring: 2.6 },
@@ -523,10 +523,10 @@ export const troveMethods = {
     // (1.101) a friend may fight beside you, but the last blow is its own hero's: nobody takes it from you
     if (this.cur && this.cur.pid !== on.pid && (on.kind === 'edge' || on.kind === 'mark')) return Math.min(dmg, Math.max(0, e.hp - 1));
     if (on.kind === 'edge') {
-      // (1.101) the Challenger will not fall to someone unbloodied: above half your health it is held at its last
-      // breath, and falls to your next blow once you are below (it was: it fell, and the trophy was lost)
+      // (2.85.0) the Challenger falls only to full Rage: short of it, it is held at its last breath, and falls to the next blow once you are there
+      // (it was: below half your health. Ko Ko: "not requiring players to be low hp to collect")
       const p = this.player;
-      if (p && p.hp >= p.stats.maxHp * WAYS.edge.below && dmg >= e.hp) {
+      if (p && !((p.rage || 0) >= WAYS.edge.rage) && dmg >= e.hp) {
         if (!on.held) { on.held = true; this.emit('trove', { what: 'step', kind: 'edge', held: true, x: e.x, z: e.z }); }
         return Math.max(0, e.hp - 1);
       }
@@ -555,7 +555,7 @@ export const troveMethods = {
     if (!on) return;
     if ((on.eid === e.id || on.mark === e.id) && this.cur && this.cur.pid !== on.pid) { on.eid = null; on.mark = null; return void this.troveEnd('taken', e.x, e.z); } // another hero's blow
     if (on.kind === 'edge' && on.eid === e.id) {
-      if (p && !p.dead && p.hp < p.stats.maxHp * WAYS.edge.below) this.troveWin(e.x, e.z);
+      if (p && !p.dead && (p.rage || 0) >= WAYS.edge.rage) this.troveWin(e.x, e.z);
       else { if (this.addChestAt && !this.trial) this.addChestAt(e.x, e.z, 'wooden'); on.eid = null; this.troveEnd('above', e.x, e.z); }
     } else if (on.kind === 'mark' && on.mark === e.id) { on.mark = null; this.troveWin(e.x, e.z); }
   },

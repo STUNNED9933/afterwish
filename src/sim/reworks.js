@@ -11,7 +11,7 @@
 import { dAtan2, dHypot } from './dmath.js';
 
 export const REWORK = {
-  debt: { per: 1.5, cap: 0.6, holds: 10 }, // +1.5% of the kick for each 1% of her health the trance took, up to 60%
+  debt: { per: 0.075, cap: 12, holds: 10 }, // (2.85.0) +7.5% of the kick for each stack of the frenzy, up to 12 of them (it was the health it took)
   image: { lasts: 5, share: 0.5, width: 1.8, past: 2 },
   cask: { max: 6, lasts: 9, icd: 0.3, share: 0.8, radius: 3, link: 6.5, fuse: 0.22 },
 };
@@ -19,12 +19,12 @@ const SKILL_SLOTS = new Set(['q', 'w', 'e', 'r', 'z', 'x', 'c', 'b1', 'b2', 'b3'
 
 export const reworkMethods = {
   // ---- Blood Debt
-  /** The trance ends: what it took is owed. `lost`: health, by burn and by blows. */
-  debtOpen(p, lost) {
-    const D = REWORK.debt, pct = Math.min(D.cap, lost / Math.max(1, p.stats.maxHp));
-    if (!(pct >= 0.02)) return;
+  /** The frenzy ends: its stacks are owed. */
+  debtOpen(p, stacks) {
+    const D = REWORK.debt, pct = Math.min(D.cap, stacks || 0);
+    if (!(pct >= 1)) return;
     p.bloodDebt = { pct, until: this.time + D.holds };
-    this.emit('primed', { spec: 'berserker', name: `Blood Debt ${Math.round(pct * 100)}%`, id: 0, x: p.x, z: p.z });
+    this.emit('primed', { spec: 'berserker', name: `Blood Debt +${Math.round(pct * D.per * 100)}%`, id: 0, x: p.x, z: p.z });
   },
   /** Send Off pays it: how much harder the kick is (0 with nothing owed). */
   debtPay(p) {

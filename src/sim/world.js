@@ -18,6 +18,7 @@ import { powderworkMethods } from './powderwork.js'; // (2.83.0) the Corsair
 import { veilworkMethods, VEIL } from './veilwork.js'; // (2.82.0) the Shadowdancer
 import { darkworkMethods, DARKS } from './darkwork.js'; // (2.82.0) the Assassin
 import { stillworkMethods, STILL } from './stillwork.js'; // (2.82.0) the Samurai
+import { bloodrageMethods, RAGE } from './bloodrage.js'; // (2.85.0)
 import { redworkMethods, RED } from './redwork.js'; // (2.81.0) the Berserker
 import { shieldworkMethods, withCombos } from './shieldwork.js'; // (2.80.0) the Bulwark: a skill pressed just after Q comes out as something more
 import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
@@ -1518,7 +1519,7 @@ export class World {
       // `ad` is the hero's power for every damage formula. Spell Power (staves) feeds it for the Mage.
       ad: Math.round(((18 + 3.2 * L) * c.ad + g.ad + (atkKey(this.cls) === 'sp' ? g.sp : 0)) * (1 + m.adPct)),
       armor: Math.round(((8 + 2 * L) * c.armor + g.armor) * (1 + m.armorPct)),
-      as: 1.05 * c.as * (1 + 0.015 * L + g.as / 100 + m.asPct + (slip && !CASTER_CLASSES.has(this.cls) ? 0.3 * this.pot('slipstream') : 0) + (p.rushT > 0 ? p.rushAs : 0) + (p.redGround ? PATHN.quick : 0) + (p.hurricaneT > 0 ? p.hurricaneAs : 0) + (p.bloodied ? m.bloodAs : 0)) * m.asMult * (p.lustT > 0 && m.pBloodlust ? 1 + LUST.as * m.pBloodlust * (p.lustN || 0) : 1), // attacks per second; (1.57) Bloodlust: each kill, that much faster
+      as: 1.05 * c.as * (1 + 0.015 * L + g.as / 100 + m.asPct + (slip && !CASTER_CLASSES.has(this.cls) ? 0.3 * this.pot('slipstream') : 0) + (p.rushT > 0 ? p.rushAs : 0) + (p.redGround ? PATHN.quick : 0) + (p.hurricaneT > 0 ? p.hurricaneAs : 0) + (m.bloodAs ? m.bloodAs * this.rageOf(p) : 0)) * m.asMult * (p.lustT > 0 && m.pBloodlust ? 1 + LUST.as * m.pBloodlust * (p.lustN || 0) : 1), // attacks per second; (1.57) Bloodlust: each kill, that much faster
       ms: 6.4 * c.ms * (1 + g.ms / 100 + m.msPct + (slip ? 0.4 * this.pot('slipstream') : 0) + (p.bloodied ? m.bloodMs : 0)),
       // (gear rework) Ko Ko, 14 December 2026: "I think we should remove ability haste (make it like a chance to reset
       // cooldowns on skills), but make the base cooldown like maplestory". Every point that was haste is now a tenth of
@@ -3346,14 +3347,20 @@ export class World {
       if (t && !t.dead) {
         const d = dist(t.x, t.z, pr.x, pr.z);
         if (d > 0.05) {
-          pr.vx = ((t.x - pr.x) / d) * pr.speed;
-          pr.vz = ((t.z - pr.z) / d) * pr.speed;
+          if (pr.bend > 0) { const na = turnToward(dAtan2(pr.vz, pr.vx), dAtan2(t.z - pr.z, t.x - pr.x), pr.bend * dt); pr.bend += 16 * dt; pr.vx = dCos(na) * pr.speed; pr.vz = dSin(na) * pr.speed; } // (2.85.0) a fan's outer two swing in
+          else { pr.vx = ((t.x - pr.x) / d) * pr.speed; pr.vz = ((t.z - pr.z) / d) * pr.speed; }
         }
       } else pr.targetId = null;
+    }
+    if (pr.home) { // (2.85.0) a star on its way back: to her where she is now, or to the shadow that threw it
+      const o = pr.homeOwn ? this.player : pr, hx = pr.homeOwn ? o.x : pr.ox, hz = pr.homeOwn ? o.z : pr.oz, d = dist(hx, hz, pr.x, pr.z);
+      if (d < 1.1) { pr.dead = true; return; }
+      pr.vx = ((hx - pr.x) / d) * pr.speed; pr.vz = ((hz - pr.z) / d) * pr.speed;
     }
     pr.x += pr.vx * dt;
     pr.z += pr.vz * dt;
     pr.life -= dt;
+    if (pr.star && !pr.home && (pr.life <= 0 || dHypot(pr.x, pr.z) > this.radius + 3)) { pr.home = true; pr.homeOwn = dist(this.player.x, this.player.z, pr.ox, pr.oz) < 3; pr.life = 1.6; pr.struck.clear(); pr.group = { hit: new Set() }; pr.dmg *= VEIL.star.home / VEIL.star.out; pr.dead = false; } // (2.85.0) and back
     if (pr.life <= 0 || dHypot(pr.x, pr.z) > this.radius + 4) {
       pr.dead = true;
       return;
@@ -4454,22 +4461,24 @@ export class World {
           from.push({ x: s.x, z: s.z, ang: sa });
           if (m.kunaiTwice) from.push({ x: s.x, z: s.z, ang: sa + 0.12 }); // Starglass Edge: two from each afterimage
         }
-        // (2.82.0) every third throw is a star: wide, through everything (sim/veilwork.js)
-        const starry = p.spec === 'shadowdancer' && slot === 'q' && !p.form && !p.verdict && !this.recasting; if (starry) p.throwN = ((p.throwN || 0) % VEIL.star.every) + 1; const star = starry && p.throwN === VEIL.star.every;
+        // (2.85.0) the three throws of her string: one, a fan of three, a star that goes through everything and comes back (sim/veilwork.js GLASS)
+        const star = !!def.star, fan = !!def.fan && !star;
         const width = (def.width || 1) * (m[slot + 'Radius'] || 1) * (star ? VEIL.star.width : 1);
-        const kdmg = dmg * (starry ? (star ? VEIL.star.mult : VEIL.star.rest) : 1) * (p.veilT > 0 ? 1 + (m.veilKunai || 0) : 1); // (Starglass Edge: more while Veiled)
+        const kdmg = dmg * (star ? VEIL.star.out : fan ? VEIL.fan.share : 1) * (p.veilT > 0 ? 1 + (m.veilKunai || 0) : 1); // (Starglass Edge: more while Veiled)
+        if (fan) for (const f of from.slice()) for (const s of [-1, 1]) from.push({ x: f.x, z: f.z, ang: f.ang + s * VEIL.fan.turn, side: s });
+        const groups = fan ? { '-1': { hit: new Set() }, 1: { hit: new Set() } } : null;
         for (const f of from) {
           const c = dCos(f.ang), sn = dSin(f.ang);
           this.projectiles.push({
             id: this.nextId++, owner: 'player', kind: 'kunai', slot, pid: this.cur.pid,
             x: f.x + c * 0.6, z: f.z + sn * 0.6, px: f.x, pz: f.z, vx: c * def.speed, vz: sn * def.speed, speed: def.speed,
-            radius: width / 2, dmg: kdmg, group, repeat: p.veilT > 0 && p.spec !== 'shadowdancer' ? 1 : def.repeat || 0.6, /* (2.42.0) three shadows now, each at the 60% the skill says (it was one, in full) */ slow: m[slot + 'Slow'] || 0, mark: def.mark || 0,
-            pierce: star ? 99 : def.pierce || 1, struck: star || def.pierce > 1 ? new Set() : null, star: star || undefined, // (1.3.2) the Long Kunai flies on through
-            targetId: seek ? seek.id : null, // afterimages may be further off: a homing kunai flies a little longer
-            parryable: false, reflected: false, life: (range / def.speed) * (seek ? 1.6 : 1), dead: false,
+            radius: width / 2, dmg: kdmg, group: f.side ? groups[f.side] : group, bend: f.side ? VEIL.fan.bend : undefined, repeat: p.veilT > 0 && p.spec !== 'shadowdancer' ? 1 : def.repeat || 0.6, /* (2.42.0) three shadows now, each at the 60% the skill says (it was one, in full) */ slow: m[slot + 'Slow'] || 0, mark: def.mark || 0,
+            pierce: star ? 99 : def.pierce || 1, struck: star || def.pierce > 1 ? new Set() : null, star: star || undefined, ox: star ? f.x : undefined, oz: star ? f.z : undefined, // (1.3.2) the Long Kunai flies on through
+            targetId: seek && !star ? seek.id : null, // afterimages may be further off: a homing kunai flies a little longer (a star goes straight, its whole way)
+            parryable: false, reflected: false, life: (range / def.speed) * (seek && !star ? 1.6 : 1), dead: false,
           });
         }
-        this.emit('cast', { slot, fx: 'kunai', x: p.x, z: p.z, dir: a, count: from.length, star: star || undefined });
+        this.emit('cast', { slot, fx: 'kunai', x: p.x, z: p.z, dir: a, count: from.length, star: star || undefined, fan: fan || undefined });
         break;
       }
       case 'orb': {
@@ -4670,23 +4679,13 @@ export class World {
         break;
       }
       case 'frenzy': {
-        // Crimson Oath (Berserker): pay in blood, then you cannot fall for a while.
+        // Crimson Oath (Berserker).
         // (0.71.2) A toggle: on until you turn it off, and while it is on you are held at 40% health.
         // (2.81.0) thirty seconds every two minutes: his Limit Break, and T again sends it out early
         p.j3oathAt = this.time;
         p.frenzyOn = true;
         dmg *= 1 + (m.oathRoar || 0);
-        const floor = p.stats.maxHp * def.hpTo;
-        if (p.hp > floor) {
-          const cost = p.hp - floor;
-          p.hp = floor;
-          this.emit('bloodCost', { x: p.x, z: p.z, amount: Math.round(cost) });
-        }
-        if (m.bloodRage && !p.bloodied) {
-          p.bloodied = true; // Bloodied from this moment, so the roar's drain already stops below half
-          this.recalcStats();
-          this.emit('bloodied', { on: true, x: p.x, z: p.z });
-        }
+        p.rage = RAGE.full; this.stepRage(0); // (2.85.0) and it costs him nothing: it took him to 40% health and held him under half
         p.castLock = 0.15;
         for (const e of this.enemies) {
           if (e.dead || e.state === 'spawn') continue;
@@ -5519,13 +5518,7 @@ export class World {
     }
     p.veilT = Math.max(0, p.veilT - dt);
     if (!this.oathLeech(p) || p.hp < p.stats.maxHp * OATH.hpCap) p.hp = Math.min(p.stats.maxHp * (this.oathLeech(p) ? OATH.hpCap : 1), p.hp + p.stats.regen * dt); // (0.71.5)
-    // Berserker: Bloodied while below half health (attack speed needs a stat rebuild when it flips).
-    const bloodied = !!this.mods.bloodRage && p.hp < p.stats.maxHp * 0.5;
-    if (bloodied !== !!p.bloodied) {
-      p.bloodied = bloodied;
-      this.recalcStats();
-      this.emit('bloodied', { on: bloodied, x: p.x, z: p.z });
-    }
+    this.stepRage(dt); // (2.85.0) the Berserker's Rage (sim/bloodrage.js); it was Bloodied, below half health
     if (p.edricT > 0) p.edricT -= dt;
     if (p.slipT > 0) {
       p.slipT -= dt;
@@ -5993,7 +5986,7 @@ export class World {
     if (holder) rawDamage *= 1 - Math.min(0.75, ((holder.spine || holder.kit).r || {}).dr || 0.35);
     if ((this.pathGrounds && this.pathGrounds.length) || p.shieldLockT > this.time) rawDamage *= this.pathGuard(from); // (2.42.0) Held Ground, Lock Shields
     // Subclass Immortals that make you harder to hurt in the right moment (0.32).
-    if (p.bloodied && m.bloodGuard > 0) rawDamage *= 1 - m.bloodGuard; // Blood Rage
+    if (m.bloodGuard > 0) rawDamage *= 1 - m.bloodGuard * this.rageOf(p); // Blood Rage
     if (p.sigBrace) rawDamage *= 1 - SIG2.brace.dr; // (1.74.17) Ko Ko: "her z shield should also reduce damage": braced, what gets past the wall is lessened
     if (m.oathDr > 0 && this.frenzyActive(p)) rawDamage *= 1 - m.oathDr; // (0.71.2) Oathsworn
     const chiller = src || (proj && proj.srcId != null ? this.enemyById(proj.srcId) : null);
@@ -6413,7 +6406,8 @@ export class World {
 
   /** (0.71.5) Is an Oath on that drains health from your blows (Crimson Oath, or the Berserker's Blood Oath borrowed)? */
   oathLeech(p = this.player) {
-    return this.frenzyActive(p) || !!(p && (p.oathOn || p.oathT > 0)) || (p === this.player && this.mods.bloodPact > 0); // (1.16.13) the Blood Pact caps health the same
+    return !!(p && (p.oathOn || p.oathT > 0)) || (p === this.player && this.mods.bloodPact > 0); // (2.85.0) not his own Limit Break: it holds him under nothing
+    // (1.16.13) the Blood Pact caps health the same
   }
 
   /**
@@ -6428,6 +6422,7 @@ export class World {
     if (Number.isFinite(on.limit)) p.limit = Math.max(0, Math.min(100, on.limit));
     p.still = null; // (2.62.0) a still point stays where it was set
     if (Number.isFinite(on.hunger) && on.hunger > 0) p.hunger = Math.max(p.hunger || 0, Math.min(DRAGON.hunger.max, on.hunger)); // (28 Dec) and her dragon's Hunger
+    if (Number.isFinite(on.rage) && on.rage > 0) p.rage = Math.max(p.rage || 0, Math.min(RAGE.full, on.rage)); // (2.85.0)
     if (Number.isFinite(on.gale) && on.gale > 0) p.gale = Math.max(p.gale || 0, Math.min(FORM.galeMax, on.gale)); // (1.16.19) the Gale comes along too
   }
 
@@ -6682,8 +6677,8 @@ export class World {
     p.combatAt = this.time; // (1.74.29) in a fight (fishing waits 2 s after: fishing.js)
     this.emit('damage', { who: 'player', x: p.x, z: p.z, amount: dmg, warded, doom });
     if (p.hp <= 0 && p.spin && m.spinGuard) p.hp = 1; // Bloodbound: not while you spin
-    if (p.hp <= 0 && m.bloodSave > 0 && p.hp + dmg < p.stats.maxHp * 0.5 && !(p.bloodSaveT > 0)) {
-      // Blood Rage: a Bloodied Berserker shrugs off one killing blow every 30 seconds.
+    if (p.hp <= 0 && m.bloodSave > 0 && p.bloodied && !(p.bloodSaveT > 0)) {
+      // Blood Rage: an enraged Berserker shrugs off one killing blow every 30 seconds.
       p.hp = 1;
       p.bloodSaveT = m.bloodSave;
       this.emit('lastBreath', { x: p.x, z: p.z });
@@ -6691,6 +6686,7 @@ export class World {
     }
     if (p.hp <= 0) {
       p.hp = 0;
+      this.fallFinale(p); // (2.85.0) sim/forms.js
       p.dead = true;
       p.heldT = 0; // (1.11.3) a hero knocked out while held is not still held when they get up
       p.heldParry = false;
@@ -7098,7 +7094,7 @@ export class World {
   /** (2.5.0) The Afterstrike lands: the enemy it was called on (or where it stood) and everything within AFTERSTRIKE.r of it. */
   afterLand(d) {
     const E = AFTERSTRIKE[d.spec], p = this.player;
-    if (!E || !p || p.dead) return;
+    if (!E || !p) return;
     const t = this.enemyById(d.id), x = t && !t.dead ? t.x : d.x, z = t && !t.dead ? t.z : d.z;
     const dmg = (p.stats.ad || 0) * E.k, pts = []; // hitEnemy adds the advancement's step up (jobDmg)
     for (const o of this.enemies) {
@@ -7112,7 +7108,7 @@ export class World {
   /** (skills rework) A wave of a 5th Job skill: every enemy on the map, wherever it stands (sim/fifth.js). */
   fifthWave(d) {
     const p = this.player;
-    if (!p || p.dead) return;
+    if (!p) return; // (2.85.0) called is called: its waves fall whether the hero still stands or not (Ko Ko: "it felt bad to die after casting 3, as the damage does not count")
     const pts = [];
     for (const e of this.enemies) {
       if (e.dead || e.state === 'spawn' || e.ally) continue;
@@ -15711,7 +15707,8 @@ export class World {
         dmg *= 1 + bonus;
         far = bonus >= 0.25;
       }
-      if (this.mods.lowHpDmg > 0 && p.hp < p.stats.maxHp * 0.5) dmg *= 1 + this.mods.lowHpDmg;
+      if (this.mods.lowHpDmg > 0) dmg *= 1 + this.mods.lowHpDmg * (this.mods.bloodRage ? this.rageOf(p) : p.hp < p.stats.maxHp * 0.5 ? 1 : 0);
+      if (this.mods.bloodRage) this.rageBlow();
       if (p.redT > this.time) dmg *= 1 + (p.redMore || 0); // (2.77.4) a Soulstitcher's red string (sim/menderkit.js)
       if (p.burstT > this.time && !opts.basic) dmg *= 1 + (p.burstMore || 0); // (skills rework) the 2-minute burst (sim/rotation.js BURST)
       if (this.mods.formDmg > 0 && p.form) dmg *= 1 + this.mods.formDmg; // (1.14.2) the talents' form damage
@@ -16000,8 +15997,8 @@ export class World {
       // try to heal rather than just ignore their hp bar". The Crimson Oath drains nothing now: a blow on an enemy his
       // Rend has opened (its Open Wound, sim/pairs.js) has a chance (more under the Oath) to mend a share of his health.
       if (p.spec === 'berserker' && e.pairT > 0 && e.pairPid === (this.cur ? this.cur.pid : 0) && dmg > 0 && !(p.woundAt > this.time - OATH.wound.gap)) {
-        const W = OATH.wound, on = p.oathOn || p.oathT > 0;
-        if (this.rng() < (on ? W.chanceOath : W.chance)) {
+        const W = OATH.wound, on = p.oathOn || p.oathT > 0, fiend = this.frenzyActive(p);
+        if (this.rng() < (on || fiend ? W.chanceOath : W.chance)) {
           p.woundAt = this.time;
           const heal = Math.min(p.stats.maxHp * W.heal, Math.max(0, p.stats.maxHp * (on ? OATH.hpCap : 1) - p.hp));
           if (heal > 0) { this.healPlayer(heal, false); this.emit('woundHeal', { x: e.x, z: e.z, hx: p.x, hz: p.z, amount: Math.round(heal) }); }
@@ -18434,6 +18431,7 @@ Object.assign(World.prototype, veilworkMethods); // (2.82.0) sim/veilwork.js
 Object.assign(World.prototype, darkworkMethods); // (2.82.0) sim/darkwork.js
 Object.assign(World.prototype, stillworkMethods); // (2.82.0) sim/stillwork.js
 Object.assign(World.prototype, redworkMethods); // (2.81.0) sim/redwork.js
+Object.assign(World.prototype, bloodrageMethods); // (2.85.0) sim/bloodrage.js
 Object.assign(World.prototype, shieldworkMethods); // (2.80.0) sim/shieldwork.js
 Object.assign(World.prototype, qStringMethods); // (2.7.0) sim/qstring.js
 Object.assign(World.prototype, archerKitMethods); // (2.7.1) sim/archerkit.js

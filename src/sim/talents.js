@@ -18,6 +18,7 @@
 
 import { BLADE, STOMP } from './shieldwork.js';
 import { GLANCES } from './skywork.js'; // (2.84.0)
+import { GLASS } from './veilwork.js'; // (2.85.0)
 import { LANCES } from './prismwork.js'; // (2.83.0)
 import { LASHES } from './emberwork.js'; // (2.83.0)
 import { CLAWS } from './redwork.js';
@@ -37,11 +38,11 @@ export const SPECS = {
   // ------------------------------------------------------------------ Warrior
   berserker: {
     cls: 'warrior', name: 'Berserker',
-    blurb: 'Strongest on the edge of falling. An old oath takes your pain away and takes its price in health: drop below half, then stay there: every hit you take could be the last.',
+    blurb: 'The longer he fights, the worse it gets for them. His Rage climbs with every blow he lands: stay on them, and do not let it go out.',
     perk: {
       name: 'Blood Rage',
-      desc: 'Below half health you are Bloodied: +15% damage, +20% attack speed and 15% less damage taken. While Bloodied, once every 30 seconds a blow that would kill you leaves you at 1 health instead. Bloodletter and Whirlwind cost 4% of your maximum health (never below 10%). Red Tempo: Whirlwind becomes a spin you can run with that keeps time with your hands, one beat for every basic attack you could make (from 2 to 10 beats a second), so attack speed makes it spin faster. Crimson Reach: while Bloodied, every swing flies on as a red crescent up to 6 m, cutting everything in its path (within reach of your arm the swing lands as ever and the crescent cuts those behind for 60%), Cleave reaches 35% further and 20% wider, and Whirlwind spins 35% wider. Red Embrace: but up close is where it pays. While Bloodied, your basic attacks, Cleave and Whirlwind deal 30% more to enemies within 3 m. Cleave becomes Bloodletter, which feeds Whirlwind: press it while you spin and the spin lasts longer, hits harder and throws crescents (or press it first, and the next spin starts that way). Skyfall becomes Crimson Oath, and the Oath wakes the Crimson Fiend: horns, embers, and three new skills (Hellcleave, Inferno, Demon Leap) for as long as it burns.',
-      apply: (m) => { m.spinTempo = true; m.bloodRage = true; m.lowHpDmg += 0.15; m.bloodAs += 0.2; m.bloodCost = Math.max(m.bloodCost, 0.04); m.bloodGuard = Math.max(m.bloodGuard, 0.15); m.bloodCap = true; m.bloodSave = Math.max(m.bloodSave, 30); },
+      desc: 'The longer you fight, the stronger you are. While your blows keep landing your Rage climbs, from 0 to 10 in about 13 seconds, and at full it gives +15% damage, +20% attack speed and 15% less damage taken (a tenth of each for every step). It waits 5 seconds after your last blow before it starts to fade. From 5 Rage you are Enraged: once every 30 seconds a blow that would kill you leaves you at 1 health instead. Red Tempo: Whirlwind becomes a spin you can run with that keeps time with your hands, one beat for every basic attack you could make (from 2 to 10 beats a second), so attack speed makes it spin faster. Crimson Reach: while Enraged, every swing flies on as a red crescent up to 6 m, cutting everything in its path (within reach of your arm the swing lands as ever and the crescent cuts those behind for 60%), Cleave reaches 35% further and 20% wider, and Whirlwind spins 35% wider. Red Embrace: but up close is where it pays. While Enraged, your basic attacks, Cleave and Whirlwind deal 30% more to enemies within 3 m. Cleave becomes Bloodletter, which feeds Whirlwind: press it while you spin and the spin lasts longer, hits harder and throws crescents (or press it first, and the next spin starts that way). Skyfall becomes Crimson Oath, and the Oath wakes the Crimson Fiend: horns, embers, and three new skills (Hellcleave, Inferno, Demon Leap) for as long as it burns.',
+      apply: (m) => { m.spinTempo = true; m.bloodRage = true; m.lowHpDmg += 0.15; m.bloodAs += 0.2; m.bloodGuard = Math.max(m.bloodGuard, 0.15); m.bloodCap = true; m.bloodSave = Math.max(m.bloodSave, 30); },
     },
     kit: {
       q: {
@@ -55,9 +56,9 @@ export const SPECS = {
         desc: 'Spin for 3 seconds while you keep moving, hitting everything around you for 22% on every beat. Red Tempo sets the beat: one for each basic attack you could make in that time. The first hit interrupts normal enemies. Bloodletter feeds it.',
       },
       r: {
-        key: 'R', name: 'Crimson Oath', type: 'frenzy', icon: 'oath', unlock: 6, cd: 120, timed: true, radius: 6, duration: 30, hpTo: 0.4,
+        key: 'R', name: 'Crimson Oath', type: 'frenzy', icon: 'oath', unlock: 6, cd: 120, timed: true, radius: 6, duration: 30,
         dmg: (s, lvl) => 1.4 * s.ad + 25 + 7 * lvl,
-        desc: 'Your Limit Break, for 30 seconds. The Crimson Fiend wakes with a roar that strikes everything near you: Q, A and E change, and all of them reach further. The oath takes its price: you drop to 40% health at once, and nothing takes you above 49% while it lasts. You live by the wounds you open: every blow on an enemy Rend has opened has a 35% chance to mend 4% of your health (20% without it), and Red Embrace rises to 50% more up close. When it ends, or when you press it again, it goes out in a great wave ahead of you: the longer it burned, the harder.',
+        desc: 'Your Limit Break, for 30 seconds. The Crimson Fiend wakes with a roar that strikes everything near you: Q, A and E change, and all of them reach further. Your Rage is full at once and stays full while it lasts. Every blow on an enemy Rend has opened has a 35% chance to mend 3% of your health (20% without it), and Red Embrace rises to 50% more up close. When it ends, or when you press it again, it goes out in a great wave ahead of you: the longer it burned, the harder.',
       },
     },
     talents: [
@@ -65,7 +66,7 @@ export const SPECS = {
       { id: 'bz_might', row: 'minor', name: 'Ash Fever', max: 5, desc: (r) => `+${4 * r}% attack damage.`, apply: (m, r) => { m.adPct += 0.04 * r; } },
       { id: 'bz_leech', row: 'minor', name: 'Red Harvest', max: 5, desc: (r) => `Bloodletter deals ${8 * r}% more.`, apply: (m, r) => { m.qDmg *= 1 + 0.08 * r; } },
       { id: 'bz_whirl', row: 'major', name: 'Rampage', max: 3, desc: (r) => `Whirlwind deals ${15 * r}% more and comes back ${6 * r}% sooner.`, apply: (m, r) => { m.wDmg *= 1 + 0.15 * r; m.wCd *= 1 - 0.06 * r; } },
-      { id: 'bz_reckless', row: 'major', name: 'Reckless', max: 3, desc: (r) => `As the Crimson Fiend you deal ${10 * r}% more; Bloodied, a further ${6 * r}% (Fiend or not).`, apply: (m, r) => { m.formDmg += 0.1 * r; m.lowHpDmg += 0.06 * r; } },
+      { id: 'bz_reckless', row: 'major', name: 'Reckless', max: 3, desc: (r) => `As the Crimson Fiend you deal ${10 * r}% more; at full Rage, a further ${6 * r}% (Fiend or not).`, apply: (m, r) => { m.formDmg += 0.1 * r; m.lowHpDmg += 0.06 * r; } },
       { id: 'bz_cap', row: 'capstone', name: "Executioner's Rhythm", max: 1, desc: () => 'Bloodletter deals 20% more and feeds twice as much time into a spin.', apply: (m) => { m.qDmg *= 1.2; m.feedMore = Math.max(m.feedMore || 1, 2); } },
     ],
   },
@@ -228,9 +229,9 @@ export const SPECS = {
     },
     kit: {
       q: {
-        key: 'Q', name: 'Starglass Kunai', type: 'kunai', icon: 'kunai', unlock: 1, cd: 3.5, range: 16, speed: 38, width: 1.1, repeat: 0.6, seek: 7,
+        key: 'Q', name: 'Starglass Kunai', type: 'kunai', qNames: GLASS.names, qSteps: GLASS.steps, icon: 'kunai', unlock: 1, cd: 3.5, range: 16, speed: 38, width: 1.1, repeat: 0.6, seek: 7,
         dmg: (s, lvl) => 1.5 * s.ad + 13 + 5 * lvl,
-        desc: 'Throw a kunai of starglass at the enemy nearest your cursor (up to 16 m away); it follows its target and stops in the first enemy it hits. Every shadow throws one too, at the same enemy: a second kunai on it deals 60%.',
+        desc: 'Throw a kunai of starglass at the enemy nearest your cursor (up to 16 m away); it follows its target and stops in the first enemy it hits. Every shadow throws one too, at the same enemy: a second kunai on it deals 60%. The second press throws three in a fan, and the third is a great star that flies through everything and comes back, striking both ways.',
       },
       w: {
         key: 'W', name: 'Cast Shadow', type: 'shadowcast', icon: 'cast_shadow', unlock: 2, cd: 9, range: 8.5, dur: 6,

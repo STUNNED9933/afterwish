@@ -47,20 +47,20 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   switchTo(w, 'bulwark'); run(w, 0.1);
   ok(w.player.spec === 'bulwark' && Math.abs(w.mods.adPct - ad0) < 1e-9, '...and not to another');
 }
-{ // Berserker: a Challenger, felled below half health
+{ // Berserker: a Challenger, felled at full Rage (2.85.0; it was below half health)
   const w = make('berserker'), p = w.player, I = first('berserker');
   const { on, ev } = begin(w, 'berserker', I.id), e = w.enemyById(on.eid);
   ok(on && e && e.trove && e.def === ENEMIES[I.beast] && tro(ev, 'coming').length === 1, 'a Challenger comes, with a warning');
-  p.hp = p.stats.maxHp * 0.3; w.hitEnemy(e, 1e12, { source: 'q' }); const ev2 = run(w, 0.2);
-  ok(got(w, 'berserker', I.id) && tro(ev2, 'found').length === 1 && !w.troveOn, 'felled below half health: its trophy is yours');
+  p.rage = 10; w.hitEnemy(e, 1e12, { source: 'q' }); const ev2 = run(w, 0.2);
+  ok(got(w, 'berserker', I.id) && tro(ev2, 'found').length === 1 && !w.troveOn, 'felled at full Rage: its trophy is yours');
   const v = make('berserker', 5), q = v.player, J = first('berserker', 1), o2 = begin(v, 'berserker', J.id).on;
   // (1.101) above half it will not fall: it is held at its last breath until the hero is below half (it was: it fell,
   // and the trophy was lost)
   const ch = v.enemyById(o2.eid);
-  q.hp = q.stats.maxHp; v.hitEnemy(ch, 1e12, { source: 'q' }); const e3 = run(v, 0.2);
-  ok(!ch.dead && ch.hp >= 1 && ch.hp < 2 && v.troveOn === o2 && !tro(e3, 'lost').length && tro(e3, 'step').some((x) => x.kind === 'edge' && x.held), '(1.101) struck down above half: the Challenger does not fall, and the hero is told why');
-  q.hp = q.stats.maxHp * 0.4; v.hitEnemy(ch, 5, { source: 'q' }); const e4 = run(v, 0.2);
-  ok(ch.dead && got(v, 'berserker', J.id) && tro(e4, 'found').length === 1, '(1.101) below half, the next blow fells it: the trophy is yours');
+  q.rage = 3; v.hitEnemy(ch, 1e12, { source: 'q' }); const e3 = run(v, 0.2);
+  ok(!ch.dead && ch.hp >= 1 && ch.hp < 2 && v.troveOn === o2 && !tro(e3, 'lost').length && tro(e3, 'step').some((x) => x.kind === 'edge' && x.held), '(1.101) struck down short of full Rage: the Challenger does not fall, and the hero is told why');
+  q.rage = 10; v.hitEnemy(ch, 5, { source: 'q' }); const e4 = run(v, 0.2);
+  ok(ch.dead && got(v, 'berserker', J.id) && tro(e4, 'found').length === 1, '(1.101) at full Rage, the next blow fells it: the trophy is yours');
 }
 { // Bulwark: parry the herald's blows
   const w = make('bulwark'), p = w.player, I = first('bulwark');
@@ -196,8 +196,8 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   w.as(friend, () => w.hitEnemy(e, 1e12, { source: 'q' })); const ev = run(w, 0.2);
   // (1.101) a friend may fight beside you, but cannot take it from you (it was: their last blow lost it for you)
   ok(!e.dead && e.hp >= 1 && w.troveOn === on && !tro(ev, 'lost').length, "(1.101) another hero's blow cannot fell it: it is left at its last breath for you");
-  w.player.hp = w.player.stats.maxHp * 0.3; w.hitEnemy(e, 5, { source: 'q' }); run(w, 0.2);
-  ok(got(w, 'berserker', I.id), '(1.101) and your own blow, below half, takes the trophy');
+  w.player.rage = 10; w.hitEnemy(e, 5, { source: 'q' }); run(w, 0.2);
+  ok(got(w, 'berserker', I.id), '(1.101) and your own blow, at full Rage, takes the trophy');
 }
 { // finishing a collection: its title
   const { hasTitle } = await import('../src/sim/titles.js');

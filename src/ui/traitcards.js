@@ -25,12 +25,12 @@ export const CLASS_CARDS = {
 };
 export const SPEC_CARDS = {
   berserker: [
-    ['passive_heart', 'Last Breath', 'A blow that would kill you leaves you standing at 1 health.', 'Only while you are below half health. Once every 30 s.', 'save'],
-    ['pv_berserker_p1', 'Bloodied', 'Below half health you hit harder, swing faster and take less.', '+15% damage, +20% attack speed, 15% less damage taken.'],
-    ['red_horizon', 'Crimson Reach', 'While Bloodied, your swings fly on as red crescents.', 'Up to 6 m. {q} reaches 35% further and 20% wider, Whirlwind spins 35% wider.'],
-    ['pv_berserker_p2', 'Red Embrace', 'While Bloodied, get close: that is where it pays.', '30% more from basic attacks, {q} and Whirlwind to enemies within 3 m.'],
+    ['passive_heart', 'Last Breath', 'A blow that would kill you leaves you standing at 1 health.', 'While you are Enraged. Once every 30 s.', 'save'],
+    ['pv_berserker_p1', 'Rage', 'The longer you keep hitting, the harder and faster you hit.', 'Full in about 13 s: +15% damage, +20% attack speed, 15% less damage taken. It fades 5 s after your last blow.'],
+    ['red_horizon', 'Crimson Reach', 'While Enraged (5 Rage or more), your swings fly on as red crescents.', 'Up to 6 m. {q} reaches 35% further and 20% wider, Whirlwind spins 35% wider.'],
+    ['pv_berserker_p2', 'Red Embrace', 'While Enraged, get close: {q} and Whirlwind hit harder there.', '30% more from basic attacks, {q} and Whirlwind to enemies within 3 m.'],
     ['red_whirl', 'Red Tempo', 'Whirlwind keeps time with your hands: attack faster, spin faster.', 'One beat for each basic attack you could make, 2 to 10 a second. {q} feeds it.'],
-    ['fx_blood_sigil', 'Paid in blood', '{q} and Whirlwind cost a little of your own health.', '4% of your maximum health each, never below 10%.'],
+    ['fx_blood_sigil', 'Oath of red', 'Your Limit Break fills your Rage at once and keeps it full.', 'It costs no health.'],
   ],
   bulwark: [
     ['shield_bash', 'Sword, then shield', 'A skill pressed just after Q comes out as something more, at once.', 'The keys light up for as long as it is open.'],
@@ -102,7 +102,7 @@ export function saveOf(w) {
   const p = w && w.player; if (!p) return null;
   const of = (list) => (list || []).find((c) => c[4] === 'save'), C = of(SPEC_CARDS[p.spec]) || of(CLASS_CARDS[w.cls]); if (!C) return null;
   const S = { id: p.spec && of(SPEC_CARDS[p.spec]) ? p.spec : w.cls, icon: C[0], name: C[1], line: C[2], more: C[3], ready: true, left: 0, total: 1, n: 0 };
-  if (S.id === 'berserker') { S.left = Math.max(0, p.bloodSaveT || 0); S.total = 30; S.ready = !S.left; S.now = S.ready && p.hp < p.stats.maxHp * 0.5; }
+  if (S.id === 'berserker') { S.left = Math.max(0, p.bloodSaveT || 0); S.total = 30; S.ready = !S.left && !!p.bloodied; S.now = S.ready && p.hp < p.stats.maxHp * 0.5; }
   else if (S.id === 'sharpshooter') { S.ready = p.dguard !== false; S.left = S.ready ? 0 : Math.max(0, p.dguardT || 0); S.total = DRAGON_GUARD.regen; }
   else if (S.id === 'shadowdancer') { const t = (p.shadeAt || 0) - w.time, mine = (w.shadows || []).some((s) => s.pid === w.cur.pid); S.left = Math.max(0, t); S.total = CLOSE_CALL.every; S.ready = !S.left && mine; S.need = !S.left && !mine; }
   else if (S.id === 'corsair') { S.n = p.closeN || 0; S.ready = S.n > 0; S.need = !S.ready; }

@@ -164,6 +164,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The longer he fights (2.85.0)
+
+Ko Ko, 29 December 2026, trying each path in the Test Realm.
+
+- **Berserker: Blood Rage** (`src/sim/bloodrage.js`): 0 to 10, up while his blows land (full in about 13 s), waits 5 s, then fades. It gives, a tenth a step, what being under half health gave (15% damage, 20% attack speed, 15% less taken); from 5 he is Enraged (`p.bloodied`). Q, Whirlwind, Blood Frenzy and the Limit Break cost no health, the Limit Break fills Rage and holds it. Blood Debt goes by the frenzy's stacks, Red Mist by Rage. The Trophy Wall's Challenger falls only to full Rage. A thin red bar over his health (`#rage-bar`). Refitted on the ledger.
+- **Shadowdancer: Q is a string** (`GLASS` in `src/sim/veilwork.js`): one, a fan of three, a star out and back. Pictures by `tools/art/kunaisteps.py`.
+- **Samurai**: 8% over the middle from level 100 (`LEDGER_PLAYED`).
+- **Limit Break keys** (`.slot.lb`): a heavy frame in the form's colour and a gem; the keys it leaves alone are dimmed.
+- **Falling** (`fallFinale` in `src/sim/forms.js`): the form's finisher goes off, a 5th Job skill being called is called, and its waves land with the hero down.
+- **A walk the game takes you on**: E is the dash (only skills with a `kind` were found, so a Windrunner's X was used), and lessons wait for the end of the walk.
+
 ### The Samurai's own blue (2.84.5)
 
 Ko Ko, 29 December 2026, trying the Samurai.

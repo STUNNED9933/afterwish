@@ -902,7 +902,7 @@ function start(hot = {}) {
   function autoWalkFrame(now) {
     if (!autoWalk) return;
     if (!guideWalkOn() && mode === 'play') guideBanner(autoWalk.label); // (2.15.0) between legs, the banner stays
-    if (now - autoWalk.at > 120000) return stopAutoWalk('The walk stopped: it was taking too long.');
+    if (now - autoWalk.at > 300000) return stopAutoWalk('The walk stopped: it was taking too long.');
     if (mode === 'travel' && autoWalk.to) { const to = autoWalk.to; autoWalk.to = null; setMode('play'); applyNow({ type: 'travel', to }); autoWalk.next = now + 1500; return; } // (on a Waygate or a waystone: on to where it goes)
     if (mode === 'talk' || mode === 'read') return stopAutoWalk(); // arrived, and talking (or reading)
     if (loading.open || mode !== 'play' || !world || !world.player || sceneOn) return; // (between maps: wait)
@@ -1056,7 +1056,8 @@ function start(hot = {}) {
   }
   // (2.55.0) the hero's own dash on a guided walk: thrown along the way, and the walk goes on from where it lands
   const DASH_KINDS = new Set(['dash', 'blinkTo', 'leystep', 'road', 'rush']);
-  const dashSlots = () => (world && world.kit ? Object.keys(world.kit).filter((k) => world.kit[k] && DASH_KINDS.has(world.kit[k].kind) && !world.kit[k].passive) : []);
+  // (2.85.0) Ko Ko, on a Windrunner: "using x to dash mid auto pathing should not use x which is a long cd skill with a small dash": E (which was never found: a dash is a `type`, and only `kind` was looked at), and never a skill of the burst or one that waits more than 15 s
+  const dashSlots = () => (world && world.kit ? ['e', ...Object.keys(world.kit).filter((k) => k !== 'e' && !/^(r|en1|en2|b3|fifth)$/.test(k))].filter((k) => world.kit[k] && (DASH_KINDS.has(world.kit[k].type) || DASH_KINDS.has(world.kit[k].kind)) && !world.kit[k].passive && !((world.abilityCooldown ? world.abilityCooldown(k) : world.kit[k].cd || 0) > 15)) : []);
   const dashKey = () => { const k = dashSlots()[0]; return k ? keyName(slotKey(k)) || '' : ''; };
   function walkDash(slot) {
     if (!guideWalk || !guideWalkOn() || !dashSlots().includes(slot)) return false;
@@ -1313,6 +1314,11 @@ fighting: () => inFight(), // (2.77.4)
     // (2.50.0) Ko Ko: "divine providence triggers during tutorial which makes the player stuck and can't move": stepping into a bush in the Physic Garden
     // started the brush's lesson. Its card waits while the opening plays, but the stillness it asks for had already begun, with nothing to press. It comes later.
     if (opening.active) return false;
+    // (2.85.0) Ko Ko: "sometimes the auto pathing gets canceled if a random tutorial pops up": on a walk every lesson waits its turn, whatever asked for it (the fishing one walks you itself)
+    if (!force && (autoWalk || (guideWalk && guideWalkOn())) && id !== 'fishing' && tutor.active !== id) {
+      if (!(tutSeenSet().has(id) && settings.tutSkipSeen !== false) && !lessonDue.some((l) => l.id === id)) lessonDue.push({ id, at: performance.now() });
+      return true;
+    }
     if (!force && !now && mode === 'play' && lessonsOn && !holdNow) { // (2.77.2) out in the world a lesson waits for a pause (lessonDueTick): it never cuts in on a walk, a fight or a press
       if (tutSeenSet().has(id) && settings.tutSkipSeen !== false) return false;
       if (tutor.active !== id && !lessonDue.some((l) => l.id === id)) lessonDue.push({ id, at: performance.now() });
@@ -12308,7 +12314,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         }
         else if (ev.what === 'found') { hud.rare(W.rare[0], W.rare[1], 'trove'); renderer.wyrmCheer({ x: ev.x, z: ev.z, color: col }); hud.screenFlash(0.2); if (ev.first) sfx.eternalFanfare(); else sfx.questDone(); hud.float(renderer, ev.x, 3.2, ev.z, `+${ev.gold} gold`, 'chain'); }
         else if (ev.what === 'lost') { hud.hint(W.hint, 7); sfx.tone && sfx.tone(330, 0.2, { type: 'sine', vol: 0.06 }); }
-        else if (ev.what === 'step') { if (ev.x != null && ev.kind !== 'grow' && ev.kind !== 'map') hud.float(renderer, ev.x, 3.6, ev.z, ev.need ? `${ev.n} / ${ev.need}` : ev.kind === 'shade' ? 'There!' : ev.kind === 'kindle' ? 'Not all the way round' : ev.kind === 'dowse' ? `${ev.far} m off` : ev.kind === 'toll' && ev.soft ? 'Open your wings first' : ev.kind === 'edge' && ev.held ? 'It will not fall while you are above half health' : '', 'chain'); sfx.ping(); }
+        else if (ev.what === 'step') { if (ev.x != null && ev.kind !== 'grow' && ev.kind !== 'map') hud.float(renderer, ev.x, 3.6, ev.z, ev.need ? `${ev.n} / ${ev.need}` : ev.kind === 'shade' ? 'There!' : ev.kind === 'kindle' ? 'Not all the way round' : ev.kind === 'dowse' ? `${ev.far} m off` : ev.kind === 'toll' && ev.soft ? 'Open your wings first' : ev.kind === 'edge' && ev.held ? 'It will not fall until your Rage is full' : '', 'chain'); sfx.ping(); }
         else if (ev.what === 'held') { hud.rare(W.banner[0], W.banner[1], 'trove'); sfx.ping(); } // (1.101) due in a crowd: it waits
         else if (W.banner) { hud.banner(W.banner[0], W.banner[1]); sfx.ping(); }
         else if (W.hint) hud.hint(W.hint, 5);
@@ -12472,8 +12478,9 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'bloodCost':
         hud.tally(renderer, 'blood' + whoseEv(ev), ev.amount, ev.x, 2.6, ev.z, 'blood', -1, (n) => '-' + shortNum(Math.round(n)));
         break;
+      case 'rageFull': if (!ev.ally) { hud.float(renderer, ev.x, 3.2, ev.z, 'Full Rage', 'word blood'); sfx.upgrade && sfx.ping(); } break; // (2.85.0) sim/bloodrage.js
       case 'bloodied':
-        if (ev.on) hud.float(renderer, ev.x, 3.2, ev.z, 'Bloodied', 'word blood');
+        if (ev.on) hud.float(renderer, ev.x, 3.2, ev.z, 'Enraged', 'word blood');
         break;
       case 'shatter':
         sfx.cast('w');

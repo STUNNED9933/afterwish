@@ -36,7 +36,7 @@ export const JOBS = {
     blurb: 'The red does not take you over any more. You take it.',
     perks: [
       { name: 'Crimson Tempest', key: 'W', text: 'Whirlwind throws a red crescent at the nearest enemy on every beat, fed or not (half as hard as a fed one); fed by Bloodletter, two (at the two nearest).' },
-      { name: 'Blood Moon', key: 'passive', text: 'While you are Bloodied a red moon rises over you, and you deal 25% more.' },
+      { name: 'Blood Moon', key: 'passive', text: 'While you are Enraged a red moon rises over you, and you deal 25% more.' },
     ],
     dmg: 1.04,
     apply: () => {}, // (1.74.38) its passive is replaced (sim/jobs3.js)

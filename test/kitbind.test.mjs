@@ -71,9 +71,9 @@ function setup(spec, spots) {
   ok(A.foes[0].dead && !B.foes[0].dead, "Death's Cross kills an Exposed enemy from 35% of its health (30% here: dead only when Exposed)");
 }
 { // Berserker: Blood
-  const A = setup('berserker', [[3, 0], [10, 1]]); A.p.hp = Math.round(A.p.stats.maxHp * 0.3); A.run(0.1); const h0 = A.p.hp; A.cast('b1', 11, 0); A.run(1);
+  const A = setup('berserker', [[3, 0], [10, 1]]); A.p.hp = Math.round(A.p.stats.maxHp * 0.3); A.p.rage = 8; A.p.rageAt = A.w.time; A.run(0.1); const h0 = A.p.hp; A.cast('b1', 11, 0); A.run(1);
   const B = setup('berserker', [[3, 0], [10, 1]]); const g0 = B.p.hp; B.cast('b1', 11, 0); B.run(1);
-  ok(A.p.bloodied && A.p.hp > h0 && B.p.hp <= g0, 'Red Road: Bloodied, he takes health back from everyone it strikes (not when he is whole)', `${h0} -> ${Math.round(A.p.hp)}`);
+  ok(A.p.bloodied && A.p.hp > h0 && B.p.hp <= g0, 'Red Road: Enraged, he takes health back from everyone it strikes (not without his Rage)', `${h0} -> ${Math.round(A.p.hp)}`);
 }
 { // Bulwark: they look at him
   const A = setup('bulwark', [[5, 0]]); A.cast('b1', 10, 0); A.run(0.5);

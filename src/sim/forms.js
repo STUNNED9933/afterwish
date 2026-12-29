@@ -258,6 +258,24 @@ export const formMethods = {
     }
     this.leaveForm('time');
   },
+  /**
+   * (2.85.0) Ko Ko: "if he dies in bossing form, they should at least get the damage from the t2 finisher". Falling in a Limit Break lets its finisher go, there and then, and a 5th Job skill
+   * that was being called is called. (Before `dead` is set: a fallen hero casts nothing.)
+   */
+  fallFinale(p) {
+    if (p.falling || this.mode !== 'explore' || this.trial) return;
+    p.falling = true;
+    const now = () => { if (p.casting) { p.casting.t = 0; this.castTick(p, 0); } };
+    try {
+      if (p.casting && p.casting.slot === 'fifth') now(); else p.casting = null;
+      if (p.form && !p.form.finaleFired && !p.form.ending) {
+        p.castLock = 0; p.dash = null; p.leap = null; p.heldT = 0;
+        if (p.frenzyOn) this.oathEnd(); else this.formRunsOut();
+        now(); p.fellAt = this.time;
+        for (let i = 0; i < 60 && p.whiteout; i++) { p.whiteout.next = 0; this.stepWhiteout(0); } // (the Whiteout's cuts, all at once)
+      }
+    } finally { p.falling = false; }
+  },
   /** (1.74.36) Stormborne's finale: stepping out of the wind, one last downpour on every enemy within its reach. */
   stormFinale() {
     const p = this.player, F = FORMS.windrunner, q = F.kit.q;
@@ -303,7 +321,7 @@ export const formMethods = {
   leaveForm(why = 'time') {
     const p = this.player;
     if (!p.form) return;
-    if (p.finaleHit) p.finaleHit.until = Math.min(p.finaleHit.until, this.time + 0.05); // (1.74.36) the finale's blows end with the form
+    if (p.finaleHit && !(why === 'fell' && this.time - (p.fellAt ?? -99) < 1)) p.finaleHit.until = Math.min(p.finaleHit.until, this.time + 0.05); // (1.74.36) the finale's blows end with the form
     p.empowerNext = 0; // (1.23) an Umbral Blink's edge goes with the form
     if (p.form.id === 'assassin' && !p.harvested && why !== 'respec') this.reapHarvest(); // (1.16.10) it comes by itself as the Reaper ends
     if (p.form.id === 'grovekeeper' && why !== 'respec' && this.mechBoom) this.mechBoom(); // (1.31) the Elder Treant bursts into thorns

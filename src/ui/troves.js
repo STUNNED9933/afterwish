@@ -99,13 +99,13 @@ export function trovePrompt(world, keyOf) {
     // those done ticked, and the clock beside the name. steps: [text, done?]; `at` is the step to do now.
     const foe = on.eid != null && world.enemies ? world.enemies.find((e) => e.id === on.eid && !e.dead) : null;
     const far = Math.hypot((on.x || 0) - p.x, (on.z || 0) - p.z), close = far < 9;
-    const below = p.hp < p.stats.maxHp * WAYS.edge.below, pcHp = Math.round((p.hp / Math.max(1, p.stats.maxHp)) * 100);
+    const rage = Math.floor(p.rage || 0), below = rage >= WAYS.edge.rage;
     const last = !!foe && foe.hp <= Math.max(2, foe.maxHp * 0.03);
     const inLey = !!p.ley && Math.hypot(p.x - p.ley.x, p.z - p.ley.z) <= p.ley.r;
     const L = {
       edge: () => [
-        [`Fight <b>${esc(I.foe)}</b> down to its last breath. It cannot fall while you are above half health.`, last],
-        [`Get <b class="${below ? 'ok' : 'warn'}">below half your health</b> (you are at ${pcHp}%).`, below],
+        [`Fight <b>${esc(I.foe)}</b> down to its last breath. It cannot fall until your Rage is full.`, last],
+        [`Keep hitting it until your <b class="${below ? 'ok' : 'warn'}">Rage is full</b> (${rage} of 10).`, below],
         ['Land the last blow: the trophy is yours.', false],
       ],
       parry: () => [
@@ -172,7 +172,7 @@ export function trovePrompt(world, keyOf) {
 export function troveTip(ev, keyOf) {
   const k = (s) => String(keyOf(s) || s).toUpperCase(), r = Math.max(0, Math.min(4, ev.rarity || 0)), W = WAYS;
   const tip = {
-    edge: `A real fight. It will not fall while you are above half your health: wear it down, then finish it when you are below half. You have ${W.edge.secs / 60 | 0} minutes.`,
+    edge: `A real fight. It falls only to full Rage: wear it down, and keep hitting until your Rage is full. You have ${W.edge.secs / 60 | 0} minutes.`,
     parry: `It cannot be harmed, so do not attack it. When it flashes white, press ${k('Space')} to parry: ${W.parry.need[r]} parries within ${W.parry.secs} seconds and it yields its crest.`,
     draw: `Strike the master with Iai Slash (${k('q')}) ${W.draw.need[r]} times. No other blow touches them. You have ${Math.round(W.draw.secs / 30) / 2} minutes.`,
     gale: `Run through each ring before it fades: ${W.gale.rings[r]} rings, and rolling through one gives a little time back.`,
@@ -199,7 +199,7 @@ export function troveWords(ev, world) {
   if (ev.what === 'held') return { banner: [`${verb[ev.kind] ? verb[ev.kind].replace(/ (comes|bars the road|waits|opens|is here|falls nearby|stands here|stands|rises in the ice|stirs|surfaces|came apart)$/, '') : 'Something'} has seen you`, `${I ? I.foe || I.name : ''} · ${TROVE_RARITY[ev.rarity]} ${T.noun} · waiting until ${ev.why === 'boss' ? 'the boss has fallen' : ev.why === 'breach' ? 'the Breach is over' : 'this is over'}`], rare: true };
   if (ev.what === 'found') return { rare: [ev.first ? `${ev.name}: yours` : `${ev.name}, again`, `${T.name}: ${ev.n} of ${T.items.length}${ev.first ? ` · ${trovePowerText(ev.spec, world.troveState()[ev.spec])} for good` : ''}${ev.first && ev.n >= T.items.length ? ` · all found: the title “${T.title}” is yours` : ''} ·${ev.exp ? ` +${ev.exp.toLocaleString()} EXP,` : ''} +${ev.gold.toLocaleString()} gold, +${ev.dust} Wishdust, and a chest`] }; // (2.6.10) EXP too
   if (ev.what === 'lost') {
-    const why = { above: 'It fell, but you were not below half your health: the trophy is not yours. (A small chest for the fight.)', time: { parry: 'The herald knight marched on. Another will come: next time, press Space as it flashes white to parry its blows.', edge: 'The Challenger left. Another will come.', shade: 'The starglass faded. More will fall: throw your shadow to find it.', kindle: 'The brazier went cold. Another will stand: ring it all the way round with your Line of Fire.', glacier: 'The ice sank back into the ground. Another blade will rise.', dowse: 'The node went still. Another will stir: stand in your Ley Circle and follow the needle.', gale: 'The gust trail faded. Another will open.', draw: 'The master walked on. Another will wait.', mark: 'The mark moved on. Another will come.', hear: 'The calf dived again. Another will surface: keep it between you and your whale.', stitch: 'The scraps blew away. More will come: sew every enemy that carries one, all at once.', toll: 'The bell sank out of sight. Another will stand: come down on it with your wings open.' }[ev.kind] || 'It is gone. Another will come.', switched: 'You changed subclass: it is gone.', left: 'You left: it is gone.', early: 'Too soon: the master bows, and walks on.', late: 'The master has waited long enough for today, and walks on.', slipped: 'Too slow: it slipped away into the crowd.', gone: 'It is gone.', taken: 'Another hero landed the last blow: it is not yours this time.' }[ev.why] || 'It is gone.';
+    const why = { above: 'It fell, but your Rage was not full: the trophy is not yours. (A small chest for the fight.)', time: { parry: 'The herald knight marched on. Another will come: next time, press Space as it flashes white to parry its blows.', edge: 'The Challenger left. Another will come.', shade: 'The starglass faded. More will fall: throw your shadow to find it.', kindle: 'The brazier went cold. Another will stand: ring it all the way round with your Line of Fire.', glacier: 'The ice sank back into the ground. Another blade will rise.', dowse: 'The node went still. Another will stir: stand in your Ley Circle and follow the needle.', gale: 'The gust trail faded. Another will open.', draw: 'The master walked on. Another will wait.', mark: 'The mark moved on. Another will come.', hear: 'The calf dived again. Another will surface: keep it between you and your whale.', stitch: 'The scraps blew away. More will come: sew every enemy that carries one, all at once.', toll: 'The bell sank out of sight. Another will stand: come down on it with your wings open.' }[ev.kind] || 'It is gone. Another will come.', switched: 'You changed subclass: it is gone.', left: 'You left: it is gone.', early: 'Too soon: the master bows, and walks on.', late: 'The master has waited long enough for today, and walks on.', slipped: 'Too slow: it slipped away into the crowd.', gone: 'It is gone.', taken: 'Another hero landed the last blow: it is not yours this time.' }[ev.why] || 'It is gone.';
     // (1.101) it has not gone far
     const back = ev.back > 0 ? (ev.why === 'left' || ev.why === 'switched' ? ` It will find you again after ${ev.back} more enemies.` : ` It has not gone far: it comes again after ${ev.back} more enemies, and easier.`) : '';
     return { hint: why.replace(/ (Another|More) will [a-z]+\./, '').replace(/ (Another|More) will [a-z]+: ([a-z])/, (m, a, c) => ' ' + (c === 'n' ? 'N' : c.toUpperCase())).replace('it is gone.', 'it has gone for now.').replace(/^It is gone\.$/, 'It got away.') + back };

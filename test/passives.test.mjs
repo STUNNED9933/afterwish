@@ -31,10 +31,10 @@ function setup(spec, more = []) {
   const A = setup('berserker'); ok(near(A.hit(), A.hit(), 1e-9), 'a plain blow is the same twice (what the sums below rest on)');
 }
 { // Berserker
-  const A = setup('berserker'); A.p.hp = A.p.stats.maxHp; const d0 = A.hit(); A.p.hp = A.p.stats.maxHp * 0.6; const d1 = A.hit();
-  ok(near(d1 / d0, 1 + 0.4 / PR.redMist.per), 'Red Mist: two fifths of his health gone, 5% harder', (d1 / d0).toFixed(3));
-  A.p.hp = 1; ok(A.w.prBefore(A.e, {}) <= 1 + PR.redMist.max + 1e-9 && A.w.prBefore(A.e, {}) > 1 + PR.redMist.max - 0.01, '...11% at the most');
-  A.p.hp = A.p.stats.maxHp; A.e.cmT = A.w.time + 5; A.e.cmPid = A.pid; A.e.cmSpec = 'berserker';
+  const A = setup('berserker'); const was = A.w.mods.lowHpDmg; A.w.mods.lowHpDmg = 0; A.p.rage = 0; const d0 = A.hit(); A.p.rage = 4; const d1 = A.hit(); A.w.mods.lowHpDmg = was; // (2.85.0) by his Rage now, not the health he has lost
+  ok(near(d1 / d0, 1 + 0.4 * PR.redMist.max), 'Red Mist: two fifths of his Rage, 4.4% harder', (d1 / d0).toFixed(3));
+  A.p.rage = 10; ok(A.w.prBefore(A.e, {}) <= 1 + PR.redMist.max + 1e-9 && A.w.prBefore(A.e, {}) > 1 + PR.redMist.max - 0.01, '...11% at the most');
+  A.p.rage = 0; A.p.hp = A.p.stats.maxHp; A.e.cmT = A.w.time + 5; A.e.cmPid = A.pid; A.e.cmSpec = 'berserker';
   ok(near(A.hit() / d0, 1 + PR.noMercy.amp), 'No Mercy: a Gashed enemy takes more');
   A.p.cd.z = 2; A.e.hp = 1; A.hit({ source: 'q' }); ok(A.e.dead && A.p.cd.z === 0, 'No Mercy: a Gashed enemy dies, and Lunge is ready', String(A.p.cd.z));
 }

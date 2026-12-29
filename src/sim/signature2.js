@@ -6,6 +6,7 @@
 // They run on signature.js's rails: `castSig` falls through to `castSig2`; what flies is a projectile of kind 'sig'
 // (`stepSig2`); what lands later is a delayed job (`sigDelayed2`); a second press while `player.sigRe.two` stands is
 // `sigRecast2`; what a hero holds open (a trance, a brace, a drawn bow) is stepped by `stepSigHero2`.
+import { RAGE } from './bloodrage.js'; // (2.85.0)
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { MAGE_UP } from './magekit.js'; // (2.13.3) Flame Fan's job upgrades
 
@@ -21,7 +22,7 @@ export const SIG2 = {
   // lands in it costs `cost` of his health and is a stack (`max`, one each `icd` seconds); ended, he leaps up to `leap`
   // metres and comes down on everything within `close`, `per` harder for each stack. About what the trance dealt
   // over its six seconds, in one blow, where he chooses.
-  trance: { lasts: 6, cost: 0.02, floor: 0.12, max: 12, icd: 0.3, per: 0.2, close: 5.2, closeShare: 0.9, back: 0.25, leap: 9, leapDur: 0.24, radius: 5.2, roar: 4.6, roarShare: 0.2 },
+  trance: { lasts: 6, max: 12, icd: 0.3, per: 0.2, close: 5.2, closeShare: 0.9, back: 0.02, backMost: 0.08, leap: 9, leapDur: 0.24, radius: 5.2, roar: 4.6, roarShare: 0.2 },
   // Bulwark, Brace: a wall held the way he aims. It stops shots and blows from that side, and lets go of all it stopped.
   brace: { dr: 0.4, lasts: 2.4, arc: 2.3, reach: 3.4, per: 0.25, max: 8, cone: 7.5, shove: 4, stun: 0.7 },
   // Samurai, Quiet Sheath: every cut leaves an Open Wound that does nothing until the blade goes home.
@@ -186,14 +187,13 @@ export const sig2Methods = {
     if (re.two === 'draw' && p.sigDraw) { const a = dAtan2(z - p.z, x - p.x); if (Number.isFinite(a) && dist(x, z, p.x, p.z) > 0.3) p.sigDraw.a = a; this.sigLoose(); return true; }
     return false;
   },
-  /** (1.69) A blow landed in the frenzy: it costs him, and it is a stack. */
+  /** (1.69) A blow landed in the frenzy: it is a stack, and half a step of Rage (2.85.0; it cost him health). */
   sigFrenzyHit(e) {
     const p = this.player, V = p.sigTrance, S = SIG2.trance;
     if (!V || this.time < V.at || V.stacks >= S.max) return;
     V.at = this.time + S.icd; V.stacks++;
-    const cost = Math.min(p.stats.maxHp * S.cost, Math.max(0, p.hp - p.stats.maxHp * S.floor));
-    if (cost >= 1) { p.hp -= cost; V.spent += cost; }
-    this.emit('sig', { k: 'beat', slot: V.slot, sig: 'trance', x: e.x, z: e.z, n: V.stacks, max: S.max, cost: Math.round(cost) });
+    this.rageAdd(RAGE.frenzy);
+    this.emit('sig', { k: 'beat', slot: V.slot, sig: 'trance', x: e.x, z: e.z, n: V.stacks, max: S.max });
   },
   /** The frenzy ends: with somewhere to go (a second press), a leap there first; then the fall. */
   sigTranceEnd(x = null, z = null) {
@@ -216,10 +216,10 @@ export const sig2Methods = {
     if (!V || p.dead) return;
     let n = 0;
     for (const e of this.sigRingFoes(p.x, p.z, S.close)) { this.hitEnemy(e, V.dmg * S.closeShare * (1 + S.per * V.stacks), { source: V.slot }); n++; }
-    const back = Math.min(V.spent, V.spent * S.back * n);
+    const back = p.stats.maxHp * Math.min(S.backMost, S.back * n);
     if (back >= 1) this.healPlayer(back, true);
     this.sigBlood(n);
-    this.debtOpen(p, V.spent + (V.hurt || 0)); // (1.67) Blood Debt: what the frenzy took, for Send Off to pay
+    this.debtOpen(p, V.stacks); // (1.67) Blood Debt, for Send Off to pay
     this.emit('sig', { k: 'burst', slot: V.slot, sig: 'trance', x: p.x, z: p.z, radius: S.close, n, back: Math.round(back), stacks: V.stacks });
   },
   /** Does his braced wall stop what comes from (sx, sz)? */

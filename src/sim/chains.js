@@ -79,7 +79,7 @@ export const RULES = {
  * A subclass's mods carry `pr[name]` for each of these it has learned (sim/skillbook.js RULE_PASSIVES).
  */
 export const PR = {
-  redMist: { per: 8, max: 0.11 }, // Berserker: 1% for every `per`% of health missing
+  redMist: { max: 0.11 }, // Berserker: at full Rage, a tenth a step (2.85.0; it was by the health he had lost)
   noMercy: { amp: 0.1 }, // Berserker: a Gashed enemy takes more; one that dies gives Rend back
   resolve: { per: 0.015, max: 6, lasts: 6 }, // Bulwark: skills on a taunted enemy stack Resolve (harder hits, lighter blows)
   bastion: { keep: 0.5, cap: 0.3, most: 0.6, crit: 0.15 }, // Bulwark: what armour turns aside is stored for the next skill
@@ -218,7 +218,7 @@ export const REACTIONS = {
       b1: { name: 'Gore', share: 0.35, radius: 4, spare: true, pull: 4, text: 'the gashed one is driven through the rest: every other enemy within 4 m is dragged in and takes 35% of the hit.' },
       q: { name: 'Bloodspray', share: 0.4, leap: { most: 3, reach: 7 }, remark: true, text: 'the gash sprays: up to 3 other enemies within 7 m take 40% of the hit and are Gashed too.' },
       w: { name: 'Undertow', share: 0.3, radius: 5, spare: true, pull: 5, text: 'the spin drags on it: every other enemy within 5 m is hauled to it and takes 30% of the beat (once a second while you spin).' },
-      b2: { name: 'Fever', mend: 0.045, text: 'the frenzy drinks from the gash: 4.5% of your health back when its roar or its fall strikes a Gashed enemy, against what the frenzy costs.' },
+      b2: { name: 'Fever', mend: 0.045, text: 'the frenzy drinks from the gash: 4.5% of your health back when its roar or its fall strikes a Gashed enemy.' },
       b3: { name: 'Red Harvest', share: 0.7, radius: 6, spare: true, stun: 0.8, mend: 0.02, mendEach: true, big: true, text: 'the kick bursts every gash: every other enemy within 6 m takes 70% of the hit and is stunned for 0.8 seconds, and you take back 2% of your health for each (up to 5). The biggest of them.' },
     },
   },
@@ -405,7 +405,7 @@ export const reactionOf = (spec, slot) => (REACTIONS[spec] && REACTIONS[spec].by
  */
 export const PASSIVE_MAX = 5;
 const PR_STRENGTH = {
-  redMist: ['max', '/per'], noMercy: ['amp'], resolve: ['per'], bastion: ['most', 'crit'], stillness: ['crit'], oneCut: ['per'],
+  redMist: ['max'], noMercy: ['amp'], resolve: ['per'], bastion: ['most', 'crit'], stillness: ['crit'], oneCut: ['per'],
   tailwind: ['back'], galeHeart: ['more'], keenEdge: ['base', 'crit'], coup: ['amp', 'back'], twinShadows: ['amp'],
   moonlit: ['crit'], barrels: ['amp'], nerve: ['per'], kindling: ['per'], phoenix: ['per'], coldFocus: ['more'],
   winter: ['amp'], clearSight: ['per', 'max'], leyHeart: ['amp'], huntersEye: ['crit'], dragonBlood: ['per'],
@@ -565,7 +565,7 @@ export const chainMethods = {
     const skill = !!opts.source && !opts.basic && !opts.dot && !opts.sigPet && !opts.sigEcho;
     const mine = (spec) => e.cmT > now && e.cmPid === pid && e.cmSpec === spec;
     let k = 1;
-    if (pr.redMist) k *= 1 + Math.min(this.prK('redMist').max, Math.max(0, 1 - p.hp / p.stats.maxHp) / this.prK('redMist').per);
+    if (pr.redMist) k *= 1 + this.prK('redMist').max * this.rageOf(p);
     if (pr.noMercy && mine('berserker')) k *= 1 + this.prK('noMercy').amp;
     if (pr.resolve && p.resolveT > now) k *= 1 + this.prK('resolve').per * (p.resolveN || 0);
     if (pr.bastion && skill && p.bastion > 0.02) {

@@ -164,6 +164,29 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Her dragon does it (2.86.0)
+
+Ko Ko, 29 December 2026, on the Sharpshooter: "the ultimate definitely have to be changed and should fit the rest of the cast. her z skill especially is very very bad. her w skill
+is very bad when compared to shadowdancer's w which felt satisfying, please rework completely ... i feel sharpshooter has more potential please review all her skill again. her r is
+also a missed opportunity and is the same as the base archer r skill."
+
+What only she has is the dragon, and it was a companion that mostly watched. Now it is what her keys do (`src/sim/wyrmwork.js`, drawn by `src/render/wyrmfx.js`):
+
+- **W, Flush.** The dragon dives and throws everybody up; W again shoots every one of them out of the air, always a critical hit.
+- **R, Dragonline.** An arrow on a chain through a line of enemies; R again and the dragon hauls all of them to where she points and slams them together.
+- **Z, Dragonback.** Four seconds on its back, untouchable, fire falling on whoever is under them; Z again dives.
+- **D, Strafing Fire,** when its Hunger is full, is the great dragon across the whole field.
+- **T, Dragonsight.** Her Limit Break, like everyone else's now: thirty seconds with the dragon full grown, her Q, W and E changed (Wyrmfire is three: a line, two that cross, the dragon
+  itself), and T again looses Deadeye through all of them and ends it. Deadeye, Long Draw, Zipline, Piercing Shot and the drawn Wyrmshot are gone.
+- The dragon was missing in Bram's Yard, where he tried her, so D did nothing there. In towns it stays close over her head, clear of the roofs.
+- Each key's share of her damage and the whole of it were fitted again (tools/sharefit.mjs, tools/ledger.mjs): 100 to 102% of the middle at every level.
+
+"pausing the game while in esc often ended my auto pathing by the time i unpaused": Esc ended a walk, and did so from inside any window, so the Esc that closed the menu took the walk
+with it, online too. Esc is only the menu now; the walk waits behind it, and a button there ends it, as two quick right-clicks do.
+
+"lacuna label in the map could be better to match the region, same for caelum rather than a plain box": the three beyond the road have their names on a piece of their own country, a
+bank of cloud, a torn piece of night and a slab of the deep rock (`tools/art/atlas/plates.py`).
+
 ### The longer he fights (2.85.0)
 
 Ko Ko, 29 December 2026, trying each path in the Test Realm.

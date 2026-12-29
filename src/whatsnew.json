@@ -1,5 +1,15 @@
 [
  {
+  "version": "2.86.0",
+  "title": "Her dragon does it",
+  "items": [
+   "Sharpshooter: new W, R and Z. Her dragon dives and throws them up, drags them on a chain where you point, and carries you over the fight.",
+   "Sharpshooter: T is a real Limit Break now, with the dragon full grown and Deadeye to end it. D with full Hunger sends it across the field.",
+   "Esc no longer ends an automatic walk. It goes on when you close the menu, or press Stop walking there.",
+   "Caelum, Lacuna and the Deep have name plates of their own on the map."
+  ]
+ },
+ {
   "version": "2.85.0",
   "title": "The longer he fights",
   "items": [

@@ -6005,6 +6005,15 @@ body:not([data-mode="play"]) #tutor-held { display: none; }
 .at-region.aw .at-q { left: 34px; right: auto; top: -20px; z-index: 2; } .at-region.aw .at-n { left: -46px; top: -18px; z-index: 2; }
 .aw-key .aw-k { width: 20px; height: 12px; border-radius: 4px; background: rgba(12, 16, 28, 0.9); box-shadow: 0 0 0 1px rgba(255, 233, 176, 0.35); }
 .aw-key .aw-k.fit { background: #5a4212; box-shadow: 0 0 0 1.5px #ffd870, 0 0 8px rgba(255, 205, 90, 0.7); } .aw-key .aw-k.old { opacity: 0.55; } .aw-key .aw-k.high { box-shadow: 0 0 0 1px #ffab98; } .aw-key .aw-k.cloud { background: #eef3fb; box-shadow: none; border-radius: 8px; }
+/* (2.86.0) Ko Ko: "lacuna label in the map could be better to match the region, same for caelum rather than a plain box": the three beyond the road, each name on a piece of its own
+   country (tools/art/atlas/plates.py): a bank of cloud, a torn piece of night, a slab of the deep rock. What the box said (it suits you, you are there) its glow says. */
+.at-region.aw.at-beyond .aw-plate, .at-region.aw.at-beyond:hover .aw-plate, .at-region.aw.at-beyond:focus-visible .aw-plate { background: center / 100% 100% no-repeat; box-shadow: none; border-radius: 0; padding: 14px 34px 15px; filter: drop-shadow(0 3px 5px rgba(4, 10, 24, 0.5)); top: -8px; }
+.at-region.aw.at-beyond[data-tab="caelum"] .aw-plate { background-image: url(art/atlas/plate_caelum.webp) !important; padding: 17px 40px 19px; } .at-region.aw.at-beyond[data-tab="lacuna"] .aw-plate { background-image: url(art/atlas/plate_lacuna.webp) !important; } .at-region.aw.at-beyond[data-tab="deep"] .aw-plate { background-image: url(art/atlas/plate_deep.webp) !important; }
+.at-region.aw.at-beyond[data-tab="caelum"] .aw-plate b { color: #7a4f10; font-size: 17px; } .at-region.aw.at-beyond[data-tab="caelum"] .aw-plate small { color: #3f5680; font-weight: 600; }
+.at-region.aw.at-beyond[data-tab="lacuna"] .aw-plate b { color: #f4ecff; font-size: 17px; text-shadow: 0 0 9px #b48cff; } .at-region.aw.at-beyond[data-tab="lacuna"] .aw-plate small { color: #dccfff; }
+.at-region.aw.at-beyond[data-tab="deep"] .aw-plate b { color: #ffd9b0; font-size: 16px; text-shadow: 0 0 8px rgba(255, 110, 30, 0.8); } .at-region.aw.at-beyond[data-tab="deep"] .aw-plate small { color: #e3c3b0; }
+.at-region.aw.at-beyond.fit .aw-plate { filter: drop-shadow(0 0 3px #ffd870) drop-shadow(0 0 10px rgba(255, 205, 90, 0.8)); }
+.at-region.aw.at-beyond.unfound .aw-plate { filter: drop-shadow(0 3px 5px rgba(4, 10, 24, 0.5)) saturate(0.7) brightness(0.92); }
 /* a region's own page: the places the gate goes to wear its ring */
 .atlas-stage .at-dot .at-label { background: rgba(12, 16, 28, 0.80); padding: 2px 9px 3px; }
 .atlas-stage .at-dot.gate > .at-pip { box-shadow: 0 0 0 3px #bfeaff, 0 0 0 5px rgba(40, 120, 180, 0.8), 0 0 14px 4px rgba(120, 210, 255, 0.85); }
@@ -6016,7 +6025,7 @@ body:not([data-mode="play"]) #tutor-held { display: none; }
 .atlas-stage .at-dot .aw-best { transform: translate(-50%, -42px); }
 .aw-ring { width: 14px; height: 14px; border-radius: 50%; background: #ffd27a; box-shadow: 0 0 0 2px #bfeaff, 0 0 8px 2px rgba(120, 210, 255, 0.9); }
 @media (prefers-reduced-motion: reduce) { .aw-clouds, .aw-best, .atlas-stage .at-dot.can > .at-pip { animation: none; } }
-@media (max-width: 760px) { .at-region.aw .aw-plate b { font-size: 11px; } .at-region.aw .aw-plate small { font-size: 11px; } .aw-plate { padding: 2px 5px; } }
+@media (max-width: 760px) { .at-region.aw .aw-plate b { font-size: 11px; } .at-region.aw .aw-plate small { font-size: 11px; } .aw-plate { padding: 2px 5px; } .at-region.aw.at-beyond[data-tab] .aw-plate { padding: 9px 20px 10px; } .at-region.aw.at-beyond[data-tab] .aw-plate b { font-size: 12px; } }
 /* (2.51.0) the creation page: the path, played, in a small gilt frame over the strip */
 .cm-play { position: absolute; right: 2em; bottom: calc(var(--strip, 11.5em) + 1em); z-index: 3; width: min(24vw, 380px); padding: 3px; border: 0; border-radius: 6px; background: linear-gradient(160deg, #f6dc98, #9a6f2c 45%, #e8c878 80%); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55); cursor: zoom-in; transition: width 0.28s cubic-bezier(0.2, 0.9, 0.3, 1); overflow: hidden; }
 .cm-play video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 4px; background: #0b0f18; }

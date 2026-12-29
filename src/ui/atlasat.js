@@ -6,7 +6,7 @@ export const ATLAS_PAGES = {
   votum: { name: 'Votum', sub: 'The mountain road from Haven up to where the star fell, and the Far Lands round it', pic: 'world', beyond: true },
 };
 export const WORLD_AT = { greenwood: [23, 47.2], marches: [36, 39.9], frostfall: [46, 28.6], sunscar: [59, 38.0], gloomcap: [71, 48.0], stormspire: [75, 29.3], starfall: [60, 16.7], saltmere: [9, 36.0], amberwood: [17, 20.9], veilmoor: [40, 54.5], ironroot: [89, 40.9], mirrorlake: [33, 14.1], gildedruin: [83, 54.6], highcloud: [90, 18.6], bonefields: [59, 55.2] };
-export const WORLD_BEYOND = { deep: [17.5, 52.6], caelum: [76, 15.6], lacuna: [47, 11.6] };
+export const WORLD_BEYOND = { deep: [17.5, 52.6], caelum: [75.6, 5.2], lacuna: [47, 11.6] };
 export const ATLAS_AT = {
   greenwood: { town: [18, 46.0], greenwood: [40, 37.5], oldgrowth: [38, 13.4], thistledown: [58, 51.6], fen: [76, 31.5] },
   marches: { ridge: [24, 43.4], charwick: [35, 27.0], cinderhollow: [44, 53.5], keep: [62, 35.5], wardengate: [62, 14.5], smoulder: [84, 23.6] },

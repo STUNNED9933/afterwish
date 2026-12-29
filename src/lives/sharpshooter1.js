@@ -81,6 +81,9 @@ export function* story(d) {
     ['lv_edda', 'Would it even feel it?', { do: 'show', turn: 'you', view: 'close' }],
     ['', "You tell her no. It would only wake everybody up.", { view: 'two' }],
     ['lv_edda', "Then come in, and get some sleep. One day there'll be an arrow that's good enough, and it'll be you who shoots it.", { do: 'nod', turn: 'you', view: 'close' }],
+  ]);
+  d.move('lv_edda', 36, 30); d.place(0.6, -5.6);
+  yield d.say([
     ['', "She goes in. You stay where you are with your arm drawn back and nothing in your hand, because there's a noise coming from the ridge.", { view: null }],
     ['', "It's very low, and it goes round and round. You know it. Dunstan's wife does it at the window, when the baby won't sleep.", { view: null }],
     ['', "It's singing to something.", { view: null }],

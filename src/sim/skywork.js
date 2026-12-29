@@ -15,7 +15,7 @@ import { unliftable } from './juggle.js';
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz), r2 = (v) => Math.round(v * 100) / 100;
 export const SKY = {
   up: { reach: 12, r: 3.4, secs: 4.5, air: 0.95, arrow: 0.6, again: 0.6, speed: 1.35, less: 0.3 },
-  home: { len: 14, secs: 1.15, bow: 0.34, width: 1.5, out: 0.55, back: 0.55, catch: 2.4, lead: 4.5, more: 0.3, most: 3, great: 1.7, wait: 4 },
+  home: { len: 14, secs: 1.15, bow: 0.34, width: 1.5, out: 0.55, back: 0.55, catch: 2.4, lead: 4.5, turnLead: 2.8, more: 0.3, most: 3, great: 1.7, wait: 4 },
 };
 export const GROVE = {
   wall: { reach: 11, len: 9, deep: 2, secs: 5, rise: 0.75, every: 0.5, tear: 0.12, slow: 0.45, hold: 0.7, shut: 0.7, near: 4.5 },
@@ -45,18 +45,25 @@ export const skyworkMethods = {
     const p = this.player, U = p.updraft; if (p.dead || this.time >= U.until) { p.updraft = null; p.lofted = 0; return; } p.lofted = dist(p.x, p.z, U.x, U.z) <= SKY.up.r ? 1 : 0;
   },
   // ---- the Windrunner's S
+  /** Where it comes down: ahead of her, the way she is running, at most `lead` m. */
+  homeTo(lead) { const p = this.player, m = p.moveTarget; if (!m) return this.clampToArena(p.x, p.z, p.radius); const d = dist(m.x, m.z, p.x, p.z) || 1, go = Math.min(lead, d); return this.clampToArena(p.x + ((m.x - p.x) / d) * go, p.z + ((m.z - p.z) / d) * go, p.radius); },
+  /** Nine points of one leg, bowed `bow` m to the side of `a`. */
+  homeWay(ax, az, bx, bz, a, bow) { const mx = (ax + bx) / 2 + dSin(a) * bow, mz = (az + bz) / 2 - dCos(a) * bow, P = []; for (let i = 0; i <= 8; i++) { const t = i / 8, u = 1 - t; P.push([r2(u * u * ax + 2 * u * t * mx + t * t * bx), r2(u * u * az + 2 * u * t * mz + t * t * bz)]); } return P; },
   castHome(slot, x, z, a, dmg, say) {
     const p = this.player, S = SKY.home, n = p.homeN && this.time < p.homeUntil ? p.homeN : 0, great = n >= S.most, k = great ? S.great + S.more * S.most : 1 + S.more * n; p.facing = a; p.castLock = 0.1; p.homeN = 0;
-    const mv = p.moveTarget ? dAtan2(p.moveTarget.z - p.z, p.moveTarget.x - p.x) : null, go = mv == null ? 0 : Math.min(S.lead, dist(p.moveTarget.x, p.moveTarget.z, p.x, p.z)), to = this.clampToArena(p.x + dCos(mv || 0) * go, p.z + dSin(mv || 0) * go, p.radius), side = n % 2 ? -1 : 1, L = S.len * (great ? 1.2 : 1), W = S.width * (great ? 1.9 : 1);
-    const ex = p.x + dCos(a) * L, ez = p.z + dSin(a) * L, way = (ax, az, bx, bz, s) => { const mx = (ax + bx) / 2 + dSin(a) * L * S.bow * s, mz = (az + bz) / 2 - dCos(a) * L * S.bow * s, P = []; for (let i = 0; i <= 8; i++) { const t = i / 8, u = 1 - t; P.push([r2(u * u * ax + 2 * u * t * mx + t * t * bx), r2(u * u * az + 2 * u * t * mz + t * t * bz)]); } return P; };
-    const pts = [...way(p.x, p.z, ex, ez, 0), ...way(ex, ez, to.x, to.z, -side).slice(1)].slice(0, 17), H = { slot, dmg: dmg * k, t: 0, pts, i: 0, w: W, hit: [new Set(), new Set()], x: r2(to.x), z: r2(to.z), n, great }; (p.homing = p.homing || []).push(H);
+    const to = this.homeTo(S.lead), side = n % 2 ? -1 : 1, L = S.len * (great ? 1.2 : 1), W = S.width * (great ? 1.9 : 1);
+    const ex = p.x + dCos(a) * L, ez = p.z + dSin(a) * L, way = (ax, az, bx, bz, s) => this.homeWay(ax, az, bx, bz, a, L * S.bow * s);
+    const pts = [...way(p.x, p.z, ex, ez, 0), ...way(ex, ez, to.x, to.z, -side).slice(1)].slice(0, 17), H = { slot, dmg: dmg * k, t: 0, pts, i: 0, w: W, hit: [new Set(), new Set()], x: r2(to.x), z: r2(to.z), n, great, a, bow: -side * L * S.bow }; (p.homing = p.homing || []).push(H);
     if (this.evoOn(slot, 'echo')) p.homing.push(Object.assign({}, H, { dmg: H.dmg * 0.5, t: -0.3, hit: [new Set(), new Set()], after: true })); // (4th Job)
     say('cast', { dir: a, pts, secs: S.secs, tx: H.x, tz: H.z, radius: S.catch, n, great, width: W });
   },
   homeStep(dt) {
     const p = this.player, S = SKY.home; if (p.dead) { p.homing = null; return; }
     for (const H of [...p.homing]) {
-      H.t += dt; const last = H.pts.length - 1, want = Math.min(last, Math.floor((H.t / S.secs) * last)); if (H.t < 0) continue; while (H.i < want) { const [ax, az] = H.pts[H.i], [bx, bz] = H.pts[H.i + 1], leg = H.i < last / 2 ? 0 : 1; H.i++; for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && !e.ally && !H.hit[leg].has(e.id) && seg(e.x, e.z, ax, az, bx, bz) <= H.w / 2 + e.radius) { H.hit[leg].add(e.id); this.hitEnemy(e, H.dmg * (leg ? S.back : S.out) * this.bigGame(H.slot, e), { source: H.slot, heavy: H.great }); } if (H.i === Math.round(last / 2) && this.evoOn(H.slot, 'splinter')) for (const e of this.sigRingFoes(bx, bz, 3)) this.hitEnemy(e, H.dmg * 0.3, { source: H.slot, sigEcho: true }); }
+      H.t += dt; const last = H.pts.length - 1, want = Math.min(last, Math.floor((H.t / S.secs) * last)); if (H.t < 0) continue; while (H.i < want) { const [ax, az] = H.pts[H.i], [bx, bz] = H.pts[H.i + 1], leg = H.i < last / 2 ? 0 : 1; H.i++; for (const e of this.enemies) if (!e.dead && e.state !== 'spawn' && !e.ally && !H.hit[leg].has(e.id) && seg(e.x, e.z, ax, az, bx, bz) <= H.w / 2 + e.radius) { H.hit[leg].add(e.id); this.hitEnemy(e, H.dmg * (leg ? S.back : S.out) * this.bigGame(H.slot, e), { source: H.slot, heavy: H.great }); } if (H.i === Math.round(last / 2) && this.evoOn(H.slot, 'splinter')) for (const e of this.sigRingFoes(bx, bz, 3)) this.hitEnemy(e, H.dmg * 0.3, { source: H.slot, sigEcho: true });
+        if (H.i === last / 2 && !H.turned) { // (2.99.1) it turns for where she is by now, not for where she was when she let it go: a dodge in between does not lose it
+          H.turned = true; const to = this.homeTo(S.turnLead), [bx2, bz2] = H.pts[H.i]; H.x = r2(to.x); H.z = r2(to.z); H.pts = [...H.pts.slice(0, H.i), ...this.homeWay(bx2, bz2, H.x, H.z, H.a, H.bow)]; if (!H.after) this.emit('sig', { k: 'turn', slot: H.slot, sig: 'home', x: bx2, z: bz2, tx: H.x, tz: H.z, pts: H.pts, secs: S.secs / 2, radius: S.catch, great: H.great });
+        } }
       if (H.t < S.secs) continue; p.homing = p.homing.filter((q) => q !== H); if (!p.homing.length) p.homing = null;
       if (H.after) continue; const got = !H.great && dist(p.x, p.z, H.x, H.z) <= S.catch; if (got) { p.homeN = H.n + 1; p.homeUntil = this.time + S.wait; p.cd[H.slot] = Math.min(p.cd[H.slot] || 0, 0.05); this.sigGale(1); } // caught
       this.emit('sig', { k: got ? 'catch' : 'gone', slot: H.slot, sig: 'home', x: H.x, z: H.z, n: got ? p.homeN : 0 });

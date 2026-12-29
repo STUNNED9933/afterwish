@@ -15,6 +15,7 @@ const { SPECS } = await import(repo + '/src/sim/talents.js'); const R = await im
 // the slots called z, x and c are on W, R and S). A press of X was worth five seconds of fighting; it is worth eight or nine now, a press of C eighteen.
 export const TARGET = { q: 13, w: 5, e: 3, z: 13, x: 14, c: 13, b1: 8, b2: 8, b3: 13, en1: 15, en2: 15, r: 9 };
 export const TARGET_OF = {
+  windrunner: { b3: 17, en1: 20, en2: 22 }, // (2.99.1) against real bosses he took three minutes where the rest took two: they open with a big blow and close with another, and he had none (tools/bossttk.mjs)
   shadowdancer: { b3: 15 } /* (2.42.0) Eclipse is her payoff */, berserker: { q: 12, w: 11 }, samurai: { q: 13, w: 9 }, sharpshooter: { q: 9, z: 14, b1: 12, r: 12 } /* (2.86.0) */, leymage: { q: 12, r: 11 }, pyromancer: { q: 11, e: 7 }, frostbinder: { q: 11 }, windrunner: { q: 13 }, grovekeeper: { q: 14, w: 11 } /* (2.93.0) her Sentinels are her A */,
 };
 const RUNG = { 60: [3, 0], 100: [4, 5], 200: [6, 10] };

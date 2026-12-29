@@ -53,6 +53,9 @@ try:
                 if far <= 5: break
                 w.wait_for_timeout(500)
             w.evaluate('() => { window.__sigs = []; }'); n = a.evaluate(NEAR) or [0, 0, 0]; '--errors' in A or w.screenshot(path=str(OUT / f'{SPEC}_{s}_0.jpg'), type='jpeg', quality=88)
+            *lead, last = s.split('+') # (2.99.1) q+q+q+z: one string of presses, quick enough to count as one (the Samurai's moons); what the friend was sent is counted from the last
+            for k in lead: a.evaluate("([s, x, z]) => game.world.command({ type: 'cast', slot: s, x, z })", [k, n[0], n[1]]); a.wait_for_timeout(250); a.wait_for_function("(s) => !(game.world.player.cd[s] > 0.02) && !(game.world.player.castLock > 0)", arg=k, timeout=6000); a.wait_for_timeout(60)
+            if lead: w.evaluate('() => { window.__sigs = []; }'); s = last
             a.evaluate("([s, x, z]) => game.world.command({ type: 'cast', slot: s, x, z })", [s, n[0], n[1]])
             for k in (1, 2, 3) if '--errors' not in A else (): w.wait_for_timeout(130); w.screenshot(path=str(OUT / f'{SPEC}_{s}_{k}.jpg'), type='jpeg', quality=88); k == 1 and a.screenshot(path=str(OUT / f'{SPEC}_{s}_own.jpg'), type='jpeg', quality=88)
             w.wait_for_timeout(1500); print(s, a.evaluate("(s) => (game.world.kit[s] || {}).name", s), '| the friend was sent:', sorted(set(w.evaluate('() => window.__sigs'))), flush=True)

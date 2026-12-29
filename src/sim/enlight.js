@@ -178,7 +178,7 @@ export const ENL_SKILLS = {
       short: 'Freeze everything near you; harder for each Hoarfrost it carries.' }),
   },
   leymage: {
-    en1: X({ kind: 'hole', k: 3, move: 'zone', name: 'Event Horizon', icon: 'focus', range: 0, radius: 8,
+    en1: X({ kind: 'hole', k: 3, move: 'zone', name: 'Event Horizon', icon: 'convergence', range: 0, radius: 8,
       desc: 'A hole opens over your head for 4 seconds. It draws everybody within 10 m in to you, and swallows every shot that comes near: each one is a star in your orbit. Then it bursts, 8 m round, and throws them all up.',
       short: 'Draw them in and swallow their shots for 4 seconds; then it bursts.' }),
     en2: C({ kind: 'converge', k: 5, move: 'bolt', name: 'Ley Convergence', icon: 'ley_meeting', range: 14,

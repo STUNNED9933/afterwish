@@ -487,7 +487,7 @@ export const kitMethods = {
         const at = c.aimPoint();
         p.facing = a;
         p.castLock = 0.2;
-        const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: at.x, z: at.z, dir: 0, radius: c.radius, t: 0, dur: def.delay, parryable: false };
+        const tele = { id: this.nextId++, kind: 'circle', friendly: true, quiet: 1, x: at.x, z: at.z, dir: 0, radius: c.radius, t: 0, dur: def.delay, parryable: false };
         this.telegraphs.push(tele);
         this.delayed.push({ t: def.delay, kind: 'quake', x: at.x, z: at.z, radius: c.radius, dmg, tele, stun: 0, slot, fx: 'leyfall', big: true }); // (2.46.0) a violet star (it landed as anybody's gold one)
         this.emit('cast', { slot, fx: 'meteor', x: at.x, z: at.z, radius: c.radius, delay: def.delay, tele: tele.id, ley: true, big: true });

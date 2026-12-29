@@ -1969,7 +1969,7 @@ export class Renderer {
         switch (ev.spec) {
           case 'pyromancer': V.impact({ x, z, radius: R0 * (big ? 1 : 0.7), color: gold, color2: hot, kind: 'scorch', dust: false }); if (big) V.meteor({ x, z, delay: 0.05, radius: R0 * 0.8, color: gold, color2: hot, scale: 0.6 }); break;
           case 'frostbinder': V.iceSpikes({ x, z, radius: Math.min(4, R0 * 0.8), n: big ? 12 : 6, dur: 1.0 }); V.decal({ x, z, kind: 'frost', size: R0 * 1.6, color: 0xdff6ff, dur: 1.4 }); break;
-          case 'leymage': V.decal({ x, z, kind: 'rune', size: R0 * 1.5, color: gold, dur: 0.9, spin: 2.5 }); V.decal({ x, z, kind: 'sigil', size: R0 * 0.9, color: 0xffffff, dur: 0.6, spin: -3 }); break;
+          case 'leymage': V.decal({ x, z, kind: 'rune', size: R0 * (ev.big ? 1.5 : 1.05), color: 0x9a7cff, dur: ev.big ? 0.9 : 0.45, spin: 2.5, alpha: ev.big ? 0.8 : 0.4 }); if (ev.big) V.decal({ x, z, kind: 'sigil', size: R0 * 0.9, color: 0xd8c8ff, dur: 0.6, spin: -3, alpha: 0.6 }); break; // (2.90.0) violet and quieter: white rings on every foe hid the fight
           case 'berserker': for (let i = 0; i < (big ? 5 : 3); i++) { const a = (i / (big ? 5 : 3)) * Math.PI * 2 + (ev.x + ev.z); V.slash({ x0: x, z0: z, x1: x + Math.cos(a) * R0, z1: z + Math.sin(a) * R0, y: 0.9, width: 0.7, color: 0xffd0c0, color2: 0xc01a10, dur: 0.35, draw: 0.1 }); } V.decal({ x, z, kind: 'crack', size: R0 * 1.3, color: 0xff3a1a, dur: 1.2 }); break;
           case 'windrunner': V.cyclone({ x, z, radius: Math.min(4.5, R0), dur: big ? 1.4 : 0.8, color: 0xc8ffe8 }); break;
           case 'samurai': for (const a of [0.6, -0.6, 2.2, -2.2].slice(0, big ? 4 : 2)) V.slash({ x0: x - Math.cos(a) * R0 * 0.8, z0: z - Math.sin(a) * R0 * 0.8, x1: x + Math.cos(a) * R0 * 0.8, z1: z + Math.sin(a) * R0 * 0.8, y: 1.1, width: 0.5, color: 0xffffff, color2: 0x8fa8ff, dur: 0.3, draw: 0.05 }); break;
@@ -6575,7 +6575,7 @@ export class Renderer {
       // (2.13.0) launched (sim/juggle.js): up fast, hanging while it is kept up, down with a drop; tipped back as it flies
       {
         const up = e.airT > 0 && e.state === 'stunned' && !e.dead;
-        const want = up ? Math.min(2.6, 1.3 + e.airT * 0.7) : 0;
+        const want = up ? (this.upfell && this.upfell.get(e.id) > this.time ? 4.4 : Math.min(2.6, 1.3 + e.airT * 0.7)) : 0; // (2.90.0) an Upfall takes them right up (starfx.js)
         v.air = (v.air || 0) + (want - (v.air || 0)) * Math.min(1, dt * (up ? (want > (v.air || 0) ? 16 : 5) : 14));
         if (v.air > 0.01) { group.position.y += v.air; group.rotation.z = -Math.min(0.9, v.air * 0.4); }
         else if (group.rotation.z) group.rotation.z = 0;
@@ -7296,6 +7296,7 @@ export class Renderer {
     const seen = new Set();
     const now = performance.now() / 1000;
     for (const t of world.telegraphs) {
+      if (t.quiet) continue; // (2.90.0) hers has its own rune on the ground: no plate under it
       seen.add(t.id);
       let v = this.teleViews.get(t.id);
       if (!v) {

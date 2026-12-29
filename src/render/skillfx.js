@@ -1,6 +1,7 @@
 // Every skill's look (1.14): what the renderer draws for each cast and each skill event, with the effects in
 // vfx.js. skillFx() answers true for what it drew, and the renderer then skips its old flat shapes for it.
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
+import { skyStar } from './starfx.js'; // (2.90.0)
 import { stompFx } from './shieldfx.js';
 import { wellBoltFx, spearFx } from './prismfx.js'; // (2.83.0)
 import { brandFx, boom } from './emberfx.js'; // (2.88.0)
@@ -745,6 +746,7 @@ export function skillFx(r, ev, world, an, fx) {
       return false;
     case 'meteor': {
       swing(0.22);
+      if (ev.ley) { skyStar(r, ev); return true; } // (2.90.0) starfx.js
       const ley = !!ev.ley, fire = !ley && (r.heroCls === 'mage' && !(world.mods && world.mods.frostMax > 0)) || ev.ally;
       V.meteor({ x, z, delay: ev.delay || 0.6, radius: ev.radius || 6, color: ley ? 0xb89aff : fire ? 0xff8a2a : 0x9ad8ff, color2: ley ? 0x5a2aff : fire ? 0xff2a10 : 0x3a6aff });
       return true;

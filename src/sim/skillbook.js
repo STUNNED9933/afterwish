@@ -174,7 +174,7 @@ export const BOOK = {
     b1: sig('b1', 'wide', { name: 'Wide Orbit', icon: 'second_circle', cd: 12, range: 0, radius: 5.6,
       rule: 'Stars: with fewer than three, there are three.',
       desc: 'For 5 seconds your stars swing out to 5.6 m and circle twice as fast, striking everybody round you as you run. Press again and they snap back in and bring everybody within 7.5 m with them, to your feet. They do that by themselves at the end.' }),
-    b2: sig('b2', 'tie', { name: 'Ley Tether', icon: 'convergence', cd: 14, range: 13,
+    b2: sig('b2', 'tie', { name: 'Ley Tether', icon: 'trine', cd: 14, range: 13,
       rule: 'Ley Mark: it leaves your mark on everyone it ties.',
       desc: 'Everybody within 7 m of the enemy you point at (up to 13 m away, ten of them) is tied to it and pulled into it. They are held for a second, and where they meet the ground bursts, 3.6 m round: harder for each of them. (Something too heavy to move stays, and the rest come to it.)' }),
     // (2.34.0) Undertow (it was Ley Walk). Ko Ko, 24 Dec 2026: "she should sink into another dimension while the skill is

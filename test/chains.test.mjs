@@ -73,19 +73,19 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
   const c = chains(evs, 'Dragonfall');
   ok(c.length === 1 && c[0].n >= 2 && A.foes[1].state === 'stunned' || (c.length === 1 && c[0].n >= 2), 'Dragonfall: Skyfall on the circled enemy bursts around it', JSON.stringify(c.map((x) => x.n)));
 }
-{ // Wyrmbrand: Long Draw leaves two more Wyrmmarks and feeds the dragon (28 Dec: it kept the wyrm longer; the dragon never leaves now)
+{ // Wyrmbrand: Dragonback (2.86.0, it was Long Draw) leaves two more Wyrmmarks and feeds the dragon (28 Dec: it kept the wyrm longer; the dragon never leaves now)
   const A = setup('sharpshooter', [[10, 0]]);
   A.cast('b1', 10, 0); A.run(0.5);
   const h0 = A.p.hunger || 0;
   A.cast('b3', 10, 0); A.run(0.15); A.again('b3', 10, 0); const evs = A.run(1.2).concat(A.all);
   const c = chains(evs, 'Wyrmbrand');
-  ok(c.length >= 1 && A.foes[0].wyrm && A.foes[0].wyrm.n >= 2 && A.p.hunger > h0 + 8, 'Wyrmbrand: Long Draw on an enemy her dragon has in reach brands it and feeds the dragon', `${c.length} ${h0} -> ${A.p.hunger}`);
+  ok(c.length >= 1 && A.foes[0].wyrm && A.foes[0].wyrm.n >= 2 && A.p.hunger > h0 + 8, 'Wyrmbrand: Dragonback over an enemy her dragon has in reach brands it and feeds the dragon', `${c.length} ${h0} -> ${A.p.hunger}`);
 }
 { // Wyrm's Roar: Deadeye, the biggest: a burst, and a wyrm for each enemy it strikes
   const A = setup('sharpshooter', [[10, 0], [12, 2], [12, -2], [40, 40]]);
   A.cast('b1', 10, 0); A.run(0.5);
   const before = A.foes.map((e) => A.took(e));
-  A.cast('r', 10, 0); const evs = A.run(1.2);
+  A.cast('r', 10, 0); A.run(1); /* (2.86.0) Deadeye ends Dragonsight */ A.all.length = 0; A.w.player.castLock = 0; const evs = (A.cast('r', 10, 0), A.run(1.2));
   const c = chains(evs, "Wyrm's Roar");
   const wyrms = A.w.projectiles.filter((pr) => pr.sig === 'hound' && !pr.dead);
   ok(c.length === 1 && c[0].big && c[0].n >= 3, "Wyrm's Roar: Deadeye through the circled enemy roars over everything near", JSON.stringify(c.map((x) => x.n)));
@@ -217,9 +217,10 @@ const chains = (evs, name) => evs.filter((e) => e.type === 'chain' && (!name || 
 }
 { // (1.56) a long cast still connects: on the line while Deadeye was drawn, or in the circle while Cataclysm fell
   const A = setup('sharpshooter', [[10, 0]]);
+  A.cast('r', 10, 0); A.run(1); A.w.dragonTick = () => {}; A.w.player.castLock = 0; const was_ = A.took(A.foes[0]); /* (2.86.0) Deadeye ends Dragonsight */
   A.cast('r', 10, 0); A.run(0.2); A.foes[0].x = A.foes[0].px = A.p.x + 10; A.foes[0].z = A.foes[0].pz = A.p.z + 9; // it dashes off the line before the shot leaves
   A.run(1.0);
-  ok(A.took(A.foes[0]) > 0, 'Deadeye: an enemy on the line while it was drawn is struck though it stepped off');
+  ok(A.took(A.foes[0]) > was_, 'Deadeye: an enemy on the line while it was drawn is struck though it stepped off');
   const B = setup('sharpshooter', [[10, 9]]);
   B.cast('r', 10, 0); B.run(1.2);
   ok(B.took(B.foes[0]) === 0, '...and one that never stood on it is not');

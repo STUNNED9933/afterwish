@@ -50,7 +50,9 @@ const RKEY_TEACH = {
   Rend: '<b>Out, and back.</b> Press again and the claws are torn back: what they caught comes to you.',
   'Shield Ride': '<b>You steer with the mouse.</b> Ram what you like, then press again to kick the shield on through the rest.',
   'One Breath': '<b>A ring closes on you.</b> Press again just as it meets the mark at your feet, and the cut is twice as hard.',
-  Zipline: '<b>The rope trips what it sweeps.</b> Shoot the ground, then press again to fly along it with three arrows on the way.',
+  Flush: '<b>Your dragon throws them up.</b> Press again while they are in the air and shoot them all.',
+  Dragonline: '<b>Everything the arrow hits is on the chain.</b> Press again and your dragon hauls them to where you point.',
+  Dragonback: '<b>Steer with the mouse.</b> Nothing can touch you up there. Press again to dive.',
   Kite: '<b>The rope trips what it sweeps.</b> Press again and you swing round the arrow, on the side you are pointing.',
   Slingvine: '<b>The vine trips what it sweeps.</b> Press again and it slings you past the arrow, and a spirit wakes there.',
   'Whirl of Blades': '<b>Round once, then again somewhere else.</b> Press again and you are behind the enemy you point at.',
@@ -535,7 +537,7 @@ export const TUTORIALS = {
         { target: '#btn-guide', title: 'Lost? Press H', text: '<b>The Guide says what to do next</b>, and where to level.', do: `Press ${kbd('H')}`, until: () => onScreen('#guide') }, // (2.77.3) pressed, not only read about: Ko Ko pressed H, and the lesson lay over the open window with nothing left to light
         { target: () => (onScreen('#guide') ? document.querySelector('#guide-body .gd-row, #guide-body > :nth-child(2)') : null), title: 'Your next step', text: '<b>It is always the top line.</b> Under it: your next job, and where to level.', do: `${kbd('H')} closes it`, until: () => !onScreen('#guide') },
         // (2.75.0) Ko Ko: "i would love this specific tutorial to end by letting the player try pressing go, as it is a powerful tool and should be the main way of navigation": it ends in the walk
-        { target: () => document.querySelector('#quest-track .qt-go[data-go-quest]:not(.no)') || document.querySelector('#quest-track .qt-go:not(.no)'), title: 'Press Go', text: `<b>Your hero walks there, all the way.</b> Through portals too. ${kbd('Esc')} stops the walk.`, do: 'Press <b>Go</b>', click: true },
+        { target: () => document.querySelector('#quest-track .qt-go[data-go-quest]:not(.no)') || document.querySelector('#quest-track .qt-go:not(.no)'), title: 'Press Go', text: `<b>Your hero walks there, all the way.</b> Through portals too. Two right-clicks stop the walk.`, do: 'Press <b>Go</b>', click: true },
       ];
     },
   },
@@ -729,11 +731,11 @@ export const TUTORIALS = {
   dragonhunger: { // the first time its Hunger is full
     cls: 'archer', spec: 'sharpshooter',
     name: 'A full dragon',
-    about: 'What your dragon eats fills a ring, and a full ring makes it huge.',
+    about: 'What your dragon eats fills a ring, and a full ring makes its next flight huge.',
     where: 'the skill bar',
     soft: true,
     steps: () => [
-      { target: '.slot[data-slot="r"]', title: 'It has eaten its fill', text: '<b>Press this and your dragon grows to its full size.</b> Everything it strikes fills the ring. A crowd fills it fast, and so does a boss.', next: true },
+      { target: '.slot[data-slot="b1"]', title: 'It has eaten its fill', text: '<b>The next one is huge.</b> Your dragon crosses the whole field in fire. Everything it strikes fills the ring: a crowd fills it fast, and so does a boss.', next: true },
     ],
   },
   whale: { // sim/menderkit.js: the first Fluke

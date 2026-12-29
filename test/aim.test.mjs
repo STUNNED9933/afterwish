@@ -27,7 +27,7 @@ const near = (a, b) => Math.abs(a - b) < 1e-9;
   ok(r[2] === null, 'out of its reach, nobody is aimed at');
   ok(cleanCommand({ type: 'cast', slot: 'q', x: 1, z: 2, free: true }), 'a cast aimed by hand gets in at the door');
 }
-{ // it lands: Piercing Shot, pointed the wrong way, still finds the enemy beside you
+{ // it lands: Flush (2.86.0; it was Piercing Shot), pointed the wrong way, still finds the enemy beside you
   const w = make('archer', 'sharpshooter'), p = w.player, e = foe(w, 0, 7);
   p.cd.z = 0; const hp0 = e.hp;
   w.command({ type: 'cast', slot: 'z', x: p.x - 10, z: p.z - 3 }); run(w, 1);
@@ -87,8 +87,8 @@ const near = (a, b) => Math.abs(a - b) < 1e-9;
   e.px = e.x; e.pz = e.z - v * CONFIG.TICK;
   const r = w.aimFor(slot, e.x, e.z), T = arriveTime(B, Math.hypot(e.x - p.x, e.z - p.z));
   ok(r[2] === e.id && r[1] - e.z > v * T * 0.8 && r[1] - e.z < v * LEAD.time + 0.01, `${B.name} leads it: aimed ${(r[1] - e.z).toFixed(2)} m ahead (it moves ${(v * T).toFixed(2)} m while the shot flies)`);
-  // (2.83.0) the Ley Mage has none left: a Sharpshooter's Piercing Shot
-  const w2 = make('archer', 'sharpshooter'), e2 = foe(w2, 9, 0); e2.px = e2.x; e2.pz = e2.z - v * CONFIG.TICK; const inst = Object.keys(w2.kit).find((k) => w2.kit[k] && ['cone', 'line', 'strike'].includes(w2.kit[k].type) && aimsItself(w2.kit[k]));
+  // (2.83.0) the Ley Mage has none left; (2.86.0) nor the Sharpshooter: a Windrunner's Headwind
+  const w2 = make('archer', 'windrunner'), e2 = foe(w2, 9, 0); e2.px = e2.x; e2.pz = e2.z - v * CONFIG.TICK; const inst = Object.keys(w2.kit).find((k) => w2.kit[k] && ['cone', 'line', 'strike'].includes(w2.kit[k].type) && aimsItself(w2.kit[k]));
   ok(!!inst && near(w2.aimFor(inst, e2.x, e2.z)[1], e2.z), 'an instant skill (a line, a cone, a strike) aims where it stands', inst && w2.kit[inst].name);
   e.px = e.x - 2; e.pz = e.z; // flung 2 m in a step (120 m/s): a blink or a knockback, not running
   const f = w.aimFor(slot, e.x, e.z);

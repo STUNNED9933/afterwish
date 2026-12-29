@@ -79,14 +79,14 @@ export const BOOK = {
   sharpshooter: {
     // (28 Dec) her dragon is always there now (sim/dragonkit.js); D is the order she gives it. It was Circling Wyrm: a small wyrm for 6 seconds in 10
     b1: sig('b1', 'hound', { name: 'Strafing Fire', icon: 'split_arrow', cd: 8, range: 18,
-      rule: 'Hunger: everything your dragon strikes feeds it. When it is full, press R and it grows to its full size (Dragonsight).',
+      rule: 'Hunger: everything your dragon strikes feeds it. When it is full, the next Strafing Fire is the dragon at its full size: across the whole field, 9 m wide, more than twice as hard.',
       desc: 'Your dragon flies with you. It circles whatever you struck last, bites it and everything within 3 m twice a second (12% harder for each Wyrmmark on them), and every third bite leaves a Wyrmmark. Press this and it flies 18 m the way you aim, breathing fire: everything on its path, 4.6 m wide, is burned and takes a Wyrmmark. Then it goes for the last one it burned.' }),
     b2: sig('b2', 'skyfall', { name: 'Skyfall', icon: 'flare', cd: 12, range: 16,
       rule: 'Steady Breath: breathe first and the arrow lands at once and crits (the breath is spent).',
       desc: 'Loose an arrow into the sky. A moment later it lands where you aimed (up to 16 m), 4 m wide: whoever stands in its bullseye takes double and is pinned for 0.8 seconds. Then it breaks into a rain of six arrows round it, each striking what is under it for a third as much.' }),
-    b3: sig('b3', 'draw', { name: 'Long Draw', icon: 'dragons_tooth', cd: 20, range: 26,
-      rule: 'Wyrmmarks: 12% harder for each one on what it strikes, and it leaves them there.',
-      desc: 'Draw the bow and hold it on your cursor: while it is drawn you loose a quick arrow at it five times a second (through three enemies), and you can walk, slowly. Over 2 seconds its reach grows from 10 m to 26 m. Press again to loose the great shot, through everything on the line, up to more than three times as hard (at the full draw, a sure crit); left drawn, it goes by itself after 3.5 seconds. The bow throws you back as it looses, 1.5 m to 6 m by the draw: aim behind you and it carries you forward.' }),
+    b3: sig('b3', 'dback', { name: 'Dragonback', icon: 'dragonback', cd: 20, range: 13,
+      rule: 'Wyrmmarks: it leaves one on everything it lands among.',
+      desc: 'Up on your dragon\'s back. For 4 seconds you ride where you steer, faster than anything runs, over everything: nothing can touch you, and five times a second its fire falls on the two nearest enemies within 12 m and on whoever stands by them. You can use your other skills up there. Press again and it dives where you point, up to 13 m, and comes down on everything within 6 m. Left alone, it lands by itself at the end.' }),
   },
   windrunner: {
     // (2.37.0) Ko Ko, 24 Dec: "windrunner skill that leaves a wind trail to slow enemies very underwhleming. so is his skill that buff his

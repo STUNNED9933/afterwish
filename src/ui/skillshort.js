@@ -20,7 +20,7 @@ export const SKILL_SHORT = {
   'Hanging Cut': 'A cut that stays in the air. Dash through it and it falls again.',
   'Moon on Water': 'Dodge the next attack, blink behind the attacker and counter.',
   // ---- Archer
-  'Piercing Shot': 'Through everything in a line. The last 3 m of it strikes twice as hard.',
+  Flush: 'Your dragon dives and throws them up. Again: shoot them all down.',
   'Barrage': 'Five quick arrows at one target. Each counts as a basic attack.',
   'Evasive Roll': 'Roll away safely, then attack faster for a few seconds.',
   'Arrow Storm': 'Rain arrows on an area: the first volley pins enemies, the rest slow them.',
@@ -37,7 +37,7 @@ export const SKILL_SHORT = {
   'Chain Axe': 'Throw it to grind them down. Again: its chain hauls you in.',
   'Shield Ride': 'Ride your shield, ramming what you meet; press again to kick it on.',
   'One Breath': 'A ring closes on you: press as it closes for a cut twice as hard.',
-  Zipline: 'A rope that trips; press again to ride it, loosing arrows as you go.',
+  Dragonline: 'An arrow on a chain. Again: your dragon hauls them all where you point.',
   Kite: 'A rope that trips; press again to swing round its arrow into a gust.',
   Slingvine: 'A vine that trips; press again to be slung past it, and a spirit wakes.',
   'Curtain Call': 'Cut through an enemy, and every shadow of yours with you.',
@@ -138,7 +138,9 @@ export const SKILL_SHORT = {
   // ---- Sharpshooter book
   'Strafing Fire': 'Your dragon flies the way you aim and burns everything on its path.',
   'Fire Across the Field': 'Your dragon burns a path across the whole field.',
-  'Long Draw': 'Hold to draw: the longer you hold, the further and harder the shot.',
+  Dragonback: 'Ride your dragon over them in fire, untouchable. Again: dive.',
+  Dragonsight: 'Your Limit Break: your dragon full grown, and Deadeye to end it.',
+  Wyrmfire: 'Fire down the line, two that cross, then the dragon itself.',
   "Hunter's Eye": 'Passive: crits on what your dragon is biting hit much harder.',
   'Patient Needles': 'Passive: each hit in a row on the same enemy is stronger.',
   "Dragon's Blood": 'Passive: each bite of your dragon makes you hit harder for a while.',

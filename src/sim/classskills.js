@@ -1,5 +1,6 @@
 import { VAULT } from './shieldwork.js';
 import { RED } from './redwork.js';
+import { WYRMWORK } from './wyrmwork.js'; // (2.86.0)
 import { SKY, GROVE } from './skywork.js'; // (2.84.0)
 import { PRISM } from './prismwork.js'; // (2.83.0)
 import { WELL } from './wellwork.js'; // (2.83.0)
@@ -197,8 +198,9 @@ export const SPEC_CLASS_SKILLS = {
     c: { ...W.c, name: 'Moon on Water', sig: 'moon', icon: 'moon_arc', cd: 10, range: STILL.moon.len, desc: 'Dodge the next attack and counter from behind. For up to 1.1 seconds you wait for a hit (you can still walk). The first attack that would hit you does no damage: you blink behind the attacker and cut everything within 4.2 m, always a critical hit on the attacker, leaving three Open Wounds on it. Iai Slash is then ready at once, and this skill comes back in half the time. If nothing hits you, or you press again, you make a weaker cut 7 m ahead instead.' },
     x: { ...W.x, name: 'One Breath', sig: 'breath', icon: 'one_breath', range: 11, desc: 'Be still: a ring closes on you. Press again just as it closes and you cut 11 m through everything ahead, twice as hard, always a critical hit, opening two wounds on each, and Iai Slash is ready. Too soon and the cut is half of that. You can walk while you wait.' },
   },
-  sharpshooter: { z: line(A.z, { name: 'Piercing Shot', icon: 'pierce', range: 14, width: 1, sweet: true, castFx: 'z_pierce', desc: 'An arrow loosed flat and hard: it passes through every enemy in a line 14 m long. Whoever stands in the last 3 m of it takes twice as much, and a Wyrmmark: keep your distance. Quick to come back.' }),
-    x: { ...A.x, name: 'Zipline', rope: 'sharpshooter', icon: 'zipline', desc: 'Tripline, and a way out: an arrow trailing a rope that trips what it sweeps through. Press again with the arrow in the ground, wood, stone or something heavy, and you ride the rope to it, loosing three arrows at the nearest enemies on the way, each leaving a Wyrmmark. A light enemy on the arrow is yanked to your feet.' },
+  sharpshooter: { // (2.86.0) sim/wyrmwork.js
+    z: { ...A.z, name: 'Flush', type: 'sig', sig: 'flush', icon: 'wyrm_flush', range: WYRMWORK.flush.reach, radius: WYRMWORK.flush.r, width: undefined, dmg: (s, lvl) => 1.5 * A.z.dmg(s, lvl), desc: 'Your dragon dives where you aim, up to 14 m off, raking what it passes. Everything within 4.2 m of where it lands is struck, Wyrmmarked and thrown into the air. Press again within 2.4 seconds and you shoot them down: an arrow for each (at least three, nine at most), always a critical hit, and it keeps whoever is still in the air up there.' },
+    x: { ...A.x, name: 'Dragonline', sig: 'dline', rope: undefined, icon: 'dragonline', range: WYRMWORK.line.len, radius: undefined, dmg: (s, lvl) => 1.6 * A.x.dmg(s, lvl), desc: 'Loose an arrow on a chain through everything in a line 16 m long: up to eight enemies are struck, Wyrmmarked and held on it. Press again within 3 seconds and your dragon hauls them all to where you point (up to 16 m) and slams them together: everything within 4 m is struck, harder for each one on the chain. What is too heavy to move takes the slam where it stands.' },
   },
   windrunner: { // (2.84.0) sim/skywork.js
     z: { ...A.z, name: 'Updraft', type: 'sig', sig: 'updraft', icon: 'updraft', range: SKY.up.reach, dmg: (s, lvl) => 1.15 * A.z.dmg(s, lvl), radius: SKY.up.r, width: undefined, desc: 'Call up a column of wind where you aim, up to 12 m, 3.4 m round: everything in it is struck and thrown into the air. It stands for 4.5 seconds. An arrow of your Q that passes through it throws up whatever is in it again, for 60% of the arrow. Stand in it yourself and you run 35% faster, and blows find you 30% less.' },

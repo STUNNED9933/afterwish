@@ -130,8 +130,8 @@ export const REACTIONS = {
     primer: 'Your dragon', primerSlot: 'b1', when: 'an enemy within your dragon\'s reach', primed: hound,
     by: {
       // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
-      z: { name: 'Wyrm-guided', share: 0.35, leap: { most: 2, reach: 9 }, text: 'the dragon guides the arrow on: up to 2 other enemies within 9 m take 35% of the hit.' },
-      x: { name: 'Pinned for the Wyrm', hold: 0.6, feed: 5, text: 'the arrow pins it for the dragon: stunned for 0.6 seconds (a boss keeps its feet), and the dragon eats well (5 more Hunger).', then: (w, { rx }) => w.dragonFeed(w.player, rx.feed) },
+      z: { name: 'Wyrm-guided', share: 0.35, leap: { most: 2, reach: 9 }, text: 'the dragon goes on through: up to 2 other enemies within 9 m take 35% of the hit.' },
+      x: { name: 'Pinned for the Wyrm', hold: 0.6, feed: 5, text: 'the chain holds it for the dragon: stunned for 0.6 seconds (a boss keeps its feet), and the dragon eats well (5 more Hunger).', then: (w, { rx }) => w.dragonFeed(w.player, rx.feed) },
       c: { name: 'Wyrm Swarm', share: 0.4, radius: 4.5, slow: [0.4, 2], text: 'the dragon dives into the scatter: everything within 4.5 m takes 40% of the hit and is slowed by 40% for 2 seconds.' },
       q: { name: 'Wyrmfire', share: 0.5, leap: { most: 3, reach: 9 }, text: 'the dragon spits fire at up to 3 other enemies within 9 m, for 50% of the hit each.' },
       b2: { name: 'Dragonfall', share: 0.6, radius: 4, stun: 0.6, text: 'the dragon dives with the arrow: everything within 4 m takes 60% of the hit and is stunned for 0.6 seconds.' },

@@ -24,7 +24,7 @@ function setup(spec, spots, seed = 5) {
 { // all twelve are in the book, one for each subclass, and no book skill is only a shape any more
   const kinds = new Set(), shapes = [];
   for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) { if (B[k].type !== 'sig') shapes.push(`${spec} ${B[k].name}`); if (SIG2[B[k].sig]) kinds.add(B[k].sig); }
-  ok(kinds.size === 13, 'twelve new signature skills, one for each subclass (2.15.4: and the Samurai\'s Hundred Moons, a thirteenth)', [...kinds].join(' '));
+  ok(kinds.size === 12, 'twelve new signature skills (2.86.0: the Sharpshooter\'s Long Draw is gone: sim/wyrmwork.js Dragonback)', [...kinds].join(' '));
   ok(shapes.length === 0, 'no skill of the book is only a shape', shapes.join(', '));
 }
 { // Berserker: Blood Frenzy (Battle Trance until 1.69)
@@ -74,14 +74,6 @@ function setup(spec, spots, seed = 5) {
   for (const e of B.foes) { e.def = { ...e.def, boss: true }; e.woundN = 3; e.woundT = 8; e.woundPid = B.w.cur.pid; }
   const g0 = B.foes.map((e) => e.hp); B.cast('b3', 0, 0); B.run(0.7);
   ok(Math.abs((g0[0] - B.foes[0].hp) - (g0[1] - B.foes[1].hp)) < 1, '...but not on a boss: there its health makes no difference');
-}
-{ // Sharpshooter: Long Draw
-  const A = setup('sharpshooter', [[8, 0], [22, 0]]); A.cast('b3', 10, 0); A.run(0.3); A.again('b3', 10, 0); A.run(0.1);
-  const B = setup('sharpshooter', [[8, 0], [22, 0]]); B.cast('b3', 10, 0); B.run(2.05); B.again('b3', 10, 0); B.run(0.1);
-  ok(A.took(A.foes[0]) > 0 && A.took(A.foes[1]) === 0 && B.took(B.foes[1]) > 0 && B.took(B.foes[0]) > A.took(A.foes[0]) * 2.5, 'Long Draw: held, it reaches further (22 m only when drawn) and strikes harder', `${(B.took(B.foes[0]) / A.took(A.foes[0])).toFixed(1)}x`);
-  // (2.15.0) Ko Ko: "it should also only be cancelled by clicking z again": a step no longer looses it (she walks, slowly)
-  const C = setup('sharpshooter', [[8, 0]]); C.cast('b3', 10, 0); C.run(0.5); C.w.command({ type: 'move', x: C.p.x, z: C.p.z + 6 }); C.run(0.6);
-  ok(!!C.p.sigDraw && C.took(C.foes[0]) > 0, 'a step does not loose it (its quick arrows strike meanwhile)');
 }
 { // Windrunner: Kestrel (2.37.0, where Slipstream armed his next roll; Ko Ko: "his skill that buff his next e ... very underwhelming")
   const A = setup('windrunner', [[7, 0], [6, 2]]), hp = A.p.hp, x0 = A.p.x; A.cast('b1', 7, 0); A.run(0.3);

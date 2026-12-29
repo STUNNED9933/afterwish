@@ -2037,7 +2037,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // Sharpshooter (0.42): Ricochet, Steady Breath, the one-shot Deadeye
   {
     const { w, p } = setup('archer', 'sharpshooter');
-    check('Sharpshooter: Q, W and R are Ricochet, Steady Breath and Deadeye', w.kit.q.name === 'Ricochet' && w.kit.w.name === 'Steady Breath' && w.kit.r.name === 'Deadeye');
+    check('Sharpshooter: Q, A and T are Ricochet, Steady Breath and (2.86.0) Dragonsight', w.kit.q.name === 'Ricochet' && w.kit.w.name === 'Steady Breath' && w.kit.r.name === 'Dragonsight');
     // a line of enemies 8 m apart, and one 14 m beyond the last (too far to glance to)
     const line = [6, 14, 22, 30].map((x) => dummy(w, x));
     const lone = dummy(w, 44);
@@ -2054,35 +2054,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.dragonTick = () => {}; /* (28 Dec) her dragon bites whatever she strikes now (test/sharpshooter.test.mjs): kept away here, so only the shot is measured */ p.stats.crit = 0;
     const far = dummy(w, 20);
     const hits = () => w.events.filter((ev) => ev.type === 'damage' && ev.who === 'enemy' && ev.id === far.id).map((ev) => ev.amount);
-    p.cd.r = 0; w.events.length = 0; cast(w, 'r', 40, 0);
-    check('Deadeye: drawn for a second first (0.51): nothing yet, and slowed', hits().length === 0 && !!p.channel && p.channel.slow > 0);
-    run(w, 1.05);
-    const plain = hits()[0];
-    check('Deadeye: one shot, always a crit, then the full cooldown (1.14: shorter)', w.events.some((ev) => ev.type === 'damage' && ev.id === far.id && ev.crit) && p.cd.r > 6, `cd ${p.cd.r.toFixed(1)}`);
-    // twice the attack speed: twice the damage
-    const as0 = p.stats.as;
-    run(w, 0.4); p.stats.as = as0 * 2; p.cd.r = 0; w.events.length = 0; cast(w, 'r', 40, 0); run(w, 1.05);
-    const fast = hits()[0];
-    p.stats.as = as0;
-    check('Deadeye: its damage grows with attack speed', Math.abs(fast / plain - 2) < 0.05, `${plain} -> ${fast}`);
-    // Steady Breath, then Deadeye: 60% more
-    // (2.15.0) the breath's spotting flare (a blow, and a Wyrmmark that can wake the dragon form) loosed away from the
-    // enemy, by hand: this check is the breath's 60% alone
-    run(w, 0.4); p.cd.w = 0; p.tempoUntil = 0; p.sigLink = null; w.command({ type: 'cast', slot: 'w', x: 0, z: -15, free: true }); w.runCommands();
+    // (2.86.0) Deadeye is Dragonsight's finisher now (test/wyrmwork.test.mjs); Steady Breath's 60% is measured on Skyfall
+    const shot = () => { p.cd.x = 0; p.castLock = 0; p.dline = null; p.sigRe = null; p.tempoUntil = 0; p.sigLink = null; w.events.length = 0; w.command({ type: 'cast', slot: 'x', x: 40, z: 0, free: true }); w.runCommands(); run(w, 0.05); return hits()[0]; };
+    far.x = far.px = 12; const plain = shot(); run(w, 3.5); p.cd.w = 0; w.command({ type: 'cast', slot: 'w', x: 0, z: -15, free: true }); w.runCommands();
     check('Steady Breath: a buff, and the next basic attack is a Steady Aim crit', p.empowerT > 0 && p.empowerCrit && (p.swingCount + 1) % w.mods.critEvery === 0);
-    run(w, 0.2); p.cd.r = 0; w.events.length = 0; cast(w, 'r', 40, 0); run(w, 1.05);
-    check('Steady Breath: the next ability deals 60% more', Math.abs(hits()[0] / plain - 1.6) < 0.05 && !(p.empowerT > 0), `${plain} -> ${hits()[0]}`);
-    // Deadeye pierces up to 3 times (0.51): less each, Marked, Pinned, Splinter
-    {
-      const s2 = setup('archer', 'sharpshooter'); s2.p.stats.crit = 0;
-      const line = [3, 7, 11, 15, 22].map((x) => dummy(s2.w, x));
-      const side = dummy(s2.w, 15, 2.2);
-      s2.p.cd.r = 0; s2.w.events.length = 0; cast(s2.w, 'r', 40, 0); run(s2.w, 1.05);
-      const got = (e) => s2.w.events.filter((ev) => ev.type === 'damage' && ev.who === 'enemy' && ev.id === e.id).reduce((a, ev) => a + ev.amount, 0);
-      const d = line.map(got);
-      check('Deadeye: pierces 3 times, each enemy after the first taking less, the 5th untouched', d[0] > d[1] && d[1] > d[2] && d[2] > d[3] && d[3] > 0 && d[4] === 0, d.map(Math.round).join(', '));
-      check('Deadeye: the 2nd is Marked, the 3rd Pinned, the 4th Splinters onto its neighbours', line[1].vulnT > 0 && line[2].state === 'stunned' && got(side) > 0);
-    }
+    run(w, 0.2); const more = shot(); const crit = w.events.find((ev) => ev.type === 'damage' && ev.id === far.id);
+    check('Steady Breath: the next ability deals 60% more', !!crit && more / plain > 1.5 && !(p.empowerT > 0), `${plain} -> ${more}`);
   }
   // Windrunner (1.16): Skirmisher, a passive Q: every basic attack is a gust
   {
@@ -3762,6 +3739,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   }
   check('tooltips: every skill of every class and subclass comes apart into base, per level and ratio, and adds up to what it deals', bad.length === 0 && n === 64 + (CONFIG.MENDER ? 12 : 0), bad.join(', ') || `${n} skills`); // (1.31: 12 subclasses)
   const d = new World({ seed: 2, mode: 'explore', cls: 'archer', save: { v: 2, cls: 'archer', level: 60, skillPoints: 59, spec: 'sharpshooter' } });
+  d.enterForm('sharpshooter'); /* (2.86.0) Deadeye is what ends Dragonsight */
   check("tooltips: Deadeye's damage is shown as scaling with attacks per second", d.abilityBreakdown('r').asScales && !d.abilityBreakdown('q').asScales);
 }
 // --- Banked progress (0.53): bounties and side quests count what you already did ---
@@ -4631,11 +4609,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     p.cd.q = 0; p.castLock = 0;
     w.command({ type: 'cast', slot: 'q', x: pack[0].x, z: pack[0].z }); w.runCommands();
     stepFor(w, 1);
-    check('Fire Across the Field (28 Dec; it was Dragonfire Ricochet, 1.30): her dragon burns the whole pack in one pass, and loads the next Wyrmshot', w.kit.q.sig === 'firepass' && pack.every((o) => o.hp < o.maxHp) && p.kindle && p.kindle.n === 1, pack.map((o) => Math.round(o.maxHp - o.hp)).join());
+    check('Wyrmfire (2.86.0; it was Fire Across the Field): a dragon of flame through what stands on the line', w.kit.q.sig === 'wyrmfire' && pack[0].hp < pack[0].maxHp, pack.map((o) => o.maxHp - o.hp).join());
     for (const o of w.enemies) o.dead = true;
-    p.kindle = null; p.cd.q = 0; p.castLock = 0;
-    w.command({ type: 'cast', slot: 'q', x: p.x + 5, z: p.z }); w.runCommands();
-    check('...and with no one near, it still loads the dragonfire', p.kindle && p.kindle.n === 1);
     const t = mk(10);
     p.cd.w = 0; p.castLock = 0;
     w.command({ type: 'cast', slot: 'w', x: t.x, z: t.z }); w.runCommands();
@@ -4669,115 +4644,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     stepFor(w, 0.4);
     check('...Gale Rush carries her 10 m as a gust', Math.abs(p.x - x0 + 10) < 1.5 && p.form, `${(p.x - x0).toFixed(2)}`);
   }
-  // (1.16.18) Dragonsight remade: Wyrmshot, drawn and loosed, straight through everything on its line
-  {
-    const w = make('archer', 'sharpshooter');
-    const p = w.player;
-    w.player.level = 30; w.recalcStats && w.recalcStats();
-    w.enterForm('sharpshooter');
-    w.dragonTick = () => {}; /* (28 Dec) her dragon bites whatever she strikes now (test/sharpshooter.test.mjs): kept away here, so only the shot is measured */
-    check('Dragonsight (1.16.18): Wyrmshot is ready the moment it wakes', p.form && w.kit.r.name === 'Wyrmshot' && !(p.cd.r > 0), p.cd.r);
-    for (const o of w.enemies) o.dead = true;
-    const mk = (dx) => { const o = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z, level: p.level }); o.x = o.px = p.x + dx; o.z = o.pz = p.z; o.hp = o.maxHp = 1e12; o.state = 'recover'; o.t = 1e9; return o; };
-    const e = mk(8), far = mk(30), off = w.spawnEnemy('grunt', { x: p.x, z: p.z + 20, level: p.level }); off.x = off.px = p.x; off.z = off.pz = p.z + 20; off.hp = off.maxHp = 1e12; off.state = 'recover'; off.t = 1e9;
-    // a tap: a light shot
-    p.castLock = 0; w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z }); w.runCommands();
-    const tap = e.maxHp - e.hp;
-    check('Wyrmshot: a tap looses a light shot at once, through everything on its line (and nothing off it)', tap > 0 && far.hp < far.maxHp && off.hp === off.maxHp);
-    // drawn in full, let go in the Perfect moment
-    for (let i = 0; i < 60; i++) w.step(CONFIG.TICK);
-    const hp0 = e.hp; p.cd.r = 0; p.castLock = 0; w.events.length = 0;
-    w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z, hold: true }); w.runCommands();
-    check('Wyrmshot: held, it draws', !!p.hold && p.hold.type === 'charge');
-    p.cd.q = 0; p.cd.w = 0; p.castLock = 0;
-    w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); w.command({ type: 'cast', slot: 'w', x: e.x, z: e.z }); w.runCommands();
-    check('...Fire Across the Field and Dragon\'s Gaze go while you draw', !!p.hold && p.kindle && p.kindle.n === 1 && e.gazeT > 0);
-    for (let t = 0; t < 1.1; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); }
-    w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
-    const shot = w.events.find((ev) => ev.type === 'cast' && ev.fx === 'wyrmshot');
-    const big = hp0 - e.hp;
-    check('Wyrmshot: drawn in full and let go in time, a Perfect shot, far heavier than a tap (and it bursts, Kindled)', shot && shot.full && shot.perfect && shot.kindled && big > tap * 4, `${shot && shot.perfect} ${(big / tap).toFixed(1)}x`);
-    // three full shots that strike renew Dragonsight
-    let renewed = 0;
-    p.form.dragons = 0;
-    for (let n = 0; n < 3; n++) {
-      p.form.t = 3; p.cd.r = 0; p.castLock = 0;
-      w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z, hold: true }); w.runCommands();
-      for (let t = 0; t < 1.1; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); renewed += w.events.filter((ev) => ev.type === 'formRenew').length; w.events.length = 0; }
-      w.command({ type: 'castUp', slot: 'r' }); w.runCommands(); renewed += w.events.filter((ev) => ev.type === 'formRenew').length; w.events.length = 0;
-    }
-    // (2.37.0) renewed twice at the most now, so the rest of the bar has its time: past that a shot that strikes leaves its clock alone
-    check('Dragonsight (2.37.0): renewed twice, and no more', p.form && p.form.renews === 2 && renewed === 2, `${p.form && p.form.renews} ${renewed}`);
-    const fresh = () => { if (p.form) { p.form.renews = 0; p.form.t = p.form.dur; } }; // (the checks after this are of the shot itself: each with a dragon newly woken)
-    fresh();
-    // (1.16.19) five stages: drawn to the fifth, fifty Deadeyes' weight in one shot
-    for (let i = 0; i < 60; i++) w.step(CONFIG.TICK);
-    const h5 = e.hp; p.cd.r = 0; p.castLock = 0; w.events.length = 0;
-    w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z, hold: true }); w.runCommands();
-    for (let t = 0; t < 5.1; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); }
-    w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
-    const s5 = w.events.find((ev) => ev.type === 'cast' && ev.fx === 'wyrmshot');
-    check('Wyrmshot (1.16.24): five stages, a second each; drawn to the fifth (Perfect), far heavier than one drawn to the first', s5 && s5.stage === 5 && s5.perfect && s5.timing === 'perfect' && (h5 - e.hp) > big * 1.8, `stage ${s5 && s5.stage}, ${((h5 - e.hp) / big).toFixed(1)}x the first`);
-    // (1.16.24) and how it went is told: early, late, Perfect
-    fresh();
-    p.cd.r = 0; p.castLock = 0; w.events.length = 0;
-    w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z, hold: true }); w.runCommands();
-    for (let t = 0; t < 1.6; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); }
-    w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
-    const late = w.events.find((ev) => ev.type === 'cast' && ev.fx === 'wyrmshot');
-    check('Wyrmshot (1.16.24): let go between stages, it says how late (and it is not Perfect)', late && !late.perfect && late.timing === 'late' && late.off > 0.2, late && `${late.timing} ${late.off}`);
-    check('Dragonsight (1.16.18): a fully drawn shot that strikes renews it in full', renewed >= 1 && p.form && p.form.t > 9, `${renewed} ${p.form && p.form.t.toFixed(1)}`);
-    // (1.21.3) Perfect is ten times a tap a stage, not five: twice an early or late shot at the same stage
-    w.dragonTick = () => {}; for (const q of w.projectiles) if (q.keep) q.dead = true; // (28 Dec) her dragon kept away: only the shot is measured
-    const draw1 = (secs) => {
-      fresh();
-      for (let i = 0; i < 60; i++) w.step(CONFIG.TICK);
-      e.gazeT = 0; e.gazeN = 0; p.kindle = null; p.cd.r = 0; p.castLock = 0; w.events.length = 0;
-      const h = e.hp;
-      w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z, hold: true }); w.runCommands();
-      for (let t = 0; t < secs; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); }
-      w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
-      return { d: h - e.hp, ev: w.events.find((ev) => ev.type === 'cast' && ev.fx === 'wyrmshot') };
-    };
-    const pf = draw1(1.1), lt = draw1(1.6);
-    const ratio = pf.d / lt.d;
-    check('Wyrmshot (1.21.3): Perfect is ten times a tap a stage (twice an early or late shot at the same stage)', pf.ev && pf.ev.perfect && pf.ev.stage === 1 && lt.ev && !lt.ev.perfect && lt.ev.stage === 1 && ratio > 1.8 && ratio < 2.2, ratio.toFixed(2));
-    // (1.21.3) a draw held past Dragonsight's end keeps it until the shot is loosed; one that strikes renews it in full
-    fresh(); p.form.t = 0.4; p.cd.r = 0; p.castLock = 0;
-    w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z, hold: true }); w.runCommands();
-    for (let t = 0; t < 1.1; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: e.x, z: e.z }); w.step(CONFIG.TICK); }
-    const kept = !!p.form && p.form.t <= 0;
-    w.command({ type: 'castUp', slot: 'r' }); w.runCommands();
-    check('Dragonsight (1.21.3): a draw held past its end keeps it; the shot strikes, and it is renewed in full', kept && !!p.form && p.form.t >= 11.9, `${kept} ${p.form && p.form.t}`);
-    // ...and a held-over shot that strikes nothing lets it go
-    p.form.t = 0.4; p.cd.r = 0; p.castLock = 0;
-    const away = { x: p.x - 30, z: p.z - 30 };
-    for (const o of w.enemies) if (o !== e) { o.x = p.x + 60; o.z = p.z + 60; } // (2.14.0) packs: nobody that way
-    w.command({ type: 'cast', slot: 'r', x: away.x, z: away.z, hold: true }); w.runCommands();
-    for (let t = 0; t < 1.1; t += CONFIG.TICK) { if (Math.round(t / CONFIG.TICK) % 4 === 0) w.command({ type: 'aim', x: away.x, z: away.z }); w.step(CONFIG.TICK); }
-    w.command({ type: 'castUp', slot: 'r' }); w.runCommands(); w.step(CONFIG.TICK);
-    check('Dragonsight (1.21.3): ...one that strikes nothing lets it go', !p.form);
-    // (1.21.3) her dragon guard: a big blow taken whole, a small one not; back 10 s after the last hit, or as a bar breaks
-    p.hp = p.stats.maxHp; p.dguard = true;
-    const small = p.stats.maxHp * 0.1;
-    w.takeDamage(small, null);
-    const tookSmall = p.hp < p.stats.maxHp && p.dguard === true;
-    const hpB = p.hp;
-    w.takeDamage(p.stats.maxHp * 0.5, null);
-    const blocked = p.hp === hpB && p.dguard === false;
-    w.takeDamage(p.stats.maxHp * 0.5, null);
-    const second = p.hp < hpB;
-    p.hp = p.stats.maxHp;
-    for (let t = 0; t < 9; t += CONFIG.TICK) w.step(CONFIG.TICK);
-    const notYet = p.dguard === false;
-    for (let t = 0; t < 1.3; t += CONFIG.TICK) w.step(CONFIG.TICK);
-    check('Dragon guard (1.21.3): a blow of a fifth of her life or more is taken whole (a smaller one is not); one at a time; back 10 seconds after the last hit', tookSmall && blocked && second && notYet && p.dguard === true, `${tookSmall} ${blocked} ${second} ${notYet} ${p.dguard}`);
-    p.dguard = false; p.dguardT = 10;
-    e.bars = 100; e.hp = e.maxHp * 0.505;
-    w.hitEnemy(e, e.maxHp * 0.03, { source: 'basic', canCrit: false }); // (gear rework) enough to break the bar whatever the gear (it leaned on a crit)
-    check('Dragon guard (1.21.3): ...or at once as she breaks one of a hundred-bar boss\'s bars', p.dguard === true, `${(e.hp / e.maxHp).toFixed(4)} ${e.dead}`);
-    e.bars = 0;
-  }
+  // (2.86.0) Wyrmshot, drawn and loosed in Dragonsight (1.16.18 to 2.85), is gone: the form's kit is Wyrmfire, Dragon's Gaze, Wyrmstep and Deadeye to end it (test/wyrmwork.test.mjs)
   // (2.17.0) Caelum is the end of the climb: all four maps at 200 (they were 180, 185, 190, 195), each a little stronger than the last (levels200.js CAELUM_STEP)
   check('Caelum (level 200): its strength is its level now (all four at 200), with no harder-again on top', CL.hard.hp === 1 && CL.hard.dmg === 1 && MAPS.skyroad.level === 200 && MAPS.zenith.level === 200);
 }

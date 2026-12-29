@@ -63,14 +63,11 @@ const make = (lv = 60) => {
   ok(pack.t < one.t / 2 && boss.t < one.t / 1.8, 'a pack and a boss both feed it far faster than one small enemy', `pack ${pack.t}s, boss ${boss.t}s, one ${one.t}s`);
   const { w, p, run, cast, evs } = pack.T;
   ok(evs.filter((e) => e.type === 'hungerFull').length === 1 && !p.form, 'full: it says so once, and waits for her');
-  cast('r', 8, 0); run(0.2);
-  ok(p.form && p.form.id === 'sharpshooter' && p.hunger === 0, 'R wakes it: Dragonsight');
-  ok(w.dragonOf().big && w.dragonOf().radius >= DRAGON.great.radius, '...and the dragon is at its full size');
-  const h = pack.es.map((e) => e.hp), behind = pack.T.mk(-8, 0); cast('q', 30, 0); run(1.2);
-  ok(pack.es.every((e, i) => e.hp < h[i]) && behind.hp < behind.maxHp && p.kindle, 'its Q crosses the whole field, from behind her, and loads the next great shot');
-  ok(!(p.hunger > 0), 'no Hunger while it is full grown');
-  p.form.t = 0.01; run(0.5); ok(!p.form && p.formRestT > 0, 'it shrinks again, and rests'); run(1); ok(!w.dragonOf().big, '...a companion as before');
-  p.hunger = 40; cast('r', 8, 0); run(0.8); ok(!p.form, 'R with its Hunger not full is Deadeye');
+  // (2.86.0) full, it is D's: the next Strafing Fire is the whole field (it was R, and Dragonsight; that is her Limit Break now: test/wyrmwork.test.mjs)
+  cast('b1', 30, 0); run(0.1); ok(p.hunger < DRAGON.hunger.max && evs.some((e) => e.type === 'sig' && e.sig === 'hound' && e.k === 'strafe' && e.big), 'fed full, D sends it across the whole field');
+  cast('r', 8, 0); run(0.8); ok(p.form && p.form.id === 'sharpshooter' && w.dragonOf().big && w.dragonOf().radius >= DRAGON.great.radius, 'T: Dragonsight, and the dragon at its full size');
+  p.hunger = 0; run(1); ok(!(p.hunger > 0), 'no Hunger while it is full grown');
+  p.form.t = 0.01; run(1.2); ok(!p.form, 'it shrinks again'); run(1); ok(!w.dragonOf().big, '...a companion as before');
 }
 { // three Wyrmmarks alone wake nothing now
   const { w, p, mk, run } = make(); const a = mk(8, 0); w.addWyrmmark(a, 3); w.addWyrmmark(a, 3); run(0.2);

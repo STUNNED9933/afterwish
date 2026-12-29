@@ -44,7 +44,7 @@ export const CODEX_ENTRIES = {
     P('q', 'e', 'Parting Volley', 'burst', { r: 4, mult: 1, src: 'q', at: 'target' }, 'Loose, then roll: the arrows follow you down.', 'Evasive Roll within a moment of Ricochet brings its arrows down on its target (4 m, 100% of Ricochet).'),
     P('w', 'q', 'Breath of the Wyrm', 'spread', { most: 3, reach: 9, share: 0.6 }, 'Breathe, then loose: the arrow finds more.', 'Ricochet right after Steady Breath bounces to 3 more enemies within 9 m (60%).'),
     P('e', 'w', 'Steady Ground', 'haste', { slots: ['e'], share: 0.5 }, 'Roll, then breathe.', 'Steady Breath straight after Evasive Roll brings Evasive Roll back 50% sooner.'),
-    P('z', 'e', 'Pinned Retreat', 'prime', { r: 0, slow: 0.5, at: 'from', rr: 5 }, 'Pierce, then roll away.', 'Evasive Roll after Piercing Shot leaves everything within 5 m of where you were slowed 50% for 2 seconds.'),
+    P('z', 'e', 'Pinned Retreat', 'prime', { r: 0, slow: 0.5, at: 'from', rr: 5 }, 'Flush, then roll away.', 'Evasive Roll after Flush leaves everything within 5 m of where you were slowed 50% for 2 seconds.'),
   ],
   windrunner: [
     P('q', 'e', 'Riding the Gust', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'from' }, 'Let the wind out, then go with it.', 'Evasive Roll within a moment of Headwind leaves a burst of air where you were (4 m, 80% of Headwind).'),

@@ -47,8 +47,6 @@ function setup(spec, spots) {
   ok(A.p.x < x0 - 4 && A.took(A.foes[0]) > 0, 'Chain Shot throws her 4.5 m back from where she aimed', (x0 - A.p.x).toFixed(1));
   const B = setup('corsair', [[9, 0]]); const bx = B.p.x; B.press('b2', -10, 0); B.run(0.4);
   ok(B.p.x > bx + 4, 'aimed behind her, it carries her forward', (B.p.x - bx).toFixed(1));
-  const C = setup('sharpshooter', [[8, 0]]); const cx = C.p.x; C.press('b3', 10, 0); C.run(2.05); C.press('b3', 10, 0); C.run(0.4);
-  ok(C.p.x < cx - 5, 'a full Long Draw throws her 6 m back', (cx - C.p.x).toFixed(1));
 }
 { // chains
   const A = setup('assassin', [[5, 0]]), full = A.w.abilityCooldown('b2');

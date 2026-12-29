@@ -55,7 +55,7 @@ export const JOBS = {
     name: 'Dragoneye', master: 'm_sharpshooter', color: 0xffc23a,
     blurb: 'Every shot is a promise that something will fall.',
     perks: [
-      { name: 'Pillars of Dawn', key: 'R', text: 'Everything Deadeye or Wyrmshot strikes is struck again a moment later by a pillar of light from the sky, for 20% of the shot.' },
+      { name: 'Pillars of Dawn', key: 'R', text: 'Everything Deadeye strikes is struck again a moment later by a pillar of light from the sky, for 20% of the shot.' },
       { name: "Wyrm's Patience", key: 'passive', text: 'Long Watch keeps growing further out: up to 55% more (from 40%).' },
     ],
     dmg: 1.14,

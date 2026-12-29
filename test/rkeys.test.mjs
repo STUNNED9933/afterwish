@@ -57,7 +57,11 @@ const D = (p) => Math.hypot(p.x, p.z);
 }
 { // the Archers
   const rope = (spec, spots) => { const A = setup(spec, spots); A.w.turrets = []; A.press(20, 0); A.run(0.3); return A; };
-  const Z = rope('sharpshooter', [[8, 5], [8, -6]]), sx = Z.p.snare.x; Z.press(20, 0); Z.run(0.8); ok(Math.abs(Z.p.x - sx) < 1.2 && Z.took(Z.foes[0]) > 0 && Z.foes[1].wyrm && Z.foes[1].wyrm.n >= 1, 'Zipline: along the rope, arrows at the nearest, a Wyrmmark', `${Z.p.x.toFixed(1)} ${sx.toFixed(1)} ${Z.took(Z.foes[0])} ${JSON.stringify(Z.foes[0].wyrm)} ${Z.w.kit.x.name}`);
+{ // (2.86.0) the Sharpshooter's: Dragonline (sim/wyrmwork.js)
+    const Z = setup('sharpshooter', [[6, 0.3], [9, -0.4], [12, 0.2]]); Z.press(20, 0); Z.run(0.2); ok(Z.p.dline && Z.p.dline.ids.length === 3 && Z.foes.every((e) => Z.took(e) > 0 && e.wyrm), 'Dragonline: three on the chain, each struck and Wyrmmarked'); const h = Z.took(Z.foes[2]);
+    Z.press(4, 9); Z.run(0.7); ok(!Z.p.dline && Z.foes.every((e) => Math.hypot(e.x - 4, e.z - 9) < 3) && Z.took(Z.foes[2]) > h, 'press again: hauled to where she points, and slammed', Z.foes.map((e) => `${e.x.toFixed(1)},${e.z.toFixed(1)}`).join(' '));
+    const Y = setup('sharpshooter', [[8, 0], [6, 0]]); Y.foes[0].def = { ...Y.foes[0].def, boss: true }; const x0 = Y.foes[0].x; Y.press(20, 0); Y.run(0.2); const a = Y.took(Y.foes[0]); Y.press(8, 0); Y.run(0.7); ok(Math.abs(Y.foes[0].x - x0) < 1.5 && Y.took(Y.foes[0]) > a, 'a boss takes the slam where it stands');
+  }
   const K = rope('windrunner', []); K.p.cd.e = 5; const kx = K.p.snare.x; K.press(10, 12); K.run(0.15); const mid = K.p.z; K.run(0.8); ok(mid > 2 && K.p.x > kx + 3 && !(K.p.cd.e > 0) && !K.p.kite, 'Kite: round the arrow on the side she points, off with a gust, her roll ready', `${mid.toFixed(1)} ${K.p.x.toFixed(1)} ${kx.toFixed(1)}`);
   const G = rope('grovekeeper', [[7, 0.2], [9, -0.2]]), gx = G.p.snare.x; const tripped = G.p.snare.trip.length; G.press(20, 0); G.run(1); ok(G.w.turrets.length === 1 && G.p.x > gx + 3 && (tripped === 0 || G.foes.some((e) => Math.hypot(e.x - gx, e.z) < 2.6)), 'Slingvine: over it and beyond, a spirit where it stuck, the tripped at its roots', `${tripped} ${G.p.x.toFixed(1)} ${gx.toFixed(1)} ${G.foes.map((e) => e.x.toFixed(1))}`);
 }

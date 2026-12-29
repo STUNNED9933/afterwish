@@ -11,6 +11,7 @@
 // (`sigDelayed`); a second press while `player.sigRe` stands is `sigRecast`. Every one emits `sig` events for the
 // renderer (render/sigfx.js) and has its own aim indicator (ui/aim.js, `sigParts`).
 import { RED } from './redwork.js';
+import { RKEY } from './rkeys.js'; // (2.86.0)
 import { SW_SIGS } from './shieldwork.js';
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { FORM } from './forms.js';
@@ -347,6 +348,7 @@ export const sigMethods = {
         for (const e of this.enemies) { if (e.dead || e.state === 'spawn') continue; const d = dist(e.x, e.z, ax, az) - e.radius; if (d < best) { best = d; t = e; } }
         if (t && t.wyrmId && t.spentT > 0 && this.wyrmCatch(t)) { say('cast', { tx: t.x, tz: t.z }); break; } // (1.61) on a spent wild wyrm: the catch
         const fx = this.wyrmFx ? this.wyrmFx(p) : {};
+        if ((p.hunger || 0) >= DRAGON.hunger.max && !p.form) { const G = DRAGON.great; p.hunger = 0; this.dragonSend(slot, dmg * G.fed, { x: p.x - cos * G.back, z: p.z - sin * G.back, a, len: G.len + G.back, width: G.width, speed: G.speed, loud: true }); break; } // (2.86.0) fed full: across the whole field
         this.dragonSend(slot, dmg, { x: p.x, z: p.z, a, len: DRAGON.strafe.len + (fx.far || 0), width: DRAGON.strafe.width, speed: DRAGON.strafe.speed });
         break;
       }
@@ -410,6 +412,10 @@ export const sigMethods = {
       case 'lantern': case 'farbell': case 'kindly': case 'secondwind': case 'evensong': this.castMender(slot, def, x, z, a, dmg, range, ax, az, say); break; // sim/mender.js
       case 'tripline': this.castTripline(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's R (sim/archerkit.js)
       case 'rend': this.castRend(slot, def, x, z, a, dmg, say); break; // (2.81.0) sim/redwork.js
+      case 'flush': this.castFlush(slot, x, z, a, dmg, say); break; // (2.86.0) sim/wyrmwork.js
+      case 'dline': this.castLine(slot, x, z, a, dmg, say); break;
+      case 'dback': this.castBack(slot, a, dmg, RKEY.dragon.secs, say); break;
+      case 'wyrmfire': this.castWyrmfire(slot, x, z, a, dmg, say); break;
       case 'updraft': this.castUpdraft(slot, x, z, a, dmg, say); break; // (2.84.0) sim/skywork.js
       case 'home': this.castHome(slot, x, z, a, dmg, say); break;
       case 'briar': this.castBriar(slot, x, z, a, dmg, say); break;

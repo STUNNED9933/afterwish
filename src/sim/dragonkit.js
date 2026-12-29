@@ -1,7 +1,7 @@
 // (28 Dec 2026) The Sharpshooter's dragon, a companion. Ko Ko: "not making use of the dragon and not good enough dragon attacks. bossing form is also hard to trigger for mobbing"; "it should be a companion that fight along sider
 // her". It was a key: there for six seconds in ten, and all that her other skills do with it (chains.js REACTIONS) waited for it to be circling that very enemy. Now it never leaves. An arrow is an order: it goes for whatever she
-// struck last and bites everything round it; she stops shooting, and it comes home to her shoulder. D sends it down a line in fire. All that it strikes feeds its Hunger, and when that is full, R calls it to its full size
-// (Dragonsight, forms.js), when she chooses: three Wyrmmarks on ONE enemy never came in a pack, where every arrow marks somebody else. She is never a dragon herself.
+// struck last and bites everything round it; she stops shooting, and it comes home to her shoulder. D sends it down a line in fire. All that it strikes feeds its Hunger, and when that is full, D sends it at its full size
+// across the whole field (2.86.0; it was R, and Dragonsight, which is her Limit Break now): three Wyrmmarks on ONE enemy never came in a pack, where every arrow marks somebody else. She is never a dragon herself.
 // The dragon is one of her projectiles (kind 'sig', sig 'hound', keep: true), so that a friend online sees it as she does; the dragonfire of Wyrm's Roar is the same thing without `keep`, drawn as fire (signature.js, render/sigfx.js).
 import { dCos, dSin } from './dmath.js';
 
@@ -12,7 +12,7 @@ export const DRAGON = {
   mark: 0.12, // harder for each Wyrmmark on what it bites
   every: 3, // every third bite leaves one on the enemy it circles
   strafe: { len: 18, width: 4.6, speed: 38 }, // D: the line of fire
-  great: { radius: 5, bite: 1.6, len: 38, width: 9, speed: 62, back: 15 }, // at its full size (Dragonsight): its reach, its bite, and Q's pass across the field, begun `back` metres behind her
+  great: { radius: 5, bite: 1.6, len: 38, width: 9, speed: 62, back: 15, fed: 2.4 }, // at its full size (Dragonsight): its reach, its bite, and Q's pass across the field, begun `back` metres behind her
   hunger: { max: 100, bite: 1.15, strafe: 2.4, answer: 1.6, boss: 3.6, most: 5 }, // what an enemy bitten, one passed over in fire, and one struck by an answer to her skills each feed it; a boss counts for more; `most` enemies count at once
 };
 const dist = (ax, az, bx, bz) => Math.sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz));
@@ -27,7 +27,7 @@ export const dragonMethods = {
   /** Each step, for a Sharpshooter: her dragon is there, as strong as D is now. */
   dragonTick(p) {
     if (p.spec !== 'sharpshooter') return;
-    const on = !p.dead && !(this.map && this.map.safe) && this.abilityUnlocked('b1') && this.kit && this.kit.b1 && this.kit.b1.sig === 'hound';
+    const on = !p.dead && !(this.map && this.map.safe && !this.realm && !this.practice) /* (2.86.0) it was missing wherever a player tries her: Bram's Yard is a safe map */ && this.abilityUnlocked('b1') && this.kit && this.kit.b1 && this.kit.b1.sig === 'hound';
     if (!on) { const pr = this.dragonOf(); if (pr) pr.dead = true; return; }
     const pr = this.dragonOf() || this.dragonCome(p);
     const fx = this.wyrmFx ? this.wyrmFx(p) : {}, big = !!(p.form && p.form.id === 'sharpshooter');
@@ -74,11 +74,11 @@ export const dragonMethods = {
   },
 
   /** Sent down a line in fire, from (x, z) along `a`: everything within `width` is struck once, as it is passed. */
-  dragonSend(slot, dmg, { x, z, a, len, width, speed, loud }) {
+  dragonSend(slot, dmg, { x, z, a, len, width, speed, loud, hush }) {
     const pr = this.dragonOf() || this.dragonCome(this.player);
     pr.run = { x, z, a, len, width, speed, d: 0, dmg, slot, hit: new Set(), n: 0 };
     pr.x = pr.px = x; pr.z = pr.pz = z; pr.home = false;
-    this.emit('sig', { k: 'strafe', slot, sig: 'hound', x, z, dir: a, len, width, secs: len / speed, big: !!loud || undefined });
+    this.emit('sig', { k: hush ? 'dive' : 'strafe', slot, sig: 'hound', x, z, dir: a, len, width, secs: len / speed, big: !!loud || undefined });
     return true;
   },
   dragonRun(pr, dt) {
@@ -105,15 +105,5 @@ export const dragonMethods = {
     const was = p.hunger || 0;
     p.hunger = Math.min(DRAGON.hunger.max, was + n);
     if (was < DRAGON.hunger.max && p.hunger >= DRAGON.hunger.max) this.emit('hungerFull', { x: p.x, z: p.z });
-  },
-  /** R, with its Hunger full. */
-  dragonWake(slot) {
-    const p = this.player;
-    if (slot !== 'r' || this.recasting || p.spec !== 'sharpshooter' || p.form || p.dead || !((p.hunger || 0) >= DRAGON.hunger.max) || !this.abilityUnlocked('r')) return false;
-    p.castLock = 0.3;
-    if (!this.enterForm('sharpshooter')) return false;
-    p.hunger = 0;
-    this.emit('cast', { slot, fx: 'transform', spec: 'sharpshooter', x: p.x, z: p.z, noMove: true });
-    return true;
   },
 };

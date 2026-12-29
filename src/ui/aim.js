@@ -13,6 +13,7 @@ import { MENDER } from '../sim/mender.js';
 import { bankPath, rayHit, bankObstacles, bankAuto, TRIP, BANK, EVO_ARCHER } from '../sim/archerkit.js'; // (2.7.1); (2.8.0) the Evolutions
 import { FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
 import { VEIL, bowed } from '../sim/veilwork.js'; // (2.82.0)
+import { WYRMWORK } from '../sim/wyrmwork.js'; // (2.86.0)
 import { SKY, GROVE, SNIPE } from '../sim/skywork.js'; // (2.84.0)
 import { PRISM } from '../sim/prismwork.js'; // (2.83.0)
 import { WELL } from '../sim/wellwork.js'; // (2.83.0)
@@ -314,6 +315,10 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       if (!mine.length) ring(ax, az, S.radius, 0.35);
       break;
     }
+    case 'flush': { const S = WYRMWORK.flush; if (p && p.flush && world.time < p.flush.until) { for (const e of foes) if (p.flush.ids.includes(e.id)) { ring(e.x, e.z, (e.radius || 0.6) + 0.4, 1, 0xffffff); band(hx, hz, Math.atan2(e.z - hz, e.x - hx), Math.hypot(e.x - hx, e.z - hz), 0.08, 0.7, 0xffd25a); } break; } const d = Math.max(2, Math.min(S.reach, Math.hypot(gx - hx, gz - hz))); ring(hx, hz, S.reach, 0.25, 0xffb040); lane(hx, hz, dir, d, S.width, 0xffb040); ring(hx + cos * d, hz + sin * d, S.r, 1, 0xffd25a); for (const e of foes) if (Math.hypot(e.x - hx - cos * d, e.z - hz - sin * d) <= S.r + (e.radius || 0.6)) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); break; } // (2.86.0)
+    case 'dline': { const S = WYRMWORK.line; if (p && p.dline && world.time < p.dline.until) { const d = Math.max(2, Math.min(S.reach, Math.hypot(gx - hx, gz - hz))), tx = hx + cos * d, tz = hz + sin * d; ring(hx, hz, S.reach, 0.25, 0xffb040); ring(tx, tz, S.r, 1, 0xffd25a); for (const e of foes) if (p.dline.ids.includes(e.id)) { ring(e.x, e.z, (e.radius || 0.6) + 0.4, 1, 0xffffff); band(e.x, e.z, Math.atan2(tz - e.z, tx - e.x), Math.hypot(tx - e.x, tz - e.z), 0.1, 0.7, 0xffd25a); } break; } lane(hx, hz, dir, S.len, S.width, 0xffb040); arrow(hx + cos * (S.len - 0.5), hz + sin * (S.len - 0.5), dir, 1.1, 0.95, 0xffd25a); for (const e of foes) if (inLane(e.x, e.z, hx, hz, cos, sin, S.len, S.width, e.radius || 0.6)) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); break; }
+    case 'dback': { const S = WYRMWORK.back; if (p && p.rk && p.rk.k === 'dragon') { const d = Math.min(S.dive, Math.hypot(gx - hx, gz - hz)); ring(hx, hz, S.dive, 0.25, 0xffb040); ring(hx + cos * d, hz + sin * d, S.r, 1, 0xffd25a); } else ring(hx, hz, S.reach, 0.6, 0xffb040); break; }
+    case 'wyrmfire': { const S = WYRMWORK.fire, n = p && p.form && world.time < (p.form.fireUntil || 0) ? (p.form.fireN % 3) + 1 : 1; if (n === 3) lane(hx - cos * 12, hz - sin * 12, dir, 46, 8, 0xffb040); else for (const a of n === 2 ? [dir - S.turn, dir + S.turn] : [dir]) lane(hx, hz, a, S.len, S.width, 0xffb040); break; }
     case 'updraft': { const d = Math.min(SKY.up.reach, Math.hypot(gx - hx, gz - hz)); ring(hx, hz, SKY.up.reach, 0.25, 0xc8ffd8); ring(hx + cos * d, hz + sin * d, SKY.up.r, 1, 0xc8ffd8); break; } // (2.84.0)
     case 'home': { const n = p && p.homeN && world.time < p.homeUntil ? p.homeN : 0, w = SKY.home.width * (n >= SKY.home.most ? 1.9 : 1); lane(hx, hz, dir, SKY.home.len, w, 0xc8ffd8); arrow(hx + cos * SKY.home.len, hz + sin * SKY.home.len, dir, 0.9); ring(hx, hz, SKY.home.catch, 0.5, 0xc8ffd8); break; }
     case 'briar': { const B = p && p.briar, d = Math.max(2, Math.min(GROVE.wall.reach, Math.hypot(gx - hx, gz - hz))), x = B ? B.x : hx + cos * d, z = B ? B.z : hz + sin * d, a = B ? B.a : dir + Math.PI / 2, L = GROVE.wall.len / 2; lane(x - Math.cos(a) * L, z - Math.sin(a) * L, a, L * 2, B ? GROVE.wall.deep + GROVE.wall.near * 2 : GROVE.wall.deep, 0xb8f08a); break; }

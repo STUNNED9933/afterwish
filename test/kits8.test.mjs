@@ -282,20 +282,15 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   }
   // ---- Tripline's
   {
-    const { w, p, live } = hero(40);
-    const [a, b] = live; a.x = p.x + 4; a.z = p.z; b.x = p.x + 8; b.z = p.z;
-    p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: p.x + 20, z: p.z, free: true }); steps(w, 2);
-    ok(p.snare && p.snare.eid == null && p.snare.trip.includes(a.id) && p.snare.trip.includes(b.id) && Math.abs(p.snare.x - p.x - EVO_ARCHER.throughRange) < 0.6, 'Through and Into (2nd Job): through both, tripping each, to the ground at 20 m', JSON.stringify(p.snare && { x: p.snare.x - p.x, trip: p.snare.trip }));
+    // (2.86.0) a Sharpshooter's R is Dragonline (sim/wyrmwork.js): 16 m, and 5 m further with the 2nd Job's trick
+    const reach = (on) => { const { w, p, live } = hero(40), was = w.evoOn.bind(w); w.evoOn = (s, id) => id === 'through' ? on : was(s, id); const [a, b] = live; a.x = p.x + 4; a.z = p.z; b.x = p.x + 19; b.z = p.z; p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: p.x + 20, z: p.z, free: true }); steps(w, 2); return p.dline ? p.dline.ids.length : 0; };
+    ok(reach(false) === 1 && reach(true) === 2, 'Through and Into (2nd Job): the chain goes 5 m further', `${reach(false)} ${reach(true)}`);
   }
   {
     const { w, p, live } = hero(70);
-    const [tripped] = live; tripped.x = p.x + 5; tripped.z = p.z;
-    p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: p.x + 20, z: p.z, free: true }); steps(w, 2);
-    tripped.x = p.x + 5; tripped.z = p.z + 5; // (it stumbles clear of the rope)
-    const d0 = Math.hypot(tripped.x - p.x, tripped.z - p.z), h0 = tripped.hp;
-    w.command({ type: 'cast', slot: 'x', x: p.x + 20, z: p.z }); steps(w, 60);
-    const d1 = Math.hypot(tripped.x - p.x, tripped.z - p.z);
-    ok(tripped.hp < h0 && d1 > d0 - 0.5, 'Snap Volley (3rd Job): an arrow flies at the tripped enemy (it stays where it is)', `${h0 - tripped.hp} ${d0.toFixed(1)} -> ${d1.toFixed(1)}`);
+    const [tripped] = live; tripped.x = p.x + 5; tripped.z = p.z; w.dragonTick = () => {}; const shots = [], em = w.emit.bind(w); w.emit = (t, d) => { if (t === 'sig' && d.sig === 'flush' && d.k === 'hit') shots.push(d.k); return em(t, d); };
+    p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: p.x + 20, z: p.z, free: true }); steps(w, 6);
+    w.command({ type: 'cast', slot: 'x', x: p.x + 6, z: p.z, free: true }); steps(w, 30); ok(tripped.hp < tripped.maxHp && shots.length >= 1, 'Snap Volley (3rd Job): an arrow flies at everyone on the chain as it is hauled', shots.join());
   }
 // ---- Bank Shot's
   const bank = (level, id, place) => {

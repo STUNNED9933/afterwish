@@ -3745,7 +3745,7 @@ export class Renderer {
       });
     }
     if (!D.on) { D.on = true; D.g.visible = true; if (!D.lunge) D.trail.length = 0; }
-    if (opt) { D.look = opt.look; D.wild = opt.wild; D.catchK = opt.k || 0; D.circle = opt.circle || 0; D.big = opt.size || 1; D.run = opt.run || null; } // (1.71.9) circle: the ring it flies round a foe (a Circling Wyrm) // (1.62) a wild wyrm: the look it has, and whether it is spent (2); (1.65) or caught (3: its last flight, k from 0 to 1)
+    if (opt) { D.look = opt.look; D.wild = opt.wild; D.catchK = opt.k || 0; D.circle = opt.circle || 0; D.big = opt.size || 1; D.run = opt.run || null; D.perch = !!opt.perch; } // (1.71.9) circle: the ring it flies round a foe (a Circling Wyrm) // (1.62) a wild wyrm: the look it has, and whether it is spent (2); (1.65) or caught (3: its last flight, k from 0 to 1)
     { // (1.65) Ko Ko: "Wild dragons should be much bigger (boss size)". Everything in its group is placed in the world's
       // own coordinates, so the whole group is scaled about the spot it circles: body, wings, ring and height together.
       const S = D.wild === 3 ? WYRM.size * (1 - D.catchK) * (1 - D.catchK) + 0.05 : D.wild ? WYRM.size : D.big || 1;
@@ -3779,16 +3779,18 @@ export class Renderer {
     } else if (D.run) {
       // (28 Dec) sent down a line: straight and low, its head where the fire is
       hx = 0; hz = 0; hy = 1.05 + 0.1 * Math.sin(D.t * 9);
+      if (D.run.ride != null) { hx = (Math.cos(D.run.ride) * 1.7) / os; hz = (Math.sin(D.run.ride) * 1.7) / os; hy = (1.0 + 0.12 * Math.sin(D.t * 7)) / os; } // (2.86.0) she is on its back: its head goes before her
     } else {
       // its head: round her, rising and falling, a little faster at times
       // (1.62) a winged one flies a wider ring, above her head: its wings are not to pass through her
       // a wild one wheels fast and low over its own ground; spent, it sinks and barely turns
       const wide = !!(D.wyrm && D.wyrm.wings), wild = D.wild || 0;
-      const a = D.t * (D.circle ? 2.4 : wild === 3 ? 6.5 : wild === 2 ? 0.45 : wild ? 1.5 : wide ? 1.25 : 1.7), r = (D.circle || (wild === 3 ? 1.3 : wild === 2 ? 0.8 : wild ? 1.15 : wide ? 2.0 : 1.25)) + 0.18 * Math.sin(D.t * 1.3);
+      const a = D.t * (D.circle ? 2.4 : wild === 3 ? 6.5 : wild === 2 ? 0.45 : wild ? 1.5 : wide ? 1.25 : 1.7), r = (D.circle || (wild === 3 ? 1.3 : wild === 2 ? 0.8 : wild ? 1.15 : wide ? 2.0 : 1.25)) * (D.perch ? 0.5 : 1) + (D.perch ? 0.05 : 0.18) * Math.sin(D.t * 1.3); // (2.86.0) `perch`: in a town, close round her head and high. Ko Ko: "the sharpshooter dragon model often clips into buildings in towns"
       hx = x + Math.cos(a) * r; hz = z + Math.sin(a) * r; hy = base + (wild === 3 ? 1.2 + 26 * D.catchK * D.catchK : wild === 2 ? 0.6 : wild ? 1.5 : wide ? 2.5 : 1.45) + (wild === 2 ? 0.08 : 0.3) * Math.sin(D.t * 2.6);
       // (1.62) hers, winged: its ring lies behind her (away from the camera, which looks from the south and above), so
       // it turns over her shoulders and never across her: from in front, a body that wide hid her once a lap (seen)
-      if (wide && !wild && !D.circle) hz = z - 1.25 + Math.sin(a) * 1.1;
+      if (D.perch) hy += wide ? 0.7 : 1.2; // (2.86.0)
+      else if (wide && !wild && !D.circle) hz = z - 1.25 + Math.sin(a) * 1.1;
     }
     D.at = land(hx, hy, hz);
     if (D.wyrm) {
@@ -6338,7 +6340,7 @@ export class Renderer {
     const z = lerp(p.pz, p.z, alpha) + (pr ? pr.dz : 0);
     let y = 0;
     if (p.leap) y = Math.sin(Math.PI * Math.min(1, p.leap.t / p.leap.dur)) * 5.5;
-    if (p.ride && p.ride.k === 'shield') y += 0.16; else if (p.ride && p.ride.k === 'whale') y += 0.95; // (2.68.0) on her shield; on her whale
+    if (p.ride && p.ride.k === 'shield') y += 0.16; else if (p.ride && p.ride.k === 'whale') y += 0.95; else if (p.ride && p.ride.k === 'dragon') { y += 1.25; this.backDive = 0; } /* (2.86.0) */ else if (this.backDive > 0) { this.backDive -= dt; y += Math.max(0, 1.25 * Math.min(1, this.backDive / 0.2)); /* (the dive: down with it) */ } // (2.68.0) on her shield; on her whale
     if (!p.leap) y -= this.wade('me', x, z, dt, !!p.moving); // (1.9.22) into the water, not on it
     g.position.set(x, y, z);
     { // (2.72.0) a thicket on this land: the look for it is made ready; and which one he stands in
@@ -6360,8 +6362,8 @@ export class Renderer {
     { const WS = p.spec === 'sharpshooter' && p.shop && p.shop.wyrms ? p.shop.wyrms : null; this.wyrmTint = WS ? WS.look : null; } // (1.61) the look she wears (a tint of the base body until each wyrm has its own)
     { // (28 Dec) one dragon, a companion (sim/dragonkit.js): at her shoulder while it has nothing to do, on whatever she struck when it has, and full grown in Dragonsight. (It was two: the guard here, and a wyrm that came and went.)
       this.dragonMe = world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0;
-      const Dg = p.spec === 'sharpshooter' && !p.dead ? this.dragonAt(world, this.dragonMe, x, z, dt) : null;
-      this.guardDragon('me', Dg ? Dg.x : x, Dg ? Dg.z : z, !!Dg || (p.spec === 'sharpshooter' && p.dguard !== false && !p.dead), dt, { look: this.wyrmTint, wild: 0, circle: Dg ? Dg.circle : 0, size: Dg ? Dg.size : 1, run: Dg ? Dg.run : null });
+      const onIt = !p.dead && ((p.ride && p.ride.k === 'dragon') || this.backDive > 0), Dg = p.spec === 'sharpshooter' && !p.dead && !onIt ? this.dragonAt(world, this.dragonMe, x, z, dt) : null; // (2.86.0) under her while she rides it
+      this.guardDragon('me', Dg ? Dg.x : x, Dg ? Dg.z : z, !!Dg || (p.spec === 'sharpshooter' && p.dguard !== false && !p.dead), dt, { look: this.wyrmTint, wild: 0, circle: Dg ? Dg.circle : 0, size: onIt ? 2.5 : Dg ? Dg.size : 1, run: onIt ? { ride: p.ride && p.ride.k === 'dragon' ? p.ride.a : p.facing } : Dg ? Dg.run : null, perch: !Dg && !onIt && !!(world.map && world.map.safe) });
     }
     g.rotation.y = Math.PI / 2 - (pr ? pr.facing : p.facing);
     this.syncChampion('me', h, this.tried('champ') !== undefined ? this.tried('champ') : world.champs && !p.plain && !p.champOff ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z, this.heroCls === 'statue'); // (1.9.35)

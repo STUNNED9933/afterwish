@@ -60,9 +60,9 @@ export const JOB3 = {
     dmg: 1.13,
     drop: ["Wyrm's Patience"],
     perks: [{ name: 'Parting Shot', key: 'E', text: 'Evasive Roll looses an arrow as you land, at the enemy nearest where you aimed: 100% of Ricochet, and a Wyrmmark.' }],
-    ult: { name: 'Twin Wyrms', text: 'Deadeye looses a second dragon a moment after the first, crossing its path from the side (70% of Deadeye).' },
+    ult: { name: 'Twin Wyrms', text: 'Deadeye looses a second dragon a moment after the first, crossing its path from the side (35% of Deadeye).' },
     chain: { name: 'Dragonfire Darts', text: 'Ricochet striking a Wyrmmarked enemy sends a dart of dragonfire to every other Wyrmmarked enemy within 16 m (50% of the blow; once a Ricochet).' },
-    rot: { seq: ['w', 'q', 'e', 'r'], name: "Wyrm's Wrath", text: "Steady Breath, Ricochet, Evasive Roll, Deadeye: a second dragon dives from the sky onto the first one's target (100% of Deadeye, everything within 3 m)." },
+    rot: { seq: ['w', 'q', 'e', 'z'], name: "Wyrm's Wrath", text: "Steady Breath, Ricochet, Evasive Roll, Flush: a second dragon dives from the sky onto the first one's target (100% of Flush, everything within 3 m)." },
   },
   windrunner: {
     dmg: 1.23,
@@ -244,7 +244,7 @@ export const job3Methods = {
     if (spec === 'bulwark' && slot === 'r' && !pre.form && p.bastionT > 0) p.bastionT += 3;
     if (spec === 'samurai' && slot === 'q' && p.form) p.form.j3draws = Math.min(10, (p.form.j3draws || 0) + 1);
     if (spec === 'samurai' && fin) this.delayed.push({ t: 0.45, kind: 'job3', what: 'memory', pid, n: pre.draws || 0, dmg: this.job3Dmg('q') * 0.35 });
-    if (spec === 'sharpshooter' && slot === 'r' && !pre.form && def.type === 'deadeye') this.delayed.push({ t: 0.3, kind: 'job3', what: 'twinWyrm', pid, x, z, dmg: this.job3Dmg('r') * 0.7 });
+    if (spec === 'sharpshooter' && slot === 'r' && def.type === 'deadeye') this.delayed.push({ t: 0.3, kind: 'job3', what: 'twinWyrm', pid, x, z, dmg: this.job3Dmg('r') * 0.35 });
     if (spec === 'grovekeeper' && fin) this.delayed.push({ t: 0.4, kind: 'job3', what: 'saplings', pid, pts: pre.saplings || [] });
     if (spec === 'assassin' && slot === 'r' && p.requiem) { p.requiem.gap = (p.requiem.gap || 0.4) / 2; p.requiem.next = Math.min(p.requiem.next || 0.2, 0.15); }
     if (spec === 'corsair' && fin) this.delayed.push({ t: 0.6, kind: 'job3', what: 'broadside', pid, x, z, dmg: this.job3Dmg('r') * (def.finaleMult || 1) * 0.5 });
@@ -315,7 +315,7 @@ export const job3Methods = {
       this.job3Fx('thousandCuts', { x: p.x, z: p.z, pts: cut.slice(0, 30).map((e) => [r1(e.x), r1(e.z)]) });
     } else if (spec === 'sharpshooter') {
       const t = this.job3Near(x, z, 8)[0] || this.job3Near(p.x, p.z, 30)[0];
-      if (t) { at = t; this.delayed.push({ t: 0.5, kind: 'job3', what: 'skyWyrm', pid, id: t.id, dmg: this.job3Dmg('r') }); this.job3Fx('skyWyrmCall', { x: t.x, z: t.z }); }
+      if (t) { at = t; this.delayed.push({ t: 0.5, kind: 'job3', what: 'skyWyrm', pid, id: t.id, dmg: this.job3Dmg('z') }); this.job3Fx('skyWyrmCall', { x: t.x, z: t.z }); }
     } else if (spec === 'windrunner') {
       const list = this.job3Near(p.x, p.z, 14).slice(0, 6), d = this.job3Dmg('z') * 0.8;
       for (const e of list) this.hitEnemy(e, d, { source: 'w', job: true });

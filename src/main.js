@@ -276,7 +276,7 @@ function start(hot = {}) {
   const loading = new Loading([ // (2.56.0) each one a thing worth knowing, true today
     'Space parries. Press it just as a blow lands and it costs you nothing.',
     'With a blade in hand, Q at an enemy just out of reach lunges you in.',
-    'Go, beside a quest, walks you all the way there. E dashes on the way; Esc stops the walk.',
+    'Go, beside a quest, walks you all the way there. E dashes on the way; two right-clicks stop the walk.',
     'Hold a skill key to see where it lands; let go to cast. Right-click puts it down.',
     'In your bag, a green arrow is better than what you wear. An amber one will be, once the anvil has worked it.',
     `At level ${CONFIG.SPEC_LEVEL} your instructor in Haven lets you choose a subclass.`,
@@ -740,12 +740,12 @@ function start(hot = {}) {
     walkEl.classList.toggle('hidden', !show && !autoWalk);
     if (show && !settings.walkTold && !tutor.active && !sceneOn && !opening.active && world.player.level >= 2) { // (once, for the account's browser)
       settings.walkTold = true; storeSettings(settings);
-      hud.hint('Walk there takes you to your quest by itself. Esc stops it. It is beside the guide line, and goes through portals and the Waygate.', 9);
+      hud.hint('Walk there takes you to your quest by itself. Two quick right-clicks stop it. It is beside the guide line, and goes through portals and the Waygate.', 9);
     }
     { const sw = $('guide-switch'), r = sw && !sw.classList.contains('hidden') ? sw.getBoundingClientRect() : null; if (r && r.width) { const top = Math.round(r.top) + 'px', right = Math.round(innerWidth - r.left + 6) + 'px'; if (walkEl.style.top !== top) walkEl.style.top = top; if (walkEl.style.right !== right) walkEl.style.right = right; } } // beside the guide's line
     const txt = autoWalk ? 'Stop walking' : 'Walk there';
     if (walkEl.textContent !== txt) walkEl.textContent = txt;
-    walkEl.title = autoWalk ? 'Stop the walk (Esc or two quick right-clicks do too)' : 'Walk the guide line for me: to the next place, through portals and the Waygate, and talk to whoever is at the end';
+    walkEl.title = autoWalk ? 'Stop the walk (two quick right-clicks do too)' : 'Walk the guide line for me: to the next place, through portals and the Waygate, and talk to whoever is at the end';
   }
   /**
    * (2.52.0) Take me there. Ko Ko, 25 Dec 2026: "when following the guide, sometimes it brings you to the waygate, but it doesn't tell you where to go. would be better if
@@ -902,6 +902,7 @@ function start(hot = {}) {
   function autoWalkFrame(now) {
     if (!autoWalk) return;
     if (!guideWalkOn() && mode === 'play') guideBanner(autoWalk.label); // (2.15.0) between legs, the banner stays
+    if (mode !== 'play') { const d = now - (autoWalk.heldAt || now); autoWalk.heldAt = now; autoWalk.at += d; autoWalk.next += d; if (autoWalk.portal && autoWalk.portal.arr) autoWalk.portal.arr += d; } else autoWalk.heldAt = 0; // (2.86.0) a window open: its clocks wait
     if (now - autoWalk.at > 300000) return stopAutoWalk('The walk stopped: it was taking too long.');
     if (mode === 'travel' && autoWalk.to) { const to = autoWalk.to; autoWalk.to = null; setMode('play'); applyNow({ type: 'travel', to }); autoWalk.next = now + 1500; return; } // (on a Waygate or a waystone: on to where it goes)
     if (mode === 'talk' || mode === 'read') return stopAutoWalk(); // arrived, and talking (or reading)
@@ -1050,7 +1051,7 @@ function start(hot = {}) {
     const dk = dashKey(); // (2.55.0) Ko Ko: "players should be able to use their dash skills to speed up the walking time, and have a tip to tell them they can exit the auto pathing"
     // (28 Dec) Ko Ko: "in fact all guides should have a notification pinned that says tracking next quest, with the quest name displayed", and "important to have a tip saying that all the way while walking"
     const S = autoWalk && placeSeek, Q = autoWalk && !S && autoWalk.qid && QUESTS[autoWalk.qid], goal = S ? S.name : '', leg = name || 'them';
-    const text = `${Q ? `<em>Tracking next quest: <b>${esc(Q.name)}</b>${toward && toward !== autoWalk.qid ? ` <i>(it opens the way to "${esc(QUESTS[toward].name)}")</i>` : ''}</em>` : ''}<b>Walking you ${Q && leg === `"${Q.name}"` ? 'there' : `to ${goal && goal !== leg ? `${esc(goal)}, by ${esc(leg)}` : esc(leg)}`}</b>${S && S.note ? `<span class="why">${esc(S.note)}</span>` : ''}<span><span class="k">Esc</span> or right-click twice: stop${dk ? ` · <span class="k">${esc(dk)}</span> dash` : ''}</span>`;
+    const text = `${Q ? `<em>Tracking next quest: <b>${esc(Q.name)}</b>${toward && toward !== autoWalk.qid ? ` <i>(it opens the way to "${esc(QUESTS[toward].name)}")</i>` : ''}</em>` : ''}<b>Walking you ${Q && leg === `"${Q.name}"` ? 'there' : `to ${goal && goal !== leg ? `${esc(goal)}, by ${esc(leg)}` : esc(leg)}`}</b>${S && S.note ? `<span class="why">${esc(S.note)}</span>` : ''}<span>Right-click twice: stop · <span class="k">Esc</span> pause${dk ? ` · <span class="k">${esc(dk)}</span> dash` : ''}</span>`;
     if (guideEl.dataset.t !== text) { guideEl.innerHTML = text; guideEl.dataset.t = text; }
     guideEl.classList.remove('hidden');
   }
@@ -1069,18 +1070,15 @@ function start(hot = {}) {
     g.redo = performance.now() + 420; g.still = 0;
     return true;
   }
-  // Esc during a guided walk hands the hero back (and closes nothing else)
   const walking = () => !!autoWalk || !!(guideWalk && guideWalkOn());
   function endWalk() {
     if (autoWalk) { placeSeek = null; stopAutoWalk(); return; }
     guideWalk = null; pendingTalk = null; guideBanner(null);
     if (world) world.command({ type: 'stop' });
   }
-  window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !walking()) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    endWalk();
-  }, true);
+  // (2.86.0) Ko Ko: "pausing the game while in esc often ended my auto pathing by the time i unpaused". Esc ended the walk, and it did so from inside any window too: the Esc that closed the
+  // menu took the walk with it. Esc is the menu again, everywhere; the walk waits behind it (and behind any window), goes on when it closes, and the menu has a button that ends it
+  $('btn-stop-walk').addEventListener('click', () => { endWalk(); setMode('play'); });
   // (2.77.2) Ko Ko: "players should also be able to exit the auto walk perhaps by click right-click 2 times in quick succession (if they are not aware of the esc button, but not too
   // easily so players don't accidentally exit)". The first click lights the banner that says how; a second one close behind takes over, and is itself the first order: the hero goes there.
   let walkClickAt = -1e9;
@@ -1097,6 +1095,8 @@ function start(hot = {}) {
     const over = guideWalk.point
       ? !P || P.dead || Math.hypot(P.x - guideWalk.x, P.z - guideWalk.z) < 0.9 // (a walk to a place: there)
       : !pendingTalk || pendingTalk.id !== guideWalk.id; // (a walk to someone: the conversation opened, or the walk was given up)
+    if (!over && !['play', 'talk', 'read', 'travel'].includes(mode) && !MENU_SCREENS.has(mode)) { guideWalk.held = true; return false; } // (2.86.0) a window over it: it waits
+    if (!over && guideWalk.held) { guideWalk.held = false; guideWalk.at = performance.now(); guideWalk.still = 0; if (guideWalk.point) world.command({ type: 'move', x: guideWalk.x, z: guideWalk.z }); }
     if (over || mode !== 'play' || performance.now() - guideWalk.at > 25000) { guideWalk = null; guideBanner(null); return false; }
     return true;
   };
@@ -9257,7 +9257,7 @@ if (!open) covers.push(cover(at, true));
     pauseIn = v;
     document.querySelector('#pause .pause-main').classList.toggle('hidden', v !== 'main');
     const st = document.querySelector('#pause .pause-settings');
-    st.classList.toggle('hidden', v !== 'settings');
+    st.classList.toggle('hidden', v !== 'settings'); $('btn-stop-walk').classList.toggle('hidden', !walking() && !(guideWalk && guideWalk.held));
     if (v === 'settings') { psTabs.show(); renderAimSkills(); if (psTabs.look) psTabs.look(); }
   }
 
@@ -13612,7 +13612,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'hungerFull': // (28 Dec) the Sharpshooter's dragon has eaten its fill (sim/dragonkit.js)
         if (ev.ally) break;
         if (sfx.dragonRoar) sfx.dragonRoar(false); else sfx.ping && sfx.ping();
-        hud.float(renderer, ev.x, 3.4, ev.z, `${slotKey('r') || 'R'}: Dragonsight`, 'word perfect');
+        hud.float(renderer, ev.x, 3.4, ev.z, `${keyName(slotKey('b1')) || 'D'}: your dragon is full`, 'word perfect');
         if (CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(300, () => { if (mode === 'play') teach('dragonhunger'); });
         break;
       case 'feedBag': // (1.13.8)
@@ -15392,7 +15392,8 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
       const p = world.player;
       const want = mode === 'play' ? world.interactables().find((o) => o.id === pendingTalk.id) : null;
       const at = pendingTalk.at && now < pendingTalk.until - 3000 ? pendingTalk.at : null, inReach = want && at ? Math.hypot(p.x - at.x, p.z - at.z) < 1.2 : want && Math.hypot(p.x - want.x, p.z - want.z) - want.r <= (want.reach ?? CONFIG.INTERACT_RANGE);
-      if (mode !== 'play' || now > pendingTalk.until || p.dead) pendingTalk = null;
+      if (guideWalk && guideWalk.held && mode !== 'play' && !p.dead) pendingTalk.until = Math.max(pendingTalk.until, now + 20000); // (2.86.0) a window over a guided walk: it waits
+      else if (mode !== 'play' || now > pendingTalk.until || p.dead) pendingTalk = null;
       else if (inReach) actions.interact(want);
     }
     if (mode === 'play' && world.mode === 'explore' && ((frameNo = (frameNo + 1) % 6) === 0)) {

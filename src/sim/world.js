@@ -15,6 +15,7 @@ import { prismworkMethods } from './prismwork.js'; // (2.83.0) the Frostbinder
 import { wellworkMethods } from './wellwork.js'; // (2.83.0) the Ley Mage
 import { emberworkMethods } from './emberwork.js'; // (2.83.0) the Pyromancer
 import { powderworkMethods } from './powderwork.js'; // (2.83.0) the Corsair
+import { wyrmworkMethods } from './wyrmwork.js'; // (2.86.0) the Sharpshooter
 import { veilworkMethods, VEIL } from './veilwork.js'; // (2.82.0) the Shadowdancer
 import { darkworkMethods, DARKS } from './darkwork.js'; // (2.82.0) the Assassin
 import { stillworkMethods, STILL } from './stillwork.js'; // (2.82.0) the Samurai
@@ -363,7 +364,7 @@ function nmLive(save) {
 }
 
 /** (2.77.2) A hero's own things with a place on the map (Threefold Sigil's corners and walls, a snare, a thrown dagger, traps). */
-const LEFT_BEHIND = ['sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ley2', 'enlAnchor', 'ride', 'rk', 'kite', 'sigHeavy', 'dark', 'inDark', 'pirouette', 'hang', 'moon', 'rend', 'orbit', 'powder', 'gun', 'coin', 'reroll', 'fly', 'prisms', 'well', 'updraft', 'lofted', 'homing', 'briar', 'pod'];
+const LEFT_BEHIND = ['flush', 'dline', 'sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ley2', 'enlAnchor', 'ride', 'rk', 'kite', 'sigHeavy', 'dark', 'inDark', 'pirouette', 'hang', 'moon', 'rend', 'orbit', 'powder', 'gun', 'coin', 'reroll', 'fly', 'prisms', 'well', 'updraft', 'lofted', 'homing', 'briar', 'pod'];
 /** (1.10) The four skills threads are woven on. */
 const SLOT4 = new Set(['q', 'w', 'e', 'r']);
 /** (1.27.1) Skills an Echo augment may simply cast again (they hit and are done); the rest echo as a falling star. */
@@ -3962,7 +3963,6 @@ export class World {
       this.emit('cast', { slot, fx: 'windCalm', x: p.x, z: p.z, noMove: true });
       return;
     }
-    if (this.dragonWake(slot)) return; // (28 Dec) her dragon's Hunger is full: R calls it to its full size
     if (slot === 'r' && !this.recasting && p.spec === 'windrunner' && !p.form && (p.gale || 0) >= FORM.galeMax && this.abilityUnlocked('r') && !p.dead) {
       // (1.14) the Gale is full: R calls the storm (Stormborne), Hurricane or not
       p.gale = 0;
@@ -3993,7 +3993,7 @@ export class World {
       }
     }
     if (def && def.type === 'enl' && !this.recasting && this.abilityUnlocked(slot) && this.enlRecast(slot, def, x, z)) return; // (1.75) Ley Anchor's return
-    if (def && !this.recasting && (this.powderAgain(slot, x, z) || this.emberAgain(slot) || this.wellAgain(slot) || this.skyAgain(slot))) return; // (2.83.0) the Corsair's three that stand at once: her powder, her gun, her dice (sim/powderwork.js)
+    if (def && !this.recasting && (this.powderAgain(slot, x, z) || this.emberAgain(slot) || this.wellAgain(slot) || this.skyAgain(slot) || this.wyrmAgain(slot, x, z))) return; // (2.83.0) the Corsair's three that stand at once: her powder, her gun, her dice (sim/powderwork.js)
     if (def && (def.type === 'sig' || def.rip || def.again) && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot, x, z)) return; // (1.36) a second press: the wheel bursts, the walker surfaces; (2.13.2) Fan of Knives' rip
     // (2.34.0) Under the world (Undertow) she casts nothing: three untouchable seconds are paid for with three seconds'
     // casting. (She could cast from under, unseen and untouchable, and the Breach was extra on top.)
@@ -4889,11 +4889,12 @@ export class World {
     const P = DEADEYE_PIERCE;
     const def = this.kit[slot] || {};
     const oath = this.perkOf();
-    const all = !!(oath && oath.noChannel && slot === 'r'); // (0.70) a Blood Oath Deadeye goes through everything
+    const all = !!(oath && oath.noChannel && slot === 'r') || !!def.eyeAll; // (0.70) a Blood Oath Deadeye goes through everything
     const struck = all ? hits : hits.slice(0, P.mult.length);
     struck.forEach(({ e }, i) => {
       if (e.dead) return;
-      this.hitEnemy(e, dmg * P.mult[Math.min(i, P.mult.length - 1)], { source: slot, forceCrit: true, heavy: true });
+      const gz = def.eyeAll && e.gazeT > 0 && e.id === p.gazeId ? 1 + (e.gazeN || 0) * (e.gazePer || 0.12) : 1; // (2.86.0) under the dragon's eye
+      this.hitEnemy(e, dmg * gz * (def.eyeAll ? 1 : P.mult[Math.min(i, P.mult.length - 1)]), { source: slot, forceCrit: true, heavy: true });
       if (e.dead) return;
       if (slot === 'r' && !this.shadeFiring && !this.recasting) this.addWyrmmark(e, marks); // (1.14) Wyrmmarks: three wake the dragon
       if (def.lance) {
@@ -4903,7 +4904,8 @@ export class World {
         if (sp !== 'pyromancer' && !e.dead) this.addFrost(e, sp === 'frostbinder' ? def.lance.frost : Math.ceil(def.lance.frost / 2));
         if (e.dead) return;
       }
-      if (i === 1) {
+      if (def.eyeAll) { if (!e.def.boss) this.stun(e, 1); }
+      else if (i === 1) {
         e.vulnT = Math.max(e.vulnT || 0, P.markTime);
         e.vuln = Math.max(e.vuln || 0, P.mark);
       } else if (i === 2) this.stun(e, e.def.boss ? P.pin * 0.4 : P.pin);
@@ -4912,6 +4914,7 @@ export class World {
         this.emit('burst', { x: e.x, z: e.z, radius: P.splinterR, color: 0xfff0b0 });
       }
     });
+    if (def.finale && p.form && !this.recasting) this.delayed.push({ t: 0.3, kind: 'formEnd', pid: this.cur.pid }); // (2.86.0) Dragonsight's finisher
     const last = struck.length ? struck[struck.length - 1] : null;
     this.emit('cast', { slot, fx: 'deadeye', x: p.x, z: p.z, dir: a, range: last ? Math.max(1, last.along) : range, width, last: true, hit: !!last, tx: last ? last.e.x : null, tz: last ? last.e.z : null, pierced: Math.max(0, struck.length - 1), noMove: true, echo: this.shadeFiring || undefined });
     if (slot === 'r' && this.mods.shadeEye > 0 && p.shadeAt && !this.shadeFiring && !def.lance) {
@@ -4995,6 +4998,7 @@ export class World {
       if (d.kind === 'pathShot') { this.pathShot(d); continue; } // (2.42.0) sim/pathkit.js
       if (d.kind === 'mender') { this.menderDelayed(d); continue; } // sim/mender.js
       if (d.kind === 'rkStar') { this.rkStarFall(d); continue; } // (2.68.0) sim/rkeys.js
+      if (d.kind === 'wyrm') { this.wyrmDelayed(d); continue; } // (2.86.0) sim/wyrmwork.js
       if (d.kind === 'podAgain') { this.podAgain(d); continue; } // (2.84.0) sim/skywork.js
       if (d.kind === 'prismSplit') { this.prismSplit(d); continue; } // (2.83.0) sim/prismwork.js
       if (d.kind === 'wellBurst') { this.wellBurst(d); continue; } // (2.83.0) sim/wellwork.js
@@ -18431,6 +18435,7 @@ Object.assign(World.prototype, veilworkMethods); // (2.82.0) sim/veilwork.js
 Object.assign(World.prototype, darkworkMethods); // (2.82.0) sim/darkwork.js
 Object.assign(World.prototype, stillworkMethods); // (2.82.0) sim/stillwork.js
 Object.assign(World.prototype, redworkMethods); // (2.81.0) sim/redwork.js
+Object.assign(World.prototype, wyrmworkMethods); // (2.86.0) sim/wyrmwork.js
 Object.assign(World.prototype, bloodrageMethods); // (2.85.0) sim/bloodrage.js
 Object.assign(World.prototype, shieldworkMethods); // (2.80.0) sim/shieldwork.js
 Object.assign(World.prototype, qStringMethods); // (2.7.0) sim/qstring.js

@@ -103,23 +103,17 @@ export const FORMS = {
   sharpshooter: {
     // (1.16.18) remade for the sniper's fantasy: one huge dragon shot at a time, drawn and loosed, across the whole field
     // (28 Dec) and it is her companion that grows, never she who changes (Ko Ko: "I don't want the player to become a dragon ... it should be a companion"): no body of its own (rigged.js heroLook). R calls it when its Hunger is full (dragonkit.js)
-    name: 'Dragonsight', look: 'spec_sharpshooter', dur: 12, viaR: false, rReady: true, refreshOnHit: true, renewMost: 2, rest: 8, // (2.37.0) renewed twice at the most, then a rest: renewed by every shot, the dragon never left, and she pressed four of her thirteen skills a fight (tools/kitaudit.mjs). (28 Dec) 8 seconds of it, not 14: its Hunger has to fill again after
-    // ((1.21.3) every Wyrmshot that strikes renews it in full, and a draw still held when it runs out keeps it until the shot is loosed)
-    blurb: 'Your dragon has eaten its fill. Press R and it grows to its full size and fights beside you: its bites reach 5 m and hit far harder. Q sends it across the whole field in fire, for a crowd. R is the great shot, for a boss: hold it to draw through five stages, a second each, and let go to loose one dragon of light straight through everything on a 46 m line (5 times a tap at the first stage, 25 at the fifth). Let go in the bright moment just after a stage and it is Perfect: twice that. Twice, a Wyrmshot that strikes as Dragonsight wanes renews it in full; then the dragon rests. A draw still held when it runs out keeps it until you let go. Dragon\'s Gaze (W) fixes its eye on one enemy, which takes more from every Wyrmshot after.',
+    name: 'Dragonsight', look: 'spec_sharpshooter', dur: 12, // (2.86.0) her Limit Break, thirty seconds with the cycle's eighteen (rotation.js), like everybody's. It was twelve seconds when a gauge was full, one key held for five of them
+    blurb: 'Your dragon grows to its full size and fights beside you: its bites reach 5 m and hit far harder. Wyrmfire is its breath in three: a dragon of flame down the line, two that cross, and then the dragon itself across the whole field. Dragon\'s Gaze fixes its eye on one enemy, Wyrmstep is a blink in a flash of scales, and Deadeye ends it: one dragon of light across the whole map.',
     kit: {
-      // (28 Dec) Q was a ricochet of light through six enemies: it is the dragon itself now, and the key for a pack
-      q: { key: 'Q', name: 'Fire Across the Field', type: 'sig', sig: 'firepass', icon: 'wyrmfang', unlock: 1, cd: 4, range: 38, free: true, lock: 0, ownWait: true,
-        kindle: { n: 1, mult: 1.35, splash: 5 }, dmg: ad(14, 160, 50), // (more than D's own line of fire, and well over the bite or two it misses while it is away)
-        desc: 'Your dragon, full grown, flies across the whole field through where you aim, breathing fire: everything within 4.5 m of its path is burned, from 15 m behind you to 38 m ahead. It loads the dragonfire too: your next Wyrmshot hits 35% harder and bursts 5 m round everything it strikes. Works while you draw.' },
+      q: { key: 'Q', name: 'Wyrmfire', type: 'sig', sig: 'wyrmfire', icon: 'wyrmfang', unlock: 1, cd: 0.55, range: 24, ownWait: true, lock: 0, dmg: ad(3.4, 39, 12),
+        desc: 'Your dragon\'s breath, in three. A dragon of flame through everything in a line 24 m long; then two that cross; and then the dragon itself, full grown, across the whole field through where you aim, 8 m wide and three times as hard. Your main attack in Dragonsight.' },
       w: { key: 'W', name: "Dragon's Gaze", type: 'gaze', icon: 'dragon_gaze', unlock: 2, cd: 10, range: 46, gaze: { dur: 8, per: 0.12, max: 5, start: 1 }, darts: { n: 3, speed: 50, gap: 0.12 }, dmg: ad(1.0, 11, 3.6),
-        desc: "Fix the dragon's eye on the enemy nearest your cursor (46 m) for 8 seconds, and three small dragons fly at it at once. It starts with a stack already: every Wyrmshot that strikes it makes it take 12% more from the next (from 12%, up to 60%), and the Perfect moment is longer while you aim at it. Works while you draw." },
-      e: { key: 'E', name: 'Wyrmstep', type: 'blinkTo', icon: 'wyrmstep', fx: 'wyrmstep', unlock: 3, cd: 3.5, range: 7, minRange: 2,
-        dmg: () => 0,
-        desc: 'Blink 7 m toward your cursor in a flash of scales. A Wyrmshot being drawn stays drawn.' },
-      r: { key: 'R', name: 'Wyrmshot', type: 'wyrmshot', icon: 'dragonfire', fx: 'wyrmshot', hold: true, free: true, unlock: 6, cd: 0.6, range: 46, width: 2.6, slow: 0.35,
-        charge: { maxT: 5, step: 1, stages: 5, mult: 0, r1: 1, perfect: 0.25, perfectMult: 1, perStage: 5, perfectPer: 10 }, seek: 5, // (1.16.19) five stages, a second each; (1.19.5) each stage reached is five times a tap's damage: 5x, 10x ... 25x at the fifth; (1.21.3) Perfect, ten times a stage: up to 50x
-        dmg: ad(1.74, 20.3, 6.4), // (2.44.0) half as hard again: loosing it was worth no more than leaving R alone and pressing Q and W (tools/kitaudit.mjs) // (a tap; (1.19.5) each stage reached is 5x this: 25x at the fifth; (1.21.3) Perfect, 10x a stage: 50x at the fifth)
-        desc: 'Hold R to draw (you walk slowly), let go to loose a dragon straight through everything on a 46 m line, at the enemy by your cursor. The draw climbs through five stages, one a second, and each stage multiplies the shot: 5 times a tap at the first, 10 at the second, up to 25 times at the fifth. A tap is light; from the first stage on it always crits, and let go in the bright moment just after a stage (a quarter second) for a Perfect shot: ten times a tap a stage instead of five (50 times at the fifth). Twice, a Wyrmshot that strikes as Dragonsight wanes renews it in full. Held on past its last stage (0.6 s more) it is the finale: it ends Dragonsight. If your dragon is already biting what this hits, it roars: everything within 6 m takes 70% of the hit, and up to 6 of them catch dragonfire, which burns them twice a second for 4 seconds.' },
+        desc: "Fix the dragon's eye on the enemy nearest your cursor (46 m) for 8 seconds, and three small dragons fly at it at once. While it is watched, every Wyrmfire that strikes it makes it take 12% more from the next, up to 60%, and so does Deadeye." },
+      e: { key: 'E', name: 'Wyrmstep', type: 'blinkTo', icon: 'wyrmstep', fx: 'wyrmstep', unlock: 3, cd: 3.5, range: 8, minRange: 2, dmg: () => 0,
+        desc: 'Blink 8 m toward your cursor in a flash of scales.' },
+      r: { key: 'R', name: 'Deadeye', type: 'deadeye', icon: 'deadeye', fx: 'deadeye', unlock: 6, cd: 1, range: 60, width: 3.2, channel: 0.4, channelSlow: 0.6, finale: true, finaleMult: 1.5, eyeAll: true, dmg: ad(30, 350, 105),
+        desc: 'Draw for a moment, then loose one dragon of light across the whole map at your cursor, through everything on the line. It always crits, leaves a Wyrmmark on everything it strikes, and hits harder the longer Dragonsight has lasted. It ends Dragonsight.' },
     },
   },
   windrunner: {
@@ -245,7 +239,7 @@ export const formMethods = {
     if (!F) return;
     if (p.form.finaleFired || p.form.ending) return; // the finale is landing: it ends the form itself
     const def = F.kit && F.kit.r;
-    if (def && (def.finale || p.form.id === 'windrunner') && def.type !== 'wyrmshot' && !p.dead) {
+    if (def && (def.finale || p.form.id === 'windrunner') && !p.dead) {
       let best = null, bd = FINALE.reach;
       for (const e of this.enemies) { if (e.dead || e.state === 'spawn') continue; const d = dist(e.x, e.z, p.x, p.z); if (d < bd) { bd = d; best = e; } }
       if (best) {
@@ -272,6 +266,7 @@ export const formMethods = {
         p.castLock = 0; p.dash = null; p.leap = null; p.heldT = 0;
         if (p.frenzyOn) this.oathEnd(); else this.formRunsOut();
         now(); p.fellAt = this.time;
+        if (p.channel && p.channel.kind === 'deadeye') { const c = p.channel; p.channel = null; this.fireDeadeye(c.a, c.range, c.width, c.dmg, c.slot, c.marks || 1, c.caught); } // (2.86.0)
         for (let i = 0; i < 60 && p.whiteout; i++) { p.whiteout.next = 0; this.stepWhiteout(0); } // (the Whiteout's cuts, all at once)
       }
     } finally { p.falling = false; }

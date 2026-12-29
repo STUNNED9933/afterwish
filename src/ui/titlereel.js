@@ -15,7 +15,7 @@ export const SLIDES = [
     [5.87, 'The Ash Mother', 'First of the grey wolves.'],
     [8.33, 'Fiat', 'It speaks, and it is done.'],
   ] },
-  { poster: 'paths', name: 'Twelve paths', line: 'Four classes, three ways to go with each. Every one of them can be yours.' },
+  { poster: 'paths', name: 'Fifteen paths', line: 'Five classes, three ways to go with each. Every one of them can be yours.' },
   { film: 'reel_skies', shots: [
     [0, 'Thousand Shadows', 'The Shadowdancer, and everyone she has ever been.'],
     [2.1, 'Last Broadside', 'The Corsair still has a ship. It sank years ago.'],

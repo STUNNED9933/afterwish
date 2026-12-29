@@ -215,7 +215,7 @@ export const M_BOOK = {
   },
   dawnwing: {
     b1: book('b1', 'sunwheel', { name: 'Sunwheel', icon: 'md_sunwheel', cd: 12, range: 0, radius: MPK.wheel.r, desc: `Your spear wheels round you as you move, for ${MPK.wheel.secs} seconds: everything within ${MPK.wheel.r} m is struck again and again, a step of Lift each second. Each time you spend Lift while it turns, it turns ${MPK.wheel.more} second longer (up to ${MPK.wheel.longest} in all).` }),
-    b2: book('b2', 'larksrise', { name: "Lark's Rise", icon: 'md_larks_rise', cd: 13, range: 0, radius: MPK.lark.r, desc: `Beat your wings and take them up with you: everything within ${MPK.lark.r} m is struck and thrown high into the air (a boss keeps its feet), then run through ${MPK.lark.n} times before it comes down. It fills your Lift.` }),
+    b2: book('b2', 'larksrise', { name: "Lark's Rise", icon: 'md_larks_rise', cd: 13, range: 0, radius: MPK.lark.r, desc: `Beat your wings and take them up with you: everything within ${MPK.lark.r} m is struck and thrown high into the air (a boss keeps its feet), then run through ${MPK.lark.n} times before it comes down. It fills your Lift all the way.` }),
     b3: book('b3', 'noon', { name: 'Noonfall', icon: 'md_noonfall', cd: 20, range: MPK.noon.reach, radius: MPK.noon.r, desc: `Straight up, out of reach, and down like noon where you aim (${MPK.noon.reach} m): everything within ${MPK.noon.r} m is struck hard. It spends your Lift, and spears of light fall after you: ${MPK.noon.spears}, and one more for each step.` }),
   },
 };

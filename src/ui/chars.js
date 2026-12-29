@@ -162,7 +162,7 @@ export function renderMake(root, opts) {
       ${opts.burning && !opts.onGuest ? `<p class="cm-burn" title="${esc(opts.burning)}">${esc(opts.burnShort || opts.burning)}</p>` : ''}
       <button type="button" class="cm-make"${taken ? ' disabled' : ''}>${taken ? 'Two already made' : (opts.onGuest ? 'Play as ' : 'Choose ') + esc(S.name)}</button>${opts.onGuest && opts.onGuestLook ? '\n      <button type="button" class="cm-look">Choose a look first</button>' : ''}
     </article>
-    <nav class="cm-strip" aria-label="The twelve paths">${strip}</nav>
+    <nav class="cm-strip" aria-label="The fifteen paths">${strip}</nav>
     <form class="cm-name hidden"><p>Name your ${esc(S.name)}. It cannot be changed later.</p><input maxlength="12" autocomplete="off" spellcheck="false" placeholder="Name" /><small>2 to 12 letters or numbers, _ between if you like (no spaces).</small><div><button type="button" class="ghost cm-cancel">Back</button><button type="submit" class="cm-ok">Create</button></div></form>`;
   const sig = [opts.onGuest ? 'g' : 'm', !!opts.flame, !!opts.onFind, [...opts.taken].join(), opts.have ? Object.keys(opts.have).join() : ''].join('|'), same = root.dataset.sig === sig && root.querySelector('.cm-strip');
   let nav;

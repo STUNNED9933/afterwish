@@ -142,6 +142,7 @@ import { weavesMade } from './ui/woven.js'; // (2.68.0)
 import { createDmgLines } from './ui/dmglines.js'; // (2.72.0)
 import { hitStyle, linesOf, splitLines, LineShare, HIT_KEYS } from './hitstyle.js'; // (2.72.0)
 import { createCancelBar, noteCancel } from './ui/cancelbar.js'; // (2.72.0)
+import { cleanAsked, WREN_HEARS } from './sim/asked.js'; // (2.102.0)
 import { createCancelLesson } from './ui/cancellesson.js'; // (2.75.0)
 import { PingLayer, PingWheel, pingsMade, pingSays, PING_ICONS } from './ui/pings.js'; import { PINGS } from './sim/pings.js'; // (2.65.0)
 import { featCard, featRow } from './ui/featcard.js'; // (2.64.0) the Feat of the Month
@@ -1190,8 +1191,14 @@ function start(hot = {}) {
     send: (cmd) => world.command(cmd),
     online: () => openingNext !== 'offline',
     loading: () => loading.open, // (1.74.29) its lines wait behind the loading screen
-    onDone: ({ name }) => {
+    asked: (id) => { settings.asked = id; storeSettings(settings); }, // (2.102.0) sim/asked.js: said to the world once the hero is in it (wrenCallTick)
+    sound: (k) => { if (k === 'voice') sfx.clip('s_heart', { vol: 0.3, rate: 0.55 }); else if (k === 'chosen') sfx.weave(1); else sfx.clip('s_breath', { vol: 0.3, rate: 0.7 }); },
+    onDone: ({ name, only }) => {
       document.body.classList.remove('op-on');
+      if (only) { // (2.102.0) the night alone: into the world, where Elder Wren calls
+        settings.wrenCall = true; settings.openingSeen = true; storeSettings(settings); lastTutEnd = performance.now(); const next = openingNext; openingNext = null;
+        if (openingPreview) return endPreview(); if (next && next !== 'offline') { next(); return; } startExplore(); return;
+      }
       if (openingPreview) return endPreview(); // (1.105) the tester's replay: back to the hero left, nothing kept
       // the yard itself again (safe, and healing). (1.103.1) The built map, with the opening's two marks taken off: it was
       // swapped for the map's bare description, which has no obstacles, and the minimap threw an error every frame until
@@ -1583,6 +1590,14 @@ fighting: () => inFight(), // (2.77.4)
     return world;
   }
   const startOpening = (next) => enterBehind('Into the world', null, () => openingNew(next));
+  /** (2.102.0) Every hero begins with the night on the mountain (sim/asked.js), and this browser's first with the lessons after it. The playtests, as a rule, do not (openingDue). */
+  const nightNow = () => !(navigator.webdriver && !/[?&](opening|night)\b/.test(location.search));
+  const startNight = (next) => enterBehind('You close your eyes', null, () => {
+    openingNext = next; save = loadSave(charKey()); world = makeWorld({ save, mode: 'explore' }); renderer.setMap(world.map); resetViews(); dreamDue = world;
+    renderer.preloadDream(world.cls, world.player.path || world.player.spec || specsFor(world.cls)[0]); sfx.unlock();
+    { const here = world.map; arrive(here.name).then(() => { if (world.map === here) warmMaps.add(here.id); opening.begin(); }); }
+    setMode('play'); document.body.classList.add('op-on'); opening.start(true);
+  });
   function openingNew(next) {
     openingNext = next;
     // (15 Dec) a character just made (its path and name) plays the opening; otherwise a fresh hero, as before
@@ -5354,6 +5369,7 @@ if (!open) covers.push(cover(at, true));
     if (!wrenCallT) wrenCallT = performance.now(); // (real time, however slow the frames)
     if (performance.now() - wrenCallT < 1200 || !npcSpot('wren')) return;
     settings.wrenCall = false;
+    const heard = cleanAsked(settings.asked); delete settings.asked; if (heard) world.command({ type: 'asked', id: heard }); // (2.102.0) sim/asked.js
     storeSettings(settings);
     const caller = npcSpot('pip') ? 'pip' : 'wren';
     hud.say(renderer, npcSpot(caller), speakerName(caller), caller === 'pip' ? "Hey! Elder Wren's looking for you! She's by the fire!" : 'There you are! Over here, love.', 3.2);
@@ -5362,7 +5378,7 @@ if (!open) covers.push(cover(at, true));
       // (2.32.0) whoever had the hero this morning; (2.51.0) each path's own teacher (sim/opening.js TRAINERS)
       ['wren', `There you are, love. ${({"berserker": "Tollan says you were shouting in your sleep again.", "bulwark": "Sir Wilmot's sent me an actual letter about you. He's worried you're not eating.", "samurai": "Isao says you didn't sleep, and he never says anything, so I listened.", "sharpshooter": "Brenna says she heard you get up in the night. Twice!", "windrunner": "Dell ran all the way here just to tell me you were up.", "grovekeeper": "Una says you were talking in your sleep again.", "assassin": "Silas says you had a bad night, and I didn't like to ask how he knew.", "shadowdancer": "Lucan says your light was on until three. I don't know how he always knows.", "corsair": "The Captain says you were tossing about all night long.", "pyromancer": "Agnes says you had a horrible dream, so she's sent you some toast.", "frostbinder": "Sigrun reports that you cried out in the night. Those were her words.", "leymage": "Isolde says you hardly slept. She wrote down all the times.", "whalesinger": "Morwenna says you were singing in your sleep again.", "soulstitcher": "Dorcas says you had a terrible night but nothing's broken.", "dawnwing": "Piers says you fell out of bed again."})[world.player.path || world.player.spec] || "They say you had a bad night."}`],
       ['wren', "It was that dream again, wasn't it? The star, and all that light coming down the mountain."],
-      ['wren', "Come and sit with me for a minute. I think it's about time you saw what's out on that road."],
+      ...(heard ? [...WREN_HEARS.start, ...WREN_HEARS[heard], ...WREN_HEARS.end] : [['wren', "Come and sit with me for a minute. I think it's about time you saw what's out on that road."]]),
     ]));
     afterMoments = () => { talkTo = 'wren'; talkNote = ''; setMode('talk'); };
   }
@@ -10112,8 +10128,9 @@ if (!open) covers.push(cover(at, true));
     charPick = key;
     selectChar(key);
     sfx.levelUp();
-    if (charsNext === 'online') { openChannels(() => { const go = () => goOnline(false, worldUrl, chPick); return openingNow() ? startOpening(go) : go(); }); return true; } // (2.3) online: a channel, then the opening (a brand-new player) or straight in
+    if (charsNext === 'online') { openChannels(() => { const go = () => goOnline(false, worldUrl, chPick); return openingNow() ? startOpening(go) : nightNow() ? startNight(go) : go(); }); return true; } // (2.3) online: a channel, then the opening (a brand-new player) or straight in
     if (openingNow()) { startOpening('offline'); return true; } // a brand-new player: the opening with this character
+    if (nightNow()) { startNight('offline'); return true; } // (2.102.0) anybody else: the night, and into the world
     setMode('chars');
     return true;
   }
@@ -15633,6 +15650,7 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     stageSlow: (v) => { charStage.slow = v; }, // (2.4) for tests: the select screen in slow motion
     stageTest: (v) => { charStage.test = v; }, // (2.4) for tests: the chosen one puts its weapon away
     get chPick() { return chPick; },
+    night: () => opening.night, // (2.102.0) for tests
     scene: { play: (lines) => playLines(lines), moment: (k) => playMoment(k), get on() { return sceneOn; }, wrenCall: () => { settings.wrenCall = true; }, state: () => ({ wrenCall: !!settings.wrenCall, sceneOn, op: opening.active, mode, load: loading.open, map: world.map && world.map.id, t: wrenCallT }) }, // (14 Dec) for tests
   };
 

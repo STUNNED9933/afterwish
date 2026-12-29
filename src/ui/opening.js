@@ -7,6 +7,7 @@
 import { onS, M_LINES_OPENING } from '../sim/menderstory.js';
 import * as O from '../sim/opening.js';
 import { NPCS } from '../sim/story.js';
+import { VOICE, WAKES } from '../sim/asked.js';
 
 const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -18,7 +19,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
  */
 export const COLD = [{ dream: true }];
 /** (2.73.0) The dream, beat by beat: what is said over it. (2.77.0) The whole story in three lines, for whoever reads nothing else. */
-export const DREAM = { start: 'Nineteen years ago, a star fell on the mountain.', mid: 'Someone up there made a wish on it.', star: 'Nobody has been able to die since.', wake: 'You have this dream every night.' };
+export const DREAM = { start: 'Nineteen years ago, a star fell on the mountain.', mid: 'Someone up there made a wish on it.', star: 'Nobody has been able to die since.' };
 const WHO = {
   bram: { name: 'Bram', face: 'portraits/bram.webp' }, wren: { name: 'Elder Wren', face: 'portraits/wren.webp' },
 };
@@ -244,7 +245,7 @@ export function createOpening(env) {
   root.id = 'opening';
   root.innerHTML = `
     <div class="op-cold hidden"><button type="button" class="op-cold-skip">Skip <kbd>Esc</kbd></button></div>
-    <div class="op-dream hidden"><i class="op-star"></i><p class="op-dline"></p><b class="op-white"></b></div>
+    <div class="op-dream hidden"><i class="op-star"></i><p class="op-dline"></p><b class="op-white"></b><div class="op-deep hidden"><i></i><i></i><i></i><p class="op-vline"></p><div class="op-ask hidden"></div></div></div>
     <div class="op-wake hidden"></div>
     <div class="op-say hidden"><img alt="" draggable="false"><div><b></b><span></span></div></div>
     <div class="op-tip hidden"><span class="op-n"></span><span class="op-do"></span></div>
@@ -255,6 +256,8 @@ export function createOpening(env) {
   const $ = (s) => root.querySelector(s);
   const cold = $('.op-cold'), say = $('.op-say'), tip = $('.op-tip'), nameBox = $('.op-name'), dreamEl = $('.op-dream'), dline = $('.op-dline'), wakeEl = $('.op-wake'), skipBtn = $('.op-skip'), note = $('.op-note');
 
+  const deepEl = $('.op-deep'), vline = $('.op-vline'), askEl = $('.op-ask');
+  let only = false; // (2.102.0) the night alone, for a hero who is not this browser's first (sim/asked.js)
   let active = false, step = -1, t = 0, d = {}, coldAt = -1, waiting = false, sayT = 0;
   // (1.74.29) Ko Ko: "the text where the player is complimented gets scrolled way too fast to read": a line now stays up
   // until it can be read (a little over a second, and about a quarter of a second a word), and a line said meanwhile
@@ -440,6 +443,7 @@ export function createOpening(env) {
     for (const el of [cold, say, tip, nameBox, skipBtn, note]) show(el, false);
     sayQ = []; sayT = 0; pend = false;
     env.setLead(null);
+    if (only) { only = false; coldAt = -1; wake(); env.onDone({ skipped, only: true }); return; } // (2.102.0)
     const w = env.world();
     if (w) { O.openingSparDone(w); O.openingLetGo(w); }
     // (1.74.27) skipped, or over online, in Bram's yard: its gate open, and offline the hero is taken through to Haven
@@ -450,7 +454,7 @@ export function createOpening(env) {
   // --- the cold open ---------------------------------------------------------------------------------------------
   function slide(i) {
     coldAt = i;
-    if (i >= COLD.length) { show(cold, false); wake(); go(0); return; }
+    if (i >= COLD.length) { show(cold, false); if (only) return finish(false); wake(); go(0); return; }
     return dreamStart();
   }
   /** (2.74.0) The eyes open: two dark lids, and the yard between them. */
@@ -463,7 +467,7 @@ export function createOpening(env) {
     const w = env.dream && env.dream(true);
     if (!w) return slide(coldAt + 1); // (nothing to dream in: on)
     // (2.77.0) Ko Ko: "tutorial is broken when i tried samurai (a lazer beam onto a duplicate model, starting from the beginning) ... after i keep trying": the star was left lying where it fell the time before
-    dreamEl.querySelector('.op-star').classList.remove('fall');
+    dreamEl.querySelector('.op-star').classList.remove('fall'); show(deepEl, false); show(askEl, false);
     show(dreamEl, true); dreamEl.className = 'op-dream in';
     document.body.classList.add('op-dreaming');
     D = { at: 'fight', t: 0, q: 0, r: false, told: '' };
@@ -473,7 +477,7 @@ export function createOpening(env) {
   function dreamEnd(now = false) {
     if (!D) return;
     D = null; hint(''); dsay('');
-    document.body.classList.remove('op-dreaming'); show(dreamEl, false);
+    document.body.classList.remove('op-dreaming'); show(dreamEl, false); show(deepEl, false); show(askEl, false);
     env.dream(false);
     if (!now) slide(coldAt + 1);
   }
@@ -501,15 +505,35 @@ export function createOpening(env) {
     } else if (D.at === 'star') {
       if (D.t > 3.1 && !D.white) { D.white = true; dreamEl.classList.add('white'); }
       if (D.t > 4.0 && !D.hit) { D.hit = true; for (const e of w.enemies) e.gone = e.dead = true; dsay(''); }
-      if (D.t > 4.7 && !D.dark) { D.dark = true; dreamEl.classList.add('dark'); dsay(DREAM.wake); }
-      if (D.t > 7) dreamEnd();
-    }
+      if (D.t > 4.9) voiceStart();
+    } else if (D.at === 'voice') voiceTick(dt);
   }
+  // --- (2.102.0) what the star says (sim/asked.js) ------------------------------------------------------------------
+  const pathId = () => { const w = env.world(), p = w && w.player; return (p && (p.path || p.spec)) || ''; };
+  const vsay = (text) => { D.line = text; D.lineAt = 0; D.need = 1.5 + 0.3 * text.split(/\s+/).length; vline.textContent = text; vline.classList.remove('on'); void vline.offsetWidth; vline.classList.add('on'); if (env.sound) env.sound('voice'); };
+  function voiceStart() { D.at = 'voice'; D.t = 0; D.q2 = VOICE.first.map((t) => ['v', t]).concat([['ask']]); D.need = 0; D.lineAt = 0; show(deepEl, true); deepEl.classList.remove('dark'); }
+  function voiceNext() {
+    const N = D.q2.shift(); if (!N) return dreamEnd();
+    if (N[0] === 'ask') {
+      D.need = Infinity; askEl.innerHTML = VOICE.choices.map(([id, t], i) => `<button type="button" data-ask="${id}"><kbd>${i + 1}</kbd>${esc(t)}</button>`).join(''); show(askEl, true); return;
+    }
+    if (N[0] === 'dark') { deepEl.classList.add('dark'); dreamEl.classList.add('dark'); if (env.sound) env.sound('dark'); }
+    vsay(N[1]);
+  }
+  function voiceAnswer(id) {
+    if (!D || D.at !== 'voice' || D.asked || !VOICE.answer[id] || askEl.classList.contains('hidden')) return;
+    D.asked = id; show(askEl, false); if (env.sound) env.sound('chosen'); if (env.asked) env.asked(id);
+    D.q2 = [...VOICE.answer[id], VOICE.last].map((t) => ['v', t]).concat([['dark', VOICE.dark], ['v', WAKES[pathId()] || '']].filter((x) => x[1])); D.need = 0;
+  }
+  function voiceTick(dt) { D.lineAt += dt; if (D.lineAt >= D.need) voiceNext(); }
+  askEl.addEventListener('click', (e) => { const b = e.target.closest('[data-ask]'); if (b) voiceAnswer(b.dataset.ask); });
+  deepEl.addEventListener('click', (e) => { if (!e.target.closest('[data-ask]') && D && D.at === 'voice' && D.need < Infinity && D.lineAt > 0.5) voiceNext(); });
   skipBtn.addEventListener('click', () => finish(true));
   window.addEventListener('keydown', (e) => {
     if (!active || coldAt < 0 || coldAt >= COLD.length) return;
     if (!D && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return; } // (2.77.0) the dream is still loading: Esc opened the pause menu behind the loading screen, and the dream began under it
-    if (D) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dreamEnd(); } return; } // (2.73.0) in the dream every other key is the hero's
+    if (D && D.at === 'voice' && e.key !== 'Escape') { const n = '123'.indexOf(e.key); if (n >= 0 && VOICE.choices[n]) voiceAnswer(VOICE.choices[n][0]); else if ((e.key === ' ' || e.key === 'Enter') && !e.repeat && D.need < Infinity && D.lineAt > 0.5) voiceNext(); e.preventDefault(); e.stopPropagation(); return; }
+    if (D) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (D.at === 'voice') dreamEnd(); else { hint(''); dsay(''); const w = env.world(); if (w) for (const x of w.enemies) x.gone = x.dead = true; D.bring = D.came; dreamEl.classList.add('falls', 'white'); voiceStart(); } } return; } // (2.102.0) past the fight first, then past what comes after it // (2.73.0) in the dream every other key is the hero's
   }, true);
 
   return {
@@ -517,7 +541,7 @@ export function createOpening(env) {
     get step() { return active ? (coldAt >= 0 && coldAt < COLD.length ? 'cold' : STEPS[step] && STEPS[step].id) : null; },
     // (1.103.1) started from Play online: it says it is not online yet (Ko Ko took the opening for the server world:
     // "i realized i could join online without logging in to google account")
-    start() { active = true; d = {}; step = -1; sayQ = []; sayT = 0; pend = false; show(skipBtn, true); show(note, !!env.online()); waiting = true; coldAt = 0; },
+    start(night = false) { only = !!night; active = true; d = {}; step = -1; sayQ = []; sayT = 0; pend = false; show(skipBtn, true); show(note, !night && !!env.online()); skipBtn.textContent = night ? 'Skip' : 'Skip the opening'; waiting = true; coldAt = 0; },
     /** (2.74.0) The loading screen is going: the dream begins now, not behind it. */
     begin() { if (!active || !waiting) return; waiting = false; slide(0); },
     /**
@@ -553,6 +577,8 @@ export function createOpening(env) {
       const S = STEPS[step], w = env.world();
       if (S && w && S.tick && S.tick(w, dt)) go(step + 1);
     },
+    /** (for tests) The night, as it stands. */
+    get night() { return D ? { at: D.at, line: D.line || '', ask: !askEl.classList.contains('hidden'), asked: D.asked || '' } : null; },
     /** Each of the world's events. */
     event(ev) {
       if (active && D && ev.type === 'cast' && !ev.ally) { if (ev.slot === 'q') D.q++; if (ev.slot === 'r' && D.at === 'all') D.r = true; if (ev.slot === D.area && D.at === 'crowd') D.swept = true; } // (2.73.0)

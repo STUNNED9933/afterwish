@@ -12,7 +12,7 @@ import { appearanceOf } from './appearance.js';
 import { CONFIG } from '../config.js';
 
 /** Character slots on an account (MapleStory's start; event tokens may add up to CHAR_SLOTS_MAX, later). */
-export const CHAR_SLOTS = 12;
+export const CHAR_SLOTS = 15; // (2.102.0: 12) one for each path, now that there are fifteen
 export const CHAR_SLOTS_MAX = 24;
 /** A name: 2 to 12 letters or digits, _ between (fixed once made). */
 // (2.6.2) Ko Ko: "player names should not have a space like maple": letters and digits, and _ between (2 to 12)

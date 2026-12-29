@@ -24,7 +24,7 @@ export const PURE = {
 };
 /** Skills whose reach is not their range: what they look for. */
 const REACH = { 'Quiet Sheath': 20, 'Frozen Orb': 20 };
-const NEEDS = { Backstitch: 'sewn' }; // (it goes back over what is sewn, and does nothing else)
+const NEEDS = { Backstitch: 'sewn', Patchwork: 'sewn' }; // (it goes back over what is sewn, and does nothing else)
 
 export const pureMethods = {
   /** (castAbility, the player's own press) Nobody to hurt with it: it is not cast, and nothing is spent. */

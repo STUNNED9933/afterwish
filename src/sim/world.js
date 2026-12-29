@@ -151,6 +151,7 @@ import { troveMethods, TROVES, trovePower } from './troves.js'; // (1.74) a coll
 import { aimMethods } from './aim.js';
 import { followMethods } from './follows.js'; // (1.72) follow-ups: every skill's twist after one other
 import { pairMethods } from './pairs.js'; // (2.15.2) skill pairs: one skill marks, another does something new to it
+import { cleanAsked, sayAsked } from './asked.js';
 import { openingGrant } from './opening.js'; // (1.73) the opening
 import { wyrmMethods } from './wyrms.js'; // (1.61) the Sharpshooter's wyrms
 import { FISH, fishMethods, cleanFish, journalPower } from './fishing.js'; // (1.66) fishing
@@ -1145,6 +1146,7 @@ export class World {
       tomasMet: !!save?.tomasMet, // Pip's father came home and you saw him
       delveBest: save?.delveBest ?? 0, // the highest tier of delve cleared (0.46)
       run: cleanRun(save?.run), // (2.68.0) the Echo Rift: grades by tier, and cards not yet turned
+      asked: cleanAsked(save?.asked), // (2.102.0) sim/asked.js
       dreams: cleanLives(save?.dreams), // (2.94.0) the dreams of the life before this one that have been dreamed (sim/lives.js)
       spirit: cleanSpirit(save?.spirit), // (2.21.0) the Spirit Realm: depths opened, best times, today's clears
       choices: Object.assign({}, save?.choices), // side stories (0.47): { scarf: 'rest' | 'walk' }, never undone
@@ -1713,6 +1715,7 @@ export class World {
       tomasMet: p.tomasMet,
       delveBest: p.delveBest,
       run: p.run ? cleanRun(p.run) : undefined, // (2.68.0)
+      asked: cleanAsked(p.asked), // (2.102.0)
       dreams: p.dreams && Object.keys(p.dreams).length ? cleanLives(p.dreams) : undefined, // (2.94.0)
       spirit: p.spirit ? cleanSpirit(p.spirit) : undefined, // (2.21.0) the Spirit Realm
       choices: p.choices,
@@ -2348,6 +2351,7 @@ export class World {
           this.unwish(c.choice);
           break;
         case 'echoRun': if (c.do === 'enter') this.enterRun(c.tier); else if (c.do === 'card') this.runTurn(c.i); else if (c.do === 'home') this.runHome(); break; // (2.68.0)
+        case 'asked': sayAsked(this, c.id); break; // (2.102.0) sim/asked.js
         case 'lifeDone': this.lifeDone(String(c.id || '')); break; // (2.94.0) sim/lives.js
         case 'spirit': if (c.do === 'enter') this.enterSpirit(c.tier); break; // (2.21.0) draw the Sleeping Blade (sim/spirit.js)
         case 'enterDelve':

@@ -9,6 +9,12 @@
     "rogue/corsair:b3": {
       "allow": "nodamage",
       "why": "Double or Nothing (1.43) casts her next skill twice: the damage is that skill's (test/signature2.test.mjs)."
+    },
+    "mender/soulstitcher:b1": {
+      "pre": [
+        "q"
+      ],
+      "why": "Backstitch (2.102.0) goes back over what is sewn: the needle is thrown first."
     }
   },
   "effects": {

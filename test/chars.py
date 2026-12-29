@@ -35,7 +35,7 @@ with sync_playwright() as pw:
     pg.click('#btn-explore'); pg.wait_for_timeout(800)
     check(pg.evaluate("() => game.mode") == 'charmake', 'no characters yet: Play opens the creation page', pg.evaluate("() => game.mode"))
     thumbs = pg.eval_on_selector_all('#charmake .cm-thumb', 'els => els.map((e) => e.dataset.spec)')
-    check(len(thumbs) == 12, 'all twelve subclasses to choose from', str(len(thumbs)))
+    check(len(thumbs) == 15, 'all fifteen subclasses to choose from', str(len(thumbs)))
     pg.click('#charmake .cm-thumb[data-spec="shadowdancer"]'); pg.wait_for_timeout(500)
     check(pg.evaluate("() => document.querySelector('#charmake .cm-card h2').textContent") == 'Shadowdancer', 'picking one shows it large, with what it is')
     anim = pg.evaluate("() => getComputedStyle(document.querySelector('#charmake .cm-art img')).animationName")
@@ -58,7 +58,7 @@ with sync_playwright() as pw:
     # (19 Dec) The roster has one entry per hero, with one shared stage and a slot count.
     check(sorted(stands) == ['bulwark', 'shadowdancer'] and pg.is_enabled('#chars .ch-create') and pg.locator('#chars .ch-stage').count() == 1, 'two selectable characters and space to make more', str(stands))
     slots = pg.evaluate("() => document.querySelector('#chars .ch-slots').textContent")
-    check('2' in slots and '12' in slots, 'the slots counted', slots)
+    check('2' in slots and '15' in slots, 'the slots counted', slots)
     pg.click('#chars .ch-stand[data-key="shadowdancer"]'); pg.wait_for_timeout(400)
     panel = pg.evaluate("() => document.querySelector('#chars .ch-panel').textContent")
     check('Kiri' in panel and 'Level1' in panel.replace(' ', '').replace('\n', '') and 'Shadowdancer path' in panel, 'the chosen one: level, name and job on the panel', panel[:80])

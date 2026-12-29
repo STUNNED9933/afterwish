@@ -43,13 +43,14 @@ const named = (evs, fu) => evs.filter((e) => e.type === 'chain' && e.follow && !
   for (const spec of Object.keys(FOLLOWS)) for (const [slot, fu] of Object.entries(FOLLOWS[spec])) {
     const { p, run, cast, w: W0 } = setup(spec);
     for (const s in p.cd) p.cd[s] = 0;
+    if (spec === 'soulstitcher') { cast('q', 3, 0); run(0.8); } // (2.102.0) somebody is sewn first: what goes back over the thread, or cuts it, needs one
     cast(fu.after); run(fu.within ? 3.5 : 0.7);
     // (2.34.0) under the world (Undertow) nothing else is cast: what follows it comes as she surfaces (the key let go)
     if (p.sigWalk) { W0.command({ type: 'castUp' }); run(0.05); }
     cast(slot); const evs = run(1.2);
     if (!named(evs, fu)) missed.push(`${spec} ${slot}`);
   }
-  ok(missed.length === 0, 'all 119 follow-ups go off when their skill follows the one they name', missed.join(', '));
+  ok(missed.length === 0, 'all the follow-ups go off when their skill follows the one they name', missed.join(', '));
 }
 { // and not otherwise: after another skill, or too late
   const { p, run, cast } = setup('assassin'), fu = followOf('assassin', 'z');

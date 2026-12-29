@@ -1041,7 +1041,7 @@ export function skillEvent(r, ev, world) {
       fifthWave(r, V, ev, rootParts);
       return true;
     case 'skillBreak': { // (2.54.0) a Z, X or C breaking over those beside what it struck (sim/classskills.js BREAK)
-      const c = { berserker: 0xff7a5a, bulwark: 0xffd98a, samurai: 0xffc8d8, sharpshooter: 0xffd27a, windrunner: 0xa8ffe4, grovekeeper: 0xb8f08a, assassin: 0xc890ff, shadowdancer: 0xb488ff, corsair: 0x7ae8cc }[ev.spec] || 0xfff0d0;
+      const c = { berserker: 0xff7a5a, bulwark: 0xffd98a, samurai: 0xb8d0ff, sharpshooter: 0xffd27a, windrunner: 0xa8ffe4, grovekeeper: 0xb8f08a, assassin: 0xc890ff, shadowdancer: 0xb488ff, corsair: 0x7ae8cc }[ev.spec] || 0xfff0d0;
       V.ring({ x: ev.x, z: ev.z, r0: 0.4, r1: ev.r, color: c, dur: 0.28, thick: 0.12 });
       V.emit({ x: ev.x, y: 0.7, z: ev.z, n: 9, frame: F.SPARK, color: 0xffffff, color2: c, size: 0.36, life: 0.3, speed: 11, up: 1.5, stretch: 3, drag: 4 });
       return true;
@@ -1479,7 +1479,7 @@ function formBurst(r, ev, on) {
   const look = {
     berserker: [0xff3a2a, 0x400000, F.FLAME], bulwark: [0xffe08a, 0xc08020, F.STAR], sharpshooter: [0xffc23a, 0xff6a10, F.STAR], windrunner: [0xc8ffe8, 0x40c890, F.LEAF],
     assassin: [0xc070ff, 0xff2a5a, F.WISP], shadowdancer: [0xd8e4ff, 0x5a4adf, F.STAR], pyromancer: [0xffb040, 0xff2a08, F.FEATHER], frostbinder: [0xeaffff, 0x5ab8ff, F.PETAL],
-    samurai: [0xffe8e8, 0xd83a4a, F.PETAL], grovekeeper: [0xe0ffa0, 0x4a9a3a, F.LEAF], whalesinger: [0xd8f8ff, 0x3aa8d8, F.DOT], soulstitcher: [0xffc0cc, 0xc03058, F.WISP], dawnwing: [0xfff0b8, 0xffa830, F.FEATHER], leymage: [0xd8c0ff, 0x7a4ae0, F.RUNE], corsair: [0xb8ffe8, 0x2a9a80, F.WISP], // (2.45.0) the four who came later shared one white burst
+    samurai: [0xf0f6ff, 0x4a78d8, F.PETAL], grovekeeper: [0xe0ffa0, 0x4a9a3a, F.LEAF], whalesinger: [0xd8f8ff, 0x3aa8d8, F.DOT], soulstitcher: [0xffc0cc, 0xc03058, F.WISP], dawnwing: [0xfff0b8, 0xffa830, F.FEATHER], leymage: [0xd8c0ff, 0x7a4ae0, F.RUNE], corsair: [0xb8ffe8, 0x2a9a80, F.WISP], // (2.45.0) the four who came later shared one white burst
   }[ev.spec] || [0xffffff, 0x8888ff, F.STAR];
   const [c1, c2, part] = look;
   V.ring({ x, z, r0: 0.5, r1: on ? 6 : 3, color: c1, dur: 0.6, thick: 0.14 });

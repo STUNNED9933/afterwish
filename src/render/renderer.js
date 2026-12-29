@@ -76,7 +76,7 @@ const BLOW_DRIVE = 1;
 const SLAIN_FLASH = 1;
 // (2.54.0) what a slain enemy burns away in: whoever felled it
 const slainCol = (hex, k = 1.05) => { const c = new THREE.Color(hex); return { hex, rgb: [c.r * k, c.g * k, c.b * k] }; };
-const SLAIN_COL = Object.fromEntries(Object.entries({ berserker: 0xff5a38, bulwark: 0xffcf6a, samurai: 0xffb0c8, sharpshooter: 0xffb84a, windrunner: 0x86ffd8, grovekeeper: 0x9cf070, assassin: 0xc07aff, shadowdancer: 0xb070ff, corsair: 0x5ae0c0, pyromancer: 0xff8a30, frostbinder: 0x9adcff, whalesinger: 0x6ad8f0, soulstitcher: 0xff8aa4, dawnwing: 0xffd070, leymage: 0xa890ff }).map(([k, h]) => [k, slainCol(h)]));
+const SLAIN_COL = Object.fromEntries(Object.entries({ berserker: 0xff5a38, bulwark: 0xffcf6a, samurai: 0xb4ccff, sharpshooter: 0xffb84a, windrunner: 0x86ffd8, grovekeeper: 0x9cf070, assassin: 0xc07aff, shadowdancer: 0xb070ff, corsair: 0x5ae0c0, pyromancer: 0xff8a30, frostbinder: 0x9adcff, whalesinger: 0x6ad8f0, soulstitcher: 0xff8aa4, dawnwing: 0xffd070, leymage: 0xa890ff }).map(([k, h]) => [k, slainCol(h)]));
 const WHITE_C = new THREE.Color(0xffffff);
 import { propInstances, PROPS, loadProp } from './props.js';
 import { loadProps, SNOW, LITE } from './buildings.js'; // (1.67) the barrel, for the Corsair's casks

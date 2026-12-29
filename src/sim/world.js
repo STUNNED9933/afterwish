@@ -1903,7 +1903,7 @@ export class World {
       else if (c.type === 'rankUp') this.rankUp(c.slot, c.n); // (0.91.1) n at once, for a held key
       else if (c.type === 'wyrm') this.wyrmCommand(c); // (1.61) the Roost: equip, wear, feed
       else if (c.type === 'fish') this.fishCommand(c); // (1.66) cast, or hook
-      else if (c.type === 'fishGo') { this.player.calmUntil = this.time + 9; this.player.targetId = null; } // (2.50.1) walking to a pool to fish: auto-attack holds, or it picks a fight on the bank and the line cannot be cast
+      else if (c.type === 'fishGo') { const cs = Number(c.secs); this.player.calmUntil = this.time + (cs >= 0 ? Math.min(9, cs) : 9); this.player.targetId = null; } // (2.84.5: `secs`, for a walk the game takes you on: main.js autoWalkFrame) // (2.50.1) walking to a pool to fish: auto-attack holds, or it picks a fight on the bank and the line cannot be cast
       else if (c.type === 'augment') this.takeAugment(c.id);
       else if (c.type === 'borrow') this.setBorrowed(c.slot, c.spec ?? null); // (0.70)
       else if (c.type === 'masteryAuto' && BORROW_SLOTS.includes(c.slot)) { const pm = this.player; pm.masteryAuto = Object.assign({}, pm.masteryAuto); pm.masteryAuto[c.slot] = pm.masteryAuto[c.slot] === false; const kd = this.kit[c.slot] || borrowedKit(this.cls, pm.borrowed && pm.borrowed[c.slot], c.slot); if (kd && kd.passive) this.recalcStats(); this.emit('masteryAuto', { slot: c.slot, on: pm.masteryAuto[c.slot] !== false, passive: !!(kd && kd.passive), name: kd ? kd.name : '' }); } // (1.35) a mastery casts itself, or not; (1.54) a passive one applies, or not

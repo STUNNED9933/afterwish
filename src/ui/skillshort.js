@@ -18,7 +18,7 @@ export const SKILL_SHORT = {
   'Rend': 'Claws fly 14 m. Again: torn back, with what they caught.',
   'Shield Bash': 'Shove everything in front of you back with your shield.',
   'Hanging Cut': 'A cut that stays in the air. Dash through it and it falls again.',
-  'Moon on Water': 'Wait for a blow: it finds nobody, and you are behind them.',
+  'Moon on Water': 'Dodge the next attack, blink behind the attacker and counter.',
   // ---- Archer
   'Piercing Shot': 'Through everything in a line. The last 3 m of it strikes twice as hard.',
   'Barrage': 'Five quick arrows at one target. Each counts as a basic attack.',

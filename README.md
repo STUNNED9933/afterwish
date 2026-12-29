@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Samurai's own blue (2.84.5)
+
+Ko Ko, 29 December 2026, trying the Samurai.
+
+- **His pictures** were red over blue cuts: the same paintings with the red ground turned to the blue of his steel (`tools/art/samuraiblue.py`), Q's second and third draw from his own art too. The petals of his burst are pale blue.
+- **Moon on Water** is told as what it does (dodge, blink behind, counter) in its long and short text and its lesson.
+- **A walk the game takes you on** (`autoWalkFrame` in `src/main.js`) holds auto-attack all the way (`fishGo` with `secs`), is no longer ended by whoever stands within 2.5 m, and gives up only under 40% health (it was three blows or 60%).
+- **X's safe seconds** are a ring running out round the key (`.slot.guarding`).
+
 ### Every class, a press each (2.84.4)
 
 Ko Ko, 29 December 2026: "I want to test the new classes here so that i can try out every skill without leveling each class to 200".

@@ -892,7 +892,7 @@ function start(hot = {}) {
     if (!A || !(A.foe || (G && G.kill))) return false;
     if (G && G.map && world.map && world.map.id !== G.map) return false;
     const reach = Math.max(5, (world.basic && world.basic.range) || 0) + 2.5; let best = null, bd = 1e9;
-    for (const e of world.enemies) { if (e.dead || e.ally || e.dormant || e.asleep) continue; const d = Math.hypot(e.x - p.x, e.z - p.z) - (e.radius || 0.6); if (d < bd && d < reach && (!G || !G.enemy || e.type === G.enemy || d < 2.5)) { bd = d; best = e; } }
+    for (const e of world.enemies) { if (e.dead || e.ally || e.dormant || e.asleep) continue; const d = Math.hypot(e.x - p.x, e.z - p.z) - (e.radius || 0.6); if (d < bd && d < reach && (!G || !G.enemy || e.type === G.enemy || (end && d < 2.5))) { bd = d; best = e; } } // (2.84.5) on the way, only what the quest is after: anyone else within 2.5 m used to end the walk in a fight
     { const own = questFoe(A.qid, end ? 30 : reach + 4); if (own && (own.qThief || own.qLead || !best)) best = own; } // (2.78.0) the thief or the leader it is after, before any other; and at the end of the walk whoever is left, a little further off
     if (!best && !end) return false;
     stopAutoWalk(end && !best ? 'You are there.' : null);
@@ -908,6 +908,9 @@ function start(hot = {}) {
     if (loading.open || mode !== 'play' || !world || !world.player || sceneOn) return; // (between maps: wait)
     if (world.player.dead) return stopAutoWalk();
     if (autoWalk.last && fightWalk()) return; // (2.77.2)
+    // (2.84.5) Ko Ko: "players can get interrupted during auto pathing and starting attacking enemies automatically on the way": between two legs the hero stands for a moment, and
+    // auto-attack took whoever was near. Nobody is attacked on the way unless the walk is to a fight and has come to its last leg
+    if (!(autoWalk.last && autoWalk.foe) && now - (autoWalk.calmAt || 0) > 900) { autoWalk.calmAt = now; world.command({ type: 'fishGo', secs: 2.5 }); }
     // (2.55.0) what the walk was for has been done on the way (a quest to reach somewhere: you are there): it ends, and says so. It turned round for the reward, met the map it
     // had come from, and stopped with "the way led back where it came from"
     if (autoWalk.qid && (world.questState(autoWalk.qid) || '') !== autoWalk.was) {
@@ -12196,7 +12199,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
           const skin = ev.ally || ev.troop ? 'classic' : (world.player && world.player.dmgSkin) || 'classic';
           if (!mineHit && showNumber(ev)) hud.float(renderer, ev.x, 2.3 + (ev.burn || 0) * 0.8, ev.z, (ev.burn != null ? '🔥' : '') + shortNum(ev.amount), (ev.crit ? 'crit' : ev.dot && !burnCls ? 'dot' : '') + burnCls + (ev.far ? ' far' : '') + (ev.amount >= 1e5 ? ' huge' : '') + (burnCls || ev.dot ? '' : ` dmg skin-${skin} k-${ev.school || 'phys'}`) + (ev.heavy ? ' heavy' : ''), ev.dot || burnCls ? null : ev.id);
         } else {
-          if (autoWalk && !ev.ally) { autoWalk.struck = (autoWalk.struck || 0) + 1; const P = world.player; if (autoWalk.struck >= 3 || (P && P.hp < P.stats.maxHp * 0.6)) stopAutoWalk('The walk stopped: you are under attack.'); } // (2.14.6; 2.14.18: a graze on the way does not stop it, a fight does)
+          if (autoWalk && !ev.ally) { autoWalk.struck = (autoWalk.struck || 0) + 1; const P = world.player; if (P && P.hp < P.stats.maxHp * 0.4) stopAutoWalk('The walk stopped: you are under attack.'); } // (2.14.6; 2.14.18: a graze on the way does not stop it, a fight does)
           sfx.hurt();
           hud.tally(renderer, 'hurt' + whoseEv(ev), ev.amount, ev.x, 2.6, ev.z, 'hurt', -1, (n) => '-' + shortNum(Math.round(n)));
         }

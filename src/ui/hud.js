@@ -1280,7 +1280,7 @@ export class Hud {
         slot.el.classList.toggle('vacant', !open);
         slot.el.classList.toggle('empty', !open);
         slot.el.classList.toggle('combo', open && s === 'en2' && enlLink && !(p.cd[s] > 0));
-        if (s === 'en1') { const g = p.xGuardT > 0 ? Math.ceil(p.xGuardT) : 0; if (g !== slot.guardN) { slot.guardN = g; slot.el.classList.toggle('guarding', g > 0); slot.el.dataset.guard = g || ''; } } // (2.63.0) untouchable, and for how long
+        if (s === 'en1') { const g = p.xGuardT > 0 ? p.xGuardT : 0; if (g > (slot.guardN || 0)) slot.guardOf = g; if (g !== (slot.guardN || 0)) { slot.guardN = g; slot.el.classList.toggle('guarding', g > 0); slot.el.style.setProperty('--guard', g > 0 ? (g / slot.guardOf).toFixed(3) : 0); } } // (2.63.0) untouchable, and for how long. (2.84.5) a ring of light running out round the picture: the big number over it was "ugly" (Ko Ko)
         if (!open) { slot.el.classList.add('locked'); slot.lock.textContent = p.level < ENLIGHTEN[n - 1].level ? 'Lv ' + ENLIGHTEN[n - 1].level : ENLIGHTEN[n - 1].numeral; this.setCooldown(slot, 0, 1); continue; }
       }
       slot.el.classList.toggle('hidden', !def);

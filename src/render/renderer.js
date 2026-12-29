@@ -64,7 +64,7 @@ import { readyGhost, ghostLook } from './ghost.js'; // (2.72.0)
 import { hideEye, hideRing, lostMark } from './hidemark.js'; // (2.72.0)
 keepFirstShaders(THREE); // (2.51.3)
 import { dressHero } from './appearance.js';
-import { upgradeHero, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, SIG_BEAT, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
+import { upgradeHero, lookReady, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, SIG_BEAT, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, whalesinger: 0x6ad8f0, soulstitcher: 0xe05a7a, dawnwing: 0xffd070, leymage: 0xa890ff, corsair: 0x5ad8b0 };
 /** (2.27) How far the camera gives, in metres, the way a heavy blow of yours went, back within a quarter of a second. 0: not at all. For Ko Ko to judge. */
@@ -2199,6 +2199,7 @@ export class Renderer {
   setHeroClass(cls, spec = null, eternal = false, outfit = null, form = null) {
     const look = heroLook(cls, spec, eternal, outfit, form);
     if (cls === this.heroCls && look === this.heroLook) return;
+    if (cls === this.heroCls && this.hero.rig && !lookReady(cls, look)) return; // (2.102.0) they stay as they are until the new body has come: a path chosen at 30 was a figure of blocks for a while on a slow computer (asked again each frame)
     const ascended = look.endsWith('_eternal') && this.heroLook && !this.heroLook.endsWith('_eternal') && cls === this.heroCls;
     this.formRise = !!form && cls === this.heroCls && String(look).startsWith('form_'); // (a bossing form comes in on its feet, with a move of its own: it stood there)
     this.heroCls = cls;

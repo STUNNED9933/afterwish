@@ -2894,12 +2894,20 @@ export function heroLook(cls, spec, eternal = false, outfit = null, form = null)
   return cls === 'rogue' && spec ? 'ninja' : cls;
 }
 
+const lookParts = (cls, id) => Promise.all([loadRigged(id), loadWeapon(cls, RIGGED[id].weaponScale || 1, RIGGED[id].weaponLook || null), loadAvatars()]);
+const looksIn = new Map();
+/** (2.102.0) Is this look here, so that a hero can change into it at once? Asked for the first time, it is sent for; until it has come (or failed, or a quarter of a minute has gone) whoever asks keeps what they have on. */
+export function lookReady(cls, look) {
+  const id = `hero_${look}`; if (!RIGGED[id] || !canLoad()) return true; const k = cls + ':' + look; let L = looksIn.get(k);
+  if (!L) { L = { ok: false, at: performance.now() }; looksIn.set(k, L); lookParts(cls, id).then(() => { L.ok = true; }, () => { L.ok = true; }); }
+  return L.ok || performance.now() - L.at > 15000;
+}
 export function upgradeHero(model, cls, look = cls) {
   const id = `hero_${look}`;
   model.lookId = look;
   if (!RIGGED[id]) return;
-  const both = Promise.all([loadRigged(id), loadWeapon(cls, RIGGED[id].weaponScale || 1, RIGGED[id].weaponLook || null), loadAvatars()]);
-  hideWhileLoading([model.parts.body], both.then(([tpl]) => !!tpl), () => !model.disposed && !model.rig); // (0.56.2) no blocky hero first
+  const both = lookParts(cls, id);
+  hideWhileLoading([model.parts.body], both.then(([tpl]) => !!tpl), () => !model.disposed && !model.rig, 60 /* (2.102.0) after four seconds the old figure of blocks stood there, on a slow computer: only when there is truly no model now */); // (0.56.2) no blocky hero first
   both.then(([tpl, made]) => {
     if (!tpl || model.disposed || model.rig) return;
     const rig = instantiate(tpl);

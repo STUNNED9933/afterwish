@@ -569,7 +569,7 @@ export class World {
     this.radius = CONFIG.ARENA_RADIUS; // exploration maps set their own size in loadMap()
     this.obstacles = []; // solid things on the current map (none in the arena)
     // Which class this character is (see sim/classes.js). A save remembers its class.
-    this.cls = CLASSES[opts.cls] ? opts.cls : CLASSES[opts.save?.cls] ? opts.save.cls : 'warrior';
+    this.cls = Object.hasOwn(CLASSES, opts.cls) ? opts.cls : Object.hasOwn(CLASSES, opts.save?.cls) ? opts.save.cls : 'warrior'; // (2.94.0: hasOwn. A broken save's class of "__proto__" was a class)
     this.kit = CLASSES[this.cls].abilities;
     this.basic = CLASSES[this.cls].basic;
     this.zones = [];
@@ -783,7 +783,7 @@ export class World {
     for (const k of HERO_KEYS) back[k] = this[k];
     const h = { pid, name: String(name || 'Friend').slice(0, 16) };
     this.cur = h;
-    this.cls = CLASSES[save?.cls] ? save.cls : CLASSES[hello.cls] ? hello.cls : 'warrior';
+    this.cls = Object.hasOwn(CLASSES, save?.cls) ? save.cls : Object.hasOwn(CLASSES, hello.cls) ? hello.cls : 'warrior';
     this.kit = CLASSES[this.cls].abilities;
     this.basic = CLASSES[this.cls].basic;
     this.mods = defaultMods();

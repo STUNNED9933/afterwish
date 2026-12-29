@@ -1084,11 +1084,6 @@ window.awPickArt();
     </div>
     <div class="setting" id="auto-aim-skills"></div>
     <div class="setting row">
-      <label class="setting-label" for="held-aim">Aim Deadeye while <kbd>R</kbd> is held</label>
-      <input type="checkbox" id="held-aim" checked>
-      <span class="setting-desc">Hold <kbd>R</kbd> to see the shot on the ground and the minimap, then let go to loose it. Right-click or <kbd>Esc</kbd> puts it down. Off: it fires the moment you press.</span>
-    </div>
-    <div class="setting row">
       <label class="setting-label" for="show-pings">Pings from others</label>
       <input type="checkbox" id="show-pings" checked>
       <span class="setting-desc"><kbd>Alt</kbd> + click pings a foe, a hero or the ground for your party, and for everyone in a boss's room with you. Off: you see only your own. Muting a player hides theirs.</span>
@@ -1235,9 +1230,12 @@ window.awPickArt();
 </section>
 
 <section id="talk" class="screen hidden">
-  <div class="menu-card story-card">
+  <div class="menu-card story-card talk-card">
+    <div class="tk-scene" aria-hidden="true"><img class="tk-paint" alt="" draggable="false"><i class="tk-light"></i><i class="tk-air"></i><i class="tk-air two"></i></div>
+    <i class="tk-orn tl" aria-hidden="true"></i><i class="tk-orn tr" aria-hidden="true"></i><i class="tk-orn bl" aria-hidden="true"></i><i class="tk-orn br" aria-hidden="true"></i>
     <div class="talk-head"><div id="talk-face" class="hidden" aria-hidden="true"><img alt=""></div><div><p class="eyebrow" id="talk-role"></p>
     <h2 id="talk-name"></h2></div></div>
+    <div class="tk-rule" aria-hidden="true"><i></i></div>
     <p id="talk-line" class="story-text"></p>
     <div id="talk-quests"></div>
     <p id="talk-keys" class="talk-keys hidden"><kbd>F</kbd> or <kbd>Enter</kbd> hands in a finished quest, or accepts the next one. Number keys pick a quest.</p>

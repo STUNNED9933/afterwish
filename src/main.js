@@ -1,5 +1,6 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
+import { talkLook, dressTalk } from './ui/talkmood.js'; // (2.102.0)
 import { SPEC_CARDS, cardsHtml } from './ui/traitcards.js'; // (2.81.0)
 import { RUNES } from './sim/runes.js'; // (2.77.4)
 import { watchBits } from './ui/bits.js'; // (2.62.0) facts in pieces, prices with pictures
@@ -5472,7 +5473,13 @@ if (!open) covers.push(cover(at, true));
     confirm: (html, ok, fn) => confirmModal({ title: 'Sell it?', html: `<p>${html}</p><p>It can be bought back for the same gold, until twelve more things are sold.</p>`, ok, onOk: fn }),
   });
   const keepersMet = new Set(); // (2.77.2)
+  /** (2.102.0) Whoever it is, in their own place and mood (ui/talkmood.js). */
   function renderTalk() {
+    renderTalkWords(); if (mode !== 'talk') return; const npc = NPCS[talkTo], giver = npc && (npc.as || talkTo), M = world.map || {}, of = (id) => MAP_ART[id] || (MAPS[id] && MAPS[id].lairOf && MAP_ART[MAPS[id].lairOf]);
+    const quests = giver ? QUEST_IDS.filter((id) => QUESTS[id].giver === giver && (world.questState(id) === 'ready' || (!world.questState(id) && world.questOpen(id) && !world.questOutgrown(id)))).map((id) => ({ id, q: QUESTS[id], state: world.questState(id) })) : [];
+    dressTalk($('talk'), talkLook({ who: talkTo, line: $('talk-line').textContent, quests, place: of(M.id) || (M.theme === 'town' || M.safe ? 'land_haven_frost_hr' : 'land_greenwood_hr'), face: !$('talk-face').classList.contains('hidden') }));
+  }
+  function renderTalkWords() {
     const face = $('talk-face');
     if (face) {
       const has = PORTRAITS.has(talkTo);
@@ -8782,7 +8789,9 @@ if (!open) covers.push(cover(at, true));
     if (!b || !net) return;
     if (b.dataset.act === 'close') return closePlayers();
     if (b.dataset.act === 'lfgPost') return net.room.send({ t: 'cmd', cmd: { type: 'lfgPost', why: $('lfg-why') ? $('lfg-why').value : 'any', map: $('lfg-map') ? $('lfg-map').value : '' } }); // (1.87)
-    net.room.send({ t: 'cmd', cmd: { type: b.dataset.act, pid: Number(b.dataset.pid) || 0, mid: Number(b.dataset.mid) || 0 } });
+    const sends = () => net && net.room.send({ t: 'cmd', cmd: { type: b.dataset.act, pid: Number(b.dataset.pid) || 0, mid: Number(b.dataset.mid) || 0 } });
+    if (b.dataset.act === 'partyLeave' || b.dataset.act === 'partyKick') return confirmModal(b.dataset.act === 'partyLeave' ? { title: 'Leave the party?', html: '<p>Somebody will have to invite you to come back.</p>', ok: 'Leave the party', onOk: sends } : { title: 'Remove them from the party?', html: '<p>They will have to be invited to come back.</p>', ok: 'Remove them', onOk: sends }); // (2.102.0) AGENTS.md rule 10
+    sends();
   });
   /**
    * (1.87) Ko Ko: "accidental meetings and sending party requests to those you meet is what makes the game fun".
@@ -9623,7 +9632,7 @@ if (!open) covers.push(cover(at, true));
       showMute();
     },
     attackMoveNear: () => (settings.attackMoveNear === 'hero' ? 'hero' : 'cursor'),
-    heldAim: () => settings.heldAim !== false, // (0.61.2) Deadeye aims while R is held
+    heldAim: () => true, // (0.61.2) Deadeye aims while T is held. (2.102.0) no setting of its own any more: Ko Ko saw it, long out of date, on a Bulwark
     freeAim: (slot) => handAimed(slot), // (1.73) Settings: "Aim skill-shots for me" (on unless turned off); (1.74.29) or off for that skill
     // (1.8) each slot's indicator: Auto (only skills you aim: none for a spin or a skill you switch on), Always, Never.
     // (0.99.4's one switch, turned off, means Never for every slot until one is set)
@@ -11564,7 +11573,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     root.addEventListener('click', (e) => {
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.reset) { delete settings.skillKeys; storeSettings(settings); applySkillKeys(); say('Back to the usual keys.'); return stopArming(); }
+      if (b.dataset.reset) { stopArming(); return settings.skillKeys ? confirmModal({ title: 'Back to the usual keys?', html: '<p>Every key you have changed goes back to where it was at the start.</p>', ok: 'Use the usual keys', onOk: () => { delete settings.skillKeys; storeSettings(settings); applySkillKeys(); say('Back to the usual keys.'); draw(); } }) : say('These are the usual keys.'); }
       if (arming) removeEventListener('keydown', onKey, true);
       arming = b.dataset.slot;
       addEventListener('keydown', onKey, true);
@@ -11584,11 +11593,11 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     storeSettings(settings);
     if (settings.autoAug && mode === 'augment') { autoSent = ''; if (autoAugment()) { $('augpri').classList.add('hidden'); } }
   });
-  $('btn-augpri-reset').addEventListener('click', () => {
+  $('btn-augpri-reset').addEventListener('click', () => confirmModal({ title: 'Back to the default order?', html: '<p>The order you have put them in is lost.</p>', ok: 'Use the default order', onOk: () => {
     settings.augOrder = Object.assign({}, settings.augOrder, { [world.cls]: undefined });
     storeSettings(settings);
     renderAugPriority();
-  });
+  } }));
   $('augpri-list').addEventListener('click', (e) => {
     const up = e.target.closest('[data-up]'), down = e.target.closest('[data-down]');
     const order = augOrder();
@@ -11674,7 +11683,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       const ts = $('tut-skip-seen');
       ts.checked = settings.tutSkipSeen !== false;
       ts.addEventListener('change', () => { settings.tutSkipSeen = ts.checked; storeSettings(settings); });
-      $('btn-tut-reset').addEventListener('click', () => { settings.tutSeen = []; storeSettings(settings); hud.feedText('Every tutorial will be shown again.'); });
+      $('btn-tut-reset').addEventListener('click', () => confirmModal({ title: 'See every tutorial again?', html: `<p>All ${(settings.tutSeen || []).length} tutorials you have finished or skipped will come up again, on every character. This can't be taken back.</p>`, ok: 'Show them all again', cancel: 'Keep it as it is', arm: 900, onOk: () => { settings.tutSeen = []; storeSettings(settings); hud.feedText('Every tutorial will be shown again.'); } }));
     }
     drinkBoxes(); // (2.14.14) Drink for me; (2.66.0) health and mana apart
     for (const k of ['Hp', 'Mp']) {
@@ -11707,11 +11716,6 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   });
   $('show-pings').checked = settings.pings !== false; // (2.65.0)
   $('show-pings').addEventListener('change', (e) => { settings.pings = e.target.checked; storeSettings(settings); if (!settings.pings) pings.clear(); });
-  $('held-aim').checked = settings.heldAim !== false; // (0.61.2)
-  $('held-aim').addEventListener('change', (e) => {
-    settings.heldAim = e.target.checked;
-    storeSettings(settings);
-  });
   $('auto-attack').checked = settings.autoAttack !== false;
   $('auto-attack').addEventListener('change', (e) => {
     settings.autoAttack = e.target.checked;
@@ -15613,6 +15617,7 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     loadStats, // (1.106) for the loading check (test/loadscreen.py)
     pictures: () => picturesPending(),
     dreamSpots: () => dream.spots,
+    talkTo: (id) => { talkTo = id; talkNote = ''; setMode('talk'); }, // (2.102.0) for tests: the window somebody talks in
     quickMake: () => { makeChar(specsFor(settings.cls)[0], 'Tester'); if (mode === 'chars') startExplore(); }, // (15 Dec) for tests: a character, as the creation page makes one, and Start
     // (2.20.0) for filming and checks, never on the live site: a Test Realm hero of any class, subclass, level and gear,
     // set down on a map ({ cls, spec, level, gear: 'typical' | 'fit', story }, { map, cmd })

@@ -54,11 +54,7 @@ with sync_playwright() as pw:
     pg.mouse.click(hero['x'] + 300, hero['y'], button='right'); pg.wait_for_timeout(100)
     pg.keyboard.up('t'); pg.wait_for_timeout(300)
     check('right-click puts it down without firing', pg.evaluate("() => game.world.player.cd.r") == 0)
-    # setting off: fires on press
-    pg.evaluate("() => { document.getElementById('held-aim').click() }")
-    pg.keyboard.down('t'); pg.wait_for_timeout(150)
-    check('with the setting off, R fires on the press', pg.evaluate("() => game.world.player.cd.r > 0 || !!game.world.player.channel"))
-    pg.keyboard.up('t')
+    # (2.102.0) it has no setting of its own any more: it is always held to aim
     print('errors', errs[:3]); b.close()
 srv.terminate()
 print('FAILED' if fails else 'ALL PASSED')

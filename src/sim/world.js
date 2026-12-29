@@ -371,7 +371,7 @@ function nmLive(save) {
 }
 
 /** (2.77.2) A hero's own things with a place on the map (Threefold Sigil's corners and walls, a snare, a thrown dagger, traps). */
-const LEFT_BEHIND = ['maw', 'axeStorm', 'iceBall', 'leyBack', 'upfall', 'wide', 'hole', 'stone', 'slides', 'blocks', 'whirl', 'torrent', 'living', 'winds', 'slip', 'flush', 'dline', 'sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ride', 'rk', 'kite', 'sigHeavy', 'dark', 'inDark', 'pirouette', 'hang', 'moon', 'rend', 'orbit', 'powder', 'gun', 'coin', 'reroll', 'fly', 'prisms', 'well', 'updraft', 'lofted', 'homing', 'briar', 'pod'];
+const LEFT_BEHIND = ['whale', 'maw', 'axeStorm', 'iceBall', 'leyBack', 'upfall', 'wide', 'hole', 'stone', 'slides', 'blocks', 'whirl', 'torrent', 'living', 'winds', 'slip', 'flush', 'dline', 'sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ride', 'rk', 'kite', 'sigHeavy', 'dark', 'inDark', 'pirouette', 'hang', 'moon', 'rend', 'orbit', 'powder', 'gun', 'coin', 'reroll', 'fly', 'prisms', 'well', 'updraft', 'lofted', 'homing', 'briar', 'pod'];
 /** (1.10) The four skills threads are woven on. */
 const SLOT4 = new Set(['q', 'w', 'e', 'r']);
 /** (1.27.1) Skills an Echo augment may simply cast again (they hit and are done); the rest echo as a falling star. */

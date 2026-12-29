@@ -97,7 +97,7 @@ for her and every friend near. No window to hit and no count to keep: strike, st
 - Q **Dawn Lance**: a thrust, a wide cut, and up from the ground, throwing them into the air.
 - A **Sunflash**: the sun off the blade, a cone in front; they are Dazzled.
 - W **Alight** (spends), R **Snatch** (spends), G **Noonfall** (spends; a spear of light follows for each step).
-- E **Wingbeat**: 8 m through them, sooner back for each enemy passed.
+- E **Swoop**: 8 m through them, sooner back for each enemy passed.
 - D **Sunwheel**: the spear wheels round her; each time she spends Lift it turns a second longer.
 - F **Lark's Rise**: up with everything round her, and through them four times before they land. Lift full.
 - S **Under My Wing**: the shield, across the room.

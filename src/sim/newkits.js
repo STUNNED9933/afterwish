@@ -66,7 +66,7 @@ export const NEW_SPECS = {
         desc: 'Step 9 m in a blur, cutting what you pass. Iai Slash is ready again at once, and your eye sharpens: +30% critical strike chance for 4 seconds.' },
       r: { key: 'R', name: 'Way of the Sword', type: 'transform', icon: 'way_sword', unlock: 6, cd: 40, burst: true, burstR: 6,
         dmg: ad(2.0, 30, 9),
-        desc: 'Cut everything within 6 m and become the Sword Saint for 12 seconds: Iai Slash cuts five times, Field of Blades raises swords under your enemies, and Heaven Splitter cuts the whole field.' },
+        desc: 'Cut everything within 6 m and become the Sword Saint for 30 seconds: Iai Slash cuts five times, Field of Blades raises swords under your enemies, and Heaven Splitter cuts the whole field.' },
     },
     talents: [
       { id: 'sm_edge', row: 'minor', name: 'Keen Edge', max: 5, desc: (r) => `+${3 * r}% critical strike chance.`, apply: (m, r) => { m.crit += 3 * r; } },
@@ -97,7 +97,7 @@ export const NEW_SPECS = {
         desc: 'Bound 8 m toward your cursor on a gust of leaves. For 3 seconds your Sentinels loose with every Q of yours, not only the third, and you attack 30% faster.' },
       r: { key: 'R', name: 'Heart of the Grove', type: 'transform', icon: 'heart_grove', unlock: 6, cd: 40,
         dmg: () => 0,
-        desc: 'Become a Spirit of the Grove for 12 seconds. Living bark (twice your health) takes every blow in your place, and once a second a great thorn flies from you at the two nearest, bosses first. When the time is up, or the bark breaks, it bursts into a storm of thorns: everything within 9 m takes a great deal.' },
+        desc: 'Become a Spirit of the Grove for 30 seconds. Living bark (twice your health) takes every blow in your place, and once a second a great thorn flies from you at the two nearest, bosses first. When the time is up, or the bark breaks, it bursts into a storm of thorns: everything within 9 m takes a great deal.' },
     },
     talents: [
       { id: 'gk_draw', row: 'minor', name: 'Quick Draw', max: 5, desc: (r) => `+${4 * r}% attack speed.`, apply: (m, r) => { m.asMult *= 1 + 0.04 * r; } },
@@ -128,7 +128,7 @@ export const NEW_SPECS = {
         desc: 'Blink 9 m toward your cursor. Press again within 3 seconds and you are back where you left.' },
       r: { key: 'R', name: 'Cataclysm', type: 'cataclysm', icon: 'cataclysm', unlock: 6, cd: 9, range: 20, radius: 6, delay: 0.45, per: 0, wakes: true,
         dmg: ad(4.5, 50, 16),
-        desc: 'A star the size of a house falls where you aim (6 m), and you wake as the Ley Ascendant for 12 seconds: a star comes to you nearly every second by itself, the ley answers every skill you land with three lances, circle or no circle, and Annihilation ends it.' },
+        desc: 'A star the size of a house falls where you aim (6 m), and you wake as the Ley Ascendant for 30 seconds: a star comes to you nearly every second by itself, the ley answers every skill you land with three lances, circle or no circle, and Annihilation ends it.' },
     },
     talents: [
       { id: 'lm_flow', row: 'minor', name: 'Deep Flow', max: 5, desc: (r) => `+${4 * r}% spell power.`, apply: (m, r) => { m.adPct += 0.04 * r; } },
@@ -159,7 +159,7 @@ export const NEW_SPECS = {
         desc: 'Hook the enemy nearest your cursor (12 m) and haul yourself to it, cutting it on arrival; your next skill hits 30% harder and always crits. With no one to hook, swing 8 m toward your cursor.' },
       r: { key: 'R', name: 'Ghost Tide', type: 'transform', icon: 'ghost_tide', unlock: 6, cd: 40,
         dmg: () => 0,
-        desc: 'Call your ghost ship for 12 seconds: its cannons fire on their own, and the die each Q, W, E or R of yours rolls loads the rest: that many guns fire, all six on a Jackpot. Q W R become Fan the Hammer, Broadside and Fire All Cannons.' },
+        desc: 'Call your ghost ship for 30 seconds: its cannons fire on their own, and the die each Q, W, E or R of yours rolls loads the rest: that many guns fire, all six on a Jackpot. Q W R become Fan the Hammer, Broadside and Fire All Cannons.' },
     },
     talents: [
       { id: 'cs_quick', row: 'minor', name: 'Quick Hands', max: 5, desc: (r) => `+${4 * r}% attack speed.`, apply: (m, r) => { m.asMult *= 1 + 0.04 * r; } },

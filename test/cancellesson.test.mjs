@@ -8,6 +8,7 @@ ok('with one slow skill, the quick one again', lessonSkills([{ slot: 'q', cast: 
 ok('the graph steps up as the damage lands', linePath([[0, 0], [0.5, 50], [1, 100]], 100, 100, 1, 100) === 'M0 100H0H50V50H100V0', linePath([[0, 0], [0.5, 50], [1, 100]], 100, 100, 1, 100));
 ok('slowly once, then on the beat, then three', PAGES.map((p) => p.n).join() === '2,2,3' && PAGES[0].slow && !PAGES[1].slow);
 for (const spec of Object.keys(SPECS)) {
+  if (SPECS[spec].cls === 'mender') { ok(`${spec}: no slow skill to hide, and the lesson says so`, /world\.cls === 'mender'\) \{ hud\.hint/.test((await import('node:fs')).readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'))); continue; } // (2.102.0)
   const cls = SPECS[spec].cls, save = geared(cls, 60, 3); save.spec = spec;
   const make = () => { const w = new World({ mode: 'explore', cls, seed: 5, save: JSON.parse(JSON.stringify(save)), castTimes: true }); w.enemies.length = 0; w.obstacles = []; w.recalcStats(); w.manaCost = () => 0; return w; };
   const w = make(), S = lessonSkills(lessonList(w));

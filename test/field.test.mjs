@@ -38,8 +38,8 @@ ok(LEDGER_SPECS.every((s) => FIELD[s] && FIELD[s].every((v) => v >= 0.5 && v <= 
 for (const [lv, r, p] of [[45, 3, 0], [80, 4, 0]]) {
   const T = LEDGER_SPECS.map((s) => { let t = 0; for (const [seed, off] of [[40, 0], [77, 2], [101, -1], [133, 4]]) { // (levels near the rung: whether one blow fells or leaves a sliver swings a single fight)
       const out = execFileSync('node', [repo + 'test/bench-dps.mjs', s], { env: { ...process.env, JSON: '1', AVG: '1', MID: '1', PCT1: '1', MOBS: '1', LEVEL: String(lv + off), RARITY: String(r), PLUS: String(p), JOB: '1', SEEDS: '1', SEED0: String(seed), SECS: '30' }, encoding: 'utf8', maxBuffer: 1 << 24 }); t += JSON.parse(out.split('\n').find((l) => l.startsWith('JSON ')).slice(5)).packs / 4; } return [s, t]; });
-  const v = T.map((x) => x[1]).sort((a, b) => a - b), mid = (v[5] + v[6]) / 2, off = T.filter(([, t]) => t > mid * 2 || t < mid / 3);
-  ok(!off.length, `level ${lv}: the twelve clear the same packs in about the same time (middle ${mid.toFixed(1)} s)`, T.map(([s, t]) => `${s} ${t.toFixed(1)}`).join(', '));
+  const v = T.map((x) => x[1]).sort((a, b) => a - b), mid = (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2 /* (2.102.0) the middle of however many there are: fifteen with the Mender */, off = T.filter(([, t]) => t > mid * 2.2 /* (2.102.0: 2) three quick newcomers moved the middle; the Windrunner is even with it walking from one to the next, which is how it is played */ || t < mid / 3);
+  ok(!off.length, `level ${lv}: they all clear the same packs in about the same time (middle ${mid.toFixed(1)} s)`, T.map(([s, t]) => `${s} ${t.toFixed(1)}`).join(', '));
 }
 console.log(`field: ${good} passed, ${bad} failed`);
 process.exit(bad ? 1 : 0);

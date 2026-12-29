@@ -21,16 +21,19 @@ export const M_NPCS = (at) => ({
     name: 'Morwenna Teague', role: 'Retired harbour singer', trainer: 'whalesinger',
     look: { robe: 0x2a6a8a, trim: 0xe0d8c0, hair: 0xc8ccd0, scale: 1 },
     greet: "Come in, my lamb, and shut the door, there's a draught. Did you hear him last night? No? I left my window open, just in case.",
+    idle: "I've nothing to teach you today, my lamb. Go down to the water if you've a minute, and hum something. It doesn't matter what.",
   },
   tr_soulstitcher: {
     name: 'Dorcas Finch', role: 'Retired army surgeon', trainer: 'soulstitcher',
     look: { robe: 0x7a2a3a, trim: 0xe8e0d4, hair: 0x5a4a44, scale: 0.96 },
     greet: "If you're bleeding, sit there. If you're not, sit there anyway and let me check. People never tell me the truth about it.",
+    idle: "No lesson today. My hands are resting, and so should yours be. Have you got a button loose? Give it here.",
   },
   tr_dawnwing: {
     name: 'Piers Holloway', role: 'Retired mountain rescuer', trainer: 'dawnwing',
     look: { robe: 0xc89030, trim: 0xf0ead8, hair: 0x6a4a2a, scale: 1.08 },
     greet: "Hello there. I spent forty years getting folk down off that mountain, so forgive me if I look at your boots first. ...Good boots. What do you need?",
+    idle: "Nothing new today. It's good weather, so nobody's stuck up there. I check every morning anyway.",
   },
   m_mender: {
     name: 'Matron Bellamy', role: 'Master of Mending', at, masterCls: 'mender',

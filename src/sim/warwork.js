@@ -52,7 +52,7 @@ export const MOON_COMBOS = {
   x: { of: 'One Breath', name: 'No Breath', icon: 'no_breath', more: 1.1, over: { sig: 'mm_breath' }, text: 'No waiting for the ring: the perfect cut, at once, and 16 m long.' },
   w: { of: 'Crescent Moon', name: 'Full Moon', icon: 'full_moon_ring', more: 1.25, over: { type: 'sig', sig: 'mm_full', range: 0, radius: WAR.full.r }, text: 'A whole ring of steel goes out 9 m and comes home again, bringing them with it. Your next Iai Slash still cuts twice.' },
   c: { of: 'Moon on Water', name: 'Moonrise', icon: 'moonrise', more: 1.1, over: { sig: 'mm_rise' }, text: 'You wait for no blow: you are behind the one you point at, up to 14 m off, and the cut is already made.' },
-  b1: { of: 'Waiting Blade', name: 'There and Back', icon: 'there_and_home', more: 1.1, over: { sig: 'mm_there' }, text: 'Through everything to the blade, 16 m off, and home again before anybody has turned round.' },
+  b1: { of: 'Waiting Blade', name: 'There and Home', icon: 'there_and_home', more: 1.1, over: { sig: 'mm_there' }, text: 'Through everything to the blade, 16 m off, and home again before anybody has turned round.' },
   b2: { of: 'Quiet Sheath', name: 'Second Silence', icon: 'second_silence', more: 1, over: { sig: 'mm_silence' }, text: 'Everybody within 20 m is wounded once more, every wound opens, and then they open again.' },
 };
 export const WAR_SIGS = new Set(['ww_cyclone', 'ww_storm', 'ww_hammer', 'mm_cross', 'mm_breath', 'mm_full', 'mm_rise', 'mm_there', 'mm_silence']);

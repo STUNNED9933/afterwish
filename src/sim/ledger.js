@@ -52,9 +52,9 @@ export const LEDGER = {
   pyromancer: [0.419, 0.617, 0.741, 0.621, 0.74, 0.684],
   frostbinder: [0.448, 0.427, 0.427, 0.43, 0.484, 0.429],
   leymage: [0.207, 0.286, 0.316, 0.372, 0.394, 0.396],
-  whalesinger: [1.498, 1.18, 1.496, 2.021, 2.266, 1.272],
-  soulstitcher: [0.567, 0.478, 0.698, 1.093, 1.07, 0.816],
-  dawnwing: [0.919, 0.74, 0.963, 1.232, 1.278, 0.989],
+  whalesinger: [1.19, 1.081, 1.41, 1.847, 2.131, 1.353],
+  soulstitcher: [0.489, 0.466, 0.652, 0.996, 1, 0.799],
+  dawnwing: [0.798, 0.709, 0.913, 1.199, 1.256, 1.018],
 };
 // @ledger-end
 
@@ -89,6 +89,8 @@ export const FIELD = {
   pyromancer: [0.57, 0.65, 0.82, 1.0, 0.9, 0.82],
   frostbinder: [1.15, 1.07, 1.2, 1.62, 1.59, 1.39],
   leymage: [0.73, 0.65, 0.67, 0.87, 0.77, 0.77],
+  whalesinger: [1, 1, 1, 1, 1, 1], dawnwing: [1, 1, 1, 1, 1, 1],
+  soulstitcher: [2, 1.4, 1, 1, 1, 1], // (2.102.0) three at a time is slow going while a pack is eight and her thread is new
 };
 // @field-end
 export function fieldFactor(spec, level) {

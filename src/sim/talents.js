@@ -124,7 +124,7 @@ export const SPECS = {
       r: {
 key: 'R', name: 'Dragonsight', type: 'transform', icon: 'dragonsight', unlock: 6, cd: 40, burst: true, burstR: 7,
         dmg: (s, lvl) => 2.0 * s.ad + 30 + 9 * lvl,
-        desc: 'Your dragon grows to its full size with a roar that strikes everything within 7 m, and fights beside you for 12 seconds: its bites reach 5 m and hit far harder. Q is its fire, in three; A fixes its eye on one enemy; E is a blink in a flash of scales. Press T again and you loose Deadeye, one dragon of light across the whole map, and Dragonsight ends with it (it goes by itself when the time is up).',
+        desc: 'Your dragon grows to its full size with a roar that strikes everything within 7 m, and fights beside you for 30 seconds: its bites reach 5 m and hit far harder. Q is its fire, in three; A fixes its eye on one enemy; E is a blink in a flash of scales. Press T again and you loose Deadeye, one dragon of light across the whole map, and Dragonsight ends with it (it goes by itself when the time is up).',
       },
     },
     talents: [
@@ -285,7 +285,7 @@ key: 'R', name: 'Dragonsight', type: 'transform', icon: 'dragonsight', unlock: 6
       r: {
         key: 'R', name: 'Phoenix', type: 'transform', icon: 'phoenix', unlock: 6, cd: 40, burst: true, burstR: 6,
         dmg: (s, lvl) => 2.4 * s.ad + 40 + 10 * lvl,
-        desc: 'Burst into flame (everything within 6 m is hit) and be reborn as the Phoenix for 12 seconds: 30% faster, with Sunfeathers, Skyfall Dive, Wingbeat, and Rebirth Nova to end it.',
+        desc: 'Burst into flame (everything within 6 m is hit) and be reborn as the Phoenix for 30 seconds: 30% faster, with Sunfeathers, Skyfall Dive, Wingbeat, and Rebirth Nova to end it.',
       },
     },
     talents: [
@@ -324,7 +324,7 @@ key: 'R', name: 'Dragonsight', type: 'transform', icon: 'dragonsight', unlock: 6
       r: {
         key: 'R', name: "Winter's Hands", type: 'transform', icon: 'winters_edge', unlock: 6, cd: 36, burst: true, burstR: 5, frost: 3,
         dmg: (s, lvl) => 2 * s.ad + 34 + 9 * lvl,
-        desc: 'Winter puts its hands out to you: everything within 5 m is struck and takes 3 Hoarfrost, and for 14 seconds two hands of ice, each as large as a man, fight beside you. Your Q rakes and hammers with them, A closes one on a whole pack and throws it, E carries you on its palm, and T closes both on the whole fight.',
+        desc: 'Winter puts its hands out to you: everything within 5 m is struck and takes 3 Hoarfrost, and for 30 seconds two hands of ice, each as large as a man, fight beside you. Your Q rakes and hammers with them, A closes one on a whole pack and throws it, E carries you on its palm, and T closes both on the whole fight.',
       },
     },
     talents: [

@@ -1,5 +1,13 @@
 [
  {
+  "version": "2.97.1",
+  "title": "A fix for the Samurai",
+  "items": [
+   "Fixed: the Samurai's There and Back (D after the third Q) could make the picture stumble.",
+   "A boss's words are shown once now, not twice on top of each other."
+  ]
+ },
+ {
   "version": "2.97.0",
   "title": "The Grovekeeper dreams too",
   "items": [

@@ -27,7 +27,7 @@ export const dragonMethods = {
   /** Each step, for a Sharpshooter: her dragon is there, as strong as D is now. */
   dragonTick(p) {
     if (p.spec !== 'sharpshooter') return;
-    const on = !p.dead && !(this.map && this.map.safe && !this.realm && !this.practice) /* (2.86.0) it was missing wherever a player tries her: Bram's Yard is a safe map */ && this.abilityUnlocked('b1') && this.kit && this.kit.b1 && this.kit.b1.sig === 'hound';
+    const on = !p.dead && !(this.map && this.map.alone) && !(this.map && this.map.safe && !this.realm && !this.practice) /* (2.86.0) it was missing wherever a player tries her: Bram's Yard is a safe map */ && this.abilityUnlocked('b1') && this.kit && this.kit.b1 && this.kit.b1.sig === 'hound';
     if (!on) { const pr = this.dragonOf(); if (pr) pr.dead = true; return; }
     const pr = this.dragonOf() || this.dragonCome(p);
     const fx = this.wyrmFx ? this.wyrmFx(p) : {}, big = !!(p.form && p.form.id === 'sharpshooter');

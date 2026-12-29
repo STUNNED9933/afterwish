@@ -8,14 +8,14 @@ def handle(route):
     p = urllib.parse.urlparse(route.request.url).path.lstrip('/') or 'index.html'
     try: route.fulfill(path=str(ROOT / p), content_type=mimetypes.guess_type(p)[0] or 'application/octet-stream')
     except Exception: route.fulfill(status=404, body='')
-fails, n = [], [0]; LONG = os.environ.get('LONG'); LIFE = os.environ.get('LIFE', 'berserker'); SMALL, BIG, WANT = {'berserker': ('Kingbreaker', 'A Good Day', 5), 'leymage': ('Oracle of Ruin', 'Ask Me Anything', 3), 'grovekeeper': ('Worldroot', 'Something Under the Ash Tree', 4), 'samurai': ('Edge of Heaven', 'Crab in Your Bed', 3), 'windrunner': ('Endless Gale', "You're Late", 2), 'pyromancer': ('Undying Sun', 'Two Logs', 3), 'frostbinder': ('Pale Surgeon', 'Just Until I Find It', 3), 'bulwark': ('Wall at World', "What's Your Name?", 3)}[LIFE]
+fails, n = [], [0]; LONG = os.environ.get('LONG'); LIFE = os.environ.get('LIFE', 'berserker'); SMALL, BIG, WANT = {'berserker': ('Kingbreaker', 'A Good Day', 5), 'leymage': ('Oracle of Ruin', 'Ask Me Anything', 3), 'grovekeeper': ('Worldroot', 'Something Under the Ash Tree', 4), 'samurai': ('Edge of Heaven', 'Crab in Your Bed', 3), 'sharpshooter': ('Starpiercer', 'How to Miss', 3), 'windrunner': ('Endless Gale', "You're Late", 2), 'pyromancer': ('Undying Sun', 'Two Logs', 3), 'frostbinder': ('Pale Surgeon', 'Just Until I Find It', 3), 'bulwark': ('Wall at World', "What's Your Name?", 3)}[LIFE]
 def check(name, ok, info=''):
     print(('PASS ' if ok else 'FAIL ') + name + ('  ' + str(info) if info else ''))
     if not ok: fails.append(name)
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
     pg = b.new_context(viewport={'width': 1600, 'height': 900}).new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.route('http://g.local/**', handle)
-    pg.add_init_script("localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'" + ('low' if SHOTS else 'lowest') + "', volume:0, muted:true, cls:'" + {'leymage': 'mage', 'frostbinder': 'mage', 'pyromancer': 'mage', 'windrunner': 'archer', 'grovekeeper': 'archer'}.get(LIFE, 'warrior') + "', viewSouthTold:true, sizesTold:true, openingSeen:true, tips:false, tutorialsOff:true, wrenCall:false}))")
+    pg.add_init_script("localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'" + ('low' if SHOTS else 'lowest') + "', volume:0, muted:true, cls:'" + {'leymage': 'mage', 'frostbinder': 'mage', 'pyromancer': 'mage', 'windrunner': 'archer', 'sharpshooter': 'archer', 'grovekeeper': 'archer'}.get(LIFE, 'warrior') + "', viewSouthTold:true, sizesTold:true, openingSeen:true, tips:false, tutorialsOff:true, wrenCall:false}))")
     def shot(name):
         if SHOTS: n[0] += 1; pg.screenshot(path=str(SHOTS / f'{n[0]:02d}-{name}.png'))
     J = pg.evaluate

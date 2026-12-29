@@ -169,6 +169,7 @@ also keeps its own beat instead of the frame that noticed it.
 - Forty-two skill icons that had been turned, mirrored or cropped from other icons are paintings of their own now (`tools/art/kits2.js`).
 - The Homeward Arrow turns for where the hero is when it reaches its far end, not for where they were heading when it left (`sim/skywork.js` homeStep, `turn`): a dodge in between does not lose it. In played boss fights it is caught 12 times where it was caught 5.
 - The Windrunner took 160 to 180 seconds over bosses that took the other eleven about 125 (`tools/bossttk.mjs`, all twelve, six bosses): his X and C open harder (`tools/sharefit.mjs`) and the ledger counts what a real fight costs him. 137 to 157 now.
+- **The Starpiercer, part one** (`src/lives/sharpshooter1.js`), from level 30. A place can say that a Sharpshooter is there without her dragon (`PLACE.alone`).
 - `tools/playtest/friendview.py` presses strings: `--slots q+z` is Q until W comes out as its combination. All six of the Samurai's reach a friend's screen.
 
 ### Two dreams: a fire, and a dog (2.99.0)

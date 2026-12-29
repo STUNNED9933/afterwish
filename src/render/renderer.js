@@ -6369,7 +6369,7 @@ export class Renderer {
     { // (28 Dec) one dragon, a companion (sim/dragonkit.js): at her shoulder while it has nothing to do, on whatever she struck when it has, and full grown in Dragonsight. (It was two: the guard here, and a wyrm that came and went.)
       this.dragonMe = world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0;
       const onIt = !p.dead && ((p.ride && p.ride.k === 'dragon') || this.backDive > 0), Dg = p.spec === 'sharpshooter' && !p.dead && !onIt ? this.dragonAt(world, this.dragonMe, x, z, dt) : null; // (2.86.0) under her while she rides it
-      this.guardDragon('me', Dg ? Dg.x : x, Dg ? Dg.z : z, !!Dg || (p.spec === 'sharpshooter' && p.dguard !== false && !p.dead), dt, { look: this.wyrmTint, wild: 0, circle: Dg ? Dg.circle : 0, size: onIt ? 2.5 : Dg ? Dg.size : 1, run: onIt ? { ride: p.ride && p.ride.k === 'dragon' ? p.ride.a : p.facing } : Dg ? Dg.run : null, perch: !Dg && !onIt && !!(world.map && world.map.safe) });
+      this.guardDragon('me', Dg ? Dg.x : x, Dg ? Dg.z : z, !!Dg || (p.spec === 'sharpshooter' && p.dguard !== false && !p.dead && !(world.map && world.map.alone)), dt, { look: this.wyrmTint, wild: 0, circle: Dg ? Dg.circle : 0, size: onIt ? 2.5 : Dg ? Dg.size : 1, run: onIt ? { ride: p.ride && p.ride.k === 'dragon' ? p.ride.a : p.facing } : Dg ? Dg.run : null, perch: !Dg && !onIt && !!(world.map && world.map.safe) });
     }
     g.rotation.y = Math.PI / 2 - (pr ? pr.facing : p.facing);
     this.syncChampion('me', h, this.tried('champ') !== undefined ? this.tried('champ') : world.champs && !p.plain && !p.champOff ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z, this.heroCls === 'statue'); // (1.9.35)

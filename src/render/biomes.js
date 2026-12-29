@@ -195,12 +195,13 @@ export const BIOMES = {
     decor: [S('heather', {}, 6), S('bush', { leaves: ['#4a5a1e', '#c8b02a'], seed: 24 }, 2), S('fern', { color: ['#4a4a2a', '#8a7a4a'] }, 1)], decorDensity: 0.1,
     edge: { kind: 'cliff', species: [S('boulder', { stone: '#6a665e', top: '#6a5a7a', topAmt: 0.8, flat: 1.1, seed: 221 })], also: [S('cairn', { seed: 222 })] },
   },
-  // The North Watchtower: the ridge in autumn at dusk: maples in red and gold, leaves in drifts, the ash-wards' runes lit
+  // The North Watchtower: the ridge in late autumn, a clear cold evening: gold and amber maples, birches, dark pines between them, leaves in drifts, the ash-wards' runes lit.
+  // (2.87.1) Ko Ko: "the red color of the north watchtower map feels really bad"
   autumn: {
-    trees: [S('broadleaf', { leaves: ['#8a1e10', '#e8502a'], bark: '#3a2618', seed: 31 }, 3), S('broadleaf', { leaves: ['#a85a10', '#f0b030'], bark: '#3a2618', seed: 32 }, 2), S('birch', { leaves: ['#c8901a', '#f8d050'], seed: 33 }, 1)],
-    rocks: [S('standingStone', { stone: '#5e5a58', rune: '#6ab8ff', seed: 34 }, 2), S('boulder', { stone: '#6a625a', top: '#c8702a', topAmt: 0.7 }, 2), S('log', { bark: '#3a2618' }, 0.6)],
-    decor: [S('leafPile', {}, 4), S('fern', { color: ['#7a3a1a', '#d88a3a'] }, 2), S('bush', { leaves: ['#7a2a14', '#d8602a'], seed: 35 }, 1)], decorDensity: 0.08,
-    edge: { kind: 'trees', species: [S('broadleaf', { seed: 231, leaves: ['#7a1a0e', '#d8482a'], bark: '#3a2618' }, 2), S('broadleaf', { seed: 232, leaves: ['#a85a10', '#f0b030'], bark: '#3a2618' }, 2)] },
+    trees: [S('broadleaf', { leaves: ['#8a6a1c', '#e0b440'], bark: '#4a3828', seed: 31 }, 3), S('pine', { needles: ['#22382e', '#4a6a50'], seed: 36, tiers: 4 }, 2), S('birch', { leaves: ['#a8942e', '#eedc7a'], seed: 33 }, 2), S('broadleaf', { leaves: ['#8a4a1a', '#cc8434'], bark: '#4a3828', seed: 32 }, 1)],
+    rocks: [S('standingStone', { stone: '#6c7078', rune: '#6ab8ff', seed: 34 }, 2), S('boulder', { stone: '#74787c', top: '#8c8c5c', topAmt: 0.7 }, 2), S('log', { bark: '#4a3828' }, 0.6)],
+    decor: [S('leafPile', { colors: ['#8a6a24', '#d8b04c'] }, 2), S('fern', { color: ['#5a6230', '#b8a850'] }, 3), S('heather', {}, 1.4), S('bush', { leaves: ['#4e5a2c', '#a89c44'], seed: 35 }, 1)], decorDensity: 0.08,
+    edge: { kind: 'trees', species: [S('pine', { seed: 233, needles: ['#1c3028', '#3e5c46'], tiers: 4 }, 2), S('broadleaf', { seed: 232, leaves: ['#8a6a1c', '#e0b440'], bark: '#4a3828' }, 2), S('birch', { seed: 231, leaves: ['#a8942e', '#eedc7a'] }, 1)] },
   },
   // The Tear: woods remembered rather than grown: pale blue trees, glass shards hanging in the air, pools that glow
   bluehour: {

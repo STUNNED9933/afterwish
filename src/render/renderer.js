@@ -181,7 +181,7 @@ const MAP_THEMES = {
   dawnglade: { deep: 0.7, ground: '#5e7a3a', hue: 70, sky: 0x2a1e2a, tree: 0xe8d870, trunk: 0xe8e4dc, rock: 0xc8c0d0, edge: 0x2a2a20, glossGlow: 0x6a4a5a },
   farmland: { deep: 0.82, ground: '#7a8a3a', hue: 60, light: 46, sky: 0x2a3a4a, tree: 0x5a8a3a, trunk: 0x4a3626, rock: 0x9a9488, edge: 0x2a3018 },
   moor: { deep: 0.72, ground: '#5a5a3a', hue: 40, sky: 0x2a2c34, tree: 0x3a4a2e, trunk: 0x3a3028, rock: 0x8a8478, edge: 0x24241c },
-  autumn: { deep: 0.75, ground: '#7a4e2a', hue: 22, sky: 0x2a160e, tree: 0xc84a1a, trunk: 0x3a2618, rock: 0x7a6e64, edge: 0x24140c, rockGlow: 0x2a6a9a },
+  autumn: { deep: 0.75, ground: '#66683f', hue: 66, sky: 0x1a2436, tree: 0xd0a03a, trunk: 0x4a3a2a, rock: 0x7c8086, edge: 0x161c22, rockGlow: 0x2a6a9a }, // (2.87.1) Ko Ko: "the red color of the north watchtower map feels really bad": it was red leaves on red ground under a red sun
   bluehour: { ground: '#22304a', hue: 215, sky: 0x08101e, tree: 0xa8c8f0, trunk: 0xd8e4f0, rock: 0x8aa8d8, edge: 0x0a1020, crown: 'crystal', crownGlow: 0x2a6aa8, glossGlow: 0x2a5a9a },
   regrowth: { ground: '#4a4640', hue: 25, sky: 0x1a1412, tree: 0x1a1614, trunk: 0x141010, rock: 0x6a625a, edge: 0x141210 },
   wintercamp: { ground: '#5a6270', hue: 215, light: 44, sky: 0x0c101a, tree: 0x1e3a30, trunk: 0x2a241e, rock: 0x7a7a80, edge: 0x10141c },

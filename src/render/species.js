@@ -752,10 +752,11 @@ export const DECOR = {
   },
   /** Fallen leaves in a drift (the Watchtower's autumn). */
   leafPile({ colors = ['#a8361a', '#f0a030'], seed = 19 } = {}) {
-    let g = new THREE.SphereGeometry(1, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2).scale(0.6, 0.12, 0.45);
-    g = lumpy(g, 0.06, 4, seed);
+    // (2.87.1) leaves, each one of them, lying as they fell: a smooth lump of leaf colour looked like a bean
+    const rnd = makeRnd(seed * 5 + 3), L = [];
+    for (let k = 0; k < 26; k++) { const a = rnd() * 6.283, r = Math.sqrt(rnd()) * 0.95, w = 0.1 + rnd() * 0.08; L.push(new THREE.CircleGeometry(w, 5).scale(1.35, 0.8, 1).rotateX(-Math.PI / 2 + (rnd() - 0.5) * 0.7).rotateY(rnd() * 6.283).translate(Math.cos(a) * r, 0.03 + 0.09 * (1 - r) * rnd(), Math.sin(a) * r * 0.8)); }
     const lo = col(colors[0]), hi = col(colors[1]);
-    return { solid: paintBy(g, (c, x, y, z) => c.copy(lo).lerp(hi, 0.5 + 0.5 * noise3(x * 7, y * 7, z * 7))) };
+    return { solid: paintBy(merge(L), (c, x, y, z) => c.copy(lo).lerp(hi, 0.5 + 0.5 * noise3(x * 5, y * 5, z * 5))) };
   },
   /** Pages lying where the lake let them fall (the Drowned Archive). */
   pages({ seed = 20 } = {}) {

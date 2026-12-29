@@ -52,7 +52,7 @@ export const GROUND = {
   dawnglade: { path: '#8a7452', a: '#5e7a3a', b: '#3a5228', c: '#8a7a4e', top: '#9ab04a', wet: 0.3, grass: ['#6a8a3a', '#d8d070'], debris: 'pebble', light: 0xffd8c0 }, // the Tear Glade: moss at first light, dew
   farmland: { path: '#8a6a3e', poolColor: '#3a92c0', poolGlow: '#1a4a6a', a: '#94793a', b: '#5f662c', c: '#b0934e', top: '#a08a3a', wet: 0.1, bright: 0.7, grass: ['#8a7a32', '#d8bc5c'], debris: 'pebble', light: 0xfff0c0 }, // Brightwater: high summer, the fields ripe
   moor: { path: '#6a5a44', a: '#5a5a3a', b: '#3a3a2a', c: '#7a6a4e', top: '#7a6a8a', grass: ['#5a5a3a', '#9a8a6a'], sparse: 0.55, debris: 'rubble', light: 0xe0e4f0 }, // Cairnfold: heather moor under cloud
-  autumn: { path: '#6a4a30', a: '#7a4e2a', b: '#4a2e1a', c: '#8a6038', top: '#c8702a', grass: ['#8a5a2a', '#d8a040'], debris: 'pebble', light: 0xffb878 }, // the North Watchtower: autumn on the ridge at dusk
+  autumn: { path: '#7c6c52', a: '#646a42', b: '#434c36', c: '#80774e', top: '#8c8c5c', grass: ['#6e7640', '#c6b868'], debris: 'pebble', light: 0xffe2b4 }, // the North Watchtower: late autumn on the ridge, straw and olive, a clear cold evening (2.87.1)
   bluehour: { path: '#3a4a6a', poolColor: '#0a2a4a', poolGlow: '#3ab8ff', crackKind: 2, a: '#22304a', b: '#141c30', c: '#34466a', top: '#8ab8e8', crack: ['#7ad8ff', 0.9], grass: ['#3a4a6a', '#a8d0f0'], sparse: 0.4, debris: 'pebble', light: 0xb8d8ff }, // the Tear: woods out of a memory
   regrowth: { path: '#3a3430', a: '#4a4640', b: '#2a2624', c: '#5e5a52', top: '#6a8a3a', grass: ['#4a6a2a', '#8ab04a'], sparse: 0.45, debris: 'pebble', light: 0xffd0b0 }, // the Ash Den: burnt, and green coming through
   wintercamp: { path: '#5a5048', a: '#c4ccd8', b: '#8a94a6', c: '#eef2f8', top: '#f4f8fc', wet: 0.2, bright: 0.6, grass: ['#6a7484', '#c8d0dc'], sparse: 0.5, debris: 'rubble', light: 0xd8e4ff }, // the Ash Court: first snow, campfires
@@ -83,7 +83,7 @@ export const MOODS = {
   dawn: { sky: 1.5, skyTint: 0xffd8d0, bounce: 0x6a4a3a, sun: 3.0, sunColor: 0xffc8a0, hero: 10, haze: 0xe8c0b8, hazeMix: 0.7, near: 36, far: 120, vignette: 0.16, bloom: 0.45 },
   summer: { sky: 2.0, skyTint: 0xe0ecff, bounce: 0x7a6a3a, sun: 3.8, sunColor: 0xfff6d8, hero: 4, haze: 0xb8d0e0, hazeMix: 0.85, near: 60, far: 160, vignette: 0.1, bloom: 0.28 },
   overcast: { sky: 1.7, skyTint: 0xc8ccd8, bounce: 0x4a4440, sun: 1.6, sunColor: 0xe0e4f0, hero: 12, haze: 0x9aa0ac, hazeMix: 0.8, near: 30, far: 110, vignette: 0.2, bloom: 0.2 },
-  autumn: { sky: 1.15, skyTint: 0xffc8a0, bounce: 0x5a3220, sun: 2.8, sunColor: 0xffa860, hero: 22, haze: 0x8a5a48, hazeMix: 0.5, near: 40, far: 115, vignette: 0.24, bloom: 0.5 },
+  autumn: { sky: 1.3, skyTint: 0xc4d2ee, bounce: 0x3c4438, sun: 2.7, sunColor: 0xffdca8, hero: 22, haze: 0x7c8aa4, hazeMix: 0.45, near: 42, far: 118, vignette: 0.2, bloom: 0.5 },
   bluehour: { sky: 1.1, skyTint: 0x9ac0ff, bounce: 0x1a2440, sun: 1.8, sunColor: 0xb8d0ff, hero: 34, haze: 0x2a3a66, hazeMix: 0.55, near: 34, far: 105, vignette: 0.28, bloom: 0.6 },
   smoke: { sky: 1.1, skyTint: 0xd8c8b8, bounce: 0x3a3028, sun: 2.0, sunColor: 0xffc8a0, hero: 24, haze: 0x6a605a, hazeMix: 0.6, near: 26, far: 95, vignette: 0.26, bloom: 0.4 },
   campnight: { sky: 1.0, skyTint: 0x9ab0e0, bounce: 0x2a3448, sun: 1.6, sunColor: 0xc8d4ff, hero: 60, haze: 0x1a2030, hazeMix: 0.4, near: 32, far: 98, vignette: 0.3, bloom: 0.55 }, // (1.22) the Ash Court: moonlight on new snow, the fires the only warm thing
@@ -719,7 +719,7 @@ const MOTE = {
   // (1.22) Lacuna's: dandelion seed, pollen, drizzle-fine seeds, falling leaves, rising sparks, ash, snow, aurora motes,
   // gold thread, drifting bubbles, still dust, falling ash, rising light
   dawnglade: { color: 0xfff8f0, size: 0.1, rise: 0.12, glow: 0.8, wind: 0.5 }, farmland: { color: 0xffe890, size: 0.06, rise: 0.08, glow: 0.6, wind: 1.2 },
-  moor: { color: 0xe8e4f0, size: 0.07, rise: -0.15, glow: 0.4, wind: 2.2, normal: true }, autumn: { color: 0xe86a24, size: 0.16, rise: -0.5, glow: 0.5, wind: 1.4, normal: true },
+  moor: { color: 0xe8e4f0, size: 0.07, rise: -0.15, glow: 0.4, wind: 2.2, normal: true }, autumn: { color: 0xe0b048, size: 0.15, rise: -0.5, glow: 0.5, wind: 1.4, normal: true },
   bluehour: { color: 0x9adcff, size: 0.09, rise: 0.35, glow: 1.2 }, regrowth: { color: 0xb0a8a0, size: 0.11, rise: -0.25, glow: 0.4, wind: 0.6, normal: true },
   wintercamp: { color: 0xffffff, size: 0.14, rise: -0.8, glow: 0.8, wind: 0.7, normal: true }, aurora: { color: 0x7affd0, size: 0.1, rise: 0.3, glow: 1.2 },
   velvet: { color: 0xffd878, size: 0.06, rise: 0.06, glow: 1.0 }, sunkenlib: { color: 0xd8fff4, size: 0.09, rise: 0.4, glow: 0.7, wind: 0.2 },

@@ -160,7 +160,7 @@ export const FOLLOWS = {
     b1: { after: 'c', name: 'Flash Frozen', refund: 3, text: 'Deep Freeze after the icicle comes back 3 seconds sooner.' },
     b2: { after: 'b1', name: 'Bite Down', more: 0.25, text: 'the Icejaw shut round the ice strikes 25% harder.' },
     b3: { after: 'b2', name: 'Calving', more: 0.2, stun: 0.4, text: 'the glacier after the Icejaw hits 20% harder and stuns for 0.4 seconds (a boss keeps its feet).' },
-    r: { after: 'b3', name: 'Deep Winter', mend: 0.06, cdAll: 2, text: "Winter's Edge drawn from the glacier gives you 6% of your health, and every other skill comes 2 seconds sooner." },
+    r: { after: 'b3', name: 'Deep Winter', mend: 0.06, cdAll: 2, text: "Winter's Hands called from the glacier give you 6% of your health, and every other skill comes 2 seconds sooner." },
     e: { after: 'r', name: 'Ice Step', refund: 3, text: 'the Rimestep after the sword comes back 3 seconds sooner.' },
   },
   leymage: {

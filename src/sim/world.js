@@ -14,6 +14,7 @@ import { skyworkMethods, SKY, SNIPE } from './skywork.js'; // (2.84.0) the three
 import { prismworkMethods } from './prismwork.js'; // (2.83.0) the Frostbinder
 import { wellworkMethods } from './wellwork.js'; // (2.83.0) the Ley Mage
 import { starworkMethods } from './starwork.js'; // (2.90.0) the Ley Mage
+import { handworkMethods } from './handwork.js'; // (2.92.0)
 import { rimeworkMethods } from './rimework.js'; // (2.89.0) the Frostbinder
 import { emberworkMethods, EMBERS } from './emberwork.js'; // (2.88.0) the Pyromancer
 import { powderworkMethods } from './powderwork.js'; // (2.83.0) the Corsair
@@ -367,7 +368,7 @@ function nmLive(save) {
 }
 
 /** (2.77.2) A hero's own things with a place on the map (Threefold Sigil's corners and walls, a snare, a thrown dagger, traps). */
-const LEFT_BEHIND = ['leyBack', 'upfall', 'wide', 'hole', 'stone', 'slides', 'blocks', 'whirl', 'torrent', 'living', 'winds', 'slip', 'flush', 'dline', 'sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ride', 'rk', 'kite', 'sigHeavy', 'dark', 'inDark', 'pirouette', 'hang', 'moon', 'rend', 'orbit', 'powder', 'gun', 'coin', 'reroll', 'fly', 'prisms', 'well', 'updraft', 'lofted', 'homing', 'briar', 'pod'];
+const LEFT_BEHIND = ['iceBall', 'leyBack', 'upfall', 'wide', 'hole', 'stone', 'slides', 'blocks', 'whirl', 'torrent', 'living', 'winds', 'slip', 'flush', 'dline', 'sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ride', 'rk', 'kite', 'sigHeavy', 'dark', 'inDark', 'pirouette', 'hang', 'moon', 'rend', 'orbit', 'powder', 'gun', 'coin', 'reroll', 'fly', 'prisms', 'well', 'updraft', 'lofted', 'homing', 'briar', 'pod'];
 /** (1.10) The four skills threads are woven on. */
 const SLOT4 = new Set(['q', 'w', 'e', 'r']);
 /** (1.27.1) Skills an Echo augment may simply cast again (they hit and are done); the rest echo as a falling star. */
@@ -2408,7 +2409,6 @@ export class World {
     const p = this.player;
     if (p.leap && p.leap.qFin) this.qSlamCancel(); // (2.7.0) a parry calls off Q's Falling Slam too: a finisher never locks out the guard
     if (p.dash || p.leap) return;
-    if (p.form && FORMS[p.form.id] && FORMS[p.form.id].guard) return this.formGuard(); // (1.16.13) the Frostblade guards on Space
     if (p.parryT > 0) return;
     if (p.parryCd > 0) {
       // Pressed a touch early: remember it and parry the moment the cooldown ends.
@@ -4066,6 +4066,7 @@ export class World {
     }
     p.atkWind = 0;
     p.parryT = 0; // casting drops the parry stance
+    if (slot === 'q' && this.kit.q.qStep) p.qLast = { d: this.abilityDamage('q'), until: this.time + 1.5 }; // (2.92.0) what THIS blow of the string is worth: by the time its echoes are reckoned the key already holds the next one (jobs3.js job3Dmg)
     let dmg = this.abilityDamage(slot) * (flow === 1 ? FLOW.cancel : 1) * (this.trial ? 1 : FLOW.steady);
     if (this.mods.luck > 0 || this.mods.leyLines) dmg *= this.castLuck(slot); // (1.31) the Corsair's die; the Ley Mage's Resonance
     let empCrit = false;
@@ -4734,10 +4735,10 @@ export class World {
         }
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: c.x, z: c.z, dir: 0, radius, t: 0, dur: delay, parryable: false };
         this.telegraphs.push(tele);
-        this.delayed.push({ t: delay, kind: 'quake', frags: def.frags || undefined, x: c.x, z: c.z, radius, dmg, tele, stun: def.stun || 0, slot, fx: def.burnZone ? 'cinderfall' : def.windy ? 'downburst' : 'skyfall', burnZone: def.burnZone || null, track: null, big: this.cls === 'mage' ? true : undefined }); // (1.31.3) big: a mage's meteor (its own landing sound) // (0.94) the Seraph's Hand of Heaven (0.98: it follows its foe down)
+        this.delayed.push({ t: delay, kind: 'quake', frags: def.frags || undefined, x: c.x, z: c.z, radius, dmg, tele, stun: def.stun || 0, slot, fx: def.fx2 === 'heartwood' ? 'heartwood' : def.burnZone ? 'cinderfall' : def.windy ? 'downburst' : 'skyfall', burnZone: def.burnZone || null, track: null, big: this.cls === 'mage' ? true : undefined }); // (1.31.3) big: a mage's meteor (its own landing sound) // (0.94) the Seraph's Hand of Heaven (0.98: it follows its foe down)
         p.facing = a;
         p.castLock = 0.2;
-        this.emit('cast', { slot, fx: 'meteor', x: c.x, z: c.z, radius, delay, tele: tele.id, big: this.cls === 'mage' ? true : undefined });
+        this.emit('cast', { slot, fx: def.fx2 === 'heartwood' ? 'heartwood' : 'meteor', x: c.x, z: c.z, radius, delay, tele: tele.id, big: this.cls === 'mage' ? true : undefined, step: def.qStep || undefined });
         break;
       }
       default:
@@ -5000,6 +5001,7 @@ export class World {
       if (d.kind === 'prismSplit') { this.prismSplit(d); continue; } // (2.83.0) sim/prismwork.js
       if (d.kind === 'wellBurst') { this.wellBurst(d); continue; } // (2.83.0) sim/wellwork.js
       if (d.kind === 'star') { this.starDelayed(d); continue; } // (2.90.0) sim/starwork.js
+      if (d.kind === 'hand') { this.handDelayed(d); continue; } // (2.92.0) sim/handwork.js
       if (d.kind === 'rime') { this.rimeDelayed(d); continue; } // (2.89.0) sim/rimework.js
       if (d.kind === 'ember') { this.emberDelayed(d); continue; } // (2.88.0) sim/emberwork.js
       if (d.kind === 'powderFire') { this.powderFire(d); continue; } // (2.83.0) sim/powderwork.js
@@ -5281,6 +5283,7 @@ export class World {
     if (this.player && this.player.prisms) this.prismStep(); // (2.83.0) sim/prismwork.js
     if (this.player && this.player.well) this.wellStep(dt); // (2.83.0) sim/wellwork.js
     if (this.player && this.player.spec === 'leymage') this.starStep(dt); // (2.90.0) sim/starwork.js
+    if (this.player && this.player.iceBall) this.ballStep(dt); // (2.92.0) sim/handwork.js
     if (this.player && (this.player.slides || this.player.stone)) this.rimeStep(dt); // (2.89.0) sim/rimework.js
     if (this.player && (this.player.whirl || this.player.torrent || this.player.living)) this.emberStep(dt); // (2.88.0) sim/emberwork.js
     if (this.player && (this.player.powder || this.player.gun || this.player.coin)) this.powderStep(); // (2.83.0) sim/powderwork.js
@@ -15952,7 +15955,6 @@ export class World {
     if (dmg > 0 && isMenderPath(p.spec)) this.menderStruck(e, dmg, opts); // sim/menderkit.js
     if (dmg > 0 && (p.sigTrance || (opts.source && (p.afterimage || p.spec === 'corsair')))) this.reworkStruck(e, dmg, opts); // (1.67); (1.69) and a blow landed in a Blood Frenzy
     if (!opts.dot && !opts.sigPet && !opts.sigEcho) { p.lastHitId = e.id; p.lastHitAt = this.time; } // (1.39) whom you struck last: the Circling Wyrm goes to it
-    if (p.form && p.form.id === 'frostbinder' && dmg > 0 && !p.whiteout && (opts.source === 'basic' || ['q', 'w', 'e'].includes(opts.source))) this.whiteoutGain(opts.source); // (1.16.13)
     if (p.form && p.form.id === 'assassin' && !opts.harvest && dmg > 0) {
       // (1.16.10) the Reaper stores half of all he deals, enemy by enemy, for Final Harvest
       const hv = e.harvest || (e.harvest = {});
@@ -18431,6 +18433,7 @@ Object.assign(World.prototype, skyworkMethods); // (2.84.0)
 Object.assign(World.prototype, prismworkMethods); // (2.83.0)
 Object.assign(World.prototype, wellworkMethods); // (2.83.0)
 Object.assign(World.prototype, starworkMethods); // (2.90.0) sim/starwork.js
+Object.assign(World.prototype, handworkMethods); // (2.92.0) sim/handwork.js
 Object.assign(World.prototype, rimeworkMethods); // (2.89.0) sim/rimework.js
 Object.assign(World.prototype, emberworkMethods); // (2.83.0) sim/emberwork.js
 Object.assign(World.prototype, powderworkMethods); // (2.83.0) sim/powderwork.js

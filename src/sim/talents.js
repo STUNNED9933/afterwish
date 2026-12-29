@@ -302,7 +302,7 @@ key: 'R', name: 'Dragonsight', type: 'transform', icon: 'dragonsight', unlock: 6
     blurb: 'Freeze them solid, then send the ice sliding into the rest of them. When it is time, draw a sword of ice and dance: every slash cuts, freezes, and turns their shots back on them.',
     perk: {
       name: 'Hoarfrost',
-      desc: "Your skills and your basic attacks build Hoarfrost on enemies. At 6 stacks the enemy Shatters: it takes heavy damage that grows with Ice Bolt's rank, freezes solid for 1 second (heavy enemies 0.4 s; bosses turn Brittle instead and take 15% more damage for 4 s), and the shards give 2 Hoarfrost to enemies within 3 m (half a metre further for each rank of Ice Bolt past the first). Frozen Orb comes back 20% sooner. Deep Winter: after a Shatter an enemy normally waits 1.5 seconds before it can gather Hoarfrost again; yours wait 0.6. The freeze itself still comes at most once every few seconds. Fire Bolt becomes Frost Lance, Starwake becomes Rimestep, and Meteor becomes Winter's Edge: a sword of ice for 15 seconds (Rime Slash, Snowfall Waltz, Moonlit Riposte, and Absolute Zero to end it), every slash turning enemy shots back.",
+      desc: "Your skills and your basic attacks build Hoarfrost on enemies. At 6 stacks the enemy Shatters: it takes heavy damage that grows with Ice Bolt's rank, freezes solid for 1 second (heavy enemies 0.4 s; bosses turn Brittle instead and take 15% more damage for 4 s), and the shards give 2 Hoarfrost to enemies within 3 m (half a metre further for each rank of Ice Bolt past the first). Frozen Orb comes back 20% sooner. Deep Winter: after a Shatter an enemy normally waits 1.5 seconds before it can gather Hoarfrost again; yours wait 0.6. The freeze itself still comes at most once every few seconds. Fire Bolt becomes Frost Lance, Starwake becomes Rimestep, and Meteor becomes Winter's Hands: two giant hands of ice that fight beside you for 14 seconds.",
       apply: (m) => { m.frostHaste = true; m.frostMax = 6; m.basicFrost = 1; m.qFrost = Math.max(m.qFrost, 2); m.orbFrost = 1; m.moteFrost = 1; m.wCd *= 0.8; },
     },
     kit: {
@@ -322,18 +322,18 @@ key: 'R', name: 'Dragonsight', type: 'transform', icon: 'dragonsight', unlock: 6
         desc: 'Blink toward your cursor: a fissure of ice opens where you stood, and under the two enemies nearest where you land (within 12 m). A second later they all burst, hitting everything within 3.8 m and giving it 3 Hoarfrost.',
       },
       r: {
-        key: 'R', name: "Winter's Edge", type: 'transform', icon: 'winters_edge', unlock: 6, cd: 36, burst: true, burstR: 5, frost: 3,
+        key: 'R', name: "Winter's Hands", type: 'transform', icon: 'winters_edge', unlock: 6, cd: 36, burst: true, burstR: 5, frost: 3,
         dmg: (s, lvl) => 2 * s.ad + 34 + 9 * lvl,
-        desc: 'Draw a sword of ice out of the air (everything within 5 m is cut and takes 3 Hoarfrost) and fight with it for 15 seconds: your attacks are slashes that turn enemy shots back, and Q W E R become Rime Slash, Snowfall Waltz, Moonlit Riposte and Absolute Zero.',
+        desc: 'Winter puts its hands out to you: everything within 5 m is struck and takes 3 Hoarfrost, and for 14 seconds two hands of ice, each as large as a man, fight beside you. Your Q rakes and hammers with them, A closes one on a whole pack and throws it, E carries you on its palm, and T closes both on the whole fight.',
       },
     },
     talents: [
       { id: 'fb_vigor', row: 'minor', name: 'Bitter Cold', max: 5, desc: (r) => `Shatter deals ${10 * r}% more.`, apply: (m, r) => { m.frostDmg *= 1 + 0.1 * r; } },
       { id: 'fb_armor', row: 'minor', name: 'Biting Wind', max: 5, desc: (r) => `+${4 * r}% spell power.`, apply: (m, r) => { m.adPct += 0.04 * r; } },
-      { id: 'fb_haste', row: 'minor', name: 'Lancer', max: 5, desc: (r) => `Frost Lance (and Rime Slash) deal ${8 * r}% more.`, apply: (m, r) => { m.qDmg *= 1 + 0.08 * r; } },
+      { id: 'fb_haste', row: 'minor', name: 'Lancer', max: 5, desc: (r) => `Frost Lance (and Rake) deal ${8 * r}% more.`, apply: (m, r) => { m.qDmg *= 1 + 0.08 * r; } },
       { id: 'fb_nova', row: 'major', name: 'Wide Winter', max: 3, desc: (r) => `Frozen Orb deals ${15 * r}% more, reaches ${8 * r}% further and comes back ${8 * r}% sooner.`, apply: (m, r) => { m.wDmg *= 1 + 0.15 * r; m.wRadius *= 1 + 0.08 * r; m.wCd *= 1 - 0.08 * r; } },
-      { id: 'fb_freeze', row: 'major', name: 'Splintering Cold', max: 3, desc: (r) => `Shatter freezes ${15 * r}% longer and its shards reach ${(0.5 * r).toFixed(1)} m further, and with the Frostblade you deal ${8 * r}% more.`, apply: (m, r) => { m.frostFreeze *= 1 + 0.15 * r; m.frostReach += 0.5 * r; m.formDmg += 0.08 * r; } },
-      { id: 'fb_cap', row: 'capstone', name: 'Heart of Frostfall', max: 1, desc: () => 'Enemies Shatter at 5 Hoarfrost instead of 6, and the Frostblade lasts 4 seconds longer.', apply: (m) => { m.frostMax = Math.min(m.frostMax || 5, 5); m.formTime = (m.formTime || 0) + 4; } },
+      { id: 'fb_freeze', row: 'major', name: 'Splintering Cold', max: 3, desc: (r) => `Shatter freezes ${15 * r}% longer and its shards reach ${(0.5 * r).toFixed(1)} m further, and with Winter's Hands you deal ${8 * r}% more.`, apply: (m, r) => { m.frostFreeze *= 1 + 0.15 * r; m.frostReach += 0.5 * r; m.formDmg += 0.08 * r; } },
+      { id: 'fb_cap', row: 'capstone', name: 'Heart of Frostfall', max: 1, desc: () => 'Enemies Shatter at 5 Hoarfrost instead of 6, and Winter\'s Hands last 4 seconds longer.', apply: (m) => { m.frostMax = Math.min(m.frostMax || 5, 5); m.formTime = (m.formTime || 0) + 4; } },
     ],
   },
   ...on(M_SPECS), // (the Mender: menderpaths.js, only while it is open)

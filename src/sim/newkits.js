@@ -178,8 +178,8 @@ export const NEW_FORMS = {
     blurb: 'Way of the Sword makes him the Sword Saint: Iai Slash cuts five times from every angle, swords rise under his enemies, and Heaven Splitter cuts the whole field.',
     kit: {
       q: { key: 'Q', name: 'Thousand Cuts', type: 'iaidash', icon: 'thousand_cuts', unlock: 1, cd: 2, range: 13, past: 2, width: 2.4, duration: 0.12, refund: 0.3, cuts: 5, gap: 0.07,
-        dmg: ad(1.1, 11, 4),
-        desc: 'Dash through the enemy nearest your cursor (from up to 13 m away) and cut it five times from five angles as you pass; everything on your path is cut too.' },
+        qs3: [{ name: 'Passing Cut', mult: 0.34, cuts: 3, says: 'through them, three cuts' }, { name: 'Crossing Moon', mult: 1.15, type: 'qwave', range: 18, radius: 3.4, speed: 36, fx: 'moon', castFx: 'saintmoon', cuts: 0, refund: 0, says: 'a crescent of steel, thrown' }, { name: 'Thousand Cuts', mult: 0.4, cuts: 9, gap: 0.05, range: 19, past: 4, width: 6, saint: 1, says: 'through all of them, nine cuts' }], dmg: ad(3.05, 30.47, 11.08),
+        desc: 'Three blows, no two alike. Through the enemy nearest your cursor, and three cuts on it as you pass; a crescent of steel thrown 18 m through everything; then through all of them, up to 19 m away and 6 m wide, and nine cuts fall behind you. Each dash that lands gives back 30% of the wait.' },
       w: { key: 'W', name: 'Field of Blades', type: 'bladerise', icon: 'field_blades', unlock: 2, cd: 6, radius: 14, n: 6, bossHits: 3, delay: 0.25,
         dmg: ad(2.4, 26, 9),
         desc: 'Drive your sword into the ground: swords rise under up to 6 enemies within 14 m. A boss is struck three times.' },
@@ -196,10 +196,10 @@ export const NEW_FORMS = {
     mech: { hp: 2, every: 0.2, targets: 2, range: 18, dmg: adAs(1.1, 12, 4), boom: { radius: 9, dmg: ad(16, 160, 50) } },
     blurb: 'Heart of the Grove makes her a Spirit of the Grove: living bark (twice her health) that takes every blow, thorns loosed on their own, spirits that loose theirs with hers, roots that strangle, and a last storm of thorns when it is done.',
     kit: {
-      q: { key: 'Q', name: 'Thorn Volley', type: 'fan', icon: 'thorn_volley', unlock: 1, cd: 3, range: 20, count: 6, spread: 0.9, speed: 30, seekEach: 8, radius: 0.6,
-        dmg: ad(1.0, 11, 4),
+      q: { key: 'Q', name: 'Thorn Volley', type: 'fan', icon: 'thorn_volley', unlock: 1, cd: 3, range: 20, count: 6, spread: 0.9, speed: 30, seekEach: 8, radius: 0.6, fx: 'thorndart',
+        qs3: [{ mult: 0.36, says: 'six thorns, each at somebody else' }, { name: 'Bramble Row', mult: 2.4, type: 'line', range: 20, width: 5.5, castFx: 'bramblerow', grove: undefined, seekEach: 0, says: 'briars break out in a row, 20 m' }, { name: 'Heartwood', mult: 7.1, type: 'meteor', range: 23, radius: 7.5, delay: 0.34, stun: 0.6, fx2: 'heartwood', grove: undefined, seekEach: 0, says: 'a whole tree comes up under them' }], dmg: ad(1.24, 13.64, 4.96),
         grove: { n: 2, share: 0.6 }, // (2.44.0) every spirit she has standing looses with her
-        desc: 'Six great thorns toward your cursor, each turning onto a different enemy near it. Every Sylvan Spirit you have standing looses two more.' },
+        desc: 'Three blows. Six great thorns, each turning onto a different enemy near your cursor (and two more from every Sylvan Spirit standing); a row of briars breaking out of the ground, 20 m; then a whole tree comes up where you aim, 7.5 m round, and stuns what it strikes for 0.6 seconds.' },
       w: { key: 'W', name: 'Spring Rain', type: 'overclock', icon: 'spring_rain', unlock: 2, cd: 8, duration: 6, repair: 0.5,
         dmg: () => 0,
         desc: 'Rain on the grove: your spirits shoot twice as fast for 6 seconds and are mended for half their health. With none planted, one takes root beside you first.' },
@@ -216,8 +216,8 @@ export const NEW_FORMS = {
     blurb: 'Cataclysm wakes the Ley Ascendant: every line under the world is hers, and the stars come to her by themselves.',
     kit: {
       q: { key: 'Q', name: 'Ley Lance', type: 'line', icon: 'ley_lance', unlock: 1, cd: 1.6, range: 26, width: 2,
-        dmg: ad(1.6, 16, 6),
-        desc: 'A lance of raw ley through everything in a 26 m line.' },
+        qs3: [{ mult: 1, says: 'a lance through everything in a line' }, { name: 'Split Light', mult: 0.7, most: 2, type: 'fan', count: 5, spread: 0.62, speed: 58, range: 24, radius: 0.9, seek: 8, pierce: 99, fx: 'ley', says: 'five lances, opened like a hand' }, { name: 'Ley Cannon', mult: 3.8, range: 36, width: 7, castFx: 'leycannon', heavy: true, says: 'the whole line at once, 36 m' }], dmg: ad(0.58, 5.76, 2.16),
+        desc: 'Three blows. A lance of raw ley through everything in a 26 m line; five of them, opened like a hand; then the whole ley line at once, 36 m long and 7 m wide, more than three times as hard.' },
       w: { key: 'W', name: 'Ley Fracture', type: 'nova2', fx: 'leyfracture', icon: 'ley_fracture', unlock: 2, cd: 5, radius: 5, at: true, range: 18,
         dmg: ad(3, 32, 11),
         desc: 'The ground by your cursor breaks open along its lines (18 m): everything within 5 m is struck.' },
@@ -235,8 +235,8 @@ export const NEW_FORMS = {
     blurb: 'Ghost Tide calls the Ghost Captain\'s ship: its cannons fire on their own, and his dice load the rest: every skill rolls its die, and that many guns fire at the enemy nearest him, six on a Jackpot.',
     kit: {
       q: { key: 'Q', name: 'Fan the Hammer', type: 'fan', icon: 'fan_hammer', unlock: 1, cd: 2.2, range: 14, count: 5, spread: 0.5, speed: 60, seek: 6, radius: 0.5,
-        dmg: ad(1.0, 10, 3.5),
-        desc: 'Five shots in a quick fan toward your cursor (14 m).' },
+        qs3: [{ mult: 0.4, says: 'five shots, one pistol' }, { name: 'Both Pistols', mult: 0.42, count: 9, spread: 0.85, range: 15, says: 'nine, from both hands' }, { name: 'Ghost Cannon', mult: 6.5, type: 'broadside', n: 1, gap: 0, range: 20, radius: 6.5, seek: 0, says: 'the ship answers: one great ball' }], dmg: ad(1.09, 10.9, 3.82),
+        desc: 'Three blows. Five shots in a quick fan (14 m); nine more from both hands, wider; then you point, and your ship answers with one great cannonball, up to 20 m off, 6.5 m round.' },
       w: { key: 'W', name: 'Broadside', type: 'broadside', icon: 'broadside', unlock: 2, cd: 6, range: 18, n: 6, radius: 2.6, gap: 0.12,
         dmg: ad(2.4, 26, 9),
         desc: 'The ship fires a broadside: six cannonballs land one after another along the line toward your cursor (18 m), each 2.6 m.' },
@@ -536,7 +536,7 @@ export const kitMethods = {
           this.delayed.push({ t: 0.25 + i * def.gap, kind: 'quake', x: at.x, z: at.z, radius: def.radius, dmg, tele, stun: 0, slot, fx: 'cannon' });
           pts.push([Math.round(at.x * 10) / 10, Math.round(at.z * 10) / 10]);
         }
-        this.emit('cast', { slot, fx: 'broadside', x: p.x, z: p.z, dir: a, pts, gap: def.gap });
+        this.emit('cast', { slot, fx: 'broadside', x: p.x, z: p.z, dir: a, pts, gap: def.gap, radius: def.radius });
         return true;
       }
     }

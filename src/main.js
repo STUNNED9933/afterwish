@@ -13595,15 +13595,6 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'windHold': // (1.16.13) R pressed again too soon: the wind holds
         if (!ev.ally) hud.float(renderer, ev.x, 3.0, ev.z, `The wind holds ${ev.left}s`, 'word');
         break;
-      case 'whiteoutCut': // (1.16.13)
-        if (ev.last) sfx.impact(); else { sfx.swing(); sfx.hit(true); }
-        break;
-      case 'whiteoutFull':
-        if (!ev.ally) { sfx.ping && sfx.ping(); hintOnce('whiteout', keyed('Whiteout is full: press R to end the Frostblade in ten cuts.'), 6); }
-        break;
-      case 'whiteoutEmpty':
-        if (!ev.ally) { sfx.denied(); hud.float(renderer, ev.x, 3.0, ev.z, `Whiteout ${ev.meter}%`, 'word warn'); }
-        break;
       case 'galeFull':
         if (ev.ally) break;
         sfx.note('bells', 91, { vol: 0.22, dur: 0.9 }); sfx.note('bells', 98, { vol: 0.16, dur: 1.1, delay: 0.07 }); hud.float(renderer, ev.x, 3.4, ev.z, `${keyName(slotKey('r')) || 'T'}: the storm is yours`, 'word perfect'); // (2.87.0)

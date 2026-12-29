@@ -907,9 +907,6 @@ export class Hud {
     };
     add('parry', 'parry', 'Space', 'parry', () => {
       const w = this.world;
-      // (1.16.17) as the Frostblade, Space is her guard: say so
-      const G = w && w.player && w.player.form && FORMS[w.player.form.id] && FORMS[w.player.form.id].guard;
-      if (G) return `<div class="tt-name">${G.name}</div><div class="tt-meta">Space &middot; ${G.cd} s cooldown</div><div>${G.desc}</div>`;
       const pr = CONFIG.PARRY_PRESETS[(w && w.parryPreset) || CONFIG.DEFAULT_PARRY_PRESET];
       const win = Math.round(pr.window * (w ? w.mods.parryWindow : 1) * 1000);
       const augs = w ? w.augments.filter((id) => AUGMENTS[id] && AUGMENTS[id].slot === 'parry').map((id) => `<div class="plus">${AUGMENTS[id].name}: ${AUGMENTS[id].desc}</div>`) : [];
@@ -1243,15 +1240,13 @@ export class Hud {
       }
       const r = this.slots.r && this.slots.r.el;
       if (r) {
-        // (1.16.13) the Frostblade's Whiteout fills the same way, in frost
-        const white = F && F.id === 'frostbinder' && !p.whiteout ? Math.min(1, (F.meter || 0) / 100) : 0;
         const reso = 0; // (2.90.0: the Ley Mage's stars circle her; nothing fills Cataclysm)
         { const xs = this.slots.x && this.slots.x.el, n = p.spec === 'leymage' ? p.reso || 0 : -1; if (xs && this.starN !== n) { this.starN = n; xs.dataset.stars = n > 0 ? n : ''; xs.classList.toggle('stars-full', n >= LEY.max); } } // (2.90.0) how many Starfall would throw
-        const gale = p.spec === 'windrunner' && !F ? Math.min(1, (p.gale || 0) / FORM.galeMax) : reso || white; // (28 Dec) and her dragon's Hunger, in ember
+        const gale = p.spec === 'windrunner' && !F ? Math.min(1, (p.gale || 0) / FORM.galeMax) : reso; // (28 Dec) and her dragon's Hunger, in ember
         r.style.setProperty('--gale', gale);
         r.classList.toggle('gale', gale > 0 || (p.spec === 'windrunner' && !F));
         r.classList.toggle('gale-full', gale >= 1);
-        r.classList.toggle('frosty', !!white);
+        r.classList.toggle('frosty', false);
         { // (2.87.0) Ko Ko: "also make the gauge fill up more satifying": the Windrunner's turns as it fills, its four quarters light one by one, each with a note higher than the last, and it goes off when it is full
           const wind = p.spec === 'windrunner' && !F, q = wind ? Math.floor(gale * 4 + 1e-6) : 0; r.classList.toggle('windy', wind); r.dataset.gq = wind ? q : '';
           if (wind && this.galeQ != null && q > this.galeQ) { r.classList.remove('gale-pop'); void r.offsetWidth; r.classList.add('gale-pop'); if (this.onGale) this.onGale(q); } this.galeQ = wind ? q : null;
@@ -1344,7 +1339,7 @@ export class Hud {
       this.setCooldown(slot, locked ? 0 : p.cd[s], world.abilityCooldown(s));
       if (s === 'q') { // (2.7.0) Q's string (sim/qstring.js). (2.68.0) Ko Ko: "the q icons do not correctly indicate what version of the skill is going to be thrown next": the key wears the picture of the blow that comes next, and three bars across its top say which it is, the next one running down as its window does
         const fs = !!(p.form && def.steps && def.steps.length === 3), fn = fs && p.combo && p.combo.slot === 'q' ? p.combo.n : 0; // (2.91.0) a form's own three blows (the Phoenix, the Frostblade)
-        const on = !locked && (fs || !!(def.qStep && !p.form)), step = on ? (fs ? fn + 1 : def.qStep) : 0;
+        const on = !locked && (fs || !!def.qStep), step = on ? (fs ? fn + 1 : def.qStep) : 0;
         let pips = slot.qpips;
         if (!pips && on) { pips = slot.qpips = document.createElement('span'); pips.className = 'qpips'; pips.innerHTML = '<i></i><i></i><i></i>'; slot.el.appendChild(pips); }
         if (pips) {
@@ -1422,14 +1417,10 @@ export class Hud {
       const word = !open || surge ? '' : echo ? 'Echo' : 'Still'; if (v.word !== word) { v.word = word; v.el.dataset.mode = word; }
     }
     const ps = this.slots.parry;
-    // (1.16.13) as the Frostblade, Space is her guard (Moonlit Riposte)
-    const guardF = p.form && FORMS[p.form.id] && FORMS[p.form.id].guard;
-    const pIcon = guardF ? 'riposte' : 'parry';
-    if (ps.iconNow !== pIcon) { ps.iconNow = pIcon; setIcon(ps.el, pIcon); }
     // (1.74.28) Ko Ko: "why is my parry skill flashing faintly and rapidly": with no form, guardF was undefined, so this
     // was toggle('active', undefined), which flips the class every frame instead of setting it. Always a true or false now.
-    ps.el.classList.toggle('active', !!(p.parryT > 0 || (guardF && p.guardT > 0)));
-    this.setCooldown(ps, p.parryT > 0 || (guardF && p.guardT > 0) ? 0 : p.parryCd, guardF ? guardF.cd : world.parry.cooldown);
+    ps.el.classList.toggle('active', p.parryT > 0);
+    this.setCooldown(ps, p.parryT > 0 ? 0 : p.parryCd, world.parry.cooldown);
     { // (1.100) the potion slots: one number each, the potions of that key's kind you carry
       const draught = world.draughtMode();
       for (const [key, kind, cdKey] of [['potion', 'hp', 'potionCd'], ['mana', 'mp', 'manaCd']]) {

@@ -110,6 +110,8 @@ with sync_playwright() as pw:
     shot(pg, '6-bar')
     # (skills rework) a Boss Hall fight's thirty minutes, shown under the boss's bar
     pg.evaluate("() => { for (const id of ['hp_lantern1', 'hp_lantern2', 'hp_lantern3']) game.world.player.quests[id] = { s: 'done', n: 1 }; game.world.command({ type: 'bossHall', id: 'lantern', diff: 'normal' }); }")  # (2.14.0) its road walked; pg.wait_for_timeout(4000)
+    try: pg.wait_for_function("() => { const c = document.getElementById('boss-clock'); return c && !c.classList.contains('hidden'); }", timeout=15000)  # (2.92.0) a busy machine is slow to open the hall
+    except Exception: pass
     clock = pg.evaluate("() => { const c = document.getElementById('boss-clock'); return c && !c.classList.contains('hidden') ? document.getElementById('boss-clock-t').textContent : null; }")
     check(clock is not None and (clock.startswith('29:') or clock == '30:00'), 'a Boss Hall fight shows its thirty minutes running down', str(clock))
     shot(pg, '7-clock')

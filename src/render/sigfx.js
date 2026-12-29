@@ -3,6 +3,7 @@ import { galeFx, elderView, elderStep } from './galefx.js'; // (2.87.0) the Wind
 import { wyrmFx, diveFx } from './wyrmfx.js'; // (2.86.0) the Sharpshooter's
 import { prismFx, wellFx } from './prismfx.js'; // (2.83.0) the Frostbinder's and the Ley Mage's
 import { starFx } from './starfx.js'; // (2.90.0) the Ley Mage's
+import { handFx } from './handfx.js'; // (2.92.0)
 import { rimeFx, forbView, forbStep } from './rimefx.js'; // (2.89.0) the Frostbinder's
 import { emberFx, whirlView, whirlStep, volcanoView, volcanoStep, sunView, sunStep } from './emberfx.js'; // (2.83.0) the Pyromancer's
 import { powderFx } from './powderfx.js'; // (2.83.0) the Corsair's
@@ -481,6 +482,7 @@ export function sigEvent(R, ev, S) {
     case 'updraft': case 'home': case 'briar': case 'pod': case 'pierce': skyFx(R, ev); break; // (2.84.0) skyfx.js
     case 'prism': prismFx(R, ev); break; // (2.83.0) prismfx.js
     case 'stars': case 'ring': case 'upfall': case 'wide': case 'tie': case 'hole': starFx(R, ev); break; // (2.90.0) starfx.js
+    case 'hands': handFx(R, ev); break; // (2.92.0) handfx.js
     case 'rime': case 'flash': case 'forb': rimeFx(R, ev); break; // (2.89.0) rimefx.js
     case 'well': wellFx(R, ev); break;
     case 'ember': case 'whirl': case 'torrent': case 'volcano': case 'snap': case 'blastjump': case 'living': case 'backdraft': case 'wheel': emberFx(R, ev); break; // (2.88.0) emberfx.js

@@ -96,7 +96,7 @@ export const rimeworkMethods = {
   rimeStep(dt) { const p = this.player; if (p.slides) this.slideStep(dt); if (p.stone && (p.dead || this.time >= p.stone.until)) { if (p.dead) p.stone = null; else this.stoneGo(null); } },
   /** (world.js, a key pressed) A second press of what is already out. */
   rimeAgain(slot, x, z) {
-    const p = this.player; if (p.spec !== 'frostbinder') return false; if (p.stone && p.stone.slot === slot) return this.stoneGo({ x, z }); const d = this.kit[slot]; if (!d) return false; if (d.sig === 'forb') { const o = this.orbOf(); return o ? (o.run ? true : this.orbThrow(o, x, z)) : false; } if (d.sig === 'prism' && p.prisms && p.prisms.length) return this.icicleTopple(p.prisms[p.prisms.length - 1], x, z);
+    const p = this.player; if (p.spec !== 'frostbinder') return false; if (p.iceBall && p.iceBall.slot === slot && p.form) return this.ballThrow({ x, z }); if (p.stone && p.stone.slot === slot) return this.stoneGo({ x, z }); const d = this.kit[slot]; if (!d) return false; if (d.sig === 'forb') { const o = this.orbOf(); return o ? (o.run ? true : this.orbThrow(o, x, z)) : false; } if (d.sig === 'prism' && p.prisms && p.prisms.length) return this.icicleTopple(p.prisms[p.prisms.length - 1], x, z);
     if (d.sig === 'freeze' && p.sigRe && p.sigRe.ice && p.sigRe.slot === slot) { const I = (p.sigIce || []).find((q) => q.id === p.sigRe.ice && !q.done); p.sigRe = null; if (I) { I.t = 0; return true; } } return false;
   },
 };

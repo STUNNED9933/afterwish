@@ -62,7 +62,7 @@ export const QSTR_STEPS = {
  * with a rhythm of its own (Dawnbreaker's blows, Iai Slash's chain, the kunai, the chain of fire...) keeps it: a string
  * laid over one breaks it (the checks for Dawnbreaker and Iai Slash said so at once).
  */
-export const qStrings = (def) => !!(def && QSTR_STEPS[def.type] && !def.combo && !def.recast && !def.chainCut);
+export const qStrings = (def) => !!(def && def.qs3) || !!(def && QSTR_STEPS[def.type] && !def.combo && !def.recast && !def.chainCut);
 /** What the string adds up to: the sum of its steps' shares (each type the same). */
 export const QSTR_TOTAL = QSTR_STEPS.line.reduce((n, s) => n + s.mult, 0);
 
@@ -82,6 +82,9 @@ const typeOf = (def) => (def && QSTR_STEPS[def.type] ? def.type : 'line');
 /** The Q as step `n` (1 to 3) of its string. */
 export function qStepDef(base, cls, n) {
   if (!base) return base;
+  if (base.qs3) { // (2.92.0) a Limit Break's own three: each a blow laid whole over the first (Ko Ko, 29 December 2026: "all limit break forms' q should also have q1-q3 (samurai limit break q is the same which can be boring)")
+    const S = base.qs3[Math.max(0, Math.min(2, n - 1))], f = base.dmg, d = Object.assign({}, base, S, { qStep: n, qBase: base.name, qSays: S.says || '' }); if (typeof f === 'function') d.dmg = (s, lvl) => f(s, lvl) * S.mult; return d;
+  }
   const t = typeOf(base), S = (base.qSteps || QSTR_STEPS[t])[Math.max(0, Math.min(2, n - 1))] /* (2.80.0) `qSteps`: a path whose three blows are its own (the Bulwark's, sim/shieldwork.js) */, N = base.qNames || QSTR_NAMES[cls]; // (`qNames`: a path whose Q is its own throughout)
   const own = N && N.type === t;
   const d = Object.assign({}, base, { qStep: n, qBase: base.name, icon: (QSTR_ICONS[base.icon] || [])[Math.max(0, Math.min(2, n - 1))] || base.icon });
@@ -135,7 +138,7 @@ export const qStringMethods = {
   /** Does this hero's Q run as a string just now? */
   qStringOn() {
     const p = this.player, b = this.qBase;
-    return !!(p && b && qStrings(b) && !b.passive && !b.toggleForm && !p.form && typeof b.dmg === 'function' && !(this.tide && this.tide.state === 'on'));
+    return !!(p && b && qStrings(b) && !b.passive && !b.toggleForm && (!p.form || b.qs3) && typeof b.dmg === 'function' && !(this.tide && this.tide.state === 'on'));
   },
   /** (after the kit is built) Q stands as the step that comes next. */
   qStringApply() {

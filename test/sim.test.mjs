@@ -1484,9 +1484,9 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       p2.x = p2.px = 0; p2.z = p2.pz = 0;
       w2.shadows = [];
       w2.events.length = 0;
-      p2.cd.q = 0; cast(w2, 'q', 5, 0.5); run(w2, 0.45);
+      p2.qs = null; p2.cd.q = 0; cast(w2, 'q', 5, 0.5); run(w2, 0.45);
       const cut1 = m1.maxHp - m1.hp;
-      check('Umbral (1.23): Shadow Cut cuts straight ahead, along its line and no further, not to the side', cut1 > 0 && far.hp === far.maxHp && side.hp === side.maxHp && m2.hp === m2.maxHp && w2.kit.q.name === 'Shadow Cut');
+      check('Umbral (1.23): Shadow Cut cuts straight ahead, along its line and no further, not to the side', cut1 > 0 && far.hp === far.maxHp && side.hp === side.maxHp && m2.hp === m2.maxHp && (w2.kit.q.qBase || w2.kit.q.name) === 'Shadow Cut'); // (2.92.0) the key already shows the second of the three
       p2.cd.w = 0; cast(w2, 'w', 5, 0.5); run(w2, 0.45);
       const mine = w2.shadows.filter((x) => x.pid === w2.cur.pid && x.umbral);
       // (1.24) round the one enemy nearest the cursor, from three sides (the cast above was at 0,0: m1 at 5,0.5 is nearest)
@@ -1495,7 +1495,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       const spread = angles.length === 3 && angles[1] - angles[0] > 1.5 && angles[2] - angles[1] > 1.5;
       check('Umbral (1.24): Gathering Dark calls three shadows round the enemy nearest the cursor, from three sides, and none can be traded places with', mine.length === 3 && round && spread && !mine.some((sh) => sh.swappable), `${mine.length}`);
       const was = m1.hp;
-      p2.cd.q = 0; cast(w2, 'q', 5, 0.5); run(w2, 0.45);
+      p2.qs = null; p2.cd.q = 0; cast(w2, 'q', 5, 0.5); run(w2, 0.45);
       check('Umbral (1.23): and the shadows cut with you (more than your cut alone)', was - m1.hp > cut1 * 1.05, `${Math.round(was - m1.hp)} vs ${Math.round(cut1)}`);
       w2.shadows = [];
       p2.x = p2.px = 0; p2.z = p2.pz = 0; p2.moveTarget = null;
@@ -1505,7 +1505,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       run(w2, 0.4);
       p2.x = p2.px = 0; p2.z = p2.pz = 0;
       // (each cut measured without its crit, if it crits)
-      const cutOf = () => { w2.events.length = 0; p2.cd.q = 0; cast(w2, 'q', 5, 0.5); run(w2, 0.45); return w2.events.filter((ev) => ev.type === 'damage' && ev.id === m1.id).reduce((a, ev) => a + ev.amount / (ev.crit ? w2.critMultiplier(0) : 1), 0); };
+      const cutOf = () => { w2.events.length = 0; p2.qs = null; /* (2.92.0) the first of her three each time */ p2.cd.q = 0; cast(w2, 'q', 5, 0.5); run(w2, 0.45); return w2.events.filter((ev) => ev.type === 'damage' && ev.id === m1.id).reduce((a, ev) => a + ev.amount / (ev.crit ? w2.critMultiplier(0) : 1), 0); };
       const strong = cutOf();
       const plain = cutOf();
       check('Umbral (1.23): Umbral Blink is there at once, and the next skill (only the next) deals 100% more', blinked && strong > plain * 1.7 && strong < plain * 2.4, `${Math.round(strong)} vs ${Math.round(plain)}, at ${bx}`);
@@ -1514,7 +1514,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       w2.enterForm('shadowdancer'); // (back, for the checks below)
     }
     run(w2, 0.1);
-    check("Night's Verdict: then the Umbral (Q is Shadow Cut, 1.23)", p2.form && p2.form.id === 'shadowdancer' && w2.kit.q.name === 'Shadow Cut' && !p2.verdict);
+    check("Night's Verdict: then the Umbral (Q is Shadow Cut, 1.23)", p2.form && p2.form.id === 'shadowdancer' && (w2.kit.q.qBase || w2.kit.q.name) === 'Shadow Cut' && !p2.verdict);
     run(w2, 11);
     check('the Umbral ends by itself, and the kit comes back', !p2.form && w2.kit.q.name === 'Starglass Kunai');
   }
@@ -1688,10 +1688,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     run(w, 1.5); p.castLock = 0; cast(w, 'r', 5, 0); run(w, 0.6);
     check('Rebirth Nova ends the Phoenix, and R waits its full cooldown', !p.form && w.kit.r.name === 'Phoenix' && p.cd.r > 15, `${p.cd.r}`);
   }
-  // Frostbinder (1.14: Frost Lance, Frozen Orb, Rimestep, Winter's Edge)
+  // Frostbinder (1.14: Frost Lance, Frozen Orb, Rimestep, Winter's Hands)
   {
     const { w, p } = setup('frostbinder');
-    check("Frostbinder: Q Frost Lance, W Frozen Orb, E Rimestep, R Winter's Edge", w.kit.q.name === 'Frost Lance' && w.kit.r.name === "Winter's Edge" && w.kit.w.name === 'Frozen Orb' && w.kit.e.name === 'Rimestep');
+    check("Frostbinder: Q Frost Lance, W Frozen Orb, E Rimestep, R Winter's Hands", w.kit.q.name === 'Frost Lance' && w.kit.r.name === "Winter's Hands" && w.kit.w.name === 'Frozen Orb' && w.kit.e.name === 'Rimestep');
     const fbt = (await import('../src/sim/talents.js')).SPECS.frostbinder.talents;
     check('Frostbinder: no armor, health or damage-taken talents any more', !fbt.some((t) => /armor|maximum health|less damage/i.test(t.desc(1))));
     const e = dummy(w, 6);
@@ -1734,63 +1734,11 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const by = dummy(w, 0.5, 1);
     p.x = p.px = 0; p.z = p.pz = 0; p.cd.e = 0; p.castLock = 0; cast(w, 'e', 8, 0); run(w, 1.3);
     check('Rimestep: blinks, and the fissure left behind (and one under it, 1.16.6) bursts with Hoarfrost', p.x > 6 && by.hp < 1e9 && (by.frostStacks >= 3 || w.events.some((ev) => ev.type === 'frostShatter')));
-    // Winter's Edge: the Frostblade
+    // (2.92.0) Winter's Hands, in place of the Frostblade (its sword, its guard on Space and its Whiteout gauge are gone: Ko Ko,
+    // 29 Dec 2026: "the ice sword doesn't feel like it fits and does not feel good to play"). What each hand does: test/handwork.test.mjs
     w.enemies = []; p.x = p.px = 0; p.z = p.pz = 0;
-    const foe = dummy(w, 3, 0); foe.state = 'chase';
-    p.cd.r = 0; p.castLock = 0; cast(w, 'r', 3, 0); run(w, 0.1);
-    check("Winter's Edge: a sword of ice (the Frostblade, 1.16.13: Rime Slash, Absolute Zero, Snowfall Waltz, Whiteout)", p.form && p.form.id === 'frostbinder' && w.kit.q.name === 'Rime Slash' && w.kit.w.name === 'Absolute Zero' && w.kit.e.name === 'Snowfall Waltz' && w.kit.r.name === 'Whiteout' && w.basic.range < 4);
-    w.projectiles.push({ id: 991, owner: 'enemy', x: 3.5, z: 0, px: 3.5, pz: 0, vx: -12, vz: 0, speed: 12, radius: 0.4, dmg: 50, parryable: true, reflected: false, life: 3, dead: false, srcId: foe.id });
-    p.castLock = 0; cast(w, 'q', 3, 0);
-    const bk = w.projectiles.find((x) => x.id === 991);
-    check('Rime Slash: a slash turns the shot it touches back as yours', bk && bk.owner === 'player' && bk.reflected && bk.vx > 0);
-    run(w, 0.5); p.castLock = 0; cast(w, 'q', 3, 0); run(w, 0.5); p.castLock = 0; cast(w, 'q', 3, 0);
-    check('Rime Slash: three steps, then its cooldown', !p.combo && Math.abs(p.cd.q - w.qPace()) < 0.05); // (2.68.0: Q's pace, sim/weave.js; it was cut to that a step later before)
-    check('...and every slash that lands fills Whiteout', p.form.meter > 0 && p.form.meter < 100, p.form.meter);
-    // the guard, on Space: 1.5 s, and each blow it meets starts it over
-    run(w, 0.3); p.parryCd = 0; p.castLock = 0; w.command({ type: 'parry' }); w.runCommands();
-    const hp0 = p.hp;
-    run(w, 1.2);
-    const got = w.hitPlayer(800, { parryable: false, src: foe });
-    check('Moonlit Riposte (1.16.13): on Space, still up after 1.2 s, a blow does no harm and is answered', got === 'dodged' && p.hp === hp0 && w.events.some((ev) => ev.type === 'riposte') && p.parryT <= 0);
-    run(w, 1.2);
-    check('...and the blow started the guard over (still up 1.2 s later)', p.guardT > 0 && w.hitPlayer(800, { parryable: false, src: foe }) === 'dodged');
-    run(w, 2);
-    check('...then it drops', !(p.guardT > 0));
-    // Absolute Zero, now W: a quick breath, a Shatter, and the form goes on
-    foe.frostStacks = 2; foe.frostT = 5; w.events.length = 0;
-    p.cd.w = 0; p.castLock = 0; cast(w, 'w', 3, 0); run(w, 0.5);
-    check('Absolute Zero (W, 1.16.13): Shatters what carries Hoarfrost within 12 m, and the Frostblade goes on', w.events.some((ev) => ev.type === 'frostShatter') && p.form && p.form.id === 'frostbinder');
-    // Whiteout: not until full; then ten cuts from enemy to enemy, a boss first, and the form ends
-    p.form.meter = 40; p.cd.r = 0; p.castLock = 0; w.events.length = 0; cast(w, 'r', 3, 0);
-    // (1.74.36) the finale goes at any fill: a cut for each sixteenth filled, never under four (here 40%: six)
-    check('Whiteout (1.74.36): at any fill, fewer cuts the emptier it is', !!p.whiteout && p.whiteout.max === 6, p.whiteout ? String(p.whiteout.max) : 'none');
-    p.whiteout = null; p.hideT = 0; if (p.finaleHit) p.finaleHit = null; p.form.finaleFired = false; // (back, for the full one below)
-    const others = [dummy(w, -8, 4), dummy(w, 6, -7)];
-    const wboss = w.spawnEnemy('boss', { x: 12, z: 2, level: p.level }); wboss.x = wboss.px = 12; wboss.z = wboss.pz = 2; wboss.hp = wboss.maxHp = 1e12; wboss.state = 'recover'; wboss.t = 999;
-    p.form.meter = 100; p.cd.r = 0; p.castLock = 0; w.events.length = 0; cast(w, 'r', 3, 0);
-    const cuts = [];
-    for (let i = 0; i < 60 * 7 && p.form; i++) { w.step(CONFIG.TICK); cuts.push(...w.events.filter((ev) => ev.type === 'whiteoutCut')); w.events.length = 0; }
-    const sides = new Set(cuts.map((c) => Math.round(c.dir * 2)));
-    check('Whiteout (1.16.17): sixteen long drawing cuts, the boss struck, round its sides, untouchable meanwhile, then the Frostblade ends', cuts.length === 16 && wboss.hp < wboss.maxHp && sides.size >= 2 && !p.form && w.kit.r.name === "Winter's Edge", `${cuts.length} cuts, ${sides.size} sides`);
-    void others;
-    {
-      // (1.23) farming: a long trail of enemies leading away. Whiteout cuts only what is near where she began (the
-      // enemy she was on first), never walks off down the trail, and brings her back to where she started
-      for (const o of w.enemies) o.dead = true;
-      if (!p.form) w.enterForm('frostbinder');
-      p.x = p.px = 0; p.z = p.pz = 0;
-      const mine = dummy(w, 4, 0);
-      const trail = [];
-      for (let k = 1; k <= 12; k++) trail.push(dummy(w, 4 + k * 9, (k % 2) * 3));
-      for (const o of [mine, ...trail]) { o.hp = o.maxHp = 1e12; o.state = 'recover'; o.t = 1e9; }
-      p.form.meter = 100; p.cd.r = 0; p.castLock = 0; w.events.length = 0; cast(w, 'r', 4, 0);
-      let far = 0;
-      for (let i = 0; i < 60 * 7 && (p.form || p.whiteout); i++) { w.step(CONFIG.TICK); far = Math.max(far, Math.hypot(p.x, p.z)); }
-      const struckFar = trail.filter((o) => Math.hypot(o.x, o.z) > 40 && o.hp < o.maxHp).length;
-      const angs = w.events.filter((ev) => ev.type === 'whiteoutCut').map((ev) => Math.round(((ev.dir % 6.2832) + 6.2832) % 6.2832 * 10));
-      check('Whiteout (1.24): its cuts come from all round at random, not the same two angles in turn', new Set(angs).size >= Math.min(6, angs.length - 1), `${angs.length} cuts, ${new Set(angs).size} angles`);
-      check('Whiteout (1.23): it stays near where it began (the enemy she was on is cut, the far trail is not), and she comes back there', mine.hp < mine.maxHp && struckFar === 0 && far < 45 && Math.hypot(p.x, p.z) < 2, `far ${far.toFixed(1)}, back at ${Math.hypot(p.x, p.z).toFixed(1)}, ${struckFar} far struck`);
-    }
+    const foe = dummy(w, 3, 0); foe.state = 'chase'; p.cd.r = 0; p.castLock = 0; cast(w, 'r', 3, 0); run(w, 0.1);
+    check("Winter's Hands: Rake, Cold Grasp, Palm Ride, Winter Closes", p.form && p.form.id === 'frostbinder' && [w.kit.q.name, w.kit.w.name, w.kit.e.name, w.kit.r.name].join() === 'Rake,Cold Grasp,Palm Ride,Winter Closes', [w.kit.q.name, w.kit.w.name, w.kit.e.name, w.kit.r.name].join());
   }
   // Scrap filter
   {
@@ -4526,7 +4474,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       cast('r', a.x, a.z); stepFor(w, 1.3);
       w.events.length = 0;
       cast('q', a.x, a.z); stepFor(w, 0.8);
-      check('...as the Sword Saint, Thousand Cuts: five cuts at once', p.form && p.form.id === 'samurai' && (ev('iaidash') || {}).cuts === 5);
+      check('...as the Sword Saint, Passing Cut opens his three (2.92.0: Passing Cut, Crossing Moon, Thousand Cuts)', p.form && p.form.id === 'samurai' && (w.kit.q.qBase || w.kit.q.name) === 'Passing Cut' && w.kit.q.qStep === 2, w.kit.q.name + ' ' + !!ev('iaidash'));
       const far2 = mk(25, 0), boss = mk(6, -3, true);
       const f2 = hurt(far2), b0 = hurt(boss);
       cast('w', a.x, a.z); stepFor(w, 0.8);
@@ -8139,7 +8087,7 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
   if (R) {
     const { heroLook, RIGGED } = R;
     check('Berserker and Bulwark (1.33): grown, as their portraits, each with the bossing form\'s sword', heroLook('warrior', 'berserker') === 'spec_berserker' && heroLook('warrior', 'berserker', false, 'u') === 'spec_berserker' && RIGGED.hero_spec_berserker.url === 'models/spec_berserker_p.glb' && RIGGED.hero_spec_berserker.weaponLook === RIGGED.hero_form_berserker.weaponLook && RIGGED.hero_spec_bulwark.url === 'models/spec_bulwark_p.glb' && RIGGED.hero_spec_bulwark.weaponLook === RIGGED.hero_form_bulwark.weaponLook && !RIGGED.hero_form_berserker_u && heroLook('rogue', 'assassin', false, 'u', 'assassin') === 'form_assassin');
-    check('Frostblade (1.73): he runs on the Warrior\'s sword run, copied onto his model (the Mage\'s staff run looked wrong with a sword)', RIGGED.hero_form_frostbinder.run === 'run');
+    check('Winter\'s Hands (2.92.0): he stays himself, staff and all (it was the Frostblade, with a sword)', RIGGED.hero_form_frostbinder.url === RIGGED.hero_spec_frostbinder.url && RIGGED.hero_form_frostbinder.weaponLook === 'froststaff');
   }
 }
 {

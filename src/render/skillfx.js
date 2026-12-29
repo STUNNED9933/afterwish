@@ -1,6 +1,8 @@
 // Every skill's look (1.14): what the renderer draws for each cast and each skill event, with the effects in
 // vfx.js. skillFx() answers true for what it drew, and the renderer then skips its old flat shapes for it.
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
+import { palmRide } from './handfx.js'; // (2.92.0)
+import { formQCast, formQLand, galeFrontStep } from './formqfx.js'; // (2.92.0)
 import { skyStar } from './starfx.js'; // (2.90.0)
 import { stompFx } from './shieldfx.js';
 import { wellBoltFx, spearFx } from './prismfx.js'; // (2.83.0)
@@ -203,6 +205,7 @@ export function skillFx(r, ev, world, an, fx) {
     if (move && !ev.echo && !ev.noMove) an.move = move;
   };
   const shake = (s) => { if (!ev.echo) r.shake = Math.max(r.shake, s); };
+  if (formQCast(r, ev, fx)) return true; // (2.92.0) formqfx.js
   switch (fx) {
     case 'wellbolt': wellBoltFx(r, ev); return true; // (2.83.0) prismfx.js
     case 'brand': case 'crossfire': case 'comet': brandFx(r, ev); return true; // (2.88.0) emberfx.js
@@ -708,7 +711,8 @@ export function skillFx(r, ev, world, an, fx) {
       // the ship's guns: puffs of smoke off to the side, then the balls land one after another
       shake(0.2);
       (ev.pts || []).forEach(([px, pz], i) => V.later(0.25 + i * (ev.gap || 0.12), () => {
-        V.impact({ x: px, z: pz, radius: 2.6, color: 0xffc070, color2: 0x5a3a20, kind: 'scorch' });
+        V.impact({ x: px, z: pz, radius: ev.radius || 2.6, color: 0xffc070, color2: 0x5a3a20, kind: 'scorch' });
+        if (ev.radius > 4) { boom(V, px, pz, ev.radius * 0.72, { tall: 1.2, dur: 0.8 }); V.emit({ x: px, y: 1, z: pz, n: 40, frame: F.SPARK, color: 0xffe0a0, color2: 0xff7a20, size: 0.4, life: 0.7, speed: ev.radius * 4, up: 8, grav: 12, stretch: 2 }); r.shake = Math.max(r.shake, ev.ally ? 0.2 : 0.55); } // (2.92.0) the Ghost Captain's third
         V.emit({ x: px, y: 0.6, z: pz, n: 10, frame: F.SMOKE, smoke: true, color: 0x6a6a72, alpha: 0.5, size: 1, size1: 2.4, life: 1, speed: 2, up: 2 });
         r.shake = Math.max(r.shake, 0.18);
       }));
@@ -1182,6 +1186,7 @@ case 'stepMode': V.ring({ x: ev.x, z: ev.z, r0: 3, r1: 0.5, color: 0xc8a4ff, dur
         V.inkPool({ x: ev.ex, z: ev.ez, dur: 0.9, radius: 1 });
         const L = Math.hypot(ev.ex - ev.x, ev.ez - ev.z);
         for (let i = 0; i < L * 3; i++) { const k = i / (L * 3); V.emit({ x: ev.x + (ev.ex - ev.x) * k, y: 0.9, z: ev.z + (ev.ez - ev.z) * k, n: 1, frame: F.WISP, color: 0xb070ff, size: 0.6, life: 0.5, speed: 0.5, stretch: 1 }); }
+      } else if (ev.fx === 'palmride') { palmRide(r, ev); // (2.92.0) handfx.js
       } else if (ev.fx === 'waltz') {
         V.every(ev.dur, 0.05, (i) => { const p = r.hero.group.position; V.arc({ x: p.x, z: p.z, dir: i * 1.7, range: 2.6, angle: Math.PI * 1.4, color: 0xeaffff, color2: 0x5ab8ff, dur: 0.25, width: 0.4, glowParts: false }); V.emit({ x: p.x, y: 1, z: p.z, n: 4, frame: F.PETAL, color: 0xf0fbff, size: 0.2, life: 0.8, speed: 4, up: 1, spin: 6 }); });
       } else if (ev.fx === 'inferno') {
@@ -1205,6 +1210,7 @@ case 'stepMode': V.ring({ x: ev.x, z: ev.z, r0: 3, r1: 0.5, color: 0xc8a4ff, dur
       return true;
     }
     case 'impact':
+      if (formQLand(r, ev)) return true; // (2.92.0)
       if (ev.kind === 'demonleap') { redBurst(r, ev, ev.x, ev.z, ev.radius || 5.4, true); return true; } // (2.81.0)
       if (ev.kind === 'phoenixdive') {
         // (1.16) it lands as a sun: a pillar of flame, a ring of fire racing out, embers raining back down
@@ -1868,6 +1874,11 @@ export function shotFx(r, pr, m) {
       if (Math.random() < 0.7 * q) V.emit({ x: x + nx * W * rnd(1), y: 0.5, z: z + nz * W * rnd(1), n: 1, frame: F.EMBER, color: 0xffd27a, color2: 0xff5a10, size: 0.22, life: 0.6, up: 1.5, speed: 1 });
       return true;
     }
+    case 'galefront': galeFrontStep(r, pr, x, z); return true; // (2.92.0) formqfx.js
+    // (2.92.0) the shots of a fan were pale balls: a ley lance is a lance of light, a thorn is a thorn, a bullet is a bright line
+    case 'ley': V.emit({ x, y, z, n: 1, frame: F.SPARK, color: 0xffffff, color2: 0x9a6aff, size: 0.75, life: 0.1, vx: vx * 0.4, vz: vz * 0.4, stretch: 5, always: true }); V.emit({ x, y, z, n: 1, frame: F.GLOW, color: 0x9a6aff, size: 1.7, life: 0.05, always: true }); if (Math.random() < 0.7 * q) V.emit({ x, y, z, n: 1, frame: F.STAR, color: 0xe0d0ff, color2: 0x7a4aff, size: 0.3, life: 0.4, speed: 1, drag: 2, spin: 5 }); return true;
+    case 'thorndart': V.emit({ x, y, z, n: 1, frame: F.WISP, color: 0xd8ff9a, color2: 0x4a8a2a, size: 0.85, life: 0.09, vx: vx * 0.5, vz: vz * 0.5, stretch: 4, always: true }); V.emit({ x, y, z, n: 1, frame: F.GLOW, color: 0x8ad050, size: 0.9, life: 0.05, always: true }); if (Math.random() < 0.5 * q) V.emit({ x, y, z, n: 1, frame: F.LEAF, color: 0xc8ff90, color2: 0x3a7a2a, size: 0.28, life: 0.5, speed: 1.4, grav: 3, spin: 8 }); return true;
+    case 'shot': V.emit({ x, y, z, n: 1, frame: F.SPARK, color: 0xfff4c8, color2: 0xffa030, size: 0.42, life: 0.07, vx: vx * 0.5, vz: vz * 0.5, stretch: 6, always: true }); V.emit({ x, y, z, n: 1, frame: F.GLOW, color: 0xffb050, size: 0.7, life: 0.05, always: true }); return true;
     case 'sunbird': { // (2.91.0) the bird itself is phoenix.js's: the fire that pours off it, and the ground alight under it
       const len = Math.hypot(vx, vz) || 1, nx = -vz / len, nz = vx / len, W = pr.radius || 4.4;
       for (let i = 0; i < 5; i++) { const k = rnd(1); V.emit({ x: x + nx * W * k - (vx / len) * Math.abs(k) * 1.4, y: 1.5 + rnd(0.5), z: z + nz * W * k - (vz / len) * Math.abs(k) * 1.4, n: 1, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 1.5, size1: 0.2, life: 0.45, speed: 0.8, up: 1.6, always: i < 2 }); }

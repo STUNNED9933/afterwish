@@ -106,7 +106,7 @@ export const JOBS = {
     blurb: 'Winter is patient. So are you, now.',
     perks: [
       { name: 'Glacial Shatter', key: 'passive', text: 'Hoarfrost Shatters at 5 stacks (from 6), 25% harder, and every Shatter breaks the ground into a ring of ice spikes: everything within 4 m is struck for half the Shatter.' },
-      { name: 'Long Winter', key: 'R', text: "Winter's Edge lasts 3 seconds longer." },
+      { name: 'Long Winter', key: 'R', text: "Winter's Hands last 3 seconds longer." },
     ],
     dmg: 1.27,
     apply: () => {}, // (1.74.38) its passive is replaced (sim/jobs3.js)

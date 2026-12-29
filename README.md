@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Three more dreams, and bosses that last (2.101.0)
+
+- **The Last Witness** (`src/lives/assassin1.js`), **The Midnight Crown** (`src/lives/shadowdancer1.js`) and **Admiral of the Dead** (`src/lives/corsair1.js`), part one of each, from level 30. Every one of the twelve paths has its first chapter.
+- Eight story bosses had come to fall in 39 to 91 seconds as the paths grew stronger (one of them in six, to a Ley Mage). The road's four take about two minutes again and Lacuna's quick four a little under that (`BOSS_TUNE` in `sim/bossing.js`), measured with all twelve paths.
+- What each path deals to ordinary enemies is measured walking from one to the next now (`tools/fieldfalls.mjs`), as people play, and not standing beside a pack: the Bulwark, the Berserker, the Samurai and others clear faster; the Windrunner, who cleared a map half as fast again as anybody, a little slower.
+- The village child's smock was the colour of the child's hair, so every child in the game was the same one. It is blue now (`tools/models/childcloth.py`), and `hue` gives each their own.
+
 ### Skills with pictures of their own, and a quicker Windrunner (2.100.0)
 
 - Forty-two skill icons that had been turned, mirrored or cropped from other icons are paintings of their own now (`tools/art/kits2.js`).

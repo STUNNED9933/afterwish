@@ -11,7 +11,7 @@ export const PEOPLE = {
   lv_shizu: { name: 'Shizu', role: 'Teaches the sword', face: 'la_wend', look: plain, body: { model: 'n_la_wend', height: 1.76 }, at: [5.4, -5.4] },
   lv_kiku: { name: 'Kiku', role: 'Mends the nets', look: plain, body: { model: 'v_farmer_f', height: 1.68, vary: 0x4a6a8a, varyK: 0.3, idle: 'ual_Fixing_Kneeling' }, at: [-8.6, -2] },
   lv_rin: { name: 'Rin', role: 'Dives', look: plain, body: { model: 'v_farmer_f', height: 1.72, vary: 0x8a5a4a, varyK: 0.3 }, at: [8.8, 1.8] },
-  lv_nao: { name: 'Nao', role: 'Nine', look: { ...plain, scale: 0.7 }, body: { model: 'v_child', height: 1.24, vary: 0x5a8ab0, varyK: 0.3 }, at: [1.6, 8.2] },
+  lv_nao: { name: 'Nao', role: 'Nine', look: { ...plain, scale: 0.7 }, body: { model: 'v_child', height: 1.24, hue: -0.06, sat: 0.8 }, at: [1.6, 8.2] },
 };
 export const BODIES = {};
 export const TITLE = { small: 'The Edge of Heaven', big: "There's a Crab in Your Bed" };

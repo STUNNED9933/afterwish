@@ -75,19 +75,20 @@ export function ledgerFactor(spec, level) {
 // Written by `node tools/fieldfit.mjs`, never by hand; test/field.test.mjs measures again.
 export const FIELD_LEVELS = [30, 45, 60, 80, 100, 200];
 // @field-table
+// (2.101.0) measured walking from one enemy to the next (tools/fieldfalls.mjs), not standing beside a pack: who was slow is raised all the way to the middle, who was fast comes half the way down
 export const FIELD = {
-  berserker: [0.5, 0.5, 0.5, 0.69, 0.93, 1.04],
-  bulwark: [0.5, 0.5, 0.5, 0.5, 0.7, 0.8],
-  samurai: [0.5, 0.5, 0.65, 0.84, 1, 1.02],
-  sharpshooter: [0.65, 0.72, 1.37, 2.46, 1.8, 1.35],
-  windrunner: [1.77, 1.9, 1.91, 2.25, 1.8, 1.35],
-  grovekeeper: [1.57, 1.45, 1.17, 0.86, 0.7, 0.8],
-  assassin: [2.01, 1.52, 1.52, 1.3, 1.04, 1.03],
-  shadowdancer: [2.34, 1.98, 1.8, 1.54, 1.4, 1.28],
-  corsair: [0.97, 0.81, 0.8, 0.77, 0.82, 0.83],
-  pyromancer: [0.58, 0.72, 0.95, 1.16, 1.07, 0.84],
-  frostbinder: [1.14, 1.15, 1.26, 1.76, 1.8, 1.35],
-  leymage: [0.56, 0.66, 0.54, 0.5, 0.7, 0.8],
+  berserker: [0.84, 0.68, 0.89, 1.51, 1.15, 1.18],
+  bulwark: [0.65, 0.62, 0.8, 0.96, 1.1, 1.2],
+  samurai: [0.75, 0.7, 0.82, 1.03, 1.06, 1.11],
+  sharpshooter: [0.83, 0.89, 1.21, 1.87, 1.54, 1.32],
+  windrunner: [1.21, 1.14, 1.02, 1.13, 1.0, 1.08],
+  grovekeeper: [1.2, 1.16, 1.03, 0.98, 0.68, 0.72],
+  assassin: [1.43, 1.1, 1.21, 1.2, 1.09, 1.16],
+  shadowdancer: [2.14, 1.76, 1.8, 1.53, 1.46, 1.56],
+  corsair: [0.96, 0.85, 0.88, 0.97, 0.95, 0.92],
+  pyromancer: [0.57, 0.65, 0.82, 1.0, 0.9, 0.82],
+  frostbinder: [1.15, 1.07, 1.2, 1.62, 1.59, 1.39],
+  leymage: [0.73, 0.65, 0.67, 0.87, 0.77, 0.77],
 };
 // @field-end
 export function fieldFactor(spec, level) {

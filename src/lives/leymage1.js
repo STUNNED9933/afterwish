@@ -9,11 +9,11 @@ export const PLACE = { map: 'mistcup', look: 'dawnglade', name: 'The Seven Lines
 const plain = { robe: 0x6a5a48, trim: 0xb8a888, hair: 0x4a3a2a, scale: 1 };
 export const PEOPLE = {
   lv_ambrose: { name: 'Ambrose', role: 'Keeper of the steps', face: 'mc_ren', look: { robe: 0x6a2a20, trim: 0xd8c890, hair: 0x8a8a88, scale: 1 }, body: { model: 'r_scholar_m', height: 1.8, vary: 0x8a2a1a, varyK: 0.3, hue: 0.302, sat: 0.8 }, at: [-3, -7] },
-  lv_wil: { name: 'Wil', role: 'Sweeps the steps', look: { robe: 0xb08a4a, trim: 0xe0d0a0, hair: 0x8a5a2a, scale: 0.72 }, body: { model: 'v_child', height: 1.3 }, at: [6.4, -9.6] },
+  lv_wil: { name: 'Wil', role: 'Sweeps the steps', look: { robe: 0xb08a4a, trim: 0xe0d0a0, hair: 0x8a5a2a, scale: 0.72 }, body: { model: 'v_child', height: 1.3, hue: -0.45, sat: 0.95 }, at: [6.4, -9.6] },
   lv_dov: { name: 'Dov', role: 'Has walked from the hills', look: plain, body: { model: 'v_farmer_m', height: 1.82 }, at: [-4.4, 1.2] },
   lv_ines2: { name: 'Marisol', role: 'Has walked from the coast', look: plain, body: { model: 'v_farmer_f', height: 1.7 }, at: [-1.4, 3.4] },
   lv_old: { name: 'Old Teodor', role: 'Has walked from next door', look: plain, body: { model: 'v_elder_m', height: 1.7 }, at: [2, 3.6] },
-  lv_girl: { name: 'Petra', role: 'Six and three quarters', look: plain, body: { model: 'v_child', height: 1.12, vary: 0xd87a8a, varyK: 0.3 }, at: [4.8, 1.4] },
+  lv_girl: { name: 'Petra', role: 'Six and three quarters', look: plain, body: { model: 'v_child', height: 1.12, hue: 0.33, sat: 0.95 }, at: [4.8, 1.4] },
 };
 export const BODIES = {};
 export const TITLE = { small: 'The Oracle of Ruin', big: 'Ask Me Anything' };

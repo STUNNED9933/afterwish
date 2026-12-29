@@ -8,11 +8,11 @@ export const PLACE = { map: 'sapwell', look: 'amber', name: 'The Village under t
 const plain = { robe: 0x6a5a3a, trim: 0xe0c890, hair: 0x5a4030, scale: 1 };
 export const PEOPLE = {
   lv_edda: { name: 'Edda', role: 'Makes the bows', face: 'hs_tove', look: plain, body: { model: 'n_hs_tove', height: 1.74 }, at: [-0.8, 3.2] },
-  lv_tobin: { name: 'Tobin', role: 'Ten, and terrible at this', look: { ...plain, scale: 0.75 }, body: { model: 'v_child', height: 1.36, vary: 0x3f6a78, varyK: 0.45 }, at: [6.4, 1.4] },
+  lv_tobin: { name: 'Tobin', role: 'Ten, and terrible at this', look: { ...plain, scale: 0.75 }, body: { model: 'v_child', height: 1.36, hue: -0.26, sat: 0.8 }, at: [6.4, 1.4] },
   lv_rafe: { name: 'Rafe', role: 'Leads the hunt', face: 'wb_marlo', look: plain, body: { model: 'n_wb_marlo', height: 1.84 }, at: [3.8, -4.8] },
   lv_hilde: { name: 'Granny Hilde', role: 'Ninety, or thereabouts', look: { ...plain, hair: 0xd8d8d8 }, body: { model: 'v_elder_f', height: 1.56 }, at: [-3.2, -7] },
   lv_dunstan: { name: 'Dunstan', role: 'Bakes', look: plain, body: { model: 'v_farmer_m', height: 1.82, vary: 0xd8d0c0, varyK: 0.35 }, at: [10, -0.6] },
-  lv_tilly: { name: 'Tilly', role: 'Six', look: { ...plain, scale: 0.66 }, body: { model: 'v_child', height: 1.14, vary: 0x8a4a5a, varyK: 0.3 }, at: [-9, 0.2] },
+  lv_tilly: { name: 'Tilly', role: 'Six', look: { ...plain, scale: 0.66 }, body: { model: 'v_child', height: 1.14, hue: 0.4, sat: 0.95 }, at: [-9, 0.2] },
 };
 export const BODIES = {};
 export const TITLE = { small: 'The Starpiercer', big: 'How to Miss' };

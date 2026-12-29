@@ -143,13 +143,13 @@ export const PEOPLE = {
   v_elder_m: { model: 'v_elder_m', height: 1.72 },
   v_elder_f: { model: 'v_elder_f', height: 1.62 },
   v_miner_m: { model: 'v_miner_m', height: 1.8 },
-  v_child: { model: 'v_child', height: 1.25, quick: true },
+  v_child: { model: 'v_child', height: 1.25, quick: true }, // (2.101.0) a blue smock now (tools/models/childcloth.py), so that `hue` can give each child their own
   // (0.91) the keep's settlers, in the villagers' bodies, each tinted for their trade
   ysolde: { model: 'p_ysolde', height: 1.62 },
   maren: { model: 'p_mira', height: 1.72 },
   bastian: { model: 'r_gate_guard', height: 1.88, hue: 0.1, sat: 0.45 },
   liesl: { model: 'p_liesl', height: 1.7 },
-  corwin: { model: 'v_child', height: 1.45, vary: 0x4a6ac8, varyK: 0.25 },
+  corwin: { model: 'v_child', height: 1.45 },
   hesper: { model: 'r_marigold_juni', height: 1.68, idle: 'standing_relax' },
   wren: { model: 'n_wren', height: 1.7 },
   bram: { model: 'n_bram', height: 1.95 },
@@ -171,8 +171,8 @@ export const PEOPLE = {
   thessaly: { model: 'l_thessaly', height: 1.74 },
   benno: { model: 'v_elder_m', height: 1.74, vary: 0x3a4a6a, varyK: 0.35 },
   hesta: { model: 'r_marigold_ilse', height: 1.7, idle: 'standing_relax' },
-  tam: { model: 'v_child', height: 1.3, vary: 0xc0501e, varyK: 0.3 },
-  elsie: { model: 'v_child', height: 1.18, vary: 0x5a7a9a, varyK: 0.35 },
+  tam: { model: 'v_child', height: 1.3, hue: 0.42, sat: 1 },
+  elsie: { model: 'v_child', height: 1.18, hue: -0.24, sat: 0.8 },
   // (1.30) the masters of Job Advancement, by Haven's well (Tripo, run 47584096410; idles from Bram's and Lark's rigs);
   // (1.31) one for each class
   m_warrior: { model: 'n_master_warrior', height: 1.78 },

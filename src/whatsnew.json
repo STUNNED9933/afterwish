@@ -1,5 +1,15 @@
 [
  {
+  "version": "2.101.0",
+  "title": "Three more dreams, and longer bosses",
+  "items": [
+   "New dreams from level 30 for the Assassin, the Shadowdancer and the Corsair. Every class has its first one now: Journal (J), The story so far.",
+   "Eight story bosses that had started to fall too fast take about two minutes again.",
+   "Bulwark, Berserker, Samurai, Corsair and Ley Mage hit ordinary monsters harder at most levels. The Windrunner hits them a bit less hard.",
+   "Children in towns wear their own colours now. They used to be the same child everywhere."
+  ]
+ },
+ {
   "version": "2.100.0",
   "title": "New skill pictures, and how to miss",
   "items": [

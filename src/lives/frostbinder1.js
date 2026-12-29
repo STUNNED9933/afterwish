@@ -13,7 +13,7 @@ export const PEOPLE = {
   lv_soren: { name: 'Soren', role: 'Has a fever', look: plain, body: { model: 'v_elder_m', height: 1.72, idle: 'ual_Sitting_Idle_Loop' }, at: [-6.6, 0.4] },
   lv_marta2: { name: 'Berta', role: 'Has a fever', look: plain, body: { model: 'v_farmer_f', height: 1.7, vary: 0x9a5a4a, varyK: 0.3, idle: 'ual_Sitting_Idle_Loop' }, at: [-4.2, -6.4] },
   lv_jon: { name: 'Jon', role: 'Has a fever', look: plain, body: { model: 'v_miner_m', height: 1.76, idle: 'ual_Sitting_Idle_Loop' }, at: [7.8, 5.6] },
-  lv_lise: { name: 'Lise', role: 'Your daughter', look: { ...plain, scale: 0.7 }, body: { model: 'v_child', height: 1.12, vary: 0x8ab0d8, varyK: 0.35 }, at: BED },
+  lv_lise: { name: 'Lise', role: 'Your daughter', look: { ...plain, scale: 0.7 }, body: { model: 'v_child', height: 1.12, hue: 0.02, sat: 0.8 }, at: BED },
 };
 export const BODIES = {};
 export const TITLE = { small: 'The Pale Surgeon', big: 'Just Until I Find It' };

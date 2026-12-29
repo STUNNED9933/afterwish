@@ -1,5 +1,6 @@
 // (2.68.0) What the R key's skills look like (sim/rkeys.js): their moments (rkeyFx, from the game's events) and what stays with the hero while one lasts (RKeyView, each frame): the shield under a
 // Bulwark's feet, a Frostbinder's track, the ring that closes on a Samurai, a Ley Mage's stars.
+import { rimeFx } from './rimefx.js'; // (2.89.0)
 import * as THREE from 'three';
 import { RKEY } from '../sim/rkeys.js';
 
@@ -34,7 +35,8 @@ export function rkeyFx(R, ev, { band, circ, puff }) {
       along(ev.x, ev.z, x1, z1, 1.4, (x, z, q) => later(q * 0.16, () => puff(x, z, 6, { y: 0.3, color: q > 0.9 ? 0xffe08a : 0xb09a80, speed: 5, up: 5, gravity: 14 }))); shake(0.36);
     }
   } else if (ev.sig === 'ice') {
-    if (k === 'cast') { circ(ev.x, ev.z, 0.4, 2, { color: 0xdff3ff, dur: 0.22 }); puff(ev.x, ev.z, 14, { y: 0.3, color: 0xeaf8ff, speed: 5, up: 3 }); }
+    if (k === 'ring') rimeFx(R, ev); // (2.89.0) a ring round them
+    else if (k === 'cast') { circ(ev.x, ev.z, 0.4, 2, { color: 0xdff3ff, dur: 0.22 }); puff(ev.x, ev.z, 14, { y: 0.3, color: 0xeaf8ff, speed: 5, up: 3 }); }
     else if (k === 'shatter' && ev.pts) {
       const P = ev.pts, n = P.length; // (from where she began to her feet, one stretch after another)
       for (let i = 0; i < n; i += 2) later((i / n) * 0.24, () => { V.iceSpikes({ x: P[i][0], z: P[i][1], radius: 1.3, n: 5, dur: 0.75 }); puff(P[i][0], P[i][1], 7, { y: 0.5, color: i % 4 ? 0xffffff : 0xa9dcff, speed: 5, up: 7, gravity: 15 }); });

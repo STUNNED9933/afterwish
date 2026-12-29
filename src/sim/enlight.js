@@ -163,7 +163,7 @@ export const ENL_SKILLS = {
     en1: X({ kind: 'living', k: 1.3, move: 'nova', name: 'Living Flame', icon: 'living_flame', range: 14,
       desc: 'You are fire itself for 4 seconds: 40% faster, and everyone you run through catches it. When it leaves you, each of them goes up where they stand.',
       short: 'Be fire for 4 seconds. Run through them, and they go up when it ends.' }),
-    en2: C({ kind: 'sunfall', k: 1.8, move: 'meteor', name: 'Noonfall', icon: 'falling_sun', range: 14, radius: 6,
+    en2: C({ kind: 'sunfall', k: 1.8, move: 'meteor', name: 'Suncrash', icon: 'falling_sun', range: 14, radius: 6,
       desc: 'A sun falls where you aim: everything within 6 m is struck and catches 6 burns, and the ground burns for 4 seconds. A Fire Whirl it falls on is at its full size at once.',
       withX: 'While you are a Living Flame: a second sun falls after it, for 40%.',
       short: 'A sun falls: 6 burns, and the ground burns for 4 seconds.' }),

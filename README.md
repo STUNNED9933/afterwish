@@ -175,7 +175,7 @@ the taster and you can be the chef". Made for somebody who does not enjoy mages:
 - **Q: Firebrand.** A ball of fire; one from each hand; a comet through everything on its way. **E: Flamestep** through the whirl is back at once.
 - **R: Fire Torrent.** Fire out of both hands wherever she points, while she walks. Again: a blast that throws her back. **A: Volcano** (it was Line of Fire). Again: it blows its top.
 - **S: Combustion.** Everything burning goes up. **D: Blast Jump.** The ground goes off under her, and she flies. **F: Backdraft** draws in everybody near as well as every fire.
-- **Z: Rolling Sun** takes along what it rolls over, and grows. **X: Living Flame.** Four seconds of being fire. **C** is called Noonfall now (the 5th Job's is Sunfall).
+- **Z: Rolling Sun** takes along what it rolls over, and grows. **X: Living Flame.** Four seconds of being fire. **C** is called Suncrash now (the 5th Job's is Sunfall).
 - Her everyday keys are off at once; only Combustion (a snap of the fingers) and the heavy ones have a wind-up. Gone: Searing Chain, Firefly, Flame Fan (the Mage keeps it), Line of Fire, Cinder Sigil, Cinder Chain, Fire Seed. The Lamplight Shelf's brazier wants a Volcano beside it.
 
 ### Every archer her own (2.87.0)

@@ -1,6 +1,7 @@
 // (2.83.0) What the Frostbinder's and the Ley Mage's reworked skills look like (sim/prismwork.js, sim/wellwork.js): ice that stands, and a well in the ley. Their own paintings (assets/fx/f5_frostbinder_*, f5_leymage_*); no drawn lines.
 import { F } from './vfx.js';
 import { onLand as sprite } from './paintfx.js';
+import { icicleFx, icicleCrash } from './rimefx.js'; // (2.89.0)
 
 const ICE = 'f5_frostbinder_hit', WHIRL = 'f5_leymage_hit', LEYRING = 'f5_leymage_great', PALE = 0xeafaff, BLUE = 0x6ac0ff, VIO = 0x9a60ff, SOFT = 0xd8c8ff, TAU = Math.PI * 2;
 const shake = (R, ev, k) => { if (ev.ally) k *= 0.35; R.shake = Math.max(R.shake || 0, k); };
@@ -12,9 +13,9 @@ const mist = (V, x, z, n, o = {}) => V.emit({ x, y: V.h(x, z) + 0.4, z, n, frame
 export function prismFx(R, ev) {
   const V = R.vfx, { x, z, k } = ev; if (!V) return; const M = R.prismViews || (R.prismViews = new Map());
   if (k === 'cast') {
-    swing(R, ev, 'heavyCut', 0.24); const H = { on: true }, { tx, tz } = ev; M.set(ev.id, H);
-    V.later(0.06, () => { ice(V, tx, tz, 4.1, { dur: ev.secs + 0.2, out: 0.97, lean: 0, stop: () => !H.on }); for (let i = 0; i < 5; i++) { const a = i * 1.257 + 0.3; ice(V, tx + Math.cos(a) * ev.radius * 0.6, tz + Math.sin(a) * ev.radius * 0.6, 1.9, { dur: 0.55 }); } shards(V, tx, tz, 16); mist(V, tx, tz, 8); shake(R, ev, 0.2); });
-    V.every(ev.secs, 0.22, () => { if (H.on) V.emit({ x: tx + (Math.random() - 0.5), y: V.h(tx, tz) + 0.5 + Math.random() * 3, z: tz + (Math.random() - 0.5), n: 1, frame: F.SNOW, color: 0xffffff, color2: BLUE, size: 0.22, life: 0.9, speed: 0.3, up: -0.5 }); });
+    swing(R, ev, 'heavyCut', 0.24); const H = { on: true }; M.set(ev.id, H); icicleFx(R, ev, H); // (2.89.0) the Great Icicle: a real one (it was a painted pillar that came up)
+  } else if (k === 'topple') { const H = M.get(ev.id); if (H) H.topple = { t: 0, dir: ev.dir, secs: ev.secs }; mist(V, x, z, 8);
+  } else if (k === 'crash') { for (const [id, H] of M) if (H.topple) { H.on = false; M.delete(id); } icicleCrash(R, ev);
   } else if (k === 'split') {
     V.emit({ x, y: V.h(x, z) + 1.8, z, n: 1, frame: F.GLOW, color: PALE, size: 3.4, life: 0.12, always: true }); shards(V, x, z, 8);
     for (const a of ev.ways || []) { const c = Math.cos(a), s = Math.sin(a), L = ev.len; V.wake({ x0: x, z0: z, x1: x + c * L, z1: z + s * L, y: 1.2, width: 0.62, color: 0xffffff, color2: BLUE, dur: 0.3, draw: 0.07 }); for (let q = 1; q <= 4; q++) V.later(q * 0.016, () => ice(V, x + c * L * q * 0.23, z + s * L * q * 0.23, 1.5, { dur: 0.42, out: 0.4 })); }

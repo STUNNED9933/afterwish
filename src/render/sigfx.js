@@ -2,6 +2,7 @@ import { skyFx } from './skyfx.js'; // (2.84.0) the three archers'
 import { galeFx, elderView, elderStep } from './galefx.js'; // (2.87.0) the Windrunner's, and the Grovekeeper's Elder
 import { wyrmFx, diveFx } from './wyrmfx.js'; // (2.86.0) the Sharpshooter's
 import { prismFx, wellFx } from './prismfx.js'; // (2.83.0) the Frostbinder's and the Ley Mage's
+import { rimeFx, forbView, forbStep } from './rimefx.js'; // (2.89.0) the Frostbinder's
 import { emberFx, whirlView, whirlStep, volcanoView, volcanoStep, sunView, sunStep } from './emberfx.js'; // (2.83.0) the Pyromancer's
 import { powderFx } from './powderfx.js'; // (2.83.0) the Corsair's
 import { shieldFx } from './shieldfx.js';
@@ -111,6 +112,7 @@ export function sigShotView(R, pr) {
     const tumble = new THREE.Group(); m.add(tumble); m.userData.tumble = tumble;
     modelIn(tumble, 'shield', 1.5, { at: [0, 0.75, 0], self: false }); // (its face in the plane it flies in; KayKit's origin is its middle, modelIn's its foot)
   } else if (fx === 'wheel') { m = sunView(); // (2.88.0) emberfx.js
+  } else if (fx === 'forb') { m = forbView(); m.geometry = geo(R, 'coal', () => new THREE.IcosahedronGeometry(0.26, 0)); m.material = mat(R, 0xffb04a, 1); // (2.89.0) rimefx.js
   } else if (fx === 'whirl' || fx === 'volcano') { m = fx === 'whirl' ? whirlView() : volcanoView(); m.geometry = geo(R, 'coal', () => new THREE.IcosahedronGeometry(0.26, 0)); m.material = mat(R, 0xffb04a, 1);
   } else if (fx === 'twister') { // (2.37.0) the thing itself is only a place: the body of air follows it (windfx.js)
     m = new THREE.Mesh(geo(R, 'windhub', () => new THREE.BufferGeometry()), HIDDEN);
@@ -207,6 +209,7 @@ export function sigShotStep(R, pr, m, alpha, S) {
   m.visible = true;
   if (fx === 'lantern' || fx === 'evensong') { menderShotStep(R, pr, m); return; }
   if (isPathShot(fx)) { pathShotStep(R, { ...pr, x, z }, m); return; }
+  if (fx === 'forb') { const now = performance.now() / 1000, U = m.userData, dt = Math.min(0.1, Math.max(0.001, now - (U.was ?? now - 0.016))); U.was = now; forbStep(R, pr, m, x, z, dt); return; } // (2.89.0) rimefx.js
   if (fx === 'whirl' || fx === 'volcano' || fx === 'wheel') { const now = performance.now() / 1000, U = m.userData, dt = Math.min(0.1, Math.max(0.001, now - (U.was ?? now - 0.016))); U.was = now; if (fx === 'whirl') whirlStep(R, pr, m, x, z, dt); else if (fx === 'volcano') volcanoStep(R, pr, m, x, z, dt); else sunStep(R, pr, m, x, z, dt, Math.atan2(pr.vz, pr.vx)); return; } // (2.88.0) emberfx.js
   if (fx === 'elder') { const now = performance.now() / 1000, U = m.userData; elderStep(R, pr, m, x, z, Math.min(0.1, Math.max(0.001, now - (U.was ?? now - 0.016)))); U.was = now; return; }
   if (fx === 'moon') {
@@ -476,6 +479,7 @@ export function sigEvent(R, ev, S) {
     case 'flush': case 'dline': case 'dback': case 'wyrmfire': wyrmFx(R, ev); break; // (2.86.0) wyrmfx.js
     case 'updraft': case 'home': case 'briar': case 'pod': case 'pierce': skyFx(R, ev); break; // (2.84.0) skyfx.js
     case 'prism': prismFx(R, ev); break; // (2.83.0) prismfx.js
+    case 'rime': case 'flash': case 'forb': rimeFx(R, ev); break; // (2.89.0) rimefx.js
     case 'well': wellFx(R, ev); break;
     case 'ember': case 'whirl': case 'torrent': case 'volcano': case 'snap': case 'blastjump': case 'living': case 'backdraft': case 'wheel': emberFx(R, ev); break; // (2.88.0) emberfx.js
     case 'powder': case 'gun': case 'coin': powderFx(R, ev); break; // (2.83.0) powderfx.js

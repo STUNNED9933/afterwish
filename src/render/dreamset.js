@@ -1,6 +1,7 @@
 // (2.94.0) What a dream's place has that no town in the waking world has (src/lives/, PLACE.dress). 'bones': a city built in the ribs of a giant: the ribs over the street, and the washing hung between them.
 import * as THREE from 'three';
 import { heightAt } from './terrain.js';
+import { instanceBuilding } from './buildings.js';
 const V3 = THREE.Vector3, TAU = Math.PI * 2, hash = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); }, G = {};
 
 /** Old bone: long grain, pits, cracks and weather stains. Its light and dark is its height as well. */
@@ -39,10 +40,31 @@ function cloth(clock, color) {
   m.onBeforeCompile = (S) => { S.uniforms.uWind = clock; S.vertexShader = S.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWind;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat hang = clamp(-position.y / 1.4, 0.0, 1.3); float ph = modelMatrix[3].x * 0.9 + modelMatrix[3].z * 0.6; transformed.z += hang * (0.26 * sin(uWind * 1.7 + ph) + 0.09 * sin(uWind * 4.1 + ph * 2.0 + position.x * 3.0)); transformed.y += hang * hang * 0.05 * sin(uWind * 1.7 + ph + 1.0);'); };
   m.customProgramCacheKey = () => 'dreamcloth'; return (G[key] = m);
 }
+/** A gate of two leaves, standing a hand's width open: planks, iron, and nothing at all to be seen between them. */
+function gateDoors(x, z, wide, high) {
+  if (!G.wood) { const W = 256, c = document.createElement('canvas'), q = c.getContext('2d'); c.width = c.height = W; let n = 400; const r = () => hash(n++); for (let i = 0; i < 4; i++) { const v = 58 + r() * 22; q.fillStyle = `rgb(${v + 18},${v},${v - 18})`; q.fillRect(i * 64, 0, 64, W); for (let j = 0; j < 90; j++) { q.strokeStyle = `rgba(${r() < 0.6 ? '20,12,6' : '150,116,78'},${0.1 + r() * 0.22})`; q.lineWidth = 0.6 + r() * 1.4; const a = i * 64 + r() * 62; q.beginPath(); q.moveTo(a, 0); q.bezierCurveTo(a + (r() - 0.5) * 8, 80, a + (r() - 0.5) * 8, 170, a + (r() - 0.5) * 5, W); q.stroke(); } q.fillStyle = 'rgba(8,5,3,0.9)'; q.fillRect(i * 64, 0, 3, W); }
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.wrapS = map.wrapT = THREE.RepeatWrapping; const bump = map.clone(); bump.colorSpace = THREE.NoColorSpace; G.wood = new THREE.MeshStandardMaterial({ map, bumpMap: bump, bumpScale: 2.5, roughness: 0.92 }); G.iron = new THREE.MeshStandardMaterial({ color: 0x3a3e46, roughness: 0.5, metalness: 0.8 }); }
+  const g = new THREE.Group(), lw = wide / 2; g.position.set(x, heightAt(x, z), z + 0.6);
+  for (const s of [-1, 1]) { const leaf = new THREE.Group(), add = (geo, m, px, py, pz) => { const o = new THREE.Mesh(geo, m); o.position.set(px, py, pz); o.castShadow = o.receiveShadow = true; leaf.add(o); return o; }; leaf.position.x = s * lw; leaf.rotation.y = -s * 0.13; add(new THREE.BoxGeometry(lw, high, 0.34), G.wood, -s * lw / 2, high / 2, 0);
+    for (const y of [0.16, 0.5, 0.84]) { add(new THREE.BoxGeometry(lw * 0.94, 0.3, 0.44), G.iron, -s * lw / 2, high * y, 0); for (let i = 0; i < 5; i++) add(G.stud ||= new THREE.SphereGeometry(0.085, 8, 6), G.iron, -s * lw * (0.12 + i * 0.19), high * y, 0.23); } add(G.ring ||= new THREE.TorusGeometry(0.24, 0.05, 8, 18), G.iron, -s * lw * 0.84, high * 0.36, 0.27); g.add(leaf); }
+  return g;
+}
+/** What is behind the wall: a sea of it, slow and nearly black, that never quite touches the stone. */
+function hushSea(clock, { z, deep }) {
+  if (!G.mist) { const N = 128, D = new Uint8Array(N * N * 4), at = (x, y, f) => { const gx = (x / N) * f, gy = (y / N) * f, ix = Math.floor(gx), iy = Math.floor(gy), u = gx - ix, v = gy - iy, su = u * u * (3 - 2 * u), sv = v * v * (3 - 2 * v), q = (a, b) => hash(((a % f) + f) % f + (((b % f) + f) % f) * 57 + f * 991); return (q(ix, iy) * (1 - su) + q(ix + 1, iy) * su) * (1 - sv) + (q(ix, iy + 1) * (1 - su) + q(ix + 1, iy + 1) * su) * sv; }; // (its noise made once, not for every dot of every frame)
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const v = 255 * (at(x, y, 5) * 0.5 + at(x, y, 11) * 0.3 + at(x, y, 23) * 0.2), k = (y * N + x) * 4; D[k] = D[k + 1] = D[k + 2] = v; D[k + 3] = 255; } G.mist = new THREE.DataTexture(D, N, N); G.mist.wrapS = G.mist.wrapT = THREE.RepeatWrapping; G.mist.minFilter = G.mist.magFilter = THREE.LinearFilter; G.mist.needsUpdate = true; }
+  const g = new THREE.Group(); for (let i = 0; i < 3; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(90, deep).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: clock, uI: { value: i }, uN: { value: G.mist } }, vertexShader: 'varying vec2 vP; varying vec2 vU; void main() { vU = uv; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: 'uniform float uT, uI; uniform sampler2D uN; varying vec2 vP; varying vec2 vU; void main() { vec2 q = vP * (0.022 + uI * 0.006) + vec2(uT * 0.008 * (1.0 + uI * 0.5), uT * 0.005); float a = texture2D(uN, q + 0.22 * texture2D(uN, q * 0.7 - uT * 0.006).r).r, k = smoothstep(0.34 + uI * 0.05, 0.66, a); gl_FragColor = vec4(mix(vec3(0.012, 0.012, 0.02), vec3(0.17, 0.18, 0.24), k * k * k * 0.8), (uI < 0.5 ? 0.94 : k * 0.6) * smoothstep(0.0, 0.16, vU.y)); }' }));
+    m.position.set(0, 0.25 + i * 1.0, z); m.renderOrder = 3 + i; m.frustumCulled = false; g.add(m); } return g;
+}
 /** Called once the map is up; what it adds goes with the map. `ribs`: [x, z, height, how far over]. `lines`: pairs of [x, y, z]. */
 export function dressDream(R, D) {
   const g = R.exploreGroup; if (!g || !D) return; const set = new THREE.Group(); set.name = 'dream-set'; if (!G.bone) { const S = boneSkin(); G.bone = new THREE.MeshStandardMaterial({ vertexColors: true, map: S.map, bumpMap: S.bump, bumpScale: 3, roughness: 0.86 }); }
   (D.ribs || []).forEach(([x, z, h, over], i) => { const m = new THREE.Mesh(ribGeometry(h, over, i + 1), G.bone); m.position.set(x, heightAt(x, z), z); m.rotation.y = x > 0 ? Math.PI : 0; m.castShadow = m.receiveShadow = true; set.add(m); });
   (D.lines || []).forEach(([a, b, sag, n], i) => set.add(washing(R.windClock, new V3(...a), new V3(...b), sag, n, i * 17 + 2))); g.add(set);
+  if (D.wall) { const W = D.wall, k = W.scale, seg = 4.2, walls = [], towers = [], put = (id, list) => instanceBuilding(id, list).then((m) => { if (m && R.exploreGroup === g) { m.scale.setScalar(k); g.add(m); } }); // (their own size, and the whole of it grown: a wall from before anybody kept count)
+    for (const s of [-1, 1]) { const x0 = s * (W.gap + 4.4 * k * 0.5); towers.push({ x: x0 / k, z: W.z / k, rot: 0, len: 4.4 }); for (let x = x0 + s * (2.2 + seg / 2) * k; x > W.from && x < W.to; x += s * seg * k) walls.push({ x: x / k, z: W.z / k, rot: 0, len: seg * 1.04 }); }
+    put('wall_straight', walls); put('wall_tower', towers); }
+  if (D.gate) set.add(gateDoors(...D.gate)); if (D.hush) set.add(hushSea(R.windClock, D.hush));
   for (const [name, x, z, o] of D.props || []) R.placeProp(name, g, { x, z, y: heightAt(x, z), ...o });
 }

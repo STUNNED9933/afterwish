@@ -5,6 +5,7 @@
 import { expToNext } from './defs.js';
 export const LIVES = {
   berserker: [{ id: 'berserker1', title: 'The Kingbreaker', name: 'A Good Day', level: 30, mins: 6, line: 'A city built in the bones of a giant, where everything is settled in the ring. You are very good at settling things.' }],
+  bulwark: [{ id: 'bulwark1', title: "The Wall at World's End", name: "What's Your Name?", level: 30, mins: 6, line: 'Three old knights and a very old gate. One of them keeps asking your name, and you keep telling him.' }],
 };
 export const LIFE_PAY = { exp: 0.5, gold: 200, tickets: 3 }; // a share of a level, gold for each level, tickets
 export const allLives = () => Object.entries(LIVES).flatMap(([spec, L]) => L.map((o, part) => ({ ...o, spec, part: part + 1 })));

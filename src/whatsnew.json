@@ -1,5 +1,14 @@
 [
  {
+  "version": "2.95.0",
+  "title": "The Bulwark dreams too",
+  "items": [
+   "New story for the Bulwark, from level 30: The Wall at World's End, part one. Three old knights, a very old gate, and somebody who keeps asking your name.",
+   "It is in your Journal (J), under The story so far, and pays EXP and gold the first time.",
+   "Fixed: in story scenes, somebody who stood very still could slowly fold in half while they talked. They keep their heads up now."
+  ]
+ },
+ {
   "version": "2.94.0",
   "title": "A dream you keep having",
   "items": [

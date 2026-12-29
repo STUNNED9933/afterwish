@@ -45,6 +45,10 @@ export function makeActor(npc, rig) {
   const root = rig.group, B = (n) => root.getObjectByName(n), head = B('Head'), chest = B('Spine02') || B('Spine01');
   const now = {}, from = {}; // what each part is doing now, and was doing when the act changed
   let act = null, t = 0, k = 0, prop = null, over = false;
+  // (2.95.0) three.js writes a bone only when its clip's value for it has changed. Somebody who stands quite still kept the turn of the frame before, and the next one went on top of it: a captain folded in half in the
+  // middle of a sentence. So what a bone was before is kept, and put back first if nothing else has moved it since.
+  const was = new Map(), keep = (o) => { const m = was.get(o); if (!m) was.set(o, { base: o.quaternion.clone(), left: new THREE.Quaternion(), on: true }); else if (!m.on) { m.base.copy(o.quaternion); m.on = true; } };
+  const back = () => { for (const [o, m] of was) if (m.on) { if (o.quaternion.equals(m.left)) o.quaternion.copy(m.base); m.on = false; } }, leave = () => { for (const [o, m] of was) if (m.on) m.left.copy(o.quaternion); };
   const part = (o, d, key, w) => { const c = now[key] || (now[key] = [0, 0, 0]); for (let i = 0; i < 3; i++) c[i] += ((d ? d[i] : 0) - c[i]) * w; return c; };
   return {
     get done() { return over && k <= 0.001; },
@@ -53,11 +57,11 @@ export function makeActor(npc, rig) {
     /** Something in their hands (a THREE object, or nothing). */
     carry(o) { if (prop && prop !== o) npc.remove(prop); prop = o || null; if (prop) npc.add(prop); },
     tick(dt) {
-      t += dt; k += ((act ? 1 : 0) - k) * Math.min(1, dt * 5); if (!act && k < 0.002) k = 0;
+      back(); t += dt; k += ((act ? 1 : 0) - k) * Math.min(1, dt * 5); if (!act && k < 0.002) k = 0;
       if (!head || (k === 0 && !prop)) return;
       const P = act ? act(t) : rest(), w = Math.min(1, dt * 7), nq = npc.getWorldQuaternion(new THREE.Quaternion());
       root.updateMatrixWorld(true);
-      const lean = (o, d, key) => { const c = part(o, d, key, w); if (!o || Math.abs(c[0]) + Math.abs(c[1]) + Math.abs(c[2]) < 0.002) return; e.set(c[0], c[1], -c[2], 'YXZ'); q.setFromEuler(e); one.copy(nq).multiply(q).multiply(nq.clone().invert()); turnBone(o, one); };
+      const lean = (o, d, key) => { const c = part(o, d, key, w); if (!o || Math.abs(c[0]) + Math.abs(c[1]) + Math.abs(c[2]) < 0.002) return; e.set(c[0], c[1], -c[2], 'YXZ'); q.setFromEuler(e); one.copy(nq).multiply(q).multiply(nq.clone().invert()); keep(o); turnBone(o, one); };
       lean(chest, P.chest, 'chest'); lean(head, P.head, 'head');
       for (const key in BONES) {
         const want = P[key], h = now['w' + key] = (now['w' + key] || 0) + ((want ? 1 : 0) - (now['w' + key] || 0)) * Math.min(1, dt * 6);
@@ -66,8 +70,9 @@ export function makeActor(npc, rig) {
         const o = B(BONES[key][0]), c = B(BONES[key][1]); if (!o || !c) continue;
         o.getWorldPosition(a); c.getWorldPosition(b); b.sub(a).normalize();
         v.copy(from[key]).normalize().applyQuaternion(nq);
-        q.setFromUnitVectors(b, v); one.identity().slerp(q, ease(h)); turnBone(o, one);
+        q.setFromUnitVectors(b, v); one.identity().slerp(q, ease(h)); keep(o); turnBone(o, one);
       }
+      leave();
       if (prop) { // across both hands, wherever they are
         const l = B('L_Hand'), r = B('R_Hand'); if (l && r) { l.getWorldPosition(a); r.getWorldPosition(b); npc.worldToLocal(a); npc.worldToLocal(b); prop.position.copy(a).add(b).multiplyScalar(0.5); prop.position.y += 0.05; prop.position.z += 0.05; v.copy(a).sub(b).normalize(); prop.quaternion.setFromUnitVectors(X, v); }
       }

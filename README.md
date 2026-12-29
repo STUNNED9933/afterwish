@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Bulwark dreams too (2.95.0)
+
+- **The Wall at World's End, part one** (`src/lives/bulwark1.js`), for the Bulwark from level 30: a yard, a wall and a gate of their own (`src/render/dreamset.js`), her parry used against a friend, and ground to hold.
+- **People who act no longer fold up** (`src/render/acting.js`): what they do is posed on top of the clip they stand in, and three.js writes a bone only when its clip's value has changed. On somebody standing still the pose was added to itself, frame after frame: heads and arms went over their backs. The bone is put back first now (`test/acting.test.mjs`).
+
 ### A dream you keep having (2.94.0)
 
 Ko Ko, 29 December 2026: "keep ... adding the story content ... i just want something we can work on in the future".

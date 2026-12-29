@@ -200,10 +200,10 @@ import { STANCES as KIN_STANCES } from './sim/kin.js'; // (1.84) the Wishkin's s
 // (2.6.8) the desktop app (its pages are afterwish://local/): Steam is its way in, and it is online only like the site
 const DESKTOP = typeof location !== 'undefined' && location.protocol === 'afterwish:';
 /** (2.72.0) A page opened with ?try=mender: the class that is not open yet, in the Practice Yard and offline on this computer. Nothing on it reaches the server, whose worlds do not know her. */
-const TRYING = typeof location !== 'undefined' && /[?&]try=mender\b/.test(location.search || '');
+const TRYING = typeof location !== 'undefined' && /[?&]try=(mender|classes)\b/.test(location.search || '');
 const LIVE_SITE = !TRYING && typeof location !== 'undefined' && (DESKTOP || /(^|\.)(stunnedgames\.net|github\.io)$/i.test(location.hostname));
 if (typeof document !== 'undefined') document.body.classList.toggle('live-site', LIVE_SITE);
-if (TRYING && typeof document !== 'undefined') { document.body.classList.add('trying'); const b = document.createElement('div'); b.id = 'try-chip'; b.innerHTML = 'Trying the <b>Mender</b>. Saved on this computer only.'; document.body.appendChild(b); }
+if (TRYING && typeof document !== 'undefined') { document.body.classList.add('trying'); const b = document.createElement('div'); b.id = 'try-chip'; b.innerHTML = /try=classes/.test(location.search || '') ? '<b>Test Realm.</b> Nothing here reaches your own heroes.' : 'Trying the <b>Mender</b>. Saved on this computer only.'; document.body.appendChild(b); }
 const charStage = createCharStage();
 const MENU_SCREENS = new Set(['title', 'worlds', 'chars', 'charmake', 'channels', 'transfer']); // (2.3.1) screens with no game world behind them
 
@@ -11056,7 +11056,9 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     el.onclick = (e) => {
       const b = e.target.closest('button'); if (!b) return;
       const read = () => { realmPick.level = Math.max(1, Math.min(CONFIG.MAX_LEVEL, Math.floor(Number($('realm-level').value)) || 1)); realmPick.spec = $('realm-spec').value || null; realmPick.gear = $('realm-gear').value; realmPick.story = $('realm-story').checked; };
-      if (b.dataset.rcls) { read(); realmPick.cls = b.dataset.rcls; realmPick.spec = null; draw(); }
+      if (b.dataset.rlv) { read(); realmPick.quick = Number(b.dataset.rlv); draw(); } // (2.84.4)
+      else if (b.dataset.rgo) { const S = SPECS[b.dataset.rgo]; if (S) { b.classList.add('busy'); setTimeout(() => realmMake({ cls: S.cls, spec: b.dataset.rgo, level: realmPick.quick || 200, gear: 'typical', story: true }, null, true), 30); } }
+      else if (b.dataset.rcls) { read(); realmPick.cls = b.dataset.rcls; realmPick.spec = null; draw(); }
       else if (b.dataset.tried) { markRealmTried(b.dataset.tried); draw(); } // (2.15.0)
       else if (b.dataset.try) {
         const t = TRY_NEW.find((x) => x.id === b.dataset.try); if (!t) return;
@@ -11067,7 +11069,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     draw();
     el.classList.remove('hidden');
   }
-  function realmMake(pick, tryIt = null) {
+  function realmMake(pick, tryIt = null, quick = false) {
     let hero;
     try { hero = realmHero(Object.assign({}, pick, { seed: (Date.now() & 0xffff) + 1 })); } catch (err) { console.error(err); hud.feedText('That hero could not be made: ' + err.message); return; }
     // a new hero, a new account (its gold what the hero earned on the way), a new record
@@ -11075,6 +11077,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     try { localStorage.setItem(REALM_KEY, JSON.stringify(Object.assign({ save: hero }, meta))); } catch { /* a private window: kept for this visit */ }
     try { localStorage.removeItem('afterwish-expedition-v1-realm'); } catch { /* a private window */ } // a new test hero starts a new camp
     enterRealm(hero, meta, tryIt);
+    if (quick && realmOn) { world.goMap('yard', null); later(1200, () => { if (realmOn && world.map && world.map.id === 'yard') applyNow({ type: 'realm', do: 'dummy' }); }); } // (2.84.4) Bram's Yard: an empty floor, and something to hit
   }
   function enterRealm(hero, meta, tryIt = null) {
     if (net || realmOn || (world && world.practice)) return;
@@ -11140,6 +11143,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     else if (ev.what === 'exp') { realmKeep({ exp: ev.n }); hud.feedText(ev.n === 1 ? 'EXP as a player earns it.' : `EXP ×${ev.n}: the power panel still shows what a player at ×1 would take.`); }
     else if (ev.what === 'level') hud.feedText(`Level ${ev.level}.`);
     else if (ev.what === 'heal') hud.feedText('Full again.');
+    else if (ev.what === 'dummy' || ev.what === 'foes') hud.feedText(ev.what === 'dummy' ? 'Three dummies, in front of you.' : 'Five foes of your level.');
     else if (ev.what === 'clearLog') hud.feedText('Counting from now.');
     drawRealmBar();
   }
@@ -11180,6 +11184,10 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     else if (d.rb === 'level') { realmTick(); realmButton = true; try { applyNow({ type: 'realm', do: 'level', n: Number(d.n) || 1 }); } finally { realmButton = false; } }
     else if (d.rb === 'cd') applyNow({ type: 'realm', do: 'cd', n: Number(d.n) });
     else if (d.rb === 'heal') applyNow({ type: 'realm', do: 'heal' });
+    else if (d.rb === 'dummy' && MAPS[world.map.id] && MAPS[world.map.id].bossOnly) { world.goMap('yard', null); later(1200, () => { if (realmOn) applyNow({ type: 'realm', do: 'dummy' }); }); } // (2.84.4)
+    else if (d.rb === 'dummy' || d.rb === 'foes' || d.rb === 'clear') applyNow({ type: 'realm', do: d.rb });
+    else if (d.rb === 'boss') { const lv = world.player.level, R = [['wardengate', 40], ['sickroom', 70], ['cradle', 100], ['lamproom', 119], ['deepmirror', 139], ['laststep', 159]]; world.goMap((R.filter(([, n]) => n <= lv + 5).pop() || R[0])[0], null); } // the hardest boss room a hero of this level is ready for
+    else if (d.rb === 'other') { persist(); setMode('title'); openRealm(); }
     else if (d.rb === 'clearLog') applyNow({ type: 'realm', do: 'clearLog' });
     else if (d.rb === 'note' || d.rb === 'noteShut') { realmNoteShut = d.rb === 'noteShut'; drawRealmBar(); } // (2.15.3)
     else if (d.rb === 'gear') {
@@ -11202,7 +11210,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   // (2.12.1) Ko Ko: "can you make it easy and just have it on a batch file or so". `?realm` opens the Test Realm's page as
   // the game starts (the batch file "Play Afterwish - Test Realm.bat" opens that address); `?realm=<id>` goes straight in
   // with one of "Try what's new". Never on the live site (no offline play there).
-  if (!LIVE_SITE && /[?&]realm\b/.test(BOOT_SEARCH)) {
+  if (!LIVE_SITE && /[?&](realm|try=classes)\b/.test(BOOT_SEARCH)) { // (2.84.4) ?try=classes: the same page on the game's own address, for trying every class without a download
     const want = new URLSearchParams(BOOT_SEARCH).get('realm');
     let n = 0;
     const go = () => {

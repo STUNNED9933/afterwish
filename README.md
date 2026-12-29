@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every class, a press each (2.84.4)
+
+Ko Ko, 29 December 2026: "I want to test the new classes here so that i can try out every skill without leveling each class to 200".
+
+- **`?try=classes`** on the game's own address opens the Test Realm with every class at the top (`rl-quick` in `src/ui/realm.js`): pick a level (30 to 200), press a class, and you stand in Bram's Yard with every skill learned and three dummies in front of you. Offline, kept apart from real heroes, as `?try=mender` is.
+- **The realm's bar** brings dummies, five foes or a boss for the level (`realmDo` in `src/sim/realm.js`), and *Other class* goes back to the page.
+
 ### Steadier bows (2.84.3)
 
 Why the archers were slow in played boss fights though even on the bench:

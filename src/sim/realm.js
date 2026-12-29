@@ -11,6 +11,8 @@
 // In the realm a few switches stay at hand (the EXP rate, a level up, gear for the level, a heal) and the power panel
 // keeps count of how the hero is doing: kills a minute, damage a second, damage taken, falls, EXP an hour, and the time
 // to the next level at this rate. The world keeps the counts (realmNote, from its own events); realmStats reads them.
+import { dCos, dSin } from './dmath.js'; // (2.84.4)
+import { PRACTICE } from './practice.js';
 import { expToNext } from './defs.js';
 import { CONFIG } from '../config.js';
 
@@ -100,6 +102,21 @@ export const realmMethods = {
       }
       case 'clearLog': R.log.length = 0; for (const k of Object.keys(R.tot)) R.tot[k] = 0; R.tot.since = this.time; this.emit('realm', { what: 'clearLog' }); break;
       case 'res': R.res = c.n === null || c.n === 'own' ? null : Math.max(0, Math.min(999, Math.floor(Number(c.n) || 0))); p.resSure = 0; this.recalcStats(); this.emit('realm', { what: 'res', n: R.res }); break; // (28 Dec) Ko Ko: "Can you let me select how much resonance i will get in the test realm"
+      // (2.84.4) something to try a skill on, wherever you stand: dummies that do nothing, or five foes of your level; and the ground clear again
+      case 'dummy': case 'foes': {
+        if (this.enemies.filter((e) => e.realmBrought && !e.dead).length > 10) break;
+        const a = p.facing || 0, n = c.do === 'dummy' ? 3 : 5;
+        for (let i = 0; i < n; i++) {
+          const d = c.do === 'dummy' ? (i ? 7.5 : 5) : 7 + (i % 2) * 2, s = c.do === 'dummy' ? (i ? (i === 1 ? -2.2 : 2.2) : 0) : (i - 2) * 2;
+          const at = this.clampToArena(p.x + dCos(a) * d - dSin(a) * s, p.z + dSin(a) * d + dCos(a) * s, 1.5);
+          const e = this.spawnEnemy(c.do === 'dummy' ? 'training_dummy' : PRACTICE.foes[i % PRACTICE.foes.length], { x: at.x, z: at.z, level: p.level });
+          if (!e) continue;
+          e.x = e.px = e.homeX = at.x; e.z = e.pz = e.homeZ = at.z; e.home = null; e.noLoot = true; e.realmBrought = true; e.aggro = c.do === 'foes';
+        }
+        this.emit('realm', { what: c.do });
+        break;
+      }
+      case 'clear': this.enemies = this.enemies.filter((e) => !e.realmBrought); this.emit('realm', { what: 'clear' }); break;
       case 'heal': p.hp = p.stats.maxHp; p.mp = p.stats.maxMp || p.mp; this.emit('realm', { what: 'heal' }); break;
     }
   },

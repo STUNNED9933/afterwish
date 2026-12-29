@@ -70,8 +70,13 @@ export function realmSetupHtml(pick, kept) {
   const specs = Object.keys(SPECS).filter((s) => SPECS[s].cls === pick.cls);
   const gearOpts = [['typical', 'Like a player: the best of the drops a player of this level has seen'], ['fit', 'As the balance is fitted: a full set at this level\'s rung (Rare at 60, Epic +5 at 100...)'], ['base', 'Balance baseline: all Uncommon (what the balance numbers assume)'], ...RARITIES.map((r, i) => [String(i), `All ${r.name}`])];
   return `
-    ${kept ? `<section class="rl-kept"><h3>Your test hero</h3><p>${esc(CLASSES[kept.cls] ? CLASSES[kept.cls].name : kept.cls)}${kept.spec && SPECS[kept.spec] ? ', ' + esc(SPECS[kept.spec].name) : ''}, level ${kept.level}. ${kept.played ? `Played ${fmtTime(kept.played)} in the realm.` : ''}</p>
+    ${kept ? `<section class="rl-kept"><h3>Your last test hero</h3><p>${esc(CLASSES[kept.cls] ? CLASSES[kept.cls].name : kept.cls)}${kept.spec && SPECS[kept.spec] ? ', ' + esc(SPECS[kept.spec].name) : ''}, level ${kept.level}. ${kept.played ? `Played ${fmtTime(kept.played)} in the realm.` : ''}</p>
       <button type="button" class="primary" data-rl="continue">Continue with this hero</button></section>` : ''}
+    ${''/* (2.84.4) Ko Ko: "I want to test the new classes here so that i can try out every skill without leveling each class to 200": one press each, first on the page */}
+    <section class="rl-quick"><h3>Every class, every skill</h3>
+      <p class="rl-note">Press one and you are in: every skill learned, geared for the level, dummies to hit from the bar at the top. <b>Other class</b> on that bar brings you back here.</p>
+      <div class="rl-lv" role="group" aria-label="Level">Level ${[30, 60, 100, 150, 200].map((n) => `<button type="button" data-rlv="${n}" class="${n === (pick.quick || 200) ? 'on' : ''}">${n}</button>`).join('')}</div>
+      ${CLASS_IDS.map((c) => `<div class="rl-line"><small>${esc(CLASSES[c].name)}</small>${Object.keys(SPECS).filter((s) => SPECS[s].cls === c).map((s) => `<button type="button" data-rgo="${s}"><img src="portraits/class/${s}.webp" alt="" draggable="false"><b>${esc(SPECS[s].name)}</b></button>`).join('')}</div>`).join('')}</section>
     <section><h3>Try what's new</h3><p class="rl-note">Each sets up a hero of the level a player meets it at.</p>
       ${(() => {
         // (2.15.0) Ko Ko: "the test relm could use headers to decide what is new and what i have already tested". New

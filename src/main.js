@@ -187,7 +187,7 @@ import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld, TRAINERS } from './sim/opening.js';
 import { createDream, dreamPlace, dreamHands } from './ui/dream.js'; // (2.94.0) a dream of the life before this one
 import { lifeNext, lifeOf, allLives } from './sim/lives.js';
-import * as LIFE_BERSERKER1 from './lives/berserker1.js'; import * as LIFE_BULWARK1 from './lives/bulwark1.js'; import * as LIFE_LEYMAGE1 from './lives/leymage1.js'; import * as LIFE_GROVEKEEPER1 from './lives/grovekeeper1.js';
+import * as LIFE_BERSERKER1 from './lives/berserker1.js'; import * as LIFE_BULWARK1 from './lives/bulwark1.js'; import * as LIFE_FROSTBINDER1 from './lives/frostbinder1.js'; import * as LIFE_SAMURAI1 from './lives/samurai1.js'; import * as LIFE_LEYMAGE1 from './lives/leymage1.js'; import * as LIFE_GROVEKEEPER1 from './lives/grovekeeper1.js';
 import { replay } from './ui/replay.js';
 import { makeSteady } from './ui/steady.js';
 import { gpuKind, gpuSay, autoStart } from './ui/gpu.js'; // (2.74.0)
@@ -11918,7 +11918,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     sound: (k) => { if (k === 'good') { sfx.weave(1); sfx.ui(); } else sfx.ui(); },
   });
   // (2.94.0) the life before this one, in dreams (sim/lives.js, ui/dream.js): played as the lesson is, in a world of its own; the hero is saved, and comes straight back
-  const LIFE_FILES = { berserker1: LIFE_BERSERKER1, bulwark1: LIFE_BULWARK1, leymage1: LIFE_LEYMAGE1, grovekeeper1: LIFE_GROVEKEEPER1 };
+  const LIFE_FILES = { berserker1: LIFE_BERSERKER1, bulwark1: LIFE_BULWARK1, samurai1: LIFE_SAMURAI1, frostbinder1: LIFE_FROSTBINDER1, leymage1: LIFE_LEYMAGE1, grovekeeper1: LIFE_GROVEKEEPER1 };
   const dream = createDream({ world: () => world, ready: () => !(loading && loading.open), hands: dreamHands, keyOf: (s) => (s === 'parry' ? 'Space' : (slotKey(s) || s).toUpperCase()), leave: (told) => leaveDream(told), say: (lines, then) => { afterMoments = then; playLines(lines); },
     sound: (k) => { if (k === 'good') sfx.weave(1); else if (k === 'end') sfx.questDone ? sfx.questDone() : sfx.ui(); else sfx.ui(); } });
   let dreamBack = null;
@@ -12028,7 +12028,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   }
   function handleEvent(ev) {
     if (opening.active) opening.event(ev); // (1.73)
-    renderer.onEvent(ev, world);
+    try { renderer.onEvent(ev, world); } catch (err) { setTimeout(() => { throw err; }); } // (2.98.0) an effect that cannot be drawn is told, and nothing else of the moment is lost with it
     cine.event(ev, world); // (1.83) a boss's entrance, turns, staggers and fall
     voiceEvent(ev); // (0.99)
     const p = world.player;
@@ -13300,11 +13300,9 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         rollCredits(ev.first); // the Unwish (0.45)
         break;
       case 'bossLine': {
-        // a boss speaks (0.44): over its head, and in the hint line so it is not missed
         // (1.37) and under its health bar, large enough to read in a fight: its name and what it says (a boss that
         // does not speak is told instead: no name, no quotation marks)
-        const be = world.enemyById(ev.id);
-        if (be) hud.float(renderer, be.x, (be.def.height || 3) + 1.2, be.z, ev.text, 'word speech');
+        // (2.98.0) once: it was over the boss's head as well, and in a tall fight the one lay on top of the other
         hud.bossSay(ev.told ? null : ev.name, ev.text, ev.key === 'death' || ev.key === 'intro' ? 6.5 : 4.5, /^(phase|shift)\d/.test(ev.key)); // (2.16.8) a phase change's dialog
         if (ev.key === 'intro') sfx.wave(false);
         break;

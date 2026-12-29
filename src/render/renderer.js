@@ -897,7 +897,7 @@ export class Renderer {
     // (1.8) hills: this map's land shaped (terrain.js), and a ground fine enough to follow it
     this.terrainArgs = [map, look, biome.pools || []];
     if (this.terrainExplore !== false) shapeTerrain(map, look, biome.pools || []); // (not under the arena while it is up)
-    const gmat = groundMaterial(look, R, this.quality, { mask, shards: mask.shards, clock: this.windClock, snow: map.theme === 'town' && !map.dream ? SNOW : null, pool: poolKind(B, biome.pools), poolColor: LAKE[map.theme === 'keep' ? 'keep' : (poolsOf(map, map.radius)[0] || {}).water] });
+    const gmat = groundMaterial(look, R, this.quality, { mask, shards: mask.shards, clock: this.windClock, snow: map.theme === 'town' && (!map.dream || look === 'frost') ? SNOW : null, pool: poolKind(B, biome.pools), poolColor: LAKE[map.theme === 'keep' ? 'keep' : (poolsOf(map, map.radius)[0] || {}).water] });
     gmat.defines = Object.assign({}, gmat.defines, { AW_GROUND: '' });
     const ground = new THREE.Mesh(groundGeometry(R + 45, hillsOn() ? 1.25 : 6), gmat); // (flat: a coarse ground is plenty)
     ground.receiveShadow = true;

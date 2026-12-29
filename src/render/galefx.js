@@ -43,7 +43,7 @@ function elderFx(R, ev) {
   else if (k === 'lift') S.set(ev.pid, { stomp: 0, secs: ev.secs });
   else if (k === 'stomp') { earth(V, x, z, ev.radius, 14); leavesUp(V, x, z, ev.radius, 12, 5); shake(R, ev, 0.2); }
   else if (k === 'charge') { swing(R, ev, 'heavyCut', 0.3); S.set(ev.pid, { charge: true }); leavesUp(V, x, z, 3, 20, 5); shake(R, ev, 0.3); }
-  else if (k === 'root') { if (ev.hard) { const c = Math.cos(ev.dir) * 1.4, s = Math.sin(ev.dir) * 1.4; earth(V, x + c, z + s, ev.radius, 34); leavesUp(V, x + c, z + s, ev.radius, 44, 12); shake(R, ev, 0.6); } else { earth(V, x, z, 2.4, 10); leavesUp(V, x, z, 2.5, 16, 5); } R.elderGone && R.elderGone(x, z); }
+  else if (k === 'root') { if (ev.hard) { const c = Math.cos(ev.dir) * 1.4, s = Math.sin(ev.dir) * 1.4; earth(V, x + c, z + s, ev.radius, 34); leavesUp(V, x + c, z + s, ev.radius, 44, 12); shake(R, ev, 0.6); } else { earth(V, x, z, 2.4, 10); leavesUp(V, x, z, 2.5, 16, 5); } }
 }
 RIGGED.e_elder_treant = { url: 'models/e_elder_treant.glb', height: 1, turn: -Math.PI / 2, recentre: '*', rootBones: ['Hip', 'Root', 'BoneRoot', 'Pelvis', 'Hips'] }; // (as every creature's: creatures.js)
 const SPEC = { model: 'e_elder_treant', height: 3.3, vary: 0x5f8f5a, varyK: 0.38 }, CLIP = { idle: 'idle', walk: 'gait_Walk', run: 'arc_run', jump: 'ual_Jump_Start', land: 'ual_Jump_Land' };

@@ -6,7 +6,9 @@ import { expToNext } from './defs.js';
 export const LIVES = {
   berserker: [{ id: 'berserker1', title: 'The Kingbreaker', name: 'A Good Day', level: 30, mins: 6, line: 'A city built in the bones of a giant, where everything is settled in the ring. You are very good at settling things.' }],
   bulwark: [{ id: 'bulwark1', title: "The Wall at World's End", name: "What's Your Name?", level: 30, mins: 6, line: 'Three old knights and a very old gate. One of them keeps asking your name, and you keep telling him.' }],
+  samurai: [{ id: 'samurai1', title: 'The Edge of Heaven', name: "There's a Crab in Your Bed", level: 30, mins: 6, line: 'Forty pearl divers brought you up. You can make every one of them laugh, and one of them wants to know what you do afterwards.' }],
   grovekeeper: [{ id: 'grovekeeper1', title: 'The Worldroot', name: 'Something Under the Ash Tree', level: 30, mins: 6, line: "You aren't a person. You're what a wood does when it wants to look at something. There's a noise under the ash tree." }],
+  frostbinder: [{ id: 'frostbinder1', title: 'The Pale Surgeon', name: 'Just Until I Find It', level: 30, mins: 6, line: "You are the best doctor in the north, and there's a fever in the fort that isn't in any of your books." }],
   leymage: [{ id: 'leymage1', title: 'The Oracle of Ruin', name: 'Ask Me Anything', level: 30, mins: 6, line: 'You know the answer to everything anybody has ever asked you. Then the boy who sweeps the steps has a question.' }],
 };
 export const LIFE_PAY = { exp: 0.5, gold: 200, tickets: 3 }; // a share of a level, gold for each level, tickets

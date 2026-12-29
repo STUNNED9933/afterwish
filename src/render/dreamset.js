@@ -97,5 +97,6 @@ export function dressDream(R, D) {
   if (D.baby) set.add(bundle(R.windClock, D.baby));
   if (D.ley) set.add(leyLines(R.windClock, D.ley));
   if (D.gate) set.add(gateDoors(...D.gate)); if (D.hush) set.add(hushSea(R.windClock, D.hush));
+  for (const [key, name, x, z, o] of D.hidden || []) { let h = set.getObjectByName('dream-' + key); if (!h) { h = new THREE.Group(); h.name = 'dream-' + key; set.add(h); } R.placeProp(name, h, { x, z, ...o }); } // (what is only there from some moment on: d.show)
   for (const [name, x, z, o] of D.props || []) R.placeProp(name, g, { x, z, ...o });
 }

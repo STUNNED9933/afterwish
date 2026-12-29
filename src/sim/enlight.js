@@ -522,7 +522,7 @@ export const enlightMethods = {
         const c = at(range), R = def.radius || 6;
         { const w = this.whirlOf(); if (w && dist(w.x, w.z, c.x, c.z) <= R + w.radius) this.whirlGrow(w, 3); } // (2.88.0) her whirl catches it, and is at its full size
         this.delayed.push({ t: 0.7, kind: 'jobEnl', what: 'sun', pid, x: c.x, z: c.z, r: R, dmg, burnFor: 4 });
-        if (linked) { this.delayed.push({ t: 1.2, kind: 'jobEnl', what: 'sun', pid, x: c.x, z: c.z, r: R, dmg: dmg * 0.4, burnFor: 4 }); this.enlFx('sunfall', { x: c.x, z: c.z, r: R * 0.8, delay: 1.2 }); }
+        if (linked) { named('A second sun', c.x, c.z, true); this.delayed.push({ t: 1.2, kind: 'jobEnl', what: 'sun', pid, x: c.x, z: c.z, r: R, dmg: dmg * 0.4, burnFor: 4 }); this.enlFx('sunfall', { x: c.x, z: c.z, r: R * 0.8, delay: 1.2 }); }
         this.enlFx('sunfall', { x: c.x, z: c.z, r: R, delay: 0.7 });
         break;
       }

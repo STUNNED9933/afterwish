@@ -54,16 +54,11 @@ const sit = (A) => { for (const e of A.foes) if (!e.dead) { e.state = 'recover';
 // (2.83.0) the Corsair's Parting Gift went with his Shadow Swap: his S is the Deck Gun (test/powderwork.test.mjs)
   const D = setup('corsair', [[5, 0]]); D.foes[0].state = 'windup'; D.foes[0].t = 5; D.foes[0].atk = { name: 'x', parryable: true }; D.cast('x', 5, 0); D.w.step(CONFIG.TICK); ok(D.p.sureSix, 'Stolen Luck: the dice are loaded'); D.p.castLock = 0; D.p.dash = null; D.all.length = 0; D.cast('q', 5, 0); D.run(0.1); ok(D.all.some((e) => e.type === 'jackpot') && !D.p.sureSix, 'and the next skill is a Jackpot');
 }
-{ // Mage: the Fan (2.43.0)
-  const fan = (A) => A.w.projectiles.filter((q) => !q.dead && q.sig === 'fan');
-  const P = setup('pyromancer', [[9, 0]]); P.cast('x', 6, 0); P.run(0.8); const f0 = fan(P).map((q) => q.x), n = f0.length; P.cast('x', 6, 0); P.run(0.05); ok(n > 0 && evs(P, 'bellows').length === 1 && Math.max(...fan(P).map((q) => q.x)) > Math.max(...f0) + 3, 'Bellows: the next fan blows her fires forward');
-}
+// (2.88.0) Bellows and Kiln went with the Pyromancer's fan and sigil: her R and S are her own now (test/emberwork.test.mjs)
 { // Mage: the Sigil
   const close = (A, pts) => { A.cast('c', ...pts[0], true); A.run(0.15); A.again('c', ...pts[1]); A.run(0.15); A.again('c', ...pts[2]); A.run(0.1); };
   const tri = [[2, -4], [8, -4], [5, 5]];
   const L = setup('leymage', [[5, 0]]); L.p.ley = null; close(L, tri); ok(L.p.ley && L.p.ley.t > 5 && evs(L, 'ring').length === 1, 'Drawn Circle: with none standing it draws one'); L.p.cd.c = 0; const r0 = L.p.reso || 0; close(L, tri); ok(L.p.reso >= Math.min(5, r0 + 2), 'closed round it, two Resonance', `${r0} ${L.p.reso}`);
-  const lit = setup('pyromancer', [[5, 0]]), dark = setup('pyromancer', [[5, 0]]); for (const A of [lit, dark]) A.p.stats.crit = 0; lit.w.projectiles.push(...[0, 1, 2].map((i) => ({ id: 9000 + i, owner: 'player', kind: 'sig', sig: 'fan', el: 'fire', pid: lit.w.cur.pid, x: lit.p.x + 5, z: lit.p.z + i * 0.5 - 1, px: 0, pz: 0, vx: 0, vz: 0, radius: 0.1, life: 9, next: 99, t: 0, dmg: 0, hit: new Set(), slot: 'x' })));
-  close(lit, tri); close(dark, tri); ok(evs(lit, 'kiln').length === 1 && evs(lit, 'kiln')[0].pts.length === 3 && !lit.w.projectiles.some((q) => q.id >= 9000 && !q.dead) && !evs(dark, 'kiln').length, 'Kiln: every fire inside goes up with it');
   const F = setup('frostbinder', [[5, -1]]); close(F, tri); const e = F.foes[0]; ok(F.p.sigilWalls, 'its edges stand'); for (let i = 0; i < 60; i++) { e.x += 0.12; F.w.step(CONFIG.TICK); } const outside = (e.x - F.p.x) > 8.5; ok(!outside, 'Walled In: what is inside stays inside', (e.x - F.p.x).toFixed(1)); F.run(2.5); for (let i = 0; i < 60; i++) { e.x += 0.12; F.w.step(CONFIG.TICK); } ok(e.x - F.p.x > 8.5, 'until they melt');
 }
 // ------------------------------------------------------------------ (2.44.0) an ultimate worth pressing

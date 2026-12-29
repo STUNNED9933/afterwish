@@ -68,7 +68,7 @@ ok(BAR_ROWS[2][1] === 'en1' && BAR_ROWS[2][2] === 'en2', 'and stand on the bar w
   ok(enlightOf(w3.player) === 0, 'never the Second before the First');
 }
 // ---- every subclass's X and C
-const CHAIN = { whalesinger: 'It bounces', soulstitcher: 'All the others', dawnwing: 'A second noon', berserker: 'The tether snaps', bulwark: 'Sunwall tolls', sharpshooter: 'Sky Lance splits', windrunner: 'Eye of Heaven over the road', assassin: 'Shadow Waltz ends on the brand', shadowdancer: 'The puppet steps through', corsair: 'The kraken hurls', leymage: 'The anchor answers', pyromancer: 'Fire Seed erupts', grovekeeper: 'Worldroot draws the seeds', samurai: 'Hundred Blossoms, there and back', frostbinder: 'Mirror Ice shatters' };
+const CHAIN = { whalesinger: 'It bounces', soulstitcher: 'All the others', dawnwing: 'A second noon', berserker: 'The tether snaps', bulwark: 'Sunwall tolls', sharpshooter: 'Sky Lance splits', windrunner: 'Eye of Heaven over the road', assassin: 'Shadow Waltz ends on the brand', shadowdancer: 'The puppet steps through', corsair: 'The kraken hurls', leymage: 'The anchor answers', pyromancer: 'A second sun', grovekeeper: 'Worldroot draws the seeds', samurai: 'Hundred Blossoms, there and back', frostbinder: 'Mirror Ice shatters' };
 for (const spec of Object.keys(ENL_SKILLS)) {
   const X = ENL_SKILLS[spec].en1, C = ENL_SKILLS[spec].en2;
   // X alone, then C alone (each strikes)
@@ -125,9 +125,8 @@ for (const spec of Object.keys(ENL_SKILLS)) {
 }
 {
   const t = setup('pyromancer');
-  t.cast('en1', t.e.x, t.e.z, 0.2);
-  for (let i = 0; i < 3; i++) { t.fresh(); t.w.command({ type: 'cast', slot: 'q', x: t.e.x, z: t.e.z, free: true }); t.run(0.6); }
-  ok(t.fx('seedFlare').length >= 1 && t.named('Fire Seed erupts').length === 1, 'Fire Seed: skills on it flare it, the third erupts', `${t.fx('seedFlare').length} flares`);
+  t.cast('en1', t.e.x, t.e.z, 0.2); ok(t.p.living && t.fx('living').length === 1, 'Living Flame: she is fire'); t.p.x = t.p.px = t.e.x; t.p.z = t.p.pz = t.e.z; t.run(4.4); // (2.88.0) it was Fire Seed; more in test/emberwork.test.mjs
+  ok(!t.p.living && t.evs.some((v) => v.type === 'sig' && v.sig === 'living' && v.k === 'out' && v.pts.length >= 1), 'and whoever she ran through goes up when it leaves her');
 }
 {
   const t = setup('corsair');

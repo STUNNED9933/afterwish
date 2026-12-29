@@ -36,5 +36,5 @@ for (const spec of Object.keys(SPECS)) {
   ok(cd > 1 && !(p.cd.z > 0.3) && back === 1, 'Hanging Cut at the air: its wait comes back a moment later, said once', [cd, p.cd.z, back]);
   p.cd.z = 0; p.mpUntil = null; w.command({ type: 'cast', slot: 'z', x: -5, z: 0, free: true }); step(0.4); const cd2 = p.cd.z; w.events.length = 0; let again = 0; for (let i = 0; i < 1.6 / T; i++) { step(T); again += w.events.filter((v) => v.type === 'castBack').length; w.events.length = 0; } ok(cd2 > 0.5 && !again, 'and one that lands costs what it costs', [cd2, again]);
 }
-{ const never = Object.keys(PURE).filter((n) => !seen.has(n)); ok(!never.length, 'every skill on the list is a skill of somebody', never.join()); }
+{ const own = new Set(Object.values((await import('../src/sim/classskills.js')).CLASS_SKILLS).flatMap((k) => Object.values(k).map((d) => d && d.name))); /* (2.88.0) the Flame Fan is the Mage's before she has a path */ const never = Object.keys(PURE).filter((n) => !seen.has(n) && !own.has(n)); ok(!never.length, 'every skill on the list is a skill of somebody', never.join()); }
 console.log(`puredmg: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

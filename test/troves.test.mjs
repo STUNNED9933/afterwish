@@ -124,12 +124,10 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
 { // Pyromancer: ring the brazier with Line of Fire
   const w = make('pyromancer'), I = first('pyromancer');
   const { on } = begin(w, 'pyromancer', I.id);
-  const line = [{ x: on.x + 5, z: on.z }, { x: on.x + 8, z: on.z }];
-  w.troveFire(line); ok(!got(w, 'pyromancer', I.id), 'a line past it does nothing');
-  const ring = []; for (let i = 0; i <= 15; i++) { const a = (i / 15) * 2 * Math.PI * 0.95; ring.push({ x: on.x + Math.cos(a) * 2, z: on.z + Math.sin(a) * 2 }); }
-  ok(ringTurn([...ring, ring[0]], on.x, on.z) > 6, 'a ring turns all the way round');
-  w.troveFire(ring); run(w, 0.1);
-  ok(got(w, 'pyromancer', I.id), 'rung round with fire: the old flame wakes');
+  // (2.88.0) her Volcano, beside it; it was a Line of Fire drawn all the way round
+  w.troveFire(on.x + 9, on.z); ok(!got(w, 'pyromancer', I.id), 'a Volcano far from it does nothing');
+  w.player.cd.w = 0; w.player.x = w.player.px = on.x - 6; w.player.z = w.player.pz = on.z; w.command({ type: 'cast', slot: 'w', x: on.x + 1, z: on.z, free: true }); run(w, 0.4);
+  ok(got(w, 'pyromancer', I.id), 'raised beside it: the old flame wakes');
 }
 { // Frostbinder: Shatter the ice until the blade frees
   const w = make('frostbinder'), I = first('frostbinder', 4); w.worldTier = () => 3;

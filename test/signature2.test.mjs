@@ -129,9 +129,10 @@ function setup(spec, spots, seed = 5) {
   ok(bad === 0 && twice >= 8, 'Double or Nothing: the next skill is cast twice; on a one, once, with half its cooldown', `${twice} twice, ${once} once, ${bad} wrong`);
 }
 { // Pyromancer: Backdraft
-  const A = setup('pyromancer', [[0, 12]]); A.cast('b1', 12, 0); A.run(0.3); A.cast('b2', 0, 12); const ev = A.run(0.8).concat(A.all).find((e) => e.type === 'sig' && e.sig === 'backdraft' && e.k === 'burst');
-  const B = setup('pyromancer', [[0, 12]]); B.cast('b2', 0, 12); B.run(0.8);
-  ok(ev && ev.fires === 4 && A.took(A.foes[0]) > B.took(B.foes[0]) * 1.8 && !A.w.projectiles.some((q) => q.sig === 'mine' && !q.dead), 'Backdraft draws every cinder to one spot and is the stronger for each', `${ev && ev.fires} fires, ${(A.took(A.foes[0]) / B.took(B.foes[0])).toFixed(2)}x`);
+  // (2.88.0) her fires on the ground are the way of a Flamestep, a Volcano's lava, her sun and her whirl (there are no cinders to lay any more)
+  const fires = (A, n) => { for (let i = 0; i < n; i++) A.w.zones.push({ x: A.p.x + 4 + i, z: A.p.z, radius: 0.1, left: 9, dur: 9, next: 99, tick: 99, dmg: 0, burn: 1, slow: 0, slowDur: 0, slot: 'e', pid: A.w.cur.pid, fire: true }); };
+  const A = setup('pyromancer', [[0, 12]]), B = setup('pyromancer', [[0, 12]]); for (const S of [A, B]) S.p.stats.crit = 0; fires(A, 4); A.cast('b2', 0, 12); const ev = A.run(0.8).concat(A.all).find((e) => e.type === 'sig' && e.sig === 'backdraft' && e.k === 'burst'); B.cast('b2', 0, 12); B.run(0.8);
+  ok(ev && ev.fires === 4 && A.took(A.foes[0]) > B.took(B.foes[0]) * 1.8 && !A.w.zones.some((q) => q.slot === 'e' && q.left > 0.05), 'Backdraft draws every fire to one spot and is the stronger for each', `${ev && ev.fires} fires, ${(A.took(A.foes[0]) / B.took(B.foes[0])).toFixed(2)}x`);
 }
 { // Frostbinder: Deep Freeze
   const A = setup('frostbinder', [[6, 0], [9, 0]]); A.cast('b1', 6, 0); A.run(0.1);

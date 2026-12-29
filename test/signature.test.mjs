@@ -26,7 +26,7 @@ function setup(spec, spots) {
 // every subclass has one, and its text names what the numbers say
 {
   let n = 0;
-  for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig') { n++; ok((SIG[B[k].sig] || SIG2[B[k].sig] || MENDER_SIGS.has(B[k].sig) || B[k].sig === 'dback' /* (2.86.0) sim/wyrmwork.js */ || B[k].sig === 'coin' /* (2.83.0) sim/powderwork.js */) && typeof B[k].dmg === 'function' && B[k].desc.length > 40, `${spec} ${B[k].name}: a known mechanic with a text`); }
+  for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig') { n++; ok((SIG[B[k].sig] || SIG2[B[k].sig] || MENDER_SIGS.has(B[k].sig) || B[k].sig === 'dback' /* (2.86.0) sim/wyrmwork.js */ || B[k].sig === 'blastjump' /* (2.88.0) sim/emberwork.js */ || B[k].sig === 'coin' /* (2.83.0) sim/powderwork.js */) && typeof B[k].dmg === 'function' && B[k].desc.length > 40, `${spec} ${B[k].name}: a known mechanic with a text`); }
   ok(n === 3 * Object.keys(BOOK).length && Object.keys(BOOK).every((sp) => ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length >= 2) && Object.keys(BOOK).every((sp) => new Set(['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').map((k) => BOOK[sp][k].sig)).size === ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length), 'thirty-six signature skills: every subclass has three, and no bar has two of a kind', String(n) + ' ' + Object.keys(BOOK).filter((sp) => !['b1', 'b2', 'b3'].some((k) => BOOK[sp][k].type === 'sig')).join(','));
   ok(inLane(5, 0.5, 0, 0, 1, 0, 8, 2) && !inLane(5, 1.5, 0, 0, 1, 0, 8, 2) && !inLane(9, 0, 0, 0, 1, 0, 8, 2), 'a lane is a lane');
   const c = { sx: 0, sz: 0, cx: 5, cz: 5, ex: 10, ez: 0 }, mid = curveAt(c, 0.5);
@@ -214,16 +214,7 @@ function setup(spec, spots) {
   p.x += 20; p.px = p.x; const ev3 = run(1.5); ok(ev3.filter((e) => e.type === 'sig' && e.k === 'pulse').every((e) => e.healed === 0), '...and not a hero who has walked away from it');
   run(3); ok(!w.projectiles.some((q) => q.sig === 'totem'), '...gone after 8 seconds');
 }
-{ // Pyromancer, Cinder Chain: stepping on one sets it off, and each lights the next
-  const { w, foes, run, cast, took } = setup('pyromancer', [[20, 0], [9, -12], [9, 12]]);
-  run(0.05); cast('b1', 10, 0); run(1); /* (nobody on the row yet) */
-  ok(w.projectiles.filter((q) => q.sig === 'mine').length === 4 && took(foes[0]) === 0, 'Cinder Chain: four cinders wait in a row');
-  foes[1].z = foes[1].pz = foes[1].z + 12.5; const evs = run(1);
-  const bursts = evs.filter((e) => e.type === 'sig' && e.sig === 'mine' && e.k === 'burst').length;
-  ok(bursts === 4 && took(foes[1]) > 0 && took(foes[2]) === 0 && !w.projectiles.some((q) => q.sig === 'mine'), '...an enemy steps on one: it goes off and lights the rest, one after another', `${bursts} bursts`);
-  const L = setup('pyromancer', [[30, 0]]); L.run(0.05); L.cast('b1', 10, 0); const ev2 = L.run(SIG.mine.lasts + 0.6);
-  ok(ev2.filter((e) => e.type === 'sig' && e.sig === 'mine' && e.k === 'burst').length === 4, '...left alone, they go off by themselves after 8 seconds');
-}
+// (2.88.0) Cinder Chain is gone: the Pyromancer's D is Blast Jump (test/emberwork.test.mjs)
 { // Ley Mage, Ley Tether: two enemies pulled into each other; one alone is held; a boss is not moved
   const { foes, run, cast, took } = setup('leymage', [[8, -3], [8, 3], [8, 14]]);
   run(0.05); cast('b2', 8, -3); const evs = run(0.8);

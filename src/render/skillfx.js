@@ -3,7 +3,7 @@
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
 import { stompFx } from './shieldfx.js';
 import { wellBoltFx, spearFx } from './prismfx.js'; // (2.83.0)
-import { brandFx } from './emberfx.js'; // (2.88.0)
+import { brandFx, boom } from './emberfx.js'; // (2.88.0)
 import { hipFx, blunderFx, coinShotFx } from './powderfx.js'; // (2.83.0)
 import { bothBladesFx, lotusFx } from './nightfx.js'; // (2.82.0)
 import { oneLineFx } from './hangfx.js'; // (2.82.0)
@@ -932,6 +932,7 @@ export function skillFx(r, ev, world, an, fx) {
     case 'rebirth': {
       an.move = 'meteor';
       V.impact({ x, z, radius: ev.radius || 9, color: 0xffa040, color2: 0xff2a08 });
+      { const R = ev.radius || 9; boom(V, x, z, R * 0.62, { tall: 1.3, dur: 0.95 }); for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2 + 0.2; boom(V, x + Math.cos(a) * R * 0.68, z + Math.sin(a) * R * 0.68, R * 0.34, { wait: 0.05 + 0.015 * i, quiet: true, tall: 1.2 }); } } // (2.88.0)
       V.emit({ x, y: 1.5, z, n: 30, frame: F.FEATHER, color: 0xffd060, color2: 0xff3a08, size: 0.6, life: 1, speed: 16, up: 4, drag: 2, spin: 4 });
       shake(0.6);
       return true;
@@ -1204,7 +1205,7 @@ case 'stepMode': V.ring({ x: ev.x, z: ev.z, r0: 3, r1: 0.5, color: 0xc8a4ff, dur
         // (1.16) it lands as a sun: a pillar of flame, a ring of fire racing out, embers raining back down
         const R = ev.radius || 5;
         V.impact({ x: ev.x, z: ev.z, radius: R, color: 0xffb040, color2: 0xff2a08 });
-        V.ring({ x: ev.x, z: ev.z, r0: 0.5, r1: R * 1.35, color: 0xffd060, dur: 0.6, thick: 0.18 });
+        boom(V, ev.x, ev.z, R * 0.85, { tall: 1.35, dur: 0.8 }); // (2.88.0) not a drawn ring
         V.emit({ x: ev.x, y: 0.5, z: ev.z, n: 26, frame: F.FLAME, color: 0xfff0a0, color2: 0xff3a08, size: 1.6, size1: 0.3, life: 0.8, speed: 1.2, up: 9, grav: -2 });
         V.emit({ x: ev.x, y: 1, z: ev.z, n: 24, frame: F.FEATHER, color: 0xffd060, color2: 0xff3a08, size: 0.55, life: 1.3, speed: 12, up: 6, grav: 5, drag: 2, spin: 5 });
         V.later(0.35, () => V.emit({ x: ev.x, y: 6, z: ev.z, n: 30, frame: F.EMBER, color: 0xffd27a, color2: 0xff5a10, size: 0.2, life: 1.2, speed: R * 0.8, up: -1, grav: 4, spread: R * 0.6 }));

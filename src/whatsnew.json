@@ -1,5 +1,15 @@
 [
  {
+  "version": "2.88.0",
+  "title": "The Pyromancer, all new",
+  "items": [
+   "W is a Fire Whirl you steer with your mouse. It drags enemies in, and every skill you land inside it makes it bigger. Press again to burst it.",
+   "R pours fire from your hands while you walk. A raises a volcano. S snaps your fingers and everything burning goes up.",
+   "D blows up the ground under you and throws you where you point. Z rolls a sun that picks enemies up and grows.",
+   "Q is three throws: a fireball, one from each hand, then a comet. None of her skills has a cast time any more."
+  ]
+ },
+ {
   "version": "2.87.0",
   "title": "Three archers, each their own",
   "items": [

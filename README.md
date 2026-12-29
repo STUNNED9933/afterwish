@@ -164,6 +164,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Pyromancer, a whole new kit (2.88.0)
+
+Ko Ko, 29 December 2026: "everything about the pyromancer is really bad compared to the best of the other classes, i think the entire kit needs a rehaul", and "maybe with this in mind i will be
+the taster and you can be the chef". Made for somebody who does not enjoy mages: nothing is poked from far away, nothing is waited for, and every key does one big thing you can see.
+
+`src/sim/emberwork.js`, drawn by `src/render/emberfx.js` (one fire, made in a shader: a funnel, a jet, a mountain, a ball that boils and goes out, a sun):
+
+- **W: Fire Whirl.** The heart of it. A whirlwind of fire that goes where she points and drags them in. Each other skill that strikes inside it makes it a size bigger, up to three; again, and it bursts.
+- **Q: Firebrand.** A ball of fire; one from each hand; a comet through everything on its way. **E: Flamestep** through the whirl is back at once.
+- **R: Fire Torrent.** Fire out of both hands wherever she points, while she walks. Again: a blast that throws her back. **A: Volcano** (it was Line of Fire). Again: it blows its top.
+- **S: Combustion.** Everything burning goes up. **D: Blast Jump.** The ground goes off under her, and she flies. **F: Backdraft** draws in everybody near as well as every fire.
+- **Z: Rolling Sun** takes along what it rolls over, and grows. **X: Living Flame.** Four seconds of being fire. **C** is called Noonfall now (the 5th Job's is Sunfall).
+- None of her keys has a cast time. Gone: Searing Chain, Firefly, Flame Fan (the Mage keeps it), Line of Fire, Cinder Sigil, Cinder Chain, Fire Seed. The Lamplight Shelf's brazier wants a Volcano beside it.
+
 ### Every archer her own (2.87.0)
 
 Ko Ko, 29 December 2026: "windrunner's ulti is quite strong, but it should not spend a third of the charge for a mere dash (maybe only make it castable when the bar is full, also make the

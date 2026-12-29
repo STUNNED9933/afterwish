@@ -95,18 +95,18 @@ const seen = (w, pred) => { const out = []; const em = w.emit.bind(w); w.emit = 
   ok(on(40, 'pyromancer') === 'binding,wildfire' && on(70, 'frostbinder') === 'binding,glyph', "the Mage's job upgrades, in every subclass's element (2.68.0: the Fan's only for her who keeps it)", `${on(40, 'pyromancer')} | ${on(70, 'frostbinder')}`);
 }
 {
-  const { w, p, live } = hero('mage', 70, 'pyromancer'); const [a, b, c] = live; a.x = p.x + 5; a.z = p.z;
+  const { w, p, live } = hero('mage', 70, 'frostbinder'); /* (2.88.0) the Pyromancer's S is Combustion */ const [a, b, c] = live; a.x = p.x + 5; a.z = p.z;
   p.cd.c = 0; for (const [x, z] of [[p.x + 3, p.z - 3], [p.x + 3, p.z + 3], [p.x + 8, p.z]]) { w.command({ type: 'cast', slot: 'c', x, z }); steps(w, 3); }
   ok(a.slowT > 1 && a.slow > 0.9, 'Binding (2nd Job): the eruption holds what it strikes');
   const h1 = a.hp; steps(w, Math.ceil(1.5 / CONFIG.TICK));
   ok(a.hp < h1 && p.sigilGlyph, 'Living Glyph (3rd Job): the triangle stays, pulsing');
 }
 {
-  const { w, p, live } = hero('mage', 70, 'pyromancer');
+  const { w, p, live } = hero('mage', 70); // (2.88.0: the Fan is the Mage's own; each path's R is another skill)
   let tongues = 0; const em = w.emit.bind(w); w.emit = (t, d) => { if (t === 'sig' && d.k === 'tongue') tongues++; return em(t, d); };
   p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: p.x + 5, z: p.z }); for (let i = 0; i < 90; i++) w.step(CONFIG.TICK);
   ok(tongues === 10, 'Firestorm (3rd Job): five tongues, then five back', `${tongues}`);
-  const fires = w.projectiles.filter((pr) => pr.sig === 'fan' && pr.creep);
+  const y = hero('mage', 70); y.w.evoOn = () => true; y.p.cd.x = 0; y.w.command({ type: 'cast', slot: 'x', x: y.p.x + 5, z: y.p.z }); for (let i = 0; i < 40; i++) y.w.step(CONFIG.TICK); const fires = y.w.projectiles.filter((pr) => pr.sig === 'fan' && pr.creep);
   ok(fires.length > 0, 'Wildfire (2nd Job): its fires creep');
 }
 // ---- the Archer

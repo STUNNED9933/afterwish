@@ -209,9 +209,8 @@ for (const spec of Object.keys(JOB3)) {
   ok(t.fx('leapingFlame').length === 1 && t.es.some((e) => e.burnT > 0), 'Leaping Flame: Flamestep sets fire where you leave and land');
   const u = setup('pyromancer');
   u.cast('w', u.es[1]);
-  const lines0 = u.evs.filter((v) => v.type === 'fireLine').length;
-  u.run(12);
-  ok(lines0 === 1 && u.evs.filter((v) => v.type === 'fireLine').length === 2 && u.fx('marchingFire').length === 1, 'Marching Fire: the line rises again further on when it burns out', `${lines0} then ${u.evs.filter((v) => v.type === 'fireLine').length}`);
+u.run(9.5); // (2.88.0) it was a Line of Fire that rose again further on
+  const rose = u.evs.filter((v) => v.type === 'sig' && v.sig === 'volcano' && v.k === 'cast' && v.small).length; ok(rose === 1 && u.evs.filter((v) => v.type === 'sig' && v.sig === 'volcano' && v.k === 'top' && !v.small).length === 1, 'Marching Fire: the Volcano blows its top, and a smaller one comes up under whoever is nearest', String(rose));
 }
 // ---- Frostbinder
 {

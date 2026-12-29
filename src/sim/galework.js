@@ -62,7 +62,7 @@ export const galeworkMethods = {
     let t = null, best = 1e9; for (const e of this.enemies) { if (e.dead || e.state === 'spawn' || e.ally || e.dormant || e.asleep) continue; const d = dist(e.x, e.z, pr.x, pr.z) - e.radius - (e.id === p.lastHitId ? 4 : 0); if (d < S.seek && d < best) { best = d; t = e; } }
     if (!t && dist(p.x, p.z, pr.x, pr.z) < 4) return; const tx = t ? t.x : p.x, tz = t ? t.z : p.z, d = dist(tx, tz, pr.x, pr.z), near = t ? S.r * 0.55 + t.radius : 3;
     if (d > near) { const a = dAtan2(tz - pr.z, tx - pr.x), go = Math.min(d - near, S.speed * dt), at = this.clampToArena(pr.x + dCos(a) * go, pr.z + dSin(a) * go, S.body); pr.a = a; pr.x = at.x; pr.z = at.z; }
-    if (t && d <= S.r + t.radius && this.time >= pr.next) { pr.next = this.time + S.every; pr.blow = S.wind; this.emit('sig', { k: 'wind', slot: pr.slot, sig: 'elder', x: r2(pr.x), z: r2(pr.z), secs: S.wind, pid: pr.pid }); }
+    if (t && d <= S.r + t.radius && this.time >= pr.next) { pr.next = this.time + S.every; pr.blow = S.wind; this.emit('sig', { k: 'lift', slot: pr.slot, sig: 'elder', x: r2(pr.x), z: r2(pr.z), secs: S.wind, pid: pr.pid }); }
   },
   elderGo(x, z) {
     const p = this.player, pr = this.elderOf(), S = ELDER; if (!pr || pr.run) return !!pr; const a0 = dAtan2(z - pr.z, x - pr.x), a = Number.isFinite(a0) ? a0 : pr.a, len = Math.max(4, Math.min(S.charge, dist(x, z, pr.x, pr.z))); if (p.sigRe && p.sigRe.elder) p.sigRe = null; p.facing = dAtan2(z - p.z, x - p.x) || p.facing;

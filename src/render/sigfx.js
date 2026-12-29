@@ -211,7 +211,7 @@ export function sigShotStep(R, pr, m, alpha, S) {
   m.visible = true;
   if (fx === 'lantern' || fx === 'evensong') { menderShotStep(R, pr, m); return; }
   if (isPathShot(fx)) { pathShotStep(R, { ...pr, x, z }, m); return; }
-  if (fx === 'elder') { elderStep(R, pr, m, x, z, Math.min(0.1, Math.max(0.001, R.time - (m.userData.was ?? R.time - 0.016)))); m.userData.was = R.time; return; }
+  if (fx === 'elder') { const now = performance.now() / 1000, U = m.userData; elderStep(R, pr, m, x, z, Math.min(0.1, Math.max(0.001, now - (U.was ?? now - 0.016)))); U.was = now; return; }
   if (fx === 'moon') {
     const w = Math.max(0.9, (pr.radius || 1.3) * 1.5);
     m.scale.set(w, 1, w);

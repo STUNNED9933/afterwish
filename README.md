@@ -164,6 +164,27 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Every archer her own (2.87.0)
+
+Ko Ko, 29 December 2026: "windrunner's ulti is quite strong, but it should not spend a third of the charge for a mere dash (maybe only make it castable when the bar is full, also make the
+gauge fill up more satifying). his a skill is also really bad for a 30 sec cd and really unsatisfying should rework to different skill. just like the sharpshooter all archers should have
+a better r that fits the character ... his f skill should let players decide the distance (with the time to reach the end of the distance about the same) and the max distance should be much
+further."
+
+`src/sim/galework.js`, drawn by `src/render/galefx.js`:
+
+- **Windrunner, A: Four Winds** (it was Barrage). A dart where he points, nothing can touch him on the way, arrows flying from it; up to four in a row, and the fourth throws them all up.
+- **Windrunner, R: Slipstream.** An arrow so quick the air shuts behind it: everything along the way is swept into one heap. Again, and the wind takes him there and throws them up.
+- **Windrunner, F: Crosswind** goes as far as he points, up to 26 m, and takes as long whether that is near or far.
+- **Windrunner, T** is the storm alone, at a full Gale. The Gale fills in four quarters round the key, each with a note higher than the last. His 3rd Job gives a Second Wind in place of Gale Step: it
+  fills a third faster, and a third of it is left when the storm ends.
+- **Grovekeeper, R: Wake the Elder.** The oldest tree of the grove gets up (a model that had been waiting since her Limit Break got its own), stamps on whoever is near for ten seconds, and charges where
+  she points with all of them in his arms. A spirit takes root where he goes back into the ground.
+
+**Limit Breaks counted rightly.** The bench player that evens the twelve classes (test/bench-dps.mjs) stopped pressing nearly every key while it kept a finisher for the end of its form, so what a Limit
+Break is worth was hardly counted. Measured rightly, a Corsair dealt 173% of the middle and a Shadowdancer 97%. All are fitted again to where the middle really was: Berserker, Shadowdancer, Windrunner and
+Sharpshooter hit about a fifth harder, Corsair, Ley Mage and Bulwark softer. The second press of a skill (Flush, Dragonline, Slipstream, Four Winds) is pressed by the bench too now.
+
 ### Her dragon does it (2.86.0)
 
 Ko Ko, 29 December 2026, on the Sharpshooter: "the ultimate definitely have to be changed and should fit the rest of the cast. her z skill especially is very very bad. her w skill

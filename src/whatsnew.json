@@ -1,12 +1,13 @@
 [
  {
-  "version": "2.86.0",
-  "title": "Her dragon does it",
+  "version": "2.87.0",
+  "title": "Three archers, each her own",
   "items": [
-   "Sharpshooter: new W, R and Z. Her dragon dives and throws them up, drags them on a chain where you point, and carries you over the fight.",
-   "Sharpshooter: T is a real Limit Break now, with the dragon full grown and Deadeye to end it. D with full Hunger sends it across the field.",
-   "Esc no longer ends an automatic walk. It goes on when you close the menu, or press Stop walking there.",
-   "Caelum, Lacuna and the Deep have name plates of their own on the map."
+   "Sharpshooter: new W, R, Z and T. Her dragon throws them up, drags them on a chain, carries you over the fight, and grows for your Limit Break.",
+   "Windrunner: A is four darts in a row, R sweeps them into a heap and takes you there, F goes as far as you point, and T waits for a full Gale.",
+   "Grovekeeper: R wakes an old tree who fights beside you. Press again and he charges where you point.",
+   "Every class was measured again. Berserker, Shadowdancer and Windrunner hit harder; Corsair, Ley Mage and Bulwark a little softer.",
+   "Esc no longer ends an automatic walk. Caelum, Lacuna and the Deep have name plates of their own on the map."
   ]
  },
  {

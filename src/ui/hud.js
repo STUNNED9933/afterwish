@@ -1249,7 +1249,7 @@ export class Hud {
         const reso = p.spec === 'leymage' && !F ? Math.min(1, (p.reso || 0) / LEY.max) : 0; // (1.31) the Ley Mage's Resonance fills Cataclysm
         const gale = p.spec === 'windrunner' && !F ? Math.min(1, (p.gale || 0) / FORM.galeMax) : reso || white; // (28 Dec) and her dragon's Hunger, in ember
         r.style.setProperty('--gale', gale);
-        r.classList.toggle('gale', gale > 0);
+        r.classList.toggle('gale', gale > 0 || (p.spec === 'windrunner' && !F));
         r.classList.toggle('gale-full', gale >= 1);
         r.classList.toggle('frosty', !!white);
         { // (2.87.0) Ko Ko: "also make the gauge fill up more satifying": the Windrunner's turns as it fills, its four quarters light one by one, each with a note higher than the last, and it goes off when it is full
@@ -1338,7 +1338,7 @@ export class Hud {
       const locked = !world.abilityUnlocked(s);
       slot.el.classList.toggle('locked', locked);
       { const jb = !!(jobSlots && jobSlots.has(s)); slot.el.classList.toggle('job', jb); if (jb) slot.el.style.setProperty('--job', '#' + JOBS[jobNow].color.toString(16).padStart(6, '0')); }
-      slot.el.classList.toggle('passive', !!def.passive && !locked); // (0.60.2) always on: nothing to press
+      slot.el.classList.toggle('passive', !!def.passive && !locked && !(def.name === 'Hurricane' && world.player.spec === 'windrunner') /* (2.87.0) his storm is pressed, when the Gale is full */); // (0.60.2) always on: nothing to press
       { const can = !!(locked && def.treeLocked && p.skillPoints > 0); slot.el.classList.toggle('unlearnt', locked && !!def.treeLocked); slot.el.classList.toggle('can-learn', can); } // (2.57.1) "LEARN LEARN LEARN" ran together along the bar: a gold plus while there is a point for it, else its picture, dimmed
       if (locked) slot.lock.textContent = def.treeLocked ? (p.level < (def.unlock || 0) ? 'Lv ' + def.unlock : p.skillPoints > 0 ? '+' : '') : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
       this.setCooldown(slot, locked ? 0 : p.cd[s], world.abilityCooldown(s));

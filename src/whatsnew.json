@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.93.0",
+  "title": "The Grovekeeper fights for herself",
+  "items": [
+   "Her Q is three blows of her own: vines like whips, a row of thorns out of the ground, then one huge root under whoever you point at.",
+   "The four small archers are gone. A plants a giant tree-archer, two at most, and each shoots a thorn as long as a spear with every third Q.",
+   "F is a jaw of roots that shuts on a whole pack. Press again to throw them where you point.",
+   "Her seed pod grows with every Q you land, and Uproot always has both giants to throw.",
+   "Fixed: in her Limit Break her own thorns never flew. And the third Q of the Samurai, Corsair and Ley Mage hits as hard as it says."
+  ]
+ },
+ {
   "version": "2.92.0",
   "title": "Two hands of ice, and warriors who combine",
   "items": [

@@ -164,6 +164,16 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Grovekeeper fights for herself (2.93.0)
+
+Ko Ko, 29 December 2026: "groove keeper's q is just a summon, should have her own attacks ... the small plants seem to do very little dmg during my boss fight, and attack so fast that the sounds get annoying".
+
+- **Her own attacks** (`src/sim/grovework.js`, `src/render/woodfx.js`): Q is Briar Lash, Thorn Row and Great Root. The wood is modelled: jointed vines, limbs with bark, a jaw of thirteen thorned roots.
+- **Two Sentinels** (`src/render/sentinels.js`) in place of four small archers: A calls one, 3 m tall, with a bow. They loose with every third Q (with every Q for 3 seconds after E), and once in three seconds if left alone: about seven shots in ten seconds where there were nearly sixty.
+- **S** drinks from her Qs, **F** is Snapjaw (hold a pack, throw it), **Z** never has fewer than two to throw. W, R, D, X and C keep what they did.
+- **Fixed**: `stepMech` was the name of two different things, so the bosses' took the place of hers and the thorns of her Limit Break had not flown for a long time.
+- **All three blows of a Q string** get the same share of cooldown reduction past its floor (`overflowMult`). The third has a longer wait of its own and lost by it, so for the Samurai, the Corsair and the Ley Mage it struck twice as hard as the first, not three times (`test/weave.test.mjs`).
+
 ### Two hands of ice, and warriors who combine (2.92.0)
 
 - **The Frostbinder's Limit Break is Winter's Hands** (`src/sim/handwork.js`, `src/render/handfx.js`): two jointed hands of ice in place of the sword, its guard and its gauge. Q rakes, rakes back and hammers; A closes a hand on a pack and makes one ball of it, and again throws it (it rolls up whoever it meets and bursts); E carries her on a palm; T shuts both hands on the whole fight.

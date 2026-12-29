@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Grovekeeper dreams too (2.97.0)
+
+- **The Worldroot, part one** (`src/lives/grovekeeper1.js`), for the Grovekeeper from level 30: a wood of its own trees, somebody in a basket (`bundle` in `src/render/dreamset.js`), and one fight in the middle of it. Nobody says a word.
+- A chapter can show and hide a thing in its place (`d.show`), and a line can look at a place where nobody stands (`spot`).
+
 ### The Ley Mage dreams too (2.96.0)
 
 - **The Oracle of Ruin, part one** (`src/lives/leymage1.js`), for the Ley Mage from level 30: two of its three things to do are not fights. A story can mark places to go (`spots`), and let the hero say something out loud (`d.me`).

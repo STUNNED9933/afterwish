@@ -6952,6 +6952,7 @@ export class Renderer {
   }
   /** (2.94.0) Somebody goes and stands somewhere else (a dream's people: ui/dream.js): there at once, between two scenes. */
   preloadBodies(types) { preload(modelsFor(types)); }
+  dreamShow(name, on) { const m = this.exploreGroup && this.exploreGroup.getObjectByName('dream-' + name); if (m) m.visible = on; }
   dressDream(D) { dressDream(this, D); } // (2.94.0)
   movePerson(id, x, z) { const g = this.npcGroups && this.npcGroups.get(id), n = (this.people || []).find((q) => q.id === id); if (g) g.position.set(x, 0, z); if (n) { n.x = x; n.z = z; } }
   actEnd() { for (const n of this.people || []) if (n.scene) { n.scene.over = true; n.scene.turn = 'rest'; n.actor.rest(); n.actor.carry(null); } this.sceneView = null; }

@@ -8,14 +8,14 @@ def handle(route):
     p = urllib.parse.urlparse(route.request.url).path.lstrip('/') or 'index.html'
     try: route.fulfill(path=str(ROOT / p), content_type=mimetypes.guess_type(p)[0] or 'application/octet-stream')
     except Exception: route.fulfill(status=404, body='')
-fails, n = [], [0]; LIFE = os.environ.get('LIFE', 'berserker'); SMALL, BIG, WANT = {'berserker': ('Kingbreaker', 'A Good Day', 5), 'leymage': ('Oracle of Ruin', 'Ask Me Anything', 3), 'bulwark': ('Wall at World', "What's Your Name?", 3)}[LIFE]
+fails, n = [], [0]; LIFE = os.environ.get('LIFE', 'berserker'); SMALL, BIG, WANT = {'berserker': ('Kingbreaker', 'A Good Day', 5), 'leymage': ('Oracle of Ruin', 'Ask Me Anything', 3), 'grovekeeper': ('Worldroot', 'Something Under the Ash Tree', 4), 'bulwark': ('Wall at World', "What's Your Name?", 3)}[LIFE]
 def check(name, ok, info=''):
     print(('PASS ' if ok else 'FAIL ') + name + ('  ' + str(info) if info else ''))
     if not ok: fails.append(name)
 with sync_playwright() as pw:
     b = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
     pg = b.new_context(viewport={'width': 1600, 'height': 900}).new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e))); pg.route('http://g.local/**', handle)
-    pg.add_init_script("localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'" + ('low' if SHOTS else 'lowest') + "', volume:0, muted:true, cls:'" + ('mage' if LIFE == 'leymage' else 'warrior') + "', viewSouthTold:true, sizesTold:true, openingSeen:true, tips:false, tutorialsOff:true, wrenCall:false}))")
+    pg.add_init_script("localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({graphics:'" + ('low' if SHOTS else 'lowest') + "', volume:0, muted:true, cls:'" + {'leymage': 'mage', 'grovekeeper': 'archer'}.get(LIFE, 'warrior') + "', viewSouthTold:true, sizesTold:true, openingSeen:true, tips:false, tutorialsOff:true, wrenCall:false}))")
     def shot(name):
         if SHOTS: n[0] += 1; pg.screenshot(path=str(SHOTS / f'{n[0]:02d}-{name}.png'))
     J = pg.evaluate
@@ -28,7 +28,7 @@ with sync_playwright() as pw:
     pg.click('#journal-dream [data-dream]'); pg.wait_for_function("() => document.body.classList.contains('dreaming')", timeout=60000); pg.wait_for_function("() => /" + SMALL + "/.test(document.getElementById('dream').innerText)", timeout=60000); pg.wait_for_timeout(1200); shot('dark'); check('it goes dark, with its name', SMALL in J("() => document.getElementById('dream').innerText"))
     goals, lines, t, last = [], 0, 0, ''
     STATE = "() => { const d = document.getElementById('dream'), m = document.getElementById('moment'); return { on: document.body.classList.contains('dreaming'), dark: d.classList.contains('dark'), goal: (d.querySelector('.dr-goal') || {}).innerText || '', up: !!d.querySelector('[data-up]'), scene: document.body.classList.contains('in-scene'), line: m.classList.contains('on') ? m.innerText : '', mode: game.mode }; }"
-    ACT = """() => { const w = game.world, p = w.player, d = document.getElementById('dream'), g = d.querySelector('.dr-goal'), txt = g ? g.innerText : ''; if (/people who are waiting|favourite colour/.test(txt)) { const q = game.dreamSpots()[0]; return q && w.command({ type: 'move', x: q[0], z: q[1] }); } if (/aside/.test(txt)) { p.autoAttack = false; window.__turn ||= setInterval(() => { const q = game.world.enemies.find((x) => !x.dead); if (q && q.state === 'windup' && q.t > 0.5 && q.named === 'dm_bette') game.world.command({ type: 'parry' }); }, 15); return; } if (/with the captain/.test(txt) && Math.hypot(p.x, p.z + 8.6) > 4) return w.command({ type: 'move', x: 0, z: -9.6 }); if (/up to the gate/.test(txt)) return w.command({ type: 'move', x: 0, z: -9.6 }); if (/step back/i.test(txt)) { w.command({ type: 'stop' }); return; } const foes = w.enemies.filter((e) => !e.dead && !e.gone).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)), e = foes[0];
+    ACT = """() => { const w = game.world, p = w.player, d = document.getElementById('dream'), g = d.querySelector('.dr-goal'), txt = g ? g.innerText : ''; if (game.dreamSpots().length) { const q = game.dreamSpots()[0]; return w.command({ type: 'move', x: q[0], z: q[1] }); } if (/aside/.test(txt)) { p.autoAttack = false; window.__turn ||= setInterval(() => { const q = game.world.enemies.find((x) => !x.dead); if (q && q.state === 'windup' && q.t > 0.5 && q.named === 'dm_bette') game.world.command({ type: 'parry' }); }, 15); return; } if (/with the captain/.test(txt) && Math.hypot(p.x, p.z + 8.6) > 4) return w.command({ type: 'move', x: 0, z: -9.6 }); if (/up to the gate/.test(txt)) return w.command({ type: 'move', x: 0, z: -9.6 }); if (/step back/i.test(txt)) { w.command({ type: 'stop' }); return; } const foes = w.enemies.filter((e) => !e.dead && !e.gone).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)), e = foes[0];
       if (/argue/.test(txt) && Math.hypot(p.x - 1, p.z) > 5) return w.command({ type: 'move', x: 1, z: 0 }); if (e) { if (Math.hypot(e.x - p.x, e.z - p.z) > 3.2) w.command({ type: 'move', x: e.x, z: e.z }); w.command({ type: 'cast', slot: p.cd.w > 0 ? 'q' : 'w', x: e.x, z: e.z }); } else if (/ring/.test(txt)) w.command({ type: 'move', x: 9, z: -4 }); }"""
     for i in range(1500):
         s = J(STATE)
@@ -45,7 +45,7 @@ with sync_playwright() as pw:
             if not goals or goals[-1] != s['goal'].split('\n')[0]: goals.append(s['goal'].split('\n')[0]); pg.wait_for_timeout(700); shot(f'goal{len(goals)}'); print('  ', goals[-1])
             J(ACT); pg.wait_for_timeout(300)
         else: pg.wait_for_timeout(200)
-    shot('end'); s = J(STATE); check('it is played to its end', s['up'], [i, goals, lines]); check('five things to do, and thirty lines at least', len(goals) >= WANT and lines >= 25, [len(goals), lines])
+    shot('end'); s = J(STATE); check('it is played to its end', s['up'], [i, goals, lines]); check('enough to do in it, and enough said', len(goals) >= WANT and lines >= 15, [len(goals), lines])
     if s['up']: pg.click('#dream [data-up]')
     pg.wait_for_timeout(3000); pg.wait_for_function("() => !document.body.classList.contains('dreaming') && !game.scene.state().load && game.world && !game.world.practice", timeout=90000); pg.wait_for_timeout(3000); shot('awake')
     a = J("() => { const p = game.world.player; return { map: game.world.map.id, dreams: p.dreams, lvl: p.level, gold: p.gold, was: window.__gold, scene: document.body.classList.contains('in-scene'), strays: game.world.map.obstacles.filter((o) => /^l[vx]_/.test(o.id || '')).length }; }")

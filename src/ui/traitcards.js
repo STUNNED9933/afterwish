@@ -22,8 +22,25 @@ export const CLASS_CARDS = {
     ['passive_flurry', 'Attunement', 'Now and then a skill costs no wait at all.', '2.5% chance that a skill has no cooldown.'],
     ['frost_ring', 'Arcane Ward', 'A barrier takes damage before you do.', 'Worth 15% of your health. Back 5 s after you were last hurt.', 'save'],
   ],
+  mender: [ // (2.102.0) sim/mender.js
+    ['md_kindly_light', 'Every blow mends', 'What you strike heals whoever near is hurt most, you too.', 'Nothing has to be aimed at a friend. The same mend lands on one hero at most twice a second.'],
+    ['md_lantern_seed', 'Grace', 'What you heal past full health is kept, and your third Q spends it as damage.', 'Up to 30% of your health; it fades 10 s after your last mend. The gold ring on {q} is how much you have.'],
+  ],
 };
 export const SPEC_CARDS = {
+  // (2.102.0) the Mender's three: sim/menderpaths.js
+  whalesinger: [
+    ['md_whalesong', 'The Whale', 'Your whale fights what you fight and mends who is hurt.', 'A blow every 2 seconds. It goes where {q} points and stays there 6 s.'],
+    ['md_harmony', 'The Echo', 'Stand so the enemy is between you and your whale: they are struck twice.', 'Every skill that strikes also strikes what is between you. The thread of light on the ground shows where.'],
+  ],
+  soulstitcher: [
+    ['md_needlework', 'The Seam', 'What your needle touches is sewn together: strike one, and all of them feel it.', 'Up to 6 enemies, for some seconds. A fifth of each blow.'],
+    ['md_mending_stitch', 'Sewn to a friend', 'A mend goes down the thread as well.', 'A friend near you feels a share of every one.'],
+  ],
+  dawnwing: [
+    ['md_wingbeat', 'Lift', 'Every skill you land up close opens your wings a step, up to three.', 'You see it on your back. There is no hurry and nothing to count.'],
+    ['md_alight', 'Coming down', 'Alight, Snatch and Noonfall spend it: harder, wider, and a shield for all near.', 'The more steps, the more of each.'],
+  ],
   berserker: [
     ['passive_heart', 'Last Breath', 'A blow that would kill you leaves you standing at 1 health.', 'While you are Enraged. Once every 30 s.', 'save'],
     ['pv_berserker_p1', 'Rage', 'The longer you keep hitting, the harder and faster you hit.', 'Full in about 13 s: +15% damage, +20% attack speed, 15% less damage taken. It fades 5 s after your last blow.'],

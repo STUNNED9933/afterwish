@@ -18,6 +18,7 @@ export const LIB_SKILLS = {
   archer: { name: 'Last Light Volley', icon: 'last_light_volley', text: 'The Eternal bow looses once for every star in the sky: arrows fall on everything near you.' },
   rogue: { name: 'Endless Night', icon: 'endless_night', text: 'The Eternal blades go dark and fall on everything near you at once.' },
   mage: { name: 'Undying Star', icon: 'undying_star', text: 'The Eternal staff calls the star it was cut from: it bursts round you.' },
+  mender: { name: 'The Last Bell', icon: 'last_bell', text: 'The Eternal bell rings once by itself, as it did for everybody who was ever called home: the ring of it goes out all round you.' }, // (2.102.0)
 };
 
 /** A hero's record of the waking: { step: 0 to 3 (3: woken), n: bosses so far }. */

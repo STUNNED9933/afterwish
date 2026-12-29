@@ -55,6 +55,7 @@ export const CLASS_HUE = {
   archer: '#7fe0ff',
   rogue: '#c49bff',
   mage: '#7fb2ff',
+  mender: '#ffe0a0',
 };
 
 /** An icon as markup: `<svg>` with the glyph (falls back to a plain ring). */

@@ -900,6 +900,8 @@ export function skillFx(r, ev, world, an, fx) {
       swing(0.22, 'cone');
       return true;
     // ---------------------------------------------------------------- bursts that end a form
+    case 'flukeback': case 'widenoon': PATH_CAST[fx](r, ev); shake(0.22); return true;
+    case 'wholesea': case 'thousand': case 'noonspear': PATH_CAST[fx](r, ev); r.later(0.28, () => shake(0.5)); return true;
     case 'flukefall': case 'whalefall': case 'unravel': case 'highmorning': PATH_CAST[fx](r, ev); shake(fx === 'flukefall' ? 0.25 : 0.7); return true; // render/menderpathfx.js
     case 'judgment': {
       an.move = 'leap';

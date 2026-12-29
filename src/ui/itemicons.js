@@ -307,12 +307,12 @@ const BY_NAME = new Map();
 for (const cls in WEAPONS) WEAPONS[cls].names.forEach((n, tier) => BY_NAME.set(n, { cls, slot: 'weapon', tier }));
 for (const slot in BASE_NAMES) if (slot !== 'weapon') BASE_NAMES[slot].forEach((n, tier) => BY_NAME.set(slot + ':' + n, { slot, tier }));
 const STARTERS = Object.fromEntries(Object.entries(WEAPONS).map(([cls, w]) => [w.starter, cls]));
-const WEAPON_ART = { warrior: SWORD, archer: BOW, rogue: DAGGERS, mage: STAFF };
+const WEAPON_ART = { warrior: SWORD, archer: BOW, rogue: DAGGERS, mage: STAFF, mender: STAFF };
 const ARMOUR_ART = { helm: HELM, chest: CHEST, boots: BOOTS, ring: RING };
 // set pieces: the shape they borrow, in their set's colours
 const SET_TIER = { weapon: 8, helm: 9, chest: 2, boots: 8, ring: 2 };
 // a class Immortal weapon looks like the class's own
-const IMM_WEAPON = { warrior: 'stormcaller', archer: 'stormstring', rogue: 'nightfang', mage: 'wishfall' };
+const IMM_WEAPON = { warrior: 'stormcaller', archer: 'stormstring', rogue: 'nightfang', mage: 'wishfall', mender: 'wishfall' };
 
 const tierOf = (item) => Math.max(0, Math.min(9, Math.floor(((item.ilvl || 1) - 1) / 10)));
 

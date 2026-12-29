@@ -297,7 +297,7 @@ function renderTreePage(world, body, { send, tooltip, links }) {
     if (html) { const box = document.createElement('div'); box.className = 'ms-combos'; box.innerHTML = `<h3>Combos</h3><div class="ms-combo-list">${html}</div>`; win.appendChild(box); }
   }
 }
-const CLASS_NAME = { warrior: 'Warrior', archer: 'Archer', rogue: 'Rogue', mage: 'Mage' };
+const CLASS_NAME = { warrior: 'Warrior', archer: 'Archer', rogue: 'Rogue', mage: 'Mage', mender: 'Mender' };
 /** One skill: icon, name, Lv., and its +. Everything else is in its tooltip (and in data-line, one line of it). */
 function treeRow(world, t, { send, tooltip, book }) {
   const p = world.player, lv = world.treeLevel(t), max = world.treeMax(t), why = world.treeBlock(t);

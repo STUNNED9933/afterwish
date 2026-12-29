@@ -17,12 +17,13 @@ import { RANK_SCORE_CAP, accountRank, BOARD_SEASON, BOARD_PAGE } from '../src/si
 import { shownLevel } from '../src/config.js';
 import { tendBots, BOTS_VERSION } from './boardbots.mjs';
 import { useAdd, useCount } from '../src/sim/consumables.js';
+import { CLASSES } from '../src/sim/classes.js';
 import { gearLook, shownAppearance } from '../src/sim/appearance.js';
 import { NAME_RX, spacelessName, nameKey, isClassName, CHAR_SLOTS_MAX } from '../src/sim/chars.js'; // (15 Dec) every character's name its own
 import { STASH_SIZE } from '../src/sim/gearsources.js'; // (2.15.7) a merge's storage
 import { cleanPetals, petalsIn, petalItem, BUG_MARKS, bugPaid } from '../src/sim/petals.js'; // (2.71.0) Moonpetals, and bug reports
 
-const BOARD_CLASSES = ['warrior', 'archer', 'mage', 'rogue'];
+const BOARD_CLASSES = ['warrior', 'archer', 'mage', 'rogue', ...(CLASSES.mender ? ['mender'] : [])]; // (2.102.0) the Mender's too, once she is open
 
 export const PROVIDERS = ['google', 'discord', 'steam'];
 const WEB = ['google', 'discord']; // (2.15.7) the sign-ins paired one to one with a Steam ID

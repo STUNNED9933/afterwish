@@ -120,7 +120,7 @@ const FX_MOVE = {
   flamestep: 'blink', rimestep: 'blink', wyrmstep: 'dash', wingbeat2: 'blink', umbralblink: 'dash',
   leycircle: 'nova', zero2: 'nova', whiteout: 'nova', rebirth: 'nova', nova2: 'nova', transform: 'nova', fifth: 'sky', cataclysm: 'meteor',
   sunwave: 'cone', castShadow: 'line', turret: 'nova', broadside: 'order', allcannons: 'order', verdict: 'line',
-  z_sun: 'line', z_stitch: 'line', flukefall: 'meteor', whalefall: 'sky', unravel: 'nova', highmorning: 'sky',
+  z_sun: 'line', z_stitch: 'line', flukeback: 'heavyCut', wholesea: 'sky', thousand: 'sky', widenoon: 'nova', noonspear: 'sky', flukefall: 'meteor', whalefall: 'sky', unravel: 'nova', highmorning: 'sky',
   z_ember: 'line', z_ley: 'line', z_needle: 'line', z_fangs: 'line', z_pierce: 'bolt', z_gale: 'bolt', z_pistol: 'shot', z_rend: 'rendCut', z_bash: 'shieldBash', z_draw: 'line', z_thorn: 'line',
   feed: 'heavyCut', requiem: 'line', // (they were cast standing still: no move goes by these names)
   iaimoon: 'moonSpin', bladerise: 'bladeStab', screenslash: 'iaiB', frenzy: 'nova', bastion: 'nova', judgment: 'leap', hurricane: 'sky', cyclone: 'sky', frostlance: 'bolt', chain: 'bolt', draw: 'cone',

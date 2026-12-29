@@ -5,7 +5,7 @@
 import { CLASSES } from '../sim/classes.js';
 import { SPECS } from '../sim/talents.js';
 
-const CLASS_CSS = { warrior: '#e2745a', archer: '#7fc46a', rogue: '#b98ae0', mage: '#6aa8ea' };
+const CLASS_CSS = { warrior: '#e2745a', archer: '#7fc46a', rogue: '#b98ae0', mage: '#6aa8ea', mender: '#f0cf8a' };
 
 /**
  * One row an ally: { pid, name, cls, what, level, hp (0 to 1, or null: not on this map), dead, where, lead, go }.

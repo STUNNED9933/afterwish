@@ -69,11 +69,11 @@ export const JOB3 = {
     drop: ['Eye of the Storm', 'Squall'],
     perks: [
       { name: 'Wind Lane', key: 'Q', text: 'The headwind at the end of the string leaves a lane of wind along its line for 4 seconds: a basic attack on an enemy standing in it strikes twice (the second for 60%).' },
-      { name: 'Gale Ring', key: 'W', text: 'Barrage ends in a ring of wind: everything within 5 m is thrown back 3 m (bosses are slowed instead) and left Windswept.' },
+      { name: 'Gale Ring', key: 'W', text: 'Four Winds ends in a ring of wind: everything within 5 m is thrown back 3 m (bosses are slowed instead) and left Windswept.' },
     ],
-    ult: { name: 'Gale Step', text: 'R is yours to press: with the Gale at least a third full (and not yet full), spend a third of it on a 7 m dash; for 3 seconds after, every arrow you loose also curves to two other enemies (50% each).' },
+    ult: { name: 'Second Wind', text: 'The Gale fills a third faster, and when the storm lets you go a third of it is still in you.' },
     chain: { name: 'Windpinned', text: 'Headwind striking an enemy that was already Windswept pins it: your next five basic attacks on it are critical hits.' },
-    rot: { seq: ['e', 'q', 'w'], name: 'Eye of the Gale', text: "Evasive Roll, Headwind, Barrage: the barrage's arrows spiral out, one to each of up to six enemies within 14 m (80% of Updraft each), and the wind carries you 4 m on." },
+    rot: { seq: ['e', 'q', 'w'], name: 'Eye of the Gale', text: 'Evasive Roll, Headwind, Four Winds: arrows spiral out from you, one to each of up to six enemies within 14 m (80% of Updraft each).' },
   },
   grovekeeper: {
     dmg: 0.88,
@@ -212,11 +212,11 @@ export const job3Methods = {
     return (this.j3zones || []).find((Z) => Z.kind === kind && Z.pid === pid && this.time <= Z.until && segDist(x, z, Z.sx, Z.sz, Z.ex, Z.ez) <= Z.w / 2 + pad) || null;
   },
 
-  /** A press that moves you where you point, never at an enemy: Early Rise, Gale Step. */
+  /** A press that moves you where you point, never at an enemy: Early Rise. */
   job3RawAim(slot) {
     if (slot !== 'r' || !this.mods.job) return false;
     const p = this.player, spec = this.jobOn();
-    return (spec === 'shadowdancer' && !!p.verdict) || (spec === 'windrunner' && !p.form && (p.gale || 0) < 150);
+    return spec === 'shadowdancer' && !!p.verdict;
   },
 
   /** Is the combo one key from its finisher, and is that key `slot`? (Loaded Dice asks, before it rolls.) */
@@ -257,7 +257,7 @@ export const job3Methods = {
     if (spec === 'samurai' && slot === 'e') { const ex = p.dash ? p.dash.ex : p.x, ez = p.dash ? p.dash.ez : p.z; this.delayed.push({ t: 0.4, kind: 'job3', what: 'echo', pid, sx: pre.x, sz: pre.z, ex, ez, dmg: this.job3Dmg('q') * 0.6 }); }
     if (spec === 'sharpshooter' && slot === 'e') this.delayed.push({ t: (p.dash && p.dash.dur) || 0.25, kind: 'job3', what: 'parting', pid, x, z, dmg: this.job3Dmg('q') });
     if (spec === 'windrunner' && slot === 'q' && (def.qStep || 3) === 3) { const a = dAtan2(z - pre.z, x - pre.x), L = (def.range || 14) + 2; if (Number.isFinite(a)) this.job3Zone('windLane', pre.x, pre.z, pre.x + dCos(a) * L, pre.z + dSin(a) * L, 3, 4); }
-    if (spec === 'windrunner' && slot === 'w') this.delayed.push({ t: 0.5, kind: 'job3', what: 'galeRing', pid });
+    // (2.87.0) Gale Ring goes with the fourth of the Four Winds (galework.js windGust)
     if (spec === 'grovekeeper' && slot === 'w') {
       for (const t of this.turrets) if (t.pid === pid) this.job3Blast(t.x, t.z, 5, 0, 'w', { root: 1.5 });
       this.job3Fx('rootingSong', { x: p.x, z: p.z, pts: this.turrets.filter((t) => t.pid === pid).map((t) => [r1(t.x), r1(t.z)]), r: 5 });
@@ -320,8 +320,6 @@ export const job3Methods = {
       const list = this.job3Near(p.x, p.z, 14).slice(0, 6), d = this.job3Dmg('z') * 0.8;
       for (const e of list) this.hitEnemy(e, d, { source: 'w', job: true });
       this.job3Fx('eyeOfGale', { x: p.x, z: p.z, pts: list.map((e) => [r1(e.x), r1(e.z)]) });
-      const a = dAtan2(z - p.z, x - p.x);
-      this.job3Slide(Number.isFinite(a) ? a : p.facing || 0, 4, 0.2);
     } else if (spec === 'grovekeeper') {
       const d = this.job3Dmg('q') * 1.5, pts = [];
       for (const t of this.turrets) {
@@ -568,20 +566,6 @@ export const job3Methods = {
     }
     this.job3Name('Pulsing Circle', L.x, L.z);
     this.job3Fx('leyPulse', { x: L.x, z: L.z, r: L.r });
-  },
-
-  /** (Windrunner) Gale Step: R pressed with the Gale a third full or more, not full. True when it went. */
-  job3GaleStep(x, z) {
-    const p = this.player, max = 150, g = p.gale || 0;
-    if (g < max / 3 || g >= max || p.dead || p.form || p.castLock > 0.05 || p.dash || p.leap) return false;
-    p.gale = g - max / 3;
-    const a0 = dAtan2(z - p.z, x - p.x), a = Number.isFinite(a0) && dist(x, z, p.x, p.z) > 0.05 ? a0 : p.facing || 0;
-    const fx = p.x, fz = p.z, to = this.job3Slide(a, 7, 0.18);
-    p.j3galeT = 3.2;
-    p.castLock = 0.1;
-    this.job3Fx('galeStep', { x: fx, z: fz, ex: to.x, ez: to.z });
-    this.emit('buff', { name: 'Gale Step', x: p.x, z: p.z });
-    return true;
   },
 
   /** (Shadowdancer) Early Rise: R again in Night's Verdict. True when it went. */

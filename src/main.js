@@ -5175,6 +5175,7 @@ if (!open) covers.push(cover(at, true));
     const who = NPCS[giver] ? `${NPCS[giver].name} in ${townOf(giver)}` : 'Haven';
     setTimeout(() => hud.banner(`The story goes on: ${q.name}`, `Level ${world.player.level}: ${who} has it for you. The trail shows the way.`), 3000); // (after the level-up's own)
   };
+  hud.onGale = (q) => { if (q < 4) sfx.note('bells', 72 + [0, 4, 7, 11][q], { vol: 0.13, dur: 0.5 }); }; // (2.87.0) a quarter of the Gale: a note, each higher than the last
   hud.onTrail = () => trailFrame(performance.now(), true);
   hud.scopeOf = (w) => (realmOn ? `realm:${w.cls}` : `${net && net.server ? 'on' : 'off'}:${w.cls}`); // (1.27.3) whose pins the tracker shows ((2.12.0) the Test Realm's own)
 
@@ -12435,9 +12436,9 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         // (2.15.4) Ko Ko: "berserker's s skill is hard to understand from just using it": seized, the hero is told what
         // next in big words over his head (no tooltip needed)
         if (!ev.ally && ev.sig === 'flail' && ev.k === 'grab' && world && world.player && !(net && ev.hero !== undefined && ev.hero !== net.pid)) hud.float(renderer, world.player.x, 4, world.player.z, `Swinging it! ${slotKey(ev.slot) || 'S'} again: throw it where you aim`, 'chain pairmark');
-        if (!ev.ally && ev.k === 'cast' && ((ev.sig === 'tripline' && !(world.kit.x && world.kit.x.rope)) || ev.sig === 'bank') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(700, () => { if (mode === 'play') teach(ev.sig === 'bank' ? 'bankshot' : 'tripline'); }); // (2.7.1)
+        if (!ev.ally && ev.k === 'cast' && (ev.sig === 'tripline' || ev.sig === 'bank') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(700, () => { if (mode === 'play') teach(ev.sig === 'bank' ? 'bankshot' : 'tripline'); }); // (2.7.1)
         if (!ev.ally && ev.k === 'grab' && ev.sig === 'flail' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(2600, () => { if (mode === 'play') teach('flailswing'); }); // (2.9.0)
-        if (!ev.ally && ((ev.k === 'cast' && /^(fault|rampage|shield|ice|breath|curtain|orrery|whaleride|cradle)$/.test(ev.sig)) || ev.sig === 'flick' || (ev.sig === 'tripline' && ev.k === 'cast' && world.kit.x && world.kit.x.rope)) && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(2200, () => { if (mode === 'play') teach('rkey'); }); // (2.68.0) (once it is over)
+        if (!ev.ally && ((ev.k === 'cast' && /^(fault|rampage|shield|ice|breath|curtain|orrery|whaleride|cradle|dline|slip|elder)$/.test(ev.sig)) || ev.sig === 'flick') && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(2200, () => { if (mode === 'play') teach('rkey'); }); // (2.68.0) (once it is over)
         if (!ev.ally && ev.sig === 'fluke' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(900, () => { if (mode === 'play') teach('whale'); }); // sim/menderkit.js
         if (!ev.ally && ev.sig === 'tight' && ev.k === 'cast' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(900, () => { if (mode === 'play') teach('pulltight'); });
         if (!ev.ally && ev.sig === 'sigil' && ev.k === 'mark' && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(400, () => { if (mode === 'play') teach('magekit'); }); // (2.11.0)
@@ -13607,7 +13608,11 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (!ev.ally) { sfx.denied(); hud.float(renderer, ev.x, 3.0, ev.z, `Whiteout ${ev.meter}%`, 'word warn'); }
         break;
       case 'galeFull':
-        sfx.ping && sfx.ping();
+        if (ev.ally) break;
+        sfx.note('bells', 91, { vol: 0.22, dur: 0.9 }); sfx.note('bells', 98, { vol: 0.16, dur: 1.1, delay: 0.07 }); hud.float(renderer, ev.x, 3.4, ev.z, `${keyName(slotKey('r')) || 'T'}: the storm is yours`, 'word perfect'); // (2.87.0)
+        break;
+      case 'galeShort': // (2.87.0) T before the Gale is full
+        if (!ev.ally) { sfx.denied(); hud.float(renderer, ev.x, 3.0, ev.z, `The Gale: ${Math.floor(ev.k * 100)}%`, 'word warn'); }
         break;
       case 'hungerFull': // (28 Dec) the Sharpshooter's dragon has eaten its fill (sim/dragonkit.js)
         if (ev.ally) break;

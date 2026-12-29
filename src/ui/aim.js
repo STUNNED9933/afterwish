@@ -14,6 +14,7 @@ import { bankPath, rayHit, bankObstacles, bankAuto, TRIP, BANK, EVO_ARCHER } fro
 import { FLAIL } from '../sim/warriorkit.js'; // (2.9.0)
 import { VEIL, bowed } from '../sim/veilwork.js'; // (2.82.0)
 import { WYRMWORK } from '../sim/wyrmwork.js'; // (2.86.0)
+import { GALE, ELDER } from '../sim/galework.js'; // (2.87.0)
 import { SKY, GROVE, SNIPE } from '../sim/skywork.js'; // (2.84.0)
 import { PRISM } from '../sim/prismwork.js'; // (2.83.0)
 import { WELL } from '../sim/wellwork.js'; // (2.83.0)
@@ -315,6 +316,9 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       if (!mine.length) ring(ax, az, S.radius, 0.35);
       break;
     }
+    case 'winds': { const S = GALE.winds, d = Math.max(S.least, Math.min(S.dart, Math.hypot(gx - hx, gz - hz))), tx = hx + cos * d, tz = hz + sin * d; band(hx, hz, dir, d, 0.12, 0.8, 0xa8f0e0); arrow(tx, tz, dir, 0.9, 0.95, 0xa8f0e0); ring(hx, hz, S.reach, 0.22, 0xa8f0e0); if (p && p.winds && p.winds.n >= S.times - 1) ring(tx, tz, S.r, 1, 0xffffff); break; } // (2.87.0)
+    case 'slip': { const S = GALE.slip; if (p && p.slip && world.time < p.slip.until) { band(hx, hz, Math.atan2(p.slip.z - hz, p.slip.x - hx), Math.hypot(p.slip.x - hx, p.slip.z - hz), 0.1, 0.8, 0xffffff); ring(p.slip.x, p.slip.z, S.r, 1, 0xa8f0e0); break; } const d = Math.max(S.least, Math.min(S.len, Math.hypot(gx - hx, gz - hz) + 1)); lane(hx, hz, dir, d, S.width, 0xa8f0e0); ring(hx + cos * d, hz + sin * d, 1.6, 1, 0xffffff); for (const e of foes) if (inLane(e.x, e.z, hx, hz, cos, sin, d + 1, S.width / 2 + (e.radius || 0.6))) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); break; }
+    case 'elder': { const S = ELDER, E = (world.projectiles || []).find((q) => q.fx === 'elder' && !q.dead && q.pid === pid); if (E) { const a = Math.atan2(gz - E.z, gx - E.x), d = Math.max(4, Math.min(S.charge, Math.hypot(gx - E.x, gz - E.z))); lane(E.x, E.z, a, d, S.width, 0xb8f08a); ring(E.x + Math.cos(a) * d, E.z + Math.sin(a) * d, S.endR, 1, 0xb8f08a); } else { const d = Math.max(2, Math.min(S.reach, Math.hypot(gx - hx, gz - hz))); ring(hx, hz, S.reach, 0.25, 0xb8f08a); ring(hx + cos * d, hz + sin * d, S.riseR, 1, 0xb8f08a); } break; }
     case 'flush': { const S = WYRMWORK.flush; if (p && p.flush && world.time < p.flush.until) { for (const e of foes) if (p.flush.ids.includes(e.id)) { ring(e.x, e.z, (e.radius || 0.6) + 0.4, 1, 0xffffff); band(hx, hz, Math.atan2(e.z - hz, e.x - hx), Math.hypot(e.x - hx, e.z - hz), 0.08, 0.7, 0xffd25a); } break; } const d = Math.max(2, Math.min(S.reach, Math.hypot(gx - hx, gz - hz))); ring(hx, hz, S.reach, 0.25, 0xffb040); lane(hx, hz, dir, d, S.width, 0xffb040); ring(hx + cos * d, hz + sin * d, S.r, 1, 0xffd25a); for (const e of foes) if (Math.hypot(e.x - hx - cos * d, e.z - hz - sin * d) <= S.r + (e.radius || 0.6)) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); break; } // (2.86.0)
     case 'dline': { const S = WYRMWORK.line; if (p && p.dline && world.time < p.dline.until) { const d = Math.max(2, Math.min(S.reach, Math.hypot(gx - hx, gz - hz))), tx = hx + cos * d, tz = hz + sin * d; ring(hx, hz, S.reach, 0.25, 0xffb040); ring(tx, tz, S.r, 1, 0xffd25a); for (const e of foes) if (p.dline.ids.includes(e.id)) { ring(e.x, e.z, (e.radius || 0.6) + 0.4, 1, 0xffffff); band(e.x, e.z, Math.atan2(tz - e.z, tx - e.x), Math.hypot(tx - e.x, tz - e.z), 0.1, 0.7, 0xffd25a); } break; } lane(hx, hz, dir, S.len, S.width, 0xffb040); arrow(hx + cos * (S.len - 0.5), hz + sin * (S.len - 0.5), dir, 1.1, 0.95, 0xffd25a); for (const e of foes) if (inLane(e.x, e.z, hx, hz, cos, sin, S.len, S.width, e.radius || 0.6)) ring(e.x, e.z, (e.radius || 0.6) + 0.35, 1, 0xffffff); break; }
     case 'dback': { const S = WYRMWORK.back; if (p && p.rk && p.rk.k === 'dragon') { const d = Math.min(S.dive, Math.hypot(gx - hx, gz - hz)); ring(hx, hz, S.dive, 0.25, 0xffb040); ring(hx + cos * d, hz + sin * d, S.r, 1, 0xffd25a); } else ring(hx, hz, S.reach, 0.6, 0xffb040); break; }
@@ -428,8 +432,8 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       lane(hx, hz, dir, range, S.radius * 2, 0xffb070); ring(hx + cos * range, hz + sin * range, S.burst, 0.9, 0xffb070); disc(hx + cos * range, hz + sin * range, S.burst, 0.14, 0xff8a2a);
       break;
     case 'lane':
-      lane(hx, hz, dir, S.len, S.radius * 2, 0xa8f0e0); ring(hx + cos * S.len, hz + sin * S.len, S.burst, 0.8, 0xa8f0e0);
-      for (let i = 1; i <= 4; i++) arrow(hx + cos * S.len * i / 4.4, hz + sin * S.len * i / 4.4, dir, 0.8, 0.8, 0xa8f0e0);
+      { const L = Math.max(GALE.cross.least, Math.min(GALE.cross.most, Math.hypot(gx - hx, gz - hz) + GALE.cross.past)), n = Math.max(2, Math.round(L / 3.5)); // (2.87.0) as far as you point
+        lane(hx, hz, dir, L, S.radius * 2, 0xa8f0e0); ring(hx + cos * L, hz + sin * L, S.burst, 0.9, 0xa8f0e0); for (let i = 1; i <= n; i++) arrow(hx + cos * L * i / (n + 0.4), hz + sin * L * i / (n + 0.4), dir, 0.8, 0.8, 0xa8f0e0); }
       break;
     case 'gyre':
       ring(hx, hz, range, 0.3); ring(ax, az, S.radius, 0.9, 0xa8f0e0); disc(ax, az, S.radius, 0.1, 0xa8f0e0);

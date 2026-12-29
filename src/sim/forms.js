@@ -106,13 +106,13 @@ export const FORMS = {
     name: 'Dragonsight', look: 'spec_sharpshooter', dur: 12, // (2.86.0) her Limit Break, thirty seconds with the cycle's eighteen (rotation.js), like everybody's. It was twelve seconds when a gauge was full, one key held for five of them
     blurb: 'Your dragon grows to its full size and fights beside you: its bites reach 5 m and hit far harder. Wyrmfire is its breath in three: a dragon of flame down the line, two that cross, and then the dragon itself across the whole field. Dragon\'s Gaze fixes its eye on one enemy, Wyrmstep is a blink in a flash of scales, and Deadeye ends it: one dragon of light across the whole map.',
     kit: {
-      q: { key: 'Q', name: 'Wyrmfire', type: 'sig', sig: 'wyrmfire', icon: 'wyrmfang', unlock: 1, cd: 0.55, range: 24, ownWait: true, lock: 0, dmg: ad(3.4, 39, 12),
+      q: { key: 'Q', name: 'Wyrmfire', type: 'sig', sig: 'wyrmfire', icon: 'wyrmfang', unlock: 1, cd: 0.55, range: 24, ownWait: true, lock: 0, dmg: ad(7, 80, 25),
         desc: 'Your dragon\'s breath, in three. A dragon of flame through everything in a line 24 m long; then two that cross; and then the dragon itself, full grown, across the whole field through where you aim, 8 m wide and three times as hard. Your main attack in Dragonsight.' },
       w: { key: 'W', name: "Dragon's Gaze", type: 'gaze', icon: 'dragon_gaze', unlock: 2, cd: 10, range: 46, gaze: { dur: 8, per: 0.12, max: 5, start: 1 }, darts: { n: 3, speed: 50, gap: 0.12 }, dmg: ad(1.0, 11, 3.6),
         desc: "Fix the dragon's eye on the enemy nearest your cursor (46 m) for 8 seconds, and three small dragons fly at it at once. While it is watched, every Wyrmfire that strikes it makes it take 12% more from the next, up to 60%, and so does Deadeye." },
       e: { key: 'E', name: 'Wyrmstep', type: 'blinkTo', icon: 'wyrmstep', fx: 'wyrmstep', unlock: 3, cd: 3.5, range: 8, minRange: 2, dmg: () => 0,
         desc: 'Blink 8 m toward your cursor in a flash of scales.' },
-      r: { key: 'R', name: 'Deadeye', type: 'deadeye', icon: 'deadeye', fx: 'deadeye', unlock: 6, cd: 1, range: 60, width: 3.2, channel: 0.4, channelSlow: 0.6, finale: true, finaleMult: 1.5, eyeAll: true, dmg: ad(30, 350, 105),
+      r: { key: 'R', name: 'Deadeye', type: 'deadeye', icon: 'deadeye', fx: 'deadeye', unlock: 6, cd: 1, range: 60, width: 3.2, channel: 0.4, channelSlow: 0.6, finale: true, finaleMult: 1.5, eyeAll: true, dmg: ad(52, 600, 180),
         desc: 'Draw for a moment, then loose one dragon of light across the whole map at your cursor, through everything on the line. It always crits, leaves a Wyrmmark on everything it strikes, and hits harder the longer Dragonsight has lasted. It ends Dragonsight.' },
     },
   },
@@ -341,6 +341,7 @@ export const formMethods = {
       p.formRestT = rest;
       if (F.viaR !== false) p.cd.r = Math.max(p.cd.r || 0, rest);
     }
+    if (p.form && p.form.id === 'windrunner' && !p.dead && this.jobOn && this.jobOn() === 'windrunner') p.gale = Math.max(p.gale || 0, FORM.galeMax / 3); // (2.87.0) Second Wind: a third of it is still in him
     p.form = null;
     p.combo = null;
     p.hold = null;

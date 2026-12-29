@@ -6,10 +6,7 @@
 //   Berserker      Chain Axe       thrown, it stands grinding; press again and its chain hauls him to it (sim/redwork.js; it was Rampage, three leaps)
 //   Bulwark        Shield Ride     onto the shield and away, steering: what you ram is thrown aside and half of every blow glances off; press again to kick it on ahead of you
 //   Samurai        One Breath      a ring closes on you; press as it closes and the cut is twice as hard, twice as long, and Iai Slash is ready
-//   Archers        the Tripline, and what its rope does for each when it is snapped back in the ground, wood or something heavy:
-//     Sharpshooter   Zipline       along the rope, loosing an arrow at each of the three nearest on the way
-//     Windrunner     Kite          round the arrow on the end of the rope, tripping what it sweeps, and off with a gust
-//     Grovekeeper    Slingvine     over the arrow and away beyond it; what the vine tripped is hauled to the spirit that wakes there
+//   Archers        each their own: Dragonline (sim/wyrmwork.js), Slipstream and Wake the Elder (sim/galework.js); it was the Tripline, with a different end for each
 //   Rogue          Pickpocket (the class's; the Corsair keeps it, with his loaded dice)
 //     Assassin       Whirl of Blades  press again: behind the enemy you point at, and round once more
 //     Shadowdancer   Curtain Call  she cuts through the enemy you point at, and every shadow of hers with her, from wherever it stands
@@ -27,9 +24,6 @@ export const RKEY = {
   fault: { len: 13, speed: 17, width: 2.4, share: 0.6, r: 3.4, burst: 0.9, air: 0.7, ride: 38 },
   shield: { secs: 2.3, speed: 21, turn: 4.2, /* (2.80.0) Ko Ko: "her r should slide her faster to cover a longer distance, even longer than the current whalesinger r" (that was 45 m; this was 17 m, and is 48) */ width: 1.5, share: 0.55, knock: 16, stun: 0.6, guard: 0.5, kick: 9, kickWidth: 2.6, kickShare: 0.95 },
   breath: { close: 0.55, early: 0.09, late: 0.13, end: 0.95, len: 6, share: 0.8, perfectLen: 11, perfect: 1.6, width: 2.2, wounds: 2 },
-  zip: { shots: 3, reach: 14, share: 0.5 },
-  kite: { secs: 0.5, turn: 2.7, min: 3.5, max: 7 },
-  sling: { beyond: 6 },
   flick: { wait: 2.2, reach: 9, share: 0.6 },
   curtain: { reach: 10, beyond: 2.4, width: 1.8, share: 0.52, each: 0.22, most: 4 },
   ice: { secs: 1.5, speed: 12.5, turn: 3.6, width: 1.7, touch: 0.4, share: 1.7, stun: 0.5, step: 0.6 },
@@ -264,50 +258,4 @@ export const rkeyMethods = {
     this.emit('sig', { k: 'land', slot: d.slot, sig: 'orrery', x: d.x, z: d.z, r: RKEY.orrery.fallR, n: d.n });
   },
 
-  // ---- the Archers, on the end of the rope (sim/archerkit.js triplineRecast)
-  /** The arrow is in the ground, wood, stone or something heavy: what this path does instead of the plain pull. True when it did. */
-  rkRope(S, slot, e, x, z) {
-    const p = this.player, pid = this.cur.pid, d = dist(S.x, S.z, p.x, p.z);
-    if (p.form || this.kit[slot].rope !== p.spec) return false;
-    if (p.spec === 'windrunner' && d > 1) {
-      const K = RKEY.kite, a0 = dAtan2(p.z - S.z, p.x - S.x), side = (x - p.x) * -dSin(a0) + (z - p.z) * dCos(a0) >= 0 ? 1 : -1;
-      p.kite = { x: S.x, z: S.z, r: Math.max(K.min, Math.min(K.max, d)), r0: d, a: a0, side, t: 0, slot, dmg: S.dmg };
-      p.moveTarget = null; S.until = this.time + K.secs + 0.05; S.zip = true;
-      if (e) this.hitEnemy(e, S.dmg, { source: slot });
-      this.emit('sig', { k: 'kite', slot, sig: 'tripline', x: p.x, z: p.z, tx: S.x, tz: S.z, side, r: p.kite.r });
-      return true;
-    }
-    if (p.spec === 'grovekeeper') {
-      const a = dAtan2(S.z - p.z, S.x - p.x), end = this.clampToArena(S.x + dCos(a) * RKEY.sling.beyond, S.z + dSin(a) * RKEY.sling.beyond, p.radius), L = dist(end.x, end.z, p.x, p.z);
-      p.dash = { t: 0, dur: Math.max(0.12, L / 30), sx: p.x, sz: p.z, ex: end.x, ez: end.z, hit: new Set(), dmg: 0, refunded: true, slot, frost: 0, deflect: false, width: 0, empower: null };
-      p.moveTarget = null; S.until = this.time + p.dash.dur + 0.05; S.zip = true;
-      if (e) this.hitEnemy(e, S.dmg, { source: slot });
-      let n = 0;
-      for (const id of S.trip) { const o = this.enemyById(id); if (!o || o.dead || o === e || heavy(o)) continue; n++; this.stun(o, 0.9); o.kx = o.kz = 0; (this.sigPulled = this.sigPulled || []).push({ id: o.id, pid, slot, tx: S.x, tz: S.z, stop: 1.1 }); }
-      this.placeTurret(S.x, S.z); this.emit('cast', { slot, fx: 'turret', x: S.x, z: S.z, noMove: true });
-      this.emit('sig', { k: 'pull', slot, sig: 'tripline', x: p.x, z: p.z, tx: end.x, tz: end.z, zip: true, vine: n });
-      return true;
-    }
-    return false;
-  },
-  /** (stepPlayer) round the arrow on the end of the rope; true while she is. */
-  kiteStep(dt) {
-    const p = this.player, F = p.kite, K = RKEY.kite;
-    if (!F) return false;
-    if (p.dead || p.heldT > 0) { p.kite = null; return false; }
-    F.t += dt;
-    const k = Math.min(1, F.t / K.secs), a = F.a + F.side * K.turn * k, r = F.r0 + (F.r - F.r0) * Math.min(1, k * 2), at = this.clampToArena(F.x + dCos(a) * r, F.z + dSin(a) * r, p.radius);
-    p.facing = a + (F.side * Math.PI) / 2; p.x = at.x; p.z = at.z;
-    if (k >= 1) { p.kite = null; this.pushOut(p, p.radius); this.pathGust({ slot: F.slot, dmg: F.dmg }); }
-    return true;
-  },
-  /** Zipline: as she goes, an arrow at each of the nearest (a Wyrmmark on what it strikes). */
-  rkZip(slot, dmg) {
-    const p = this.player, Z = RKEY.zip, pid = this.cur.pid, dur = p.dash ? p.dash.dur : 0.1, mx = p.dash ? (p.dash.sx + p.dash.ex) / 2 : p.x, mz = p.dash ? (p.dash.sz + p.dash.ez) / 2 : p.z;
-    const foes = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && !e.ally && dist(e.x, e.z, mx, mz) - e.radius <= Z.reach).sort((a, b) => dist(a.x, a.z, mx, mz) - dist(b.x, b.z, mx, mz) || a.id - b.id);
-    if (!foes.length) return;
-    const shots = [];
-    for (let i = 0; i < Z.shots; i++) { const e = foes[i % foes.length]; shots.push([r2(mx), r2(mz), r2(e.x), r2(e.z)]); this.delayed.push({ t: 0.04 + (dur * i) / Z.shots, kind: 'pathShot', pid, id: e.id, slot, dmg: dmg * Z.share, mark: true }); }
-    this.emit('path', { k: 'split', spec: 'sharpshooter', x: mx, z: mz, shots });
-  },
 };

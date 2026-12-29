@@ -1,4 +1,5 @@
 import { skyFx } from './skyfx.js'; // (2.84.0) the three archers'
+import { galeFx, elderView, elderStep } from './galefx.js'; // (2.87.0) the Windrunner's, and the Grovekeeper's Elder
 import { wyrmFx, diveFx } from './wyrmfx.js'; // (2.86.0) the Sharpshooter's
 import { prismFx, wellFx } from './prismfx.js'; // (2.83.0) the Frostbinder's and the Ley Mage's
 import { emberFx } from './emberfx.js'; // (2.83.0) the Pyromancer's
@@ -165,6 +166,7 @@ export function sigShotView(R, pr) {
     // a cinder waiting on the ground: a hot coal and the ring it watches
     m = new THREE.Mesh(geo(R, 'coal', () => new THREE.IcosahedronGeometry(0.26, 0)), mat(R, 0xffb04a, 1));
     m.add(reachMark(R, 'crack', 0xff8a3a, pr.radius || 1.4)); // (2.21.0) glowing cracks, where a flat ring was
+  } else if (fx === 'elder') { m = elderView(); m.geometry = geo(R, 'coal', () => new THREE.IcosahedronGeometry(0.26, 0)); m.material = mat(R, 0xffb04a, 1); // (2.87.0) galefx.js
   } else if (fx === 'dragon') {
     m = new THREE.Object3D(); m.geometry = geo(R, 'coal', () => new THREE.IcosahedronGeometry(0.26, 0)); m.material = mat(R, 0xffb04a, 1); // (28 Dec) her own dragon: drawn by renderer.js guardDragon, nothing here
   } else if (fx === 'dragonfire') {
@@ -209,6 +211,7 @@ export function sigShotStep(R, pr, m, alpha, S) {
   m.visible = true;
   if (fx === 'lantern' || fx === 'evensong') { menderShotStep(R, pr, m); return; }
   if (isPathShot(fx)) { pathShotStep(R, { ...pr, x, z }, m); return; }
+  if (fx === 'elder') { elderStep(R, pr, m, x, z, Math.min(0.1, Math.max(0.001, R.time - (m.userData.was ?? R.time - 0.016)))); m.userData.was = R.time; return; }
   if (fx === 'moon') {
     const w = Math.max(0.9, (pr.radius || 1.3) * 1.5);
     m.scale.set(w, 1, w);
@@ -479,6 +482,7 @@ export function sigEvent(R, ev, S) {
       if (k === 'cast') { for (const [fx, fz, tx, tz] of ev.pts || []) { band(fx, fz, Math.atan2(tz - fz, tx - fx), Math.hypot(tx - fx, tz - fz), 0.14, { y: 1.6, dur: ev.flight, color: 0xd6ffd8, opacity: 0.9 }); puff(fx, fz, 12, { y: 0.2, color: 0x7a5a38, speed: 4, up: 6 }); circ(tx, tz, 2.6, 0.4, { dur: ev.flight, opacity: 0.8 }); } }
       else if (k === 'land') { circ(ev.x, ev.z, 0.3, ev.radius, { dur: 0.35 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x3f7a3a, from: ev.radius * 0.4, to: ev.radius, dur: 0.4, opacity: 0.5 }); puff(ev.x, ev.z, 18, { y: 0.2, color: 0x7a5a38, speed: 6, up: 7 }); puff(ev.x, ev.z, 8, { y: 0.6, color: 0xb8ffb0, speed: 2, up: 5 }); R.shake = Math.max(R.shake || 0, 0.07); }
       break;
+    case 'winds': case 'slip': case 'elder': galeFx(R, ev); break; // (2.87.0) galefx.js
     case 'flush': case 'dline': case 'dback': case 'wyrmfire': wyrmFx(R, ev); break; // (2.86.0) wyrmfx.js
     case 'updraft': case 'home': case 'briar': case 'pod': case 'pierce': skyFx(R, ev); break; // (2.84.0) skyfx.js
     case 'prism': prismFx(R, ev); break; // (2.83.0) prismfx.js

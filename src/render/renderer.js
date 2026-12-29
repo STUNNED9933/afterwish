@@ -2047,6 +2047,7 @@ export class Renderer {
     const ids = ['hero_warrior', 'hero_archer', 'hero_rogue', 'hero_mage'];
     if (spec) ids.unshift(`hero_spec_${spec}`, `hero_form_${spec}`, `hero_spec_${spec}_u`);
     void cls;
+    if (spec === 'grovekeeper') ids.push('e_elder_treant'); // (2.87.0) her Elder (galefx.js): there before she calls him
     preload(ids.filter((id) => RIGGED[id]));
   }
 

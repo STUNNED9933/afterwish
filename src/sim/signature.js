@@ -12,6 +12,7 @@
 // renderer (render/sigfx.js) and has its own aim indicator (ui/aim.js, `sigParts`).
 import { RED } from './redwork.js';
 import { RKEY } from './rkeys.js'; // (2.86.0)
+import { GALE } from './galework.js'; // (2.87.0)
 import { SW_SIGS } from './shieldwork.js';
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { FORM } from './forms.js';
@@ -107,7 +108,9 @@ export const sigMethods = {
   // (1.42) each kit's rule, fed by its signature skills (only for the subclass whose rule it is)
   sigBlood(n = 1) { const p = this.player; if (p.spec === 'berserker' && p.bloodied && n > 0 && !p.dead) this.healPlayer(p.stats.maxHp * BIND.bloodBack * n, true); },
   sigTaunt(e, secs) { if (this.player.spec === 'bulwark' && e && !e.dead && !e.def.dummy) { e.tauntPid = this.cur.pid; e.tauntT = Math.max(e.tauntT || 0, secs); e.tauntVuln = this.mods.tauntVuln || 0; } },
-  sigGale(n) { const p = this.player; if (p.spec !== 'windrunner' || p.form || !(n > 0) || (p.gale || 0) >= FORM.galeMax) return; p.gale = Math.min(FORM.galeMax, (p.gale || 0) + n); if (p.gale >= FORM.galeMax) this.emit('galeFull', { x: p.x, z: p.z }); },
+  /** (2.87.0) how fast the Gale fills: a third faster with the 3rd Job's Second Wind. */
+  galeRate() { return this.jobOn && this.jobOn() === 'windrunner' ? 1.33 : 1; },
+  sigGale(n) { const p = this.player; if (p.spec !== 'windrunner' || p.form || !(n > 0) || (p.gale || 0) >= FORM.galeMax) return; p.gale = Math.min(FORM.galeMax, (p.gale || 0) + n * this.galeRate()); if (p.gale >= FORM.galeMax) this.emit('galeFull', { x: p.x, z: p.z }); },
   sigLuck() { const p = this.player; if (p.spec === 'corsair' && p.cd.w > 0) this.cdShave('w', BIND.luck); },
   sigIai() { const p = this.player; if (p.spec === 'samurai' && p.cd.q > 0) { p.cd.q = 0; this.emit('sig', { k: 'ready', slot: 'q', sig: 'sheathe', x: p.x, z: p.z }); } },
   /** Every living enemy in a lane; `skip` leaves one out. */
@@ -311,7 +314,7 @@ export const sigMethods = {
         break;
       }
       case 'lane':
-        this.sigShot({ sig: 'lane', fx: 'twister', slot, dmg, x: p.x + dCos(a) * 1.4, z: p.z + dSin(a) * 1.4, px: p.x, pz: p.z, a, radius: S.radius, left: S.len - 1.4, linger: S.linger, life: 6, tick: 0, held: [], spin: 0 });
+        this.sigShot({ sig: 'lane', fx: 'twister', slot, dmg, x: p.x + dCos(a) * 1.4, z: p.z + dSin(a) * 1.4, px: p.x, pz: p.z, a, radius: S.radius, left: Math.max(GALE.cross.least, Math.min(GALE.cross.most, dist(x, z, p.x, p.z) + GALE.cross.past)) - 1.4, linger: S.linger, life: 6, tick: 0, held: [], spin: 0 }); { const pr = this.projectiles[this.projectiles.length - 1]; pr.speed = pr.left / GALE.cross.secs; } // (2.87.0) Ko Ko: as far as he points, and as long about it near or far
         say('cast', { len: S.len, radius: S.radius });
         break;
       case 'skyfall': {
@@ -412,6 +415,9 @@ export const sigMethods = {
       case 'lantern': case 'farbell': case 'kindly': case 'secondwind': case 'evensong': this.castMender(slot, def, x, z, a, dmg, range, ax, az, say); break; // sim/mender.js
       case 'tripline': this.castTripline(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's R (sim/archerkit.js)
       case 'rend': this.castRend(slot, def, x, z, a, dmg, say); break; // (2.81.0) sim/redwork.js
+      case 'winds': this.castWinds(slot, x, z, a, dmg, say); break; // (2.87.0) sim/galework.js
+      case 'slip': this.castSlip(slot, x, z, a, dmg, say); break;
+      case 'elder': this.castElder(slot, x, z, a, dmg, say); break;
       case 'flush': this.castFlush(slot, x, z, a, dmg, say); break; // (2.86.0) sim/wyrmwork.js
       case 'dline': this.castLine(slot, x, z, a, dmg, say); break;
       case 'dback': this.castBack(slot, a, dmg, RKEY.dragon.secs, say); break;
@@ -769,7 +775,7 @@ export const sigMethods = {
       const cos = dCos(pr.a), sin = dSin(pr.a), near = this.sigRingFoes(pr.x, pr.z, S.radius);
       // a boss, or anything else it cannot lift, in its middle: it stays on it for a moment, then goes on
       if (pr.linger > 0 && near.some((e) => unliftable(e) && !e.wyrmId && dist(e.x, e.z, pr.x, pr.z) <= S.radius * 0.55 + e.radius)) pr.linger -= dt;
-      else { const go = Math.min(pr.left, S.speed * dt); pr.x += cos * go; pr.z += sin * go; pr.left -= go; }
+      else { const go = Math.min(pr.left, (pr.speed || S.speed) * dt); pr.x += cos * go; pr.z += sin * go; pr.left -= go; }
       pr.spin += S.turn * dt;
       for (const e of near) if (!pr.held.includes(e.id) && pr.held.length < S.most && !unliftable(e)) { pr.held.push(e.id); this.stun(e, 0.3); this.emit('sig', { k: 'grab', slot: pr.slot, sig: 'lane', x: e.x, z: e.z }); }
       // what it has goes round with it, in the air
@@ -868,6 +874,7 @@ export const sigMethods = {
       }
     } else if (pr.keep) {
       this.dragonStep(pr, dt); // (28 Dec) her own dragon (dragonkit.js)
+    } else if (pr.sig === 'elder') { this.elderStep(pr, dt); // (2.87.0) sim/galework.js
     } else if (pr.sig === 'hound') {
       // (the dragonfire a Wyrm's Roar leaves on an enemy: it stays with them, and passes to nobody)
       // it flies to whatever its owner struck last, and bites everything round it twice a second

@@ -145,19 +145,19 @@ for (const spec of Object.keys(JOB3)) {
 // ---- Windrunner
 {
   const t = setup('windrunner');
+  // (2.87.0) T is the storm alone, at a full Gale (Gale Step spent a third of it on a dash); the job gives it a Second Wind instead
   t.p.gale = 60; t.fresh(); t.w.command({ type: 'cast', slot: 'r', x: t.x0 - 10, z: t.z0 }); t.run(0.05);
-  ok(Math.abs(t.p.gale - 10) < 1 && t.p.dash && t.p.j3galeT > 0 && !t.p.form, 'Gale Step: R spends a third of the Gale on a dash', `gale ${t.p.gale}`);
-  t.run(0.5);
-  ok(t.x0 - t.p.x > 5, 'and it carries you', (t.x0 - t.p.x).toFixed(1));
+  ok(t.p.gale >= 60 && !t.p.dash && !t.p.form, 'with the Gale not full, T spends nothing', `gale ${t.p.gale}`);
+  t.p.gale = 0; t.w.as(t.w.cur, () => t.w.sigGale(10)); ok(Math.abs(t.p.gale - 13.3) < 0.1, 'Second Wind: it fills a third faster', t.p.gale);
   const u = setup('windrunner');
   u.p.gale = 150; u.fresh(); u.w.command({ type: 'cast', slot: 'r', x: u.e.x, z: u.e.z }); u.run(0.1);
-  ok(u.p.form && u.p.form.id === 'windrunner', 'a full Gale still calls the storm');
+  ok(u.p.form && u.p.form.id === 'windrunner', 'a full Gale calls the storm'); u.p.form.t = 0.01; u.run(1.5); ok(!u.p.form && u.p.gale >= 50, 'and a third of it is still in him after', u.p.gale);
   const v = setup('windrunner');
   // (2.37.0) the lane is left by the headwind at the end of the string (Q's third), no longer by every Q
   v.cast('q'); const early = v.fx('windLane').length; v.cast('q'); v.cast('q');
   ok(early === 0 && v.fx('windLane').length === 1, 'Wind Lane: the headwind at the end of the string leaves a lane of wind', `${early}, ${v.fx('windLane').length}`);
-  v.cast('w', v.e, 0.8);
-  ok(v.fx('galeRing').length === 1 && v.es[0].cmSpec === 'windrunner', 'Gale Ring: Barrage ends in a ring that leaves them Windswept');
+  v.cast('w', v.e, 0.3); for (let i = 0; i < 3; i++) { v.w.command({ type: 'cast', slot: 'w', x: v.e.x, z: v.e.z }); v.run(0.3); } v.run(0.3);
+  ok(v.fx('galeRing').length === 1 && v.es[0].cmSpec === 'windrunner', 'Gale Ring: Four Winds ends in a ring that leaves them Windswept');
   v.cast('q');
   ok(v.named('Windpinned').length >= 1 && v.es[0].j3pin > 0, 'Windpinned: Headwind on a Windswept enemy pins it');
 }

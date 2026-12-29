@@ -94,8 +94,8 @@ const SPEC_CYCLES = {
   // 0.12 and 0.25 left her half again to twice as slow as the middle (her arrows are interrupted by dodging, which the
   // Lance had been hiding); at 0.4, with the 5th Job evened (fifth.js), she is a little quicker than the middle (56 to
   // 247 s where the middle is 99 to 206 s), no fight of hers is under 50 seconds, and the Lance is still her hardest hit.
-  sharpshooter: cycle({ eff: { q: 2.1, e: 1.9, z: 1, x: 2, c: 3.6, w: 4.3, b1: 3.6, b2: 4.3, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'form', formTime: 18, scale: 0.832, formDmg: 0.15, cd: { w: 12 }, part: { en2: 0.4 } }),
-  windrunner: cycle({ eff: { q: 2.1, e: 1, z: 1, x: 2, c: 3.6, w: 2.9, b1: 4.3, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9 }, keep: ['q'], scale: 0.524, part: { q: [8, 28], b1: 2.4, b2: 2.2 } }), // (2.37.0) his main attack was 1% of what he dealt, Slipstream 3%, Crosswind 5% (tools/kitaudit.mjs)
+  sharpshooter: cycle({ eff: { q: 2.1, e: 1.9, z: 1, x: 2, c: 3.6, w: 4.3, b1: 3.6, b2: 4.3, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'form', formTime: 18, scale: 0.832, formDmg: 0.25, cd: { w: 12 }, part: { en2: 0.4 } }),
+  windrunner: cycle({ cd: { w: 14 } /* (2.87.0) Four Winds */, eff: { q: 2.1, e: 1, z: 1, x: 2, c: 3.6, w: 2.9, b1: 4.3, b2: 4.6, b3: 7.2, en1: 5, en2: 7.9 }, keep: ['q'], scale: 0.524, part: { q: [8, 28], b1: 2.4, b2: 2.2 } }), // (2.37.0) his main attack was 1% of what he dealt, Slipstream 3%, Crosswind 5% (tools/kitaudit.mjs)
   assassin: cycle({ eff: { q: 5.4, e: 3.4, z: 1.1, x: 1.8, c: 2.9, w: 7.2, b1: 3.2, b2: 4.3, b3: 7.2, en1: 5, en2: 7.9, r: 21.7 }, keep: ['q'], r: 'finisher', scale: 1.34 }),
   pyromancer: cycle({ eff: { q: 1.1, e: 1.5, z: 1.1, x: 2, c: 4.3, w: 3.2, b1: 3.2, b2: 5, b3: 7.2, en1: 5, en2: 7.9, r: 28.6 }, keep: ['q'], r: 'form', formTime: 18, formDmg: 0.45, scale: 0.756 }),
   // (2.18.0) Absolute Cold, as the Sharpshooter's Sky Lance above: one cast was 38% of the first Granted's health (it
@@ -125,7 +125,7 @@ export const SHARE_LEVELS = [60, 100, 200];
 export const SHARE = {
   berserker: { q: [1.02, 1.45, 2.4], e: [0.885, 1.07, 1.64], z: [4.2, 1.25, 1.2], x: [2.96, 0.947, 1.28], c: [10.6, 2.36, 4.2], b1: [8.5, 2.3, 3.4], b2: [2.54, 0.623, 1.57], b3: [20, 2.7, 1.9], en1: [1, 1, 1.35], en2: [1, 12.5, 9], w: [0.917, 0.5, 0.5] },
   bulwark: { q: [0.21, 0.19, 0.198], w: [0.65, 1.1, 1.2], e: [0.335, 0.332, 0.368], z: [3.16, 5.31, 6.52], x: [2.95, 4.81, 5.66], c: [9, 14, 18], b1: [4.19, 6.35, 8.11], b2: [7, 11, 15], b3: [21.4, 11.4, 13], r: [5.39, 6.84, 9.94], en1: [1, 3.62, 3.9], en2: [1, 9.1, 4.66] },
-  sharpshooter: { q: [7.08, 6.13, 8.14], w: [8.07, 9.05, 11], e: [60, 60, 60], z: [3.95, 1.21, 1.75], x: [4.82, 4.1, 8.48], c: [2.88, 0.585, 0.794], b1: [1.78, 0.665, 1.24], b2: [1.52, 0.254, 0.671], b3: [7.34, 7.26, 6.21], en1: [1, 0.458, 0.921], en2: [1, 2.94, 2.29] },
+  sharpshooter: { q: [8.06, 18.8, 11.2], w: [7.99, 29.1, 30.9], e: [60, 60, 60], z: [1.14, 0.802, 0.801], x: [1.71, 1.77, 2.01], c: [3.22, 1.6, 1.55], b1: [2.49, 1.51, 1.45], b2: [1.75, 0.661, 0.595], b3: [7.78, 5.82, 4.67], en1: [1, 0.501, 1.06], en2: [1, 1.92, 1.78] },
   windrunner: { q: [0.288, 0.138, 0.163], w: [0.376, 0.1, 0.1], z: [2.48, 0.153, 0.357], x: [12.7, 0.615, 1.65], c: [3.1, 0.165, 0.37], b1: [2.26, 0.126, 0.349], b2: [2.08, 0.123, 0.286], b3: [15.6, 2.4, 3.6], en1: [1, 1.5, 3], en2: [1, 5, 4.6] },
   assassin: { q: [0.12, 0.26, 0.45], w: [3.6, 9.5, 10], z: [4.62, 6.79, 8.39], x: [5.76, 7.38, 10.1], c: [27.5, 40.4, 46.8], b1: [9.93, 11.3, 20.6], b2: [21, 24.3, 48.4], b3: [40.4, 14.1, 12], r: [1.9, 5.26, 7.48], en2: [1, 60, 49.2], en1: [1, 2.76, 2.68] },
   shadowdancer: { q: [2.68, 1.99, 4.01], z: [7.69, 1.94, 5.78], x: [26.4, 11.6, 27.2], c: [8, 3.8, 9.5], b1: [7.06, 0.952, 2.14], b2: [5.55, 1.89, 4.92], b3: [22.2, 4.4, 11.5], en1: [1, 3.09, 8.3], en2: [1, 10.8, 14.3] },

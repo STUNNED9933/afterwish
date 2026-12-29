@@ -206,7 +206,7 @@ export const SPEC_IMMORTALS = {
     helm: { name: 'Eye of the Gale', desc: 'Hurricane looses [n1] more arrow{s}, and its arrows deal [25%] more.', apply: (m) => { m.hurricaneExtra += 1; m.hurricaneDmg *= 1.25; } },
     chest: { name: 'Windwoven Vest', desc: "+[12%] attack speed, and Hurricane's arrows deal [15%] more.", apply: (m) => { m.asMult *= 1.12; m.hurricaneDmg *= 1.15; } },
     boots: { name: 'Zephyr Treads', desc: "Tailwind's on-hit damage is [25%] higher, and every basic attack with Tailwind takes [0.3+s0.2] seconds off Evasive Roll (instead of 0.3).", apply: (m) => { m.tailwind *= 1.25; m.tailwindCdr = Math.max(m.tailwindCdr, 0.5); } },
-    ring: { name: 'Storm Sigil', desc: 'Barrage looses [n3] more arrows.', apply: (m) => { m.wExtra += 3; } },
+    ring: { name: 'Storm Sigil', desc: 'Each dart of Four Winds looses [n3] more arrows.', apply: (m) => { m.wExtra += 3; } },
   },
   assassin: {
     weapon: { name: 'Nightfang', desc: "Shadowstrike's double damage works below [30+10%] health (instead of 30%), and your crits deal a further [25%].", apply: (m) => { m.qExecute += 0.1; m.critMult += 0.25; } },

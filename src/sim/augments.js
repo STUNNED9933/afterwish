@@ -95,7 +95,7 @@ const CLASS_AUGMENTS = {
   // --- Archer ----------------------------------------------------------------
   archer_q_reset: { name: 'Clean Kill', slot: 'q', cls: 'archer', tier: 1, desc: 'Piercing Shot kills reset its cooldown.', apply: (m) => { m.qResetOnKill = true; } },
   archer_q_mark: { name: 'Marked Prey', slot: 'q', cls: 'archer', tier: 1, desc: 'Enemies hit by Piercing Shot take 20% more damage for 4 seconds.', apply: (m) => { m.qSunder = 0.2; } },
-  archer_w_more: { name: 'Endless Barrage', slot: 'w', cls: 'archer', tier: 1, desc: 'Barrage looses 3 more arrows.', apply: (m) => { m.wExtra += 3; } },
+  archer_w_more: { name: 'Endless Barrage', slot: 'w', cls: 'archer', tier: 1, desc: 'Barrage, or each dart of Four Winds, looses 3 more arrows.', apply: (m) => { m.wExtra += 3; } },
   archer_e_rush: { name: 'Second Wind', slot: 'e', cls: 'archer', tier: 1, desc: 'Evasive Roll makes you attack 100% faster instead of 50%, for 2 seconds longer.', apply: (m) => { m.eRush += 0.5; m.eRushTime += 2; } },
   archer_range: { name: 'Eagle Eye', slot: 'hero', cls: 'archer', tier: 1, desc: 'Your basic attacks reach 25% further.', apply: (m) => { m.rangePct += 0.25; } },
   archer_rapid: { name: 'Rapid Aim', slot: 'hero', cls: 'archer', tier: 2, desc: 'Steady Aim works on every second basic attack, instead of every third.', apply: (m) => { m.critEvery = 2; } },

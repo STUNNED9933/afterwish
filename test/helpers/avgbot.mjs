@@ -3,6 +3,7 @@
 // bench's own (kept the same: change both, or neither).
 import { JOB3 } from '../../src/sim/jobs3.js';
 import { rotHold } from '../../src/sim/rotation.js';
+import { secondPress } from '../balance.mjs';
 const AVG = true;
 const rotWait = (w, k) => rotHold(w, k);
 function avgState(w, ranged) {
@@ -28,6 +29,7 @@ export function avgBot(w, near, nd, ranged) {
   }
   // (2.84.2) and walks back out when the boss has come close (looked at once every second and a half: an average player lets it slip)
   if (ranged && near && nd < 3.5 && !p.form && !p.channel && !(p.channelT > 0) && !p.hold && !p.dash && w.time > (w._avg.off || 0)) { w._avg.off = w.time + 1.5; const a = Math.atan2(p.z - near.z, p.x - near.x), c = w.clampToArena(p.x + Math.cos(a) * 4, p.z + Math.sin(a) * 4, 0.6); w.command({ type: 'move', x: c.x, z: c.z }); w._avg.walk = w.time + 0.55; return; }
+  { const k = near ? secondPress(w, p) : null; if (k) w.command({ type: 'cast', slot: k, x: near.x, z: near.z, free: true }); } // (2.86.0) the second half of a skill that has one
   if (w.time < (w._avg.walk || 0)) return;
   if (near && p.targetId !== near.id) w.command({ type: 'attack', id: near.id });
   const ok = (k) => {
@@ -76,7 +78,7 @@ export function avgBot(w, near, nd, ranged) {
   // (1.74.38) advanced: the combo's next key first (an average player plays the combo it learned)
   const combo = w.jobOn() && JOB3[w.jobOn()] ? JOB3[w.jobOn()].rot.seq : null, nextK = combo ? combo[p.j3rot && w.time - p.j3rot.at <= 3 ? p.j3rot.i : 0] : null;
   const pri = process.env.BOOK === '0' ? ['w', 'q', 'r', 'e'] : process.env.SLOTS ? process.env.SLOTS.split(',') : (process.env.NOFIFTH ? [] : ['fifth']).concat(w.kit.en2 && w.kit.en2.burstBuff ? ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3', 'e'] : ['w', 'q', 'r', 'en2', 'en1', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e']); // (skills rework) the 5th Job first, when it is there (NOFIFTH=1: without it) // (1.75) X and C when open (en2 first while X's work stands: an average player plays them as a pair)
-  if (near && nd < (ranged ? 12 : 6)) for (const k of (nextK && !process.env.SLOTS ? [nextK, ...pri.filter((s) => s !== nextK)] : pri)) if (w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k) && !moonKept(w, k, w._avg && w._avg.ready[k]) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100)) && !rotWait(w, k)) { castK(k); break; }
+  if (near && nd < (ranged ? 12 : 6)) for (const k of (nextK && !process.env.SLOTS ? [nextK, ...pri.filter((s) => s !== nextK)] : pri)) if (w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && !finaleWait(k) /* (2.86.0) kept for the form's end: it held up every other key till then */ && w.abilityUnlocked(k) && ok(k) && !moonKept(w, k, w._avg && w._avg.ready[k]) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100)) && !rotWait(w, k)) { castK(k); break; }
 }
 
 /** (2.39.0) An average player against a boss's dance (sim/dance.js): one pale blow in two turned, two red ones in three walked out of (from a

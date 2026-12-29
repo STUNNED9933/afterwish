@@ -3740,7 +3740,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check('tooltips: every skill of every class and subclass comes apart into base, per level and ratio, and adds up to what it deals', bad.length === 0 && n === 64 + (CONFIG.MENDER ? 12 : 0), bad.join(', ') || `${n} skills`); // (1.31: 12 subclasses)
   const d = new World({ seed: 2, mode: 'explore', cls: 'archer', save: { v: 2, cls: 'archer', level: 60, skillPoints: 59, spec: 'sharpshooter' } });
   d.enterForm('sharpshooter'); /* (2.86.0) Deadeye is what ends Dragonsight */
-  check("tooltips: Deadeye's damage is shown as scaling with attacks per second", d.abilityBreakdown('r').asScales && !d.abilityBreakdown('q').asScales);
+  check("tooltips: Deadeye's damage is its attack damage alone now, as every finisher's is", !d.abilityBreakdown('r').asScales && d.abilityBreakdown('r').final > 0);
 }
 // --- Banked progress (0.53): bounties and side quests count what you already did ---
 {
@@ -5470,11 +5470,11 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
   e.hp = e.maxHp = 1e8;
   p.x = p.px = e.x + 10; p.z = p.pz = e.z;
   for (let i = 0; i < 30; i++) w.step(CONFIG.TICK);
-  p.cd.r = 0; w.events = [];
+  w.enterForm('sharpshooter'); for (let i = 0; i < 60; i++) w.step(CONFIG.TICK); /* (2.86.0) it ends Dragonsight */ p.castLock = 0; p.cd.r = 0; w.events = [];
   w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z });
   const eyes = [];
   for (let i = 0; i < 90; i++) { p.hp = p.stats.maxHp; w.step(CONFIG.TICK); for (const v of w.events) if (v.type === 'cast' && v.fx === 'deadeye') eyes.push(v); w.events = []; }
-  check('...a Sharpshooter\'s shadow looses its own Deadeye a breath after yours, from where it stands', w.kit.r.type === 'deadeye' && eyes.length === 2 && !eyes[0].echo && eyes[1].echo && (eyes[0].x !== eyes[1].x || eyes[0].z !== eyes[1].z), JSON.stringify(eyes.map((v) => [v.x, v.z, v.echo])));
+  check('...a Sharpshooter\'s shadow looses its own Deadeye a breath after yours, from where it stands', eyes.length === 2 && !eyes[0].echo && eyes[1].echo && (eyes[0].x !== eyes[1].x || eyes[0].z !== eyes[1].z), JSON.stringify(eyes.map((v) => [v.x, v.z, v.echo])));
   const w2 = make('archer', 'sharpshooter', {});
   check('...no shade without it', !w2.player.shadeAt);
   const w3 = make('mage', null, { d: 'shadowdancer' });

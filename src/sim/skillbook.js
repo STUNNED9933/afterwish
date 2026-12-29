@@ -95,9 +95,9 @@ export const BOOK = {
     b1: sig('b1', 'stream', { name: 'Kestrel', icon: 'feather_fan', cd: 12, range: 9,
       rule: 'The Gale: every arrow of it that strikes fills it.',
       desc: 'Leap up on the wind to where you aim (up to 9 m), out of reach of everything, loosing ten arrows at the enemies below. You land in a burst of air that throws everything within 4 m up off its feet.' }),
-    b2: sig('b2', 'lane', { name: 'Crosswind', icon: 'crosswind', cd: 13, range: 14,
+    b2: sig('b2', 'lane', { name: 'Crosswind', icon: 'crosswind', cd: 13, range: 26,
       rule: 'The Gale: every enemy the twister cuts fills it.',
-      desc: 'A twister 14 m the way you aim. It lifts what it meets off the ground and whirls it round, cutting it all the way, then bursts and flings everything out. Enemies too heavy to lift hold it where they stand for a moment, and are cut the more.' }),
+      desc: 'A twister, sent as far as you point: up to 26 m, and it is there as soon whether that is near or far. It lifts what it meets off the ground and whirls it round, cutting it all the way, then bursts and flings everything out. Enemies too heavy to lift hold it where they stand for a moment, and are cut the more.' }),
     b3: sig('b3', 'gyre', { name: 'Turning Wind', icon: 'turning_wind', cd: 20, range: 13,
       rule: 'The Gale: every shot it turns back fills it.',
       desc: 'A turning wind 5 m round, on a spot up to 13 m away, for 4.5 seconds. Every enemy shot that enters it is turned back on whoever loosed it; enemies in it are cut and slowed by 30%.' }),
@@ -273,7 +273,7 @@ const MORE_PASSIVES = {
   },
   windrunner: {
     p2: { name: 'Tailwind', icon: 'pv_windrunner_p2', apply: pr('tailwind'), desc: `Headwind takes ${PR.tailwind.back} seconds off your other cooldowns for each enemy it blows through (up to ${PR.tailwind.most}). The wind you send out comes back to you.` },
-    p3: { name: 'Gale Heart', icon: 'pv_windrunner_p3', apply: pr('galeHeart'), desc: `Every ${PR.galeHeart.every === 5 ? 'fifth' : PR.galeHeart.every + 'th'} arrow you loose (basic attacks, Barrage and Hurricane's too) is a gale arrow: ${pct(PR.galeHeart.more)}% harder, and what it strikes is Windswept. Your bow lays the mark without Headwind.` },
+    p3: { name: 'Gale Heart', icon: 'pv_windrunner_p3', apply: pr('galeHeart'), desc: `Every ${PR.galeHeart.every === 5 ? 'fifth' : PR.galeHeart.every + 'th'} arrow you loose (basic attacks and Hurricane's too) is a gale arrow: ${pct(PR.galeHeart.more)}% harder, and what it strikes is Windswept. Your bow lays the mark without Headwind.` },
   },
   assassin: {
     p1: { name: 'Keen Edge', icon: 'pv_assassin_p1', apply: pr('keenEdge'), desc: `Your critical hits deal a further ${pct(PR.keenEdge.base)}% damage, and ${pct(PR.keenEdge.base + PR.keenEdge.crit)}% on an enemy with no other enemy within ${PR.keenEdge.alone} m of it. Alone, it has no one to hide behind.` },

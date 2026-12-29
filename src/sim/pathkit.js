@@ -196,15 +196,6 @@ export const pathKitMethods = {
     }
     return t;
   },
-  /** The gust a Windrunner lands in off the end of her rope (sim/rkeys.js Kite). */
-  pathGust(d) {
-    const p = this.player;
-    if (p.dead) return;
-    for (const e of this.sigRingFoes(p.x, p.z, PATHN.gustR)) this.hitEnemy(e, d.dmg * PATHN.gust, { source: d.slot });
-    p.cd.e = 0;
-    this.emit('path', { k: 'gust', spec: 'windrunner', x: p.x, z: p.z, r: PATHN.gustR });
-  },
-
   // ---- Mage (2.43.0)
   /** The Fan, about to sweep toward `a`: { n, arc } of it, once the path has had its say. */
   pathFan(slot, dmg, a, range, n, arc) {

@@ -24,7 +24,9 @@ export const LEDGER_RUNGS = [
 export const LEDGER_BAND = 0.12;
 // (2.37.0) What the middle of the twelve dealt at each rung in 2.36.0, on the same fights: the fit aims here, so evening the kits among
 // themselves can never move the whole game (enemies' health is set against it). Change it only when all of them are meant to hit harder or softer.
-export const LEDGER_MID = [8160, 42830, 165000 /* (2.63.0) what it was: the middle of 2.62.0 */, 1129600, 6504300, 48713300];
+// (2.86.0) Raised by 22%, and nobody hits harder or softer for it on the whole: the bench held every other key back while a finisher waited for the end of its form (test/bench-dps.mjs finaleWait), so what a
+// Limit Break is worth was hardly counted. Measured rightly the middle of the twelve stood here already, and some were far from it (a Corsair at 173%, a Shadowdancer at 97%).
+export const LEDGER_MID = [9955, 52250, 201300, 1378100, 7935200, 59430200];
 // Kits whose two minutes hang on a roll of the dice (the Sharpshooter's dragon waking, the Corsair's luck): the same
 // fights measured twice over other seeds moved them 20 to 30% (tools/ledger.mjs SEED0=30), so their band is wider
 export const LEDGER_NOISY = { sharpshooter: 0.35, corsair: 0.3, shadowdancer: 0.2 /* (2.38.0) how often his eclipse finds the boss in the open: 84 to 105% on the same table */ };
@@ -36,18 +38,18 @@ export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 
 export const LEDGER_PLAYED = { windrunner: 1.14, grovekeeper: 1.14, samurai: 1.08 };
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
-  berserker: [0.275, 0.362, 0.388, 0.419, 0.41, 0.414],
-  bulwark: [0.36, 0.576, 0.739, 0.69, 0.692, 0.744],
-  samurai: [0.665, 0.846, 0.842, 0.716, 0.633, 0.625],
-  sharpshooter: [0.59, 0.658, 0.874, 0.583, 0.418, 0.434],
+  berserker: [0.338, 0.438, 0.492, 0.522, 0.502, 0.502],
+  bulwark: [0.342, 0.556, 0.65, 0.616, 0.638, 0.696],
+  samurai: [0.508, 0.779, 0.787, 0.725, 0.655, 0.636],
+  sharpshooter: [0.483, 0.604, 0.614, 0.355, 0.309, 0.36],
   windrunner: [0.375, 0.364, 0.626, 0.626, 0.443, 0.39],
   grovekeeper: [1.325, 1.745, 1.949, 2.301, 1.594, 1.233],
-  assassin: [0.225, 0.298, 0.29, 0.243, 0.225, 0.203],
-  shadowdancer: [0.091, 0.187, 0.327, 0.266, 0.177, 0.134],
-  corsair: [1.24, 1.572, 1.701, 1.377, 1.267, 1.084],
-  pyromancer: [0.362, 0.531, 0.654, 0.679, 0.865, 0.788],
-  frostbinder: [1.009, 0.838, 0.894, 0.744, 0.838, 0.732],
-  leymage: [0.219, 0.318, 0.365, 0.402, 0.45, 0.364],
+  assassin: [0.243, 0.317, 0.286, 0.243, 0.216, 0.195],
+  shadowdancer: [0.111, 0.229, 0.398, 0.33, 0.22, 0.164],
+  corsair: [0.708, 1.338, 1.453, 1.045, 1.013, 0.995],
+  pyromancer: [0.328, 0.528, 0.642, 0.651, 0.776, 0.765],
+  frostbinder: [1.018, 0.974, 0.933, 0.756, 0.862, 0.741],
+  leymage: [0.196, 0.251, 0.312, 0.362, 0.383, 0.31],
   whalesinger: [1.498, 1.18, 1.496, 2.021, 2.266, 1.272],
   soulstitcher: [0.567, 0.478, 0.698, 1.093, 1.07, 0.816],
   dawnwing: [0.919, 0.74, 0.963, 1.232, 1.278, 0.989],

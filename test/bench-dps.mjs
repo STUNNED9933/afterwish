@@ -7,7 +7,7 @@ if (process.env.LEGACY) globalThis.__afterwishLegacySkills = true; // (skills re
 const { World } = await import(repo + '/src/sim/world.js');
 const { CONFIG } = await import(repo + '/src/config.js');
 const { MAPS } = await import(repo + '/src/sim/maps.js');
-const { geared, rkWait } = await import(repo + '/test/balance.mjs');
+const { geared, rkWait, secondPress } = await import(repo + '/test/balance.mjs');
 const { JOB3 } = await import(repo + '/src/sim/jobs3.js');
 const AW = await import(repo + '/src/sim/awaken.js');
 if (process.env.JOBDMG) { const { JOBS } = await import(repo + '/src/sim/jobs.js'); for (const s in JOBS) JOBS[s].dmg = Number(process.env.JOBDMG); } // (1.74.38) JOBDMG=1: what the job's own effects add, with no general step up
@@ -124,7 +124,6 @@ function bot(w, near, nd, ranged) {
   // off by itself when the form runs out)
   const finaleWait = (k) => k === 'r' && p.form && w.kit.r && w.kit.r.finale && w.kit.r.type !== 'wyrmshot' && p.form.t > 1.2;
   const castK = (k, hold = false) => { if (finaleWait(k) || k === process.env.OFF) return; /* (2.37.0) OFF=e: that key never pressed (tools/kitaudit.mjs) */ if (RUN === 0) CASTS[k] = (CASTS[k] || 0) + 1; const at = aimAt(k); w.command({ type: 'cast', slot: k, x: at.x, z: at.z, ...(hold ? { hold: true } : {}) }); if (AVG) w._avg.ready[k] = null; };
-  if (p.spec === 'sharpshooter' && !p.form && (p.hunger || 0) >= 100) castK('r'); // (28 Dec) her dragon's Hunger is full: R wakes it
   if (p.spec === 'windrunner' && !p.form && (p.gale || 0) >= 150 && ok('r')) castK('r'); // (1.14) the storm when the Gale is full
   // (1.16.18) Dragonsight's Wyrmshot: drawn in full, let go in the Perfect moment; (1.16.24) an average player picks a
   // stage (2 to 5) and lets go a little off the moment (late by about a tenth of a second, give or take 0.15)
@@ -146,13 +145,14 @@ function bot(w, near, nd, ranged) {
     // keeps it up, and her fight runs 2.5 times as long (146 s to 377 s on the Undertow, tools/dmgaudit.mjs)
     return;
   }
+  { const k = secondPress && near ? secondPress(w, p) : null; if (k && k !== process.env.OFF) w.command({ type: 'cast', slot: k, x: near.x, z: near.z, free: true }); } // (2.86.0)
   if (p.rk && near && process.env.OFF !== 'x' && !(rkWait ? rkWait(w, p) : true)) w.command({ type: 'cast', slot: p.rk.slot, x: near.x, z: near.z, free: true }); // (2.68.0) the R key's second press (sim/rkeys.js)
   if (p.quickShots > 0 || p.barrage || p.channelT > 0) return;
   // (1.35) the whole bar: the class skills (z x c) and the subclass's book (b1 b2 b3) too. BOOK=0: Q W E R only, as before.
   // (1.74.38) advanced: the combo's next key first (an average player plays the combo it learned)
   const combo = w.jobOn() && JOB3[w.jobOn()] ? JOB3[w.jobOn()].rot.seq : null, nextK = combo ? combo[p.j3rot && w.time - p.j3rot.at <= 3 ? p.j3rot.i : 0] : null;
   const pri = process.env.BOOK === '0' ? ['w', 'q', 'r', 'e'] : process.env.SLOTS ? process.env.SLOTS.split(',') : (process.env.NOFIFTH ? [] : ['fifth']).concat(w.kit.en2 && w.kit.en2.burstBuff ? ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3', 'e'] : ['w', 'q', 'r', 'en2', 'en1', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e']); // (skills rework) the 5th Job first, when it is there (NOFIFTH=1: without it) // (1.75) X and C when open (en2 first while X's work stands: an average player plays them as a pair)
-  if (near && nd < (ranged ? 12 : 6)) for (const k of (nextK && !process.env.SLOTS ? [nextK, ...pri.filter((s) => s !== nextK)] : pri)) if (k !== process.env.OFF && w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100)) && !rotWait(w, k)) { castK(k); break; }
+  if (near && nd < (ranged ? 12 : 6)) for (const k of (nextK && !process.env.SLOTS ? [nextK, ...pri.filter((s) => s !== nextK)] : pri)) if (k !== process.env.OFF && w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && !finaleWait(k) /* (2.86.0) kept for the form's end: it held up every other key till then */ && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100)) && !rotWait(w, k)) { castK(k); break; }
 }
 function clear(w) { w.loadMap('spire', MAPS.spire.portals[0].to); for (const e of w.enemies) e.dead = true; w.enemies = []; }
 let CASTS = {};

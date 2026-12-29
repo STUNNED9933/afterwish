@@ -26,6 +26,12 @@ const BAR = process.env.FARMBAR ? process.env.FARMBAR.split(',') : ['q', 'w', 'r
 const ROT_BAR = ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3'];
 /** (2.11.0) The recasts the bot presses: the class skills of 2.7 to 2.11 (Tripline is left out to trip; the R key has its own rule, rkWait). */
 const BOT_RECAST = new Set(['flail', 'pick', 'swap', 'sigil', 'rend', 'comet', 'needles', 'gun' /* (2.82.0) 'moon' is left to run: a player waits for the blow */]);
+/** (2.86.0) The second press of a skill that is only half done without it (Flush, Dragonline, Four Winds, Slipstream, the Elder's charge): the slot to press now, as an ordinary player would, or null. */
+const HALVES = { flush: 0.25, dline: 0.3, winds: 0.3, slip: 0.4, elder: 7 }; // (seconds after the press before it)
+export function secondPress(w, p) {
+  const R = p.sigRe, d = R && w.kit[R.slot]; if (!d || HALVES[d.sig] == null || p.dash || p.leap || p.dead) return null;
+  const S = p.halfAt && p.halfAt.R === R ? p.halfAt : (p.halfAt = { R, at: w.time }); return w.time - S.at >= HALVES[d.sig] ? R.slot : null;
+}
 /** (2.68.0) The R key's second press (sim/rkeys.js) as an ordinary player makes it: is it too soon? (It was Earthsplitter's rule, fissureWait.) */
 export function rkWait(w, p) {
   const R = p.rk, t = w.time - R.at, near = (r) => w.enemies.filter((e) => !e.dead && e.state !== 'spawn' && Math.hypot(e.x - p.x, e.z - p.z) - e.radius < r).length;
@@ -37,6 +43,7 @@ export function rkWait(w, p) {
   if (R.k === 'ice') return t < 0.9;
   if (R.k === 'breath') return t < RKEY.breath.close + (Math.floor(R.at * 7) % 3 === 0 ? -0.2 : 0.02); // (two of three in time)
   if (R.k === 'orrery') return t < 3.2;
+  if (R.k === 'dragon') return t < 3.4; // (2.86.0) Dragonback: most of the ride, then down on them
   return false;
 }
 export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.5, seed = 3, boss = false, rarity = 1, save = null, spec = null, job = false }) {
@@ -82,6 +89,7 @@ export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.
       if (!e.atk.parryable && remain < 0.3 && p.cd.e <= 0 && rnd() < parrySkill) w.command(w.kit.e && w.kit.e.type === 'leap' ? { type: 'cast', slot: 'e', x: e.x, z: e.z } : { type: 'cast', slot: 'e', x: p.x - (e.x - p.x), z: p.z - (e.z - p.z) }); // (1.14: a leap that hits lands on it)
     }
     for (const pr of w.projectiles) if (pr.owner === 'enemy' && pr.parryable !== false && Math.hypot(pr.x - p.x, pr.z - p.z) < 2.2 && p.parryT <= 0 && rnd() < parrySkill) w.command({ type: 'parry' });
+    { const k = near && secondPress(w, p); if (k) w.command({ type: 'cast', slot: k, x: near.x, z: near.z }); }
     if (p.rk && !rkWait(w, p)) { const e = near || p; w.command({ type: 'cast', slot: p.rk.slot, x: e.x, z: e.z }); } // (2.68.0) its second press when the time is right
     if (near && nd < (ranged ? 12 : process.env.LUNGEBOT ? 8 : 4)) { // (2.15.5) LUNGEBOT=1: a melee bot presses from lunge range, to measure sim/lunge.js
       // (gear rework) the whole bar, as a player presses it (it was Q, W and R: with haste they came back often enough to carry a fight)

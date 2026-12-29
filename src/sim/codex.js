@@ -48,8 +48,8 @@ export const CODEX_ENTRIES = {
   ],
   windrunner: [
     P('q', 'e', 'Riding the Gust', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'from' }, 'Let the wind out, then go with it.', 'Evasive Roll within a moment of Headwind leaves a burst of air where you were (4 m, 80% of Headwind).'),
-    P('w', 'q', 'Following Wind', 'spread', { most: 4, reach: 9, share: 0.4, prime: true }, 'After a barrage, the wind carries on.', 'Headwind right after Barrage blows on to 4 more enemies within 9 m (40%), leaving them Windswept.'),
-    P('e', 'w', 'Rolling Volley', 'burst', { r: 5, mult: 0.8, src: 'w', at: 'target' }, 'Roll, then loose a volley.', 'Barrage straight after Evasive Roll bursts again on its target (5 m, 80%).'),
+    P('w', 'q', 'Following Wind', 'spread', { most: 4, reach: 9, share: 0.4, prime: true }, 'After the darts, the wind carries on.', 'Headwind right after Four Winds blows on to 4 more enemies within 9 m (40%), leaving them Windswept.'),
+    P('e', 'w', 'Rolling Volley', 'burst', { r: 5, mult: 0.8, src: 'w', at: 'target' }, 'Roll, then go with the wind.', 'Four Winds straight after Evasive Roll bursts on its target (5 m, 80%).'),
     P('z', 'e', 'Gale Wake', 'nova', { r: 4, mult: 0.8, src: 'z', at: 'from' }, 'Call up the wind, then leave it behind.', 'Evasive Roll after Updraft leaves a burst of wind where you were (4 m, 80% of Updraft).'),
   ],
   grovekeeper: [

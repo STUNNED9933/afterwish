@@ -88,7 +88,7 @@ export class RKeyView {
   }
   update(world, dt) {
     const R = this.R, list = world.heroes && world.heroes.length ? world.heroes.map((h) => h.player) : [world.player], any = list.some((p) => p && (p.rk || p.ride)) || this.thrown;
-    starOrbits(R, list, dt, (p) => (p === world.player && R.hero ? R.hero.group.position : p)); // (2.90.0) starfx.js
+    starOrbits(R, [world.player, ...(world.mode === 'explore' && world.allies ? world.allies() : [])], dt, (p) => { if (p === world.player) return R.hero ? R.hero.group.position : p; const v = R.allyViews && R.allyViews.get(p.pid), g = v && v.model && v.model.group; return g ? g.position : p; }); // (2.90.0) starfx.js
     if (!any && !this.on) return;
     if (!this.ready) this.make();
     this.on = any;

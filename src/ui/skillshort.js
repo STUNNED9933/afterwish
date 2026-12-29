@@ -223,7 +223,7 @@ export const SKILL_SHORT = {
   'Shadow Cut': 'Two wide cuts at an enemy; your shadows copy them.',
   'Gathering Dark': 'Surround an enemy with three of your shadows.',
   'Umbral Blink': 'Blink instantly; your next skill deals double.',
-  'Sunwave': 'Three waves of fire roll forward and burn everything they pass.',
+  'Sunwave': 'One wing throws fire, then the other, then both: a great bird of fire that throws them up.',
   'Skyfall Dive': 'Fly up and dive onto a spot, exploding in fire.',
   'Wingbeat': 'Fly forward on a wave of fire and blast enemies where you land.',
   'Rebirth Nova': 'Explode, setting off every burn at once. Ends the Phoenix.',

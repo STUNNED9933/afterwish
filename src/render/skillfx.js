@@ -773,11 +773,14 @@ export function skillFx(r, ev, world, an, fx) {
       }
       return true;
     }
-    case 'sunwave':
-      // (1.16.5) the first wave leaves with a great beat of the wings
-      V.emit({ x, y: 1.3, z, n: 1, frame: F.GLOW, color: 0xffb040, size: 5, size1: 7, life: 0.25, always: true });
-      shake(0.25);
+    case 'sunwave': { // (1.16.5; 2.91.0) off the wing that throws it: right, left, both
+      const n = ev.step || 0, a = ev.dir || 0, B = ev.ally ? r.birds && r.birds.get(ev.hero) : r.phoenix, W = (B && B.wrists && B.wrists()) || [], pts = n === 2 ? W : W.length ? [W[n]] : [];
+      for (const w of pts) for (let i = 0; i < 14; i++) V.emit({ x: w.x + rnd(0.8), y: 1.6 + rnd(1), z: w.z + rnd(0.8), n: 1, frame: i % 2 ? F.FLAME : F.FEATHER, color: 0xffd060, color2: 0xff2a08, size: i % 2 ? 1.5 : 0.5, size1: 0.2, life: 0.5, dir: a, cone: 0.6, speed: 13, up: 2, drag: 1.5, spin: 6 });
+      V.emit({ x: x + Math.cos(a) * 2, y: 1.5, z: z + Math.sin(a) * 2, n: 1, frame: F.GLOW, color: 0xffa040, size: n === 2 ? 6 : 3, life: 0.14, always: true });
+      if (n === 2) { V.decal({ x: x + Math.cos(a) * 2, z: z + Math.sin(a) * 2, kind: 'scorch', size: 7, color: 0xff5a10, dur: 1.4, alpha: 0.6 }); V.disc({ x, z, r0: 1, r1: 7, color: 0xff7a20, dur: 0.35, alpha: 0.35 }); }
+      shake(n === 2 ? 0.45 : 0.16);
       return true;
+    }
     case 'whiteout': {
       // (1.16.13) Whiteout: she is gone into a burst of snow and white light
       V.emit({ x, y: 1.2, z, n: 1, frame: F.GLOW, color: 0xffffff, size: 5, size1: 9, life: 0.35, always: true });
@@ -1857,12 +1860,19 @@ export function shotFx(r, pr, m) {
       // (1.16.5) a great wave of fire rolling forward: flames along its whole width, bright at its crest
       const len = Math.hypot(vx, vz) || 1, nx = -vz / len, nz = vx / len;
       const W = (pr.radius || 3);
-      for (let i = -3; i <= 3; i++) {
-        const k = i / 3, bend = (1 - k * k) * 0.8;
-        V.emit({ x: x + nx * W * k + (vx / len) * bend, y: 0.9, z: z + nz * W * k + (vz / len) * bend, n: 1, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 1.5 - Math.abs(k) * 0.5, size1: 0.2, life: 0.35, speed: 0.6, up: 2.5, always: i === 0 });
+      for (let i = 0; i < 4; i++) { // (2.91.0) the feathers are phoenix.js's: the fire they leave in the air behind them, no two alike
+        const k = rnd(1), bend = (1 - k * k) * 1.5 - 1.4 - Math.random();
+        V.emit({ x: x + nx * W * k + (vx / len) * bend, y: 1 + rnd(0.5), z: z + nz * W * k + (vz / len) * bend, n: 1, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 0.9 + Math.random() * 0.7, size1: 0.15, life: 0.3 + Math.random() * 0.2, speed: 0.8, up: 1.8, always: i === 0 });
       }
       V.emit({ x, y: 1.1, z, n: 1, frame: F.GLOW, color: 0xffa040, size: W * 2.6, life: 0.08, always: true });
       if (Math.random() < 0.7 * q) V.emit({ x: x + nx * W * rnd(1), y: 0.5, z: z + nz * W * rnd(1), n: 1, frame: F.EMBER, color: 0xffd27a, color2: 0xff5a10, size: 0.22, life: 0.6, up: 1.5, speed: 1 });
+      return true;
+    }
+    case 'sunbird': { // (2.91.0) the bird itself is phoenix.js's: the fire that pours off it, and the ground alight under it
+      const len = Math.hypot(vx, vz) || 1, nx = -vz / len, nz = vx / len, W = pr.radius || 4.4;
+      for (let i = 0; i < 5; i++) { const k = rnd(1); V.emit({ x: x + nx * W * k - (vx / len) * Math.abs(k) * 1.4, y: 1.5 + rnd(0.5), z: z + nz * W * k - (vz / len) * Math.abs(k) * 1.4, n: 1, frame: F.FLAME, color: 0xffd060, color2: 0xff2a08, size: 1.5, size1: 0.2, life: 0.45, speed: 0.8, up: 1.6, always: i < 2 }); }
+      V.emit({ x: x + nx * W * rnd(0.8), y: 0.4, z: z + nz * W * rnd(0.8), n: 1, frame: F.EMBER, color: 0xffd27a, color2: 0xff5a10, size: 0.26, life: 0.8, up: 2, speed: 1.5 });
+      if (Math.random() < 0.4) V.decal({ x, z, kind: 'scorch', size: W * 1.2, color: 0xff5a10, dur: 0.9, alpha: 0.4 });
       return true;
     }
     case 'firetrail':

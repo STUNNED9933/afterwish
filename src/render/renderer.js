@@ -107,7 +107,7 @@ import { PingLights } from './pingfx.js'; // (2.66.0)
 import { lootGlow, lootStep } from './lootfx.js'; // (2.87.0) what is round a drop
 import { Vfx, F as VF, skillIce, UP as VUP, windMat, wellMat, softBeam } from './vfx.js'; // (1.14) real skill effects
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; // (2.45.0)
-import { PhoenixBody } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
+import { PhoenixBody, phoenixAct, syncFlock } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
 import { createTroveFx } from './trovefx.js'; // (1.74)
 import { SIGIL_COL } from './sigfx.js'; // (2.11.0)
@@ -4504,6 +4504,7 @@ export class Renderer {
       case 'swing': {
         // (a friend's swing animates their model, not this player's: 0.41.1)
         const an = ev.ally ? this.allyAnim(ev.hero) : this.heroAnim;
+        phoenixAct(this, ev, 'spit');
         an.swing = 0;
         const melee = (ev.ally ? an.cls : this.heroCls) !== 'archer' && ((ev.ally ? an.cls : this.heroCls) !== 'mage' || (!ev.ally && p.form && p.form.id === 'frostbinder'));
         // (1.31.2) a melee swing's blade meets the enemy as the blow lands (the end of the wind-up), not after it
@@ -4550,7 +4551,7 @@ export class Renderer {
         if (ev.move && !ev.noMove && !ev.echo && !ev.auto) an.move = ev.move; // (1.35: nor a mastery that cast itself: the hero's hands stay their own) (1.34) a shaped skill names its own move
         else if (['leycircle', 'zero2', 'castShadow', 'turret', 'flamestep', 'rimestep', 'wyrmstep', 'umbralblink', 'wingbeat2'].includes(fx) && !ev.echo && !ev.auto) an.move = fxMove(fx); // (they send noMove, and the hero stood still for them)
         else if (fx !== 'cone' && !ev.noMove && !ev.echo && !ev.auto) an.move = fx; // a skill with its own animation (0.96: a shade's copy moves the shade, not you) (rigged.js moves; noMove: the shot that ends a channel, already animated)
-        if (this.phoenix && this.formNow === 'pyromancer') this.phoenix.flap(); // (1.16) a great wingbeat with every skill
+        phoenixAct(this, ev, fx); // (1.16; 2.91.0: each key its own movement, a friend's too)
         if (this.vfx && skillFx(this, ev, world, an, fx)) break; // (1.14) drawn with real effects
         if (fx === 'cone') {
           if (!ev.auto) { an.swing = 0; an.swingDur = 0.2; }
@@ -5168,7 +5169,7 @@ export class Renderer {
         if (this.phoenixOn && this.phoenix) {
           // (1.16.8) the Phoenix guards too, where you can see it: its wings flare and a ring of light round it
           const g = this.phoenix.group.position;
-          this.phoenix.flap(0.8);
+          this.phoenix.act('guard'); // (2.91.0) wings shut in front of it
           this.flash(this.ringGeo(), { x: g.x, z: g.z, y: g.y, color: COLORS.parry, from: 3.6, to: 2.6, dur: 0.3, opacity: 0.8 });
         }
         break;
@@ -8007,7 +8008,7 @@ export class Renderer {
     }
     if (this.hero && this.hero.group) this.hero.group.visible = !(world.player.requiem || world.player.verdict || (world.player.form && world.player.form.id === 'windrunner') || this.phoenixOn);
     this.leyPool(world, dt); // (1.56) // (1.14) melted into the shadow; (1.16) or become the wind, or the Phoenix
-    this.syncAllies(world, alpha, dt);
+    this.syncAllies(world, alpha, dt); syncFlock(this, world, dt, alpha); // (2.91.0) friends who are the Phoenix, and the birds of fire thrown (phoenix.js)
     this.syncEchoes(world, dt); // (1.87)
     {
       // (1.9) stickers over heads: yours and every other player's here

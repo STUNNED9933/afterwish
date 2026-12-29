@@ -259,7 +259,7 @@ export function skillPreview(world, slot, gx, gz, hx, hz) {
   const out = { shape, hx, hz, dir, range, radius, width: def.width || def.line || 1.2, angle: Math.min(Math.PI * 2, (def.angle || 1.6) * (m[slot + 'Angle'] || 1)), tx: hx + Math.cos(dir) * reach, tz: hz + Math.sin(dir) * reach };
   if (shape === 'path') out.len = Math.max(def.minRange || 0, Math.min(range, d));
   if (shape === 'line') out.len = range;
-  if (def.type === 'waves') out.width = radius * 2;
+  if (def.type === 'waves') { const st = (def.steps || [])[p.combo && p.combo.slot === slot ? p.combo.n : 0] || {}; out.width = 2 * (st.radius || def.radius) * (m[slot + 'Radius'] || 1); if (out.len) out.len = (st.range || def.range) * (m[slot + 'Range'] || 1); } // (2.91.0)
   if (def.type === 'broadside') { out.width = radius * 2; out.len = reach + radius; }
   if (shape === 'cone') out.len = range;
   if (shape === 'self') [out.tx, out.tz] = [hx, hz];

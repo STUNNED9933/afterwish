@@ -1,172 +1,174 @@
 // (1.16) The Phoenix form: the Pyromancer becomes a bird of fire, not a mage with wings.
-//
-// The body is a Tripo model (fx_phoenix, a prop: no rig). Its wings beat in the vertex shader: every vertex is lifted
-// by how far out along the wing it sits, on a wave that runs from the shoulder to the tip, so the feathers lag the
-// shoulder as a real wingbeat does. It glides slowly while still, beats hard while moving, and gives one great beat
-// with every skill. It leans into turns and bobs with each beat.
+// (2.91.0) A living bird. Ko Ko, 29 December 2026: "just need to improve the bossing form model. it needs great animations on the attacks, and the model needs to feel alive like a real phoenix", "it needs proper
+// flapping of wings when moving as well". It was one stiff model whose wings were waved by a shader. Now it is made here, feather by feather, on a skeleton: a wing has a shoulder, an elbow and a wrist, reaches out
+// on the way down and folds on the way up, as a real one does; every feather lags behind the bone it grows from and burns at its tip; the neck, the beak, the crest and five long tail feathers move by themselves.
+// Every key has its own movement (ACTS). Nothing is loaded: no model file.
 import * as THREE from 'three';
+import { heightAt } from './terrain.js';
 
-let loading = null;
-function loadBody() {
-  if (!loading) {
-    loading = (async () => {
-      if (typeof location !== 'undefined' && location.protocol === 'file:') return null;
-      try {
-        const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
-        const { MeshoptDecoder } = await import('three/examples/jsm/libs/meshopt_decoder.module.js');
-        const loader = new GLTFLoader();
-        loader.setMeshoptDecoder(MeshoptDecoder);
-        const g = await loader.loadAsync('models/fx_phoenix.glb');
-        return g.scene;
-      } catch {
-        return null;
-      }
-    })();
+export const PHOENIX = { span: 9, hover: 2.3, scale: 0.86 };
+const TAU = Math.PI * 2, V3 = THREE.Vector3, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, ease = (k) => k * k * (3 - 2 * k), rad = (d) => (d * Math.PI) / 180;
+
+// ---------------------------------------------------------------- what the feathers are made of
+const NOISE = 'float h21(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); } float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }';
+const TONE = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n';
+const LIGHT = 'float lit(vec3 n) { n = normalize(n); return 0.52 + 0.3 * n.y + 0.34 * max(0.0, dot(n, normalize(vec3(0.45, 0.75, 0.5)))); }';
+const featherMat = (U) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: U,
+  vertexShader: `attribute vec4 aA; uniform float uT; varying vec2 vUv; varying vec4 vA; varying vec3 vN;
+    void main() { vec3 p = position; float u = uv.x; p.y += aA.z * u * u + 0.02 * sin(uT * 9.0 + aA.y * 40.0 + u * 5.0) * u * u; vUv = uv; vA = aA; mat3 m = mat3(instanceMatrix); vN = mat3(modelMatrix) * (m * vec3(normal.x - aA.z * u * 1.5, normal.y, normal.z)); gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(p, 1.0); }`,
+  fragmentShader: `uniform float uT, uGlow, uGone; varying vec2 vUv; varying vec4 vA; varying vec3 vN; ${NOISE} ${LIGHT}
+    void main() { float u = vUv.x, e = abs(vUv.y), heat = vA.x, s = vA.y * 57.0; float n = vn(vec2(u * 7.0 - uT * 3.2, vUv.y * 3.0 + s)) * 0.65 + vn(vec2(u * 15.0 - uT * 6.0, vUv.y * 7.0 + s)) * 0.35;
+      float tip = 0.93 - vA.w * 0.2 + n * 0.26 * (0.4 + vA.w); if (u > tip) discard; if (uGone > 0.0 && n * 0.7 + (1.0 - u) * 0.4 < uGone * 1.15) discard;
+      vec3 deep = mix(vec3(0.3, 0.012, 0.01), vec3(0.72, 0.17, 0.015), heat), mid = mix(vec3(0.86, 0.09, 0.012), vec3(1.0, 0.5, 0.06), heat), hot = mix(vec3(1.0, 0.42, 0.05), vec3(1.0, 0.86, 0.4), heat);
+      float barb = 0.5 + 0.5 * sin((u * 46.0 - e * 16.0)); vec3 c = mix(deep, mid, smoothstep(0.02, 0.5, u)); c = mix(c, hot, smoothstep(0.55, 0.95, u + (n - 0.5) * 0.3) * (0.45 + vA.w * 0.5)); c *= 0.86 + 0.16 * barb;
+      c = mix(c, hot, smoothstep(0.62, 0.98, e) * 0.42); c = mix(c, hot * 1.1, (1.0 - smoothstep(0.03, 0.1, e)) * 0.55 * (1.0 - u * 0.5)); c *= mix(0.62, 1.0, smoothstep(0.0, 0.34, u)); c *= gl_FrontFacing ? lit(vN) : 0.8 + 0.2 * lit(-vN); /* (the light of the fire comes through a wing seen from below) */
+      float brim = smoothstep(tip - 0.1, tip, u); c += vec3(1.0, 0.62, 0.18) * brim * (0.5 + vA.w); c += vec3(1.0, 0.36, 0.06) * uGlow * (0.16 + 0.55 * n * u); c += vec3(1.0, 0.75, 0.4) * smoothstep(0.0, 0.18, uGone) * 0.8;
+      gl_FragColor = vec4(pow(max(c, 0.0), vec3(2.1)) * 1.75, 1.0); ${TONE} }` });
+const bodyMat = (U) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: U, vertexShader: 'attribute float aH; varying float vH; varying vec3 vN; varying vec3 vP; void main() { vH = aH; vP = position; vN = mat3(modelMatrix) * normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform float uT, uGlow, uGone; varying float vH; varying vec3 vN; varying vec3 vP; ${NOISE} ${LIGHT} void main() { float n = vn(vP.xz * 6.0 + vP.y * 4.0 - uT); if (uGone > 0.0 && n < uGone * 1.1) discard; vec3 c = mix(vec3(0.55, 0.05, 0.01), vec3(1.0, 0.6, 0.12), vH) * (0.8 + 0.3 * n) * lit(vN); c += vec3(1.0, 0.4, 0.08) * uGlow * 0.35; gl_FragColor = vec4(pow(max(c, 0.0), vec3(2.1)) * 1.75, 1.0); ${TONE} }` });
+const tailMat = (U) => new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: U, vertexShader: 'attribute float aS; varying vec2 vUv; varying float vS; void main() { vUv = uv; vS = aS; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform float uT, uGlow, uGone; varying vec2 vUv; varying float vS; ${NOISE}
+    void main() { float u = vUv.x, y = vUv.y, e = abs(y), n = vn(vec2(u * 16.0 - uT * 4.0, y * 3.0 + vS * 9.0)) * 0.6 + vn(vec2(u * 34.0 - uT * 7.0, y * 6.0 + vS * 5.0)) * 0.4; float w = mix(0.3, 0.16, smoothstep(0.0, 0.25, u)) + 0.72 * smoothstep(0.48, 0.8, u) * (1.0 - smoothstep(0.86, 1.02, u + 0.1 * n)); w *= smoothstep(0.0, 0.05, u) * (0.86 + 0.3 * (n - 0.5));
+      float barb = 0.5 + 0.5 * sin(u * 150.0 - e * 26.0); if (e > w + 0.07 * barb || u > 0.97) discard; if (uGone > 0.0 && n < uGone * 1.1) discard;
+      vec3 c = mix(vec3(1.0, 0.6, 0.12), vec3(0.62, 0.03, 0.012), smoothstep(0.98, 0.7, e / max(w, 0.05))); c = mix(c, vec3(0.98, 0.3, 0.03), smoothstep(0.75, 0.2, e / max(w, 0.05)) * 0.8); c = mix(c, vec3(1.0, 0.75, 0.28), (1.0 - smoothstep(0.03, 0.1, e)) * 0.75); c *= 0.8 + 0.25 * barb;
+      float drop = length(vec2((u - 0.82) * (u < 0.82 ? 7.0 : 12.0), y * 1.7)); c = mix(c, vec3(1.0, 0.62, 0.1), smoothstep(0.8, 0.6, drop) * 0.85); c = mix(c, vec3(1.0, 0.93, 0.62), smoothstep(0.42, 0.2, drop));
+      c += vec3(1.0, 0.45, 0.08) * (uGlow * 0.3 + 0.18 * n); gl_FragColor = vec4(pow(max(c, 0.0), vec3(2.1)) * 1.75, 1.0); ${TONE} }` });
+
+function featherGeo() { const N = 8, P = [], UV = [], IX = []; for (let i = 0; i <= N; i++) { const u = i / N, w = 0.5 * Math.min(1, u / 0.16 + 0.28) * Math.pow(Math.max(0, 1 - u ** 3.4), 0.62), y = -0.1 * u * u; for (const v of [-1, 0, 1]) { P.push(u, y + (v ? 0 : 0.035 * (1 - u)), v * w); UV.push(u, v); } } for (let i = 0; i < N; i++) for (const k of [0, 1]) { const a = i * 3 + k; IX.push(a, a + 1, a + 3, a + 1, a + 4, a + 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(UV, 2)); g.setIndex(IX); g.computeVertexNormals(); return g; }
+
+// ---------------------------------------------------------------- how it moves
+// Channels: Lf Rf the wing up (radians), Ls Rs forward, Lo Ro folded (0 to 1), Lt Rt its front edge down; neck (forward and down), look (to a side), jaw; pitch (nose down), roll, yaw; lift and fwd in metres; glow.
+const both = (o) => { const r = {}; for (const k in o) if (/^W[fsot]$/.test(k)) r['L' + k[1]] = r['R' + k[1]] = o[k]; else r[k] = o[k]; return r; };
+const mirror = (K) => K.map(([t, o]) => { const r = {}; for (const k in o) r[/^L[fsot]$/.test(k) ? 'R' + k[1] : /^R[fsot]$/.test(k) ? 'L' + k[1] : k] = ['roll', 'yaw', 'look'].includes(k) ? -o[k] : o[k]; return [t, r]; });
+const LASH = [[0, {}], [0.3, { Rf: 1.0, Rs: -0.75, Ro: 0.12, Rt: -0.5, Lf: -0.15, Lo: 0.1, roll: 0.42, yaw: 0.35, look: 0.3, neck: -0.25, lift: 0.25 }], [0.52, { Rf: -0.05, Rs: 1.25, Ro: 0, Rt: 0.7, Lf: 0.35, Ls: -0.4, Lo: 0.05, roll: -0.5, yaw: -0.5, look: -0.2, neck: 0.3, jaw: 0.7, fwd: 0.7, glow: 0.8 }], [0.68, { Rf: -0.35, Rs: 1.05, Ro: 0.1, Rt: 0.4, Lf: 0.3, Ls: -0.3, roll: -0.35, yaw: -0.35, neck: 0.2, jaw: 0.5, fwd: 0.6, glow: 0.4 }], [1, {}]];
+export const ACTS = {
+  q1: { dur: 0.46, keys: LASH }, q2: { dur: 0.46, keys: mirror(LASH) },
+  q3: { dur: 0.82, keys: [[0, {}], [0.24, both({ Wf: 1.25, Ws: -0.55, Wo: 0, Wt: -0.5, pitch: -0.75, neck: -0.5, lift: 1.5, fwd: -0.6, jaw: 0.2, glow: 0.8 })], [0.42, both({ Wf: -0.15, Ws: 1.3, Wo: 0, Wt: 0.75, pitch: 0.3, neck: 0.45, lift: 0.5, fwd: 1.4, jaw: 1, glow: 1.6 })], [0.62, both({ Wf: -0.45, Ws: 0.95, Wo: 0.06, Wt: 0.4, pitch: 0.22, neck: 0.35, lift: 0.3, fwd: 1.2, jaw: 1, glow: 0.9 })], [1, {}]] },
+  spit: { dur: 0.32, keys: [[0, {}], [0.3, { neck: -0.5, jaw: 0.1 }], [0.55, { neck: 0.55, jaw: 1, glow: 0.5, fwd: 0.25 }], [1, {}]] },
+  beat: { dur: 0.6, keys: [[0, both({ Wf: 1.15, Ws: -0.2, Wo: 0 })], [0.18, both({ Wf: 1.3, Ws: -0.3, Wo: 0, glow: 1 })], [0.42, both({ Wf: -0.95, Ws: 0.45, Wo: 0, Wt: 0.5, lift: 0.9, glow: 1.4, jaw: 0.8 })], [0.62, both({ Wf: -0.7, Ws: 0.3, Wo: 0.2, lift: 0.7 })], [1, {}]], spin: 1 },
+  rise: { dur: 0.75, keys: [[0, both({ Wf: -0.5, Ws: 1.1, Wo: 0.55, pitch: -0.9, neck: 0.8, lift: -1.4, glow: 2.4 })], [0.45, both({ Wf: 1.25, Ws: -0.2, Wo: 0, pitch: -0.8, neck: -0.4, lift: 0.9, jaw: 1, glow: 2 })], [0.7, both({ Wf: -0.6, Ws: 0.2, Wo: 0, pitch: -0.3, lift: 0.9, jaw: 1, glow: 1 })], [1, {}]] },
+  nova: { dur: 0.7, keys: [[0, {}], [0.28, both({ Wf: -0.25, Ws: 1.45, Wo: 0.3, pitch: -0.7, neck: 0.8, lift: 0.8, glow: 2.4 })], [0.5, both({ Wf: 0.7, Ws: -0.35, Wo: 0, Wt: -0.2, pitch: -0.9, neck: -0.6, jaw: 1, lift: 1.8, glow: 3 })], [1, both({ Wf: 0.45, Ws: -0.3, Wo: 0, pitch: -0.9, neck: -0.5, jaw: 0.8, lift: 3.2, glow: 3 })]] },
+  guard: { dur: 0.45, keys: [[0, {}], [0.25, both({ Wf: 0.05, Ws: 1.35, Wo: 0.18, pitch: -0.45, neck: 0.4, glow: 1.6 })], [0.6, both({ Wf: 0.1, Ws: 1.25, Wo: 0.16, pitch: -0.4, neck: 0.3, glow: 0.9 })], [1, {}]] },
+  dive: { dur: 0.6, keys: [[0, both({ Wf: 0.9, Wo: 0 })], [0.16, both({ Wf: -0.85, Wo: 0, Ws: 0.3, pitch: -0.9, lift: 3, neck: -0.3 })], [0.34, both({ Wf: 0.5, Wo: 0.3, pitch: -0.3, lift: 5.4, neck: 0 })], [0.5, both({ Wf: 0.12, Wo: 0.96, Ws: -0.2, pitch: 1.05, lift: 4.6, neck: 0.15, glow: 1.4 })], [0.86, both({ Wf: 0.1, Wo: 1, Ws: -0.2, pitch: 1.2, lift: 0.4, neck: 0.1, jaw: 0.8, glow: 2.2 })], [0.94, both({ Wf: 0.95, Wo: 0, Ws: -0.35, Wt: -0.5, pitch: -0.7, lift: 0.1, jaw: 1, glow: 2.4 })], [1.35, both({ Wf: -0.6, Wo: 0, pitch: -0.35, lift: 0.4, glow: 0.8 })], [1.7, {}]], spinAt: [0.46, 0.86] },
+};
+const CH = ['Lf', 'Rf', 'Ls', 'Rs', 'Lo', 'Ro', 'Lt', 'Rt', 'neck', 'look', 'jaw', 'pitch', 'roll', 'yaw', 'lift', 'fwd', 'glow'];
+function sample(K, k, base, out) { let i = 0; while (i < K.length - 2 && k > K[i + 1][0]) i++; const [t0, a] = K[i], [t1, b] = K[i + 1], u = ease(clamp((k - t0) / Math.max(1e-4, t1 - t0))); for (const c of CH) { const A = c in a ? a[c] : base[c], B = c in b ? b[c] : base[c]; out[c] = lerp(A, B, u); } return out; }
+
+const GEO = {}; const X = new V3(1, 0, 0), Y = new V3(0, 1, 0), Z = new V3(0, 0, 1);
+const TAILS = [[0, 5.6, 0], [0.13, 4.7, 0.15], [-0.13, 4.7, -0.15], [0.22, 3.6, 0.32], [-0.22, 3.6, -0.32]], TN = 11;
+
+export class PhoenixBody {
+  constructor(scene, o = {}) {
+    this.scene = scene; this.group = new THREE.Group(); this.group.visible = false; this.group.renderOrder = 3; scene.add(this.group); this.k = o.scale || PHOENIX.scale;
+    const U = (this.uniforms = { uT: { value: 0 }, uGlow: { value: 0 }, uGone: { value: 0 } }); this.t = Math.random() * 9; this.ph = 0; this.boost = 0; this.gone = 1; this.bank = 0; this.lean = 0; this.base = {}; this.now = {}; this.mv = 0; this.vel = 0; this.hot = o.hot || 0;
+    // the feathers: which bone each grows from, where along it, which way when the wing is out and when it is folded, how long and wide, how bright (heat), how much its tip burns
+    const L = (this.feathers = []), add = (f) => L.push(Object.assign({ seed: ((L.length * 0.61803) % 1), lag: 0.2, y: 0, burn: 0 }, f));
+    for (const s of [-1, 1]) {
+      const flight = [];
+      for (let i = 0; i < 10; i++) { const k = i / 9; flight.push({ s, b: 2, at: 0.08 + 0.92 * k, out: lerp(-82, 2, k ** 0.9), fold: lerp(-16, -4, k), len: 2.0 + 0.8 * Math.sin(Math.PI * (0.16 + 0.62 * k)), w: 0.5 - 0.1 * k, heat: 0.12 + 0.12 * (1 - k), lag: 0.42 + 0.35 * k, burn: 0.75 + 0.25 * k }); }
+      for (let i = 0; i < 10; i++) { const k = i / 9; flight.push({ s, b: 1, at: 0.04 + 0.94 * k, out: lerp(-112, -100, k), fold: lerp(-146, -138, k), len: 1.85 + 0.2 * k, w: 0.54, heat: 0.26, lag: 0.3, burn: 0.5 }); }
+      for (let i = 0; i < 5; i++) { const k = i / 4; flight.push({ s, b: 0, at: 0.16 + 0.8 * k, out: lerp(-62, -72, k), fold: -30, len: 1.5 + 0.3 * k, w: 0.56, heat: 0.34, lag: 0.22, burn: 0.35 }); }
+      for (const f of flight) { add({ ...f, y: 0 }); add({ ...f, y: 0.05, len: f.len * 0.58, w: f.w * 0.94, heat: 0.52, lag: f.lag * 0.5, burn: 0.15 }); add({ ...f, y: 0.085, len: f.len * 0.36, w: f.w * 0.86, heat: 0.74, lag: f.lag * 0.3, burn: 0.05 }); add({ ...f, y: -0.05, len: f.len * 0.62, w: f.w, heat: 0.95, lag: f.lag * 0.5, burn: 0.05 }); }
+      for (let i = 0; i < 17; i++) { const k = i / 16, b = k < 0.27 ? 0 : k < 0.62 ? 1 : 2, at = b === 0 ? k / 0.27 : b === 1 ? (k - 0.27) / 0.35 : (k - 0.62) / 0.38; add({ s, b, at, out: b === 2 ? lerp(-62, -14, at) : b === 1 ? -74 : -52, fold: b === 1 ? -90 : -24, len: 0.44, w: 0.3, heat: 1, y: 0.115, fr: 0.09, lag: 0.08 }); }
+    }
+    for (let r = 0; r < 14; r++) { const k = r / 13, n = k < 0.62 ? 9 : 7; for (let i = 0; i < n; i++) add({ body: k, a: ((i + (r % 2) * 0.5) / n) * TAU, len: lerp(0.62, 0.3, clamp(k * 1.25)), w: lerp(0.42, 0.2, clamp(k * 1.2)), lag: 0.05 }); }
+    for (let i = 0; i < 9; i++) { const k = i / 8 - 0.5; add({ fan: k, len: 1.55 - Math.abs(k) * 0.9, w: 0.5, heat: 0.2, burn: 0.7, y: -Math.abs(k) * 0.05 }); } for (let i = 0; i < 7; i++) { const k = i / 6 - 0.5; add({ fan: k * 0.8, len: 0.85, w: 0.42, heat: 0.62, y: 0.07 }); }
+    for (let i = 0; i < 7; i++) add({ crest: i, len: 0.95 - Math.abs(i - 3) * 0.14, w: 0.17, heat: 0.75, burn: 1 });
+    const N = L.length, g = (GEO.f ||= featherGeo()).clone(); this.aA = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4); this.aA.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aA', this.aA); this.fm = new THREE.InstancedMesh(g, featherMat(U), N); this.fm.frustumCulled = false; this.group.add(this.fm);
+    // the body: a tube along its spine; the head and its beak
+    this.RS = 15; this.RA = 12; { const n = this.RS * (this.RA + 1), bg = new THREE.BufferGeometry(), IX = [], H = new Float32Array(n); bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); bg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); for (let i = 0; i < this.RS; i++) for (let j = 0; j <= this.RA; j++) { H[i * (this.RA + 1) + j] = 0.35 + 0.35 * (0.5 - 0.5 * Math.cos((j / this.RA) * TAU)); if (i < this.RS - 1 && j < this.RA) { const a = i * (this.RA + 1) + j, b = a + this.RA + 1; IX.push(a, b, a + 1, a + 1, b, b + 1); } } bg.setAttribute('aH', new THREE.BufferAttribute(H, 1)); bg.setIndex(IX); this.body = new THREE.Mesh(bg, bodyMat(U)); this.body.frustumCulled = false; this.group.add(this.body); }
+    const part = (geo, h) => { geo.setAttribute('aH', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count).fill(h), 1)); const m = new THREE.Mesh(geo, this.body.material); m.frustumCulled = false; return m; };
+    const hook = (len, w, drop) => { const c = new THREE.ConeGeometry(w, len, 7, 5).rotateX(Math.PI / 2).translate(0, 0, len / 2), P = c.attributes.position; for (let i = 0; i < P.count; i++) { const k = clamp(P.getZ(i) / len); P.setY(i, P.getY(i) * 1.1 - drop * k * k * k); } c.computeVertexNormals(); return c; };
+    this.head = new THREE.Group(); this.head.add(part(new THREE.SphereGeometry(0.25, 14, 10).scale(0.84, 0.86, 1.25), 0.72)); this.beakU = part(hook(0.56, 0.13, 0.24), 1.25); this.beakU.position.set(0, 0.01, 0.2); this.beakL = part(hook(0.36, 0.09, 0.03), 0.8); this.beakL.position.set(0, -0.06, 0.2); this.head.add(this.beakU, this.beakL);
+    const eye = new THREE.MeshBasicMaterial({ color: 0xffe9a0, toneMapped: false }), rim = new THREE.MeshBasicMaterial({ color: 0x3a0804 }); for (const s of [-1, 1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6).scale(0.5, 0.62, 1.7), rim), e = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6).scale(0.5, 0.62, 1.5), eye), br = part(new THREE.ConeGeometry(0.06, 0.4, 5).rotateX(-Math.PI / 2), 0.45); o.position.set(s * 0.185, 0.06, 0.14); e.position.set(s * 0.208, 0.055, 0.15); br.position.set(s * 0.17, 0.135, 0.06); br.rotation.set(-0.35, s * 0.22, 0); o.rotation.x = e.rotation.x = 0.3; this.head.add(o, e, br); } this.group.add(this.head);
+    // its feet, tucked up behind until it dives
+    this.feet = [-1, 1].map((s) => { const f = new THREE.Group(); for (const a of [-0.5, 0, 0.5, Math.PI]) { const c = part(hook(a === Math.PI ? 0.2 : 0.32, 0.045, 0.14), 0.9); c.rotation.y = a; f.add(c); } const leg = part(new THREE.CylinderGeometry(0.05, 0.09, 0.42, 6).translate(0, 0.2, 0), 0.7); f.add(leg); f.position.set(s * 0.2, -0.3, -0.25); this.group.add(f); return f; });
+    // the long tail feathers: chains that trail through the world
+    this.chains = TAILS.map(([x, len, sp], i) => ({ x, len, sp, i, P: Array.from({ length: TN }, () => new V3()), Q: Array.from({ length: TN }, () => new V3()) })); { const n = TAILS.length * TN * 2, tg = new THREE.BufferGeometry(), UV = new Float32Array(n * 2), S = new Float32Array(n), IX = []; TAILS.forEach((_, c) => { for (let i = 0; i < TN; i++) for (const v of [0, 1]) { const a = (c * TN + i) * 2 + v; UV[a * 2] = i / (TN - 1); UV[a * 2 + 1] = v * 2 - 1; S[a] = c; if (i < TN - 1 && !v) IX.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }); tg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); tg.setAttribute('uv', new THREE.BufferAttribute(UV, 2)); tg.setAttribute('aS', new THREE.BufferAttribute(S, 1)); tg.setIndex(IX); this.tail = new THREE.Mesh(tg, tailMat(U)); this.tail.frustumCulled = false; this.tail.visible = false; scene.add(this.tail); }
+    // its shadow: three soft shapes, as wide as the wings are now
+    this.sh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uL: { value: 1 }, uR: { value: 1 }, uA: { value: 0.4 } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float uL, uR, uA; varying vec2 vUv; float el(vec2 p, vec2 r) { return 1.0 - smoothstep(0.35, 1.0, length(p / r)); } void main() { float x = vUv.x, w = x > 0.0 ? uL : uR; float a = max(el(vUv - vec2(0.0, 0.05), vec2(0.13, 0.5)), el(vec2(abs(x) - 0.44 * w, vUv.y - 0.02 + 0.12 * abs(x)), vec2(0.52 * w + 0.02, 0.24))); gl_FragColor = vec4(0.05, 0.015, 0.02, a * uA); }' })); this.sh.frustumCulled = false; this.sh.visible = false; this.sh.renderOrder = 1; scene.add(this.sh);
+    this.wings = [-1, 1].map((s) => ({ s, q: [0, 1, 2].map(() => new THREE.Quaternion()), p: [0, 1, 2, 3].map(() => new V3()), fold: 0, f0: 0, v: 0 })); this.spine = Array.from({ length: this.RS }, () => ({ c: new V3(), t: new V3(), u: new V3(), r: new V3(), rad: 0.2 })); this.ready = true;
   }
-  return loading;
+
+  /** One key's own movement. `dur`: over how long, if the key says. */
+  act(name, dur) { const A = ACTS[name]; if (!A) return; this.a = { name, A, t: 0, dur: dur || A.dur, from: { ...this.now } }; }
+  /** A great beat (a skill with no movement of its own). */
+  flap(k = 1) { this.boost = Math.max(this.boost, 0.35 * k); }
+  /** (1.16.5) Skyfall Dive: beat up into the sky, fold the wings, and come down like a spear. */
+  dive(dur) { this.act('dive', Math.max(0.35, dur || 0.6)); }
+  /** Where fire streams off it now: the wingtips, the wrists, the ends of the tail (in the world). */
+  tips() { if (!this.group.visible) return null; const L = this.wings.map((w) => this.group.localToWorld(w.p[3].clone().addScaledVector(Z, -0.9))); L.push(this.chains[0].P[TN - 1].clone()); return L; }
+  wrists() { return this.group.visible ? this.wings.map((w) => this.group.localToWorld(w.p[2].clone().addScaledVector(Z, -1.2))) : null; }
+
+  update(dt, on, pos, facing, moving, floor = null) {
+    if (on && pos && !this.up) { this.up = true; this.a = null; this.now = {}; this.act('rise'); this.a.from = null; this.fresh = true; this.gone = 0.85; } if (!on && this.up) { this.up = false; if (!(this.a && this.a.name === 'nova')) this.act('nova', 0.6); this.last = pos ? { x: pos.x, y: pos.y, z: pos.z } : this.last; }
+    this.gone = on ? Math.max(0, this.gone - dt * 2.2) : Math.min(1, this.gone + dt * (this.a && this.a.name === 'nova' && this.a.t < this.a.dur * 0.45 ? 0 : 2.4)); const show = (on && !!pos) || (this.gone < 1 && !!this.last); this.group.visible = this.tail.visible = this.sh.visible = show; if (!show) { this.lastFacing = null; this.alt = null; this.last = null; return; } if (on) this.last = { x: pos.x, y: pos.y, z: pos.z }; pos = this.last; if (facing == null) facing = this.lastFacing || 0;
+    dt = Math.min(dt, 0.05); this.t += dt; const U = this.uniforms, B = this.base, g = this.group; this.boost = Math.max(0, this.boost - dt * 0.9); this.mv += ((moving ? 1 : 0) - this.mv) * Math.min(1, dt * 5); const mv = this.mv, bo = this.boost;
+    // ---- the beat: down with the wing out, up with it folded; harder and faster when it flies on
+    this.ph += dt * TAU * (lerp(1.05, 1.95, mv) + bo * 1.6); const th = this.ph % TAU, down = th < Math.PI, c = Math.cos(th), sn = Math.sin(th), A = lerp(0.52, 0.82, mv) + bo * 0.7, up = down ? 0 : Math.sin(th - Math.PI);
+    B.Lf = B.Rf = 0.16 + A * c * (c > 0 ? 1.05 : 0.86); B.Ls = B.Rs = -0.06 - 0.24 * c + lerp(0.02, -0.1, mv); B.Lo = B.Ro = 0.04 + up * lerp(0.42, 0.58, mv); B.Lt = B.Rt = sn * lerp(0.3, 0.42, mv); B.neck = lerp(-0.12, 0.2, mv) + 0.07 * c + 0.05 * Math.sin(this.t * 1.3); B.look = lerp(0.3, 0.04, mv) * Math.sin(this.t * 0.83) * Math.max(0, Math.sin(this.t * 0.31)) ; B.jaw = 0; B.pitch = lerp(-0.42, 0.1, mv) + 0.05 * c; B.roll = B.yaw = B.fwd = 0; B.lift = (down ? 1 : -1) * -0.0 + lerp(0.2, 0.26, mv) * Math.sin(th - 0.5); B.glow = 0.12 + bo + 0.06 * Math.sin(this.t * 5);
+    const N = this.now; let spin = 0; if (this.a) { const a = this.a, was = a.from; a.t += dt; const k = a.t / a.dur, end = a.A.keys[a.A.keys.length - 1][0]; sample(a.A.keys, k, B, N); if (was && a.t < 0.07) for (const q of CH) if (was[q] != null) N[q] = lerp(was[q], N[q], a.t / 0.07); if (a.A.spin && k < 0.7) spin = ease(clamp(k / 0.7)) * TAU; if (a.A.spinAt) spin = ease(clamp((k - a.A.spinAt[0]) / (a.A.spinAt[1] - a.A.spinAt[0]))) * TAU * 1.0; if (k >= end) this.a = null; } else for (const q of CH) N[q] = B[q];
+    // ---- where it is, and how it leans
+    if (this.lastFacing != null) { const d = Math.atan2(Math.sin(facing - this.lastFacing), Math.cos(facing - this.lastFacing)); this.bank += (clamp((d / Math.max(dt, 1e-3)) * 0.13, -0.75, 0.75) - this.bank) * Math.min(1, dt * 6); } this.lastFacing = facing;
+    const ground = heightAt(pos.x, pos.z), base = ground + (pos.y || 0) + PHOENIX.hover, want = floor != null ? Math.max(base, ground + floor + 2.6) : base; this.alt = this.alt == null ? want : this.alt + (want - this.alt) * Math.min(1, dt * (want > this.alt ? 6 : 2.5)); const sf = Math.sin(facing), cf = Math.cos(facing);
+    g.position.set(pos.x + sf * N.fwd, this.alt + N.lift, pos.z + cf * N.fwd); g.rotation.set(0, facing + N.yaw, 0); g.rotateX(N.pitch); g.rotateZ(-this.bank + N.roll + spin); g.scale.setScalar(this.k); g.updateMatrixWorld(true); U.uT.value = this.t; U.uGlow.value = N.glow * 0.5 + this.hot; U.uGone.value = clamp(this.gone);
+    this.pose(dt, N); this.trail(dt, g); const ext = (w) => 0.25 + 0.75 * clamp((Math.abs(w.p[3].x) - 0.6) / 3.2); this.sh.position.set(g.position.x, ground + 0.16, g.position.z); this.sh.rotation.y = facing; const h = clamp(1 - (g.position.y - ground - 2) * 0.08, 0.35, 1); this.sh.scale.set(8.4 * this.k, 1, 6.4 * this.k); this.sh.material.uniforms.uL.value = ext(this.wings[1]); this.sh.material.uniforms.uR.value = ext(this.wings[0]); this.sh.material.uniforms.uA.value = 0.42 * h * (1 - this.gone);
+  }
+
+  /** The bones, and every feather on them. */
+  pose(dt, N) {
+    const S = this.spine, q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), v = new V3(), m = new THREE.Matrix4(), ex = new V3(), ey = new V3(), ez = new V3(), A = this.aA.array, breath = 1 + 0.03 * Math.sin(this.t * 2.4);
+    // the spine: the trunk is firm; the neck is a curve that leads with the head
+    const T = [[0.02, -1.25, 0.1], [0.05, -1.02, 0.17], [0.06, -0.75, 0.26], [0.03, -0.45, 0.35], [0, -0.12, 0.42], [0, 0.2, 0.44], [0.04, 0.5, 0.4], [0.13, 0.76, 0.32]]; let i = 0; for (const [y, z, r] of T) { S[i].c.set(0, y, z); S[i].rad = r * (i > 2 ? breath : 1); i++; }
+    let ang = 0.95 - N.neck * 0.75, yaw = 0; const p = S[7].c.clone(); for (; i < this.RS; i++) { const k = (i - 7) / (this.RS - 8); ang -= 0.2 - 0.08 * Math.sin(k * 3) - N.neck * 0.03; yaw += N.look * 0.16; v.set(Math.sin(yaw) * Math.cos(ang), Math.sin(ang), Math.cos(yaw) * Math.cos(ang)); p.addScaledVector(v, 0.155); S[i].c.copy(p); S[i].rad = lerp(0.26, 0.135, k); }
+    for (i = 0; i < this.RS; i++) { const a = S[Math.max(0, i - 1)].c, b = S[Math.min(this.RS - 1, i + 1)].c; S[i].t.subVectors(b, a).normalize(); S[i].r.crossVectors(Y, S[i].t).normalize(); S[i].u.crossVectors(S[i].t, S[i].r); }
+    { const P = this.body.geometry.attributes.position, NN = this.body.geometry.attributes.normal; let o = 0; for (i = 0; i < this.RS; i++) for (let j = 0; j <= this.RA; j++) { const a = (j / this.RA) * TAU, ca = Math.cos(a), sa = Math.sin(a), s = S[i], r = s.rad * 0.93; v.set(s.u.x * ca + s.r.x * sa, s.u.y * ca + s.r.y * sa, s.u.z * ca + s.r.z * sa); P.setXYZ(o, s.c.x + v.x * r, s.c.y + v.y * r, s.c.z + v.z * r); NN.setXYZ(o++, v.x, v.y, v.z); } P.needsUpdate = NN.needsUpdate = true; }
+    { const e = S[this.RS - 1], down = 0.42 + N.neck * 0.25; this.head.position.copy(e.c).addScaledVector(e.t, 0.1); v.copy(e.t); this.head.rotation.set(Math.asin(clamp(-v.y, -1, 1)) * 0.35 + down * 0.35, Math.atan2(v.x, v.z), 0, 'YXZ'); this.beakU.rotation.x = -N.jaw * 0.28; this.beakL.rotation.x = 0.06 + N.jaw * 0.6; } const tuck = clamp(N.pitch * 1.2 - 0.1) * clamp(N.lift); for (const f of this.feet) f.rotation.x = lerp(1.9, -0.5, tuck);
+    // the wings
+    for (const W of this.wings) { const s = W.s, n = s < 0 ? 'R' : 'L', fl = N[n + 'f'], sw = N[n + 's'], fo = clamp(N[n + 'o']), tw = N[n + 't']; W.v = lerp(W.v, clamp((fl - W.f0) / Math.max(dt, 1e-3), -14, 14), Math.min(1, dt * 16)); W.f0 = fl; W.fold = fo; const lagE = -W.v * 0.05, lagW = -W.v * 0.075;
+      W.p[0].set(s * 0.3, 0.2, 0.42); W.q[0].setFromAxisAngle(Z, s * fl).multiply(q1.setFromAxisAngle(X, tw)).multiply(q2.setFromAxisAngle(Y, -s * (rad(lerp(-14, -58, fo)) + sw)));
+      W.q[1].copy(W.q[0]).multiply(q1.setFromAxisAngle(Z, s * (lagE + 0.05))).multiply(q2.setFromAxisAngle(Y, -s * rad(lerp(32, 122, fo)))); W.q[2].copy(W.q[1]).multiply(q1.setFromAxisAngle(Z, s * (lagW - 0.04))).multiply(q2.setFromAxisAngle(Y, -s * rad(lerp(-22, -142, fo))));
+      [0.85, 1.15, 1.05].forEach((l, k) => W.p[k + 1].copy(W.p[k]).add(v.set(s * l, 0, 0).applyQuaternion(W.q[k]))); }
+    const set = (n, at, dx, dy, len, w, heat, bend, f) => { ex.copy(dx).normalize(); ez.crossVectors(ex, dy).normalize(); ey.crossVectors(ez, ex); m.makeBasis(ex.multiplyScalar(len), ey.multiplyScalar(len), ez.multiplyScalar(w)); m.setPosition(at); this.fm.setMatrixAt(n, m); const o = n * 4; A[o] = heat; A[o + 1] = f.seed; A[o + 2] = bend; A[o + 3] = f.burn; }, at = new V3(), dx = new V3(), dy = new V3(), HD = this.head;
+    HD.updateMatrix(); const back = S[0].t; this.feathers.forEach((f, n) => {
+      if (f.b != null) { const W = this.wings[f.s < 0 ? 0 : 1], Q = W.q[f.b], a = rad(lerp(f.out, f.fold, W.fold)); at.lerpVectors(W.p[f.b], W.p[f.b + 1], f.at); dy.set(0, 1, 0).applyQuaternion(Q); dx.set(f.s * Math.cos(a), 0, Math.sin(a)).applyQuaternion(Q); at.addScaledVector(dy, f.y * (1 - 0.3 * W.fold)); if (f.fr) at.add(v.set(0, 0, f.fr).applyQuaternion(Q)); set(n, at, dx, dy, f.len * (1 - 0.12 * W.fold), f.w * (1 - 0.35 * W.fold), f.heat, clamp(-W.v * 0.045 * f.lag, -0.42, 0.42) + 0.06 * f.lag, f); }
+      else if (f.body != null) { const k = f.body * (this.RS - 1), i0 = Math.min(this.RS - 2, Math.floor(k)), e = k - i0, s0 = S[i0], s1 = S[i0 + 1], ca = Math.cos(f.a), sa = Math.sin(f.a), r = lerp(s0.rad, s1.rad, e); dy.set(0, 0, 0).addScaledVector(s0.u, ca).addScaledVector(s0.r, sa); at.lerpVectors(s0.c, s1.c, e).addScaledVector(dy, r * 0.9); dx.copy(s0.t).negate().addScaledVector(dy, 0.24); set(n, at, dx, dy, f.len, f.w, clamp(0.62 - 0.42 * ca * (1 - f.body * 0.75) + f.body * 0.3), 0, f); }
+      else if (f.fan != null) { const a = f.fan * lerp(1.5, 0.95, this.mv); at.copy(S[1].c); at.y += f.y; dx.copy(back).negate().multiplyScalar(Math.cos(a)).addScaledVector(X, Math.sin(a)); dx.y -= 0.06; dy.set(0, 1, 0); set(n, at, dx, dy, f.len, f.w, f.heat, -N.lift * 0.03 + 0.05 * Math.sin(this.t * 3 + f.fan * 5), f); }
+      else { const k = (f.crest - 3) / 3, wv = 0.12 * Math.sin(this.t * 6 + f.crest); dx.set(k * 0.5, 0.75 - this.mv * 0.45 - Math.abs(k) * 0.2 + wv, -1).applyQuaternion(HD.quaternion); at.set(k * 0.09, 0.14, -0.04).applyMatrix4(HD.matrix); dy.set(0, 1, 0.4).applyQuaternion(HD.quaternion); set(n, at, dx, dy, f.len, f.w, f.heat, wv * 0.8 - 0.1, f); } });
+    this.fm.instanceMatrix.needsUpdate = true; this.aA.needsUpdate = true;
+  }
+
+  /** The long feathers: each a chain hung from the tail, dragged through the air behind it. */
+  trail(dt, g) {
+    const root = new V3(), dir = new V3(), side = new V3(), v = new V3(), P = this.tail.geometry.attributes.position, cam = new V3(0, 1, 0.55).normalize(), kk = this.k; for (const C of this.chains) { root.set(C.x, 0, -1.15); g.localToWorld(root); dir.set(C.sp * 1.7, -0.05, -1).normalize().transformDirection(g.matrixWorld); const seg = (C.len * kk) / (TN - 1); if (this.fresh) for (let i = 0; i < TN; i++) { C.P[i].copy(root).addScaledVector(dir, seg * i); C.Q[i].copy(C.P[i]); }
+      C.P[0].copy(root); for (let i = 1; i < TN; i++) { const p = C.P[i], q = C.Q[i], k = i / (TN - 1); v.subVectors(p, q).multiplyScalar(0.9); q.copy(p); p.add(v); p.y -= 3.2 * dt * dt * 6 * k; const w = this.t * 3.1 - i * 0.62 + C.i * 1.4; p.x += Math.sin(w) * 0.55 * dt * k; p.z += Math.cos(w * 0.9) * 0.45 * dt * k; p.y += Math.sin(w * 1.15) * 0.75 * dt * k; const s = (5.2 - 3.4 * k) * dt; v.copy(root).addScaledVector(dir, seg * i).sub(p); p.addScaledVector(v, Math.min(1, s)); }
+      for (let n = 0; n < 3; n++) for (let i = 1; i < TN; i++) { const a = C.P[i - 1], b = C.P[i]; v.subVectors(b, a); const l = v.length() || 1e-3; b.copy(a).addScaledVector(v, seg / l); } const low = heightAt(C.P[TN - 1].x, C.P[TN - 1].z) + 0.25; for (let i = 1; i < TN; i++) if (C.P[i].y < low) C.P[i].y = low;
+      for (let i = 0; i < TN; i++) { v.subVectors(C.P[Math.min(TN - 1, i + 1)], C.P[Math.max(0, i - 1)]).normalize(); side.crossVectors(v, cam).normalize(); const w = (C.i ? 0.42 : 0.5) * kk, a = (C.i * TN + i) * 2; P.setXYZ(a, C.P[i].x - side.x * w, C.P[i].y - side.y * w, C.P[i].z - side.z * w); P.setXYZ(a + 1, C.P[i].x + side.x * w, C.P[i].y + side.y * w, C.P[i].z + side.z * w); } } this.fresh = false; P.needsUpdate = true;
+  }
+
+  dispose() { this.scene.remove(this.group, this.tail, this.sh); for (const m of [this.fm, this.body, this.tail, this.sh]) { m.geometry.dispose(); m.material.dispose(); } this.fm.dispose(); this.ready = false; }
 }
 
-/**
- * How the model sits. fx_phoenix stands upright as Tripo made it (head +y, wings along z, its back toward +x):
- * laid flat for flight, the head goes forward (+z, as the heroes face), the wings out to the sides (x), its back up.
- */
-export const PHOENIX = { span: 7, hover: 2.1, wing: 'z', up: 'x', upSign: 1, fwd: 'y' };
-export class PhoenixBody {
-  constructor(scene) {
-    this.scene = scene;
-    this.group = new THREE.Group();
-    this.group.visible = false;
-    this.group.renderOrder = 3;
-    scene.add(this.group);
-    this.uniforms = { uPhase: { value: 0 }, uAmp: { value: 0.22 }, uHalf: { value: 1 }, uGlow: { value: 0.6 } };
-    this.ready = false;
-    this.t = 0;
-    this.boost = 0;
-    this.lastFacing = null;
-    this.bank = 0;
-    loadBody().then((sc) => {
-      if (sc) this.build(sc.clone(true));
-    });
-  }
-
-  build(body) {
-    const box = new THREE.Box3().setFromObject(body);
-    const size = box.getSize(new THREE.Vector3());
-    body.position.sub(box.getCenter(new THREE.Vector3()));
-    const span = size[PHOENIX.wing];
-    // lay it flat: its forward axis to +z, its wing axis to x, its back up (a basis change)
-    const ax = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) };
-    const W = ax[PHOENIX.wing], U = ax[PHOENIX.up].clone().multiplyScalar(PHOENIX.upSign), F = ax[PHOENIX.fwd];
-    const m = new THREE.Matrix4().makeBasis(W, U, F).invert(); // model axes -> world x, y, z
-    const inner = new THREE.Group();
-    inner.add(body);
-    inner.quaternion.setFromRotationMatrix(m);
-    inner.scale.setScalar(PHOENIX.span / Math.max(0.01, span));
-    this.group.add(inner);
-    this.uniforms.uHalf.value = span / 2;
-    const UN = this.uniforms;
-    const wing = PHOENIX.wing, up = PHOENIX.up, sg = PHOENIX.upSign.toFixed(1);
-    body.traverse((o) => {
-      if (!o.isMesh) return;
-      o.frustumCulled = false;
-      const mat = o.material.clone();
-      if (mat.emissive) {
-        mat.emissive.set(0xff7a2a);
-        mat.emissiveIntensity = 0.95;
-        if (mat.map && !mat.emissiveMap) mat.emissiveMap = mat.map;
-      }
-      mat.side = THREE.DoubleSide;
-      mat.onBeforeCompile = (sh) => {
-        Object.assign(sh.uniforms, UN);
-        sh.vertexShader = sh.vertexShader
-          .replace('#include <common>', '#include <common>\nuniform float uPhase; uniform float uAmp; uniform float uHalf;')
-          .replace(
-            '#include <begin_vertex>',
-            `#include <begin_vertex>
-            {
-              float side = abs(transformed.${wing}) / max(uHalf, 1e-3);
-              float w = smoothstep(0.16, 1.0, side);
-              // a wave from shoulder to tip: the tip follows the shoulder a little late
-              float beat = sin(uPhase - side * 1.3);
-              transformed.${up} += ${sg} * beat * uAmp * w * uHalf * (0.4 + 0.6 * side);
-              transformed.${wing} *= 1.0 - 0.08 * w * max(0.0, -beat); // the wing folds a touch on the downstroke
-            }`,
-          );
-      };
-      mat.needsUpdate = true;
-      o.material = mat;
-    });
-    this.ready = true;
-  }
-
-  /** A great beat (a skill). */
-  flap(k = 1) {
-    this.boost = Math.max(this.boost, 0.35 * k);
-  }
-
-  /** (1.16.5) Skyfall Dive: beat up into the sky, fold the wings, and come down like a spear. */
-  dive(dur) {
-    this.diveT = 0;
-    this.diveDur = Math.max(0.3, dur || 0.9);
-    this.boost = 0.6;
-  }
-
-  /** Where the wingtips are now (for the fire that streams off them). */
-  tips() {
-    if (!this.group.visible) return null;
-    const half = PHOENIX.span / 2;
-    const out = [];
-    for (const sx of [-1, 1]) {
-      const v = new THREE.Vector3(sx * half * 0.92, Math.sin(this.uniforms.uPhase.value - 1.2) * this.uniforms.uAmp.value * half * 0.9, -0.2);
-      out.push(this.group.localToWorld(v));
-    }
-    return out;
-  }
-
-  /**
-   * Each frame: where the hero is, which way it faces, whether it moves. `on`: the Phoenix is up.
-   */
-  update(dt, on, pos, facing, moving, floor = null) {
-    this.group.visible = !!(on && this.ready && pos);
-    if (!this.group.visible) {
-      this.lastFacing = null;
-      this.alt = null;
-      return;
-    }
-    this.t += dt;
-    this.boost = Math.max(0, this.boost - dt * 0.9);
-    // the dive: climbing hard for the first part, wings folded for the fall
-    let lift = 0, pitch = 0, fold = 1;
-    if (this.diveT != null) {
-      this.diveT += dt;
-      const k = this.diveT / this.diveDur;
-      if (k >= 1) this.diveT = null;
-      else if (k < 0.45) { const u = k / 0.45; lift = Math.sin(u * Math.PI * 0.5) * 6.5; pitch = -0.6 * (1 - u * 0.4); this.boost = Math.max(this.boost, 0.55); }
-      else { const u = (k - 0.45) / 0.55; lift = (1 - u * u) * 6.5; pitch = 0.9 * Math.min(1, u * 2); fold = 0.25; }
-    }
-    const speed = (moving ? 10 : 5.2) + this.boost * 14;
-    this.uniforms.uPhase.value += dt * speed;
-    this.uniforms.uAmp.value = ((moving ? 0.26 : 0.16) + this.boost) * fold;
-    // lean into a turn
-    if (this.lastFacing != null && facing != null) {
-      let d = facing - this.lastFacing;
-      d = Math.atan2(Math.sin(d), Math.cos(d));
-      this.bank += (THREE.MathUtils.clamp((d / Math.max(dt, 1e-3)) * 0.12, -0.6, 0.6) - this.bank) * Math.min(1, dt * 6);
-    }
-    this.lastFacing = facing;
-    const g = this.group;
-    const bob = Math.sin(this.uniforms.uPhase.value) * 0.12 * (0.5 + this.uniforms.uAmp.value);
-    // over a tower, a tree or a hill: up and clear of it, gliding back down after
-    const base = (pos.y || 0) + PHOENIX.hover;
-    const want = floor != null ? Math.max(base, floor + 2.4) : base;
-    this.alt = this.alt == null ? want : this.alt + (want - this.alt) * Math.min(1, dt * (want > this.alt ? 6 : 2.5));
-    g.position.set(pos.x, this.alt + bob + lift, pos.z);
-    if (facing != null) g.rotation.set(0, facing, 0);
-    g.rotateZ(this.bank);
-    g.rotateX((moving ? 0.18 : 0.05) + this.boost * 0.2 + pitch); // nose down a little when it flies on (and on the dive)
-  }
-
-  dispose() {
-    this.scene.remove(this.group);
-  }
+// ---------------------------------------------------------------- in the game
+const FX_ACT = { wingbeat2: 'beat', rebirth: 'nova', spit: 'spit' };
+/** (renderer.js, a skill or a blow) The bird of whoever did it does its movement. */
+export function phoenixAct(R, ev, fx) {
+  if (ev.echo || ev.auto) return; const B = ev.ally ? R.birds && R.birds.get(ev.hero) : R.formNow === 'pyromancer' ? R.phoenix : null; if (!B || !B.up) return; if (fx === 'spit' && B.a) return;
+  const name = fx === 'sunwave' ? 'q' + ((ev.step || 0) + 1) : FX_ACT[fx]; if (name) B.act(name); else if (ev.fx2 !== 'phoenixdive') B.flap(0.7);
+}
+/** The first two blows: a row of burning feathers as long as a man, flung in a curve. */
+class FeatherWave {
+  constructor(scene) { this.scene = scene; this.t = 0; this.U = { uT: { value: 0 }, uGlow: { value: 1.1 }, uGone: { value: 0 } }; const n = (this.n = 15), g = (GEO.f ||= featherGeo()).clone(), A = new Float32Array(n * 4); for (let i = 0; i < n; i++) A.set([0.35 + 0.5 * (i % 2), (i * 0.618) % 1, 0.1, 1], i * 4); g.setAttribute('aA', new THREE.InstancedBufferAttribute(A, 4)); this.m = new THREE.InstancedMesh(g, featherMat(this.U), n); this.m.frustumCulled = false; scene.add(this.m); }
+  set(dt, x, z, way, w, side, gone) { this.t += dt; this.U.uT.value = this.t * 1.6; this.U.uGone.value = gone; const M = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new V3(), sc = new V3(), e = new THREE.Euler(), open = ease(clamp(this.t / 0.16)); for (let i = 0; i < this.n; i++) { const k = (i / (this.n - 1)) * 2 - 1, b = (1 - k * k) * 1.7, wob = Math.sin(this.t * 14 + i * 1.7) * 0.12; p.set(k * w * open, 0.25 * wob + 0.25 * side * k, b - 1.2); e.set(0.12 * wob, -Math.PI / 2 + k * 0.85 + Math.PI, 0.5 * side + wob, 'YXZ'); q.setFromEuler(e); sc.set(2.5 - Math.abs(k) * 0.7, 2, 0.95); M.compose(p, q, sc); this.m.setMatrixAt(i, M); } this.m.instanceMatrix.needsUpdate = true; this.m.position.set(x, heightAt(x, z) + 1.35, z); this.m.rotation.y = way; }
+  dispose() { this.scene.remove(this.m); this.m.geometry.dispose(); this.m.material.dispose(); this.m.dispose(); }
+}
+/** (renderer.js, every frame) Friends who are the Phoenix, and the third Q's bird of fire in flight. */
+export function syncFlock(R, world, dt, alpha) {
+  const L = R.birds || (R.birds = new Map()), seen = new Set(), K = R.fireBirds || (R.fireBirds = new Map());
+  for (const a of world.mode === 'explore' && world.allies ? world.allies() : []) { if (a.form !== 'pyromancer' || a.dead) continue; const v = R.allyViews && R.allyViews.get(a.pid), g = v && v.model && v.model.group; if (!g) continue; seen.add(a.pid); let B = L.get(a.pid); if (!B) L.set(a.pid, (B = new PhoenixBody(R.scene))); g.visible = false; B.was = g; B.update(dt, true, { x: g.position.x, y: 0, z: g.position.z }, g.rotation.y, !!a.moving); }
+  for (const [pid, B] of L) if (!seen.has(pid)) { B.update(dt, false, null, null, false); if (!B.group.visible) { B.dispose(); L.delete(pid); } }
+  const live = new Set(); for (const pr of world.projectiles) { if (pr.fx !== 'sunbird' || pr.dead) continue; live.add(pr.id); let B = K.get(pr.id); const x = pr.px + (pr.x - pr.px) * alpha, z = pr.pz + (pr.z - pr.pz) * alpha, dx = pr.x - pr.px, dz = pr.z - pr.pz; if (!B) { B = R.freeBird || new PhoenixBody(R.scene, { scale: 0.92, hot: 1.1 }); R.freeBird = null; B.up = true; B.gone = 0; B.last = null; B.alt = null; B.fresh = true; B.ph = 0.2; B.a = null; K.set(pr.id, B); } if (dx || dz) B.way = Math.atan2(dx, dz); B.boost = 0.25; B.update(dt, true, { x, y: -0.7, z }, B.way || 0, true); }
+  const W = R.fireWaves || (R.fireWaves = new Map()); for (const pr of world.projectiles) { if (pr.fx !== 'sunwave' || pr.dead) continue; live.add(pr.id); let B = W.get(pr.id); if (!B) { W.set(pr.id, (B = new FeatherWave(R.scene))); B.side = (R.waveSide = -(R.waveSide || 1)); } const dx = pr.x - pr.px, dz = pr.z - pr.pz; if (dx || dz) B.way = Math.atan2(dx, dz); B.x = pr.px + dx * alpha; B.z = pr.pz + dz * alpha; B.vx = dx * 60; B.vz = dz * 60; B.w = pr.radius || 2.8; B.gone = 0; B.set(dt, B.x, B.z, B.way || 0, B.w, B.side, 0); }
+  for (const [id, B] of W) if (!live.has(id)) { B.gone += dt * 3.4; B.x += B.vx * dt * 0.4; B.z += B.vz * dt * 0.4; if (B.gone >= 1) { B.dispose(); W.delete(id); } else B.set(dt, B.x, B.z, B.way || 0, B.w, B.side, B.gone); }
+  for (const [id, B] of K) if (!live.has(id)) { B.update(dt, false, null, null, false); if (!B.group.visible) { K.delete(id); if (R.freeBird) B.dispose(); else R.freeBird = B; } }
 }

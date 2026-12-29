@@ -173,8 +173,10 @@ export const FORMS = {
     feathers: { every: 0.5, n: 2, range: 18, dmg: ad(0.55, 7, 2.2), fires: 5, lit: 2 }, // (2.44.0) fires: how many of her fires on the ground send up a feather of their own each second, twice as hot
     blurb: 'Reborn as the Phoenix: you fly (over trees, rocks and houses), 30% faster, burning feathers seek out the enemies near you on their own, every fire you have on the ground sends up more, and four skills set the world alight.',
     kit: {
-      q: { key: 'Q', name: 'Sunwave', type: 'waves', icon: 'sunfeathers', fx: 'sunwave', unlock: 1, cd: 2.5, range: 22, count: 3, gap: 0.2, speed: 24, radius: 3, burn: 2, dmg: ad(1.6, 20, 6), // each wave
-        desc: 'Three great waves of fire roll out toward your cursor one after another, 22 m, each 6 m wide: everything they pass through is hit and gets 2 burns, by every wave.' },
+      // (2.91.0) Ko Ko, 29 December 2026: "his bossing form q needs q1-q3" (it was three waves on one press): one wing, the other, then both, and the fire takes the shape of a bird
+      q: { key: 'Q', name: 'Sunwave', type: 'waves', icon: 'sunfeathers', fx: 'sunwave', unlock: 1, cd: 1.9, range: 22, speed: 27, radius: 2.8, burn: 2, step: 0.42, reset: 2.5,
+        steps: [{ mult: 0.5 }, { mult: 0.56, icon: 'sunfeathers_2' }, { mult: 1.9, range: 30, radius: 4.4, speed: 30, burn: 4, launch: 0.9, fx: 'sunbird', heavy: true, icon: 'sunfeathers_3' }], dmg: ad(2.95, 36, 11),
+        desc: 'Three blows, one after another, each through everything in its way. The right wing throws a wave of fire (22 m, 5.6 m wide, 2 burns), then the left, a little harder. Then both beat at once: the fire takes the shape of a great bird and flies 30 m, 8.8 m wide, more than three times as hard, 4 burns, and throws what it passes through into the air.' },
       w: { key: 'W', name: 'Skyfall Dive', type: 'leap', icon: 'phoenix_dive', fx2: 'phoenixdive', unlock: 2, cd: 5, range: 22, radius: 6, duration: 0.5 /* 1.16.8: was 0.95 */, burnLand: 4, dmg: ad(3.2, 40, 12),
         desc: 'Beat your wings and climb, then dive up to 22 m onto your cursor and explode on landing: everything within 6 m is hit and gets 4 burns.' },
       e: { key: 'E', name: 'Wingbeat', type: 'blinkTo', icon: 'wingbeat', fx: 'wingbeat2', unlock: 3, cd: 3, range: 8, minRange: 4, wingBurst: { radius: 6, knock: 8, burn: 3 }, trailFire: { life: 3, width: 1.8, burn: 2 }, dmg: ad(2.0, 24, 7.5),
@@ -490,8 +492,9 @@ export const formMethods = {
       this.hitEnemy(e, d + left, { source: slot });
       e.burnT = 0;
       e.burnStacks = 0;
-    } else this.hitEnemy(e, d, { source: slot, forceCrit: !!def.sureCrit });
+    } else this.hitEnemy(e, d, { source: slot, forceCrit: !!def.sureCrit, ...(def.heavy ? { heavy: true } : {}) });
     if (e.dead) return;
+    if (def.launch > 0) this.launch(e, def.launch); // (2.91.0) the Phoenix's third Q
     if (def.mark > 0 && !e.dead) {
       // (1.14.2) a Long Kunai's Mark, in a form too
       e.vulnT = Math.max(e.vulnT || 0, 5);
@@ -1090,14 +1093,10 @@ export const formMethods = {
         return true;
       }
       case 'waves': {
-        // (1.16.5) Sunwave: great waves of fire, one after another
-        p.facing = a;
-        p.castLock = 0.12;
-        for (let i = 0; i < def.count; i++) {
-          if (i === 0) this.shot2(p, a, def, dmg, slot, { pierce: 999, fx: 'sunwave' });
-          else this.delayed.push({ t: def.gap * i, kind: 'wave', pid: this.cur.pid, a, dmg, slot });
-        }
-        this.emit('cast', { slot, fx: 'sunwave', x: p.x, z: p.z, dir: a, range, count: def.count });
+        // (2.91.0) Sunwave: the next of its three; the string's own rhythm, then its wait
+        const n = p.combo && p.combo.slot === slot ? p.combo.n : 0, st = def.steps[n] || def.steps[0], d2 = Object.assign({}, def, st), wide = m[slot + 'Radius'] || 1, far = m[slot + 'Range'] || 1; p.facing = a; p.castLock = n === 2 ? 0.2 : 0.1; d2.radius *= wide; d2.range *= far;
+        this.shot2(p, a, d2, dmg * st.mult, slot, { pierce: 999, fx: st.fx || 'sunwave' }); if (!this.recasting) { if (n < 2) { p.combo = { slot, n: n + 1, until: this.time + def.reset, start: this.time, full: this.abilityCooldown(slot) * (n + 1) / 3 }; p.cd[slot] = def.step; } else p.combo = null; }
+        this.emit('cast', { slot, fx: 'sunwave', x: p.x, z: p.z, dir: a, range: d2.range, step: n, count: 1 });
         return true;
       }
       case 'wyrmshot': {
@@ -1664,12 +1663,6 @@ export function runDelayed2(w, d) {
     }
     w.emit('zeroFall', { x: d.x, z: d.z, radius: d.r, pts: hit.slice(0, 40) });
     if (p.form && def.finale) w.leaveForm('finale'); // (1.16.13: not as a W)
-    return true;
-  }
-  if (d.kind === 'wave') {
-    // (1.16.5) the next of Sunwave's waves, from where she is now
-    const def = w.kit[d.slot];
-    if (def && def.type === 'waves' && !p.dead) w.shot2(p, d.a, def, d.dmg, d.slot, { pierce: 999, fx: 'sunwave' });
     return true;
   }
   if (d.kind === 'chainHit') {

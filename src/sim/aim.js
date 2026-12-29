@@ -66,7 +66,7 @@ export const FREE_AIM = new Set([
   // moving yourself
   'dash', 'blinkTo', 'leystep', 'grapple', 'leap', 'phantom', 'anchor', 'stream', 'leywalk',
   // putting something down
-  'turret', 'leycircle', 'totem', 'mine', 'circle2', 'shadowcast', 'draw',
+  'turret', 'leycircle', 'totem', 'circle2', 'shadowcast',
   // for an ally
   'lifegift',
   ...(CONFIG.MENDER ? ['bubble', 'snatch', 'whaleride', 'noon'] : []), // (the Mender's: sim/menderkit.js; Snatch finds its own, whoever is nearest the cursor, friend or foe)

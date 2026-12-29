@@ -19,6 +19,7 @@ const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz), r2 = (v) => Math.roun
 export const COMBO = {
   window: 0.8, // seconds after Q lands in which the others come out as their combination (and the player's delay online, up to 0.15)
   guard: 0.05, guardMost: 0.2, guardSecs: 6, // the shield each one raises: a share of her health, the most it stands at, how long
+  inForm: 0.7,
   q: 0.1, // Q is ready this soon after one
   wheel: { r: 6.5, gap: 0.2, pull: 2.4 }, quake: { r: 11, air: 0.8 }, fall: { r: 6.5, left: 4.5, leftShare: 0.5 },
   orbit: { secs: 5, r: 4.4, w: 1.5, spin: 6.2, every: 0.45, share: 0.24, wide: 8, wideShare: 0.35, first: 0.5 },
@@ -108,8 +109,9 @@ export const shieldworkMethods = {
     if (p.dash) p.dash = null; // (the thrust's own step in)
     p.castLock = 0; p.atkWind = 0; p.casting = null;
     const reck = this.mods.reckoning && slot !== 'w' ? p.reck || 0 : 0, k = 1 + (this.reckonShare ? this.reckonShare() : 0) * reck; // (the stomp spends its own, as it always did: world.js nova)
+    const more = p.form && p.spec !== 'bulwark' ? C.more * COMBO.inForm : C.more; // (2.92.0) in the Limit Break they cost no spin and no third draw: Vesper fell to a Berserker in 28 seconds of it, not 45 (test/vesper)
     const spin0 = p.spin, cdw0 = p.cd.w, spun = p.spec === 'berserker' ? this.spinSpend() : 0, left = spun > 0 ? spun / this.comboShare(slot, base) : 0; // (2.92.0) what the spin still had in it
-    const def = Object.assign({}, base, C.over, { name: C.name, icon: C.icon, combo2: true, dmg: left > 0 ? (s, l) => base.dmg(s, l) * C.more * k + left : scale(base.dmg, C.more * k) });
+    const def = Object.assign({}, base, C.over, { name: C.name, icon: C.icon, combo2: true, dmg: left > 0 ? (s, l) => base.dmg(s, l) * more * k + left : scale(base.dmg, more * k) });
     const kit = this.kit, seq = this.castSeq || 0, at = { x: p.x, z: p.z };
     this.kit = Object.assign({}, kit, { [slot]: def });
     this.comboNow = slot;

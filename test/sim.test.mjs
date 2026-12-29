@@ -4474,7 +4474,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       cast('r', a.x, a.z); stepFor(w, 1.3);
       w.events.length = 0;
       cast('q', a.x, a.z); stepFor(w, 0.8);
-      check('...as the Sword Saint, Passing Cut opens his three (2.92.0: Passing Cut, Crossing Moon, Thousand Cuts)', p.form && p.form.id === 'samurai' && (w.kit.q.qBase || w.kit.q.name) === 'Passing Cut' && w.kit.q.qStep === 2, w.kit.q.name + ' ' + !!ev('iaidash'));
+      check('...as the Sword Saint, Passing Cut opens his three (2.92.0: Passing Cut, Crossing Moon, Thousand Cuts)', p.form && p.form.id === 'samurai' && w.kit.q.name === 'Crossing Moon' && w.kit.q.qStep === 2, w.kit.q.name + ' ' + !!ev('iaidash'));
       const far2 = mk(25, 0), boss = mk(6, -3, true);
       const f2 = hurt(far2), b0 = hurt(boss);
       cast('w', a.x, a.z); stepFor(w, 0.8);

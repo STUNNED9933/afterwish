@@ -19,7 +19,7 @@ for (const s of Object.keys(SPECS)) {
     w.enemies = es; for (const c in p.cd) p.cd[c] = 0; p.mp = 1e9;
     if (s === 'pyromancer' && k === 'c') for (const e of es) Object.assign(e, { burnT: 5, burnStacks: 5, burnDps: 0, burnAcc: 0, burnCap: 50, burnPid: 0 }); // (2.88.0) Combustion sets off what burns
     w.command({ type: 'cast', slot: k, x: p.x + 5, z: p.z });
-    for (let i = 0; i < 200; i++) { for (const e of es) { e.state = 'recover'; e.t = 1e9; } p.hp = p.stats.maxHp; w.step(CONFIG.TICK); w.events.length = 0; if (i === 70 && p.sigRe && p.sigRe.slot === k) w.command({ type: 'cast', slot: k, x: p.x + 5, z: p.z }); }
+    for (let i = 0; i < 300 /* (2.93.0: 200) the Seed Pod drinks for four seconds before it opens */; i++) { for (const e of es) { e.state = 'recover'; e.t = 1e9; } p.hp = p.stats.maxHp; w.step(CONFIG.TICK); w.events.length = 0; if (i === 70 && p.sigRe && p.sigRe.slot === k) w.command({ type: 'cast', slot: k, x: p.x + 5, z: p.z }); }
     const n = es.filter((e) => e.hp < 1e12).length;
     ok(n >= 4, `${s}: ${k.toUpperCase()} reaches at least half of a pack of eight`, String(n));
   }

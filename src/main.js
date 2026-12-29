@@ -12028,7 +12028,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   }
   function handleEvent(ev) {
     if (opening.active) opening.event(ev); // (1.73)
-    renderer.onEvent(ev, world);
+    try { renderer.onEvent(ev, world); } catch (err) { setTimeout(() => { throw err; }); } // (2.98.0) an effect that cannot be drawn is told, and nothing else of the moment is lost with it
     cine.event(ev, world); // (1.83) a boss's entrance, turns, staggers and fall
     voiceEvent(ev); // (0.99)
     const p = world.player;
@@ -13300,11 +13300,9 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         rollCredits(ev.first); // the Unwish (0.45)
         break;
       case 'bossLine': {
-        // a boss speaks (0.44): over its head, and in the hint line so it is not missed
         // (1.37) and under its health bar, large enough to read in a fight: its name and what it says (a boss that
         // does not speak is told instead: no name, no quotation marks)
-        const be = world.enemyById(ev.id);
-        if (be) hud.float(renderer, be.x, (be.def.height || 3) + 1.2, be.z, ev.text, 'word speech');
+        // (2.98.0) once: it was over the boss's head as well, and in a tall fight the one lay on top of the other
         hud.bossSay(ev.told ? null : ev.name, ev.text, ev.key === 'death' || ev.key === 'intro' ? 6.5 : 4.5, /^(phase|shift)\d/.test(ev.key)); // (2.16.8) a phase change's dialog
         if (ev.key === 'intro') sfx.wave(false);
         break;

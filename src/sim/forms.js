@@ -197,7 +197,7 @@ export const FORMS = {
         desc: 'A hand comes down where you aim, up to 15 m off, and closes on everybody within 5.2 m: they are one ball of ice for 2.6 seconds. Press again and it is thrown where you point, 18 m; whoever it rolls over is caught up in it. Where it stops it bursts, 5.6 m, harder for each one inside, and throws them all into the air. (A boss is too large to hold: the ball breaks on it.)' },
       e: { key: 'E', name: 'Palm Ride', type: 'dash', icon: 'rimestep', fx2: 'palmride', unlock: 3, cd: 3.5, range: 14, minRange: 3, duration: 0.3, width: 4.2, frost: 2, stunAll: 0.5, deflect: true, dmg: ad(2.3, 26, 8),
         desc: 'Step onto the palm of a hand and it carries you 14 m, shoving everything out of the way: struck, stunned for half a second, 2 Hoarfrost. Shots it meets fly back.' },
-      r: { key: 'R', name: 'Winter Closes', type: 'hands', hand: 'close', icon: 'absolute_zero', unlock: 6, cd: 1, range: 0, radius: 14, finale: true, finaleMult: 1.4, dmg: ad(9, 110, 30),
+      r: { key: 'R', name: 'Winter Closes', type: 'hands', hand: 'close', icon: 'absolute_zero', unlock: 6, cd: 1, range: 0, radius: 14, finale: true, finaleMult: 2.2, dmg: ad(19, 230, 63),
         desc: 'Both hands open wide over the whole fight, and shut: everything within 14 m is dragged in to you, frozen (3 Hoarfrost) and shattered at once. Nothing can touch you meanwhile. Ends Winter\'s Hands.' },
     },
   },

@@ -187,7 +187,7 @@ import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld, TRAINERS } from './sim/opening.js';
 import { createDream, dreamPlace, dreamHands } from './ui/dream.js'; // (2.94.0) a dream of the life before this one
 import { lifeNext, lifeOf, allLives } from './sim/lives.js';
-import * as LIFE_BERSERKER1 from './lives/berserker1.js'; import * as LIFE_BULWARK1 from './lives/bulwark1.js'; import * as LIFE_FROSTBINDER1 from './lives/frostbinder1.js'; import * as LIFE_SAMURAI1 from './lives/samurai1.js'; import * as LIFE_LEYMAGE1 from './lives/leymage1.js'; import * as LIFE_GROVEKEEPER1 from './lives/grovekeeper1.js';
+import * as LIFE_BERSERKER1 from './lives/berserker1.js'; import * as LIFE_BULWARK1 from './lives/bulwark1.js'; import * as LIFE_PYROMANCER1 from './lives/pyromancer1.js'; import * as LIFE_FROSTBINDER1 from './lives/frostbinder1.js'; import * as LIFE_SAMURAI1 from './lives/samurai1.js'; import * as LIFE_LEYMAGE1 from './lives/leymage1.js'; import * as LIFE_GROVEKEEPER1 from './lives/grovekeeper1.js';
 import { replay } from './ui/replay.js';
 import { makeSteady } from './ui/steady.js';
 import { gpuKind, gpuSay, autoStart } from './ui/gpu.js'; // (2.74.0)
@@ -11918,7 +11918,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     sound: (k) => { if (k === 'good') { sfx.weave(1); sfx.ui(); } else sfx.ui(); },
   });
   // (2.94.0) the life before this one, in dreams (sim/lives.js, ui/dream.js): played as the lesson is, in a world of its own; the hero is saved, and comes straight back
-  const LIFE_FILES = { berserker1: LIFE_BERSERKER1, bulwark1: LIFE_BULWARK1, samurai1: LIFE_SAMURAI1, frostbinder1: LIFE_FROSTBINDER1, leymage1: LIFE_LEYMAGE1, grovekeeper1: LIFE_GROVEKEEPER1 };
+  const LIFE_FILES = { berserker1: LIFE_BERSERKER1, bulwark1: LIFE_BULWARK1, samurai1: LIFE_SAMURAI1, frostbinder1: LIFE_FROSTBINDER1, pyromancer1: LIFE_PYROMANCER1, leymage1: LIFE_LEYMAGE1, grovekeeper1: LIFE_GROVEKEEPER1 };
   const dream = createDream({ world: () => world, ready: () => !(loading && loading.open), hands: dreamHands, keyOf: (s) => (s === 'parry' ? 'Space' : (slotKey(s) || s).toUpperCase()), leave: (told) => leaveDream(told), say: (lines, then) => { afterMoments = then; playLines(lines); },
     sound: (k) => { if (k === 'good') sfx.weave(1); else if (k === 'end') sfx.questDone ? sfx.questDone() : sfx.ui(); else sfx.ui(); } });
   let dreamBack = null;
@@ -11935,7 +11935,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     world = makeWorld({ save: { ...practiceSave({ cls, appearance }, cls, spec), appearance }, cls, mode: 'explore', practice: true });
     dreamPlace(world, LIFE_FILES[L.id]); world.practice.god = true; world.practice.noCd = false; world.manaCost = () => 0;
     renderer.preloadBodies([...Object.keys(LIFE_FILES[L.id].BODIES || {}), ...(LIFE_FILES[L.id].PLACE.foes || []), 'training_dummy']); renderer.setMap(world.map); renderer.dressDream(LIFE_FILES[L.id].PLACE.dress); resetViews(); sfx.unlock(); setMode('play'); arrive(world.map.name, { min: 400 });
-    dream.start(LIFE_FILES[L.id], L, { show: (n, on) => renderer.dreamShow(n, on), moved: (id, x, z) => renderer.movePerson(id, x, z), shout: (id, t) => { if (id === 'me') { hud.say(renderer, { x: world.player.x, z: world.player.z }, hud.myName || 'You', t, 3.4); return; } const s = npcSpot(id); if (s) hud.say(renderer, s, NPCS[id].name, t, 3.2); }, dusk: (on) => document.body.classList.toggle('dream-dusk', on) });
+    dream.start(LIFE_FILES[L.id], L, { show: (n, on) => renderer.dreamShow(n, on), flare: (x, z) => { renderer.dreamFire(x, 0.35, z); const V = renderer.vfx; if (V) V.ring({ x, z, r0: 0.3, r1: 2.8, color: 0xffb060, dur: 0.6, thick: 0.1 }); sfx.weave(1); }, moved: (id, x, z) => renderer.movePerson(id, x, z), shout: (id, t) => { if (id === 'me') { hud.say(renderer, { x: world.player.x, z: world.player.z }, hud.myName || 'You', t, 3.4); return; } const s = npcSpot(id); if (s) hud.say(renderer, s, NPCS[id].name, t, 3.2); }, dusk: (on) => document.body.classList.toggle('dream-dusk', on) });
   }
   function leaveDream(told) {
     const back = dreamBack; dreamBack = null; if (sceneOn) { momentQ.length = 0; afterMoments = null; nextMoment(); } dream.stop(); document.body.classList.remove('dream-dusk'); if (back) loading.show('You wake up', 'town'); const tell = () => { if (told && back) later(900, () => applyNow({ type: 'lifeDone', id: back.life })); };

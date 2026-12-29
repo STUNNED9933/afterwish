@@ -164,6 +164,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Pyromancer dreams too (2.99.0)
+
+- **The Undying Sun, part one** (`src/lives/pyromancer1.js`), from level 30. A place can have fires of its own size (`dress.fires`), and one can be lit in the middle of a chapter (`d.flare`).
+
 ### Two more dreams (2.98.0)
 
 - **The Edge of Heaven, part one** (`src/lives/samurai1.js`) and **The Pale Surgeon, part one** (`src/lives/frostbinder1.js`), each from level 30.

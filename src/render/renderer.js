@@ -6953,6 +6953,7 @@ export class Renderer {
   /** (2.94.0) Somebody goes and stands somewhere else (a dream's people: ui/dream.js): there at once, between two scenes. */
   preloadBodies(types) { preload(modelsFor(types)); }
   dreamShow(name, on) { const m = this.exploreGroup && this.exploreGroup.getObjectByName('dream-' + name); if (m) m.visible = on; }
+  dreamFire(x, y, z, k = 1) { (this.townFires = this.townFires || []).push({ x, y, z, k, t: Math.random() * 0.1 }); }
   dressDream(D) { dressDream(this, D); } // (2.94.0)
   movePerson(id, x, z) { const g = this.npcGroups && this.npcGroups.get(id), n = (this.people || []).find((q) => q.id === id); if (g) g.position.set(x, 0, z); if (n) { n.x = x; n.z = z; } }
   actEnd() { for (const n of this.people || []) if (n.scene) { n.scene.over = true; n.scene.turn = 'rest'; n.actor.rest(); n.actor.carry(null); } this.sceneView = null; }
@@ -8135,7 +8136,7 @@ export class Renderer {
       for (const F of this.townFires) {
         if ((F.t -= dt) > 0 || Math.abs(F.x - this.camTarget.x) > 30 || Math.abs(F.z - this.camTarget.z) > 30) continue;
         F.t = 0.08;
-        this.vfx.emit({ x: F.x + (Math.random() - 0.5) * 0.4, y: F.y, z: F.z + (Math.random() - 0.5) * 0.4, n: 1, frame: 3, color: 0xffd28a, color2: 0xff5a20, size: 0.75, size1: 0.15, life: 0.6, up: 2.0, speed: 0.15, always: true });
+        const q = F.k || 1; this.vfx.emit({ x: F.x + (Math.random() - 0.5) * 0.4 * q, y: F.y, z: F.z + (Math.random() - 0.5) * 0.4 * q, n: 1, frame: 3, color: 0xffd28a, color2: 0xff5a20, size: 0.75 * q, size1: 0.15, life: 0.6, up: 2.0, speed: 0.15, always: true });
         if (Math.random() < 0.12) this.vfx.emit({ x: F.x, y: F.y + 0.3, z: F.z, n: 1, frame: 10, color: 0xffb060, size: 0.1, life: 1.4, up: 1.9, speed: 0.5, drag: 0.5 });
       }
     }

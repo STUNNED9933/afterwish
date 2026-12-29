@@ -94,6 +94,7 @@ export function dressDream(R, D) {
   if (D.wall) { const W = D.wall, k = W.scale, seg = 4.2, walls = [], towers = [], put = (id, list) => instanceBuilding(id, list).then((m) => { if (m && R.exploreGroup === g) { m.scale.setScalar(k); g.add(m); } }); // (their own size, and the whole of it grown: a wall from before anybody kept count)
     for (const s of [-1, 1]) { const x0 = s * (W.gap + 4.4 * k * 0.5); towers.push({ x: x0 / k, z: W.z / k, rot: 0, len: 4.4 }); for (let x = x0 + s * (2.2 + seg / 2) * k; x > W.from && x < W.to; x += s * seg * k) walls.push({ x: x / k, z: W.z / k, rot: 0, len: seg * 1.04 }); }
     put('wall_straight', walls); put('wall_tower', towers); }
+  for (const [x, z, y, k] of D.fires || []) R.dreamFire(x, y, z, k);
   if (D.baby) set.add(bundle(R.windClock, D.baby));
   if (D.ley) set.add(leyLines(R.windClock, D.ley));
   if (D.gate) set.add(gateDoors(...D.gate)); if (D.hush) set.add(hushSea(R.windClock, D.hush));

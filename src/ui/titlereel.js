@@ -24,7 +24,7 @@ export const SLIDES = [
   { poster: 'story', name: 'Nineteen years ago, a wish was granted', line: 'Nothing on this mountain has been able to die since. Find out who asked.' },
   { film: 'reel_haven', shots: [[0, 'Haven', 'Come home and dance about it.']] },
 ];
-const PATHS = ['berserker', 'windrunner', 'frostbinder', 'shadowdancer', 'grovekeeper', 'corsair', 'samurai'];
+const PATHS = ['berserker', 'windrunner', 'frostbinder', 'dawnwing', 'shadowdancer', 'corsair', 'samurai'];
 const POSTERS = {
   paths: () => `<div class="tp-paths">${PATHS.map((p) => `<i style="background-image:url(portraits/class/large/${p}.webp)"></i>`).join('')}</div>`,
   story: () => '<div class="tp-land" style="background-image:url(art/land_zenith.webp)"></div>',

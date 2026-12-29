@@ -37,7 +37,7 @@ const adAs = (k, flat = 0, lvl = 0) => (s, l) => (k * s.ad + flat + lvl * l) * M
 /** The Grovekeeper's Sylvan Spirits (turrets, in the code): how many, their reach, shots, health, and their follow. */
 export const TURRET = { max: 4, range: 16, every: 0.7, hp: 0.6, burst: 2.5, overclock: 2, ring: 2.6, speed: 7 };
 /** The Ley Mage's circle, and how many stars she holds. */
-export const LEY = { dmg: 0.25, haste: 150, max: 5 }; // (gear rework) haste is a cooldown-reset chance now: 150 points, 15%
+export const LEY = { max: 5 }; // (2.90.0: it made her cast faster and hit harder; now it strikes for her)
 /** The Corsair's dice: what each face gives for 10 seconds (a 6 gives all three). */
 export { DICE }; // (2.83.0) sim/powderwork.js holds it now
 
@@ -112,7 +112,7 @@ export const NEW_SPECS = {
     blurb: 'Power runs in lines under the world, and the stars hang on them. Every spell you land pulls one down into orbit round you. Keep them, and they fight beside you. Throw them, and the sky falls in.',
     perk: {
       name: 'Falling Stars',
-      desc: `Every skill you land puts a star in orbit round you, up to ${LEY.max}. They go where you go and strike whatever they touch. Starfall (R) throws them all. In your Ley Circle you deal ${Math.round(LEY.dmg * 100)}% more, have a ${LEY.haste / 10}% chance that a cooldown does not start, and stars come two at a time.`,
+      desc: `Every skill you land puts a star in orbit round you, up to ${LEY.max}. They go where you go and strike whatever they touch. Starfall (R) throws them all. While your Ley Circle is up, every skill you land is answered by three lances of ley.`,
       apply: (m) => { m.leyLines = 1; },
     },
     kit: {
@@ -121,13 +121,13 @@ export const NEW_SPECS = {
         desc: 'A quick bolt of raw ley toward your cursor, bursting a little round what it hits.' },
       w: { key: 'W', name: 'Ley Circle', type: 'leycircle', icon: 'ley_circle', unlock: 2, cd: 15, radius: 5, duration: 10,
         dmg: ad(2.6, 26, 9),
-        desc: `A circle of ley turns under your feet for 10 seconds and goes where you go (5 m). It pulses every second, striking everything on it. While it turns you deal ${Math.round(LEY.dmg * 100)}% more and your stars come two at a time. Press again and it opens out, 8.5 m, and throws everything it passes into the air, harder the more of its time was left. It does that by itself at the end.` },
+        desc: `A circle of ley turns under your feet for 10 seconds and goes where you go (5 m). It pulses every second, striking everything on it. While it turns, every skill you land is answered: three lances of ley fly out of its edge at whoever you hit. Press again and it opens out, 8.5 m, and throws everything it passes into the air, harder the more of its time was left. It does that by itself at the end.` },
       e: { key: 'E', name: 'Ley Step', type: 'leystep', icon: 'ley_step', unlock: 3, cd: 5, range: 9,
         dmg: () => 0,
         desc: 'Blink 9 m toward your cursor. Press again within 3 seconds and you are back where you left.' },
       r: { key: 'R', name: 'Cataclysm', type: 'cataclysm', icon: 'cataclysm', unlock: 6, cd: 9, range: 20, radius: 6, delay: 0.45, per: 0, wakes: true,
         dmg: ad(4.5, 50, 16),
-        desc: 'A star the size of a house falls where you aim (6 m), and you wake as the Ley Ascendant for 12 seconds: a star comes to you nearly every second by itself, all you do is as if inside your Ley Circle, and Annihilation ends it.' },
+        desc: 'A star the size of a house falls where you aim (6 m), and you wake as the Ley Ascendant for 12 seconds: a star comes to you nearly every second by itself, the ley answers every skill you land with three lances, circle or no circle, and Annihilation ends it.' },
     },
     talents: [
       { id: 'lm_flow', row: 'minor', name: 'Deep Flow', max: 5, desc: (r) => `+${4 * r}% spell power.`, apply: (m, r) => { m.adPct += 0.04 * r; } },

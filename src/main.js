@@ -865,7 +865,7 @@ function start(hot = {}) {
     // (2.15.0) the whole walk says so, between legs and maps too (Ko Ko: "letting players know they are auto pathing,
     // which is cancelled upon clicking esc [tip included on how to cancel]")
     const q = trailNow.id && QUESTS[String(trailNow.id).replace('+', '')];
-    autoWalk = { qid: q ? String(trailNow.id).replace('+', '') : null, was: q ? world.questState(String(trailNow.id).replace('+', '')) || '' : '', at: performance.now(), next: 0, label: placeSeek ? placeSeek.name : q ? `"${q.name}"` : 'where the guide leads' };
+    autoWalk = { qid: q ? String(trailNow.id).replace('+', '') : null, was: q ? world.questState(String(trailNow.id).replace('+', '')) || '' : '', at: performance.now(), next: 0, place: placeSeek /* (2.91.0) */, label: placeSeek ? placeSeek.name : q ? `"${q.name}"` : 'where the guide leads' };
     autoWalkFrame(performance.now()); walkBtn();
   }
   function stopAutoWalk(why) {
@@ -908,6 +908,9 @@ function start(hot = {}) {
     if (mode === 'talk' || mode === 'read') return stopAutoWalk(); // arrived, and talking (or reading)
     if (loading.open || mode !== 'play' || !world || !world.player || sceneOn) return; // (between maps: wait)
     if (world.player.dead) return stopAutoWalk();
+    // (2.91.0) Ko Ko, 29 December 2026: "after the auto pilot to boss room ends, the auto pilot tried to return to previous map to keep kill mobs rather than stopped in the room the player wants to go".
+    // A walk to a place ends in that place: the walk outlived it, and took the line of whatever quest was followed instead
+    if (autoWalk.place) { const S = autoWalk.place, in_ = world.map.id === S.want.map; if (in_ && !S.want.npc) return stopAutoWalk('You are there.'); if (placeSeek !== S && !in_) return stopAutoWalk(); if (placeSeek !== S) return stopAutoWalk('You are there.'); }
     if (autoWalk.last && fightWalk()) return; // (2.77.2)
     // (2.84.5) Ko Ko: "players can get interrupted during auto pathing and starting attacking enemies automatically on the way": between two legs the hero stands for a moment, and
     // auto-attack took whoever was near. Nobody is attacked on the way unless the walk is to a fight and has come to its last leg

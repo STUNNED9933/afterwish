@@ -164,6 +164,17 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Phoenix, alive (2.91.0)
+
+Ko Ko, 29 December 2026: "it needs great animations on the attacks, and the model needs to feel alive like a real phoenix", "his bossing form q needs q1-q3. it needs proper flapping of wings when moving as well".
+
+- **The bird** (`src/render/phoenix.js`) is made in code, no model file: a spine, a neck, and wings with a shoulder, an elbow and a wrist, about 380 feathers on them. The wing reaches out on the way down and folds on the way up. The five long tail feathers are chains dragged through the air. Its tips burn.
+- **Every key has its own movement** (`ACTS`): a wing for each of the first two Qs, both for the third, the dive, the wingbeat, the nova, the guard, a peck for the basic attack, rising from the fire and going out in it.
+- **Q is three blows** (`forms.js` 'waves'): burning feathers off one wing, then the other, then a bird of fire, 30 m, that throws enemies up. The key shows which comes next (the Frostblade's too).
+- **Friends** see the bird as well (they saw a mage with a staff).
+- **A walk to a place ends in that place** (`main.js` autoWalkFrame, `test/gofight.py`): Ko Ko: "the auto pilot tried to return to previous map to keep kill mobs rather than stopped in the room the player wants to go".
+- A Ley Mark's copy of a blow (Twin Quarry) deals the quarter it says to ordinary enemies: a factor was counted twice.
+
 ### The Ley Mage, and her stars (2.90.0)
 
 Ko Ko, 29 December 2026: "its effects and sounds are not bad just that the kit itself is not good compared to the other kits, also a little to complicated especially with the r using resonance whose term also overlaps with out arcane force".
@@ -171,7 +182,7 @@ Her light, runes and sounds stay. One idea: every skill she lands puts a star in
 
 - **Stars** (up to five; seven with the Limit Break's perk) strike what they touch. The word Resonance is only the Sigils' now.
 - **R: Starfall** throws them all, near the cursor; the fifth is a great one. A small count on the key says how many.
-- **A: Ley Circle** goes where she goes and pulses; stars come two at a time in it. Again: it opens out and throws them up. **E: Ley Step**, and again within three seconds: back.
+- **A: Ley Circle** goes where she goes and pulses. While it is up, every skill that lands is answered by three lances out of its edge; as the Ley Ascendant, always (Ko Ko: "it should instead do bonus attacks on skills"). Again: it opens out and throws them up. **E: Ley Step**, and again within three seconds: back.
 - **S: Upfall**: they fall up, hang and come down. **D: Wide Orbit**: the stars swing out; again, in, with everybody. **F: Ley Tether** pulls everybody near into the one it is thrown at.
 - **X: Event Horizon**: a hole over her head that draws in and eats shots, each one a star. **T: Cataclysm** always wakes the Ley Ascendant.
 - Gone: Resonance, Orrery, Ley Sigil, Second Circle, Ley Anchor.

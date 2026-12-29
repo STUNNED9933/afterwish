@@ -1530,7 +1530,7 @@ export class World {
       // a percent of chance that a skill's cooldown does not start (CD_RESET), whatever gave it; cooldowns are as written.
       haste: 0,
       hasteSteady: 0,
-      cdReset: Math.min(CONFIG.CD_RESET.cap, CONFIG.CD_RESET.per * (g.haste + m.haste + c.haste + (p.inLey ? LEY.haste : 0)) + (m.cdResetPct || 0)),
+      cdReset: Math.min(CONFIG.CD_RESET.cap, CONFIG.CD_RESET.per * (g.haste + m.haste + c.haste) + (m.cdResetPct || 0)),
       crit: g.crit + m.crit + c.crit,
       regen: 1 + 0.1 * p.level,
       maxMp: Math.round(maxMana(this.cls, p.level) * (1 + (m.mpPct || 0))), // (1.100) mana: by class and level; (level 200) Hyper Stats' Mana
@@ -15628,7 +15628,7 @@ export class World {
       if (p.gale >= FORM.galeMax) this.emit('galeFull', { x: p.x, z: p.z });
     }
     let dmg = base;
-    if (!e.def.boss && !e.def.dummy && !e.tide && !opts.raw && !this.trial) dmg *= fieldFactor(p.spec, p.level); // (2.54.0) sim/ledger.js: the twelve clear a field as fast as each other
+    if (!e.def.boss && !e.def.dummy && !e.tide && !opts.raw && !this.trial && !opts.fielded /* (2.91.0) a copy of a blow that has had it */) dmg *= fieldFactor(p.spec, p.level); // (2.54.0) sim/ledger.js: the twelve clear a field as fast as each other
     // (1.74.36) a form's finale (sim/forms.js FINALE): its blows hit harder, and each enemy it strikes first loses a share
     // of the health it is missing
     if (opts.source === 'r' && p.finaleHit && this.time <= p.finaleHit.until && base > 0) {
@@ -15740,7 +15740,6 @@ export class World {
       }
       if (e.tauntT > 0 && e.tauntVuln > 0) dmg *= 1 + e.tauntVuln; // Wardbreaker (anyone's hits)
       if (im.jobDmg) dmg *= im.jobDmg; // (1.24) advanced
-      if (im.leyLines && p.inLey) dmg *= 1 + LEY.dmg; // (1.31) in the Ley Circle
       if (p.diceT > 0 && p.diceDmg > 0) dmg *= 1 + p.diceDmg; // (1.31) Loaded Dice: a five or a six
       if (im.masteryDmg > 0) dmg *= 1 + im.masteryDmg; // (1.31) the new subclasses' placeholder masteries
       if (im.masteryPct > 0) dmg *= 1 + im.masteryPct; // (1.33.2) and every mastery's own passive
@@ -16023,7 +16022,7 @@ export class World {
       if (!opts.basic && opts.source && dmg > 0 && !opts.echo) this.mendHit(opts.source);
     }
     this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit, stunned, school: opts.raw ? 'true' : atkKey(this.cls) === 'sp' ? 'magic' : undefined /* (2.13.1) its colour: physical, magic or true */, far, basic: !!opts.basic, src: opts.basic ? undefined : opts.of || opts.source || undefined, qn: opts.source === 'q' && this.player && this.kit && this.kit.q && this.kit.q.qStep ? this.player.qHitN : undefined /* (2.72.0) hitstyle.js */, dot: !!opts.dot, heavy: opts.heavy || (opts.source === 'q' && this.qHeavyUntil > this.time) ? true : undefined /* (2.7.0) a finisher: a deeper hitstop */, burn: opts.burn ? Math.min(1, (e.burnStacks || 1) / (e.burnCap || 50)) : undefined }); // (1.23) burn: how full the burn is (0..1)
-    if (p.spec === 'leymage' && !opts.dot && dmg > 0) this.starFeed(opts.source, opts); // (2.90.0) sim/starwork.js
+    if (p.spec === 'leymage' && !opts.dot && dmg > 0) this.starFeed(opts.source, opts, e); // (2.90.0) sim/starwork.js
     if (p.whirl && !opts.dot && dmg > 0) this.whirlFeed(e, opts.source); // (2.88.0) sim/emberwork.js
     if ((enlightOf(p) > 0 || this.practice || e.enlTether || e.enlBrand) && !opts.dot && dmg > 0) this.enlOnHit(e, dmg, opts); // (1.75) X's and C's marks
     if ((p.twMany || p.twSkill) && !opts.dot) this.twistHit(e, opts); // (1.80) a quest's "catch K with one skill"

@@ -5,7 +5,7 @@
 //   Q  Ley Bolt     as it was           W  Ley Well    as it was
 //   R  Starfall     every star she has, one after another, at whoever is near her cursor; the fifth is a great one
 //   E  Ley Step     away; again within three seconds, back
-//   A  Ley Circle   goes where she goes, and pulses; in it she hits harder and her stars come two at a time. Again: it opens out, and throws them up
+//   A  Ley Circle   goes where she goes, and pulses; every skill she lands is answered by three lances out of it (as the Ascendant, always). Again: it opens out, and throws them up
 //   S  Upfall       the ground lets go of them: up they fall, and hang, and come down. Again: down, now
 //   D  Wide Orbit   her stars swing out wide. Again: in, and everybody with them
 //   F  Ley Tether   everybody near the one she points at is pulled into it
@@ -18,7 +18,7 @@ export const STARS = {
   most: 5, orbit: { r: 2.5, turn: 2.8, near: 1, every: 0.6, share: 0.05 },
   fall: { reach: 17, gap: 0.075, fly: 0.24, r: 2.5, share: 0.2, great: 0.62, greatR: 5, least: 2, air: 0.9 },
   back: { secs: 3 },
-  ring: { every: 1, share: 0.055, burst: 0.5, burstR: 8.5, air: 0.9 },
+  ring: { every: 1, share: 0.055, burst: 0.5, burstR: 8.5, air: 0.9, lances: 3, lance: 0.1, lanceR: 1.8, form: 0.3, first: 0.14, gap: 0.07 },
   up: { reach: 14, r: 5, first: 0.3, hang: 1.25, fall: 0.8, sooner: 1.2, heavy: 0.35 },
   wide: { secs: 5, r: 5.6, turn: 5.6, every: 0.4, share: 0.075, least: 3, pull: 7.5, snap: 0.55 },
   tie: { reach: 13, r: 7, most: 10, first: 0.45, meet: 0.3, clash: 0.9, per: 0.06, clashR: 3.6, stun: 1 },
@@ -29,7 +29,9 @@ export const starworkMethods = {
   starMost() { return Math.max(STARS.most, this.mods.leyMax || 0); },
   addStar(n = 1) { const p = this.player, was = p.reso || 0, max = this.starMost(); p.reso = Math.min(max, was + n); if (p.reso !== was) this.emit('resonance', { x: p.x, z: p.z, n: p.reso, max, hero: this.cur ? this.cur.pid : 0 }); },
   /** (hitEnemy, after a blow of hers) A skill of hers landed: a star, once a press (two inside her circle). */
-  starFeed(src, opts) { const p = this.player; if (opts.star || opts.basic || opts.job || !src || src === 'basic' || src === 'x' || !this.kit[src] || p.starSeq === this.castSeq) return; p.starSeq = this.castSeq; this.addStar(p.inLey ? 2 : 1); },
+  starFeed(src, opts, e) { const p = this.player; if (opts.star || opts.basic || opts.job || !src || src === 'basic' || src === 'x' || !this.kit[src] || p.starSeq === this.castSeq) return; p.starSeq = this.castSeq; this.addStar(1); if (p.inLey && e) this.leyAnswer(e); },
+  /** (A, while the circle is up; and always as the Ley Ascendant) Ko Ko, 29 December 2026: "her a skill should not be a simple casting speed up ... it should instead do bonus attacks on skills, with bossing form always having it up even outside existing ley circle". */
+  leyAnswer(e) { const p = this.player, S = STARS.ring, L = p.ley, dmg = L && L.dmg > 0 ? L.dmg * S.lance : this.job3Dmg('q') * S.form, r = L ? L.r : 3.2, a = dAtan2(e.z - p.z, e.x - p.x), pts = []; for (let i = 0; i < S.lances; i++) { const b = a + (i - (S.lances - 1) / 2) * 1.15, t = S.first + i * S.gap, x = p.x + dCos(b) * r, z = p.z + dSin(b) * r; pts.push([r2(x), r2(z), r2(t)]); this.delayed.push({ t, kind: 'star', k: 'lance', pid: this.cur.pid, slot: 'w', id: e.id, x: r2(e.x), z: r2(e.z), dmg }); } this.emit('sig', { k: 'lance', slot: 'w', sig: 'ring', x: r2(p.x), z: r2(p.z), id: e.id, tx: r2(e.x), tz: r2(e.z), pts }); },
   /** Where star `i` of `n` is now. */
   starAt(i, n) { const p = this.player, S = STARS.orbit, r = p.starR || S.r, a = (p.starA || 0) + (i / n) * TAU; return [p.x + dCos(a) * r, p.z + dSin(a) * r]; },
   starStep(dt) {
@@ -85,6 +87,7 @@ export const starworkMethods = {
   starDelayed(d) {
     const e0 = d.id ? this.enemyById(d.id) : null, at = e0 && !e0.dead ? e0 : d; let n = 0;
     if (d.k === 'fall') { const S = STARS.fall; for (const e of this.sigRingFoes(at.x, at.z, d.great ? S.greatR : S.r)) { n++; this.hitEnemy(e, d.dmg, { source: d.slot, heavy: d.great, star: true }); if (d.great && !e.dead) this.launch(e, S.air); } this.emit('sig', { k: 'land', slot: d.slot, sig: 'stars', x: r2(at.x), z: r2(at.z), radius: d.great ? S.greatR : S.r, great: d.great || undefined, n }); }
+    else if (d.k === 'lance') { for (const e of this.sigRingFoes(at.x, at.z, STARS.ring.lanceR)) this.hitEnemy(e, d.dmg, { source: d.slot, star: true, sigPet: true }); this.emit('sig', { k: 'pierce', slot: d.slot, sig: 'ring', x: r2(at.x), z: r2(at.z) }); }
     else if (d.k === 'clash') { const S = STARS.tie; for (const e of this.sigRingFoes(at.x, at.z, S.clashR)) { n++; this.hitEnemy(e, d.dmg * (S.clash + S.per * Math.min(5, d.n)), { source: d.slot, heavy: true }); } this.emit('sig', { k: 'clash', slot: d.slot, sig: 'tie', x: r2(at.x), z: r2(at.z), radius: S.clashR, n }); }
   },
   /** (world.js, a key pressed) A second press of what is already out. */

@@ -51,7 +51,7 @@ ok(withDamage / skills > 0.85, 'nearly every skill deals damage and says how muc
   const S = skillStats(w, 'z');
   ok(S[0].k === 'Damage' && S[0].hot && S.find((x) => x.k === 'Reach').v === '14 m' && S.find((x) => x.k === 'Cooldown').v === '6 s', 'its row: damage, reach 14 m, cooldown 6 s', JSON.stringify(S));
   const W = skillStats(w, 'w'), E = skillStats(w, 'e');
-  ok(W[0].k === 'Circle' && W[0].v === '14 s' && E[0].k === 'Blink' && E[0].v === '8 m', 'a skill with no damage says what it is in the first box', JSON.stringify([W[0], E[0]]));
+  ok(W[0].k === 'Damage' /* (2.90.0) her circle strikes */ && E[0].k === 'Blink' && E[0].v === '9 m', 'a skill with no damage says what it is in the first box', JSON.stringify([W[0], E[0]]));
   ok(skillStats(w, 'q').find((x) => x.k === 'Cooldown').v !== 'None' || true, 'Q has a cooldown or none');
 }
 ok(shorts.size >= 25, 'the short lines are made from each rule\'s own numbers, so they differ', String(shorts.size));

@@ -486,7 +486,7 @@ export const chainMethods = {
       const K = this.ruleK('leymage'), at = p.twinAt || (p.twinAt = {});
       if (!(at[opts.source] > this.time)) {
         const others = this.enemies.filter((o) => !o.dead && o !== e && o.state !== 'spawn' && o.leyMarkT > this.time && o.leyMarkPid === this.cur.pid && dist(o.x, o.z, e.x, e.z) <= K.reach + o.radius);
-        if (others.length) { at[opts.source] = this.time + CHAIN.icd; for (const o of others) this.hitEnemy(o, dmg * K.share, { source: opts.source, chainEcho: true, canCrit: false }); this.emit('chain', { spec: 'leymage', slot: 'p1', name: 'Twin Quarry', x: e.x, z: e.z, n: others.length, to: others.slice(0, 4).map((o) => [o.x, o.z]) }); }
+        if (others.length) { at[opts.source] = this.time + CHAIN.icd; for (const o of others) this.hitEnemy(o, dmg * K.share, { source: opts.source, chainEcho: true, fielded: true, canCrit: false }); this.emit('chain', { spec: 'leymage', slot: 'p1', name: 'Twin Quarry', x: e.x, z: e.z, n: others.length, to: others.slice(0, 4).map((o) => [o.x, o.z]) }); }
       }
     }
     if (rule === 'assassin' && !e.dead) {

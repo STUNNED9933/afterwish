@@ -47,6 +47,16 @@ with sync_playwright() as pw:
         s2 = J("() => { const w = game.world, p = w.player; return [p.targetId, document.getElementById('guide-walk') && !document.getElementById('guide-walk').classList.contains('hidden'), w.enemies.some((e) => e.hp < e.maxHp || e.dead)]; }")
         if s2[2]: hit = True; break
     check('Go on a kill quest: the walk ends in a fight, with nobody pressing anything', hit and not s2[1], s2)
+    # (2.91.0) a place chosen on the map: the walk ends there, and does not go off after the followed quest, back the way it came (Ko Ko, 29 December 2026)
+    J("() => { const w = game.world; w.player.autoAttack = false; w.command({ type: 'stop' }); w.loadMap('greenwood', 'town'); }"); pg.wait_for_timeout(2500); pg.wait_for_function("() => !game.scene.state().load && game.mode === 'play'", timeout=90000); pg.wait_for_timeout(1500)
+    J("() => { const w = game.world, P = w.map.portals.find((q) => q.to === 'thistledown'), p = w.player; w.enemies.length = 0; p.x = p.px = P.x * 0.86; p.z = p.pz = P.z * 0.86; document.dispatchEvent(new CustomEvent('go-map', { detail: { id: 'thistledown' } })); }"); seen = []
+    for _ in range(90):
+        pg.wait_for_timeout(500); m = J("() => [game.world.map.id, game.mode, game.scene.state().load]")
+        if m[0] == 'thistledown' and m[1] == 'play' and not m[2]: break
+    x0 = J("() => [game.world.player.x, game.world.player.z]")
+    for _ in range(16): pg.wait_for_timeout(500); seen.append(J("() => game.world.map.id"))
+    x1 = J("() => [game.world.player.x, game.world.player.z]"); far = ((x1[0] - x0[0]) ** 2 + (x1[1] - x0[1]) ** 2) ** 0.5
+    check('walked to a map: the walk ends there and stays', m[0] == 'thistledown' and set(seen) == {'thistledown'} and not J(walking) and far < 6, [m, sorted(set(seen)), J(walking), round(far, 1)])
     check('no page errors', not errs, errs[:3])
     b.close()
 print('FAILED' if fails else 'ALL PASSED')

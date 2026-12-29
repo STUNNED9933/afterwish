@@ -109,7 +109,7 @@ export const SKILL_SHORT = {
   'Leaf on the Wind': 'Bound forward; your spirits hit harder and you attack faster for a while.',
   'Heart of the Grove': 'Become a Spirit of the Grove: bark takes your hits and thorns fly by themselves.',
   'Ley Bolt': 'A bolt, two that cross where you aim, and a heavy one.',
-  'Ley Circle': 'A circle goes where you go: you hit harder, and it pulses. Again: it throws them up.',
+  'Ley Circle': 'A circle that goes where you go. Every skill you land is answered by three lances out of it.',
   'Ley Step': 'Blink forward. Press again within 3 seconds to go back.',
   'Cataclysm': 'A star the size of a house falls, and you wake as the Ley Ascendant.',
   'Flintlock Shot': 'Shots leave powder casks; the third press, the blunderbuss, sets them off.',

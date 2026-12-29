@@ -80,7 +80,7 @@ export const SPEC_CARDS = {
   ],
   leymage: [
     ['orrery', 'Falling Stars', 'Every skill you land puts a star round you. They strike what they touch.', 'Up to 5. Starfall (R) throws them all.'],
-    ['ley_circle', 'Ley Circle', 'It goes where you go. While it turns you hit harder, and stars come in twos.', '25% more, and a 15% chance that a skill has no cooldown.'],
+    ['ley_circle', 'Ley Circle', 'It goes where you go. While it turns, every skill you land is answered.', 'Three lances out of its edge at whoever you hit. As the Ley Ascendant, always.'],
   ],
   corsair: [
     ['loaded_dice', 'Close Call', 'Bad luck looks after you: a low roll, and the next blow glances off.', `A one, two or three. Half the blow. ${CLOSE_CALL.most} can wait.`, 'save'],

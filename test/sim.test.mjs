@@ -4562,18 +4562,15 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     {
       const { w, p, mk, cast } = make('mage', 'leymage');
       const a = mk(8);
-      const dmg0 = (() => { const h = hurt(a); w.hitEnemy(a, 1000, { source: 'q', canCrit: false }); return hurt(a) - h; })();
-      cast('w', p.x, p.z); stepFor(w, 0.1);
-      const dmg1 = (() => { const h = hurt(a); w.hitEnemy(a, 1000, { source: 'q', canCrit: false }); return hurt(a) - h; })();
-      check('Ley Mage (1.31): in her Ley Circle she hits harder and casts faster', p.inLey && dmg1 > dmg0 * 1.2 && p.stats.cdReset >= 15); // (gear rework) haste is a cooldown-reset chance now
-      for (let i = 0; i < 6; i++) { cast('q', a.x, a.z); stepFor(w, 0.1); }
-      check('...and every skill she casts there builds Resonance (up to 5)', p.reso === 5);
+// (2.90.0) her circle goes with her and answers her skills; Resonance is gone, stars come instead; Cataclysm always wakes the Ascendant (all of it: test/starwork.test.mjs)
+      cast('w', p.x, p.z); stepFor(w, 0.1); p.x += 6; p.px = p.x; stepFor(w, 0.1);
+      check('Ley Mage: her Ley Circle goes where she goes', p.inLey && p.ley && Math.abs(p.ley.x - p.x) < 0.2);
+      a.x = a.px = p.x + 8; a.z = a.pz = p.z; for (let i = 0; i < 6; i++) { cast('q', a.x, a.z); stepFor(w, 0.5); }
+      check('...and every skill she lands puts a star round her (up to 5)', p.reso === 5);
       cast('r', a.x, a.z); stepFor(w, 1);
-      check('...Cataclysm spends it all, and at full Resonance wakes the Ley Ascendant', (p.reso || 0) === 0 && p.form && p.form.id === 'leymage');
-      w.leaveForm('time');
-      p.x += 12; p.px = p.x; stepFor(w, 0.1);
-      cast('e', p.x + 5, p.z);
-      check('...Ley Step takes her straight back into the circle', p.ley && Math.hypot(p.x - p.ley.x, p.z - p.ley.z) < 0.5);
+      check('...Cataclysm wakes the Ley Ascendant', p.form && p.form.id === 'leymage');
+      w.leaveForm('time'); const lx = p.x; cast('e', p.x + 5, p.z); stepFor(w, 0.1); const ax = p.x; w.command({ type: 'cast', slot: 'e', x: 0, z: 0 }); stepFor(w, 0.1);
+      check('...Ley Step goes, and pressed again comes back', ax > lx + 3 && Math.abs(p.x - lx) < 0.6);
     }
     {
       const { w, p, mk, cast } = make('rogue', 'corsair');

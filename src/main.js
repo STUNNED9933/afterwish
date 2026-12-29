@@ -187,7 +187,7 @@ import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld, TRAINERS } from './sim/opening.js';
 import { createDream, dreamPlace, dreamHands } from './ui/dream.js'; // (2.94.0) a dream of the life before this one
 import { lifeNext, lifeOf, allLives } from './sim/lives.js';
-import * as LIFE_BERSERKER1 from './lives/berserker1.js'; import * as LIFE_BULWARK1 from './lives/bulwark1.js'; import * as LIFE_PYROMANCER1 from './lives/pyromancer1.js'; import * as LIFE_FROSTBINDER1 from './lives/frostbinder1.js'; import * as LIFE_SAMURAI1 from './lives/samurai1.js'; import * as LIFE_LEYMAGE1 from './lives/leymage1.js'; import * as LIFE_GROVEKEEPER1 from './lives/grovekeeper1.js';
+import * as LIFE_BERSERKER1 from './lives/berserker1.js'; import * as LIFE_BULWARK1 from './lives/bulwark1.js'; import * as LIFE_WINDRUNNER1 from './lives/windrunner1.js'; import * as LIFE_PYROMANCER1 from './lives/pyromancer1.js'; import * as LIFE_FROSTBINDER1 from './lives/frostbinder1.js'; import * as LIFE_SAMURAI1 from './lives/samurai1.js'; import * as LIFE_LEYMAGE1 from './lives/leymage1.js'; import * as LIFE_GROVEKEEPER1 from './lives/grovekeeper1.js';
 import { replay } from './ui/replay.js';
 import { makeSteady } from './ui/steady.js';
 import { gpuKind, gpuSay, autoStart } from './ui/gpu.js'; // (2.74.0)
@@ -11918,7 +11918,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     sound: (k) => { if (k === 'good') { sfx.weave(1); sfx.ui(); } else sfx.ui(); },
   });
   // (2.94.0) the life before this one, in dreams (sim/lives.js, ui/dream.js): played as the lesson is, in a world of its own; the hero is saved, and comes straight back
-  const LIFE_FILES = { berserker1: LIFE_BERSERKER1, bulwark1: LIFE_BULWARK1, samurai1: LIFE_SAMURAI1, frostbinder1: LIFE_FROSTBINDER1, pyromancer1: LIFE_PYROMANCER1, leymage1: LIFE_LEYMAGE1, grovekeeper1: LIFE_GROVEKEEPER1 };
+  const LIFE_FILES = { berserker1: LIFE_BERSERKER1, bulwark1: LIFE_BULWARK1, samurai1: LIFE_SAMURAI1, frostbinder1: LIFE_FROSTBINDER1, pyromancer1: LIFE_PYROMANCER1, windrunner1: LIFE_WINDRUNNER1, leymage1: LIFE_LEYMAGE1, grovekeeper1: LIFE_GROVEKEEPER1 };
   const dream = createDream({ world: () => world, ready: () => !(loading && loading.open), hands: dreamHands, keyOf: (s) => (s === 'parry' ? 'Space' : (slotKey(s) || s).toUpperCase()), leave: (told) => leaveDream(told), say: (lines, then) => { afterMoments = then; playLines(lines); },
     sound: (k) => { if (k === 'good') sfx.weave(1); else if (k === 'end') sfx.questDone ? sfx.questDone() : sfx.ui(); else sfx.ui(); } });
   let dreamBack = null;

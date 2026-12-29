@@ -35,14 +35,16 @@ export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 
 // the bench at every length from 60 to 240 s, they took 200 s where the others took 130 to 158 (tools/bossttk.mjs, 12 fights each). So from level 100
 // they are fitted this much over the middle; tools/ledger.mjs measures against it.
 // (2.85.0) the Samurai: his numbers are for a hand that catches One Breath's ring and dashes back through a Hanging Cut. Ko Ko, trying him: "it seems to be lacking damage or i don't understand his damage rotation well enough"
-export const LEDGER_PLAYED = { windrunner: 1.14, grovekeeper: 1.14, samurai: 1.08 };
+// (2.100.0) the Windrunner again, over all twelve and six bosses: 160 and 183 s where the others took about 123 (the Last Step, the Taproot). His arrow comes home to where he is now,
+// and his X and C open harder; what was left of the gap is here
+export const LEDGER_PLAYED = { windrunner: 1.31, grovekeeper: 1.14, samurai: 1.08 };
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
   berserker: [0.325, 0.475, 0.533, 0.546, 0.53, 0.478],
   bulwark: [0.317, 0.549, 0.615, 0.617, 0.667, 0.694],
   samurai: [0.428, 0.663, 0.634, 0.546, 0.53, 0.54],
   sharpshooter: [0.483, 0.604, 0.614, 0.355, 0.309, 0.36],
-  windrunner: [0.728, 0.615, 1.013, 1.552, 1.17, 0.91],
+  windrunner: [0.736, 0.625, 1.031, 1.822, 1.387, 1.106],
   grovekeeper: [0.519, 0.751, 0.93, 1.175, 0.864, 0.761],
   assassin: [0.252, 0.318, 0.312, 0.243, 0.239, 0.199],
   shadowdancer: [0.111, 0.229, 0.407, 0.331, 0.224, 0.166],

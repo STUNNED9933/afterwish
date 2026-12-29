@@ -1,6 +1,6 @@
 # (28 Dec 2026) What a friend sees: a server of our own, two heroes on one map, one presses skills and both screens are kept side by side. A friend's signature skills were drawn by the code and never sent (2.79.0):
 # nothing that ran alone could show it. (A Mender: a dist built with AW_MENDER=1.)    python3 tools/playtest/friendview.py [dist] [out] --cls archer --spec sharpshooter --slots b1,c,b2 [--level 100] [--map greenwood]    --errors: no pictures, only what was sent and what broke
-import json, os, pathlib, re, subprocess, sys, time
+import collections, json, os, pathlib, re, subprocess, sys, time
 from playwright.sync_api import sync_playwright
 A = sys.argv; opt = lambda n, d: A[A.index(n) + 1] if n in A else d
 REPO = pathlib.Path(__file__).resolve().parents[2]; pos = [x for i, x in enumerate(A[1:], 1) if x[:2] != '--' and A[i - 1][:2] != '--']; DIST = pathlib.Path(pos[0] if pos else REPO / 'dist').resolve(); OUT = pathlib.Path(pos[1] if len(pos) > 1 else '/tmp/friendview'); OUT.mkdir(parents=True, exist_ok=True)
@@ -53,12 +53,16 @@ try:
                 if far <= 5: break
                 w.wait_for_timeout(500)
             w.evaluate('() => { window.__sigs = []; }'); n = a.evaluate(NEAR) or [0, 0, 0]; '--errors' in A or w.screenshot(path=str(OUT / f'{SPEC}_{s}_0.jpg'), type='jpeg', quality=88)
-            *lead, last = s.split('+') # (2.99.1) q+q+q+z: one string of presses, quick enough to count as one (the Samurai's moons); what the friend was sent is counted from the last
-            for k in lead: a.evaluate("([s, x, z]) => game.world.command({ type: 'cast', slot: s, x, z })", [k, n[0], n[1]]); a.wait_for_timeout(250); a.wait_for_function("(s) => !(game.world.player.cd[s] > 0.02) && !(game.world.player.castLock > 0)", arg=k, timeout=6000); a.wait_for_timeout(60)
-            if lead: w.evaluate('() => { window.__sigs = []; }'); s = last
+            *lead, last = s.split('+') # (2.99.1) q+z: Q until z would come out as its combination (the Samurai's moons, the Bulwark's), then z; what the friend was sent is counted from there
+            for _ in range(60 if lead else 0): # each again as soon as it is ready, until the last would come out as its combination
+                if a.evaluate("(s) => !!(game.world.comboOf && game.world.comboOf(s))", last): break
+                was = a.evaluate('() => game.world.player.comboT || 0'); n = a.evaluate(NEAR) or n; a.evaluate("([s, x, z]) => { const p = game.world.player; if (!(p.cd[s] > 0)) game.world.command({ type: 'cast', slot: s, x, z }); }", [lead[0], n[0], n[1]])
+                try: a.wait_for_function("(t) => (game.world.player.comboT || 0) !== t", arg=was, timeout=2500) # (it has landed, and this screen knows: these browsers are slow, and one Q too many shuts the moment)
+                except Exception: pass
+            if lead: w.evaluate('() => { window.__sigs = []; }'); s = last; print('it would come out as', a.evaluate("(s) => (game.world.comboOf(s) || {}).name", s), flush=True)
             a.evaluate("([s, x, z]) => game.world.command({ type: 'cast', slot: s, x, z })", [s, n[0], n[1]])
             for k in (1, 2, 3) if '--errors' not in A else (): w.wait_for_timeout(130); w.screenshot(path=str(OUT / f'{SPEC}_{s}_{k}.jpg'), type='jpeg', quality=88); k == 1 and a.screenshot(path=str(OUT / f'{SPEC}_{s}_own.jpg'), type='jpeg', quality=88)
-            w.wait_for_timeout(1500); print(s, a.evaluate("(s) => (game.world.kit[s] || {}).name", s), '| the friend was sent:', sorted(set(w.evaluate('() => window.__sigs'))), flush=True)
+            w.wait_for_timeout(1500); print(s, a.evaluate("(s) => (game.world.kit[s] || {}).name", s), '| the friend was sent:', sorted(collections.Counter(w.evaluate('() => window.__sigs')).items()), flush=True)
         print('connections shut', [pg.evaluate('() => window.__shut') for pg in P]); b.close()
 finally: srv.kill(); web.kill(); SLOG.close()
 print('errors', errs[:2], [l for l in (OUT / 'server.log').read_text().split('\n') if re.search(r'Error|undefined|NaN', l)][:4])

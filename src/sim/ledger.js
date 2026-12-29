@@ -29,14 +29,18 @@ export const LEDGER_MID = [8160, 42830, 165000 /* (2.63.0) what it was: the midd
 // fights measured twice over other seeds moved them 20 to 30% (tools/ledger.mjs SEED0=30), so their band is wider
 export const LEDGER_NOISY = { sharpshooter: 0.35, corsair: 0.3, shadowdancer: 0.2 /* (2.38.0) how often his eclipse finds the boss in the open: 84 to 105% on the same table */ };
 export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 'windrunner', 'grovekeeper', 'assassin', 'shadowdancer', 'corsair', 'pyromancer', 'frostbinder', 'leymage', ...(CONFIG.MENDER ? MENDER_SPECS : [])];
+// (2.84.2) What a bench cannot see: a boss that breaks early pays the kits that open hardest, and these two are the steadiest of the twelve. Even on
+// the bench at every length from 60 to 240 s, they took 200 s where the others took 130 to 158 (tools/bossttk.mjs, 12 fights each). So from level 100
+// they are fitted this much over the middle; tools/ledger.mjs measures against it.
+export const LEDGER_PLAYED = { windrunner: 1.14, grovekeeper: 1.14 };
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
   berserker: [0.333, 0.456, 0.559, 0.642, 0.568, 0.554],
   bulwark: [0.36, 0.576, 0.739, 0.69, 0.692, 0.744],
   samurai: [0.665, 0.846, 0.842, 0.663, 0.586, 0.579],
   sharpshooter: [0.448, 0.486, 0.564, 0.412, 0.312, 0.306],
-  windrunner: [0.375, 0.364, 0.626, 0.58, 0.41, 0.361],
-  grovekeeper: [1.325, 1.745, 1.949, 2.131, 1.476, 1.142],
+  windrunner: [0.375, 0.364, 0.626, 0.626, 0.443, 0.39],
+  grovekeeper: [1.325, 1.745, 1.949, 2.301, 1.594, 1.233],
   assassin: [0.225, 0.298, 0.29, 0.243, 0.225, 0.203],
   shadowdancer: [0.091, 0.187, 0.327, 0.266, 0.177, 0.134],
   corsair: [1.24, 1.572, 1.701, 1.377, 1.267, 1.084],

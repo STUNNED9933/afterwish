@@ -164,6 +164,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Steadier bows (2.84.3)
+
+Why the archers were slow in played boss fights though even on the bench:
+
+- **The tester stood them on the boss.** `test/helpers/avgbot.mjs` aimed E at the boss like every other key, so a dash carried an archer to 2 m. It now dashes to keep its distance and walks back out when the boss comes close. The Sharpshooter was fine all along (191 s to 155 s; the others take 130 to 158).
+- **The bench stopped at 120 s**, just before most second bursts. `CURVE=1` on `test/bench-dps.mjs` prints the damage a second at every ten seconds: Windrunner and Grovekeeper were 7 to 12% under over 60 to 240 s. Their X carries more (`SHARE` in `src/sim/rotation.js`).
+- **Breaks pay the kits that open hardest**, and these two are the steadiest: from level 100 they are fitted 14% over the middle (`LEDGER_PLAYED` in `src/sim/ledger.js`). Played fights: Windrunner 218 s to 189 s, Grovekeeper 211 s to 166 s.
+
 ### Runes you can read (2.84.2)
 
 Ko Ko, 29 December 2026, playing the low levels.

@@ -35,8 +35,8 @@ const median = (a) => { const s = a.slice().sort((x, y) => x - y), n = s.length;
 function rows(M) {
   const res = [];
   for (const r of pick) {
-    const got = M[r] || {}, mid = L.LEDGER_MID ? L.LEDGER_MID[r] : median(WHO.map((s) => got[s] && got[s].dps).filter((v) => v > 0));
-    for (const s of WHO) res.push({ rung: r, spec: s, dps: got[s] ? got[s].dps : 0, mid, ratio: got[s] && mid ? got[s].dps / mid : 0, parts: got[s] ? got[s].parts : '', packs: got[s] ? got[s].packs : null });
+    const got = M[r] || {}, mid0 = L.LEDGER_MID ? L.LEDGER_MID[r] : median(WHO.map((s) => got[s] && got[s].dps).filter((v) => v > 0));
+    for (const s of WHO) { const mid = mid0 * (r >= 3 ? L.LEDGER_PLAYED[s] || 1 : 1); res.push({ rung: r, spec: s, dps: got[s] ? got[s].dps : 0, mid, ratio: got[s] && mid ? got[s].dps / mid : 0, parts: got[s] ? got[s].parts : '', packs: got[s] ? got[s].packs : null }); }
   }
   return res;
 }

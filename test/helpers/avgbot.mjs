@@ -26,6 +26,9 @@ export function avgBot(w, near, nd, ranged) {
     if (ph < off) { if (!A.dodging) { A.dodging = true; w.command({ type: 'stop' }); if (p.hold) w.command({ type: 'castUp', slot: p.hold.slot }); } return; }
     A.dodging = false;
   }
+  // (2.84.2) and walks back out when the boss has come close (looked at once every second and a half: an average player lets it slip)
+  if (ranged && near && nd < 3.5 && !p.form && !p.channel && !(p.channelT > 0) && !p.hold && !p.dash && w.time > (w._avg.off || 0)) { w._avg.off = w.time + 1.5; const a = Math.atan2(p.z - near.z, p.x - near.x), c = w.clampToArena(p.x + Math.cos(a) * 4, p.z + Math.sin(a) * 4, 0.6); w.command({ type: 'move', x: c.x, z: c.z }); w._avg.walk = w.time + 0.55; return; }
+  if (w.time < (w._avg.walk || 0)) return;
   if (near && p.targetId !== near.id) w.command({ type: 'attack', id: near.id });
   const ok = (k) => {
     if (!AVG) return true;
@@ -43,7 +46,10 @@ export function avgBot(w, near, nd, ranged) {
   // (1.74.36) a form's R is its finale and ends the form: a player keeps it for the form's last moment (or lets it go
   // off by itself when the form runs out)
   const finaleWait = (k) => k === 'r' && p.form && w.kit.r && w.kit.r.finale && w.kit.r.type !== 'wyrmshot' && p.form.t > 1.2;
-  const castK = (k, hold = false) => { if (finaleWait(k)) return; const at = aimAt(k); w.command({ type: 'cast', slot: k, x: at.x, z: at.z, ...(hold ? { hold: true } : {}) }); if (AVG) w._avg.ready[k] = null; };
+  // (2.84.2) a hero who fights from afar dashes to keep the distance, as any player does: E was aimed at the boss like every other key, so an archer
+  // was carried onto it and stood at 2 m, where a drawn bow is weakest (Sharpshooter 255 s against 177 s on the same still boss)
+  const keepOff = (k) => { if (!ranged || !w.kit[k] || !(w.kit[k].type === 'dash' || w.kit[k].type === 'blinkTo')) return null; const a = Math.atan2(p.z - near.z, p.x - near.x), t = Math.hypot(p.x - near.x, p.z - near.z) < w.basic.range - 3 ? a : a + (w._avg.rnd() < 0.5 ? 1.75 : -1.75); return { x: p.x + Math.cos(t) * 6, z: p.z + Math.sin(t) * 6 }; };
+  const castK = (k, hold = false) => { if (finaleWait(k)) return; const at = keepOff(k) || aimAt(k); w.command({ type: 'cast', slot: k, x: at.x, z: at.z, ...(hold ? { hold: true } : {}) }); if (AVG) w._avg.ready[k] = null; };
   if (p.spec === 'windrunner' && !p.form && (p.gale || 0) >= 150 && ok('r')) castK('r'); // (1.14) the storm when the Gale is full
   // (1.16.18) Dragonsight's Wyrmshot: drawn in full, let go in the Perfect moment; (1.16.24) an average player picks a
   // stage (2 to 5) and lets go a little off the moment (late by about a tenth of a second, give or take 0.15)

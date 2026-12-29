@@ -56,7 +56,7 @@ const LV = MID ? MID_LV : 100;
 const HPF = Number(process.env.HP) || 1;
 function hero(cls, spec) {
   // (gear rework) PLUS=n: the mid hero's gear at +n (and stars half that); past 100 with Hyper Stats spent, as the climb expects
-  const midSave = () => { const s = geared(cls, MID_LV, MID_RARITY); const P = Number(process.env.PLUS) || 0; if (P) for (const k in s.equipped) { s.equipped[k].plus = P; s.equipped[k].stars = Math.round(P / 2); } if (MID_LV > 100) s.hyper = HB(MID_LV); s.tierMax = 5; s.worldTier = 5; return s; };
+  const midSave = () => { const s = geared(cls, MID_LV, MID_RARITY); const P = Number(process.env.PLUS) || 0; if (P) for (const k in s.equipped) { s.equipped[k].plus = P; s.equipped[k].stars = Math.round(P / 2); } if (MID_LV > 100 && process.env.HYPER !== "0") s.hyper = HB(MID_LV); s.tierMax = 5; s.worldTier = 5; return s; };
   const w = new World({ seed: 3 + (RUN + (Number(process.env.SEED0) || 0)) * 101, mode: 'explore', cls, save: MID ? midSave() : ETER ? eternalSave(cls) : lateSave(cls) });
   const p = w.player;
   if (!w.tree()) for (let i = 0; i < 200; i++) for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c'] /* (skills rework) each its own level */) if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: k });
@@ -172,6 +172,7 @@ function single(cls, spec) {
   let at30 = 0, burstDealt = 0;
   for (let t = 0; t < 60 * FIGHT; t++) {
     if (t === (FIGHT - 30) * 60) at30 = BOSS_HP - e.hp;
+    if (process.env.CURVE && t && t % 600 === 0) (single.curve || (single.curve = {}))[t / 60] = ((single.curve || {})[t / 60] || 0) + (BOSS_HP - e.hp) / (t / 60) / SEEDS; // (2.84.2) CURVE=1: the damage a second so far, every ten seconds: a fight stopped at 120 s is stopped just before everyone's second burst
     e.state = 'recover'; e.t = 1e9; e.x = e.px = bx; e.z = e.pz = hz; e.doomT = 1e9; // (0.61.5) and no Doom: at low health (HP=) it would end the fight
     if (t % 10 === 0) bot(w, e, Math.hypot(e.x - p.x, e.z - p.z), ranged);
     p.hp = p.stats.maxHp * HPF;
@@ -217,8 +218,9 @@ const f = process.argv[2] ? process.argv[2].split(',') : null;
 const pick = f ? ALL.filter(([c, s]) => f.includes(s || c)) : ALL;
 for (const [cls, spec] of pick) {
   const st = hero(cls, spec).player.stats;
-  const runs = [];
+  const runs = []; single.curve = null;
   for (RUN = 0; RUN < SEEDS; RUN++) runs.push(single(cls, spec));
+  if (process.env.CURVE) console.log('CURVE ' + spec + ' ' + JSON.stringify(Object.fromEntries(Object.entries(single.curve).map(([k, v]) => [k, Math.round(v)]))));
   RUN = 0;
   if (process.env.JSON) { const casts = { ...CASTS }; const packs = process.env.MOBS === '1' ? parseFloat(mobs(cls, spec)) : null; runs.sort((a, b) => a - b); console.log('JSON ' + JSON.stringify({ spec, dps: runs[runs.length >> 1], by: single.last, foot: single.foot, casts, packs })); continue; }
   runs.sort((a, b) => a - b);

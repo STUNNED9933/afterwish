@@ -83,7 +83,6 @@ export const castMethods = {
     if (!def || def.kindle) return false;
     const kind = def.type === 'sig' ? def.sig : def.type, p = this.player;
     if (kind === 'freeze') { const e = this.freezeTarget(slot, def, x, z); return !e || e.iceLock > this.time; }
-    if (kind === 'uproot') return !this.turrets.some((t) => t.pid === this.cur.pid);
     if (kind === 'fireclones') return !this.enemyNear(p.x, p.z, def.seek || 11, def.seek || 11);
     if (NEEDS_FOE.has(kind)) return !this.strikeTargetFor(slot, def, x, z);
     return false;

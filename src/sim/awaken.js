@@ -72,10 +72,10 @@ export const AWAKEN = {
     r: { name: 'The Eye Opens', kind: 'formBurst', r: 8, src: 'z', mult: 1, shove: 3, text: 'As the storm comes, a gale bursts round you (8 m, 100% of Updraft) and throws everything 3 m back (bosses hold their ground).' },
   },
   grovekeeper: {
-    q: { name: 'Ironbark', kind: 'guard', flat: 0.04, secs: 8, text: 'Every spirit you call shields you for 4% of your health, for 8 seconds.' },
-    w: { name: 'Chorus of Thorns', kind: 'spiritBurst', r: 3, mult: 0.5, text: 'Spirit Song makes every spirit of yours burst with thorns (3 m, 50% of Call Spirit).' },
+    q: { name: 'Ironbark', kind: 'guard', flat: 0.04, secs: 8, text: 'Every Q shields you for 4% of your health, for 8 seconds.' },
+    w: { name: 'Chorus of Thorns', kind: 'spiritBurst', r: 3, mult: 0.5, text: 'Calling a Sentinel makes every one of them burst with thorns (3 m, 50% of Briar Lash).' },
     e: { name: 'Leafstorm', kind: 'trail', secs: 3, w: 2.4, mult: 0.25, slow: 0.3, text: 'Leaf on the Wind leaves a trail of whirling leaves for 3 seconds: enemies in it are slowed 30% and struck (25%) twice a second.' },
-    r: { name: 'The Grove Wakes', kind: 'formBurst', r: 7, src: 'q', mult: 0.5, root: 1, text: 'As the Spirit of the Grove wakes, roots seize everything within 7 m for a second (50% of Call Spirit).' },
+    r: { name: 'The Grove Wakes', kind: 'formBurst', r: 7, src: 'q', mult: 0.5, root: 1, text: 'As the Spirit of the Grove wakes, roots seize everything within 7 m for a second (50% of Briar Lash).' },
   },
   assassin: {
     q: { name: 'Executioner', kind: 'refund', share: 1, text: 'An enemy that falls to Shadowstrike gives it back at once.' },

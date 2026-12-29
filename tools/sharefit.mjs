@@ -15,7 +15,7 @@ const { SPECS } = await import(repo + '/src/sim/talents.js'); const R = await im
 // the slots called z, x and c are on W, R and S). A press of X was worth five seconds of fighting; it is worth eight or nine now, a press of C eighteen.
 export const TARGET = { q: 13, w: 5, e: 3, z: 13, x: 14, c: 13, b1: 8, b2: 8, b3: 13, en1: 15, en2: 15, r: 9 };
 export const TARGET_OF = {
-  shadowdancer: { b3: 15 } /* (2.42.0) Eclipse is her payoff */, berserker: { q: 12, w: 11 }, samurai: { q: 13, w: 9 }, sharpshooter: { q: 9, z: 14, b1: 12, r: 12 } /* (2.86.0) */, leymage: { q: 12, r: 11 }, pyromancer: { q: 11, e: 7 }, frostbinder: { q: 11 }, windrunner: { q: 13 },
+  shadowdancer: { b3: 15 } /* (2.42.0) Eclipse is her payoff */, berserker: { q: 12, w: 11 }, samurai: { q: 13, w: 9 }, sharpshooter: { q: 9, z: 14, b1: 12, r: 12 } /* (2.86.0) */, leymage: { q: 12, r: 11 }, pyromancer: { q: 11, e: 7 }, frostbinder: { q: 11 }, windrunner: { q: 13 }, grovekeeper: { q: 14, w: 11 } /* (2.93.0) her Sentinels are her A */,
 };
 const RUNG = { 60: [3, 0], 100: [4, 5], 200: [6, 10] };
 const bench = (spec, level) => new Promise((res) => {
@@ -33,7 +33,7 @@ const write = () => {
   const s = fs.readFileSync(file, 'utf8'), a = s.indexOf('// @share-table'), b = s.indexOf('// @share-end');
   fs.writeFileSync(file, s.slice(0, a) + '// @share-table\nexport const SHARE = {\n' + Object.entries(T).map(([k, v]) => `  ${k}: { ${Object.entries(v).map(([q, m]) => `${q}: [${m.map((x) => Number(x.toPrecision(3))).join(', ')}]`).join(', ')} },`).join('\n') + '\n};\n' + s.slice(b));
 };
-const Prev = {}, none = new Set(['shadowdancerw', 'grovekeeperw'] /* (2.63.0) a shadow placed, a spirit called: what they do is dealt under other names */); // keys that deal nothing of their own (a roll, a buff, a call): raising them changed nothing
+const Prev = {}, none = new Set(['shadowdancerw'] /* (2.63.0) a shadow placed, a spirit called: what they do is dealt under other names */); // keys that deal nothing of their own (a roll, a buff, a call): raising them changed nothing
 const specs = process.argv[2] ? process.argv[2].split(',') : Object.keys(SPECS), L = [60, 100, 200], base = {};
 const each = async (f) => { const q = specs.flatMap((s) => L.map((l, i) => [s, l, i])); await Promise.all([0, 1].map(async () => { while (q.length) await f(...q.shift()); })); };
 for (let round = 0; round <= (Number(process.env.ROUNDS) || 6); round++) {

@@ -107,6 +107,7 @@ import { PingLights } from './pingfx.js'; // (2.66.0)
 import { lootGlow, lootStep } from './lootfx.js'; // (2.87.0) what is round a drop
 import { Vfx, F as VF, skillIce, UP as VUP, windMat, wellMat, softBeam } from './vfx.js'; // (1.14) real skill effects
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; // (2.45.0)
+import { syncSentinels } from './sentinels.js'; // (2.93.0)
 import { syncHands } from './handfx.js'; // (2.92.0)
 import { PhoenixBody, phoenixAct, syncFlock } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
@@ -8602,65 +8603,7 @@ export class Renderer {
    * (1.31) The Grovekeeper's Sylvan Spirits: archers of light, green and see-through, standing in a ring round her (the
    * archer's own model, ghosted); they turn to what they shoot, run as they follow, and fade as they are hurt.
    */
-  syncSpirits(world, dt) {
-    // (1.31.3) a Sylvan Spirit: a living sapling with a bow, rooted where she planted it (they were ghostly copies of
-    // her that walked with her). It sways, kicks back as it looses, and flashes when struck.
-    if (!this.spiritViews) this.spiritViews = new Map();
-    const seen = new Set();
-    for (const t of world.turrets || []) {
-      seen.add(t.id);
-      let v = this.spiritViews.get(t.id);
-      if (!v) {
-        const group = new THREE.Group();
-        const ringMat = new THREE.MeshBasicMaterial({ color: 0x9affb0, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
-        const ring = new THREE.Mesh(this.ringGeo(), ringMat);
-        ring.position.y = 0.05;
-        ring.scale.setScalar(0.9);
-        group.add(ring);
-        const body = new THREE.Group(); // swayed and kicked; the model goes in it
-        group.add(body);
-        group.position.set(t.x, 0, t.z); // (1.103.1) above the land only: the ground's shader lifts it (the land's height was added twice)
-        this.scene.add(group);
-        v = { group, ring, ringMat, body, mesh: null, mat: null, x: t.x, z: t.z, born: this.time, kick: 0 };
-        this.spiritViews.set(t.id, v);
-        loadProp('sylvan').then((got) => {
-          if (!got || !this.spiritViews.has(t.id)) return;
-          const mat = got.material.clone();
-          mat.emissive = new THREE.Color(0x3aff7a);
-          mat.emissiveIntensity = 0.08;
-          const mesh = new THREE.Mesh(got.geometry, mat);
-          mesh.scale.setScalar(1.9 / Math.max(0.1, got.size.y));
-          mesh.castShadow = true;
-          body.add(mesh);
-          v.mesh = mesh;
-          v.mat = mat;
-        });
-        // it rises out of the ground in a burst of leaves
-        this.burst(t.x, 0.6, t.z, { count: 18, color: 0x9affb0, speed: 3, up: 4, life: 0.7 });
-        this.flash(this.ringGeo(), { x: t.x, z: t.z, color: 0xb8ffc8, from: 0.4, to: 2.2, dur: 0.45, opacity: 0.8 });
-      }
-      v.group.rotation.y = -(t.facing || 0);
-      const grow = Math.min(1, (this.time - v.born) / 0.35);
-      if (t.shotT > 0.1 && !v.shooting) v.kick = 1;
-      v.shooting = t.shotT > 0.1;
-      v.kick = Math.max(0, v.kick - dt * 6);
-      v.body.scale.set(1, (0.2 + 0.8 * grow) * (1 - 0.06 * v.kick), 1);
-      v.body.rotation.z = 0.04 * Math.sin(this.time * 1.6 + t.id) + 0.12 * v.kick; // sway, and lean back as it looses
-      const life = t.maxHp > 0 ? Math.max(0.15, t.hp / t.maxHp) : 1;
-      if (v.mat) v.mat.emissiveIntensity = t.hurtT > 0 ? 0.9 : 0.08 + 0.06 * Math.sin(this.time * 3 + t.id);
-      if (v.mat && t.hurtT > 0) v.mat.emissive.setHex(0xffffff); else if (v.mat) v.mat.emissive.setHex(0x3aff7a);
-      v.ringMat.opacity = 0.2 + 0.35 * life;
-      if (Math.random() < 0.08) this.burst(t.x + (Math.random() - 0.5) * 1.2, 0.8 + Math.random() * 1.2, t.z + (Math.random() - 0.5) * 1.2, { count: 1, color: 0x9affb0, speed: 0.4, up: 0.8, gravity: 0, life: 0.8 });
-    }
-    for (const [id, v] of this.spiritViews) {
-      if (seen.has(id)) continue;
-      this.burst(v.x, 1, v.z, { count: 14, color: 0x9affb0, speed: 3, up: 3, life: 0.5 });
-      if (v.mat) v.mat.dispose();
-      v.group.remove(v.body);
-      this.disposeGroup(v.group);
-      this.spiritViews.delete(id);
-    }
-  }
+  syncSpirits(world, dt) { syncSentinels(this, world, dt); } // (2.93.0) sentinels.js: two tree-archers as tall as a house (they were saplings; before that, ghostly copies of her)
 
   /** (1.31) The Ley Mage's circle, under her while it lasts: a slow-turning ring of violet light. */
   syncLey(world) {

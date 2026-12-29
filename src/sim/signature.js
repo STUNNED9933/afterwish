@@ -457,6 +457,7 @@ export const sigMethods = {
       case 'flail': this.castFlail(slot, def, x, z, a, dmg, range, say); break; // (2.9.0) the Warrior's S
       case 'bank': this.castBankShot(slot, def, x, z, a, dmg, range, say); break; // (2.7.1) the Archer's S
       default:
+        if (def.sig === 'maw') { this.castMaw(slot, x, z, a, dmg, say); break; } // (2.93.0) sim/grovework.js
         if (WAR_SIGS.has(def.sig)) { this.castWarwork(slot, def, x, z, a, dmg, say); break; } // (2.92.0) sim/warwork.js
         if (SW_SIGS.has(def.sig)) { this.castShieldwork(slot, def, dmg, say); break; } // (2.80.0) sim/shieldwork.js
         if (SIG2[def.sig]) this.castSig2(slot, def, x, z, a, dmg, range, ax, az, say); // (1.43) sim/signature2.js

@@ -80,7 +80,7 @@ export const galeworkMethods = {
   elderRoot(pr, hard = false) {
     const S = ELDER, own = this.heroByPid(pr.pid), p = own && own.player; pr.dead = true; if (!p) return; let n = 0; if (hard) for (const e of this.sigRingFoes(pr.x + dCos(pr.a) * 1.4, pr.z + dSin(pr.a) * 1.4, S.endR)) { n++; this.hitEnemy(e, pr.dmg * S.end, { source: pr.slot, heavy: true }); if (!e.dead) this.launch(e, S.endAir); }
     this.emit('sig', { k: 'root', slot: pr.slot, sig: 'elder', x: r2(pr.x), z: r2(pr.z), dir: r2(pr.a), radius: S.endR, hard, n }); if (p.sigRe && p.sigRe.elder) p.sigRe = null;
-    this.as(own, () => { if (this.placeTurret && (this.turrets || []).filter((t) => t.pid === pr.pid).length < (this.mods.turretMax || 4)) { this.placeTurret(pr.x, pr.z); this.emit('cast', { slot: pr.slot, fx: 'turret', x: pr.x, z: pr.z, noMove: true }); } });
+    this.as(own, () => { if (this.placeTurret && (this.turrets || []).filter((t) => t.pid === pr.pid).length < (this.mods.turretMax || 2)) { this.placeTurret(pr.x, pr.z); this.emit('cast', { slot: pr.slot, fx: 'turret', x: pr.x, z: pr.z, noMove: true }); } });
   },
   // ---- all of them
   galeDelayed(d) { if (d.k === 'shot') this.windShot(d); else if (d.k === 'gust') this.windGust(d); else if (d.k === 'land') this.slipLand(d); },

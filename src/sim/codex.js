@@ -53,9 +53,9 @@ export const CODEX_ENTRIES = {
     P('z', 'e', 'Gale Wake', 'nova', { r: 4, mult: 0.8, src: 'z', at: 'from' }, 'Call up the wind, then leave it behind.', 'Evasive Roll after Updraft leaves a burst of wind where you were (4 m, 80% of Updraft).'),
   ],
   grovekeeper: [
-    P('q', 'e', 'Seed on the Wind', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'land', root: 1 }, 'Call, then ride the wind.', 'Leaf on the Wind within a moment of Call Spirit bursts in roots where you land (4 m, 80% of Call Spirit, rooted a second).'),
-    P('w', 'q', 'Answering Spirit', 'spiritVolley', { mult: 0.5 }, 'Sing, then call: the others answer.', 'Call Spirit right after Spirit Song makes every spirit loose at once (50% of Call Spirit each).'),
-    P('e', 'w', 'Grove Song', 'guard', { share: 0.12, secs: 6 }, 'Arrive, then sing.', 'Spirit Song straight after Leaf on the Wind shields you for 12% of your health, for 6 seconds.'),
+    P('q', 'e', 'Seed on the Wind', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'land', root: 1 }, 'Lash, then ride the wind.', 'Leaf on the Wind within a moment of Briar Lash bursts in roots where you land (4 m, 80% of Briar Lash, rooted a second).'),
+    P('w', 'q', 'Answering Grove', 'spiritVolley', { mult: 1 }, 'Call one up, then strike: they answer.', 'Briar Lash right after Sylvan Sentinel makes every Sentinel loose at once (100% of Briar Lash each).'),
+    P('e', 'w', 'Grove Song', 'guard', { share: 0.12, secs: 6 }, 'Arrive, then call.', 'Sylvan Sentinel straight after Leaf on the Wind shields you for 12% of your health, for 6 seconds.'),
     P('z', 'e', 'Thorn Path', 'nova', { r: 4, mult: 1, src: 'z', at: 'from' }, 'Grow the hedge, then leave.', 'Leaf on the Wind after Briar Wall leaves thorns where you were (4 m, 100% of Briar Wall).'),
   ],
   assassin: [

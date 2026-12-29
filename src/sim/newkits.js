@@ -20,6 +20,7 @@
 //   broadside   (Corsair, Ghost Captain) a line of cannon shot walking toward the cursor
 //
 // Every number is a placeholder to be tuned on the benches (balance.js POWER and ETERNAL_POWER carry the rest).
+import { WOOD, LASH } from './grovework.js'; // (2.93.0) the Grovekeeper
 import { STARS } from './starwork.js'; // (2.90.0)
 import { BOLTS } from './wellwork.js'; // (2.83.0)
 import { PISTOLS, DICE } from './powderwork.js'; // (2.83.0)
@@ -35,7 +36,7 @@ const ad = (k, flat = 0, lvl = 0) => (s, l) => k * s.ad + flat + lvl * l;
 const adAs = (k, flat = 0, lvl = 0) => (s, l) => (k * s.ad + flat + lvl * l) * Math.max(0.5, (s.as || 1) / 2);
 
 /** The Grovekeeper's Sylvan Spirits (turrets, in the code): how many, their reach, shots, health, and their follow. */
-export const TURRET = { max: 4, range: 16, every: 0.7, hp: 0.6, burst: 2.5, overclock: 2, ring: 2.6, speed: 7 };
+export const TURRET = { max: WOOD.sentinel.max, range: WOOD.sentinel.reach, every: WOOD.sentinel.own, hp: WOOD.sentinel.hp, burst: 5, overclock: 1.6, ring: 2.6, speed: 7 }; // (2.93.0) sim/grovework.js: two great ones (they were four small archers)
 /** The Ley Mage's circle, and how many stars she holds. */
 export const LEY = { max: 5 }; // (2.90.0: it made her cast faster and hit harder; now it strikes for her)
 /** The Corsair's dice: what each face gives for 10 seconds (a 6 gives all three). */
@@ -78,33 +79,33 @@ export const NEW_SPECS = {
   },
   grovekeeper: {
     cls: 'archer', name: 'Grovekeeper',
-    blurb: 'The grove answers when she calls. Sylvan Spirits, little archers of the old forest, take root where she plants them and shoot on their own, the biggest foe first. Plant them where the fight will be, sing them faster, and when it is big enough, become a Spirit of the Grove.',
+    blurb: 'She fights with the forest itself: vines, thorns, and roots as thick as a house. Two old Sentinels, tree-archers taller than any man, stand where she plants them and loose when she strikes. And when it is big enough, she becomes a Spirit of the Grove.',
     perk: {
       name: 'Living Grove',
-      desc: `Up to ${TURRET.max} Sylvan Spirits answer you at once (a fifth sends the oldest home). They take root where you call them and shoot on their own at the enemies within ${TURRET.range} m, bosses first, faster the faster you shoot, for damage that grows with Call Spirit's rank. Each has ${Math.round(TURRET.hp * 100)}% of your health and your armour, and enemies' blows that reach it can banish it; banished, it bursts into thorns.`,
+      desc: `Up to ${TURRET.max} Sylvan Sentinels stand for you at once (another sends the oldest home). Each looses one great thorn, through everything in its way, with every Great Root of yours, and one every ${WOOD.sentinel.own} seconds if you do nothing. Each has ${Math.round(TURRET.hp * 100)}% of your health and your armour; broken, it bursts into thorns.`,
       apply: (m) => { m.turretMax = Math.max(m.turretMax || 0, TURRET.max); },
     },
     kit: {
-      q: { key: 'Q', name: 'Call Spirit', type: 'turret', icon: 'call_spirit', unlock: 1, cd: 2.5, range: 10,
-        dmg: ad(0.6, 6, 2.2),
-        desc: `Plant a Sylvan Spirit by your cursor (10 m). It takes root there and shoots on its own, bosses first, until it is banished. Up to ${TURRET.max} at once.` },
-      w: { key: 'W', name: 'Spirit Song', type: 'overclock', icon: 'spirit_song', unlock: 2, cd: 12, duration: 6, repair: 0.3,
+      q: { key: 'Q', name: 'Briar Lash', type: 'cone', icon: 'thorn_lash', unlock: 1, cd: 1.4, range: 8.5, angle: 2.4, qNames: LASH.names, qSteps: LASH.steps,
+        dmg: ad(1.5, 15, 5.5),
+        desc: 'You strike with the wood itself. Two vines lash across everything within 8.5 m before you; then thorns break out of the ground in a row, 14 m; then one great root comes up under them where you point, up to 15 m off, 5.4 m round, more than three times as hard as the first, and stuns them for half a second. Your Sentinels loose with every great root.' },
+      w: { key: 'W', name: 'Sylvan Sentinel', type: 'turret', icon: 'call_spirit', unlock: 2, cd: 12, range: 12,
+        dmg: ad(2.4, 26, 9),
+        desc: `An old tree-archer, as tall as a house, comes up where you aim, up to 12 m off, and throws what stands there into the air. It looses one thorn as long as a spear, through everything in its way, each time you call up a great root (your third Q); left alone, one every ${WOOD.sentinel.own} seconds. Two stand at most. Calling another mends the one that stands by 40%.` },
+      e: { key: 'E', name: 'Leaf on the Wind', type: 'dash', icon: 'leaf_wind', unlock: 3, cd: 8, range: 8, minRange: 3, duration: 0.2, turretBuff: { dur: 3, dmg: 0, as: 0.3 },
         dmg: () => 0,
-        desc: 'Sing to your spirits: they shoot twice as fast for 6 seconds, and each is mended for 30% of its health. With none planted, one takes root beside you first.' },
-      e: { key: 'E', name: 'Leaf on the Wind', type: 'dash', icon: 'leaf_wind', unlock: 3, cd: 8, range: 8, minRange: 3, duration: 0.2, turretBuff: { dur: 6, dmg: 0.5, as: 0.3 },
-        dmg: () => 0,
-        desc: 'Bound 8 m toward your cursor on a gust of leaves. For 6 seconds your spirits deal 50% more and you attack 30% faster.' },
+        desc: 'Bound 8 m toward your cursor on a gust of leaves. For 3 seconds your Sentinels loose with every Q of yours, not only the third, and you attack 30% faster.' },
       r: { key: 'R', name: 'Heart of the Grove', type: 'transform', icon: 'heart_grove', unlock: 6, cd: 40,
         dmg: () => 0,
-        desc: 'Become a Spirit of the Grove for 12 seconds. Living bark (twice your health) takes every blow in your place, and thorns fly from you on their own at the enemies near, bosses first. When the time is up, or the bark breaks, it bursts into a storm of thorns: everything within 9 m takes a great deal.' },
+        desc: 'Become a Spirit of the Grove for 12 seconds. Living bark (twice your health) takes every blow in your place, and once a second a great thorn flies from you at the two nearest, bosses first. When the time is up, or the bark breaks, it bursts into a storm of thorns: everything within 9 m takes a great deal.' },
     },
     talents: [
       { id: 'gk_draw', row: 'minor', name: 'Quick Draw', max: 5, desc: (r) => `+${4 * r}% attack speed.`, apply: (m, r) => { m.asMult *= 1 + 0.04 * r; } },
       { id: 'gk_thorn', row: 'minor', name: 'Hardened Thorns', max: 5, desc: (r) => `+${4 * r}% attack damage.`, apply: (m, r) => { m.adPct += 0.04 * r; } },
-      { id: 'gk_roots', row: 'minor', name: 'Old Kinship', max: 5, desc: (r) => `Your Sylvan Spirits deal ${8 * r}% more.`, apply: (m, r) => { m.turretDmg = (m.turretDmg || 1) * (1 + 0.08 * r); } },
-      { id: 'gk_bloom', row: 'major', name: 'Long Song', max: 3, desc: (r) => `Spirit Song lasts ${r} second${r > 1 ? 's' : ''} longer and comes back ${8 * r}% sooner.`, apply: (m, r) => { m.wDuration = (m.wDuration || 0) + r; m.wCd *= 1 - 0.08 * r; } },
+      { id: 'gk_roots', row: 'minor', name: 'Old Kinship', max: 5, desc: (r) => `Your Sentinels deal ${8 * r}% more.`, apply: (m, r) => { m.turretDmg = (m.turretDmg || 1) * (1 + 0.08 * r); } },
+      { id: 'gk_bloom', row: 'major', name: 'Deep Roots', max: 3, desc: (r) => `Sylvan Sentinel comes back ${8 * r}% sooner, and they have ${15 * r}% more health.`, apply: (m, r) => { m.wCd *= 1 - 0.08 * r; m.turretHp = (m.turretHp || 1) * (1 + 0.15 * r); } },
       { id: 'gk_treant', row: 'major', name: 'Old Growth', max: 3, desc: (r) => `As a Spirit of the Grove you deal ${10 * r}% more, and it lasts ${r} second${r > 1 ? 's' : ''} longer.`, apply: (m, r) => { m.formDmg += 0.1 * r; m.formTime = (m.formTime || 0) + r; } },
-      { id: 'gk_cap', row: 'capstone', name: 'Fifth Spirit', max: 1, desc: () => 'One more Sylvan Spirit answers at once, and every spirit has 50% more health.', apply: (m) => { m.turretMax = (m.turretMax || TURRET.max) + 1; m.turretHp = (m.turretHp || 1) * 1.5; } },
+      { id: 'gk_cap', row: 'capstone', name: 'Third Sentinel', max: 1, desc: () => 'One more Sentinel stands for you, and each has 50% more health.', apply: (m) => { m.turretMax = (m.turretMax || TURRET.max) + 1; m.turretHp = (m.turretHp || 1) * 1.5; } },
     ],
   },
   leymage: {
@@ -193,16 +194,15 @@ export const NEW_FORMS = {
   },
   grovekeeper: {
     name: 'Spirit of the Grove', look: 'form_grovekeeper', dur: 12, // (1.31.3) she becomes the grove's spirit (it was the Elder Treant, slower; its model is kept for an enemy)
-    mech: { hp: 2, every: 0.2, targets: 2, range: 18, dmg: adAs(1.1, 12, 4), boom: { radius: 9, dmg: ad(16, 160, 50) } },
-    blurb: 'Heart of the Grove makes her a Spirit of the Grove: living bark (twice her health) that takes every blow, thorns loosed on their own, spirits that loose theirs with hers, roots that strangle, and a last storm of thorns when it is done.',
+    mech: { hp: 2, every: 1, targets: 2, range: 18, dmg: adAs(5.5, 60, 20), boom: { radius: 9, dmg: ad(16, 160, 50) } },
+    blurb: 'Heart of the Grove makes her a Spirit of the Grove: living bark (twice her health) that takes every blow, a great thorn loosed every second, Sentinels that loose theirs with hers, roots that strangle, and a last storm of thorns when it is done.',
     kit: {
       q: { key: 'Q', name: 'Thorn Volley', type: 'fan', icon: 'thorn_volley', unlock: 1, cd: 3, range: 20, count: 6, spread: 0.9, speed: 30, seekEach: 8, radius: 0.6, fx: 'thorndart',
-        qs3: [{ mult: 0.36, says: 'six thorns, each at somebody else' }, { name: 'Bramble Row', mult: 2.4, type: 'line', range: 20, width: 5.5, castFx: 'bramblerow', grove: undefined, seekEach: 0, says: 'briars break out in a row, 20 m' }, { name: 'Heartwood', mult: 7.1, type: 'meteor', range: 23, radius: 7.5, delay: 0.34, stun: 0.6, fx2: 'heartwood', grove: undefined, seekEach: 0, says: 'a whole tree comes up under them' }], dmg: ad(1.24, 13.64, 4.96),
-        grove: { n: 2, share: 0.6 }, // (2.44.0) every spirit she has standing looses with her
-        desc: 'Three blows. Six great thorns, each turning onto a different enemy near your cursor (and two more from every Sylvan Spirit standing); a row of briars breaking out of the ground, 20 m; then a whole tree comes up where you aim, 7.5 m round, and stuns what it strikes for 0.6 seconds.' },
+        qs3: [{ mult: 0.36, says: 'six thorns, each at somebody else' }, { name: 'Bramble Row', mult: 2.4, type: 'line', range: 20, width: 5.5, castFx: 'bramblerow', seekEach: 0, says: 'briars break out in a row, 20 m' }, { name: 'Heartwood', mult: 7.1, type: 'meteor', range: 23, radius: 7.5, delay: 0.34, stun: 0.6, fx2: 'heartwood', seekEach: 0, says: 'a whole tree comes up under them' }], dmg: ad(1.24, 13.64, 4.96),
+        desc: 'Three blows. Six great thorns, each turning onto a different enemy near your cursor; a row of briars breaking out of the ground, 20 m; then a whole tree comes up where you aim, 7.5 m round, and stuns what it strikes for 0.6 seconds. Your Sentinels loose with the tree.' },
       w: { key: 'W', name: 'Spring Rain', type: 'overclock', icon: 'spring_rain', unlock: 2, cd: 8, duration: 6, repair: 0.5,
         dmg: () => 0,
-        desc: 'Rain on the grove: your spirits shoot twice as fast for 6 seconds and are mended for half their health. With none planted, one takes root beside you first.' },
+        desc: 'Rain on the grove: for 6 seconds your Sentinels loose with every Q of yours, and each is mended for half its health. If either is not standing, it comes up beside you first.' },
       e: { key: 'E', name: 'Root Stride', type: 'dash', icon: 'root_stride', unlock: 3, cd: 4, range: 9, minRange: 3, duration: 0.25,
         dmg: () => 0,
         desc: 'Stride 9 m toward your cursor, roots tearing up behind you.' },
@@ -263,8 +263,8 @@ export const NEW_JOBS = {
     name: 'Wildwarden', master: 'm_archer', color: 0x7ad860,
     blurb: 'Wherever you stand, something grows.',
     perks: [
-      { name: 'Twin Arrows', key: 'Q', text: 'Every Sylvan Spirit looses two arrows at a time.' },
-      { name: 'Wild Kin', key: 'passive', text: 'One more Sylvan Spirit answers at once.' },
+      { name: 'Twin Thorns', key: 'W', text: 'Every Sentinel looses two great thorns side by side: 40% wider, 35% harder.' },
+      { name: 'Wild Kin', key: 'passive', text: 'One more Sentinel stands for you.' },
     ],
     dmg: 1.0,
     apply: (m) => { m.turretTwin = 1; }, // (1.74.38) Wild Kin replaced
@@ -439,10 +439,7 @@ export const kitMethods = {
       }
       case 'turret': {
         const at = c.aimPoint();
-        p.castLock = 0.15;
-        this.groveVolley(slot, x, z); // (2.84.0) sim/skywork.js
-        this.placeTurret(at.x, at.z);
-        this.emit('cast', { slot, fx: 'turret', x: at.x, z: at.z, noMove: true });
+        this.callSentinel(slot, x, z, at, dmg); // (2.93.0) sim/grovework.js
         return true;
       }
       case 'overclock': {
@@ -450,12 +447,7 @@ export const kitMethods = {
         const dur = def.duration + (m.wDuration || 0);
         // (1.31.4) never a wasted song: with no spirit standing, one takes root beside her first (it used to spend
         // its whole cooldown on nothing, and in her form, where she cannot plant, it was a dead key)
-        if (!this.turrets.some((t) => t.pid === this.cur.pid)) {
-          const fa = p.facing || 0;
-          const at = this.clampToArena(p.x + dCos(fa) * 1.6, p.z + dSin(fa) * 1.6, 0.5);
-          this.placeTurret(at.x, at.z);
-          this.emit('cast', { slot, fx: 'turret', x: at.x, z: at.z, noMove: true });
-        }
+        this.sentinelsUp(); p.turretBuffT = Math.max(p.turretBuffT || 0, dur); // (2.93.0) both of them, and they loose with every Q while it rains
         for (const t of this.turrets) {
           if (t.pid !== this.cur.pid) continue;
           t.fast = dur;
@@ -619,46 +611,14 @@ export const kitMethods = {
     if (!!inLey !== !!p.inLey) { p.inLey = !!inLey; this.recalcStats(); }
     if (this.turrets && this.turrets.length) this.stepTurrets(dt);
     const F = p.form;
-    if (F && F.id === 'grovekeeper') this.stepMech(dt);
+    if (F && F.id === 'grovekeeper') this.groveMech(dt); // (2.93.0) it was called stepMech, as the bosses' mechanics are (bossing.js), and theirs took its place: her thorns had not flown for a long time
     if (F && F.id === 'corsair') this.stepCannons(dt);
   },
 
-  stepTurrets(dt) {
-    const p = this.player, m = this.mods, pid = this.cur.pid;
-    const qRank = (p.ranks && p.ranks.q) || 1;
-    const kq = (this.spine && this.spine.q && this.spine.q.type === 'turret') ? this.spine.q : NEW_SPECS.grovekeeper.kit.q;
-    const each = kq.dmg(p.stats, p.level) * rankDmg(qRank) * (m.qDmg ?? 1) * (m.turretDmg || 1) * (p.turretBuffT > 0 ? 1 + (p.turretBuffD || 0) : 1);
-    const rate = Math.max(0.12, Math.min(0.9, TURRET.every / Math.max(0.5, (p.stats.as || 1) / 1.5)));
-    for (const t of this.turrets) {
-      if (t.pid !== pid || t.dead) continue;
-      if (t.fast > 0) t.fast = Math.max(0, t.fast - dt);
-      // (1.31.3) a spirit stays rooted where she called it (they used to follow her about, like copies of her)
-      t.moving = false;
-      if (t.hurtT > 0) t.hurtT -= dt;
-      if (t.shotT > 0) t.shotT -= dt;
-      t.next -= dt * (t.fast > 0 ? TURRET.overclock : 1) * (p.form && p.form.id === 'grovekeeper' && t.linked ? 1 : 1);
-      if (t.next > 0) continue;
-      t.next += rate;
-      // bosses first, then the nearest
-      let best = null, bd = Infinity;
-      for (const e of this.enemies) {
-        if (e.dead || e.state === 'spawn' || e.ally) continue;
-        const d = dist(e.x, e.z, t.x, t.z) - e.radius;
-        if (d > TURRET.range) continue;
-        const score = d - (e.def.boss ? 1000 : 0);
-        if (score < bd) { bd = score; best = e; }
-      }
-      if (!best) { t.next = Math.max(t.next, 0.2); continue; }
-      t.facing = dAtan2(best.z - t.z, best.x - t.x);
-      t.shotT = 0.12;
-      const shots = m.turretTwin ? 2 : 1;
-      for (let i = 0; i < shots; i++) this.hitEnemy(best, each, { source: 'q', turret: true });
-      this.emit('turretShot', { id: t.id, x: t.x, z: t.z, tx: Math.round(best.x * 10) / 10, tz: Math.round(best.z * 10) / 10 });
-    }
-  },
+  stepTurrets(dt) { this.stepSentinels(dt); }, // (2.93.0) sim/grovework.js
 
   /** (1.31) The Elder Treant: its thorns, and its bark (see absorbMech). */
-  stepMech(dt) {
+  groveMech(dt) {
     const p = this.player, F = p.form, M = NEW_FORMS.grovekeeper.mech;
     if (!F.mech) F.mech = { hp: p.stats.maxHp * M.hp, max: p.stats.maxHp * M.hp, next: 0 };
     F.mech.next -= dt;

@@ -66,11 +66,7 @@ const sit = (A) => { for (const e of A.foes) if (!e.dead) { e.state = 'recover';
   ok(A.all.filter((e) => e.type === 'cannons' && e.pts.length === 1).length - c0 >= 6, 'and each is a ball that lands');
   const B = boss('corsair', [[6, 0]]); B.cast('q', 6, 0); B.run(1); ok(!evs(B, 'guns').length, 'on foot he has no ship to load');
 }
-{ // Grovekeeper: her spirits loose with her Thorn Volley
-  const volley = (spirits) => { const A = boss('grovekeeper', [[7, 0]]); A.w.turrets = []; for (let i = 0; i < spirits; i++) { A.cast('q', 1 + i, 2); A.run(0.4); } const n = A.w.turrets.length; A.w.as(A.w.cur, () => A.w.enterForm('grovekeeper')); A.run(0.1); sit(A); A.w.projectiles.length = 0; A.cast('q', 7, 0); A.w.step(CONFIG.TICK); return [n, A.w.projectiles.filter((p) => p.kind === 'shot2' && p.slot === 'q').length]; };
-  const [n0, a] = volley(0), [n1, b] = volley(1);
-  ok(n0 === 0 && n1 >= 1 && b === a + 2 * n1, 'Thorn Volley: two more from every spirit standing', `${n0}:${a} ${n1}:${b}`);
-}
+// (2.93.0) the Grovekeeper's Sentinels loose with every third Q, in her Limit Break too: test/grovework.test.mjs (Thorn Volley sent two more from every small spirit)
 { // Pyromancer: her fires feed the Phoenix
   const flock = (lit) => { const A = boss('pyromancer', [[8, 0]]); A.w.as(A.w.cur, () => A.w.enterForm('pyromancer')); A.run(0.05); if (lit) A.w.zones.push({ x: A.p.x + 4, z: A.p.z + 3, radius: 2, left: 9, dur: 9, next: 0, tick: 0.5, dmg: 0, burn: 1, slow: 0, slowDur: 0, slot: 'x', tele: null, fire: true, pid: A.w.cur.pid }); let n = 0; const ids = new Set(); for (let i = 0; i < 180; i++) { sit(A); A.w.step(CONFIG.TICK); A.w.events.length = 0; for (const p of A.w.projectiles) if (p.fx === 'feathers' && !ids.has(p.id)) { ids.add(p.id); n++; } } return n; };
   const a = flock(false), b = flock(true); ok(b >= a + 2, 'each fire on the ground gives the Phoenix a feather a second', `${a} ${b}`);

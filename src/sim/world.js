@@ -25,6 +25,7 @@ import { darkworkMethods, DARKS } from './darkwork.js'; // (2.82.0) the Assassin
 import { stillworkMethods, STILL } from './stillwork.js'; // (2.82.0) the Samurai
 import { bloodrageMethods, RAGE } from './bloodrage.js'; // (2.85.0)
 import { redworkMethods, RED } from './redwork.js'; // (2.81.0) the Berserker
+import { groveworkMethods } from './grovework.js'; // (2.93.0) the Grovekeeper
 import { warworkMethods } from './warwork.js'; // (2.92.0) the Berserker's and the Samurai's combinations
 import { shieldworkMethods, withCombos, COMBO_SETS } from './shieldwork.js'; // (2.80.0) the Bulwark: a skill pressed just after Q comes out as something more
 import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
@@ -369,7 +370,7 @@ function nmLive(save) {
 }
 
 /** (2.77.2) A hero's own things with a place on the map (Threefold Sigil's corners and walls, a snare, a thrown dagger, traps). */
-const LEFT_BEHIND = ['axeStorm', 'iceBall', 'leyBack', 'upfall', 'wide', 'hole', 'stone', 'slides', 'blocks', 'whirl', 'torrent', 'living', 'winds', 'slip', 'flush', 'dline', 'sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ride', 'rk', 'kite', 'sigHeavy', 'dark', 'inDark', 'pirouette', 'hang', 'moon', 'rend', 'orbit', 'powder', 'gun', 'coin', 'reroll', 'fly', 'prisms', 'well', 'updraft', 'lofted', 'homing', 'briar', 'pod'];
+const LEFT_BEHIND = ['maw', 'axeStorm', 'iceBall', 'leyBack', 'upfall', 'wide', 'hole', 'stone', 'slides', 'blocks', 'whirl', 'torrent', 'living', 'winds', 'slip', 'flush', 'dline', 'sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ride', 'rk', 'kite', 'sigHeavy', 'dark', 'inDark', 'pirouette', 'hang', 'moon', 'rend', 'orbit', 'powder', 'gun', 'coin', 'reroll', 'fly', 'prisms', 'well', 'updraft', 'lofted', 'homing', 'briar', 'pod'];
 /** (1.10) The four skills threads are woven on. */
 const SLOT4 = new Set(['q', 'w', 'e', 'r']);
 /** (1.27.1) Skills an Echo augment may simply cast again (they hit and are done); the rest echo as a falling star. */
@@ -2661,6 +2662,7 @@ export class World {
    * Nightstep's empower, Skirmish Step's quick shots (see the dash's end in stepPlayer).
    */
   overflowMult(slot) {
+    if (slot === 'q' && this.kit.q && this.kit.q.qStep > 1 && this.qBase && this.qBase.cd && !this.player.form) { const k = this.kit; this.kit = Object.assign({}, k, { q: Object.assign({}, k.q, { cd: this.qBase.cd, qStep: 1 }) }); try { return this.overflowMult('q'); } finally { this.kit = k; } } // (2.93.0) all three blows of a string get what the first gets: the third has a longer wait of its own, and lost half of it to that (the Samurai's, the Corsair's, the Ley Mage's third Q was barely twice the first)
     const floor = this.cooldownFloor(slot); // (1.32) the skill's own floor: what haste could not take off the cooldown, the hit gets
     if (!(floor > 0) || !(this.kit[slot].cd > floor)) return 1;
     const raw = this.rawCooldown(slot);
@@ -3888,6 +3890,7 @@ export class World {
     if (this.cls === 'mender' && p.spec && (this.castSeq || 0) > seq) this.menderPathCast(slot, x, z, ax0, az0); // sim/menderkit.js
     if (slot === 'q' && (this.castSeq || 0) > seq) { p.qAt = this.time; if (!this.recasting && !(this.kit.q && this.kit.q.ownWait)) p.cd.q = Math.min(p.cd.q, this.qPace()); } // (28 Dec) ownWait: Dragonsight's Q is a great blow, not the quick key: it keeps its cooldown
     if (slot === 'q' && (this.castSeq || 0) > seq) this.comboOpen(qn); // (2.80.0)
+    if (slot === 'q' && p.spec === 'grovekeeper' && qn && (this.castSeq || 0) > seq) this.groveQ(qn, x, z); // (2.93.0)
     if (qn && (this.castSeq || 0) > seq) this.qStringAfter(qn, x, z); // (2.7.0) on to the next step, or the wait
     if (mine && (this.castSeq || 0) > seq) { this.weaveAfter(slot); if (slot !== 'e' && !this.sigEchoing) this.blowLanded(slot, slot === 'q' && !(this.kit.q && this.kit.q.ownWait) ? this.qPace() : CANCEL.down); } // (2.68.0) (2.72.0)
     if (j3 && (this.castSeq || 0) > seq) this.job3Cast(slot, x, z, j3); // (1.74.38) Job Advancement v3 (sim/jobs3.js)
@@ -3989,7 +3992,7 @@ export class World {
       }
     }
     if (def && def.type === 'enl' && !this.recasting && this.abilityUnlocked(slot) && this.enlRecast(slot, def, x, z)) return; // (1.75) Ley Anchor's return
-    if (def && !this.recasting && (this.powderAgain(slot, x, z) || this.emberAgain(slot, x, z) || this.rimeAgain(slot, x, z) || this.starAgain(slot) || this.wellAgain(slot) || this.skyAgain(slot) || this.wyrmAgain(slot, x, z) || this.galeAgain(slot, x, z))) return; // (2.83.0) the Corsair's three that stand at once: her powder, her gun, her dice (sim/powderwork.js)
+    if (def && !this.recasting && (this.powderAgain(slot, x, z) || this.emberAgain(slot, x, z) || this.rimeAgain(slot, x, z) || this.starAgain(slot) || this.wellAgain(slot) || this.skyAgain(slot) || this.wyrmAgain(slot, x, z) || this.galeAgain(slot, x, z) || this.groveAgain(slot, x, z))) return; // (2.83.0) the Corsair's three that stand at once: her powder, her gun, her dice (sim/powderwork.js)
     if (def && (def.type === 'sig' || def.rip || def.again) && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot, x, z)) return; // (1.36) a second press: the wheel bursts, the walker surfaces; (2.13.2) Fan of Knives' rip
     // (2.34.0) Under the world (Undertow) she casts nothing: three untouchable seconds are paid for with three seconds'
     // casting. (She could cast from under, unseen and untouchable, and the Breach was extra on top.)
@@ -4736,10 +4739,10 @@ export class World {
         }
         const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: c.x, z: c.z, dir: 0, radius, t: 0, dur: delay, parryable: false };
         this.telegraphs.push(tele);
-        this.delayed.push({ t: delay, kind: 'quake', frags: def.frags || undefined, x: c.x, z: c.z, radius, dmg, tele, stun: def.stun || 0, slot, fx: def.fx2 === 'heartwood' ? 'heartwood' : def.burnZone ? 'cinderfall' : def.windy ? 'downburst' : 'skyfall', burnZone: def.burnZone || null, track: null, big: this.cls === 'mage' ? true : undefined }); // (1.31.3) big: a mage's meteor (its own landing sound) // (0.94) the Seraph's Hand of Heaven (0.98: it follows its foe down)
+        this.delayed.push({ t: delay, kind: 'quake', frags: def.frags || undefined, x: c.x, z: c.z, radius, dmg, tele, stun: def.stun || 0, slot, fx: def.fx2 === 'heartwood' || def.fx2 === 'greatroot' ? def.fx2 : def.burnZone ? 'cinderfall' : def.windy ? 'downburst' : 'skyfall', burnZone: def.burnZone || null, track: null, big: this.cls === 'mage' ? true : undefined }); // (1.31.3) big: a mage's meteor (its own landing sound) // (0.94) the Seraph's Hand of Heaven (0.98: it follows its foe down)
         p.facing = a;
         p.castLock = 0.2;
-        this.emit('cast', { slot, fx: def.fx2 === 'heartwood' ? 'heartwood' : 'meteor', x: c.x, z: c.z, radius, delay, tele: tele.id, big: this.cls === 'mage' ? true : undefined, step: def.qStep || undefined });
+        this.emit('cast', { slot, fx: def.fx2 === 'heartwood' || def.fx2 === 'greatroot' ? def.fx2 : 'meteor', x: c.x, z: c.z, radius, delay, tele: tele.id, big: this.cls === 'mage' ? true : undefined, step: def.qStep || undefined });
         break;
       }
       default:
@@ -4989,6 +4992,7 @@ export class World {
       d.done = true;
       if (runDelayed2(this, d)) continue; // (1.14)
       if (d.kind === 'sig') { this.sigDelayed(d); continue; } // (1.36)
+      if (d.kind === 'grove') { this.groveDelayed(d); continue; } // (2.93.0) sim/grovework.js
       if (d.kind === 'war') { this.warDelayed(d); continue; } // (2.92.0) sim/warwork.js
       if (d.kind === 'sw') { this.swDelayed(d); continue; } // (2.80.0)
       if (d.kind === 'chain') { this.chainDelayed(d); continue; } // (1.55)
@@ -5277,6 +5281,7 @@ export class World {
     if (this.player && this.player.snare) this.triplineTick(); // (2.7.1) the Archer's rope (sim/archerkit.js)
     if (this.player && this.player.traps) this.trapTick(); // (2.8.0) Two Stakes' trap lines
     if (this.player && this.player.orbit) this.orbitTick(dt); // (2.80.0)
+    if (this.player && this.player.maw) this.mawStep(); // (2.93.0)
     if (this.player && this.player.axeStorm) this.axeStormStep(); // (2.92.0)
     if (this.player && this.player.updraft) this.updraftStep(); // (2.84.0) sim/skywork.js
     if (this.player && (this.player.winds || this.player.slip)) this.galeStep(); // (2.87.0) sim/galework.js
@@ -18448,6 +18453,7 @@ Object.assign(World.prototype, wyrmworkMethods); // (2.86.0) sim/wyrmwork.js
 Object.assign(World.prototype, galeworkMethods); // (2.87.0) sim/galework.js
 Object.assign(World.prototype, bloodrageMethods); // (2.85.0) sim/bloodrage.js
 Object.assign(World.prototype, shieldworkMethods); // (2.80.0) sim/shieldwork.js
+Object.assign(World.prototype, groveworkMethods); // (2.93.0) sim/grovework.js
 Object.assign(World.prototype, warworkMethods); // (2.92.0) sim/warwork.js
 Object.assign(World.prototype, qStringMethods); // (2.7.0) sim/qstring.js
 Object.assign(World.prototype, archerKitMethods); // (2.7.1) sim/archerkit.js

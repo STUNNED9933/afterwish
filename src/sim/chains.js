@@ -184,16 +184,16 @@ export const REACTIONS = {
   // they are her Q). She is the weakest of twelve on a lone boss, so nothing is spared: her own skills on a Thorned
   // enemy are where her damage comes from now.
   grovekeeper: {
-    primer: 'Thorned', primerSlot: 'q', when: 'an enemy your spirits have shot in the last 4 seconds', mark: { slot: 'q', lasts: 4 },
+    primer: 'Thorned', primerSlot: 'q', when: 'an enemy your Q or your Sentinels have struck in the last 4 seconds', mark: { slot: 'q', lasts: 4 },
     primed: (w, e, pid) => (e.cmT > w.time && e.cmPid === pid && e.cmSpec === 'grovekeeper' ? e : null),
     by: {
       // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
       z: { name: 'Bramble', share: 0.5, radius: 3.5, text: 'the hedge catches in the thorns: everything within 3.5 m takes 50% of the hit.' },
       x: { name: 'Root Bind', hold: 0.6, share: 0.4, radius: 3.5, text: 'roots rise round the arrow: it is held for 0.6 seconds (a boss keeps its feet), and everything within 3.5 m takes 40% of the hit.' },
       c: { name: 'Thornburst', share: 0.5, radius: 4.5, slow: [0.4, 2], text: 'the thorns burst with the scatter: everything within 4.5 m takes 50% of the hit and is slowed by 40% for 2 seconds.' },
-      b3: { name: 'Root Crash', share: 0.6, radius: 4, stun: 0.4, text: 'a spirit lands on the thorns: everything within 4 m takes 60% of the hit and is stunned for 0.4 seconds.' },
+      b3: { name: 'Root Crash', share: 0.6, radius: 4, stun: 0.4, text: 'a Sentinel lands on the thorns: everything within 4 m takes 60% of the hit and is stunned for 0.4 seconds.' },
       b1: { name: 'Splinter', share: 0.6, radius: 4, text: 'the heartwood splinters in it: everything within 4 m takes 60% of the hit.' },
-      b2: { name: 'Sapbloom', share: 0.6, radius: 5, heal: 0.04, text: 'the briars bloom on it: everything within 5 m takes 60% of the hit, and you are mended 4% of your health.',
+      b2: { name: 'Sapbloom', share: 0.6, radius: 5, heal: 0.04, text: 'the maw blooms on it: everything within 5 m takes 60% of the hit, and you are mended 4% of your health.',
         then: (w, { rx }) => { const p = w.player; if (p && !p.dead) w.healPlayer(p.stats.maxHp * rx.heal, true); } },
       r: { name: 'Overgrowth', share: 0.8, radius: 6, stun: 0.5, big: true, text: 'the roots take the whole grove: everything within 6 m takes 80% of the hit and is held for half a second. The biggest of them.' },
     },

@@ -38,7 +38,7 @@ export const SIG2 = {
   // each one's share of the skill, how far they find), and the landing (its share, reach, and how long it throws them up)
   stream: { dur: 0.68, reach: 9, first: 0.12, gap: 0.052, arrows: 10, arrow: 0.07, seek: 10, land: 0.45, radius: 4, launch: 0.9, gale: 3 },
   // Grovekeeper, Uproot: every spirit leaps to where she aims and roots again.
-  uproot: { flight: 0.45, ring: 2.2, radius: 3.2, share: 0.55, mend: 0.25 },
+  uproot: { flight: 0.45, ring: 2.2, radius: 4.6, share: 1, mend: 0.25 },
   hush: { radius: 5 }, // (2.82.0) the dark: sim/darkwork.js NIGHT
   // Shadowdancer, Eclipse: her shadows rush in, one after another (sim/shadowkit.js). (These two are kept for the picture of it.)
   eclipse: { width: 2.6, blink: 8, daze: 0.6 },
@@ -109,6 +109,7 @@ export const sig2Methods = {
         break;
       }
       case 'uproot': {
+        this.sentinelsUp(); // (2.93.0) never fewer than two
         const mine = this.turrets.filter((t) => t.pid === pid);
         if (!mine.length) { p.cd[slot] = 0.5; this.emit('noTarget', { slot, x: p.x, z: p.z }); break; }
         const pts = [];

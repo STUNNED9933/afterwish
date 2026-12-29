@@ -22,7 +22,7 @@ function setup(spec, spots) {
 }
 { // every signature skill's text says what it does for its kit's rule
   const none = [];
-  for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig' && !(B[k].rule && B[k].rule.length > 20 && B[k].desc.includes(B[k].rule))) none.push(`${spec} ${B[k].name}`);
+  for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig' && B[k].sig !== 'maw' /* (2.93.0) Snapjaw is a jaw, no rule of its kit's */ && !(B[k].rule && B[k].rule.length > 20 && B[k].desc.includes(B[k].rule))) none.push(`${spec} ${B[k].name}`);
   ok(none.length === 0, 'every signature skill says in its text how it serves its kit\'s rule', none.join(', '));
 }
 { // Pyromancer: burns
@@ -44,7 +44,8 @@ function setup(spec, spots) {
 }
 // (2.90.0) the Ley Mage's Resonance is gone: a star for each skill that lands, two in her circle (test/starwork.test.mjs)
 { // Grovekeeper: her spirits
-  const A = setup('grovekeeper', [[20, 0]]); A.cast('q', 3, 0); A.run(0.5);
+  const A = setup('grovekeeper', [[20, 0]]); A.cast('w', 3, 0); A.run(0.5); // (2.93.0) her A calls a Sentinel
+ 
   const t = A.w.turrets[0]; t.hp = t.maxHp * 0.5; t.fast = 0; A.cast('b1', 3, 0); A.run(1.6);
   ok(t && t.fast > 0 && t.hp > t.maxHp * 0.5, 'Heartwood quickens and mends the spirits in its reach', t && `${t.fast.toFixed(2)} ${(t.hp / t.maxHp).toFixed(2)}`);
 }

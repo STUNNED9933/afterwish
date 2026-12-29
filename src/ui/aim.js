@@ -20,6 +20,7 @@ import { PRISM } from '../sim/prismwork.js'; // (2.83.0)
 import { WELL } from '../sim/wellwork.js'; // (2.83.0)
 import { EMBERS } from '../sim/emberwork.js'; // (2.83.0)
 import { RIME } from '../sim/rimework.js'; // (2.89.0)
+import { WOOD } from '../sim/grovework.js'; // (2.93.0)
 import { HANDS } from '../sim/handwork.js'; // (2.92.0)
 import { STARS } from '../sim/starwork.js'; // (2.90.0)
 import { POWDER } from '../sim/powderwork.js'; // (2.83.0)
@@ -418,12 +419,9 @@ export function sigParts(world, slot, def, gx, gz, hx, hz) {
       for (let i = 1; i <= 3; i++) arrow(ox + cos * S.fly * i / 3.3, oz + sin * S.fly * i / 3.3, dir, 0.9, 0.85, 0xffb48a);
       break;
     }
-    case 'lifegift': {
-      ring(hx, hz, S.radius, 0.9, 0x8fe39a); disc(hx, hz, S.radius, 0.13, 0x8fe39a); ring(hx, hz, S.reach, 0.3, 0x8fe39a);
-      let ally = null, best = 1e9;
-      for (const h of world.heroes || []) { const q = h.player; if (!q || q === p || q.dead || Math.hypot(q.x - p.x, q.z - p.z) > S.reach) continue; const d = Math.hypot(q.x - gx, q.z - gz); if (d < best) { best = d; ally = q; } }
-      if (ally) { const d = Math.atan2(ally.z - hz, ally.x - hx); band(hx, hz, d, Math.hypot(ally.x - hx, ally.z - hz), 0.12, 0.9, 0xd6ffd8); ring(ally.x, ally.z, 1.1, 1, 0xd6ffd8); }
-      break;
+    case 'maw': { // (2.93.0) sim/grovework.js
+      const M = p && p.maw, W = WOOD.maw; if (M) { const d = Math.atan2(gz - M.z, gx - M.x); lane(M.x, M.z, d, W.spit, W.width, 0xd8ff9a); arrow(M.x + Math.cos(d) * W.spit, M.z + Math.sin(d) * W.spit, d, 0.9); break; }
+      const d = Math.min(W.reach, Math.hypot(gx - hx, gz - hz)); ring(hx, hz, W.reach, 0.25, 0xd8ff9a); ring(hx + cos * d, hz + sin * d, W.r, 1, 0xd8ff9a); break;
     }
     case 'leywalk':
       ring(hx, hz, S.radius, 0.9, 0xc9a8ff); disc(hx, hz, S.radius, 0.14, 0xc9a8ff);

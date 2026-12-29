@@ -46,6 +46,8 @@ const RKEY_TEACH = {
   Pirouette: '<b>Spin, and keep moving.</b> Your shadows spin where they stand.',
   'Black Needle': '<b>They stay in.</b> Up close all three find one enemy. Press again to tear them all out: everybody is Exposed.',
   Hush: '<b>Throw the dark over them.</b> In it they are Exposed, and blows find you less.',
+  'Sylvan Sentinel': '<b>It shoots when you finish.</b> With every third Q of yours, each Sentinel looses a thorn as long as a spear. Two stand at once.',
+  Snapjaw: '<b>It shuts on whoever stands there.</b> Press again to throw them where you point, into the others.',
   'Hanging Cut': '<b>The cut stays in the air.</b> Dash through it with Q or E and it falls again. Go across it for the most.',
   'Moon on Water': '<b>Press it just before an attack hits you.</b> You dodge it, blink behind the attacker and cut.',
   'Red Comet': '<b>Come down on a crowd.</b> Then press again: the crater goes up under them.',

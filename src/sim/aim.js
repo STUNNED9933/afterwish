@@ -67,8 +67,7 @@ export const FREE_AIM = new Set([
   'dash', 'blinkTo', 'leystep', 'grapple', 'leap', 'phantom', 'anchor', 'stream', 'leywalk',
   // putting something down
   'turret', 'leycircle', 'totem', 'shadowcast',
-  // for an ally
-  'lifegift',
+  'maw', // (2.93.0) Snapjaw: on the pack, not on whoever is nearest; and thrown where she points
   ...(CONFIG.MENDER ? ['bubble', 'snatch', 'whaleride', 'noon'] : []), // (the Mender's: sim/menderkit.js; Snatch finds its own, whoever is nearest the cursor, friend or foe)
 ]);
 

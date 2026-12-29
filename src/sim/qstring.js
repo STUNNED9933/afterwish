@@ -102,6 +102,7 @@ export function qStepDef(base, cls, n) {
   if (!['line', 'cone'].includes(S.become) && base.qSteps) { if (S.range) d.range = S.range; if (S.castFx) d.castFx = S.castFx; } // (2.81.0)
   if (S.become === 'cone') { Object.assign(d, { type: 'cone', range: S.range, angle: S.angle, castFx: S.castFx }); delete d.gap; } /* (`behind` stays: the stab before it is still on its way, and lands by this definition) */ // (2.82.0) the Assassin's second
   if (S.become === 'line') Object.assign(d, { type: 'line', range: S.range, width: S.width, stride: S.stride || 0, shove: S.shove || 0, castFx: S.castFx, ...(S.launch ? { launch: S.launch } : {}) });
+  if (S.become === 'meteor') Object.assign(d, { type: 'meteor', range: S.range, radius: S.radius, delay: S.delay, stun: S.stun || 0 }); // (2.93.0) the Grovekeeper's great root
   if (S.two) d.two = true; // (2.84.0)
   if (S.glance) d.glance = true;
   if (S.fan) d.fan = true; // (2.85.0)

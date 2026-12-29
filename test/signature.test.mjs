@@ -26,7 +26,7 @@ function setup(spec, spots) {
 // every subclass has one, and its text names what the numbers say
 {
   let n = 0;
-  for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig') { n++; ok((SIG[B[k].sig] || SIG2[B[k].sig] || MENDER_SIGS.has(B[k].sig) || B[k].sig === 'dback' /* (2.86.0) sim/wyrmwork.js */ || B[k].sig === 'blastjump' /* (2.88.0) sim/emberwork.js */ || B[k].sig === 'wide' || B[k].sig === 'tie' /* (2.90.0) sim/starwork.js */ || B[k].sig === 'coin' /* (2.83.0) sim/powderwork.js */) && typeof B[k].dmg === 'function' && B[k].desc.length > 40, `${spec} ${B[k].name}: a known mechanic with a text`); }
+  for (const [spec, B] of Object.entries(BOOK)) for (const k of ['b1', 'b2', 'b3']) if (B[k].type === 'sig') { n++; ok((SIG[B[k].sig] || SIG2[B[k].sig] || MENDER_SIGS.has(B[k].sig) || B[k].sig === 'dback' /* (2.86.0) sim/wyrmwork.js */ || B[k].sig === 'blastjump' /* (2.88.0) sim/emberwork.js */ || B[k].sig === 'maw' /* (2.93.0) sim/grovework.js */ || B[k].sig === 'wide' || B[k].sig === 'tie' /* (2.90.0) sim/starwork.js */ || B[k].sig === 'coin' /* (2.83.0) sim/powderwork.js */) && typeof B[k].dmg === 'function' && B[k].desc.length > 40, `${spec} ${B[k].name}: a known mechanic with a text`); }
   ok(n === 3 * Object.keys(BOOK).length && Object.keys(BOOK).every((sp) => ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length >= 2) && Object.keys(BOOK).every((sp) => new Set(['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').map((k) => BOOK[sp][k].sig)).size === ['b1', 'b2', 'b3'].filter((k) => BOOK[sp][k].type === 'sig').length), 'thirty-six signature skills: every subclass has three, and no bar has two of a kind', String(n) + ' ' + Object.keys(BOOK).filter((sp) => !['b1', 'b2', 'b3'].some((k) => BOOK[sp][k].type === 'sig')).join(','));
   ok(inLane(5, 0.5, 0, 0, 1, 0, 8, 2) && !inLane(5, 1.5, 0, 0, 1, 0, 8, 2) && !inLane(9, 0, 0, 0, 1, 0, 8, 2), 'a lane is a lane');
   const c = { sx: 0, sz: 0, cx: 5, cz: 5, ex: 10, ez: 0 }, mid = curveAt(c, 0.5);
@@ -89,11 +89,7 @@ function setup(spec, spots) {
   const B = setup('windrunner', [[5, 0]]); B.foes[0].def = Object.assign({}, B.foes[0].def, { boss: true }); B.cast('b2', 14, 0); let n = 0, h = B.took(B.foes[0]); for (let i = 0; i < 160; i++) { B.run(1 / 60); const t = B.took(B.foes[0]); if (t > h) n++; h = t; }
   ok(n >= 7 && Math.abs(B.foes[0].x - B.p.x - 5) < 1.5, 'a boss keeps its feet and holds it: cut again and again', `${n} cuts`);
 }
-{ // Grovekeeper, Sap Gift: the briars alone when no one is with her (and nothing paid)
-  const { p, foes, run, cast, took } = setup('grovekeeper', [[3, 0], [9, 0]]);
-  const hp = p.hp; cast('b2', 6, 0); run(0.3);
-  ok(took(foes[0]) > 0 && took(foes[1]) === 0 && p.hp === hp, 'Sap Gift alone: the briars lash those within 5 m; no health is paid with no one to give it to');
-}
+// (2.93.0) the Grovekeeper's Sap Gift is gone: Snapjaw, in test/grovework.test.mjs
 { // Assassin, There and Back: the phantom follows and stuns
   const { p, foes, run, cast, took } = setup('assassin', [[4, 0]]);
   const x0 = p.x; cast('b2', 8, 0); run(0.4); const first = took(foes[0]); const evs = run(0.8);

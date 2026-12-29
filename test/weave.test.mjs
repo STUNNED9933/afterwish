@@ -28,6 +28,10 @@ ok(Q_PACE.bulwark === Math.max(...Object.values(Q_PACE)), 'the heaviest kit is t
 
 // every third reaches further than the first and is three times as hard (Ko Ko: "make sure all subclass's 3rd q has longer ranger/ area and also deals more damage")
 for (const [t, S] of Object.entries(QSTR_STEPS)) ok(S[2].mult >= 3 * S[0].mult && (S[2].rangeMult > 1 || S[2].leapRange + S[2].radius > 9), `${t}: the third is the one worth reaching`);
+{ // (2.93.0) and so it is when a hero of today casts it: the Samurai's, the Corsair's and the Ley Mage's lost half of theirs to the third blow's own longer wait
+  const { World: W3 } = await import('../src/sim/world.js'), { realmHero: R3 } = await import('../src/sim/realmhero.js'), C3 = { berserker: 'warrior', bulwark: 'warrior', samurai: 'warrior', sharpshooter: 'archer', windrunner: 'archer', grovekeeper: 'archer', assassin: 'rogue', shadowdancer: 'rogue', corsair: 'rogue', pyromancer: 'mage', frostbinder: 'mage', leymage: 'mage' };
+  for (const [spec, cls] of Object.entries(C3)) { const w = new W3({ seed: 1, mode: 'explore', cls, save: R3({ cls, spec, level: 200, gear: 'typical', story: 'done' }) }), k = w.kit, r = [1, 2, 3].map((n) => { w.kit = { ...k, q: w.qDef(n) }; return w.abilityDamage('q'); }); ok(r[2] >= r[0] * 3 && r[1] >= r[0], `${spec}: the third Q is three times the first in the hand too: ${r.map((v) => (v / r[0]).toFixed(2))}`); }
+}
 // the key wears another picture for each blow, and none of them is on another key of the same hero
 for (const [cls, C] of Object.entries(CLASSES)) for (const spec of [null, ...Object.keys(SPECS).filter((s) => SPECS[s].cls === cls)]) {
   const kit = Object.assign({}, C.abilities, CLASS_SKILLS[cls], spec ? SPEC_CLASS_SKILLS[spec] : {}, spec ? SPECS[spec].kit : {});

@@ -3,6 +3,7 @@ import { galeFx, elderView, elderStep } from './galefx.js'; // (2.87.0) the Wind
 import { wyrmFx, diveFx } from './wyrmfx.js'; // (2.86.0) the Sharpshooter's
 import { prismFx, wellFx } from './prismfx.js'; // (2.83.0) the Frostbinder's and the Ley Mage's
 import { starFx } from './starfx.js'; // (2.90.0) the Ley Mage's
+import { mawFx } from './woodfx.js'; // (2.93.0)
 import { warFx } from './warfx.js'; // (2.92.0)
 import { handFx } from './handfx.js'; // (2.92.0)
 import { rimeFx, forbView, forbStep } from './rimefx.js'; // (2.89.0) the Frostbinder's
@@ -559,6 +560,7 @@ export function sigEvent(R, ev, S) {
       else if (k === 'after') circ(ev.tx, ev.tz, 1.6, 0.3, { color: 0xffffff, dur: 0.2 }); // the click of the blade going home
       break;
     case 'kick': kickFx(R, ev, S.kick.width); break; // (2.81.0) redfx.js
+    case 'maw': mawFx(R, ev); break; // (2.93.0) woodfx.js
     case 'lifegift':
       circ(ev.x, ev.z, 0.6, ev.radius, { dur: 0.4 }); R.flash(disc, { x: ev.x, z: ev.z, y: 0.1, color: 0x2f7a3a, from: ev.radius, to: ev.radius, dur: 0.35, opacity: 0.3 });
       for (let i = 0; i < 10; i++) { const t = (i / 10) * Math.PI * 2; puff(ev.x + Math.cos(t) * ev.radius * 0.8, ev.z + Math.sin(t) * ev.radius * 0.8, 3, { speed: 2, up: 4, y: 0.2 }); }

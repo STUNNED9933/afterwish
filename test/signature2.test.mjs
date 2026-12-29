@@ -83,9 +83,9 @@ function setup(spec, spots, seed = 5) {
   ok(!A.p.leap && A.p.x - x0 > 5 && A.foes[0].airT > 0, 'he lands where he aimed, and what stands there is thrown up', `${(A.p.x - x0).toFixed(1)} m`);
 }
 { // Grovekeeper: Uproot
-  const A = setup('grovekeeper', [[11, 0]]); A.cast('q', 3, 0); A.run(0.5); A.cast('q', 2, 2); A.run(0.5);
+  const A = setup('grovekeeper', [[11, 0]]); A.cast('w', 3, 0); A.run(0.5); A.cast('w', 2, 2); A.run(0.5); // (2.93.0) her A calls them now
   const n = A.w.turrets.length; A.foes[0].hp = HP; A.cast('b3', 11, 0); A.run(0.7);
-  ok(n >= 1 && A.w.turrets.every((t) => Math.hypot(t.x - (A.p.x + 11), t.z - A.p.z) < 3) && A.took(A.foes[0]) > 0, 'every spirit leaps to where she aims and strikes where it lands', `${n} spirits`);
+  ok(n >= 1 && A.w.turrets.every((t) => Math.hypot(t.x - (A.p.x + 11), t.z - A.p.z) < 3.4) && A.took(A.foes[0]) > 0, 'every spirit leaps to where she aims and strikes where it lands', `${n} spirits`);
 }
 { // Assassin: Hush (2.82.0: the dark; more in test/darkwork.test.mjs)
   const A = setup('assassin', [[6, 0]]); A.cast('b1', 6, 0); A.run(0.4);

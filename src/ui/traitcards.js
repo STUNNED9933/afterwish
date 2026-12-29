@@ -56,7 +56,7 @@ export const SPEC_CARDS = {
     ['hurricane', 'The Gale', 'Every arrow that lands fills it. Full, your Limit Break is ready.', '12 s as the Stormborne.'],
   ],
   grovekeeper: [
-    ['call_spirit', 'Living Grove', 'Spirits stand where you call them, and shoot for you.', 'Up to 4, at enemies within 16 m, bosses first. Faster the faster you shoot.'],
+    ['call_spirit', 'Living Grove', 'Two giant tree-archers strike when you do.', 'Each looses a great thorn with every third Q, and one every 3 seconds by itself.'],
     ['briar_ring', 'Last thorns', 'A spirit that is banished bursts into thorns.', 'Each has 60% of your health and your armour.'],
   ],
   assassin: [

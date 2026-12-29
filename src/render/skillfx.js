@@ -2,6 +2,7 @@
 // vfx.js. skillFx() answers true for what it drew, and the renderer then skips its old flat shapes for it.
 // shotFx() draws the 1.14 shots (and the old ones) as they fly; formFx() the bossing forms on the hero.
 import { palmRide } from './handfx.js'; // (2.92.0)
+import { woodCast, woodLand, spearShot, sentinelUp } from './woodfx.js'; // (2.93.0)
 import { formQCast, formQLand, galeFrontStep } from './formqfx.js'; // (2.92.0)
 import { skyStar } from './starfx.js'; // (2.90.0)
 import { stompFx } from './shieldfx.js';
@@ -205,7 +206,7 @@ export function skillFx(r, ev, world, an, fx) {
     if (move && !ev.echo && !ev.noMove) an.move = move;
   };
   const shake = (s) => { if (!ev.echo) r.shake = Math.max(r.shake, s); };
-  if (formQCast(r, ev, fx)) return true; // (2.92.0) formqfx.js
+  if (formQCast(r, ev, fx) || woodCast(r, ev, fx)) return true; // (2.92.0) formqfx.js (2.93.0) woodfx.js
   switch (fx) {
     case 'wellbolt': wellBoltFx(r, ev); return true; // (2.83.0) prismfx.js
     case 'brand': case 'crossfire': case 'comet': brandFx(r, ev); return true; // (2.88.0) emberfx.js
@@ -640,10 +641,7 @@ export function skillFx(r, ev, world, an, fx) {
       return true;
     }
     case 'turret':
-      // a Sylvan Spirit answers: leaves and green light where it comes
-      V.ring({ x, z, r0: 0.2, r1: 1.6, color: 0x9affb0, dur: 0.5, thick: 0.12 });
-      V.emit({ x, y: 0.8, z, n: 16, frame: F.LEAF, color: 0xbfffc8, color2: 0x3a9a4a, size: 0.35, life: 0.9, speed: 3, up: 3, grav: 2, spin: 4 });
-      return true;
+      sentinelUp(r, ev); return true; // (2.93.0) woodfx.js
     case 'overclock':
       for (const [px, pz] of ev.pts || []) {
         V.ring({ x: px, z: pz, r0: 0.3, r1: 1.4, color: 0xc8ffd0, dur: 0.6, thick: 0.1 });
@@ -1108,12 +1106,7 @@ case 'stepMode': V.ring({ x: ev.x, z: ev.z, r0: 3, r1: 0.5, color: 0xc8a4ff, dur
       V.emit({ x: ev.x, y: 1, z: ev.z, n: 6, frame: F.RUNE, color: 0xbfe6ff, color2: 0x5a8aff, size: 0.3, life: 0.5, speed: 0.8, up: 1.2 });
       return true;
     // (1.31) the new subclasses' running effects
-    case 'turretShot': {
-      // a spirit's arrow: a quick green streak to its mark
-      const a = Math.atan2(ev.tz - ev.z, ev.tx - ev.x), len = Math.hypot(ev.tx - ev.x, ev.tz - ev.z);
-      r.flash(r.rectGeo(), { x: ev.x, z: ev.z, y: 1.3, dir: a, color: 0xb8ffc0, sx: len, sz: 0.14, dur: 0.14, opacity: 0.9 });
-      return true;
-    }
+    case 'turretShot': spearShot(r, ev); return true; // (2.93.0) woodfx.js
     case 'turretDown':
       if (!ev.quiet) V.emit({ x: ev.x, y: 1, z: ev.z, n: 18, frame: F.LEAF, color: 0xc8ffa0, color2: 0x3a6a20, size: 0.4, life: 0.8, speed: 6, up: 3, grav: 4, spin: 5 });
       V.emit({ x: ev.x, y: 1.2, z: ev.z, n: 10, frame: F.WISP, color: 0xd8ffe0, size: 0.6, life: 0.7, speed: 1.5, up: 2 });
@@ -1210,7 +1203,7 @@ case 'stepMode': V.ring({ x: ev.x, z: ev.z, r0: 3, r1: 0.5, color: 0xc8a4ff, dur
       return true;
     }
     case 'impact':
-      if (formQLand(r, ev)) return true; // (2.92.0)
+      if (formQLand(r, ev) || woodLand(r, ev)) return true; // (2.92.0) (2.93.0)
       if (ev.kind === 'demonleap') { redBurst(r, ev, ev.x, ev.z, ev.radius || 5.4, true); return true; } // (2.81.0)
       if (ev.kind === 'phoenixdive') {
         // (1.16) it lands as a sun: a pillar of flame, a ring of fire racing out, embers raining back down

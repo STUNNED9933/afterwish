@@ -39,7 +39,7 @@ export function casts() {
 
 /** The effect names the renderer draws: skillfx.js's cases and the renderer's own older ones. */
 export function drawnEffects() {
-  const a = read('src/render/skillfx.js'), b = read('src/render/renderer.js');
+  const a = read('src/render/skillfx.js') + read('src/render/formqfx.js') + read('src/render/woodfx.js') /* (2.93.0) the two it asks first */, b = read('src/render/renderer.js');
   return new Set([...a.matchAll(/case '([A-Za-z0-9_]+)'/g), ...b.matchAll(/\bfx === '([A-Za-z0-9_]+)'/g)].map((m) => m[1]));
 }
 

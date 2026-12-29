@@ -104,14 +104,13 @@ export const BOOK = {
   },
   grovekeeper: {
     b1: sig('b1', 'totem', { name: 'Heartwood', icon: 'thornline', cd: 14, range: 12,
-      rule: 'Your spirits: those in its reach shoot faster and are mended with the heroes.',
+      rule: 'Your Sentinels: those in its reach loose sooner by themselves, and are mended with the heroes.',
       desc: 'Plant a sapling up to 12 m away. For 8 seconds, every second, it mends every hero within 6 m by 2.5% of their health and lashes every enemy there; its roots hold each enemy fast for 1.2 seconds, once.' }),
-    b2: sig('b2', 'lifegift', { name: 'Sap Gift', icon: 'briar_ring', cd: 13, range: 12,
-      rule: 'Your spirits: those within 5 m of you are mended by 30%.',
-      desc: 'The briars round you lash everything within 5 m. And the ally nearest where you aim (within 12 m) is given 12% of your health, doubled: you pay for it yourself.' }),
-    b3: sig('b3', 'uproot', { name: 'Uproot', icon: 'antlers', cd: 20, range: 14,
-      rule: 'Your spirits: it is how the grove moves with the fight. Each is mended by a quarter as it lands.',
-      desc: 'Every spirit you have planted tears itself up, leaps to where you aim (up to 14 m) and roots again: each strikes everything within 3.2 m of where it lands, so four spirits landing together strike four times.' }),
+    b2: sig('b2', 'maw', { name: 'Snapjaw', icon: 'snapjaw', cd: 13, range: 12, radius: 3.8,
+      desc: 'A jaw of thorned roots comes up where you aim, up to 12 m off, and shuts on everything within 3.8 m. It holds them for 1.7 seconds and chews. Press again and it spits them out where you point, 14 m, into whoever is in the way, and they are thrown into the air. What is too large to swallow is bitten where it stands.' }),
+    b3: sig('b3', 'uproot', { name: 'Uproot', icon: 'uprooted', cd: 20, range: 14,
+      rule: 'Your Sentinels: it is how the grove moves with the fight. Each is mended by a quarter as it lands.',
+      desc: 'Your two Sentinels tear themselves up, leap to where you aim (up to 14 m) and root again: each strikes everything within 4.6 m of where it lands, so what stands between them is struck twice. If one was not standing, it comes up first.' }),
   },
   // ---- the Rogue's paths
   assassin: {

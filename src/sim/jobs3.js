@@ -78,10 +78,10 @@ export const JOB3 = {
   grovekeeper: {
     dmg: 0.88,
     drop: ['Wild Kin'], formTime: 4,
-    perks: [{ name: 'Rooting Song', key: 'W', text: 'Spirit Song roots every enemy within 5 m of each of your spirits for 1.5 seconds (bosses are slowed instead).' }],
-    ult: { name: 'Old Growth', text: 'The Spirit of the Grove lasts 4 seconds longer, and saplings spring up where you walk in it (up to four); its finale wakes every sapling as a spirit archer for 6 seconds.' },
-    chain: { name: 'Thornburst', text: 'An enemy held by Rooting Song that your spirits strike three times sprouts thorns that burst on every other enemy within 4 m (100% of the arrow).' },
-    rot: { seq: ['q', 'w', 'e'], name: 'Wild Hunt', text: 'Call Spirit, Spirit Song, Leaf on the Wind: every spirit pulls up its roots, leaps to the enemy nearest it and roots again there, striking everything within 3 m of where it lands (150% of Call Spirit).' },
+    perks: [{ name: 'Rooting Song', key: 'W', text: 'Calling a Sentinel roots every enemy within 5 m of each of them for 1.5 seconds (bosses are slowed instead).' }],
+    ult: { name: 'Old Growth', text: 'The Spirit of the Grove lasts 4 seconds longer, and saplings spring up where you walk in it (up to four); its finale wakes every sapling as a Sentinel for 6 seconds.' },
+    chain: { name: 'Thornburst', text: 'An enemy held by Rooting Song that a Sentinel strikes sprouts thorns that burst on every other enemy within 4 m (100% of the thorn).' },
+    rot: { seq: ['q', 'w', 'e'], name: 'Wild Hunt', text: 'Briar Lash, Sylvan Sentinel, Leaf on the Wind: every Sentinel pulls up its roots, leaps to the enemy nearest it and roots again there, striking everything within 3 m of where it lands (150% of Briar Lash).' },
   },
   assassin: {
     dmg: 0.98,
@@ -437,7 +437,7 @@ export const job3Methods = {
       e.j3pin = 5; e.j3pinPid = pid;
     } else if (spec === 'grovekeeper' && opts.turret && e.j3rootT > this.time && e.j3rootPid === pid) {
       const H = e.j3spirit && this.time - e.j3spirit.at <= 2 ? e.j3spirit : (e.j3spirit = { n: 0, at: this.time });
-      if (++H.n >= 3 && !(e.j3thornT > this.time)) {
+      if (++H.n >= 1 && !(e.j3thornT > this.time)) {
         e.j3spirit = null; e.j3thornT = this.time + 2;
         this.job3Blast(e.x, e.z, 4, dmg, 'q', { skip: e, raw: true });
         this.job3Name('Thornburst', e.x, e.z);

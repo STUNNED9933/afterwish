@@ -4485,20 +4485,19 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     {
       const { w, p, mk, cast } = make('archer', 'grovekeeper');
       const boss = mk(9, 0, true), grunt = mk(4, 2);
-      for (let i = 0; i < 5; i++) { cast('q', p.x + 6, p.z + i); stepFor(w, 0.2); }
-      check('Grovekeeper (1.31): up to four Sylvan Spirits at once (a fifth sends the oldest home)', w.turrets.length === 4);
+      // (2.93.0) two great Sentinels called with A, in place of four small archers on Q (Ko Ko: "the small plants seem to do very little dmg ... and attack so fast that the sounds get annoying")
+      const max = w.mods.turretMax; for (let i = 0; i < 5; i++) { p.cd.w = 0; cast('w', p.x + 6, p.z + i); stepFor(w, 0.2); }
+      check('Grovekeeper (2.93): two Sylvan Sentinels at once, three with the capstone (another sends the oldest home)', w.turrets.length === max && max <= 3, `${w.turrets.length} of ${max}`);
       const b0 = hurt(boss);
       const shots = [];
-      for (let i = 0; i < 120; i++) { w.events.length = 0; w.step(CONFIG.TICK); for (const ev of w.events) if (ev.type === 'turretShot') shots.push(Math.hypot(ev.tx - boss.x, ev.tz - boss.z) < 1 ? 'boss' : 'other'); }
-      check('...they shoot on their own, the boss first', hurt(boss) > b0 && shots.length > 4 && shots.every((k) => k === 'boss'), `${shots.length} ${shots.filter((k) => k !== 'boss').length}`);
+      for (let i = 0; i < 60 * 7; i++) { w.events.length = 0; w.step(CONFIG.TICK); for (const ev of w.events) if (ev.type === 'turretShot') shots.push(ev.id); }
+      check('...left alone each looses every three seconds, no oftener', hurt(boss) > b0 && shots.length >= max * 2 && shots.length <= max * 4, `${shots.length}`);
       const at0 = w.turrets.map((t) => [t.x, t.z]);
       p.x += 10; p.px = p.x; stepFor(w, 3);
       check('...and stay rooted where she planted them as she moves (1.31.3)', w.turrets.every((t, i) => t.x === at0[i][0] && t.z === at0[i][1]));
       const t0 = w.turrets[0];
       w.hurtTurret(t0, 1e12, null);
-      check('...enemies\' blows can banish one', w.turrets.length === 3 && t0.dead);
-      cast('w', p.x, p.z);
-      check('...Spirit Song: the rest shoot twice as fast for a while', w.turrets.every((t) => t.fast > 0));
+      check('...enemies\' blows can banish one', w.turrets.length === max - 1 && t0.dead);
       cast('r', p.x, p.z); stepFor(w, 1.3);
       const hp0 = p.hp;
       w.takeDamage(500, null);

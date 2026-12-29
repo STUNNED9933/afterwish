@@ -128,7 +128,7 @@ export const ENL_SKILLS = {
       desc: 'Scatter five seeds in a ring where you aim. Each lies for 10 seconds and sprouts when an enemy comes within 2.5 m: thorns burst (3 m), rooting for a second and leaving the enemies primed for your chain.',
       short: 'Five seeds that burst into rooting thorns when enemies come near.' }),
     en2: C({ kind: 'worldroot', k: 1.8, move: 'line', name: 'Worldroot', icon: 'smoulder', range: 12, radius: 7,
-      desc: 'A great root breaks the ground where you aim: everything within 7 m is dragged to its middle, and every spirit of yours looses three arrows at it (40% of Call Spirit each).',
+      desc: 'A great root breaks the ground where you aim: everything within 7 m is dragged to its middle, and every Sentinel of yours looses three thorns at it (40% of Briar Lash each).',
       withX: 'With Seedfall lying: every unsprouted seed within 12 m is drawn in and sprouts at once.',
       short: 'A great root drags them in; your spirits all fire at it.' }),
   },

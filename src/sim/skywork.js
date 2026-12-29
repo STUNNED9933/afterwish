@@ -19,8 +19,7 @@ export const SKY = {
 };
 export const GROVE = {
   wall: { reach: 11, len: 9, deep: 2, secs: 5, rise: 0.75, every: 0.5, tear: 0.12, slow: 0.45, hold: 0.7, shut: 0.7, near: 4.5 },
-  pod: { reach: 12, secs: 2.6, every: 0.26, most: 14, r: 4.8, base: 0.5, per: 0.085, reachS: 16, fly: 0.35 },
-  all: { share: 0.6 },
+  pod: { reach: 12, secs: 4, every: 0.5, most: 14, r: 4.8, base: 0.5, per: 0.085, reachS: 16, fly: 0.35 },
 };
 export const SNIPE = { sweet: 3, mult: 2, two: 0.6, most: 7, per: 0.12, reach: 14 };
 export const GLANCES = {
@@ -89,8 +88,7 @@ export const skyworkMethods = {
   podStep() {
     const p = this.player, P = p.pod, S = GROVE.pod; if (p.dead) { p.pod = null; return; }
     if (this.time >= P.next) {
-      P.next += S.every; const L = (this.turrets || []).filter((t) => t.pid === this.cur.pid && !t.dead && dist(t.x, t.z, P.x, P.z) <= S.reachS), n = Math.min(S.most - P.n, Math.max(1, L.length)); P.n += n; // (alone, it swells by itself)
-      this.emit('sig', { k: 'feed', slot: P.slot, sig: 'pod', x: P.x, z: P.z, n: P.n, most: S.most, from: L.map((t) => [t.x, t.z]) });
+      P.next += S.every; this.podFeed(1); // (2.93.0) by itself it swells slowly: it drinks from her blows (sim/grovework.js)
     }
     if (P.n >= S.most || this.time >= P.until) this.podBurst();
   },
@@ -99,18 +97,12 @@ export const skyworkMethods = {
     for (const e of this.sigRingFoes(P.x, P.z, S.r)) { this.hitEnemy(e, P.dmg * (S.base + S.per * P.n) * this.bigGame(P.slot, e), { source: P.slot, heavy: P.n >= S.most }); const d = dist(e.x, e.z, P.x, P.z); if (!e.dead && d < bd) { bd = d; near = e; } } void near;
     if (this.evoOn(P.slot, 'splinter')) for (const e of this.sigRingFoes(P.x, P.z, S.r + 3)) if (dist(e.x, e.z, P.x, P.z) > S.r + e.radius) this.hitEnemy(e, P.dmg * (S.base + S.per * P.n) * 0.5, { source: P.slot, sigEcho: true }); // (2nd Job)
     if (this.evoOn(P.slot, 'echo')) this.delayed.push({ t: 0.45, kind: 'podAgain', pid: this.cur.pid, slot: P.slot, x: P.x, z: P.z, dmg: P.dmg * (S.base + S.per * P.n) * 0.4, n: P.n }); // (4th Job)
-    if (this.placeTurret && (this.turrets || []).filter((t) => t.pid === this.cur.pid).length < ((this.mods.turretMax) || 4)) this.placeTurret(P.x, P.z); // a seed takes root
+    if (P.n >= S.most && this.sentinels().length < (this.mods.turretMax || 2)) this.placeTurret(P.x, P.z); // full, a Sentinel takes root there
     this.emit('sig', { k: 'burst', slot: P.slot, sig: 'pod', x: P.x, z: P.z, radius: S.r, n: P.n, most: S.most }); return true;
   },
   podAgain(d) { const S = GROVE.pod; for (const e of this.sigRingFoes(d.x, d.z, S.r)) this.hitEnemy(e, d.dmg, { source: d.slot, sigEcho: true }); this.emit('sig', { k: 'burst', slot: d.slot, sig: 'pod', x: d.x, z: d.z, radius: S.r, n: Math.round(d.n * 0.5), most: S.most, again: true }); },
   /** (3rd Job, Off the Armour) What of hers that is no bank shot does to the big ones. */
   bigGame(slot, e) { return unliftable(e) && this.evoOn(slot, 'armour') ? 1.3 : 1; },
-  // ---- the Grovekeeper's Q
-  /** (newkits.js 'turret') The spirits that stand already all loose at the one she points at. */
-  groveVolley(slot, x, z) {
-    const p = this.player, e = this.foeFor ? this.foeFor(x, z, 6, 18, 18, 18) : null; if (!e || slot !== 'q') return; const L = (this.turrets || []).filter((t) => t.pid === this.cur.pid && !t.dead && dist(t.x, t.z, e.x, e.z) <= 18), kq = this.kit.q, d = typeof kq.dmg === 'function' ? this.job3Dmg('q') * GROVE.all.share : 0; void p;
-    for (const t of L) { t.facing = dAtan2(e.z - t.z, e.x - t.x); t.shotT = 0.16; if (!e.dead) this.hitEnemy(e, d * (this.mods.turretDmg || 1), { source: 'q', turret: true }); this.emit('turretShot', { id: t.id, x: t.x, z: t.z, tx: r2(e.x), tz: r2(e.z) }); }
-  },
   // ---- the Sharpshooter's Q
   /** (world.js 'ricochet') The second press and the third. True: done. */
   glanceStep(slot, def, target, dmg, range, crit) {

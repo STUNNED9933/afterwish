@@ -5,7 +5,8 @@
   "items": [
    "The Pyromancer's Limit Break is a real bird now: its wings beat and fold, its feathers burn, and it moves differently for every key.",
    "Its Q is three blows: one wing throws fire, then the other, then both send out a great bird of fire that throws enemies into the air.",
-   "Fixed: walking to a place from the map now ends there. It used to turn round and walk back to your quest."
+   "Fixed: walking to a place from the map now ends there. It used to turn round and walk back to your quest.",
+   "Fixed: the red stripes over half of the Berserker's health bar. They were for a rule that is long gone."
   ]
  },
  {

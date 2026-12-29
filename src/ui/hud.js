@@ -1188,7 +1188,6 @@ export class Hud {
     this.updatePower(world);
     this.drawMinimap(world);
     $('vignette').style.opacity = p.dead ? 0.9 : p.hurtT > 0 ? 0.8 : hpFrac < 0.3 ? 0.35 + Math.sin(performance.now() / 180) * 0.12 : p.frenzyOn ? 0.3 + 0.14 * Math.pow(Math.max(0, Math.sin(performance.now() / 183)), 3) : 0; // (2.51.3) a heartbeat while Crimson Oath holds
-    $('hp-bar').classList.toggle('oath', !!p.frenzyOn);
     document.body.classList.toggle('slowmo', world.slowT > 0);
     document.body.classList.toggle('has-book', !!(world.kit && world.kit.b1)); // (1.34) a third row of skills: what floats over the bar sits higher
 

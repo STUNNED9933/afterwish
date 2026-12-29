@@ -6072,11 +6072,6 @@ body.form-on #tutor-held { bottom: 404px; }
 #boss-door button span { font-size: 13px; line-height: 1.35; color: var(--muted); }
 #boss-door button:hover { background: rgba(255, 255, 255, 0.08); }
 #boss-door button:focus-visible { outline: 2px solid var(--steel); outline-offset: 2px; }
-/* (2.51.3) Crimson Oath: the health it will not let you have back is sealed on the bar */
-#hp-bar.oath::after { content: ''; position: absolute; top: 0; bottom: 0; left: 40%; right: 0; pointer-events: none; border-left: 2px solid #ff6a50; border-radius: inherit;
-  background: repeating-linear-gradient(135deg, rgba(150, 12, 14, 0.85) 0 7px, rgba(70, 4, 8, 0.9) 7px 14px); animation: oathSeal 1.15s ease-in-out infinite; }
-@keyframes oathSeal { 0%, 100% { opacity: 0.8; } 20% { opacity: 1; box-shadow: 0 0 10px rgba(255, 50, 30, 0.7); } }
-@media (prefers-reduced-motion: reduce) { #hp-bar.oath::after { animation: none; } }
 
 /* ---- (2.52.0) pictures for things (ui/goods.js) ---- */
 :where(img, .none).good { width: 1.9em; height: 1.9em; object-fit: contain; vertical-align: middle; flex: none; pointer-events: none; filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.45)); }

@@ -173,7 +173,8 @@ Ko Ko, 29 December 2026: "it needs great animations on the attacks, and the mode
 - **Q is three blows** (`forms.js` 'waves'): burning feathers off one wing, then the other, then a bird of fire, 30 m, that throws enemies up. The key shows which comes next (the Frostblade's too).
 - **Friends** see the bird as well (they saw a mage with a staff).
 - **A walk to a place ends in that place** (`main.js` autoWalkFrame, `test/gofight.py`): Ko Ko: "the auto pilot tried to return to previous map to keep kill mobs rather than stopped in the room the player wants to go".
-- A Ley Mark's copy of a blow (Twin Quarry) deals the quarter it says to ordinary enemies: a factor was counted twice.
+- A Ley Mark's copy of a blow (Twin Quarry) carries the field's factor once: it was counted twice.
+- The Berserker's health bar no longer shows its far half sealed in red (it was for a rule that is gone).
 
 ### The Ley Mage, and her stars (2.90.0)
 

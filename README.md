@@ -164,6 +164,21 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Mender, and the night on the mountain (2.102.0)
+
+- **The Mender is open** (`CONFIG.MENDER` is true everywhere; docs/design/mender.md): the fifth class, with the Whalesinger, the Soulstitcher and the Dawnwing. Since she was last looked at: a combination on the
+  first three Qs of each Limit Break; short words for all her skills (`ui/skillshort.js`); traits, link skills, titles, rankings; her finds and The Last Bell painted (`tools/art/trove_cut.py`); the ledger and the
+  field fitted again with fifteen paths; a first dream for each path (`src/lives/whalesinger1.js`, `soulstitcher1.js`, `dawnwing1.js`). An account holds 15 heroes, one for each path (it was 12).
+- **Every new hero begins with the night on the mountain** (`src/sim/asked.js`, `ui/opening.js`). Only a browser's very first hero had an opening, and one made for the server world had none. It is fought with
+  everything the path will ever do, then the star speaks and asks; the answer is kept in the save (`asked`), each path wakes up with something of its own, and Elder Wren hears of it. Esc goes past the fight, then past
+  the rest. `test/night.test.mjs`, `test/night.py`.
+- **The talk window** (`ui/talkmood.js`): who you are talking to is painted behind their words, and light, colour and frame go with the mood of what is said.
+- **What can't be undone asks first** (AGENTS.md rule 10): seeing every tutorial again, resetting skill keys and augment order, leaving a party or taking somebody out of it.
+- The setting "Aim Deadeye while R is held" is gone.
+- **Cards say what is true:** ten Limit Breaks said 12 or 14 seconds and last 30. Two classes may not have a skill of the same name any more (`test/formwords.test.mjs`): the words, sounds and lessons go by the name,
+  and the Samurai's There and Back is There and Home.
+- A hero whose body for a new path is still loading keeps the one they had, not a figure of blocks.
+
 ### Three more dreams, and bosses that last (2.101.0)
 
 - **The Last Witness** (`src/lives/assassin1.js`), **The Midnight Crown** (`src/lives/shadowdancer1.js`) and **Admiral of the Dead** (`src/lives/corsair1.js`), part one of each, from level 30. Every one of the twelve paths has its first chapter.

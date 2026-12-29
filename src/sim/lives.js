@@ -16,6 +16,9 @@ export const LIVES = {
   pyromancer: [{ id: 'pyromancer1', title: 'The Undying Sun', name: 'Two Logs', level: 30, mins: 6, line: 'One fire for a whole valley, and from tonight you are the one who counts how much of it everybody gets.' }],
   frostbinder: [{ id: 'frostbinder1', title: 'The Pale Surgeon', name: 'Just Until I Find It', level: 30, mins: 6, line: "You are the best doctor in the north, and there's a fever in the fort that isn't in any of your books." }],
   leymage: [{ id: 'leymage1', title: 'The Oracle of Ruin', name: 'Ask Me Anything', level: 30, mins: 6, line: 'You know the answer to everything anybody has ever asked you. Then the boy who sweeps the steps has a question.' }],
+  whalesinger: [{ id: 'whalesinger1', title: "The Leviathan's Voice", name: 'Twelve Went Out', level: 30, mins: 6, line: 'You sing the boats home in the fog, from as far away from the water as you can get. Tonight you count them back in.' }],
+  soulstitcher: [{ id: 'soulstitcher1', title: 'The Heart of Death', name: 'An Hour Early', level: 30, mins: 6, line: "You've got two visits tonight. You always go early, because people have things that want mending, and some of them have soup." }],
+  dawnwing: [{ id: 'dawnwing1', title: 'The Angel of War', name: 'Ten Minutes', level: 30, mins: 6, line: "Forty winged guards, and nothing has attacked since the goat. All you've got to do today is stand at a gate." }],
 };
 export const LIFE_PAY = { exp: 0.5, gold: 200, tickets: 3 }; // a share of a level, gold for each level, tickets
 export const allLives = () => Object.entries(LIVES).flatMap(([spec, L]) => L.map((o, part) => ({ ...o, spec, part: part + 1 })));

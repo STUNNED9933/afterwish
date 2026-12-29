@@ -104,7 +104,7 @@ export class MenderPathView {
     this.beat -= dt; const beat = this.beat <= 0; if (beat) this.beat = 0.05;
     // the whales
     const seen = new Set();
-    for (const h of who) if (h.whale && !h.dead) {
+    for (const h of who) if (h.whale && !h.dead && !(world.map && world.map.alone) /* (2.102.0) in her own past she had not met it */) {
       seen.add(h.pid); let g = this.whales.get(h.pid); if (!g) { g = makeWhale(); g.position.set(h.whale.x, 1.7, h.whale.z); R.scene.add(g); this.whales.set(h.pid, g); splash(R, h.whale.x, h.whale.z, 1.6, 0.7); g.userData.in = 0; }
       const D = g.userData, U = D.U, under = h.whale.under > world.time, k = 1 - Math.exp(-dt * 11), wx = h.ride ? h.x : h.whale.x, wz = h.ride ? h.z : h.whale.z; D.in = Math.min(1, D.in + dt * 2); U.uT.value += dt * (h.ride ? 1.8 : 1); D.slap += dt;
       g.position.x += (wx - g.position.x) * (h.ride ? 1 : k); g.position.z += (wz - g.position.z) * (h.ride ? 1 : k);

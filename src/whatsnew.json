@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.102.0",
+  "title": "The Mender",
+  "items": [
+   "The Mender is here, a healer who fights: a singer with a whale, a surgeon who sews enemies together, and somebody with wings.",
+   "Every new hero begins with the night on the mountain, and something up there talks to them now. What you say to it is kept.",
+   "Talking to people looks better, and it changes with how they're feeling.",
+   "Fixed: Limit Break (T) cards said 12 seconds. They last 30 seconds, and now the cards say so.",
+   "Buttons that can't be undone ask you first, like seeing every tutorial again. An account can hold 15 heroes now, not 12."
+  ]
+ },
+ {
   "version": "2.101.0",
   "title": "Three more dreams, and longer bosses",
   "items": [

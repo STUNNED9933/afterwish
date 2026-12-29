@@ -189,6 +189,9 @@ import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld, TRAINERS } from './sim/opening.js';
 import { createDream, dreamPlace, dreamHands } from './ui/dream.js'; // (2.94.0) a dream of the life before this one
 import { lifeNext, lifeOf, allLives } from './sim/lives.js';
+import * as LIFE_WHALESINGER1 from './lives/whalesinger1.js';
+import * as LIFE_SOULSTITCHER1 from './lives/soulstitcher1.js';
+import * as LIFE_DAWNWING1 from './lives/dawnwing1.js';
 import * as LIFE_BERSERKER1 from './lives/berserker1.js'; import * as LIFE_BULWARK1 from './lives/bulwark1.js'; import * as LIFE_WINDRUNNER1 from './lives/windrunner1.js'; import * as LIFE_SHARPSHOOTER1 from './lives/sharpshooter1.js'; import * as LIFE_ASSASSIN1 from './lives/assassin1.js'; import * as LIFE_SHADOWDANCER1 from './lives/shadowdancer1.js'; import * as LIFE_CORSAIR1 from './lives/corsair1.js'; import * as LIFE_PYROMANCER1 from './lives/pyromancer1.js'; import * as LIFE_FROSTBINDER1 from './lives/frostbinder1.js'; import * as LIFE_SAMURAI1 from './lives/samurai1.js'; import * as LIFE_LEYMAGE1 from './lives/leymage1.js'; import * as LIFE_GROVEKEEPER1 from './lives/grovekeeper1.js';
 import { replay } from './ui/replay.js';
 import { makeSteady } from './ui/steady.js';
@@ -11939,7 +11942,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     sound: (k) => { if (k === 'good') { sfx.weave(1); sfx.ui(); } else sfx.ui(); },
   });
   // (2.94.0) the life before this one, in dreams (sim/lives.js, ui/dream.js): played as the lesson is, in a world of its own; the hero is saved, and comes straight back
-  const LIFE_FILES = { berserker1: LIFE_BERSERKER1, bulwark1: LIFE_BULWARK1, samurai1: LIFE_SAMURAI1, frostbinder1: LIFE_FROSTBINDER1, pyromancer1: LIFE_PYROMANCER1, windrunner1: LIFE_WINDRUNNER1, sharpshooter1: LIFE_SHARPSHOOTER1, assassin1: LIFE_ASSASSIN1, shadowdancer1: LIFE_SHADOWDANCER1, corsair1: LIFE_CORSAIR1, leymage1: LIFE_LEYMAGE1, grovekeeper1: LIFE_GROVEKEEPER1 };
+  const LIFE_FILES = { berserker1: LIFE_BERSERKER1, bulwark1: LIFE_BULWARK1, samurai1: LIFE_SAMURAI1, frostbinder1: LIFE_FROSTBINDER1, pyromancer1: LIFE_PYROMANCER1, windrunner1: LIFE_WINDRUNNER1, sharpshooter1: LIFE_SHARPSHOOTER1, assassin1: LIFE_ASSASSIN1, shadowdancer1: LIFE_SHADOWDANCER1, corsair1: LIFE_CORSAIR1, leymage1: LIFE_LEYMAGE1, grovekeeper1: LIFE_GROVEKEEPER1, whalesinger1: LIFE_WHALESINGER1, soulstitcher1: LIFE_SOULSTITCHER1, dawnwing1: LIFE_DAWNWING1 };
   const dream = createDream({ world: () => world, ready: () => !(loading && loading.open), hands: dreamHands, keyOf: (s) => (s === 'parry' ? 'Space' : (slotKey(s) || s).toUpperCase()), leave: (told) => leaveDream(told), say: (lines, then) => { afterMoments = then; playLines(lines); },
     sound: (k) => { if (k === 'good') sfx.weave(1); else if (k === 'end') sfx.questDone ? sfx.questDone() : sfx.ui(); else sfx.ui(); } });
   let dreamBack = null;
@@ -11974,7 +11977,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   /** In Haven, with a dream not dreamed yet: told where it is, once for each. */
   function dreamCall(dt) {
     if (!world || !world.player || world.practice || mode !== 'play' || sceneOn || opening.active || tutor.active || !world.map || world.map.id !== 'town' || (loading && loading.open)) { dreamCallT = 0; return; } if ((dreamCallT += dt) < 6) return; dreamCallT = -1e9;
-    const N = lifeNext(world.player); if (!N || !N.open || !LIFE_FILES[N.life.id] || (settings.dreamsTold || {})[N.life.id]) return; settings.dreamsTold = { ...(settings.dreamsTold || {}), [N.life.id]: 1 }; storeSettings(settings); hud.hint('You keep having the same dream. It is in your Journal, under The story so far.', 9);
+    const N = lifeNext(world.player); if (!N || !N.open || !LIFE_FILES[N.life.id] || (settings.dreamsTold || {})[N.life.id]) return; settings.dreamsTold = { ...(settings.dreamsTold || {}), [N.life.id]: 1 }; storeSettings(settings); hud.hint(world.player.asked ? 'You have dreamed about them again, whoever they are. Journal, The story so far.' : 'You keep having the same dream. It is in your Journal, under The story so far.', 9); // (2.102.0) the ones they woke up with on the first morning
   }
   function openLesson() {
     if (lesson.on || !world || !world.player || switching || (net && net.role === 'host') || opening.active || trialRun) return;

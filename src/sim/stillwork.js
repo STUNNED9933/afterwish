@@ -45,12 +45,14 @@ export const stillworkMethods = {
     const keep = [], go = [];
     for (const L of p.hang) { if (L.until <= this.time) continue; const m = p.dash && p.dash.slot !== 'recoil' && this.time - L.born > 0.05 ? meets(L, ox, oz, p.x, p.z) : null; if (m == null) keep.push(L); else go.push([L, m]); }
     p.hang = keep.length ? keep : null;
-    for (const [L, m] of go) {
-      const cross = m < 0.8, foes = this.sigLaneFoes(L.x, L.z, L.a, L.len, S.burst);
-      for (const e of foes) { this.hitEnemy(e, L.dmg * (cross ? S.across : S.along), { source: L.slot, heavy: cross }); if (e.dead) continue; this.openWounds(e, 1); if (cross && !heavy(e)) this.launch(e, S.air); }
-      if (foes.length) p.cd.q = Math.max(0, (p.cd.q || 0) * (1 - S.q));
-      this.emit('sig', { k: 'fall', slot: L.slot, sig: 'hang', id: L.id, x: L.x, z: L.z, dir: r2(L.a), len: L.len, width: S.burst, cross, n: foes.length });
-    }
+    for (const [L, m] of go) this.hangFall(L, m < 0.8);
+  },
+  /** One of them falls (2.92.0: Crossed Moons lets go of its own: sim/warwork.js). */
+  hangFall(L, cross) {
+    const p = this.player, S = STILL.hang, foes = this.sigLaneFoes(L.x, L.z, L.a, L.len, S.burst);
+    for (const e of foes) { this.hitEnemy(e, L.dmg * (cross ? S.across : S.along), { source: L.slot, heavy: cross }); if (e.dead) continue; this.openWounds(e, 1); if (cross && !heavy(e)) this.launch(e, S.air); }
+    if (foes.length) p.cd.q = Math.max(0, (p.cd.q || 0) * (1 - S.q));
+    this.emit('sig', { k: 'fall', slot: L.slot, sig: 'hang', id: L.id, x: L.x, z: L.z, dir: r2(L.a), len: L.len, width: S.burst, cross, n: foes.length });
   },
   // ---- S
   castMoon(slot, x, z, a, dmg, say) {
@@ -59,10 +61,10 @@ export const stillworkMethods = {
     say('cast', { secs: S.secs });
   },
   /** (takeDamage) a blow comes while he waits. True: it found nobody. */
-  moonAnswer(src) {
+  moonAnswer(src, far = false) {
     const p = this.player, M = p.moon, S = STILL.moon; if (!M || this.time > M.until) return false;
     p.moon = null; if (p.sigRe && p.sigRe.moon) p.sigRe = null;
-    const ox = p.x, oz = p.z, t = src && !src.dead && src.hp > 0 && Number.isFinite(src.x) && this.enemies.includes(src) && dist(src.x, src.z, p.x, p.z) - src.radius < S.reach ? src : this.rkFoe(p.x, p.z, 7);
+    const ox = p.x, oz = p.z, t = src && !src.dead && src.hp > 0 && Number.isFinite(src.x) && this.enemies.includes(src) && dist(src.x, src.z, p.x, p.z) - src.radius < S.reach + (far ? 2 : 0) ? src : this.rkFoe(p.x, p.z, 7);
     if (t) { const b = dAtan2(t.z - p.z, t.x - p.x), d = t.radius + p.radius + 0.4, to = this.clampToArena(t.x + dCos(b) * d, t.z + dSin(b) * d, p.radius); p.x = p.px = to.x; p.z = p.pz = to.z; p.facing = dAtan2(t.z - p.z, t.x - p.x); }
     p.hideT = Math.max(p.hideT || 0, S.free); p.castLock = 0.12; p.moveTarget = null; p.dash = null;
     const cx = t ? t.x : p.x, cz = t ? t.z : p.z; let n = 0;

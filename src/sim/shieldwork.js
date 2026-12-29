@@ -12,6 +12,7 @@
 // In the Aegis (her Limit Break) every one of them comes out so by itself. Q is three different blows now: a wide cut, a shield thrust that carries her in, a leap to where she points.
 //
 // How: the skill's combination is a definition laid over it for one cast (comboCast), so everything that reads a skill (mods, ranks, follow-ups, chains, the cooldown) reads it as the same skill.
+import { SPIN_COMBOS, MOON_COMBOS, WAR } from './warwork.js'; // (2.92.0)
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz), r2 = (v) => Math.round(v * 100) / 100;
@@ -60,23 +61,32 @@ export const COMBOS = {
   b2: { name: "Dawn's Grip", icon: 'dawns_grip', more: 1.3, over: { sig: 'sw_grip', range: 0, radius: COMBO.grip.r },
     text: 'The light falls on you: everything within 10 m is struck, dragged to your feet, and must fight you for 4 seconds.' },
 };
+for (const k of ['z', 'c']) COMBOS[k].of = { z: 'Shield Bash', c: 'Vault' }[k];
+/** (2.92.0) Whose combinations are whose: each warrior's own, by the key it sits on, and the one rule that opens them. `src`: the key it starts from. */
+export const COMBO_SETS = { bulwark: COMBOS, berserker: SPIN_COMBOS, samurai: MOON_COMBOS };
+export const COMBO_RULE = {
+  bulwark: { src: 'q', line: 'Right after Q', head: 'The moment Q lands, press', win: COMBO.window },
+  berserker: { src: 'w', line: 'While you spin', head: 'While you spin, press', win: 3, say: 'While you spin your other skills light up: press one and you come out of the spin with it, far harder, with all that was left of the spin in it. Whirlwind is ready again at once.' },
+  samurai: { src: 'q', line: 'After your third draw', head: 'After the third draw, press', win: WAR.bare, say: 'After the third draw the blade stays bare for 3 seconds and your other skills light up: press one and it comes out as something more. Nothing can touch you for a moment, and this is ready again at once.' },
+};
+const isIt = (C, d) => !!C && !!d && (!C.of || String(d.name || '').startsWith(C.of));
 export const SW_SIGS = new Set(['sw_wheel', 'sw_orbit', 'sw_grip']);
-export const COMBO_LINE = (slot) => (COMBOS[slot] ? `Right after Q it is ${COMBOS[slot].name}. ${COMBOS[slot].text}` : '');
+export const COMBO_LINE = (slot, spec = 'bulwark') => { const C = (COMBO_SETS[spec] || {})[slot]; return C ? `${COMBO_RULE[spec].line} it is ${C.name}. ${C.text}` : ''; };
 
 /** Her kit with it said on each skill that has one. */
-export function withCombos(kit) {
-  const out = Object.assign({}, kit);
-  for (const k in COMBOS) if (out[k] && out[k].desc && !(k === 'z' && out[k].name !== 'Shield Bash') && !(k === 'c' && out[k].name !== 'Vault')) out[k] = Object.assign({}, out[k], { desc: `${out[k].desc} ${COMBO_LINE(k)}` });
+export function withCombos(kit, spec = 'bulwark') {
+  const out = Object.assign({}, kit), set = COMBO_SETS[spec] || {};
+  for (const k in set) if (out[k] && out[k].desc && isIt(set[k], out[k])) out[k] = Object.assign({}, out[k], { desc: `${out[k].desc} ${COMBO_LINE(k, spec)}` });
+  const R = COMBO_RULE[spec], src = R && out[R.src]; if (R && R.say && src && src.desc && !src.combo2) out[R.src] = Object.assign({}, src, { desc: `${src.desc} ${R.say}` }); // (2.92.0)
   return out;
 }
 
 export const shieldworkMethods = {
   /** The combination this slot would come out as just now, or null. */
   comboOf(slot) {
-    const p = this.player, C = p && p.spec === 'bulwark' ? COMBOS[slot] : null;
-    if (!C || !this.kit || !this.kit[slot] || p.dead) return null;
-    if (slot === 'z' && this.kit.z.name !== 'Shield Bash') return null; // (the class's own still on the key: not learnt)
-    if (slot === 'c' && this.kit.c.name !== 'Vault') return null;
+    const p = this.player, C = p && COMBO_SETS[p.spec] ? COMBO_SETS[p.spec][slot] : null;
+    if (!C || !this.kit || !this.kit[slot] || p.dead || !isIt(C, this.kit[slot])) return null; // (the class's own still on the key: not learnt)
+    if (p.spec !== 'bulwark') return (p.sigRe && p.sigRe.slot === slot) || (p.rk && p.rk.slot === slot) || (p.rend && p.rend.slot === slot && this.time <= p.rend.until) ? null : this.warMoment() ? C : null; // (2.92.0) sim/warwork.js; a second press still to come is that, not this
     if (p.form && p.form.id === 'bulwark') return C;
     return p.comboT > this.time && !(p.leap && p.leap.slot === 'q') ? C : null;
   },
@@ -86,8 +96,8 @@ export const shieldworkMethods = {
     p.castLock = 0; if (p.dash && p.dash.slot === 'recoil') p.dash = null;
   },
   /** (castAbility, once Q went off) the moment opens as the blow lands: a leap's, when she comes down. */
-  comboOpen() {
-    const p = this.player; if (p.spec !== 'bulwark') return;
+  comboOpen(n = 0) {
+    const p = this.player; if (p.spec === 'samurai') { p.comboT = n === 3 ? this.time + WAR.bare + Math.min(0.15, (this.cur && this.cur.lag) || 0) : 0; return; } if (p.spec !== 'bulwark') return;
     p.comboT = this.time + COMBO.window + (p.leap ? p.leap.dur : 0) + Math.min(0.15, (this.cur && this.cur.lag) || 0);
     if (p.orbit) this.orbitWide();
   },
@@ -98,13 +108,15 @@ export const shieldworkMethods = {
     if (p.dash) p.dash = null; // (the thrust's own step in)
     p.castLock = 0; p.atkWind = 0; p.casting = null;
     const reck = this.mods.reckoning && slot !== 'w' ? p.reck || 0 : 0, k = 1 + (this.reckonShare ? this.reckonShare() : 0) * reck; // (the stomp spends its own, as it always did: world.js nova)
-    const def = Object.assign({}, base, C.over, { name: C.name, icon: C.icon, combo2: true, dmg: scale(base.dmg, C.more * k) });
+    const spin0 = p.spin, cdw0 = p.cd.w, spun = p.spec === 'berserker' ? this.spinSpend() : 0, left = spun > 0 ? spun / this.comboShare(slot, base) : 0; // (2.92.0) what the spin still had in it
+    const def = Object.assign({}, base, C.over, { name: C.name, icon: C.icon, combo2: true, dmg: left > 0 ? (s, l) => base.dmg(s, l) * C.more * k + left : scale(base.dmg, C.more * k) });
     const kit = this.kit, seq = this.castSeq || 0, at = { x: p.x, z: p.z };
     this.kit = Object.assign({}, kit, { [slot]: def });
     this.comboNow = slot;
     try { go(); } finally { this.comboNow = null; if (this.kit && this.kit[slot] === def) this.kit = Object.assign({}, this.kit, { [slot]: base }); }
-    if (!((this.castSeq || 0) > seq)) return true;
+    if (!((this.castSeq || 0) > seq)) { if (spin0) { p.spin = spin0; p.cd.w = cdw0; } return true; } // (it did not go off: no mana, nobody there. He spins on)
     if (reck > 0) { this.emit('reckoning', { x: p.x, z: p.z, stacks: reck }); p.reck = 0; p.reckAcc = 0; }
+    if (p.spec !== 'bulwark') { this.warAfter(slot); this.emit('shieldwork', { slot, name: C.name, x: p.x, z: p.z, hero: this.cur ? this.cur.pid : 0 }); return true; } // (2.92.0)
     p.comboT = 0; p.combos = (p.combos || 0) + 1;
     p.cd.q = Math.min(p.cd.q || 0, COMBO.q); p.qAt = -9; // straight back to the sword
     this.guardUp(COMBO.guard, COMBO.guardMost, COMBO.guardSecs);

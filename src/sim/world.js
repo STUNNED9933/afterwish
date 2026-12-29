@@ -25,7 +25,8 @@ import { darkworkMethods, DARKS } from './darkwork.js'; // (2.82.0) the Assassin
 import { stillworkMethods, STILL } from './stillwork.js'; // (2.82.0) the Samurai
 import { bloodrageMethods, RAGE } from './bloodrage.js'; // (2.85.0)
 import { redworkMethods, RED } from './redwork.js'; // (2.81.0) the Berserker
-import { shieldworkMethods, withCombos } from './shieldwork.js'; // (2.80.0) the Bulwark: a skill pressed just after Q comes out as something more
+import { warworkMethods } from './warwork.js'; // (2.92.0) the Berserker's and the Samurai's combinations
+import { shieldworkMethods, withCombos, COMBO_SETS } from './shieldwork.js'; // (2.80.0) the Bulwark: a skill pressed just after Q comes out as something more
 import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
 import { archerKitMethods } from './archerkit.js'; // (2.7.1) Tripline and Bank Shot
 import { evolveMethods } from './evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
@@ -368,7 +369,7 @@ function nmLive(save) {
 }
 
 /** (2.77.2) A hero's own things with a place on the map (Threefold Sigil's corners and walls, a snare, a thrown dagger, traps). */
-const LEFT_BEHIND = ['iceBall', 'leyBack', 'upfall', 'wide', 'hole', 'stone', 'slides', 'blocks', 'whirl', 'torrent', 'living', 'winds', 'slip', 'flush', 'dline', 'sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ride', 'rk', 'kite', 'sigHeavy', 'dark', 'inDark', 'pirouette', 'hang', 'moon', 'rend', 'orbit', 'powder', 'gun', 'coin', 'reroll', 'fly', 'prisms', 'well', 'updraft', 'lofted', 'homing', 'briar', 'pod'];
+const LEFT_BEHIND = ['axeStorm', 'iceBall', 'leyBack', 'upfall', 'wide', 'hole', 'stone', 'slides', 'blocks', 'whirl', 'torrent', 'living', 'winds', 'slip', 'flush', 'dline', 'sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ride', 'rk', 'kite', 'sigHeavy', 'dark', 'inDark', 'pirouette', 'hang', 'moon', 'rend', 'orbit', 'powder', 'gun', 'coin', 'reroll', 'fly', 'prisms', 'well', 'updraft', 'lofted', 'homing', 'briar', 'pod'];
 /** (1.10) The four skills threads are woven on. */
 const SLOT4 = new Set(['q', 'w', 'e', 'r']);
 /** (1.27.1) Skills an Echo augment may simply cast again (they hit and are done); the rest echo as a falling star. */
@@ -1335,7 +1336,7 @@ export class World {
     if (spec && spec.cls === this.cls && FIFTH[this.player.spec]) this.kit.fifth = fifthDef(this.player.spec); // (skills rework) the 5th Job's skill, on 3 (sim/fifth.js)
     { const wpn = this.player.equipped && this.player.equipped.weapon; if (!this.trial && this.player.lib && this.player.lib.step >= 3 && wpn && wpn.eternal) this.kit.lib = libDef(this.cls, spec && spec.cls === this.cls ? this.player.spec : null); } // (gear rework, stage 7) a woken Eternal weapon, on 4
     if (spec && spec.cls === this.cls) this.kit = applyRotation(this.kit, this.player.spec); // (skills rework) the 2-minute rotation's cooldowns and damage
-    if (this.player.spec === 'bulwark') this.kit = withCombos(this.kit); // (2.80.0) sim/shieldwork.js
+    if (COMBO_SETS[this.player.spec]) this.kit = withCombos(this.kit, this.player.spec); // (2.80.0) sim/shieldwork.js
     this.kit = withBreaks(this.kit, this.cls); // (2.54.0) what breaks over a pack says so
     if (tree) this.applyTree(tree); // (skills rework) each key's skill as the tree has it learnt (sim/skilltree.js)
     // (1.24) advanced: each key skill's tooltip says what the advancement made of it
@@ -2157,7 +2158,7 @@ export class World {
         case 'cast':
           if (!Number.isFinite(c.x) || !Number.isFinite(c.z)) { c.x = p.x + dCos(p.facing || 0) * 3; c.z = p.z + dSin(p.facing || 0) * 3; } // (2.72.0) aimed nowhere: ahead (the soak: a cast with no spot put the hero nowhere at all)
           if (this.cancelFit(c.slot) && !this.pureIdle(c.slot, true)) this.cancelTry(c.slot); // (2.72.0) on the beat: the wind-down of what just landed is cut (sim/cancel.js)
-          if (p.spec === 'bulwark') this.comboReady(c.slot); // (2.80.0) at once: nothing of the Q is waited out
+          if (COMBO_SETS[p.spec]) this.comboReady(c.slot); // (2.80.0) at once: nothing of the Q is waited out
           if (!this.pressKeep(c)) this.castPress(c); // (2.68.0) sim/weave.js
           break;
         case 'aim':
@@ -3845,7 +3846,7 @@ export class World {
       if (slot === 'r' && p.frenzyOn && p.form && this.time - (p.j3oathAt ?? 0) > 1) { this.oathEnd(); this.leaveForm('oath'); return; }
       if (p.rend && p.rend.slot === slot) { if (this.time - p.rend.at < RED.rend.gap) return; if (this.time <= p.rend.until) { this.rendBack(); return; } p.rend = null; }
     }
-    if (!this.comboNow && !this.castDepth && !this.recasting && !this.castNow && p.spec === 'bulwark' && slot !== 'q' && this.comboCast(slot, () => this.castAbility(slot, x, z))) return;
+    if (!this.comboNow && !this.castDepth && !this.recasting && !this.castNow && COMBO_SETS[p.spec] && slot !== 'q' && this.comboCast(slot, () => this.castAbility(slot, x, z))) return;
     // (1.105.2) Ko Ko: "Since there is no weapon equipped ... the game should disable all skills until a weapon is in
     // place." A cast the player made, with nothing in the weapon slot, is not cast (basic attacks still are: bare hands).
     // Not in a form (it holds its own), nor what a skill casts for itself.
@@ -3886,7 +3887,7 @@ export class World {
     if (slot === 'e' && this.cls === 'mender' && (this.castSeq || 0) > seq) this.liftPast(ax0, az0); // sim/mender.js
     if (this.cls === 'mender' && p.spec && (this.castSeq || 0) > seq) this.menderPathCast(slot, x, z, ax0, az0); // sim/menderkit.js
     if (slot === 'q' && (this.castSeq || 0) > seq) { p.qAt = this.time; if (!this.recasting && !(this.kit.q && this.kit.q.ownWait)) p.cd.q = Math.min(p.cd.q, this.qPace()); } // (28 Dec) ownWait: Dragonsight's Q is a great blow, not the quick key: it keeps its cooldown
-    if (slot === 'q' && (this.castSeq || 0) > seq) this.comboOpen(); // (2.80.0)
+    if (slot === 'q' && (this.castSeq || 0) > seq) this.comboOpen(qn); // (2.80.0)
     if (qn && (this.castSeq || 0) > seq) this.qStringAfter(qn, x, z); // (2.7.0) on to the next step, or the wait
     if (mine && (this.castSeq || 0) > seq) { this.weaveAfter(slot); if (slot !== 'e' && !this.sigEchoing) this.blowLanded(slot, slot === 'q' && !(this.kit.q && this.kit.q.ownWait) ? this.qPace() : CANCEL.down); } // (2.68.0) (2.72.0)
     if (j3 && (this.castSeq || 0) > seq) this.job3Cast(slot, x, z, j3); // (1.74.38) Job Advancement v3 (sim/jobs3.js)
@@ -4988,6 +4989,7 @@ export class World {
       d.done = true;
       if (runDelayed2(this, d)) continue; // (1.14)
       if (d.kind === 'sig') { this.sigDelayed(d); continue; } // (1.36)
+      if (d.kind === 'war') { this.warDelayed(d); continue; } // (2.92.0) sim/warwork.js
       if (d.kind === 'sw') { this.swDelayed(d); continue; } // (2.80.0)
       if (d.kind === 'chain') { this.chainDelayed(d); continue; } // (1.55)
       if (d.kind === 'pair') { this.pairDelayed(d); continue; } // (2.15.2)
@@ -5258,7 +5260,7 @@ export class World {
       else if (lp.stun > 0) this.stun(e, lp.stun);
     }
     if (lp.vault && this.evoOn(lp.slot, 'crash')) this.crashDown(lp.slot, p.x, p.z, lp.dmg); // (2.82.0) sim/evolve.js
-    if (lp.comet) this.cometLand(lp); // (2.81.0) Red Comet (sim/redwork.js)
+    if (lp.comet) this.cometLand(lp); if (lp.meteor) this.meteorLand(lp); /* (2.92.0) */ // (2.81.0) Red Comet (sim/redwork.js)
     this.emit('impact', { x: p.x, z: p.z, radius: lp.radius, kind: lp.fx2 || 'skyfall' });
     if (this.mods.rAftershock > 0) {
       const tele = { id: this.nextId++, kind: 'circle', friendly: true, x: p.x, z: p.z, dir: 0, radius: lp.radius, t: 0, dur: 1, parryable: false };
@@ -5275,6 +5277,7 @@ export class World {
     if (this.player && this.player.snare) this.triplineTick(); // (2.7.1) the Archer's rope (sim/archerkit.js)
     if (this.player && this.player.traps) this.trapTick(); // (2.8.0) Two Stakes' trap lines
     if (this.player && this.player.orbit) this.orbitTick(dt); // (2.80.0)
+    if (this.player && this.player.axeStorm) this.axeStormStep(); // (2.92.0)
     if (this.player && this.player.updraft) this.updraftStep(); // (2.84.0) sim/skywork.js
     if (this.player && (this.player.winds || this.player.slip)) this.galeStep(); // (2.87.0) sim/galework.js
     if (this.player && this.player.homing) this.homeStep(dt);
@@ -18445,6 +18448,7 @@ Object.assign(World.prototype, wyrmworkMethods); // (2.86.0) sim/wyrmwork.js
 Object.assign(World.prototype, galeworkMethods); // (2.87.0) sim/galework.js
 Object.assign(World.prototype, bloodrageMethods); // (2.85.0) sim/bloodrage.js
 Object.assign(World.prototype, shieldworkMethods); // (2.80.0) sim/shieldwork.js
+Object.assign(World.prototype, warworkMethods); // (2.92.0) sim/warwork.js
 Object.assign(World.prototype, qStringMethods); // (2.7.0) sim/qstring.js
 Object.assign(World.prototype, archerKitMethods); // (2.7.1) sim/archerkit.js
 Object.assign(World.prototype, evolveMethods); // (2.8.0) sim/evolve.js

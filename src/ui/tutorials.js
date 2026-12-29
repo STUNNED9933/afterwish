@@ -709,6 +709,28 @@ export const TUTORIALS = {
       { target: '.slot[data-slot="q"]', title: 'Grace', text: '<b>A mend is never wasted.</b> With nobody hurt it becomes Grace, the gold ring on this key. Your third Q spends it all: a full ring hits two and a half times as hard.', next: true },
     ],
   },
+  spinwork: { // (2.92.0) sim/warwork.js: Ko Ko: "just like bulwark, i want all warrior classes to have special combinations to make combat feel more varied"
+    cls: 'warrior', spec: 'berserker',
+    name: 'Out of the spin',
+    about: 'What his skills turn into while he spins.',
+    where: 'the skill bar',
+    soft: true,
+    steps: ({ world }) => { const p = () => world().player, n = p().combos || 0; return [
+      { target: '.slot[data-slot="w"]', title: 'Out of the spin', text: '<b>While you spin, the other keys light up.</b> Press one: you come out of the spin with it, and it hits much harder.', do: 'A, then a glowing key', until: () => (p().combos || 0) > n },
+      { target: '.slot[data-slot="w"]', title: 'And spin again', text: '<b>What was left of the spin goes into the blow, and A is ready again at once.</b> So nothing is lost: spin, let go, spin.', next: true },
+    ]; },
+  },
+  moonwork: { // (2.92.0)
+    cls: 'warrior', spec: 'samurai',
+    name: 'Three draws, one moon',
+    about: 'What his skills turn into after the third draw.',
+    where: 'the skill bar',
+    soft: true,
+    steps: ({ world }) => { const p = () => world().player, n = p().combos || 0; return [
+      { target: '.slot[data-slot="q"]', title: 'Three draws, one moon', text: '<b>Press Q three times, and the other keys light up for three seconds.</b> Press one while it glows: it comes out as something stronger.', do: 'Q, Q, Q, then a glowing key', until: () => (p().combos || 0) > n },
+      { target: '.slot[data-slot="q"]', title: 'And draw again', text: '<b>Q is ready at once, and nothing can touch you for a moment.</b> Then it is three draws to the next one.', next: true },
+    ]; },
+  },
   shieldwork: { // (2.80.0) sim/shieldwork.js: Ko Ko: "I want animation cancelling to be a core gameplay for bulwark"; and of the lesson before it: "a little confusing". Nothing to time: the keys light up
     cls: 'warrior', spec: 'bulwark',
     name: 'Sword, then shield',

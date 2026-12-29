@@ -138,8 +138,8 @@ export const emberworkMethods = {
   // ---- S: Combustion
   castSnap(slot, x, z, a, dmg, say) {
     const p = this.player, S = EMBERS.snap, L = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && !e.ally && e.burnT > 0 && dist(e.x, e.z, p.x, p.z) - e.radius <= S.reach); p.castLock = 0.14; if (!L.length) { this.emit('noTarget', { slot, x: p.x, z: p.z }); p.cd[slot] = 0.3; return; }
-    const pts = L.map((e) => [r2(e.x), r2(e.z), e.id]); for (const [i, e] of L.entries()) this.delayed.push({ t: 0.16 + 0.02 * (i % 8), kind: 'ember', k: 'up', pid: this.cur.pid, slot, id: e.id, dmg: dmg * (1 + S.heat * heatOf(e)) });
-    this.delayed.push({ t: 0.2, kind: 'ember', k: 'beside', pid: this.cur.pid, slot, dmg: dmg * S.splash, pts, r: S.r }); say('cast', { dir: a, pts: pts.map(([px, pz]) => [px, pz]), radius: S.r, n: L.length });
+    const pts = L.map((e) => [r2(e.x), r2(e.z), e.id]); for (const [i, e] of L.entries()) this.delayed.push({ t: 0.05 + 0.02 * (i % 8), kind: 'ember', k: 'up', pid: this.cur.pid, slot, id: e.id, dmg: dmg * (1 + S.heat * heatOf(e)) });
+    this.delayed.push({ t: 0.1, kind: 'ember', k: 'beside', pid: this.cur.pid, slot, dmg: dmg * S.splash, pts, r: S.r }); say('cast', { dir: a, pts: pts.map(([px, pz]) => [px, pz]), radius: S.r, n: L.length });
     if (this.evoOn(slot, 'glyph')) this.delayed.push({ t: 1.2, kind: 'ember', k: 'againUp', pid: this.cur.pid, slot, dmg: dmg * 0.5 }); // (4th Job, Living Glyph)
   },
   emberUp(d) { const e = this.enemyById(d.id); if (!e || e.dead) return; this.hitEnemy(e, d.dmg, { source: d.slot, heavy: true }); if (e.dead) return; if (this.evoOn(d.slot, 'binding') && !e.def.boss) this.stun(e, 1.5); else if (!unliftable(e)) this.stun(e, 0.4); },

@@ -1653,14 +1653,14 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     run(w, 1.2);
     check('Starwake: the motes find their targets', [a, b, c].every((e) => e.hp < 1e9) && !w.projectiles.some((pr) => pr.kind === 'mote'));
   }
-  // Pyromancer (1.14: Searing Chain, Line of Fire, Flamestep, Phoenix)
+  // Pyromancer (2.88.0: Firebrand, Volcano, Flamestep, Phoenix; it was Searing Chain and Line of Fire)
   {
     const { w, p } = setup('pyromancer', { py_power: 5, py_burn: 3 });
-    check('Pyromancer: Q Searing Chain, W Line of Fire, E Flamestep, R Phoenix', w.kit.q.name === 'Searing Chain' && w.kit.w.name === 'Line of Fire' && w.kit.e.name === 'Flamestep' && w.kit.r.name === 'Phoenix');
+    w.mods.qBounces = 0; check('Pyromancer: Q Firebrand, W Volcano, E Flamestep, R Phoenix', w.kit.q.name === 'Firebrand' && w.kit.w.name === 'Volcano' && w.kit.e.name === 'Flamestep' && w.kit.r.name === 'Phoenix');
     const e = dummy(w, 6);
     p.autoAttack = false;
     for (let i = 0; i < 3; i++) { p.cd.q = 0; p.castLock = 0; cast(w, 'q', 6, 0); run(w, 0.4); }
-    check('Everything Burns: each Searing Chain hit adds 2 stacks', e.burnT > 0 && e.burnStacks === 6, String(e.burnStacks));
+    check('Everything Burns: each Firebrand hit adds 2 stacks (three presses are four hits: the second is one from each hand)', e.burnT > 0 && e.burnStacks === 8, String(e.burnStacks));
     w.events.length = 0; run(w, 1.01);
     const few = hitsOn(w, e).filter((ev) => ev.dot).map((ev) => ev.amount);
     for (let i = 0; i < 40; i++) { p.cd.q = 0; p.castLock = 0; cast(w, 'q', 6, 0); run(w, 0.4); }
@@ -1668,23 +1668,20 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.events.length = 0; run(w, 1.01);
     const plain = hitsOn(w, e).filter((ev) => ev.dot).map((ev) => ev.amount);
     const per = 0.2 * (p.stats.ad * 0.15 + p.level * 1.5) * (1 + CONFIG.RANK_DAMAGE * (p.ranks.q - 1));
-    check('Everything Burns: 50 stacks burn for 50 x (3% spell power + 0.3 per level) a second, twice as hot when full', plain.length === 2 && Math.abs(plain[0] - per * 50 * 2 * 0.5 * POWER_OF(w) * (1 + (w.mods.bookPct || 0)) * (1 + (w.mods.hyperDmg || 0) /* (gear rework) a staff's Damage % flame */)) <= 2 /* (1.35) and the subclass's own passives */, `${plain} vs ${Math.round(per * 50 * POWER_OF(w))}`);
-    check('Roaring: a full burn does far more than its stacks alone (6 -> 50 stacks: over 8x)', plain[0] / few[0] > (50 / 6) * 1.7, `${few[0]} -> ${plain[0]}`);
-    // Searing Chain leaps between enemies, burning ones first
+    check('Everything Burns: 50 stacks burn for 50 x (3% spell power + 0.3 per level) a second, twice as hot when full', plain.length >= 2 /* (a tick may fall on either edge of the second) */ && Math.abs(plain[0] - per * 50 * 2 * 0.5 * POWER_OF(w) * (1 + (w.mods.bookPct || 0)) * (1 + (w.mods.hyperDmg || 0) /* (gear rework) a staff's Damage % flame */)) <= 2 /* (1.35) and the subclass's own passives */, `${plain} vs ${Math.round(per * 50 * POWER_OF(w))}`);
+    check('Roaring: a full burn does far more than its stacks alone (8 -> 50 stacks: over 6x)', plain[0] / few[0] > (50 / 8) * 1.7, `${few[0]} -> ${plain[0]}`);
+    // Firebrand bursts on those beside the one it hits
     const n1 = dummy(w, 7, 1), n2 = dummy(w, 7, -1), n3 = dummy(w, 7, 2.5), far = dummy(w, 30);
     p.cd.q = 0; p.castLock = 0; cast(w, 'q', 6, 0); run(w, 0.5);
-    check('Searing Chain: leaps on to the enemies near the first', [n1, n2, n3].every((o) => o.hp < 1e9) && far.hp === 1e9);
+    check('Firebrand: it bursts on the enemies near the first', [n1, n2, n3].every((o) => o.hp < 1e9) && far.hp === 1e9);
     // Wildfire: a burning enemy's death passes its burn on
     for (const o of [n1, n2, n3]) { o.burnStacks = 0; o.burnT = 0; }
     w.hitEnemy(e, 1e10, { canCrit: false });
     check('Wildfire (3 ranks): the burn jumps to the 3 nearest enemies, every stack', [n1, n2, n3].every((o) => o.burnStacks >= 50) && !(far.burnT > 0), [n1, n2, n3].map((o) => o.burnStacks).join());
-    // Line of Fire: hold W, draw, let go: the line burns
+    // (2.88.0) Volcano: out of the ground, and the ground round it burns
     w.enemies = []; const f = dummy(w, 5, 2);
-    p.cd.w = 0; p.castLock = 0; cast(w, 'w', 5, -2);
-    for (let i = 0; i <= 8; i++) { w.command({ type: 'aim', x: 5, z: -2 + i * 0.5 }); w.runCommands(); run(w, 0.05); }
-    w.command({ type: 'castUp', slot: 'w', x: 5, z: 3 }); w.runCommands();
-    run(w, 1.1);
-    check('Line of Fire: drawn with the mouse, the line burns what touches it', w.zones.some((z) => z.segs && z.fire) && f.burnStacks >= 2 && f.hp < 1e9, `${f.burnStacks}`);
+    p.cd.w = 0; p.castLock = 0; cast(w, 'w', 5, 0); run(w, 1.6);
+    check('Volcano: it stands, and the ground round it burns what is on it', !!w.volcanoOf() && w.zones.some((z) => z.lava && z.fire) && f.burnStacks >= 2 && f.hp < 1e9, `${f.burnStacks}`);
     // Phoenix
     p.cd.r = 0; p.castLock = 0; cast(w, 'r', 5, 0); run(w, 0.1);
     check('Phoenix: R becomes the Phoenix (Sunwave, Skyfall Dive, Wingbeat, Rebirth Nova)', p.form && p.form.id === 'pyromancer' && w.kit.q.name === 'Sunwave' && w.kit.r.name === 'Rebirth Nova');

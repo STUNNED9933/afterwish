@@ -166,12 +166,12 @@ export const REACTIONS = {
     primer: 'Hoarfrost', primerSlot: 'q', when: 'an enemy with 2 or more Hoarfrost, or held in ice', primed: (w, e) => ((e.frostT > 0 && e.frostStacks >= 2) || e.iceT > 0 ? e : null),
     by: {
       // (1.72) every skill of the kit that strikes reacts now. Ko Ko, 10 December 2026: "Every skill in each subclass should feel well inter-twined and important with unique twists"
-      w: { name: 'Orbit of Shards', share: 0.35, radius: 4, spare: true, frost: 1, text: 'the orb sheds shards off the cold: every other enemy within 4 m takes 35% of the hit and 1 Hoarfrost.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },
+      w: { name: 'Orbit of Shards', share: 0.35, radius: 4, spare: true, frost: 1, text: 'its shards go on through the cold: every other enemy within 4 m takes 35% of the hit and 1 Hoarfrost.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },
       e: { name: 'Fissure', hold: 0.5, share: 0.3, radius: 3, spare: true, text: 'the fissure opens under the cold: it is held for half a second (a boss keeps its feet), and every other enemy within 3 m takes 30% of the hit.' },
-      z: { name: 'Splinters', share: 0.35, leap: { most: 2, reach: 8 }, frost: 1, text: 'the Prism splinters on the frost: up to 2 other enemies within 8 m take 35% of the hit and 1 Hoarfrost.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },
-      x: { name: 'Icicle Rain', share: 0.3, radius: 3.5, spare: true, frost: 1, text: 'the icicles shatter on it: every other enemy within 3.5 m takes 30% of the hit and 1 Hoarfrost.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },
-      c: { name: 'Hard Frost', share: 0.35, radius: 5.5, spare: true, stun: 0.4, text: 'the sigil freezes on the cold: every other enemy within 5.5 m takes 35% of the hit and is stunned for 0.4 seconds.' },
-      b1: { name: 'Flash Freeze', share: 0.4, leap: { most: 3, reach: 7 }, frost: 2, text: 'the cold leaps to up to 3 other enemies within 7 m: 40% of the hit and 2 Hoarfrost each.',
+      z: { name: 'Splintering Cold', share: 0.35, leap: { most: 2, reach: 8 }, frost: 1, text: 'the freeze splinters on the frost: up to 2 other enemies within 8 m take 35% of the hit and 1 Hoarfrost.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },
+      x: { name: 'Cut Ice', share: 0.3, radius: 3.5, spare: true, frost: 1, text: 'her blades throw ice off it: every other enemy within 3.5 m takes 30% of the hit and 1 Hoarfrost.', then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },
+      c: { name: 'Hard Frost', share: 0.35, radius: 5.5, spare: true, stun: 0.4, text: 'the icicle rings on the cold: every other enemy within 5.5 m takes 35% of the hit and is stunned for 0.4 seconds.' },
+      b1: { name: 'Leaping Cold', share: 0.4, leap: { most: 3, reach: 7 }, frost: 2, text: 'the cold leaps to up to 3 other enemies within 7 m: 40% of the hit and 2 Hoarfrost each.',
         then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },
       b2: { name: 'Shardburst', share: 0.5, radius: 5, spare: true, frost: 1, text: 'its frost bursts into shards: every other enemy within 5 m takes 50% of the hit and 1 Hoarfrost.',
         then: (w, { struck, rx }) => { for (const o of struck) if (!o.dead) w.addFrost(o, rx.frost); } },

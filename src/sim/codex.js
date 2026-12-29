@@ -85,8 +85,8 @@ export const CODEX_ENTRIES = {
   frostbinder: [
     P('q', 'e', 'Rime Step', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'from', frost: 2 }, 'Lance, then step away.', 'Rimestep within a moment of Frost Lance shatters ice where you were (4 m, 80% of the lance, 2 Hoarfrost).'),
     P('w', 'q', 'Orb and Lance', 'spread', { most: 3, reach: 8, share: 0.4, frost: 1 }, 'After the orb, a lance splinters.', 'Frost Lance right after Frozen Orb splinters into 3 more enemies within 8 m (40%, a Hoarfrost).'),
-    P('e', 'w', 'Cold Arrival', 'guard', { share: 0.12, secs: 5 }, 'Arrive, then send the orb.', 'Frozen Orb straight after Rimestep shields you in ice for 12% of your health, for 5 seconds.'),
-    P('z', 'e', 'Rime Trail', 'nova', { r: 4, mult: 1, src: 'z', at: 'land', frost: 1 }, 'Raise a Prism, then the step.', 'Rimestep after Prism bursts where you land (4 m, 100% of Prism, a Hoarfrost).'),
+    P('e', 'w', 'Cold Arrival', 'guard', { share: 0.12, secs: 5 }, 'Arrive, then call the orb.', 'Frozen Orb straight after Rimestep shields you in ice for 12% of your health, for 5 seconds.'),
+    P('z', 'e', 'Rime Trail', 'nova', { r: 4, mult: 1, src: 'z', at: 'land', frost: 1 }, 'Freeze them, then step.', 'Rimestep after Flash Freeze bursts where you land (4 m, 100% of Flash Freeze, a Hoarfrost).'),
   ],
   leymage: [
     P('q', 'e', 'Bolt Step', 'nova', { r: 4, mult: 0.8, src: 'q', at: 'from' }, 'Bolt, then step.', 'Ley Step within a moment of Ley Bolt bursts where you were (4 m, 80% of the bolt).'),

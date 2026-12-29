@@ -161,11 +161,11 @@ export const BOOK = {
   },
   frostbinder: {
     b1: sig('b1', 'freeze', { name: 'Deep Freeze', icon: 'icicle_volley', cd: 12, range: 14,
-      rule: 'Hoarfrost: it is spent to make the ice, 0.4 seconds longer for each one on the enemy.',
-      desc: 'Freeze the enemy nearest where you aim into a block of ice for 1.4 seconds or more (a boss is only encased for half as long, and fights on). While it stands, each of your hits on it glances off into the nearest other enemy for half, and the ice keeps half of all it takes. When it breaks, everything within 4.4 m takes what it kept (never more than a fifth of its health). The same enemy cannot be frozen again for 8 seconds.' }),
-    b2: sig('b2', 'brand', { name: 'Rime Brand', icon: 'frozen_cross', cd: 13, range: 13,
-      rule: 'Hoarfrost: 1 from the brand, 2 more from its burst.',
-      desc: 'Icicles stand in a ring 3.6 m round, up to 13 m away, and fly into each other: where they meet, everything in the circle is hit, slowed by 40% and branded with rime for 6 seconds. Your next hit on a branded enemy shatters its brand: a burst of ice 3.2 m round it, and everything caught is frozen for 1.2 seconds.' }),
+      rule: 'Hoarfrost: 2 to everything beside it when it breaks.',
+      desc: 'The enemy nearest where you aim is held in ice for 4 seconds (a boss fights on inside it). The ice keeps half of all you deal to it, and each of your hits glances off into the nearest other enemy for half. Press again, or wait, and it breaks: everything within 4.4 m takes all it kept (never more than a fifth of its health). It cannot be held again for 3 seconds.' }),
+    b2: sig('b2', 'brand', { name: 'Icejaw', icon: 'frozen_cross', cd: 13, range: 13,
+      rule: 'Hoarfrost: 3 to everything it shuts on.',
+      desc: 'Jaws of ice open round the spot you point at, 3.6 m wide, up to 13 m away, and shut. What they shut on is struck and frozen solid for 1.5 seconds: a block of ice, that your Flash Freeze or your Glacier Spear can send.' }),
     b3: sig('b3', 'plough', { name: 'Glacier', heavy: { wind: 0.5, recover: 0.45, mult: 1.4 }, icon: 'glacier_wall', cd: 20, range: 12,
       rule: "Hoarfrost: 1 from the wall's touch, 2 more where it shatters.",
       desc: 'A wall of ice 7 m wide slides 12 m away from you, carrying everything in front of it. Where it stops it shatters: what it carried, and whatever stands there, is hit again and frozen for 1.5 seconds. (A boss is too heavy to carry: the ice breaks over it.)' }),
@@ -200,7 +200,7 @@ export const LINKS = {
   shadowdancer: [['b1', 'b3'], ['b3', 'b2']], // Hanging Blades into Eclipse into Moon Arc
   corsair: [['b1', 'b2'], ['b3', 'b1']], // Coin Toss into Chain Shot; Double or Nothing into Coin Toss
   pyromancer: [['b1', 'b2'], ['b3', 'b2']], // Blast Jump into Backdraft; Rolling Sun into Backdraft
-  frostbinder: [['b2', 'b3'], ['b1', 'b2']], // Rime Brand into Glacier; Deep Freeze into Rime Brand
+  frostbinder: [['b2', 'b3'], ['b1', 'b2']], // Icejaw into Glacier; Deep Freeze into Icejaw
   leymage: [['b1', 'b2'], ['b2', 'b3']], // Second Circle into Ley Tether into Undertow
   ...on(M_LINKS), // (the Mender: menderpaths.js, only while it is open)
 };

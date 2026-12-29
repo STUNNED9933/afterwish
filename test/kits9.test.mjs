@@ -95,7 +95,7 @@ const seen = (w, pred) => { const out = []; const em = w.emit.bind(w); w.emit = 
   ok(on(40, 'pyromancer') === 'binding,wildfire' && on(70, 'frostbinder') === 'binding,glyph', "the Mage's job upgrades, in every subclass's element (2.68.0: the Fan's only for her who keeps it)", `${on(40, 'pyromancer')} | ${on(70, 'frostbinder')}`);
 }
 {
-  const { w, p, live } = hero('mage', 70, 'frostbinder'); /* (2.88.0) the Pyromancer's S is Combustion */ const [a, b, c] = live; a.x = p.x + 5; a.z = p.z;
+  const { w, p, live } = hero('mage', 70); /* (2.89.0) the Sigil is the Mage's own now: each path's S is another skill */ w.evoOn = () => true; const [a, b, c] = live; a.x = p.x + 5; a.z = p.z;
   p.cd.c = 0; for (const [x, z] of [[p.x + 3, p.z - 3], [p.x + 3, p.z + 3], [p.x + 8, p.z]]) { w.command({ type: 'cast', slot: 'c', x, z }); steps(w, 3); }
   ok(a.slowT > 1 && a.slow > 0.9, 'Binding (2nd Job): the eruption holds what it strikes');
   const h1 = a.hp; steps(w, Math.ceil(1.5 / CONFIG.TICK));

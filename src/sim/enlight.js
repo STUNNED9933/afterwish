@@ -170,7 +170,7 @@ export const ENL_SKILLS = {
   },
   frostbinder: {
     en1: X({ kind: 'dome', k: 2.5, move: 'orb', name: 'Mirror Ice', icon: 'icebolt', range: 12, radius: 5,
-      desc: 'A dome of ice where you aim, for 5 seconds (5 m). Enemy shots that reach it are turned back as yours; enemies inside are bitten by the cold every second, slowed 30% and given a Hoarfrost.',
+      desc: 'A dome of ice round you for 5 seconds (5 m), and it goes where you go. Enemy shots that reach it are turned back as yours; enemies inside are bitten by the cold every second, slowed 30% and given a Hoarfrost.',
       short: 'A dome of ice: shots turned back, and Hoarfrost on everything inside.' }),
     en2: C({ kind: 'zero', k: 4.5, move: 'zone', name: 'Absolute Cold', icon: 'absolute_cold', radius: 8,
       desc: 'Cold gathers round you for a moment, then everything within 8 m is frozen solid and struck: 15% harder for each Hoarfrost it carries (up to six).',
@@ -528,9 +528,8 @@ export const enlightMethods = {
       }
       // ---------------------------------------------------------------- Frostbinder
       case 'dome': {
-        const c = at(range);
-        const D = this.enlZone('dome', { x: c.x, z: c.z, r: def.radius || 5, until: this.time + 5, reflect: true, dmg: dmg * 0.15 });
-        this.enlFx('dome', { id: D.id, x: c.x, z: c.z, r: D.r, secs: 5 });
+        const D = this.enlZone('dome', { x: p.x, z: p.z, r: def.radius || 5, until: this.time + 5, reflect: true, dmg: dmg * 0.15 });
+        this.enlFx('dome', { id: D.id, x: p.x, z: p.z, r: D.r, secs: 5 });
         break;
       }
       case 'zero': {
@@ -742,6 +741,7 @@ export const enlightMethods = {
       } else if (z.kind === 'sunfire') {
         if (z.next <= 0) { z.next = 0.5; this.job3Blast(z.x, z.z, z.r, 0, 'en2', { burn: 1 }); }
       } else if (z.kind === 'dome') {
+        z.x = p.x; z.z = p.z; // (2.89.0) round her, and goes with her
         if (z.next <= 0) { z.next = 1; for (const e of this.job3Near(z.x, z.z, z.r)) { if (z.dmg) this.hitEnemy(e, z.dmg, { source: 'en1' }); this.job3Touch(e, { frost: 1, slow: 0.3, slowT: 1.2 }); } }
       }
     }
@@ -839,7 +839,7 @@ export const enlightMethods = {
         }
         case 'zero': {
           const hit = new Set();
-          const freeze = (e, k) => { if (hit.has(e.id)) return; hit.add(e.id); const n = Math.min(6, e.frostT > 0 ? e.frostStacks || 0 : 0); this.job3Touch(e, { stun: 1.5 }); this.hitEnemy(e, d.dmg * k * (1 + 0.15 * n), { source: 'en2' }); };
+          const freeze = (e, k) => { if (hit.has(e.id)) return; hit.add(e.id); const n = Math.min(6, e.frostT > 0 ? e.frostStacks || 0 : 0); this.hitEnemy(e, d.dmg * k * (1 + 0.15 * n), { source: 'en2' }); if (!e.dead && !this.iceBlock(e, 3, 'en2')) this.job3Touch(e, { stun: 1.5 }); }; // (2.89.0) blocks
           for (const e of this.job3Near(d.x, d.z, d.r)) freeze(e, 1);
           if (d.dome) {
             for (const e of this.job3Near(d.dome.x, d.dome.z, d.dome.r)) freeze(e, 1);

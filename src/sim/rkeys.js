@@ -26,7 +26,7 @@ export const RKEY = {
   breath: { close: 0.55, early: 0.09, late: 0.13, end: 0.95, len: 6, share: 0.8, perfectLen: 11, perfect: 1.6, width: 2.2, wounds: 2 },
   flick: { wait: 2.2, reach: 9, share: 0.6 },
   curtain: { reach: 10, beyond: 2.4, width: 1.8, share: 0.52, each: 0.22, most: 4 },
-  ice: { secs: 1.5, speed: 12.5, turn: 3.6, width: 1.7, touch: 0.4, share: 1.7, stun: 0.5, step: 0.6 },
+  ice: { secs: 2.4, speed: 12.5, turn: 3.6, width: 1.7, touch: 0.4, share: 1.7, stun: 0.5, step: 0.6 },
   whale: { secs: 2, speed: 13, turn: 3.2, width: 1.9 }, // (the Whalesinger's, sim/menderkit.js)
   dragon: { secs: 4.2, speed: 13.5, turn: 5.5, width: 1.8 }, // (2.86.0) the Sharpshooter's Z (sim/wyrmwork.js)
   orrery: { secs: 4, stars: 3, circle: 5, r: 3.1, spin: 4.4, touch: 0.95, every: 0.5, share: 0.2, reach: 12, fall: 0.26, fallR: 3.3, burst: 0.72 },
@@ -156,7 +156,7 @@ export const rkeyMethods = {
     const ox = p.x, oz = p.z, at = this.clampToArena(p.x + dCos(D.a) * S.speed * dt, p.z + dSin(D.a) * S.speed * dt, p.radius);
     p.x = at.x; p.z = at.z; p.facing = D.a; this.pushOut(p, p.radius);
     const [lx, lz] = D.pts[D.pts.length - 1];
-    if (D.k === 'ice' && dist(p.x, p.z, lx, lz) >= RKEY.ice.step && D.pts.length < 40) D.pts.push([r2(p.x), r2(p.z)]);
+    if (D.k === 'ice' && dist(p.x, p.z, lx, lz) >= RKEY.ice.step && D.pts.length < 60) { D.pts.push([r2(p.x), r2(p.z)]); const ring = this.skateRing(D.pts); if (ring && this.ringFoes(ring).length) { this.ringFreeze(ring, R.slot, R.dmg); this.rkShatter(); return true; } } // (2.89.0) a ring round them: sim/rimework.js
     for (const e of this.enemies) {
       if (e.dead || e.state === 'spawn' || D.hit.includes(e.id) || segDist(e.x, e.z, ox, oz, p.x, p.z) > S.width + e.radius) continue;
       D.hit.push(e.id);

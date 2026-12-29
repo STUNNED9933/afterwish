@@ -47,7 +47,7 @@ export const SIG2 = {
   // Pyromancer, Backdraft: all her fire on the ground rushes to one spot and goes up.
   backdraft: { delay: 0.45, radius: 4.2, per: 0.35, max: 6, grow: 0.1, burns: 2, seek: 40 },
   // Frostbinder, Deep Freeze: a block of ice round one enemy. It keeps half of what strikes it and her skills glance off it.
-  freeze: { base: 1.4, per: 0.4, max: 3.4, boss: 0.5, store: 0.5, storeCap: 0.2, again: 8, radius: 4.4, echo: 0.5, seek: 9, gap: 0.15 },
+  freeze: { base: 4, per: 0, max: 4, boss: 1, store: 0.5, storeCap: 0.2, again: 3, radius: 4.4, echo: 0.5, seek: 9, gap: 0.15 },
   // (2.15.4) Samurai, Hundred Moons (Z, a minute's wait): `cuts` crossings of everything within `radius` over `dur`
   // seconds while nothing reaches him, each `share` of the skill; the last stuns `stun` and opens every wound.
   moons: { radius: 9, dur: 1.2, cuts: 8, share: 0.22, stun: 1 }, // (share: the Z slot's damage is scaled to its minute; eight of these about what Quiet Sheath opened there)
@@ -157,7 +157,7 @@ export const sig2Methods = {
         e.frostStacks = 0; e.frostT = 0; e.frostLock = Math.max(e.frostLock || 0, secs);
         e.iceT = secs; e.iceLock = this.time + secs + S.again;
         { const old = (p.sigIce = p.sigIce || []).find((q) => q.id === e.id && !q.done); if (old) { old.t = Math.max(old.t, secs); old.dmg = dmg; } else p.sigIce.push({ id: e.id, t: secs, dmg, slot, stored: 0, echoAt: 0, x: e.x, z: e.z }); } // (1.49) one block for an enemy: a second cast keeps it standing
-        if (!e.def.boss) this.stun(e, secs);
+        if (!e.def.boss) this.stun(e, secs); p.sigRe = { slot, until: this.time + secs, ice: e.id }; // (2.89.0) again: it breaks now
         say('cast', { tx: e.x, tz: e.z, id: e.id, secs, stacks });
         break;
       }

@@ -59,7 +59,7 @@ const sit = (A) => { for (const e of A.foes) if (!e.dead) { e.state = 'recover';
   const close = (A, pts) => { A.cast('c', ...pts[0], true); A.run(0.15); A.again('c', ...pts[1]); A.run(0.15); A.again('c', ...pts[2]); A.run(0.1); };
   const tri = [[2, -4], [8, -4], [5, 5]];
   const L = setup('leymage', [[5, 0]]); L.p.ley = null; close(L, tri); ok(L.p.ley && L.p.ley.t > 5 && evs(L, 'ring').length === 1, 'Drawn Circle: with none standing it draws one'); L.p.cd.c = 0; const r0 = L.p.reso || 0; close(L, tri); ok(L.p.reso >= Math.min(5, r0 + 2), 'closed round it, two Resonance', `${r0} ${L.p.reso}`);
-  const F = setup('frostbinder', [[5, -1]]); close(F, tri); const e = F.foes[0]; ok(F.p.sigilWalls, 'its edges stand'); for (let i = 0; i < 60; i++) { e.x += 0.12; F.w.step(CONFIG.TICK); } const outside = (e.x - F.p.x) > 8.5; ok(!outside, 'Walled In: what is inside stays inside', (e.x - F.p.x).toFixed(1)); F.run(2.5); for (let i = 0; i < 60; i++) { e.x += 0.12; F.w.step(CONFIG.TICK); } ok(e.x - F.p.x > 8.5, 'until they melt');
+// (2.89.0) Walled In went with the Frostbinder's Rime Sigil: her S is the Great Icicle
 }
 // ------------------------------------------------------------------ (2.44.0) an ultimate worth pressing
 { // Corsair: the die he rolls loads his ship

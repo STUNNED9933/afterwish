@@ -138,7 +138,7 @@ function setup(spec, spots, seed = 5) {
   const A = setup('frostbinder', [[6, 0], [9, 0]]); A.cast('b1', 6, 0); A.run(0.1);
   const iced = A.foes[0].iceT > 0 && A.foes[0].state === 'stunned', b0 = A.took(A.foes[1]);
   A.cast('q', 6, 0); A.run(0.5); const b1 = A.took(A.foes[1]);
-  A.run(3.2);
+  A.run(3.6); // (2.89.0: it stands for 4 s)
   ok(iced && b1 > b0 && A.took(A.foes[1]) > b1 && !(A.foes[0].iceT > 0), 'Deep Freeze: a block of ice her hits glance off, and it breaks for what it kept', `${iced} ${b0} ${b1}`);
 }
 { // Ley Mage: Second Circle
@@ -156,7 +156,7 @@ function setup(spec, spots, seed = 5) {
   const P = setup('pyromancer', [[4, 0.3]]); P.cast('x', 6, 0); P.run(0.6);
   ok(P.foes[0].burnStacks > 0 && !(P.foes[0].frostStacks > 0), 'Flame Fan burns');
   const Z = setup('frostbinder', [[6, 0]]); Z.cast('z', 8, 0); Z.run(0.3);
-  ok(Z.foes[0].frostStacks >= 1 && Z.all.some((e) => e.type === 'sig' && e.sig === 'prism') /* (2.83.0) test/prismwork.test.mjs */, 'Prism is ice: it leaves Hoarfrost');
+  ok(Z.w.isBlock(Z.foes[0]) && Z.all.some((e) => e.type === 'sig' && e.sig === 'rime') /* (2.89.0) test/rimework.test.mjs */, 'Flash Freeze is ice');
   const W = setup('berserker', [[3, 0]]);
   ok(W.w.kit.z.sig === 'rend' /* (2.81.0; a line before) */ && !W.w.kit.z.element, 'the Warrior\'s steel is steel for every Warrior');
 }

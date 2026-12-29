@@ -122,7 +122,7 @@ export const JOB3 = {
     dmg: 1.37,
     drop: ['Glacial Shatter', 'Long Winter'], formTime: 3,
     perks: [
-      { name: 'Shattering Orb', key: 'W', text: 'When Frozen Orb shatters it throws ice shards at up to six enemies beyond its burst (up to 7 m further out): 50% of the orb and 2 Hoarfrost each.' },
+      { name: 'Shattering Orb', key: 'W', text: 'When Frozen Orb shatters it throws ice shards at up to six enemies beyond its burst (up to 7 m further out), for 2 Hoarfrost each.' },
       { name: 'Frozen Lane', key: 'E', text: 'Rimestep leaves a lane of ice behind you for 4 seconds: enemies in it are slowed 40% and gain a Hoarfrost every second.' },
     ],
     ult: { name: 'Mirror of Winter', text: "Winter's Edge lasts 3 seconds longer, and every Rime Slash leaves a mirror of ice that slashes again when the form's finale lands (60% of the slash)." },

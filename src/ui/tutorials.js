@@ -34,7 +34,7 @@ const RKEY_TEACH = {
   'Briar Wall': '<b>Grow it across their way.</b> It holds and tears them. Press again and it closes on everything near.',
   'Seed Pod': '<b>Your spirits shoot it full.</b> The more of them near, the faster it swells. It bursts when it is full, or when you press again.',
   Ricochet: '<b>Three presses.</b> One arrow, two at once, then one that glances seven times, harder each time.',
-  Prism: '<b>Throw your lances through it.</b> Each goes on as three. The third Q breaks it, and the pieces fly.',
+  'Flash Freeze': '<b>Freeze them, then send them.</b> Press again and the stone and every frozen enemy slide where you point.',
   'Ley Well': '<b>Throw your bolts near it.</b> They bend into it and burst twice. Press again to shut it: harder for each it drank.',
   Firebrand: '<b>The third press goes through everything.</b> Two throws to set them burning, then line them up for the comet.',
   'Fire Whirl': '<b>It goes where you point.</b> Hit what is inside it with your other skills and it grows. Press again to burst it.',
@@ -59,7 +59,7 @@ const RKEY_TEACH = {
   'Wake the Elder': '<b>He fights whoever is near.</b> Press again and he charges where you point, carrying them with him.',
   'Whirl of Blades': '<b>Round once, then again somewhere else.</b> Press again and you are behind the enemy you point at.',
   'Curtain Call': '<b>Your shadows go with you.</b> Each cuts in from where it stands, so set them out first.',
-  Skate: '<b>You steer with the mouse.</b> Draw your track through them, then press again to shatter all of it.',
+  Skate: '<b>Skate a ring round them.</b> What is inside it freezes. Press again and your whole track shatters.',
   Orrery: '<b>Stay close and the stars do the work.</b> Press again to drop them where you point.',
 };
 

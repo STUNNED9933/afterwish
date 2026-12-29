@@ -28,7 +28,6 @@ export const SKILL_SHORT = {
   'Pinning Shot': 'A heavy arrow through a line that slows everything it hits.',
   'Threefold Sigil': 'Set three sigils as you move; the third closes a triangle and it erupts.', // (2.11.0)
   Combustion: 'Snap your fingers: everything burning goes up where it stands. No aiming.',
-  'Rime Sigil': 'Set three frost sigils as you move; the third closes a triangle and it erupts.',
   'Ley Sigil': 'Set three ley sigils as you move; the third closes a triangle and it erupts.',
   Pickpocket: 'Slip past an enemy; mid wind-up, steal its blow and throw it back.', // (2.10.0)
   'Shadow Swap': 'Throw a dagger, then trade places with it (an enemy is left facing away).', // (2.10.0)
@@ -42,7 +41,7 @@ export const SKILL_SHORT = {
   'Four Winds': 'Dart up to four times, untouchable, loosing arrows. The fourth throws everyone up.',
   'Wake the Elder': 'An old tree gets up and fights for you. Again: he charges where you point.',
   'Curtain Call': 'Cut through an enemy, and every shadow of yours with you.',
-  Skate: 'Skate off on your own ice; press again and the whole track shatters.',
+  Skate: 'Skate off on your own ice. A ring round them freezes what is inside; again: the track shatters.',
   Orrery: 'Stars circle you and strike; press again to drop them where you aim.',
   'Shield Stomp': 'Stomp the ground: drag everything near to you and make it fight you.', // (2.80.0)
   'Vault': 'Leap over your shield to where you aim, and land on them.',
@@ -80,7 +79,7 @@ export const SKILL_SHORT = {
   'Black Needle': 'Three needles that stay in. Again: all torn out, and everyone is Exposed.',
   // ---- Mage
   'Fire Bolt': 'A bolt of fire that bursts on the first enemy and singes those nearby.',
-  'Frozen Orb': 'A slow orb of ice that cuts what it passes, then shatters. Press again to shatter it early.',
+  'Frozen Orb': 'An orb over your head shoots shards as you move. Again: throw it, and it shatters.',
   'Starwake': 'Blink, and three homing stars fly at nearby enemies.',
   'Meteor': 'Call down a meteor: big damage and a stun after a short delay.',
   'Spark Lance': 'A thin beam of light through everything in a line.',
@@ -96,7 +95,8 @@ export const SKILL_SHORT = {
   'Fire Whirl': 'Steer a whirlwind of fire. Your other skills make it bigger. Again: it bursts.',
   'Fire Torrent': 'Pour fire where you point while you walk. Again: a blast that throws you back.',
   'Cinder Ring': 'Cinders burst out from you: burns, pushes back and slows everything nearby.',
-  'Prism': 'Ice that stands. A lance through it becomes three; the third Q breaks it.',
+  'Flash Freeze': 'Freeze everything before you. Again: send it all sliding where you point.',
+  'Great Icicle': 'It falls and stands; lances split on it. Again: it topples where you point.',
   'Ley Well': 'Draws them in and Marks them. Your bolts bend into it and burst twice.',
   'Ley Ring': 'Ley light bursts out from you: hits, pushes back and slows everything nearby.',
   // ---- Samurai, Grovekeeper, Ley Mage, Corsair
@@ -189,8 +189,8 @@ export const SKILL_SHORT = {
   'Living Ember': 'Passive: when a burning enemy dies, its burns jump to the next one.',
   'Phoenix Heart': 'Passive: setting off chain reactions makes you hit harder.',
   // ---- Frostbinder book
-  'Deep Freeze': 'Freeze an enemy in ice; your hits on it splash to nearby enemies.',
-  'Rime Brand': 'A ring of icicles slows and brands enemies; your next hit shatters the brand.',
+  'Deep Freeze': 'Hold one enemy in ice for 4 seconds. Again: it breaks for half of all it took.',
+  Icejaw: 'Jaws of ice shut on them, and what they shut on freezes solid.',
   'Glacier': 'Push a wall of ice forward, then shatter it and freeze what it carried.',
   'Cold Focus': 'Passive: now and then, a skill on a chilled enemy is a sure, stronger crit.',
   'Brittle': 'Passive: frozen or very chilled enemies stagger when you hit them.',
@@ -247,7 +247,7 @@ export const SKILL_SHORT = {
   // ---- Borrowed (Mastery)
   'Shadow Shot': 'Blink behind an enemy and fire a sure crit.',
   'Umbra Gemina': 'A twin shadow copies everything you do at reduced power.',
-  'Mirror Ice': 'Raise a wall of ice that sends enemy shots back.',
+  'Mirror Ice': 'A dome of ice goes where you go and sends enemy shots back.',
   "Dragon's Breath": 'Breathe a cone of fire that stuns and burns.',
   'Blood Pact': 'Your health is capped below half, but you heal hugely from hits and hit harder.',
   'Anchor Shot': 'A bolt that pulls nearby enemies together and stuns them.',

@@ -17,6 +17,7 @@ for (const s of Object.keys(SPECS)) {
     const p = w.player, es = []; w.camps = []; w.obstacles = w.obstacles.filter((o) => Math.hypot(o.x - p.x, o.z - p.z) > 22);
     for (let i = 0; i < 8; i++) { const a = i * 2.4, r = 0.9 * Math.sqrt(i + 0.4), e = w.spawnEnemy('grunt', { level: 120 }); e.x = e.px = p.x + 5 + Math.cos(a) * r; e.z = e.pz = p.z + Math.sin(a) * r; e.maxHp = e.hp = 1e12; es.push(e); }
     w.enemies = es; for (const c in p.cd) p.cd[c] = 0; p.mp = 1e9;
+    if (s === 'pyromancer' && k === 'c') for (const e of es) Object.assign(e, { burnT: 5, burnStacks: 5, burnDps: 0, burnAcc: 0, burnCap: 50, burnPid: 0 }); // (2.88.0) Combustion sets off what burns
     w.command({ type: 'cast', slot: k, x: p.x + 5, z: p.z });
     for (let i = 0; i < 200; i++) { for (const e of es) { e.state = 'recover'; e.t = 1e9; } p.hp = p.stats.maxHp; w.step(CONFIG.TICK); w.events.length = 0; if (i === 70 && p.sigRe && p.sigRe.slot === k) w.command({ type: 'cast', slot: k, x: p.x + 5, z: p.z }); }
     const n = es.filter((e) => e.hp < 1e12).length;

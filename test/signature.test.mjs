@@ -138,15 +138,10 @@ function setup(spec, spots) {
   cast('b3', 0, 0); run(SIG.leywalk.dur + 0.3);
   ok(!p.sigWalk && !p.sigRe, '...or it breaks by itself when the walk runs out');
 }
-{ // Frostbinder, Rime Brand: marks; the next hit shatters it round the bearer and freezes
-  const { w, p, foes, run, cast, took } = setup('frostbinder', [[9, 0], [11, 0], [9, 9]]);
-  cast('b2', 9, 0); run(0.3); const first = took(foes[0]);
-  ok(first > 0 && foes[0].brandT > 5 && foes[0].slowT > 0 && took(foes[1]) > 0 && took(foes[2]) === 0 && foes[0].state !== 'stunned', 'Rime Brand: those in the circle are hit, slowed and branded (not yet frozen)');
-  w.hitEnemy(foes[0], 100, { source: 'q' }); const evs = run(0.3);
-  ok(took(foes[0]) > first * 2.5 && foes[0].state === 'stunned' && !(foes[0].brandT > 0) && evs.some((e) => e.type === 'sig' && e.sig === 'brand' && e.k === 'burst'), '...the next hit shatters the brand: a burst, and its bearer is frozen', `${Math.round(first)} then ${Math.round(took(foes[0]))}`);
-  ok(took(foes[1]) > first * 2.5 && foes[1].brandT > 0, "...the burst reaches the one beside it, whose own brand still waits (one burst does not set off the next)");
-  const mid = took(foes[1]); run(6.5); w.hitEnemy(foes[1], 100, { source: 'q' }); run(0.3);
-  ok(took(foes[1]) - mid < first, '...and a brand left for 6 seconds is gone');
+{ // (2.89.0) Frostbinder, Icejaw: what it shuts on is struck, and frozen (it was a brand, which the next hit set off)
+  const { w, foes, run, cast, took } = setup('frostbinder', [[9, 0], [11, 0], [9, 9]]);
+  cast('b2', 9, 0); run(0.8);
+  ok(took(foes[0]) > 0 && took(foes[1]) > 0 && took(foes[2]) === 0 && foes[0].state === 'stunned' && w.isBlock(foes[1]) && !(foes[0].brandT > 0), 'Icejaw: those in the circle are struck and frozen');
 }
 { // Frostbinder, Glacier: carries what is before it, shatters and freezes where it stops; a boss is not moved
   const { foes, run, cast, took } = setup('frostbinder', [[4, 0], [5, 2.5], [5, 6], [6, -3]]);

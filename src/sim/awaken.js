@@ -103,7 +103,7 @@ export const AWAKEN = {
   },
   frostbinder: {
     q: { name: 'Splinter', kind: 'spread', most: 2, reach: 6, share: 0.5, frost: 1, text: 'Frost Lance splinters into 2 more enemies within 6 m (50%, and a Hoarfrost).' },
-    w: { name: 'Glacial Path', kind: 'trail', secs: 3, w: 3, mult: 0, slow: 0.4, at: 'orb', text: "Frozen Orb's path freezes over for 3 seconds: enemies on it are slowed 40%." },
+    w: { name: 'First Frost', kind: 'after', r: 5, mult: 0.4, delay: 0.3, at: 'from', frost: 2, text: 'As Frozen Orb comes, the ground round you freezes over (5 m, 40%, 2 Hoarfrost).' },
     e: { name: 'Cold Snap', kind: 'after', r: 4, mult: 0.8, delay: 0.5, at: 'from', frost: 2, text: 'Where Rimestep took you from, a shard bomb bursts a moment later (4 m, 80%, 2 Hoarfrost).' },
     r: { name: 'Winter Wakes', kind: 'formBurst', r: 7, src: 'q', mult: 0.5, stun: 1, text: "As Winter's Edge comes, everything within 7 m is frozen for a second (bosses are slowed) and struck (50% of Frost Lance)." },
   },

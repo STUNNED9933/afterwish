@@ -13,6 +13,7 @@ import { cancelMethods, CANCEL } from './cancel.js'; // (2.72.0) animation cance
 import { skyworkMethods, SKY, SNIPE } from './skywork.js'; // (2.84.0) the three archers
 import { prismworkMethods } from './prismwork.js'; // (2.83.0) the Frostbinder
 import { wellworkMethods } from './wellwork.js'; // (2.83.0) the Ley Mage
+import { rimeworkMethods } from './rimework.js'; // (2.89.0) the Frostbinder
 import { emberworkMethods, EMBERS } from './emberwork.js'; // (2.88.0) the Pyromancer
 import { powderworkMethods } from './powderwork.js'; // (2.83.0) the Corsair
 import { wyrmworkMethods } from './wyrmwork.js'; // (2.86.0) the Sharpshooter
@@ -365,7 +366,7 @@ function nmLive(save) {
 }
 
 /** (2.77.2) A hero's own things with a place on the map (Threefold Sigil's corners and walls, a snare, a thrown dagger, traps). */
-const LEFT_BEHIND = ['whirl', 'torrent', 'living', 'winds', 'slip', 'flush', 'dline', 'sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ley2', 'enlAnchor', 'ride', 'rk', 'kite', 'sigHeavy', 'dark', 'inDark', 'pirouette', 'hang', 'moon', 'rend', 'orbit', 'powder', 'gun', 'coin', 'reroll', 'fly', 'prisms', 'well', 'updraft', 'lofted', 'homing', 'briar', 'pod'];
+const LEFT_BEHIND = ['stone', 'slides', 'blocks', 'whirl', 'torrent', 'living', 'winds', 'slip', 'flush', 'dline', 'sigil', 'sigilWalls', 'sigilGlyph', 'sigRe', 'snare', 'dagger', 'traps', 'brk', 'swapBack', 'enlPuppet', 'hold', 'chainAt', 'afterimage', 'ley', 'ley2', 'enlAnchor', 'ride', 'rk', 'kite', 'sigHeavy', 'dark', 'inDark', 'pirouette', 'hang', 'moon', 'rend', 'orbit', 'powder', 'gun', 'coin', 'reroll', 'fly', 'prisms', 'well', 'updraft', 'lofted', 'homing', 'briar', 'pod'];
 /** (1.10) The four skills threads are woven on. */
 const SLOT4 = new Set(['q', 'w', 'e', 'r']);
 /** (1.27.1) Skills an Echo augment may simply cast again (they hit and are done); the rest echo as a falling star. */
@@ -3995,7 +3996,7 @@ export class World {
       }
     }
     if (def && def.type === 'enl' && !this.recasting && this.abilityUnlocked(slot) && this.enlRecast(slot, def, x, z)) return; // (1.75) Ley Anchor's return
-    if (def && !this.recasting && (this.powderAgain(slot, x, z) || this.emberAgain(slot, x, z) || this.wellAgain(slot) || this.skyAgain(slot) || this.wyrmAgain(slot, x, z) || this.galeAgain(slot, x, z))) return; // (2.83.0) the Corsair's three that stand at once: her powder, her gun, her dice (sim/powderwork.js)
+    if (def && !this.recasting && (this.powderAgain(slot, x, z) || this.emberAgain(slot, x, z) || this.rimeAgain(slot, x, z) || this.wellAgain(slot) || this.skyAgain(slot) || this.wyrmAgain(slot, x, z) || this.galeAgain(slot, x, z))) return; // (2.83.0) the Corsair's three that stand at once: her powder, her gun, her dice (sim/powderwork.js)
     if (def && (def.type === 'sig' || def.rip || def.again) && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot, x, z)) return; // (1.36) a second press: the wheel bursts, the walker surfaces; (2.13.2) Fan of Knives' rip
     // (2.34.0) Under the world (Undertow) she casts nothing: three untouchable seconds are paid for with three seconds'
     // casting. (She could cast from under, unseen and untouchable, and the Breach was extra on top.)
@@ -5006,6 +5007,7 @@ export class World {
       if (d.kind === 'podAgain') { this.podAgain(d); continue; } // (2.84.0) sim/skywork.js
       if (d.kind === 'prismSplit') { this.prismSplit(d); continue; } // (2.83.0) sim/prismwork.js
       if (d.kind === 'wellBurst') { this.wellBurst(d); continue; } // (2.83.0) sim/wellwork.js
+      if (d.kind === 'rime') { this.rimeDelayed(d); continue; } // (2.89.0) sim/rimework.js
       if (d.kind === 'ember') { this.emberDelayed(d); continue; } // (2.88.0) sim/emberwork.js
       if (d.kind === 'powderFire') { this.powderFire(d); continue; } // (2.83.0) sim/powderwork.js
       if (d.kind === 'deckBall') { this.deckBall(d); continue; }
@@ -5285,6 +5287,7 @@ export class World {
     if (this.player && this.player.pod) this.podStep();
     if (this.player && this.player.prisms) this.prismStep(); // (2.83.0) sim/prismwork.js
     if (this.player && this.player.well) this.wellStep(dt); // (2.83.0) sim/wellwork.js
+    if (this.player && (this.player.slides || this.player.stone)) this.rimeStep(dt); // (2.89.0) sim/rimework.js
     if (this.player && (this.player.whirl || this.player.torrent || this.player.living)) this.emberStep(dt); // (2.88.0) sim/emberwork.js
     if (this.player && (this.player.powder || this.player.gun || this.player.coin)) this.powderStep(); // (2.83.0) sim/powderwork.js
     if (this.player && this.player.pirouette) this.pirouetteStep(); // (2.82.0) sim/veilwork.js
@@ -18433,6 +18436,7 @@ Object.assign(World.prototype, cancelMethods); // (2.72.0) sim/cancel.js
 Object.assign(World.prototype, skyworkMethods); // (2.84.0)
 Object.assign(World.prototype, prismworkMethods); // (2.83.0)
 Object.assign(World.prototype, wellworkMethods); // (2.83.0)
+Object.assign(World.prototype, rimeworkMethods); // (2.89.0) sim/rimework.js
 Object.assign(World.prototype, emberworkMethods); // (2.83.0) sim/emberwork.js
 Object.assign(World.prototype, powderworkMethods); // (2.83.0) sim/powderwork.js
 Object.assign(World.prototype, veilworkMethods); // (2.82.0) sim/veilwork.js

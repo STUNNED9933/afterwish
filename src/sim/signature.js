@@ -13,6 +13,7 @@
 import { RED } from './redwork.js';
 import { RKEY } from './rkeys.js'; // (2.86.0)
 import { GALE } from './galework.js'; // (2.87.0)
+import { RIME } from './rimework.js'; // (2.89.0)
 import { SW_SIGS } from './shieldwork.js';
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { FORM } from './forms.js';
@@ -428,6 +429,8 @@ export const sigMethods = {
       case 'pod': this.castPod(slot, x, z, a, dmg, say); break;
       case 'prism': this.castPrism(slot, x, z, a, dmg, say); break; // (2.83.0) sim/prismwork.js
       case 'well': this.castWell(slot, x, z, a, dmg, say); break; // (2.83.0) sim/wellwork.js
+      case 'flash': this.castFlash(slot, x, z, a, dmg, say); break; // (2.89.0) sim/rimework.js
+      case 'forb': this.castForb(slot, x, z, a, dmg, say); break;
       case 'whirl': this.castWhirl(slot, x, z, a, dmg, say); break; // (2.88.0) sim/emberwork.js
       case 'torrent': this.castTorrent(slot, x, z, a, dmg, say); break;
       case 'volcano': this.castVolcano(slot, x, z, a, dmg, say); break;
@@ -654,16 +657,8 @@ export const sigMethods = {
       }
     } else if (d.sig === 'brand') {
       if (d.close) {
-        // rime on everything in the circle; the next hit on each (World.sigStruck) shatters it
-        let n = 0;
-        for (const e of this.sigRingFoes(d.x, d.z, S.radius)) {
-          this.hitEnemy(e, d.dmg * S.first, { source: d.slot, noBrand: true });
-          if (e.dead) continue;
-          e.brandT = S.lasts; e.brand = { dmg: d.dmg, slot: d.slot, pid: this.cur.pid };
-          this.addFrost(e, BIND.frostBrand); // (1.42) rime is Hoarfrost
-          e.slowT = Math.max(e.slowT || 0, S.slowDur); e.slow = Math.max(e.slow || 0, S.slow);
-          n++;
-        }
+        // (2.89.0) jaws of ice: what they shut on is struck, and frozen (it was a brand, which the next hit set off)
+        let n = 0; for (const e of this.sigRingFoes(d.x, d.z, S.radius)) { this.hitEnemy(e, d.dmg * RIME.jaw.share, { source: d.slot, heavy: true }); if (e.dead) continue; this.addFrost(e, 3); this.iceBlock(e, RIME.jaw.freeze, d.slot); n++; }
         this.emit('sig', { k: 'close', slot: d.slot, sig: 'brand', x: d.x, z: d.z, radius: S.radius, n });
         return;
       }
@@ -826,7 +821,7 @@ export const sigMethods = {
         for (const e of this.sigLaneFoes(pr.x - cos, pr.z - sin, pr.a, 1 + S.endDepth, S.width + 1)) {
           this.hitEnemy(e, pr.dmg * S.end, { source: pr.slot });
           if (e.dead) continue;
-          if (!e.def.boss) this.stun(e, S.freeze);
+          if (!this.iceBlock(e, S.freeze, pr.slot) && !e.def.boss) this.stun(e, S.freeze); // (2.89.0) blocks, which can be sent
           this.addFrost(e, 2);
           n++;
         }
@@ -879,6 +874,7 @@ export const sigMethods = {
       }
     } else if (pr.keep) {
       this.dragonStep(pr, dt); // (28 Dec) her own dragon (dragonkit.js)
+    } else if (pr.sig === 'forb') { this.orbStep(pr, dt); // (2.89.0) sim/rimework.js
     } else if (pr.sig === 'whirl') { this.whirlStep(pr, dt); // (2.88.0) sim/emberwork.js
     } else if (pr.sig === 'volcano') { this.volcanoStep(pr);
     } else if (pr.sig === 'elder') { this.elderStep(pr, dt); // (2.87.0) sim/galework.js

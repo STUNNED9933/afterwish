@@ -49,9 +49,6 @@ export const PATH = {
   sharpshooter: {
     c: { name: 'Called Angle', text: 'From its first rebound on, the arrow always crits.' },
   },
-  frostbinder: {
-    c: { name: 'Walled In', text: 'The edges stand as walls of ice while they last. Nothing smaller than a boss gets through them, either way.' },
-  },
   leymage: {
     c: { name: 'Drawn Circle', text: 'Close it round the middle of your Ley Circle for 2 Resonance. With no circle standing, it draws one there for 7 seconds.' },
   },

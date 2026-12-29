@@ -220,7 +220,7 @@ u.run(9.5); // (2.88.0) it was a Line of Fire that rose again further on
   t.run(2.2); // (level 200) two of the lane's touches: with less haste the first may land while the ice is still locked after a shatter
   ok(t.es.some((e) => e.frostT > 0 && e.slowT > 0), 'and what stands in it is slowed and frosted');
   const u = setup('frostbinder', true, [[4, 0], [6, 2], [6, -2], [13, 0]]);
-  u.cast('w', u.e, 1.5);
+  u.cast('w', u.e, 0.6); u.w.command({ type: 'cast', slot: 'w', x: u.p.x + 5, z: u.p.z, free: true }); u.run(1); // (2.89.0) called, then thrown
   ok(u.fx('orbShards').length === 1, 'Shattering Orb: the shatter throws shards at the enemies round it');
 }
 // ---- Ley Mage

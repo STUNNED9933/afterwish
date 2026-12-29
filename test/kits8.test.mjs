@@ -413,7 +413,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
 {
   const { SIGIL, inTriangle } = await import('../src/sim/magekit.js');
   ok(inTriangle(1, 1, [0, 0], [4, 0], [0, 4]) && !inTriangle(3, 3, [0, 0], [4, 0], [0, 4]) && inTriangle(1, 1, [0, 0], [0, 4], [4, 0]), 'inside the triangle, either way round');
-  const hero = (spec = 'frostbinder') => /* (2.88.0: the Pyromancer's S is Combustion) */ {
+  const hero = (spec = null) => /* (2.89.0: the Sigil is the Mage's own; each path's S is another skill) */ {
     const w = make('mage'), p = w.player;
     p.job1 = true; p.level = 40; p.spec = spec; w.recalcMods(); w.recalcStats(); w.command({ type: 'autoTalents' }); steps(w, 1); p.stats.cdReset = 0; p.autoAttack = false; p.stats.crit = 0;
     const live = w.enemies.filter((e) => !e.dead);
@@ -424,7 +424,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   const at = (w, p, x, z) => { p.x = p.px = x; p.z = p.pz = z; };
   {
     const { w, p, live } = hero();
-    ok(w.kit.c.name === 'Rime Sigil' && w.kit.c.element === 'ice', 'the Frostbinder\'s is a Rime Sigil, in ice');
+    ok(w.kit.c.name === 'Threefold Sigil', 'the Mage\'s own Sigil');
     const [inside, crosser, outside] = live;
     const x0 = p.x, z0 = p.z; // she stands still: the corners go where she aims
     inside.x = x0 + 5; inside.z = z0 + 2; outside.x = x0 + 14; outside.z = z0 + 9; crosser.x = x0 + 6; crosser.z = z0 - 4;
@@ -436,7 +436,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
     ok(crosser.hp < crosser.maxHp, 'an enemy on the line between them is struck');
     w.command({ type: 'cast', slot: 'c', x: x0 + 5, z: z0 + 6, free: true }); steps(w, 2);
     ok(!p.sigil && p.sigilWalls && inside.hp < inside.maxHp && outside.hp === outside.maxHp, 'the third closes it: what is inside erupts, what is outside does not');
-    ok(inside.frostStacks > 0 || inside.frostT > 0 || inside.iceT > 0, 'and it is frosted (the Frostbinder\'s element)');
+    ok(!p.sigil, 'and that is all three');
     w.command({ type: 'cast', slot: 'c', x: x0 + 40, z: z0, free: true }); steps(w, 1); // (on cooldown: nothing)
     steps(w, Math.ceil((SIGIL.walls + 0.2) / CONFIG.TICK));
     ok(!p.sigilWalls, 'the edges burn out');
@@ -444,7 +444,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
     ok(p.sigil && Math.abs(p.sigil.pts[0][0] - x0 - SIGIL.reach) < 0.1, 'no further than 9 m away');
   }
   {
-    const { w, p, live } = hero('frostbinder');
+    const { w, p, live } = hero();
     const t = live[0]; t.x = p.x + 6; t.z = p.z;
     p.cd.c = 0; for (let i = 0; i < 3; i++) { w.command({ type: 'cast', slot: 'c', x: t.x, z: t.z }); steps(w, 20); }
     ok(!p.sigil && t.hp < t.maxHp, 'three on one spot: they burst there');

@@ -1,5 +1,5 @@
 // The Oracle of Ruin, part one: Ask Me Anything. The Ley Mage's life before this one, on the day somebody asked the wrong question. (What a dream is: src/sim/lives.js. How it is played: src/ui/dream.js.)
-export const PLACE = { map: 'mistcup', look: 'dawnglade', name: 'The Seven Lines', keep: [], houses: [[-16.6, -8.4], [17, -7.6], [-17.4, 5.6], [17.8, 6.2]], clear: 0, start: [0, -5.4],
+export const PLACE = { map: 'mistcup', look: 'dawnglade', name: 'The Seven Lines', keep: [], houses: [[-16.6, -8.4], [17, -7.6], [-17.4, 5.6], [17.8, 6.2]], clear: 0, start: [0, -5.4], foes: ['wishling'],
   crowd: [],
   dress: {
     ley: { at: [0, -8.6], n: 7, len: 30 },

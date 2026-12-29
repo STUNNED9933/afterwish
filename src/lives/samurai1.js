@@ -1,9 +1,9 @@
 // The Edge of Heaven, part one: There's a Crab in Your Bed. The Samurai's life before this one, on a day when nothing went wrong. (What a dream is: src/sim/lives.js. How it is played: src/ui/dream.js.)
-export const PLACE = { map: 'brinemark', look: 'coast', name: 'The Pearl Divers', keep: [], houses: [[-15.4, -9.4], [-4.6, -17.6], [8.8, -16.4], [17.6, -4.6], [-18.2, 3.6]], clear: 0, start: [-5, 5.4],
+export const PLACE = { map: 'windbreak', look: 'terrace', name: 'The Pearl Divers', keep: [], houses: [[-15.4, -9.4], [-4.6, -17.6], [8.8, -16.4], [17.6, -4.6], [-18.2, 3.6]], clear: 0, start: [-5, 5.4], trees: [[-13.4, 9.6, 1.1], [-20.4, -3.4, 1.2], [4.2, -20.6, 1.2], [20.8, -11, 1.1], [-10.8, -14.6, 0.9]], foes: ['scarab'],
   crowd: [['v_farmer_f', -11.6, -2.6, 'ual_Fixing_Kneeling'], ['v_farmer_f', 3.4, -11.6, 'ual_Idle_Talking_Loop'], ['v_elder_f', 5.2, -11.2, 'ual_Idle_Talking_Loop'], ['v_farmer_f', 12.6, 3.4, 'ual_Farm_Harvest'], ['v_child', 11, -9.6]],
   dress: {
     lines: [[[-15.4, 4.4, -7.4], [-4.6, 4.6, -15.4], 0.9, 8], [[8.8, 4.4, -14.2], [16.4, 4.4, -6.4], 0.8, 7]],
-    props: [['banner', -8.8, -11.6, { h: 4.2, rot: 0.4, tint: 0x2a5a8a, tintBy: 0.8 }], ['banner', 11.8, -10.6, { h: 4.2, rot: -0.4, tint: 0x2a5a8a, tintBy: 0.8 }], ['dock', 0, 15.6, { w: 5, rot: 0 }], ['bench', -8.4, -4.4, { w: 2.2, rot: 0.9 }], ['chest', 8.6, 4.6, { h: 0.8, rot: -0.6 }], ['lantern', -2.4, -10.4, { h: 1.9 }], ['lantern', 7.6, -8.2, { h: 1.9 }], ['firepit', 2.4, -8.8, { h: 1.8 }]],
+    props: [['banner', -8.8, -11.6, { h: 4.2, rot: 0.4, tint: 0x2a5a8a, tintBy: 0.8 }], ['banner', 11.8, -10.6, { h: 4.2, rot: -0.4, tint: 0x2a5a8a, tintBy: 0.8 }], ['dock', 13.4, 10.6, { w: 4.6, rot: 0.8 }], ['bench', -8.4, -4.4, { w: 2.2, rot: 0.9 }], ['chest', 8.6, 4.6, { h: 0.8, rot: -0.6 }], ['lantern', -2.4, -10.4, { h: 1.9 }], ['lantern', 7.6, -8.2, { h: 1.9 }], ['firepit', 2.4, -8.8, { h: 1.8 }]],
   } };
 const plain = { robe: 0x3a5a7a, trim: 0xe0d8c0, hair: 0x2a2420, scale: 1 };
 export const PEOPLE = {
@@ -51,7 +51,7 @@ export function* story(d) {
   yield d.goal('Apologise to the crabs', { hint: 'With the flat of the blade, they only want him back', count: () => [back, need], until: () => { for (const e of live) if (e.dead && !e.counted) { e.counted = true; back++; } if (back < need) more(); return back >= need; } });
   d.sweep(); d.move('lv_nao', 26, 30); d.move('lv_shizu', 28, 30); d.move('lv_kiku', 30, 30); d.move('lv_rin', 32, 30);
   yield d.dark(['Much later, when everybody has gone to bed.']);
-  d.dusk(); d.place(0.8, -6.6); d.move('lv_haru', 3, -6.2);
+  d.dusk(); d.place(1.2, -4.4); d.move('lv_haru', 2.4, -6.6);
   yield d.say([
     ['lv_haru', "I thought it was you. You always sit out here once there's nobody left to talk to.", { do: 'show', turn: 'you', view: 'two' }],
     ['lv_haru', "What are you like, when nobody's laughing?", { do: 'lean', turn: 'you', view: 'close' }],

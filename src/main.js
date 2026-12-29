@@ -11934,7 +11934,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     practiceSnap = JSON.stringify(account); practiceOn = true; practicePick = { cls, spec };
     world = makeWorld({ save: { ...practiceSave({ cls, appearance }, cls, spec), appearance }, cls, mode: 'explore', practice: true });
     dreamPlace(world, LIFE_FILES[L.id]); world.practice.god = true; world.practice.noCd = false; world.manaCost = () => 0;
-    renderer.preloadBodies(Object.keys(LIFE_FILES[L.id].BODIES || {})); renderer.setMap(world.map); renderer.dressDream(LIFE_FILES[L.id].PLACE.dress); resetViews(); sfx.unlock(); setMode('play'); arrive(world.map.name, { min: 400 });
+    renderer.preloadBodies([...Object.keys(LIFE_FILES[L.id].BODIES || {}), ...(LIFE_FILES[L.id].PLACE.foes || []), 'training_dummy']); renderer.setMap(world.map); renderer.dressDream(LIFE_FILES[L.id].PLACE.dress); resetViews(); sfx.unlock(); setMode('play'); arrive(world.map.name, { min: 400 });
     dream.start(LIFE_FILES[L.id], L, { show: (n, on) => renderer.dreamShow(n, on), moved: (id, x, z) => renderer.movePerson(id, x, z), shout: (id, t) => { if (id === 'me') { hud.say(renderer, { x: world.player.x, z: world.player.z }, hud.myName || 'You', t, 3.4); return; } const s = npcSpot(id); if (s) hud.say(renderer, s, NPCS[id].name, t, 3.2); }, dusk: (on) => document.body.classList.toggle('dream-dusk', on) });
   }
   function leaveDream(told) {

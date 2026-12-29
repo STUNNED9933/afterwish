@@ -1,9 +1,9 @@
 // The Pale Surgeon, part one: Just Until I Find It. The Frostbinder's life before this one, on the first night. (What a dream is: src/sim/lives.js. How it is played: src/ui/dream.js.)
 const BED = [7.4, -6.6];
-export const PLACE = { map: 'hearthstead', look: 'frost', name: 'The Fort on the Pass', keep: [], houses: [[-15.6, -8.6], [-5.6, -17.4], [6.4, -17.6], [16.8, -8.4], [-17.8, 4.6], [18.2, 5]], clear: 0, start: [-2, 5],
+export const PLACE = { map: 'hearthstead', look: 'frost', name: 'The Fort on the Pass', keep: [], houses: [[-15.6, -8.6], [-5.6, -17.4], [6.4, -17.6], [16.8, -8.4], [-17.8, 4.6], [18.2, 5]], clear: 0, start: [-2, 5], foes: ['imp'],
   crowd: [['v_farmer_m', -10.8, -4.4, 'ual_Sitting_Idle_Loop'], ['v_elder_m', -9.6, -6.4, 'ual_Sitting_Idle_Loop'], ['v_farmer_f', -11.2, -1.8, 'ual_Sitting_Talking_Loop'], ['v_miner_m', 10.6, 2.6, 'ual_Sitting_Idle_Loop'], ['v_farmer_f', 11.4, 0.2, 'ual_Sitting_Idle_Loop'], ['v_miner_m', -2.6, -11.6, 'ual_Idle_FoldArms_Loop']],
   dress: {
-    props: [['firepit', -8, -3.6, { h: 2 }], ['firepit', 9, 1.2, { h: 2 }], ['firepit', 0, -9.4, { h: 2.2 }], ['bench', 8.8, -6.8, { w: 2.2, rot: 1.5 }], ['chest', -6.4, 8, { h: 0.9, rot: 0.5 }], ['banner', -4.6, -12.6, { h: 4.6, tint: 0x40566e, tintBy: 0.75 }], ['banner', 4.6, -12.6, { h: 4.6, tint: 0x40566e, tintBy: 0.75 }], ['lantern', 6, -8.4, { h: 1.9 }]],
+    props: [['firepit', -8, -3.6, { h: 2 }], ['firepit', 9, 1.2, { h: 2 }], ['firepit', 0, -9.4, { h: 2.2 }], ['chest', -6.4, 8, { h: 0.9, rot: 0.5 }], ['banner', -4.6, -12.6, { h: 4.6, tint: 0x40566e, tintBy: 0.75 }], ['banner', 4.6, -12.6, { h: 4.6, tint: 0x40566e, tintBy: 0.75 }], ['lantern', 6, -8.4, { h: 1.9 }]],
     hidden: [['ice', 'icespire', ...BED, { h: 2.6, ice: true }], ['ice', 'icespire', BED[0] - 0.7, BED[1] + 0.4, { h: 1.5, rot: 1.2, ice: true }], ['ice', 'icespire', BED[0] + 0.7, BED[1] + 0.3, { h: 1.7, rot: 2.3, ice: true }]],
   } };
 const plain = { robe: 0x6a6a72, trim: 0xb8b0a0, hair: 0x4a3a2a, scale: 1 };

@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Two more dreams (2.98.0)
+
+- **The Edge of Heaven, part one** (`src/lives/samurai1.js`) and **The Pale Surgeon, part one** (`src/lives/frostbinder1.js`), each from level 30.
+- What the hero has in the air ends with the fight, so that it does not hang over a conversation; who is fought is loaded before the dream begins (`PLACE.foes`); things can be there only from some moment on (`dress.hidden`).
+
 ### A stopped frame (2.97.1)
 
 - The Samurai's There and Back asked the renderer for something that was not a function once an afterimage had been left, and the frame stopped there (`src/render/warfx.js`). `test/rendercalls.test.mjs` reads every effect for that kind of mistake, and an effect that fails no longer takes the rest of the moment with it (`handleEvent`, `src/main.js`).

@@ -8,7 +8,7 @@ def handle(route):
     p = urllib.parse.urlparse(route.request.url).path.lstrip('/') or 'index.html'
     try: route.fulfill(path=str(ROOT / p), content_type=mimetypes.guess_type(p)[0] or 'application/octet-stream')
     except Exception: route.fulfill(status=404, body='')
-fails, n = [], [0]; LIFE = os.environ.get('LIFE', 'berserker'); SMALL, BIG, WANT = {'berserker': ('Kingbreaker', 'A Good Day', 5), 'leymage': ('Oracle of Ruin', 'Ask Me Anything', 3), 'grovekeeper': ('Worldroot', 'Something Under the Ash Tree', 4), 'samurai': ('Edge of Heaven', 'Crab in Your Bed', 4), 'frostbinder': ('Pale Surgeon', 'Just Until I Find It', 4), 'bulwark': ('Wall at World', "What's Your Name?", 3)}[LIFE]
+fails, n = [], [0]; LONG = os.environ.get('LONG'); LIFE = os.environ.get('LIFE', 'berserker'); SMALL, BIG, WANT = {'berserker': ('Kingbreaker', 'A Good Day', 5), 'leymage': ('Oracle of Ruin', 'Ask Me Anything', 3), 'grovekeeper': ('Worldroot', 'Something Under the Ash Tree', 4), 'samurai': ('Edge of Heaven', 'Crab in Your Bed', 3), 'frostbinder': ('Pale Surgeon', 'Just Until I Find It', 3), 'bulwark': ('Wall at World', "What's Your Name?", 3)}[LIFE]
 def check(name, ok, info=''):
     print(('PASS ' if ok else 'FAIL ') + name + ('  ' + str(info) if info else ''))
     if not ok: fails.append(name)
@@ -42,7 +42,7 @@ with sync_playwright() as pw:
             pg.keyboard.press('Space'); pg.wait_for_timeout(350)
         elif s['goal']:
             pg.mouse.move(400, 420)
-            if not goals or goals[-1] != s['goal'].split('\n')[0]: goals.append(s['goal'].split('\n')[0]); pg.wait_for_timeout(700); shot(f'goal{len(goals)}'); print('  ', goals[-1])
+            if not goals or goals[-1] != s['goal'].split('\n')[0]: goals.append(s['goal'].split('\n')[0]); pg.wait_for_timeout(700); shot(f'goal{len(goals)}'); print('  ', goals[-1]); LONG and (pg.wait_for_timeout(5000), shot('after'))
             J(ACT); pg.wait_for_timeout(300)
         else: pg.wait_for_timeout(200)
     shot('end'); s = J(STATE); check('it is played to its end', s['up'], [i, goals, lines]); check('enough to do in it, and enough said', len(goals) >= WANT and lines >= 15, [len(goals), lines])

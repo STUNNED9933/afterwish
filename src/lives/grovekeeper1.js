@@ -1,6 +1,6 @@
 // The Worldroot, part one: Something Under the Ash Tree. The Grovekeeper's life before this one, on the day that she was needed. (What a dream is: src/sim/lives.js. How it is played: src/ui/dream.js.)
 const ASH = [0, -7.5], BABY = [1.7, -5.4];
-export const PLACE = { map: 'oldgrowth', name: 'The Wood', keep: ['tree', 'rock'], clear: 12.5, start: [-3, 5],
+export const PLACE = { map: 'oldgrowth', name: 'The Wood', keep: ['tree', 'rock'], clear: 12.5, start: [-3, 5], foes: ['wolf'],
   trees: [[...ASH, 2.5], [-9.6, -6.4, 1.3], [-11.2, 1.8, 1.15], [9.8, -9.4, 1.25], [11.6, -1.2, 1.1], [-6, -13.6, 1.35], [6.6, -14.6, 1.2], [-13, 9.6, 1.2], [13.4, 8.2, 1.1]],
   crowd: [],
   dress: { baby: BABY, props: [['standingstone', -7.6, 6.6, { h: 2.1 }], ['beehive', 9.4, 3.4, { h: 1.5 }], ['glint', 0.4, 10.6, { h: 0.9 }]] } };

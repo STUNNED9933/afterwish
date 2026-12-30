@@ -3912,7 +3912,7 @@ export class World {
     if (slot === 'e' && this.cls === 'mender' && (this.castSeq || 0) > seq) this.liftPast(ax0, az0); // sim/mender.js
     if (this.cls === 'mender' && p.spec && (this.castSeq || 0) > seq) this.menderPathCast(slot, x, z, ax0, az0); // sim/menderkit.js
     if (slot === 'q' && (this.castSeq || 0) > seq) { p.qAt = this.time; if (!this.recasting && !(this.kit.q && this.kit.q.ownWait)) p.cd.q = Math.min(p.cd.q, this.qPace()); } // (28 Dec) ownWait: Dragonsight's Q is a great blow, not the quick key: it keeps its cooldown
-    if (slot === 'q' && mine && (this.castSeq || 0) > seq) { p.qLast = this.time; this.qHold(); } // (2.105.0)
+    if (slot === 'q' && mine && (this.castSeq || 0) > seq) { p.qWhen = this.time; this.qHold(); } // (2.105.0)
     if (slot === 'q' && (this.castSeq || 0) > seq) this.comboOpen(qn); // (2.80.0)
     if (slot === 'e' && mine && (this.castSeq || 0) > seq) this.cwOpen('e'); // (2.104.0)
     if (slot === 'q' && p.spec === 'grovekeeper' && qn && (this.castSeq || 0) > seq) this.groveQ(qn, x, z); // (2.93.0)

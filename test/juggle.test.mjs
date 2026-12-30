@@ -4,6 +4,7 @@ import './helpers/legacy-skills.mjs';
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { AIR } from '../src/sim/juggle.js';
+World.prototype.qSoon = () => false; // (2.105.0) Q is driven by hand here, faster than anybody may press it: the half second between two of them is test/qfloor.test.mjs's
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const steps = (w, n) => { for (let i = 0; i < n; i++) { w.step(CONFIG.TICK); w.events.length = 0; } };

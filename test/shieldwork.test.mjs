@@ -24,7 +24,7 @@ for (const slot of Object.keys(COMBOS)) {
   ok(cd === 0 && C.length === 1 && C[0].name === COMBOS[slot].name, `${slot}: pressed, it is ${COMBOS[slot].name}: ${JSON.stringify(C)}`);
   ok(!ev.some((e) => e.type === 'castStart' && e.slot === slot), `${slot}: with no cast time`);
   ok(p.cd[slot] > 2, `${slot}: and its own cooldown runs (${(p.cd[slot] || 0).toFixed(1)})`);
-  ok((p.cd.q || 0) <= Math.max(COMBO.q, p.qLast + 0.5 - w.time) + 0.01 /* (2.105.0) at once, but never within half a second of her last */, `${slot}: Q is ready behind it`);
+  ok((p.cd.q || 0) <= Math.max(COMBO.q, p.qWhen + 0.5 - w.time) + 0.01 /* (2.105.0) at once, but never within half a second of her last */, `${slot}: Q is ready behind it`);
   ok(p.j3shield > 0 && p.j3shield <= p.stats.maxHp * COMBO.guardMost + 1, `${slot}: and her guard is up`);
   ok(!w.comboOf(slot), `${slot}: once`);
   ok(w.kit[slot].name !== COMBOS[slot].name, `${slot}: the skill is itself again`);

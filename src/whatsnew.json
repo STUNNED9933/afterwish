@@ -1,5 +1,12 @@
 [
  {
+  "version": "2.103.1",
+  "title": "The way out of the Sleeping Blade",
+  "items": [
+   "Fixed: standing near the way out in the Sleeping Blade could send you home in the middle of a run."
+  ]
+ },
+ {
   "version": "2.103.0",
   "title": "Somebody to ride",
   "items": [

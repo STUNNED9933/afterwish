@@ -175,5 +175,16 @@ const slay = (w) => { for (const e of w.enemies) if (e.realm && !e.dead) w.killE
   ok(hero(A).spirit.runs === 1 && hero(B).spirit.runs === 1, "each hero's own count for the day");
 }
 
+// --- (2.103.1) by the way out: a hall ended there, and the moment before the next one, do not end the run. Standing there on purpose still does
+{
+  const w = new World({ seed: 4, mode: 'explore', cls: 'warrior', save: realmHero({ cls: 'warrior', spec: 'bulwark', level: 60, gear: 'typical', story: 'done', seed: 4 }) }), p = w.player; w.step(1 / 60);
+  p.spirit = { ...cleanSpirit(null), open: 3 }; w.enterSpirit(1); const G = w.map.portals[0]; ok(!!G && !!w.delve, 'a hall has a way out');
+  const stand = (secs, hit) => { for (let i = 0; i < secs * 60 && w.delve; i++) { p.x = p.px = G.x; p.z = p.pz = G.z; p.hp = p.stats.maxHp; if (hit) p.combatAt = w.time; w.step(1 / 60); w.events.length = 0; } };
+  w.portalArmed = true; stand(4, true); ok(!!w.delve, 'fighting by the way out does not end the run');
+  for (const e of w.enemies) if (e.realm && !e.dead) w.killEnemy(e, p); p.combatAt = -99; w.portalArmed = true; stand(1.8, false); ok(!!w.delve, 'nor does waiting there for the next hall');
+  for (let i = 0; i < 120 && w.delve; i++) { p.x = p.px = 0; p.z = p.pz = 0; p.hp = p.stats.maxHp; w.step(1 / 60); } ok(w.delve && w.delve.room === 1, 'the next hall comes');
+  for (const e of w.enemies) e.aggro = false; w.enemies.length = 1; const G2 = w.map.portals[0]; for (let i = 0; i < 60 * 8 && w.delve; i++) { p.x = p.px = G2.x; p.z = p.pz = G2.z; p.combatAt = -99; w.enemies[0].x = 14; w.enemies[0].z = 14; w.step(1 / 60); } ok(!w.delve, 'and standing there on purpose is still the way out');
+}
+
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

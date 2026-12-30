@@ -164,6 +164,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The way out of the Sleeping Blade (2.103.1)
+
+- A hall ended beside its way out, or a wait there for the next one, sent the hero home and lost the run. It now takes three quiet seconds, as a boss's door does (`test/spirit.test.mjs`).
+
 ### Somebody to ride (2.103.0)
 
 Mounts. `Y` gets a hero on and off, `E` is a gallop, and Go calls the mount by itself for a long walk and climbs off when

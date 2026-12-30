@@ -8922,10 +8922,12 @@ export class World {
   bossDoorHeld() {
     const M = this.map && MAPS[this.map.id], p = this.player;
     // (2.16.8) and on an open map, a boss in the fight near the hero (Caelum's Granted fight by its doors: the same trap)
+    if (this.delve && this.delve.realm && this.delve.state !== 'done') return true; // (2.103.1) the Sleeping Blade's halls: the same trap (a hall ended by the way out, half a second there, and the whole run was lost)
     return !!(M && this.enemies.some((e) => e.def.boss && !e.dead && e.hp < e.maxHp && (M.bossOnly || (p && dist(e.x, e.z, p.x, p.z) < 30))));
   }
   portalBusy(p) {
     if (p && this.map && MAPS[this.map.id] && this.time - (p.combatAt ?? -1e9) < 3 && this.enemies.some((e) => e.def.boss && !e.dead && (MAPS[this.map.id].bossOnly || (e.hp < e.maxHp && dist(e.x, e.z, p.x, p.z) < 30)))) return true; // (2.16.0) a boss's room: mid-fight (struck or struck at in the last 3 s), its door waits. Fighting a boss that stood by the door, heroes waiting out a wind-up were taken out of the fight (tools/bossttk.mjs found it)
+    if (p && this.delve && this.delve.realm && this.delve.state !== 'done' && this.time - (p.combatAt ?? -1e9) < 3) return true; // (2.103.1) and in the Sleeping Blade's halls
     return !!(p && (p.dash || p.casting || (p.castLock || 0) > 0 || (p.atkWind || 0) > 0));
   }
 

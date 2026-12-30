@@ -100,7 +100,7 @@ run(120);
 check('a portal takes only the hero who stands in it', where(A).world.map.id === gate.to && where(B).world.map.id === 'greenwood', `${where(A).world.map.id} / ${where(B).world.map.id}`);
 check('Ann 2 keeps the copy alone', where(B).world.heroes.length === 1);
 
-// A rift takes the party members who are with you
+// (2.107.0) a floor of the Sleeping Blade is walked alone, party or not (the Echo Rift, which took the party along, gave way to it)
 sw.message(a, { t: 'cmd', cmd: { type: 'travel', to: 'town' } });
 sw.message(b, { t: 'cmd', cmd: { type: 'travel', to: 'town' } });
 run(6);
@@ -111,11 +111,12 @@ run(3);
 const C = last(c, 'welcome').pid;
 hero(A).bossKills.boss = 1;
 hero(A).tickets = 2;
-sw.message(a, { t: 'cmd', cmd: { type: 'echoRun', do: 'enter', tier: 1 } });
+sw.message(a, { t: 'cmd', cmd: { type: 'floor', do: 'enter', n: 1 } });
 run(6);
-check('a rift takes the leader and the party member beside them', where(A).world.map.id === 'delve' && where(B) === where(A) && where(A).world.delve && where(A).world.delve.run /* (2.68.0) */, `${where(A).key} ${where(B).key}`);
-check('...but not someone else in Haven', where(C).key === 'town' && where(C).world.heroes.length === 1);
-check('the shard is spent', hero(A).tickets === 1);
+check('a floor takes the one who drew the blade, and nobody of their party', where(A).world.map.id === 'delve' && where(B) !== where(A) && where(B).key === 'town' && where(A).world.heroes.length === 1 && where(A).world.delve && where(A).world.delve.floor === 1, `${where(A).key} ${where(B).key}`);
+check('...but not someone else in Haven', where(C).key === 'town' && where(C) === where(B));
+check('it asks for no shard', hero(A).tickets === 2);
+{ const s = last(a, 'snap'); check('and is told of the floor and its clock', s && s.delve && s.delve.floor === 1 && s.delve.limit === 300, JSON.stringify(s && s.delve).slice(0, 160)); }
 
 // Chat
 sw.message(c, { t: 'cmd', cmd: { type: 'chat', text: 'hello <b>world</b>\n' } });
@@ -145,7 +146,7 @@ sw.leave(d);
 // Leaving
 sw.leave(a);
 run(3);
-check('when one leaves, the other carries on in the rift', !sw.players.has(A) && where(B).world.map.id === 'delve' && where(B).world.delve.run && where(B).world.heroes.length === 1);
+check('when one leaves, the other is where they were', !sw.players.has(A) && where(B).key === 'town');
 {
   // (15 Dec) logging out leaves the party, as in MapleStory (1.12.10 kept your place)
   const pb = sw.players.get(B);

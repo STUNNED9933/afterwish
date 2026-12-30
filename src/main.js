@@ -1215,7 +1215,7 @@ function start(hot = {}) {
     online: () => openingNext !== 'offline',
     loading: () => loading.open, // (1.74.29) its lines wait behind the loading screen
     asked: (id) => { settings.asked = id; storeSettings(settings); }, // (2.102.0) sim/asked.js: said to the world once the hero is in it (wrenCallTick)
-    sound: (k) => { if (k === 'voice') sfx.clip('s_heart', { vol: 0.3, rate: 0.55 }); else if (k === 'chosen') sfx.weave(1); else sfx.clip('s_breath', { vol: 0.3, rate: 0.7 }); },
+    sound: (k) => { if (k === 'voice') sfx.clip('s_heart1', { vol: 0.3, rate: 0.55 }); else if (k === 'chosen') sfx.weave(1); else sfx.clip('s_breath1', { vol: 0.3, rate: 0.7 }); },
     onDone: ({ name, only }) => {
       document.body.classList.remove('op-on');
       if (only) { // (2.102.0) the night alone: into the world, where Elder Wren calls
@@ -13287,12 +13287,8 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'spiritEnd':
         if (ev.won && net && ev.hero !== undefined && ev.hero !== net.pid) break; // (a clear: each hero's own result; a loss is everyone's)
-        if (ev.won) {
-          const t = `${Math.floor(ev.secs / 60)}:${String(Math.floor(ev.secs % 60)).padStart(2, '0')}`;
-          hud.banner(`Grade ${ev.grade} · depth ${ev.tier} in ${t}`, `${ev.sand} Recasting Sand${ev.starfire ? `, ${ev.starfire} Starfire` : ''}${ev.ward > 1 ? `, ${ev.ward} Anvil Wards` : ev.ward ? ', an Anvil Ward' : ''}, and a chest.${ev.dayWard ? ' That was the third today: the day\'s Ward is yours.' : ''}${ev.best && !ev.first ? ' Your best time here.' : ''}${ev.first ? ` Depths open to ${ev.open}.` : ''}${ev.heroes > 1 ? ` (${Math.round(SPIRIT.party * 100 * (Math.min(4, ev.heroes) - 1))}% more, for coming together.)` : ''}${ev.full ? '' : ' (A third: today\'s full-pay clears are done.)'} The tear leads back.`);
-          sfx.levelUp();
-          hud.screenFlash(0.5);
-        } else {
+        if (ev.won) hud.banner(`Grade ${ev.grade}`, `${ev.sand} Recasting Sand, and a chest.`); // (2.107.0: the halls gave way to the floors; a run begun before that ends here)
+        else {
           hud.banner(ev.left ? 'You left the Spirit Realm' : 'The blade sleeps', ev.left ? 'The run is lost. Draw it again when you are ready.' : `Out of time in hall ${ev.room} of ${ev.of}. The tear leads back: draw it again when you are ready.`);
         }
         break;
@@ -13885,7 +13881,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'mount': // (2.103.0) sim/mounts.js
         if (ev.k === 'call') { sfx.tone(1250, 0.16, { vol: 0.12, slide: 900, attack: 0.02, wet: 0.4 }); sfx.tone(1900, 0.24, { vol: 0.13, slide: -700, delay: 0.2, attack: 0.02, wet: 0.4 }); later(520, () => { sfx.clip('step4', { vol: 0.3, rate: 0.55 }); sfx.clip('cloth2', { vol: 0.3, rate: 0.9, delay: 0.35 }); sfx.clip('dropLeather', { vol: 0.35, rate: 0.9, delay: 0.85 }); }); }
-        else if (ev.k === 'gallop') { sfx.clip('s_wind', { vol: 0.3, rate: 1.1 }); if (renderer.vfx) renderer.vfx.wake({ x0: ev.x, z0: ev.z, x1: ev.x + Math.cos(ev.a) * 3, z1: ev.z + Math.sin(ev.a) * 3, y: 0.8, width: 1.6, color: 0xffffff, color2: 0xcfe0d0, dur: 0.35, draw: 0.1 }); }
+        else if (ev.k === 'gallop') { sfx.clip('s_wind1', { vol: 0.3, rate: 1.1 }); if (renderer.vfx) renderer.vfx.wake({ x0: ev.x, z0: ev.z, x1: ev.x + Math.cos(ev.a) * 3, z1: ev.z + Math.sin(ev.a) * 3, y: 0.8, width: 1.6, color: 0xffffff, color2: 0xcfe0d0, dur: 0.35, draw: 0.1 }); }
         else if (ev.k === 'down') { sfx.clip('cloth3', { vol: 0.3 }); sfx.clip('step5', { vol: 0.3, rate: 0.8, delay: 0.42 }); }
         else if (ev.k === 'leap') { sfx.clip('cloth1', { vol: 0.35, rate: 1.2 }); if (ev.why === 'thrown') hintOnce('mountthrown', 'A hard blow throws you off. Y once it is quiet.', 5); }
         break;

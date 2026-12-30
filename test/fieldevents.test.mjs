@@ -56,6 +56,7 @@ const field = (level = 40) => { const w = new World({ seed: 8, mode: 'explore', 
     A.w.loadMap('greenwood', 'town'); run(A.w, 0.05); ok(!A.p.rune && A.p.runeLeft > 0, 'its power stays behind on its own map; the EXP goes with you'); }
   { const seen = new Set(), w = field(200); for (let i = 0; i < 60; i++) { w.happening = null; const e = w.startEvent('rune'); if (e) seen.add(e.rune); } ok(seen.size === RUNE_IDS.length, 'all of them come', [...seen].join()); }
   { const w = new World({ seed: 8, mode: 'explore', cls: 'warrior', save: { v: 2, level: 200 } }); w.loadMap('brokencircle', MAPS.brokencircle.portals[0].to); let any = false; for (let i = 0; i < 300; i++) { w.eventClock = 0; w.player.hp = w.player.stats.maxHp; w.step(CONFIG.TICK); any = any || !!w.happening; } ok(!any && !w.spawnMerchant(), "nothing of the kind in a boss's room, nor a merchant");
+    w.command({ type: 'lairPick', diff: 'normal' }); run(w, 0.2); // (2.107.0: the door stone asks the first time too, and the clock waits for the fight)
     ok(w.player.roomRun && w.player.roomRun.until > w.time + 1700, "and a boss's own room has its thirty minutes", JSON.stringify(w.player.roomRun)); w.player.roomRun.until = w.time; const evs = run(w, 0.2); ok(evs.some((e) => e.type === 'hallTimeUp' && e.door) && w.map.id !== 'brokencircle' && !w.player.roomRun, 'out of time: out by the door', w.map.id); }
 }
 { // a Bounty Hunt: thirty seconds of waves, paid in EXP by your share; no gear

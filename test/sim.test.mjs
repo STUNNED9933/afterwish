@@ -2521,12 +2521,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   {
     const { makeSnapshot, applySnapshot } = await import('../src/net/sync.js');
     const w = hero({ tickets: 2, bossKills: { boss: 1 }, tierMax: 2, worldTier: 2 });
-    w.addHero(1, { name: 'F', cls: 'rogue', save: { v: 2, cls: 'rogue', level: 60 } });
-    w.command({ type: 'echoRun', do: 'enter', tier: 1 }); w.runCommands();
+    // (nobody else in it: a floor is walked alone)
+    w.command({ type: 'floor', do: 'enter', n: 3 }); w.runCommands(); // (2.107.0: the Echo Rift gave way to the Sleeping Blade's floors)
     const friend = new World({ seed: 9, cls: 'rogue', mode: 'explore' });
     friend.loadMapMirror('town');
-    applySnapshot(friend, JSON.parse(JSON.stringify(makeSnapshot(w, 1, {}))));
-    check('co-op: a friend gets the same stretch of the rift, its walls and its glints (2.68.0)', friend.map.id === 'delve' && friend.delve && friend.delve.run && friend.map.run.seed === w.map.run.seed && friend.obstacles.length === w.obstacles.length && friend.delve.got === w.delve.got);
+    applySnapshot(friend, JSON.parse(JSON.stringify(makeSnapshot(w, w.heroes[0].player.pid || w.heroes[0].pid || 0, {}))));
+    check('online: whoever is on a floor sees the same rooms and walls as the server (2.107.0)', friend.map.id === 'delve' && friend.delve && friend.delve.floor === 3 && friend.map.dun && JSON.stringify(friend.map.dun.rooms) === JSON.stringify(w.map.dun.rooms) && friend.obstacles.length === w.obstacles.length, `${friend.map.id} ${friend.obstacles.length} ${w.obstacles.length}`);
   }
 }
 // --- 0.27: rogue subclasses get their own Q, W and E -----------------------------------
@@ -7433,7 +7433,7 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
   // (1.10.3) signatures: the cage rises round where you stood and its floor erupts; you can't walk out through it
   const { geared: gs3 } = await import('./balance.mjs');
   const w = new World({ seed: 51, mode: 'explore', cls: 'warrior', save: gs3('warrior', 100, 6) });
-  w.loadMap('wardengate', 'town');
+  w.loadMap('wardengate', 'town'); w.step(CONFIG.TICK); w.lairPick('normal'); // (2.107.0: the door stone asks the first time too)
   const p = w.player, e = w.enemies.find((x) => x.def.boss);
   p.x = e.x + 7; p.z = e.z; p.hp = p.stats.maxHp;
   const atk = e.def.attacks.find((a) => a.name === 'lockdown');

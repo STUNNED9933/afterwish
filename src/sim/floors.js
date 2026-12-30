@@ -55,6 +55,32 @@ export const floorSays = (n) => { const k = floorKind(n), T = floorTwist(n); ret
 // @floor-fit (tools/floorfit.mjs rewrites from here to the end marker): at some floors, how tough the crowd is and how tough the boss is; between them, a line
 export const FLOOR_FIT = { 1: [0.404, 0.0871], 2: [0.173, 0.134], 3: [0.385, 0.114], 4: [0.833, 0.172], 5: [1.53, 0.207], 6: [2.69, 0.224], 7: [1.12, 0.231], 8: [6.08, 1.22], 9: [4.38, 1.28], 10: [10.7, 1.49], 11: [5.84, 1.06], 12: [3.01, 0.858], 13: [4.16, 0.778], 14: [4.25, 1.15], 15: [8.85, 1.28], 16: [17.4, 0.963], 17: [5.61, 1.14], 18: [3.34, 0.962], 20: [11.7, 1.46], 21: [12.9, 1.15], 22: [4.88, 1.22], 23: [9.06, 1.23], 24: [8.23, 1.05], 25: [10.7, 1.13], 26: [8.74, 0.718], 27: [2.9, 0.345], 28: [2.29, 0.523], 29: [2.65, 0.757], 30: [8.65, 1.31], 31: [7.29, 1.03], 32: [3.95, 0.944], 33: [9.01, 0.893], 34: [4.27, 0.83], 35: [5.16, 0.978], 36: [6.84, 0.817], 37: [4.18, 0.918], 41: [3.31, 0.669], 42: [4.1, 1.01], 43: [5.11, 1.35], 44: [5.53, 0.994], 45: [6.3, 1.2], 46: [8.99, 0.946], 47: [3.76, 1.16], 48: [5.65, 1.33], 50: [7.1, 1.42], 51: [10.2, 1.24], 52: [2.12, 1.18], 53: [8.27, 0.944], 54: [7.34, 1.58], 55: [7.56, 1.41], 56: [7.42, 0.945], 57: [5.02, 0.782], 58: [3.59, 0.888], 59: [6.32, 1.75], 60: [16.5, 2.3] };
 // @floor-fit-end
+// The board is by the clock, so the paths are evened here as the bosses' ledger and the field's (ledger.js) even them elsewhere: rooms of clumps suit an Assassin and tire a Dawnwing. [crowd at EVEN_AT's levels, boss at them], on top of those.
+export const EVEN_AT = [29, 74, 139];
+// @floor-even (tools/floorfit.mjs --even rewrites from here to the end marker)
+// (half way there and no more, and the crowd only: a hero whose blows halve at a door feels it, and a boss of 45 seconds is too short to measure anybody by)
+export const FLOOR_EVEN = {
+  berserker: [[0.87, 0.93, 0.77], [1, 1, 1]],
+  bulwark: [[0.86, 1.01, 0.91], [1, 1, 1]],
+  sharpshooter: [[1.4, 1.09, 1.05], [1, 1, 1]],
+  windrunner: [[1.04, 0.7, 0.7], [1, 1, 1]],
+  assassin: [[0.7, 0.7, 0.7], [1, 1, 1]],
+  shadowdancer: [[0.81, 0.84, 0.9], [1, 1, 1]],
+  pyromancer: [[0.91, 0.76, 0.86], [1, 1, 1]],
+  frostbinder: [[0.91, 0.83, 0.74], [1, 1, 1]],
+  whalesinger: [[1.09, 1.13, 1.25], [1, 1, 1]],
+  soulstitcher: [[0.74, 0.82, 1.03], [1, 1, 1]],
+  dawnwing: [[0.99, 1.4, 1.13], [1, 1, 1]],
+  samurai: [[1.04, 1.21, 0.99], [1, 1, 1]],
+  grovekeeper: [[1.11, 1.0, 1.17], [1, 1, 1]],
+  leymage: [[1.01, 1.18, 1.09], [1, 1, 1]],
+  corsair: [[1.05, 1.21, 1.15], [1, 1, 1]],
+};
+// @floor-even-end
+export function floorEven(spec, level, boss) {
+  const T = FLOOR_EVEN[spec]; if (!T) return 1; const L = T[boss ? 1 : 0], A = EVEN_AT; if (level <= A[0]) return L[0];
+  for (let i = 1; i < A.length; i++) if (level <= A[i]) return L[i - 1] + ((L[i] - L[i - 1]) * (level - A[i - 1])) / (A[i] - A[i - 1]); return L[A.length - 1];
+}
 /** [the crowd's health, the boss's health] at a floor. */
 export function floorFit(n) {
   const K = Object.keys(FLOOR_FIT).map(Number).sort((a, b) => a - b); if (n <= K[0]) return FLOOR_FIT[K[0]]; const late = 1 + FLOORS.late * Math.max(0, n - FLOORS.rise);

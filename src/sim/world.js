@@ -218,7 +218,7 @@ import { emberMethods, cleanEmber, burnExtra, DRAUGHT, roadRes } from './emberro
 import { danceMethods, dancesOf, SHARED } from './dance.js'; // (2.39.0) the bosses' own dances
 import { kindledMethods } from './kindled.js'; // (2.16.8) Burning heroes' Kindled gear
 import { worldBossMethods, cleanWorldBoss } from './worldboss.js'; // (2.20.0) the World Boss
-import { floorMethods, buildFloorMap, dunClamp, cleanFloors } from './floors.js'; // (30 Dec) the floors: not open yet
+import { floorMethods, buildFloorMap, dunClamp, cleanFloors, floorEven } from './floors.js'; // (30 Dec) the floors: not open yet
 import { spiritMethods, cleanSpirit, SPIRIT_ROOMS } from './spirit.js'; // (2.21.0) the Spirit Realm (the Sleeping Blade's timed halls)
 import { gauntletMethods, cleanGauntlet } from './gauntlet.js'; // (2.16.0) the Echo Gauntlet, in place of the Ring's waves // (2.16.0) Bossing 2.0: lives, the Break, signature mechanics, results
 import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
@@ -15706,6 +15706,7 @@ export class World {
       if (p.gale >= FORM.galeMax) this.emit('galeFull', { x: p.x, z: p.z });
     }
     let dmg = base;
+    if (e.realm && this.delve && this.delve.floor && !opts.raw && !opts.fielded && p.spec) dmg *= floorEven(p.spec, p.level, !!e.realmBoss); // (2.107.0) sim/floors.js: a floor is by the clock
     if (!e.def.boss && !e.def.dummy && !e.tide && !opts.raw && !this.trial && !opts.fielded /* (2.91.0) a copy of a blow that has had it */) dmg *= fieldFactor(p.spec, p.level); // (2.54.0) sim/ledger.js: the twelve clear a field as fast as each other
     else if ((e.def.boss || e.def.dummy) && base > 0 && !opts.raw && !opts.fielded && p.spec) dmg *= bossQ(p.spec, p.level, opts.source); // (2.106.0) sim/bossq.js: her Q is a good part of what she does to a boss (a dummy stands for one)
     // (1.74.36) a form's finale (sim/forms.js FINALE): its blows hit harder, and each enemy it strikes first loses a share

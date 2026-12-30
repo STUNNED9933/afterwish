@@ -24,5 +24,7 @@ ok(new Set(Object.keys(SPECS).map((s) => VOICE[s].join())).size === Object.keys(
 for (const [n, S] of Object.entries(SKILLS)) for (const c of S.slice(0, 2)) if (c) ok(there(c), `${n}: ${c} is there`);
 for (const v of Object.values(FORM_VOICE)) ok(v.slice(0, 2).every(there), `a form's voice: ${v}`);
 for (const [k, [c, n]] of Object.entries(STRUCK)) ok(fs.existsSync(new URL(`../assets/sfx/${c}${n}.mp3`, import.meta.url)), `struck ${k}: ${c}`);
+// (2.107.0) every clip asked for by name is there: the star's voice in the opening ('s_heart') and a gallop's wind ('s_wind') were asked for without their number, and nothing played
+{ const have = new Set(fs.readdirSync(new URL('../assets/sfx', import.meta.url)).map((f) => f.replace(/\.\w+$/, ''))), main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'); for (const m of main.matchAll(/sfx\.clip\('([\w-]+)'/g)) ok(have.has(m[1]), `the clip "${m[1]}" is there`); }
 console.log(`skillsounds: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -215,6 +215,7 @@ import { emberMethods, cleanEmber, burnExtra, DRAUGHT, roadRes } from './emberro
 import { danceMethods, dancesOf, SHARED } from './dance.js'; // (2.39.0) the bosses' own dances
 import { kindledMethods } from './kindled.js'; // (2.16.8) Burning heroes' Kindled gear
 import { worldBossMethods, cleanWorldBoss } from './worldboss.js'; // (2.20.0) the World Boss
+import { floorMethods } from './floors.js'; // (30 Dec) the floors: not open yet
 import { spiritMethods, cleanSpirit, SPIRIT_ROOMS } from './spirit.js'; // (2.21.0) the Spirit Realm (the Sleeping Blade's timed halls)
 import { gauntletMethods, cleanGauntlet } from './gauntlet.js'; // (2.16.0) the Echo Gauntlet, in place of the Ring's waves // (2.16.0) Bossing 2.0: lives, the Break, signature mechanics, results
 import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
@@ -5606,7 +5607,7 @@ export class World {
     if (p.woundT > 0) p.woundT -= dt; // (1.10.3)
     if (p.arriveT > 0) p.arriveT -= dt; // (1.45)
     if (p.shop && p.shop.owned && p.shop.owned.length !== p.shopSeen) { p.shopSeen = p.shop.owned.length; this.shopSync(p); } // (1.46) the account's prizes reach this hero
-    if (this.delve && this.map.id === 'delve' && this.cur === this.heroes[0]) { if (this.delve.run) this.runStep(dt); else if (this.delve.realm) this.spiritStep(dt); else this.stepDelve(dt); } // (2.21.0) a Spirit Realm run is a delve with a clock (sim/spirit.js)
+    if (this.delve && this.map.id === 'delve' && this.cur === this.heroes[0]) { if (this.delve.run) this.runStep(dt); else if (this.delve.floor) this.floorStep(dt); else if (this.delve.realm) this.spiritStep(dt); else this.stepDelve(dt); } // (2.21.0) a Spirit Realm run is a delve with a clock (sim/spirit.js)
     if (this.map && this.map.id === 'keep' && !this.edricHere && this.mode === 'explore' && (this.cur === this.heroes[0] || this.travelHook) && this.questState('edric') === 'active') this.spawnEdric(); // (0.58.1) on the server: anyone who has the quest
     if (p.barrage) {
       // Barrage: the next arrow when its moment comes, at the same target if it still stands, else the nearest.
@@ -12807,6 +12808,7 @@ export class World {
   startDelve(delve) {
     this.delve = delve;
     if (delve.run) { this.loadMap('delve', delve.from); return this.runSpawn(); } // (2.68.0) the Echo Rift (sim/echorun.js)
+    if (delve.floor) { this.loadMap('delve', delve.from); return this.floorSpawn(); } // (30 Dec) sim/floors.js
     if (delve.realm) { this.loadMap('delve', delve.from); return this.spiritSpawn(); } // (2.21.0) the Spirit Realm (sim/spirit.js)
     this.loadMap('delve', 'asterfell');
     this.delveSpawn();
@@ -15750,6 +15752,7 @@ export class World {
       { const add = (this.mods.hyperDmg || 0) + (e.def.boss || e.boss ? this.mods.bossDmg || 0 : 0); if (add > 0) { dmg *= 1 + add; gearM *= 1 + add; } }
       { const D = this.enemyDefence(e); if (D > 0) { const ied = Math.min(1, this.mods.ied || 0); dmg *= Math.max(0, 1 - D * (1 - ied)); if (ied > 0 && D < 1) gearM *= (1 - D * (1 - ied)) / (1 - D); } }
       if (stunned) dmg *= CONFIG.STUN_DAMAGE_BONUS;
+      if (e.floorGuard && this.delve && this.delve.floor) { const b = this.enemyById(e.floorGuard); if (b && !b.dead) dmg *= 0.25; else e.floorGuard = 0; } // (30 Dec) the bannerman stands (sim/floors.js)
       if (e.vulnT > 0) dmg *= 1 + e.vuln;
       if (e.exposedT > 0 && e.exposedPid === this.cur.pid) dmg *= 1.15;
       if (p.unwishedT > 0 && this.mods.unwished) dmg *= 1 + 0.25 * this.pot('unwished'); // The Unwished Crown, after a Doom avoided
@@ -18444,6 +18447,7 @@ Object.assign(World.prototype, emberMethods); // (2.38.0) sim/emberroad.js
 Object.assign(World.prototype, danceMethods); // (2.39.0) sim/dance.js
 Object.assign(World.prototype, kindledMethods); // (2.16.8) sim/kindled.js
 Object.assign(World.prototype, gauntletMethods); // (2.16.0) sim/gauntlet.js
+Object.assign(World.prototype, floorMethods); // (30 Dec) sim/floors.js
 Object.assign(World.prototype, spiritMethods); // (2.21.0) sim/spirit.js
 Object.assign(World.prototype, worldBossMethods); // (2.20.0) sim/worldboss.js
 Object.assign(World.prototype, followMethods); // (1.72) sim/follows.js

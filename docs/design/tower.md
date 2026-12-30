@@ -42,3 +42,12 @@ Stars pay once each, in looks: a mount at a big wall, a title, a frame for the b
 ## The board
 
 Stars first, then total time. For everybody, and one for each class. Each floor also keeps its best time and who holds it.
+
+## Measured (30 December 2026, `tools/floorfit.mjs`, all fifteen paths, one run each, an average player's hands)
+
+- **What the Sleeping Blade is today:** at a depth's own level the middle path is through in about a minute of the five, and nobody falls. It has no walls.
+- **A few enemies with a great deal of health break the classes apart** (a floor ended in a fifth of the middle time by the Assassin). Many ordinary ones do not. So ordinary floors are waves (`WAVES`), and only walls are one strong enemy.
+- **Floors 1 to 40, at the floor's own level:** nearly every path clears every ordinary floor, most with two stars. Small walls stop about half. Big walls stop twelve to fifteen of fifteen.
+- **Six levels on, with the gear that comes with them,** floors 5 and 10 are cleared by all fifteen; twelve levels on, with three stars.
+- **Floors 41 to 50** stay at level 200 and only grow harder. Nobody in ordinary gear clears 45 or 50.
+- **Still to do:** parrying well hardly helps at a wall yet (floors 5 and 10 with hands that answer 95 blows in 100 instead of 50: the same). It should be the other way through. And at 200 the Grovekeeper and the Whalesinger are the slowest on many floors, the Assassin, Berserker and Bulwark the fastest.

@@ -4379,65 +4379,44 @@ if (!open) covers.push(cover(at, true));
   // (2.21.0) The Sleeping Blade's window: the depths this hero has opened, the best time at each, what a clear pays
   // today, and the button that draws it (sim/spirit.js). Ko Ko, 22 December 2026: "dungeons to be a fun and simple
   // gameplay loop that players could enjoy and also get to feel their strength".
+  /**
+   * (2.104.1) Ko Ko, 30 December 2026: "it does not let me scroll down to easier level. Also should improve the UI so players won't have to scroll so much, but still make it look good." All of it is on one screen: every depth there is
+   * is a tile (all the opened ones can be gone to again: the easy ones used to be "behind you"), and what the one picked pays stands beside them with its button.
+   */
   let spiritPick = 0; // (2.77.2) the depth looked at
   function renderSpirit() {
-    const p = world.player, rec = cleanSpirit(p.spirit);
+    const p = world.player, rec = cleanSpirit(p.spirit), clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
     let why = null;
     try { why = world.spiritWhy(p); } catch (e) { why = null; } // (online this world is the server's picture: the server world has the last word either way)
     const today = rec.day === Math.floor(Date.now() / 86400000) ? rec.runs : 0, left = Math.max(0, SPIRIT.daily - today);
     $('talk-role').textContent = 'A sword nobody forged';
     $('talk-name').textContent = 'The Sleeping Blade';
     $('talk-keys').classList.add('hidden');
-    const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-    $('talk-line').textContent = talkNote || `Draw it, and you and your party are pulled into the Spirit Realm: three halls of packs, the keepers, then the heart of the blade. You have ${clock(SPIRIT.time)} and ${SPIRIT.lives} lives.${why ? '\n\n' + why : ''}`;
-    const list = $('talk-quests');
-    list.innerHTML = '';
-    // (2.77.2) Ko Ko: "The grade pay is hard to read. no icons for the rewards either ... Also highlight that it should be cleared daily for players who want to min max by emphasizing that the
-    // rewards are refreshed daily". The day's three clears first, as three marks to fill, then the depths; the one picked shows what each grade pays, in pictures.
-    const now = new Date(), wait = Math.max(1, Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now.getTime()) / 60000));
-    const day = document.createElement('div');
-    day.className = `sp-day${left ? '' : ' done'}`;
-    day.innerHTML = `<div class="sp-day-head"><b>${left ? 'Full rewards today' : 'All of today\'s full rewards taken'}</b><span class="sp-daily">New every day</span></div>
-      <div class="sp-marks">${Array.from({ length: SPIRIT.daily }, (_, i) => `<div class="sp-mark${i < today ? ' got' : i === today ? ' next' : ''}"><i>${i < today ? '✓' : i + 1}</i><span>Clear ${i + 1}</span>${i === SPIRIT.daily - 1 ? `<em>${goodImg('ward', 'small')}and an Anvil Ward</em>` : ''}</div>`).join('')}</div>
-      <p>${left ? `${left} of ${SPIRIT.daily} left.` : 'More clears pay a third, and still count for your best times.'} Three more in <b>${wait >= 60 ? `${Math.floor(wait / 60)}h ${wait % 60}m` : `${wait}m`}</b>. The Anvil Ward needs a depth that is still a fight for you.</p>`;
-    list.appendChild(day);
-    const leader = !net || net.role === 'host' || !!net.server;
-    const open = spiritOpen(rec, p.level), from = Math.max(1, open - 7), FIT = { easy: 'You are well past this one', even: 'About your strength: hard alone, but it can be done', party: 'Best with a party' };
-    const deepest = Array.from({ length: open }, (_, i) => i + 1).filter((t) => spiritFit(t, p.level) !== 'party').pop() || open;
-    const pick = spiritPick >= from && spiritPick <= open ? spiritPick : Math.max(from, deepest);
+    $('talk-line').textContent = talkNote || `Draw it, and you and your party are in the Spirit Realm: five halls, ${clock(SPIRIT.time)} on the clock, ${SPIRIT.lives} lives each.`;
+    const list = $('talk-quests'), now = new Date(), wait = Math.max(1, Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now.getTime()) / 60000));
+    const leader = !net || net.role === 'host' || !!net.server, open = spiritOpen(rec, p.level), FIT = { easy: 'You are well past this one', even: 'About your strength: hard alone, but it can be done', party: 'Best with a party' };
+    const deepest = Array.from({ length: open }, (_, i) => i + 1).filter((d) => spiritFit(d, p.level) !== 'party').pop() || open, pick = spiritPick >= 1 && spiritPick <= open ? spiritPick : deepest;
     const third = left ? 1 : SPIRIT.thin, party = Math.max(1, Math.min(4, (world.heroes || []).length || 1));
-    const amount = (g, t, thin = third) => { const y = spiritPay(t, g, party); return { sand: Math.max(1, Math.round(y.sand * thin)), starfire: Math.round(y.starfire * thin), chest: y.chest }; };
-    for (let t = open; t >= from; t--) {
-      const best = rec.best[t], fit = spiritFit(t, p.level), on = t === pick, mine = best ? spiritGrade(best) : null;
-      const el = document.createElement('div');
-      el.className = `quest sp-depth${on ? ' on' : ''}`;
-      el.dataset.depth = String(t);
-      const head = `<h4>Depth ${t} <span class="sp-lv">level ${spiritLevel(t)}</span><small>${best ? `your best ${clock(best)}` : 'not cleared yet'}</small></h4>`;
-      if (!on) {
-        const A = amount('A', t);
-        el.innerHTML = `${head}<div class="rewards rw-line"><span class="sp-fit ${fit}">${fit === 'easy' ? 'Easy for you' : fit === 'even' ? 'About your strength' : 'Best with a party'}</span>${chipsOf(`${A.sand} Recasting Sand${A.starfire ? ` · ${A.starfire} Starfire` : ''}`)}</div>`;
-        const see = document.createElement('button');
-        see.type = 'button'; see.className = 'ghost tiny'; see.textContent = `Look at depth ${t}`;
-        see.addEventListener('click', () => { spiritPick = t; renderSpirit(); });
-        el.appendChild(see);
-        list.appendChild(el);
-        continue;
-      }
-      el.innerHTML = `${head}<div class="goal"><b class="sp-fit ${fit}">${FIT[fit]}</b></div>
-        <div class="sp-grades" role="table" aria-label="What each grade pays">${SPIRIT.grades.map(([g, at]) => { const y = amount(g, t); return `<div class="sp-grade g-${g}${mine === g ? ' mine' : ''}" role="row"><b class="sp-g">${g}</b><span class="sp-by">${g === 'C' ? 'in time' : `under ${clock(SPIRIT.time * at)}`}</span>
-          <span class="sp-pay">${goodImg('sand')}<b>${y.sand}</b><small>Recasting Sand</small></span>${y.starfire ? `<span class="sp-pay">${goodImg('starfire')}<b>${y.starfire}</b><small>Starfire</small></span>` : ''}<span class="sp-pay">${goodImg('cache')}<small>${y.chest === 'gilded' ? 'Gilded chest' : 'Wooden chest'}</small></span>${mine === g ? '<em>Your best</em>' : ''}</div>`; }).join('')}</div>
-        ${rec.top >= t ? '' : `<div class="rewards rw-line sp-first"><span>First clear</span>${chipsOf('an Anvil Ward')}</div>`}
-        <p class="sp-note">${party > 1 ? `With your party of ${party}, everyone is paid ${Math.round(SPIRIT.party * 100 * (party - 1))}% more (counted above).` : `Each friend you bring adds ${Math.round(SPIRIT.party * 100)}% for everyone.`}</p>`;
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'primary';
-      btn.textContent = !leader ? 'The party leader draws it' : 'Draw the blade';
-      btn.disabled = !leader || !!why;
-      btn.addEventListener('click', () => { setMode('play'); applyNow({ type: 'spirit', do: 'enter', tier: t }); });
-      el.appendChild(btn);
-      list.appendChild(el);
-    }
-    if (from > 1) { const more = document.createElement('p'); more.className = 'setting-desc'; more.textContent = `Depths 1 to ${from - 1} are behind you.`; list.appendChild(more); }
+    const amount = (g, d) => { const y = spiritPay(d, g, party); return { sand: Math.max(1, Math.round(y.sand * third)), starfire: Math.round(y.starfire * third), chest: y.chest }; };
+    // (2.77.2) Ko Ko: "highlight that it should be cleared daily ... by emphasizing that the rewards are refreshed daily": the day's three clears, as marks to fill
+    const day = `<div class="sp-day${left ? '' : ' done'}"><div class="sp-day-head"><b>${left ? 'Full rewards today' : 'Full rewards taken'}</b><span class="sp-daily">New every day</span></div>
+      <div class="sp-marks">${Array.from({ length: SPIRIT.daily }, (_, i) => `<span class="sp-mark${i < today ? ' got' : i === today ? ' next' : ''}" title="Clear ${i + 1} of ${SPIRIT.daily} today${i === SPIRIT.daily - 1 ? ', at a depth that is still a fight for you: an Anvil Ward as well' : ''}"><i>${i < today ? '✓' : i + 1}</i>${i === SPIRIT.daily - 1 ? `${goodImg('ward', 'small')}` : ''}</span>`).join('')}</div>
+      <p>${left ? '' : 'More clears pay a third. '}Three more in <b>${wait >= 60 ? `${Math.floor(wait / 60)}h ${wait % 60}m` : `${wait}m`}</b></p></div>`;
+    const tile = (d) => {
+      const best = rec.best[d], shut = d > open, fit = shut ? '' : spiritFit(d, p.level), g = best ? spiritGrade(best) : '';
+      return `<button type="button" class="sp-tile ${fit}${d === pick ? ' on' : ''}${shut ? ' shut' : ''}" data-tile="${d}" ${shut ? 'aria-disabled="true"' : ''} aria-pressed="${d === pick}" title="${shut ? 'Not open yet. Clear the deepest one you have, and more open.' : `Depth ${d}, level ${spiritLevel(d)}. ${FIT[fit]}.${best ? ` Your best: ${g}, ${clock(best)}.` : ''}`}"><b>${d}</b><small>Lv ${spiritLevel(d)}</small>${g ? `<em class="g-${g}">${g}</em>` : ''}</button>`;
+    };
+    const best = rec.best[pick], fit = spiritFit(pick, p.level), mine = best ? spiritGrade(best) : null;
+    const row = ([g, at]) => { const y = amount(g, pick); return `<div class="sp-grade g-${g}${mine === g ? ' mine' : ''}" role="row"><b class="sp-g">${g}</b><span class="sp-by">${g === 'C' ? 'in time' : `under ${clock(SPIRIT.time * at)}`}</span>
+      <span class="sp-pay" title="Recasting Sand">${goodImg('sand')}<b>${y.sand}</b></span><span class="sp-pay" title="Starfire">${y.starfire ? `${goodImg('starfire')}<b>${y.starfire}</b>` : ''}</span><span class="sp-pay" title="${y.chest === 'gilded' ? 'A gilded chest' : 'A wooden chest'}">${goodImg('cache')}<small>${y.chest === 'gilded' ? 'Gilded' : 'Wooden'}</small></span></div>`; };
+    list.innerHTML = `<div class="sp-wrap"><div class="sp-left">${day}<div class="sp-tiles" role="group" aria-label="Depths">${Array.from({ length: SPIRIT.maxTier }, (_, i) => tile(i + 1)).join('')}</div>
+        <div class="sp-key"><span class="easy">Easy for you</span><span class="even">About your strength</span><span class="party">Best with a party</span></div></div>
+      <div class="sp-depth on" data-depth="${pick}"><h4>Depth ${pick} <span class="sp-lv">level ${spiritLevel(pick)}</span></h4><div class="sp-sub"><b class="sp-fit ${fit}">${FIT[fit]}</b><span>${best ? `Your best: ${clock(best)}` : 'Not cleared yet'}</span></div>
+        <div class="sp-grades" role="table" aria-label="What each grade pays"><div class="sp-heads" role="row"><i></i><span>Time</span><span>Recasting Sand</span><span>Starfire</span><span>Chest</span></div>${SPIRIT.grades.map(row).join('')}</div>
+        <div class="sp-foot">${rec.top >= pick ? '' : `<span class="sp-first">First clear ${chipsOf('an Anvil Ward')}</span>`}<span class="sp-note">${party > 1 ? `Your party of ${party}: everyone is paid ${Math.round(SPIRIT.party * 100 * (party - 1))}% more (counted above).` : `Each friend you bring adds ${Math.round(SPIRIT.party * 100)}% for everyone.`}</span></div>
+        ${why ? `<p class="sp-why">${esc(why)}</p>` : ''}<button type="button" class="primary sp-draw" ${!leader || why ? 'disabled' : ''}>${leader ? 'Draw the blade' : 'The party leader draws it'}</button></div></div>`;
+    list.querySelector('.sp-tiles').addEventListener('click', (e) => { const b = e.target.closest('.sp-tile'); if (!b || b.classList.contains('shut')) return; spiritPick = Number(b.dataset.tile); sfx.ui && sfx.ui(); renderSpirit(); const n = document.querySelector(`#talk .sp-tile[data-tile="${spiritPick}"]`); if (n) n.focus({ preventScroll: true }); });
+    list.querySelector('.sp-draw').addEventListener('click', () => { setMode('play'); applyNow({ type: 'spirit', do: 'enter', tier: pick }); });
   }
   function renderDelve() {
     const p = world.player;
@@ -11270,7 +11249,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       note.innerHTML = `<header><b>${esc(T.name)}</b><button type="button" data-rb="noteShut" class="ghost" aria-label="Hide the note" title="Hide (the bar's What to try brings it back)">&times;</button></header><p>${esc(T.look)}</p>${T.points ? `<ol>${T.points.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}`;
     }
     if (!on) return;
-    if (T) { const put = () => { note.style.top = `${Math.round(bar.getBoundingClientRect().bottom + 8)}px`; }; put(); requestAnimationFrame(put); } // (2.103.2) the bar is two rows on a small screen: its words lay over the note's first line
+    document.documentElement.style.setProperty('--realm-h', Math.round(bar.getBoundingClientRect().bottom) + 'px'); // (2.104.1) two rows, or three on a small screen: the windows begin under it
+    if (T) { const put = () => { document.documentElement.style.setProperty('--realm-h', Math.round(bar.getBoundingClientRect().bottom) + 'px'); note.style.top = `${Math.round(bar.getBoundingClientRect().bottom + 8)}px`; }; put(); requestAnimationFrame(put); } // (2.103.2) the bar is two rows on a small screen: its words lay over the note's first line
     { const C = $('realm-class'), me = world.player.spec || ''; if (!C.options.length) C.innerHTML = '<option value="" hidden>no path yet</option>' + CLASS_IDS.filter((c) => c !== 'mender' || CONFIG.MENDER).map((c) => `<optgroup label="${esc(CLASSES[c].name)}">${Object.keys(SPECS).filter((s) => SPECS[s].cls === c && s !== c).map((s) => `<option value="${s}">${esc(SPECS[s].name)}</option>`).join('')}</optgroup>`).join(''); if (C.value !== me && document.activeElement !== C) C.value = me; } // (2.104.0)
     { const v = world.realm.res == null ? 'own' : String(world.realm.res), el = $('realm-res'); if (el.value !== v && document.activeElement !== el) el.value = v; }
     for (const b of bar.querySelectorAll('[data-rb="exp"]')) b.classList.toggle('on', Number(b.dataset.n) === world.realm.exp);

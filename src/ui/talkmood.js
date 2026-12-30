@@ -6,6 +6,7 @@ export const MOODS = ['calm', 'glad', 'sad', 'afraid', 'angry', 'secret', 'playf
 export const PAINTED_FOLK = {
   wren: ['npc_wren', '36% 30%', 1.55], bram: ['npc_bram', '42% 18%', 1.3], odile: ['npc_odile', '36% 14%', 1.45], pip: ['npc_pip', '30% 18%', 1.4], lark: ['npc_lark', '32% 20%', 1.35], tomas: ['npc_tomas', '52% 24%', 1.5], merchant: ['npc_merchant', '38% 22%', 1.35],
   ilse: ['npc_ilse', '26% 24%', 1.35], juni: ['npc_juni', '40% 22%', 1.35], rowan: ['npc_rowan', '40% 22%', 1.35], sorrel: ['npc_sorrel', '40% 22%', 1.35], thessaly: ['npc_thessaly', '40% 22%', 1.35],
+  sleepingblade: ['spirit_blade', '50% 22%', 1], // (2.104.1) not a person: the sword itself
 };
 /** Said by hand, where the words alone would mislead: a quest's offer (`o`) and what is said when it is done (`d`). */
 const SAID = {

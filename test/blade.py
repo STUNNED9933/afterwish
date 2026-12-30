@@ -40,7 +40,7 @@ with sync_playwright() as pw:
     pg.screenshot(path='/tmp/shots/blade-2.png')
     check('the day: two done, one to go, new every day', J("() => document.querySelectorAll('.sp-mark.got').length") == 2 and 'New every day' in J("() => document.querySelector('.sp-day').innerText"))
     check('four grades, each with its pay in pictures', J("() => [...document.querySelectorAll('.sp-grade')].every((g) => g.querySelectorAll('img').length >= 2)") and J("() => document.querySelectorAll('.sp-grade').length") == 4)
-    pg.evaluate("() => [...document.querySelectorAll('.sp-depth .ghost')].pop().click()"); pg.wait_for_timeout(500)
+    pg.evaluate("() => document.querySelector('.sp-tile[data-tile=\"1\"]').click()"); pg.wait_for_timeout(500)
     check('another depth can be looked at', J("() => document.querySelector('.sp-depth.on').dataset.depth") == '1' and J("() => !!document.querySelector('.sp-grade.mine')"))
     pg.screenshot(path='/tmp/shots/blade-3.png')
     check('no page errors', not errs, errs[:3])

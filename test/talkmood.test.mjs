@@ -6,7 +6,7 @@ let good = 0; const bad = [], ok = (c, w) => { if (c) good++; else bad.push(w); 
 const src = readFileSync(new URL('../src/ui/talkmood.js', import.meta.url), 'utf8'), css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8'), said = src.slice(src.indexOf('const SAID = {'), src.indexOf('// What gives each away'));
 for (const id of said.matchAll(/(\w+): \{ (?:o|d): /g)) ok(QUESTS[id[1]], `a mood for a quest there is: ${id[1]}`);
 for (const m of said.matchAll(/[od]: '(\w+)'/g)) ok(MOODS.includes(m[1]), `a mood there is: ${m[1]}`);
-for (const [id, [f]] of Object.entries(PAINTED_FOLK)) { ok(NPCS[id] || id === 'merchant', `painted, and in the game: ${id}`); ok(existsSync(new URL(`../assets/art/${f}.webp`, import.meta.url)), `the painting is there: ${f}`); }
+for (const [id, [f]] of Object.entries(PAINTED_FOLK)) { ok(NPCS[id] || id === 'merchant' || id === 'sleepingblade', `painted, and in the game: ${id}`); ok(existsSync(new URL(`../assets/art/${f}.webp`, import.meta.url)), `the painting is there: ${f}`); }
 const n = {}; for (const [id, q] of Object.entries(QUESTS)) for (const d of [false, true]) { const m = questMood(id, q, d); ok(MOODS.includes(m), `${id}: ${m}`); n[m] = (n[m] || 0) + 1; }
 ok(MOODS.every((m) => n[m] >= 8), `every mood is met with: ${JSON.stringify(n)}`); for (const m of MOODS) ok(m === 'calm' || (css.includes(`#talk[data-mood='${m}'] { --m1`) && css.includes(`#talk[data-mood='${m}'] { --orn`)), `${m} is drawn`);
 ok(moodOf('') === 'calm' && moodOf("I'm so sorry. He died, and she was buried there, all alone.") === 'sad' && moodOf('Thank you! Oh, that is wonderful!') === 'glad' && moodOf("I'm afraid this isn't much.") === 'calm', 'words read for what they are');

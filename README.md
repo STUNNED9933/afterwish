@@ -164,6 +164,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Sleeping Blade on one screen (2.104.1)
+
+Ko Ko: "the blade game mode is bugged as it does not let me scroll down to easier level. Also should improve the UI so players won't have to scroll so much, but still make it look good." In the Test Realm its bar gave every window a fixed height, and the window people talk in hides what is past its edge: nothing below could be reached. That window is left to its own height there now, and its screen scrolls. The Blade's own window (`renderSpirit`, `src/main.js`) shows all twenty depths as tiles, in the colour of how each stands to the hero, with the best grade on it; the one picked is beside them with its pay and its button. Every opened depth can be picked (only the last eight could). Its painting is its own (`assets/art/spirit_blade.webp`).
+
 ### Follow-up moves for every class (2.104.0)
 
 Ko Ko: "the samurai was really fun, i love the new q3 into enhanced skill mechanic ... can you also add these type of extra skill mechanics to other classes?" Twelve paths, three moves each, 36 in all (`src/sim/combowork.js`, drawn by `src/render/combofx.js`). Each path opens them its own way:

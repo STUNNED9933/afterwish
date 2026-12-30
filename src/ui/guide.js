@@ -283,7 +283,7 @@ export function gateTo(world, id) {
   const m = MAPS[id], p = world.player;
   const dom = m && m.deep && DEEP.depths[m.deep] && DEEP.depths[m.deep].map === id; // (level 200) a Depth's own map: the Waygate's Descend
   if (dom) return !!(world.depthOpen && world.depthOpen(p, m.deep));
-  if (m && m.farOpen) return p.level >= m.farOpen; // (level 200) a Far Lands town, by the Waygate at its level
+  if (m && m.farOpen) return p.level >= m.farOpen || !!(world.mapKnown && world.mapKnown(id)); // (2.107.4: or when a quest in hand sends them there. A letter is handed out two levels early, the Waygate takes them, and Go said it led nowhere) // (level 200) a Far Lands town, by the Waygate at its level
   // (level 200) Lacuna by the Waygate's Lacuna tab (the crack): the Tear Glade, or a map of it already walked, once the
   // four Granted have fallen and the hero has Lacuna's level and Combat Power (world.js travel)
   if (m && m.lacuna && !m.lairOf) return !!(world.lacunaOpen && world.lacunaOpen(p) && !gateLack(world, 'lacuna', p) && (id === 'glade' || (p.visited || []).includes(id))); // (2.17.0) lacunaOpen

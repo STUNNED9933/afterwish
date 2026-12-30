@@ -55,7 +55,7 @@ export const DEEP_SIDE = {
     done: "\"Rested here. Went on.\"\n\nThat's lovely. I'd like that on mine, love, when it's time. Not yet. But write it down somewhere for me.",
     reward: { exp: 0.2, gold: 13000 } }),
   // ---- The Sky Road (level 180) and the Court of Answers (185)
-  ds_sky: Q({ giver: 'bram', level: 179, after: 'deep6q', name: 'Hymns on the Road', goal: { kill: 12, enemy: 'cantor', map: 'skyroad' }, twist: { kind: 'parry', n: 3 },
+  ds_sky: Q({ giver: 'bram', level: 179, after: 'sky1' /* (2.107.4; it was the Deep's last: offered two levels before the Sky Road was open) */, name: 'Hymns on the Road', goal: { kill: 12, enemy: 'cantor', map: 'skyroad' }, twist: { kind: 'parry', n: 3 },
     offer: "Can you hear that? It sounds like a church choir three valleys away. It comes down off the Sky Road every evening and it makes all the dogs howl.\n\nThe pilgrims call them Cantors. Take down twelve, and block three of their notes. I'm told that a note can actually hit you up there, and no, I don't understand it either.",
     done: "It's quiet tonight. The dogs are asleep, and so is half of Haven, for the first time this week.\n\nThis belonged to my father. I never felt I was good enough to use it. You are.",
     reward: { exp: 0.3, gold: 20000, item: 6, dust: 18 } }),

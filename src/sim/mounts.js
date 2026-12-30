@@ -11,14 +11,18 @@ export const RIDE = {
   calm: 3, // seconds since the last blow given or taken before one may be called
   throwAt: 0.05, // a blow of this share of full health throws them off
 };
-const met = (p, b) => !!(p.best && p.best[b]) || !!(p.killed && p.killed[b]);
+const WINS = 5; // times its boss is beaten, as the masked looks are (cosmetics.js)
+const won = (p, b) => Math.min(WINS, (p.bossKills && p.bossKills[b]) || 0);
+const from = (boss, name) => ({ boss, how: `Beat ${name} ${WINS} times`, ok: (p) => won(p, boss) >= WINS });
+/** How far along: '2 of 5', or ''. */
+export const mountCount = (p, id) => (MOUNTS[id].boss ? `${won(p, MOUNTS[id].boss)} of ${WINS}` : '');
 /** In the order they are come by. `ok(p, w)`: whether this hero has it (nothing of it is saved but which is ridden). */
 export const MOUNTS = {
   hog: { name: 'Turnip', what: 'A very large hog with a chewed rope round his neck', how: 'The quest Somebody\'s Hog, from Pip in Haven, at level 10', ok: (p) => !!(p.quests && p.quests.somebodyshog && p.quests.somebodyshog.s === 'done') },
-  wolf: { name: 'Grey Wolf', what: 'With a saddle of his own', how: 'Reach level 60', ok: (p) => p.level >= 60 },
-  ashwolf: { name: 'Ash Wolf', what: 'Black as a burnt log, and there are still embers in him', how: 'Reach level 100', ok: (p) => p.level >= 100 },
-  icehog: { name: 'Frost Tusk', what: 'He was asleep under the ice for a long time and he is still cold', how: 'Reach level 140', ok: (p) => p.level >= 140 },
-  dawnwolf: { name: 'Dawn Wolf', what: 'Every road he runs down gets a little lighter', how: 'Reach level 200', ok: (p) => p.level >= 200 },
+  wolf: { name: 'Grey Wolf', what: 'With a saddle of his own', ...from('boss', 'The Warden') },
+  icehog: { name: 'Frost Tusk', what: 'He was asleep under the ice for a long time and he is still cold', ...from('herald', 'The Herald') },
+  ashwolf: { name: 'Ash Wolf', what: 'Black as a burnt log, and there are still embers in him', ...from('ashmother', 'The Ash Mother') },
+  dawnwolf: { name: 'Dawn Wolf', what: 'Every road he runs down gets a little lighter', ...from('lookback', 'What Looks Back') },
 };
 export const MOUNT_IDS = Object.keys(MOUNTS);
 export const cleanMount = (id) => (MOUNTS[id] ? id : undefined);

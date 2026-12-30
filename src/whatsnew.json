@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.103.0",
+  "title": "Somebody to ride",
+  "items": [
+   "Mounts are here. At level 10, Pip in Haven has a quest about a very large hog that nobody owns.",
+   "Press Y to get on and E to gallop. Go calls your mount by itself for long walks.",
+   "Any attack or parry gets you off straight away, and it lands just as fast as it does on foot.",
+   "Better looking mounts are won from bosses. Open More, then Mounts, to see how. They all run at the same speed.",
+   "The Knocked out card now says what every blow was, and it no longer covers your skills."
+  ]
+ },
+ {
   "version": "2.102.0",
   "title": "The Mender",
   "items": [

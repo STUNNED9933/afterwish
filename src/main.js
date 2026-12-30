@@ -142,6 +142,8 @@ import { weavesMade } from './ui/woven.js'; // (2.68.0)
 import { createDmgLines } from './ui/dmglines.js'; // (2.72.0)
 import { hitStyle, linesOf, splitLines, LineShare, HIT_KEYS } from './hitstyle.js'; // (2.72.0)
 import { createCancelBar, noteCancel } from './ui/cancelbar.js'; // (2.72.0)
+import { mountOf, mountsOf, rideSpeed, MOUNTS } from './sim/mounts.js'; // (2.103.0)
+import { createMountsWindow } from './ui/mounts.js';
 import { cleanAsked, WREN_HEARS } from './sim/asked.js'; // (2.102.0)
 import { createCancelLesson } from './ui/cancellesson.js'; // (2.75.0)
 import { PingLayer, PingWheel, pingsMade, pingSays, PING_ICONS } from './ui/pings.js'; import { PINGS } from './sim/pings.js'; // (2.65.0)
@@ -721,13 +723,13 @@ function start(hot = {}) {
     const moved = stepPos ? Math.hypot(p.x - stepPos.x, p.z - stepPos.z) : 0;
     stepPos = { x: p.x, z: p.z };
     if (moved < 0.02 || moved > 1.5) return; // standing, or carried (a warp, a map change)
-    const gap = p.walkPace ? 470 : 330;
+    const gap = p.mnt ? (p.mnt.gal > world.time ? 130 : 190) : p.walkPace ? 470 : 330; // (2.103.0) four feet
     if (now - stepAt < gap) return;
     stepAt = now;
     let k = Math.floor(Math.random() * STEPS.length);
     if (k === stepLast) k = (k + 1) % STEPS.length;
     stepLast = k;
-    sfx.clip(STEPS[k], { vol: 0.16, rate: 0.92 + Math.random() * 0.16 });
+    if (p.mnt) sfx.clip(STEPS[k], { vol: 0.24, rate: 0.62 + Math.random() * 0.12 }); else sfx.clip(STEPS[k], { vol: 0.16, rate: 0.92 + Math.random() * 0.16 });
   }
   // (2.14.6) Walk there: the guide line walked for you, leg by leg, as MapleStory's auto-path. Ko Ko: "guides/ tutorials
   // that auto move players should not allow movement inputs temp and do almost everything for the player". Each leg is a
@@ -878,6 +880,7 @@ function start(hot = {}) {
   }
   function stopAutoWalk(why) {
     if (!autoWalk) return;
+    if (world && world.player && world.player.mnt && /^You /.test(why || '')) world.command({ type: 'mount', on: false }); // (2.103.0) there: off
     autoWalk = null; goFor = null;
     guideBanner(null);
     if (guideWalk && guideWalk.auto) { guideWalk = null; pendingTalk = null; guideBanner(null); if (world) world.command({ type: 'stop' }); }
@@ -907,6 +910,13 @@ function start(hot = {}) {
     applyNow(best ? { type: 'attack', id: best.id } : { type: 'attackMove', x: p.x, z: p.z, near: 'hero' });
     return true;
   }
+  /** (2.103.0) Go calls the mount by itself, when there is far enough to go for it to be worth getting on. */
+  let rideAt = 0;
+  function rideFrame(now) {
+    const p = world.player; if (now < rideAt || p.mnt || settings.mountAuto === false || !guideWalkOn() || !guideWalk) return; rideAt = now + 700;
+    const to = guideWalk.point ? guideWalk : world.interactables().find((x) => x.id === guideWalk.id); if (!to || Math.hypot(to.x - p.x, to.z - p.z) < 24 || world.mountNo()) return;
+    rideAt = now + 4000; world.command({ type: 'mount', on: true, quiet: true });
+  }
   function autoWalkFrame(now) {
     if (!autoWalk) return;
     if (!guideWalkOn() && mode === 'play') guideBanner(autoWalk.label); // (2.15.0) between legs, the banner stays
@@ -920,6 +930,7 @@ function start(hot = {}) {
     // A walk to a place ends in that place: the walk outlived it, and took the line of whatever quest was followed instead
     if (autoWalk.place) { const S = autoWalk.place, in_ = world.map.id === S.want.map; if (in_ && !S.want.npc) return stopAutoWalk('You are there.'); if (placeSeek !== S && !in_) return stopAutoWalk(); if (placeSeek !== S) return stopAutoWalk('You are there.'); }
     if (autoWalk.last && fightWalk()) return; // (2.77.2)
+    rideFrame(now); // (2.103.0)
     // (2.84.5) Ko Ko: "players can get interrupted during auto pathing and starting attacking enemies automatically on the way": between two legs the hero stands for a moment, and
     // auto-attack took whoever was near. Nobody is attacked on the way unless the walk is to a fight and has come to its last leg
     if (!(autoWalk.last && autoWalk.foe) && now - (autoWalk.calmAt || 0) > 900) { autoWalk.calmAt = now; world.command({ type: 'fishGo', secs: 2.5 }); }
@@ -1072,6 +1083,7 @@ function start(hot = {}) {
   const dashSlots = () => (world && world.kit ? ['e', ...Object.keys(world.kit).filter((k) => k !== 'e' && !/^(r|en1|en2|b3|fifth)$/.test(k))].filter((k) => world.kit[k] && (DASH_KINDS.has(world.kit[k].type) || DASH_KINDS.has(world.kit[k].kind)) && !world.kit[k].passive && !((world.abilityCooldown ? world.abilityCooldown(k) : world.kit[k].cd || 0) > 15)) : []);
   const dashKey = () => { const k = dashSlots()[0]; return k ? keyName(slotKey(k)) || '' : ''; };
   function walkDash(slot) {
+    if (slot === 'e' && world && world.player && world.player.mnt && guideWalk && guideWalkOn()) { world.command({ type: 'cast', slot: 'e', x: world.player.x, z: world.player.z }); return true; } // (2.103.0) in the saddle: a gallop
     if (!guideWalk || !guideWalkOn() || !dashSlots().includes(slot)) return false;
     const p = world.player, g = guideWalk, to = g.point ? g : world.interactables().find((x) => x.id === g.id);
     if (!to || (p.cd && p.cd[slot] > 0) || Math.hypot(to.x - p.x, to.z - p.z) < 3.5) return true; // (nearly there: no overshooting it)
@@ -1538,6 +1550,13 @@ fighting: () => inFight(), // (2.77.4)
     if (showing === id) { nudgeFollow(); return; }
     if (nudge(id, el, text, (how) => { nudgeQuiet = performance.now() + 20000; if (how === 'closed') nudgeMark(id, 99); })) nudgeMark(id, nudgeCount(id) + 1);
   }
+  /** (2.103.0) A mount just come by is told of (the first one's quest and lesson speak for it). */
+  let mountHad = { w: null, n: null };
+  function mountNews(p) {
+    const L = mountsOf(p); if (mountHad.w !== world) { mountHad = { w: world, n: L }; return; }
+    const id = L.find((m) => !mountHad.n.includes(m)); mountHad.n = L;
+    if (id && MOUNTS[id].boss) { sfx.dropChime(5); hud.banner(`${MOUNTS[id].name} is yours to ride`, 'Press Y. To choose between mounts, open More, then Mounts.'); }
+  }
   function lessonTick() {
     const now = performance.now();
     lessonWhose(); lessonDueTick(now);
@@ -1545,6 +1564,7 @@ fighting: () => inFight(), // (2.77.4)
     lessonAt = now + 500;
     if (!world || !world.player || world.mode !== 'explore' || world.trial || tutor.active || opening.active || sceneOn || (loading && loading.open) || openingPreview) return;
     const p = world.player, pause = lessonPause(p, now);
+    mountNews(p); // (2.103.0)
     if (mode === 'talk' && !Object.keys(p.quests || {}).length && [...document.querySelectorAll('#talk-quests button')].some((b) => /accept/i.test(b.textContent) && !b.disabled)) { teach('quests'); return; }
     if (autoWalk || !$('boss-result').classList.contains('hidden') || !$('ko-recap').classList.contains('hidden')) return; // (2.61.1) nor on the way somewhere, nor over a boss's result card (it opened on the Warden's fall)
     if (mode !== 'play' || cardQ.length || settings.wrenCall || ($('job-card-pop') && !$('job-card-pop').classList.contains('hidden')) || now - lastTutEnd < 60000 || p.dead || p.hp < p.stats.maxHp * 0.6) return;
@@ -1553,6 +1573,7 @@ fighting: () => inFight(), // (2.77.4)
     const tutSeen = tutSeenSet();
     // (2.61.0) the Ember Road's, once the first quest is in hand: it lay over Elder Wren's first words, and a hero who had watched the opening never saw it
     if (Object.keys(p.quests || {}).length && !tutSeen.has('kindled') && !$('ember-btn').classList.contains('hidden') && $('ember-btn').offsetParent && /[1-9]/.test($('ember-btn').textContent)) { teach('kindled'); return; }
+    if (!tutSeen.has('mount') && mountOf(p) && world.mountNo && !world.mountNo()) { teach('mount'); return; } // (2.103.0)
     if (p.level >= 2 && p.ap && p.ap.free > 0 && !tutSeen.has('stats')) { teach('stats'); return; }
     const pts = world.tree && world.tree() ? world.treePoints() : world.talentPoints();
     if (p.job1 && pts > 0 && !tutSeen.has('skills')) { teach('skills'); return; }
@@ -7895,7 +7916,7 @@ if (!open) covers.push(cover(at, true));
       net.intent = null;
       return null;
     }
-    const speed = p.walkPace ? WALK_PACE : (p.stats && p.stats.ms) || 6; // (0.96) walking: lead at a walk (a run's lead was the spike on every turn)
+    const speed = p.mnt ? ((p.stats && p.stats.ms) || 6) * rideSpeed(p, world.time) /* (2.103.0) */ : p.walkPace ? WALK_PACE : (p.stats && p.stats.ms) || 6; // (0.96) walking: lead at a walk (a run's lead was the spike on every turn)
     const lead = Math.min(d, speed * Math.min(net.lagEst, (now - it.t) / 1000));
     return { dx: (dx / d) * lead, dz: (dz / d) * lead, facing: Math.atan2(dz, dx) };
   }
@@ -9652,6 +9673,7 @@ if (!open) covers.push(cover(at, true));
       showMute();
     },
     attackMoveNear: () => (settings.attackMoveNear === 'hero' ? 'hero' : 'cursor'),
+    walkOn: () => mode === 'play' && !sceneOn && guideWalkOn(), // (2.103.0) Y works on a guided walk too
     heldAim: () => true, // (0.61.2) Deadeye aims while T is held. (2.102.0) no setting of its own any more: Ko Ko saw it, long out of date, on a Bulwark
     freeAim: (slot) => handAimed(slot), // (1.73) Settings: "Aim skill-shots for me" (on unless turned off); (1.74.29) or off for that skill
     // (1.8) each slot's indicator: Auto (only skills you aim: none for a spin or a skill you switch on), Always, Never.
@@ -10549,6 +10571,8 @@ if (!open) covers.push(cover(at, true));
     for (const [b, el] of JTABS) { $(b).classList.toggle('on', b === btn); $(el).classList.toggle('hidden', el !== show); }
   });
   $('btn-casebook').addEventListener('click', () => actions.toggleCasebook());
+  const mountsWin = createMountsWindow({ player: () => world && world.player, pick: (id) => applyNow({ type: 'mount', pick: id }), sound: () => sfx.ui(), auto: () => settings.mountAuto !== false, setAuto: (on) => { settings.mountAuto = on; storeSettings(settings); } }); // (2.103.0)
+  $('btn-mounts').addEventListener('click', () => { sfx.ui(); mountsWin.toggle(); });
   $('btn-guide').addEventListener('click', () => actions.toggleGuide()); // (2.5.1)
   $('btn-anvil-close').addEventListener('click', () => { if (mode === 'anvil') setMode('play'); }); // (2.5.2)
   $('btn-auction-close').addEventListener('click', () => { if (mode === 'auction') setMode('play'); }); // (2.5.3)
@@ -12999,6 +13023,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         // (1.9.48) every step a quest takes, near the top of the screen (no need to open the journal)
         if (ev.what === 'progress' || ev.what === 'ready') hud.progress('q:' + ev.id, ev.name, ev.n, ev.need, ev.what === 'ready');
         if (ev.what === 'progress') sfx.questTick(); // (the ready chime plays below)
+        if (ev.what === 'claimed' && ev.id === 'somebodyshog' && !tutSeenSet().has('mount') && !lessonDue.some((l) => l.id === 'mount')) lessonDue.push({ id: 'mount', at: performance.now() }); // (2.103.0) once the talk is over
         if (ev.what === 'accepted' && QUEST_TEACHES[ev.id]) later(500, () => { const id = QUEST_TEACHES[ev.id]; if (mode !== 'play' && LESSON_OUTSIDE.has(id)) { if (!tutSeenSet().has(id) && !lessonDue.some((l) => l.id === id)) lessonDue.push({ id, at: performance.now() }); } else teach(id, false, true); /* (2.84.2) at once: he asked for it. Waiting for a pause (2.77.2), it came a minute after the quest was taken, on another map */ }); // (2.4) a system's own quest: its guide
         if (ev.what === 'accepted') {
           hud.feedText(`Quest accepted: ${ev.name}${ev.pre ? ` (${ev.pre} already done from before${ev.state === 'ready' ? ': ready to hand in' : ''})` : ''}`);
@@ -13889,6 +13914,15 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
           hud.banner('An Eternal has fallen', 'White and crimson, on the ground: an Eternal. Take it before you go.');
           later(1150, () => { sfx.impact(); sfx.impact(); }); // (2.87.0) it comes down (render/lootfx.js)
         } else if (ev.rarity >= 6) { sfx.dropChime(6); later(950, () => sfx.impact()); } else if (ev.rarity >= 4) sfx.dropChime(ev.rarity); // (1.4.1) heard as it falls (not one of the pickups); (1.4.3) once for a pile
+        break;
+      case 'mount': // (2.103.0) sim/mounts.js
+        if (ev.k === 'call') { sfx.tone(1250, 0.16, { vol: 0.12, slide: 900, attack: 0.02, wet: 0.4 }); sfx.tone(1900, 0.24, { vol: 0.13, slide: -700, delay: 0.2, attack: 0.02, wet: 0.4 }); later(520, () => { sfx.clip('step4', { vol: 0.3, rate: 0.55 }); sfx.clip('cloth2', { vol: 0.3, rate: 0.9, delay: 0.35 }); sfx.clip('dropLeather', { vol: 0.35, rate: 0.9, delay: 0.85 }); }); }
+        else if (ev.k === 'gallop') { sfx.clip('s_wind', { vol: 0.3, rate: 1.1 }); if (renderer.vfx) renderer.vfx.wake({ x0: ev.x, z0: ev.z, x1: ev.x + Math.cos(ev.a) * 3, z1: ev.z + Math.sin(ev.a) * 3, y: 0.8, width: 1.6, color: 0xffffff, color2: 0xcfe0d0, dur: 0.35, draw: 0.1 }); }
+        else if (ev.k === 'down') { sfx.clip('cloth3', { vol: 0.3 }); sfx.clip('step5', { vol: 0.3, rate: 0.8, delay: 0.42 }); }
+        else if (ev.k === 'leap') { sfx.clip('cloth1', { vol: 0.35, rate: 1.2 }); if (ev.why === 'thrown') hintOnce('mountthrown', 'A hard blow throws you off. Y once it is quiet.', 5); }
+        break;
+      case 'mountNo':
+        hud.hint({ none: 'You have no mount yet. Pip in Haven knows of one, at level 10.', place: 'No mounts in here.', fight: 'Not in the middle of a fight. In a moment.', busy: 'Not just now.' }[ev.why] || 'Not just now.', 3);
         break;
       case 'walkPace':
         hud.feedText(ev.on ? 'Walking at an even pace. Ctrl or Caps Lock to run again.' : 'Running. Ctrl or Caps Lock to walk.'); // (0.94)

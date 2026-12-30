@@ -21,8 +21,8 @@ import { buildVillager, VILLAGER_KINDS } from './keepmodels.js'; // (0.81.1)
 import { benchSpots, villagerRole, stepVillager, heroDay } from './village.js'; // (0.91)
 import { buildHero, buildEnemy, buildNpc, buildSign, buildGlimmer, buildBoard, buildAnvil, buildAltar } from './models.js';
 import { makeActor } from './acting.js'; // (2.77.2)
-import { Mounts } from './mounts.js'; // (2.103.0)
-import { RIDE } from '../sim/mounts.js';
+import { Mounts, MOUNT_LOOKS } from './mounts.js'; // (2.103.0)
+import { RIDE, mountOf } from '../sim/mounts.js';
 import { dressDream } from './dreamset.js'; // (2.94.0)
 import { creatureSpec, reflect, loadCreature, loadPerson, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
 import { MAPS, OPENING_PLACES, BRUSH } from '../sim/maps.js';
@@ -6454,6 +6454,7 @@ export class Renderer {
       // a skill being cast (sim/casttime.js): the body winds up for it over the cast time; broken off, it lets the move go
       const casting = p.casting || null, castNew = casting && casting !== h.prevCasting, castGone = !casting && h.prevCasting && !move && (p.dead || p.heldT > 0);
       h.prevCasting = casting;
+      if (this.mountPre !== world.map && world.map) { this.mountPre = world.map; const id = mountOf(p); if (id) loadCreature((MOUNT_LOOKS[id] || MOUNT_LOOKS.hog).spec); } // (2.103.0) ready before it is called
       const act = p.mnt || (this.mounts && this.mounts.all.has('me')) ? (this.mounts || (this.mounts = new Mounts(this))).act('me', p.mnt, walking, dt) : null, ridden = act ? { emote: act, emoteStart: false, moving: false, speed: 0, sheathe: true, sheatheStyle: 'walk' } : null; // (2.103.0) render/mounts.js
       h.rig.update(dt, { bank: lag, wind: castNew && !p.dead ? windMove(world.kit && world.kit[casting.slot]) : null, windSecs: castNew ? casting.t : 0, cancelMove: castGone, dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, attackLand: an.landIn || 0, moving: walking && !p.dash && !p.leap, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : p.stats && p.stats.ms, spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0,
         sheathe: an.sheathe === 'on', sheatheStyle: an.faceT > 0 ? 'face' : 'walk', ...this.emoteState(h, p.emote && p.emote.id, p.emote ? p.emote.at : 0, world.time), ...ridden }); // (1.9); (1.74.24) sheathe

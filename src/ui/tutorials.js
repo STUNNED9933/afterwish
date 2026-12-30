@@ -4,6 +4,7 @@
 // later, so nothing here names a person or a place.
 //
 // A step's target is found on screen when it is there (a window still to open: the card waits in the middle).
+import { MOUNTS, mountOf } from '../sim/mounts.js'; // (2.103.0)
 import { CONFIG } from '../config.js';
 import { pingsMade } from './pings.js'; // (2.65.0)
 import { STANCES, STANCE_IDS } from '../sim/kin.js';
@@ -237,6 +238,16 @@ export const TUTORIALS = {
     ],
   },
   /** (2.15.0) Drink for me: off by default; the first time health runs low, this offers it. Ko Ko: "drink for me can be off by default, with a tutorial to on". */
+  mount: { // (2.103.0) sim/mounts.js: once the first one is theirs
+    name: 'Riding',
+    about: 'Y gets you on your mount and off it, E is a gallop, and Go calls it by itself.',
+    soft: true,
+    steps: ({ world }) => [
+      { title: 'Somebody to ride', text: () => `<b>${MOUNTS[mountOf(world().player)] ? MOUNTS[mountOf(world().player)].name : 'Your mount'} comes when you call.</b> He runs over and you climb on.`, do: 'Press Y', until: () => { const p = world().player; return !!(p.mnt && p.mnt.s === 'on'); } },
+      { title: 'Faster', text: `<b>You cover ground much faster up here.</b> E is a gallop, and it comes back every few seconds.`, do: 'Press E while you ride', until: () => { const p = world().player; return !p.mnt || p.mnt.gal > world().time; } },
+      { title: 'When there is a fight', text: `<b>Just attack.</b> You jump off and the blow lands straight away. Y climbs off quietly. On long walks <b>Go</b> calls him for you.`, next: true },
+    ],
+  },
   autopot: {
     name: 'Drink for me',
     about: 'Potions that drink themselves when health or mana runs low.',

@@ -5,15 +5,16 @@ import * as THREE from 'three';
 import { loadCreature, makeCreature } from './creatures.js';
 import { climbAt, CLIMB } from './emotemoves.js';
 import { RIDE } from '../sim/mounts.js';
+import { F } from './vfx.js';
 
 // up: the seat over the bone of the back; pace: how fast its legs go for the ground it covers; tack: 'rope' (a sack and a bit of rope) or 'saddle'
 const WOLF = { back: 'Spine_1', next: 'Spine_2', up: 0.46, pace: 0.62, r: 0.4, len: 0.62 }, HOG = { back: 'Spine_1', next: 'Spine_2', on: 0.32, up: 0.3, pace: 0.7, r: 0.5, len: 0.62 };
 export const MOUNT_LOOKS = {
   hog: { ...HOG, spec: { model: 'e_thornhog', height: 1.9, beast: true }, tack: 'rope', cloth: 0x8a7550 },
   wolf: { ...WOLF, spec: { model: 'e_wolf', height: 2.2, beast: true, vary: 0x4a4038, varyK: 0.55 }, tack: 'saddle', cloth: 0x4a5a3a, hem: 0x9a8a6a },
-  ashwolf: { ...WOLF, spec: { model: 'e_wolf', height: 2.3, beast: true, tint: 0xff6a20, dark: 0.32, veins: true }, tack: 'saddle', cloth: 0x2a1614, hem: 0xe07a2a },
-  icehog: { ...HOG, spec: { model: 'e_thornhog', height: 2.05, beast: true, tint: 0x7ad0ff, veins: true }, tack: 'saddle', cloth: 0x1f3f6a, hem: 0xd8eaff },
-  dawnwolf: { ...WOLF, spec: { model: 'e_wolf', height: 2.4, beast: true, tint: 0xffd070, veins: true }, tack: 'saddle', cloth: 0xf0ead8, hem: 0xe0a83a },
+  ashwolf: { ...WOLF, spec: { model: 'e_wolf', height: 2.3, beast: true, tint: 0xff6a20, dark: 0.32, veins: true, glow: [0.36, 0.11, 0.02] }, tack: 'saddle', cloth: 0x2a1614, hem: 0xe07a2a, foot: { frame: F.EMBER, color: 0xffb060, color2: 0xff3a10, up: 1.6, n: 2 } },
+  icehog: { ...HOG, spec: { model: 'e_thornhog', height: 2.05, beast: true, tint: 0x7ad0ff, veins: true, glow: [0.05, 0.17, 0.3] }, tack: 'saddle', cloth: 0x1f3f6a, hem: 0xd8eaff, foot: { frame: F.SNOW, color: 0xe8f8ff, color2: 0x7ad0ff, up: 0.9, n: 2 } },
+  dawnwolf: { ...WOLF, spec: { model: 'e_wolf', height: 2.4, beast: true, tint: 0xffd070, veins: true, vary: 0xffc24a, varyK: 0.42, glow: [0.34, 0.22, 0.05] }, tack: 'saddle', cloth: 0xf0ead8, hem: 0xe0a83a, foot: { frame: F.STAR, color: 0xfff2c0, color2: 0xffb040, up: 1.1, n: 3 } },
 };
 
 /** A saddle: a felt cloth over the back with its hem, a leather seat raised before and behind, the straps and stirrups. `rope`: a folded sack, tied on. Lies along +Z (ahead). */
@@ -96,6 +97,10 @@ export class Mounts {
         M.sad.position.set(v1.x, v1.y + D.up - 0.14, v1.z); M.sad.rotation.set(-tilt * 0.6, M.g.rotation.y, 0, 'YXZ'); M.sad.visible = true;
         M.back = { x: v1.x, y: v1.y + D.up, z: v1.z };
       }
+    }
+    if (run > 4 && this.R.vfx && (M.dust = (M.dust || 0) - dt) <= 0) { // its feet: a little earth for a plain one, and for the others whatever they are made of
+      M.dust = 0.07; const a = M.g.rotation.y, q = M.g.position, o = (M.foot = -(M.foot || 1)) * 0.28, X = q.x + Math.cos(a) * o - Math.sin(a) * 0.7, Z = q.z - Math.sin(a) * o - Math.cos(a) * 0.7;
+      if (D.foot) this.R.vfx.emit({ x: X, y: 0.15, z: Z, n: D.foot.n, frame: D.foot.frame, color: D.foot.color, color2: D.foot.color2, speed: 1.1, vy: D.foot.up, size: 0.16, life: 0.7 }); else this.R.vfx.emit({ x: X, y: 0.1, z: Z, n: 1, frame: F.SMOKE, smoke: true, color: 0x9a8a6a, speed: 0.5, vy: 0.5, size: 0.34, life: 0.5, alpha: 0.35 });
     }
     if (!g) return;
     if (M.s === 'leap') { const k = Math.min(1, M.t / 0.24); g.position.y += (M.from || 0) * (1 - k * k) + 0.35 * Math.sin(Math.PI * k); return; } // down off its back, the blow already on its way

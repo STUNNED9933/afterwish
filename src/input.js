@@ -321,6 +321,7 @@ export class Input {
     }
 
     // (1.74.26) N in the Practice Yard: a training dummy where the cursor is (N is kept free of skills: RESERVED_KEYS)
+    if (key === 'y' && !e.shiftKey && !typing && !e.repeat && (this.isPlaying() || (this.actions.walkOn && this.actions.walkOn()))) { e.preventDefault(); this.getWorld().command({ type: 'mount' }); return; } // (2.103.0) on, and off
     if (key === 'n' && !typing && this.isPlaying() && !e.repeat && this.actions.practiceDummy) {
       const w = this.getWorld();
       if (w && w.practice) { e.preventDefault(); this.actions.practiceDummy(); return; }

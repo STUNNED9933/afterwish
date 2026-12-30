@@ -164,6 +164,19 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Somebody to ride (2.103.0)
+
+Mounts. `Y` gets a hero on and off, `E` is a gallop, and Go calls the mount by itself for a long walk and climbs off when
+it is there. It runs in, the hero swings a leg over it, and any skill, parry or attack takes them off again at once: the
+blow is not one step later than it would be on foot (`test/mounts.test.mjs`). None in a boss's room or in a run of any kind.
+
+Every mount is as fast as every other. The first, Turnip, comes from a quest of Pip's at level 10 and is a hog with a
+folded sack on his back. The others are won from bosses, five wins each, and look better the harder the boss. They are chosen
+under More, Mounts. The rules are `src/sim/mounts.js` (one table), how they look is `src/render/mounts.js`, and the poses of
+the climb are in `src/render/emotemoves.js`. A hero's save keeps one word of it: which mount was chosen.
+
+The Knocked out card no longer covers the skill bar on a small screen, and every blow on it says what it was.
+
 ### The Mender, and the night on the mountain (2.102.0)
 
 - **The Mender is open** (`CONFIG.MENDER` is true everywhere; docs/design/mender.md): the fifth class, with the Whalesinger, the Soulstitcher and the Dawnwing. Since she was last looked at: a combination on the

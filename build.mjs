@@ -94,6 +94,10 @@ function copySkillIcons() {
     mkdirSync('dist/icons/items', { recursive: true });
     for (const f of readdirSync('assets/icons/items')) if (f.endsWith('.webp')) copyFileSync(`assets/icons/items/${f}`, `dist/icons/items/${f}`);
   }
+  if (existsSync('assets/mounts')) { // (2.103.0) src/ui/mounts.js
+    mkdirSync('dist/mounts', { recursive: true });
+    for (const f of readdirSync('assets/mounts')) if (f.endsWith('.webp')) copyFileSync(`assets/mounts/${f}`, `dist/mounts/${f}`);
+  }
   if (existsSync('assets/icons/gear')) {
     mkdirSync('dist/icons/gear', { recursive: true });
     for (const f of readdirSync('assets/icons/gear')) if (f.endsWith('.webp')) copyFileSync(`assets/icons/gear/${f}`, `dist/icons/gear/${f}`);

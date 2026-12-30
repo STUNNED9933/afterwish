@@ -256,6 +256,7 @@ body.slowmo #slowtint { opacity: 1; }
 @keyframes boss-pulse { 50% { filter: brightness(1.35); } }
 #boss-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 4px; text-shadow: 0 2px 4px #000; }
 #boss-name { font: italic 600 22px var(--display); color: var(--gold); }
+#boss-diff { align-self: center; padding: 1px 8px 2px; border-radius: 5px; font: 700 13px var(--body); color: #14100c; } #boss-diff:empty { display: none; }
 #boss-posture { display: flex; gap: 5px; pointer-events: auto; }
 #boss-posture i { width: 16px; height: 8px; border: 1px solid var(--steel); transform: skewX(-20deg); }
 #boss-posture i.on { background: var(--steel); box-shadow: 0 0 8px var(--steel); }
@@ -4276,18 +4277,36 @@ body.no-weapon #skill-grid > .slot:not(.parry), body.no-weapon #abilities > .slo
 /* (level 200) the Boss Hall: as the rank table */
 #boss-hall { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(4, 6, 12, 0.6); }
 #boss-hall.hidden { display: none; }
-#boss-hall .rt-card { width: min(640px, 94vw); max-height: 88vh; overflow: auto; padding: 16px 18px; border-radius: 12px; background: rgba(12, 15, 26, 0.97); border: 1px solid #3a4a66; color: #e8eef8; }
-#boss-hall h3 { margin: 0 0 6px; }
-#boss-hall table { width: 100%; border-collapse: collapse; margin: 10px 0 12px; font-size: 13px; }
-#boss-hall th, #boss-hall td { padding: 6px 8px; text-align: left; border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
-#boss-hall .rt-group th { padding-top: 12px; font: 700 11px system-ui; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted, #9aa4b8); }
-#boss-hall .rt-at { font-variant-numeric: tabular-nums; white-space: nowrap; }
-#boss-hall tr.me td { background: rgba(255, 220, 140, 0.08); }
-#boss-hall tr.me i { font-style: normal; color: #ffe08a; font-weight: 700; }
-#boss-hall tr.past td { opacity: 0.6; }
-#boss-hall .rt-card { width: min(880px, 96vw); }
-#boss-hall td { vertical-align: top; padding: 6px 8px; }
-#boss-hall tr.past { opacity: 0.6; }
+/* (2.107.0) the Bosses window: shelves of faces in a dark hall, and one stone tablet beside them */
+.bb-win { position: relative; display: flex; flex-direction: column; width: min(1180px, 96vw); height: min(780px, 92vh); overflow: hidden; border-radius: 14px; border: 1px solid #6b5738; color: #eee6d6; background: #12100f url(art/boss_hall.webp) center / cover; box-shadow: 0 24px 70px rgba(0, 0, 0, 0.7); }
+.bb-head { position: relative; flex: none; display: flex; align-items: center; gap: 18px; height: 124px; padding: 0 22px; background: linear-gradient(90deg, #120d0c 30%, rgba(18, 13, 12, 0) 52%), url(art/boss_gate.webp) 300px -14px / 980px auto no-repeat, #1c1d24; border-bottom: 2px solid #8a6b3c; }
+.bb-head h2 { margin: 0; font: italic 600 40px/1 var(--display); color: #ffe9bf; text-shadow: 0 2px 10px #000; }
+.bb-head .ghost { margin-left: auto; background: rgba(14, 10, 8, 0.75); }
+.bb-bounty { display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255, 214, 140, 0.45); background: rgba(14, 10, 8, 0.78); color: #eadfc8; font: 500 14px var(--body); cursor: pointer; } .bb-bounty b { color: #ffe0a0; } .bb-bounty em { font-style: normal; color: #9fd8a4; } .bb-bounty img { width: 26px; height: 26px; }
+.bb-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 392px; background: rgba(12, 10, 12, 0.5); }
+.bb-shelves { overflow-y: auto; padding: 8px 8px 14px 18px; scrollbar-width: thin; }
+.bb-shelf { padding: 8px 0 12px; border-bottom: 6px solid; border-image: linear-gradient(#5a4229, #2c1f14) 1; }
+.bb-tier { color: #ffcf6b; font-size: 17px; letter-spacing: 1px; line-height: 1; margin: 0 0 7px 2px; text-shadow: 0 1px 4px #000; }
+.bb-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 9px; }
+.bb-card { position: relative; aspect-ratio: 0.94; padding: 0; overflow: hidden; border-radius: 8px; border: 2px solid #5b4a37; background: radial-gradient(circle at 50% 35%, #4a4460, #1a1722 75%); color: #f3ead8; cursor: pointer; }
+.bb-card:hover { border-color: #b8945a; } .bb-card.on { border-color: #ffd98a; box-shadow: 0 0 0 2px rgba(255, 217, 138, 0.35), 0 0 18px rgba(255, 190, 90, 0.35); } .bb-card:focus-visible, .bb-side button:focus-visible, .bb-bounty:focus-visible { outline: 2px solid #ffe9bf; outline-offset: 2px; }
+.bb-face { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .bb-face.dark { filter: brightness(0) opacity(0.75); }
+.bb-card b { position: absolute; left: 0; bottom: 0; right: 0; padding: 12px 6px 3px; font: 700 13px var(--body); text-align: left; background: linear-gradient(transparent, rgba(8, 6, 8, 0.92)); }
+.bb-card em { position: absolute; right: 0; top: 0; padding: 1px 6px 2px; font: 700 12px var(--body); font-style: normal; color: #14100c; background: var(--dc); border-radius: 0 0 0 6px; }
+.bb-side { display: flex; flex-direction: column; gap: 11px; padding: 16px 18px; overflow-y: auto; background: linear-gradient(rgba(30, 25, 24, 0.95), rgba(18, 15, 17, 0.97)); border-left: 2px solid #8a6b3c; }
+.bb-who { display: flex; gap: 14px; } .bb-who .bb-face { position: static; flex: none; width: 118px; height: 118px; border-radius: 10px; border: 2px solid var(--dc); background: radial-gradient(circle at 50% 35%, #544d6c, #1a1722 75%); }
+.bb-who h3 { margin: 0 0 4px; font: 600 23px/1.12 var(--display); color: #fff1d6; text-wrap: balance; } .bb-who p { margin: 0 0 6px; font-size: 14px; line-height: 1.35; color: #c9bfae; } .bb-place { font-size: 13px; color: #ffcf8a; }
+.bb-diffs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.bb-diff { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 2px 6px; border-radius: 7px; border: 1px solid color-mix(in srgb, var(--dc) 55%, #222); background: rgba(255, 255, 255, 0.04); color: var(--dc); cursor: pointer; }
+.bb-diff b { font: 700 14.5px var(--body); } .bb-diff small { font-size: 12px; color: #b9b0a2; } .bb-diff.on { background: var(--dc); color: #14100c; } .bb-diff.on small { color: #2b221a; } .bb-diff.shut { opacity: 0.55; } .bb-diff:hover:not(.on) { background: rgba(255, 255, 255, 0.1); }
+.bb-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .bb-facts span { padding: 6px 8px; border-radius: 7px; background: rgba(0, 0, 0, 0.3); } .bb-facts small { display: block; font-size: 12px; color: #a89e8f; } .bb-facts b { font: 700 17px var(--body); }
+.bb-pays { padding: 9px 12px 10px; border-radius: 9px; background: rgba(0, 0, 0, 0.32); } .bb-pays-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; } .bb-pays-head small { font-size: 13px; color: #ffcf8a; }
+.bb-pays ul { list-style: none; margin: 7px 0 0; padding: 0; display: grid; gap: 5px; } .bb-pays li { display: flex; align-items: center; gap: 9px; font-size: 14.5px; } .bb-pays li img, .bb-pays li svg { width: 30px; height: 30px; flex: none; object-fit: contain; }
+.bb-had, .bb-why { margin: 8px 0 0; font-size: 13.5px; line-height: 1.35; color: #ffb59c; } .bb-had { color: #a9cfae; }
+.bb-best { font-size: 14px; color: #c9bfae; } .bb-best b { color: #ffe0a0; }
+.bb-go { position: sticky; bottom: 0; margin-top: auto; padding: 13px; font-size: 18px; flex: none; }
+@media (max-height: 800px) and (min-width: 901px) { .bb-head { height: 88px; background-position: 0 0, 300px -22px, 0 0; } .bb-side { gap: 8px; padding: 12px 18px; } .bb-who .bb-face { width: 96px; height: 96px; } }
+@media (max-width: 900px) { .bb-body { grid-template-columns: 1fr; overflow-y: auto; } .bb-shelves { overflow: visible; } .bb-side { order: -1; border-left: 0; border-bottom: 2px solid #8a6b3c; overflow: visible; } .bb-head { height: 74px; background-position: 0 0, 60px -10px, 0 0; } .bb-head h2 { font-size: 30px; } .bb-bounty span { display: none; } }
 
 /* (level 200) knocked out: the world in grey, a card with the countdown and what would help */
 body.is-down canvas { filter: grayscale(1) brightness(0.7); transition: filter 0.6s ease; }
@@ -4432,19 +4451,18 @@ body.is-down #world-ui { filter: grayscale(1); }
 @keyframes clockLast { 50% { opacity: 0.55; } }
 
 /* (gear rework, stage 6) a boss's door stone: Normal or Hard */
-#lair-pick { position: fixed; left: 50%; top: 150px; transform: translateX(-50%); z-index: 60; width: min(560px, 92vw); padding: 14px 18px; border-radius: 10px; background: rgba(14, 16, 24, 0.95); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
+#lair-pick { position: fixed; left: 50%; top: 150px; transform: translateX(-50%); z-index: 60; width: min(860px, 94vw); padding: 14px 18px; border-radius: 10px; background: rgba(14, 16, 24, 0.95); border: 1px solid var(--line); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); }
 #lair-pick.hidden { display: none; }
 #lair-pick h2 { margin: 0 0 2px; font: italic 600 24px/1.15 var(--display); color: var(--bone); }
 #lair-pick .lp-note { margin: 0 0 10px; color: var(--muted); font-size: 14px; }
 #lair-pick .lp-facts { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 6px 0 8px; padding: 0; }
 #lair-pick .lp-facts li { display: flex; align-items: baseline; gap: 6px; font-size: 14px; color: var(--muted); } #lair-pick .lp-facts b { color: var(--bone); } #lair-pick .lp-facts i { font-style: normal; color: #d9c2ff; } #lair-pick .lp-facts i.hp { color: #ff8a8a; }
 #lair-pick .lp-facts li.res { flex: 1 0 100%; display: block; }
-#lair-pick .lp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+#lair-pick .lp-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; } @media (max-width: 800px) { #lair-pick .lp-row { grid-template-columns: 1fr 1fr; } }
 #lair-pick button { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; text-align: left; padding: 10px 12px; border-radius: 6px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--bone); cursor: pointer; }
 #lair-pick button b { font: 700 17px var(--body); }
 #lair-pick button span { font-size: 13px; line-height: 1.35; color: var(--muted); }
-#lair-pick button[data-diff="hard"] { border-color: rgba(255, 90, 74, 0.6); }
-#lair-pick button[data-diff="hard"] b { color: #ff8a74; }
+#lair-pick button { border-color: color-mix(in srgb, var(--dc, #888) 60%, #222); } #lair-pick button b { color: var(--dc, inherit); } #lair-pick button.shut { opacity: 0.5; cursor: default; }
 #lair-pick button:hover { background: rgba(255, 255, 255, 0.08); }
 #lair-pick button:focus-visible { outline: 2px solid var(--steel); outline-offset: 2px; }
 
@@ -5411,8 +5429,6 @@ body:has(#realm-bar:not(.hidden)) #top { top: 92px; } /* (2.84.2) the realm's ow
 #guide-walk .why { max-width: 460px; white-space: normal; text-align: center; text-wrap: balance; }
 #guide-walk.hidden { display: none; }
 #guide-walk .k { display: inline-block; padding: 1px 7px; color: #ffe9b8; font-weight: 700; margin: 0 2px; border: 1px solid rgba(255, 233, 184, 0.6); border-radius: 4px; font-size: 12.5px; }
-/* (2.14.0) a Boss Hall boss's road, before its first fight */
-#boss-hall .hall-road { color: #f3d48a; }
 
 /* (2.14.0) EXP gained, a line in the corner (as MapleStory's) */
 #exp-log { position: fixed; left: 22px; bottom: 150px; z-index: 30; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; pointer-events: none; }

@@ -101,7 +101,9 @@ import { BREACH, BREACH_SHOP, BREACH_MILESTONES, breachPay, breachLevelFor, tear
 import { QUESTS, QUEST_IDS, NPCS, SIGNS, SIGN_IDS, HERALD_LINES, QUEST_CATS } from './sim/story.js';
 import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL } from './sim/jobs.js';
 import { AP_STATS, AP_NAMES, mainStats, apResetCost } from './sim/apstats.js';
-import { BOSS_HALL, BOSS_HALL_IDS, DIFFS, DIFF_IDS, PAY, hallNow, hallWhy, dayOf } from './sim/bosshall.js'; // (level 200)
+import { BOSS_HALL, BOSS_HALL_IDS, DIFFS, dayOf } from './sim/bosshall.js'; // (level 200)
+import { bossesHtml, doorHtml } from './ui/bosses.js'; // (2.107.0)
+import { BOSS_DIFF, diffShut } from './sim/bossdiff.js'; // (2.107.0)
 import { GAUNTLET, gauntletLevel, weekPlan, G_MODS, BOONS, DEPTH, depthMods, cleanGauntlet } from './sim/gauntlet.js'; // (2.16.0) the Echo Gauntlet
 import { FLOORS, floorLevel, floorSays } from './sim/floors.js'; // (30 Dec)
 import { FloorHud, floorsHtml, floorCardHtml, clock as floorClock } from './ui/floors.js'; // (2.107.0) the Sleeping Blade's floors
@@ -1382,7 +1384,7 @@ fighting: () => inFight(), // (2.77.4)
    * its own tutorial)". Every tutorial, ticked when seen, with Replay. From Help (?), and the pause menu's Help.
    */
   // (2.15.0) and every other tutorial after these (Ko Ko: "make an option to revisit all tutorials"): none left off
-  const TUT_ORDER = ['quests', 'stats', 'gear', 'storage', 'skills', 'jobadv', 'safekey', 'holdkey', 'pings', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'keep', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'expedition', 'starlit', 'counter', 'feat', 'cashshop'];
+  const TUT_ORDER = ['quests', 'stats', 'gear', 'storage', 'skills', 'jobadv', 'safekey', 'holdkey', 'pings', 'kin', 'autopot', 'combo', 'brush', 'fishing', 'anvil', 'keep', 'cubes', 'flames', 'links', 'sigils', 'hyper', 'spirit', 'bosses', 'expedition', 'starlit', 'counter', 'feat', 'cashshop'];
   for (const id of Object.keys(TUTORIALS)) if (id !== 'tutpage' && !TUT_ORDER.includes(id)) TUT_ORDER.push(id); // (2.57.0) every one: nine were on no list, though the page says it has them all
   for (const id of Object.keys(TUTORIALS)) if (!TUT_ORDER.includes(id) && id !== 'tutpage') TUT_ORDER.push(id);
   /** (2.52.0) Where a lesson is played: its place in the world, or its window. */
@@ -1496,8 +1498,8 @@ fighting: () => inFight(), // (2.77.4)
     tutor.letGo((id) => !lessonMine(TUTORIALS[id]));
   }
   // (2.77.2) lessons that begin at a button on the screen: taken in a talk, they wait until it is over. The Sleeping Blade's came up over Elder Wren with its button behind her window
-  const LESSON_OUTSIDE = new Set(['spirit', 'expedition', 'lastbreath']);
-  const LESSON_HERE = { spirit: () => true, expedition: () => true, brush: (p) => !!p.hidden, starlit: () => !!(world.map && world.map.starlit), fishing: () => true };
+  const LESSON_OUTSIDE = new Set(['spirit', 'bosses', 'expedition', 'lastbreath']);
+  const LESSON_HERE = { spirit: () => true, bosses: () => true, expedition: () => true, brush: (p) => !!p.hidden, starlit: () => !!(world.map && world.map.starlit), fishing: () => true };
   function lessonDueTick(now) {
     if (!lessonDue.length || now < dueAt) return;
     dueAt = now + 250;
@@ -2834,6 +2836,7 @@ fighting: () => inFight(), // (2.77.4)
       show('btn-emotes', 10, 'New: emotes and stickers (Shift+X, or under More).');
       show('btn-cashshop', 10, null); // (2.6.5) looks, never power
       show('btn-auction', 30, 'New: the Auction House, to buy and sell with other players (under More).');
+      show('btn-bosses', 25, 'New: Bosses (K), every boss you can fight, and the way to each.'); // (2.107.0)
       show('btn-spirit', FLOORS.minLevel, 'New: the Sleeping Blade (More, then Blade). A dungeon of floors, to be climbed alone.'); // (2.107.0)
       hudShown.ready = true;
     }
@@ -4499,72 +4502,24 @@ if (!open) covers.push(cover(at, true));
     for (const b of box.querySelectorAll('[data-bpage]')) b.addEventListener('click', () => { if (net && net.room) net.room.send({ t: 'boardPage', cls, page: Number(b.dataset.bpage) }); });
   }
   /** (1.21) Every rank, what reaches it and what it brings; yours marked. */
-  /**
-   * (level 200) The Boss Hall (sim/bosshall.js): the daily and weekly bosses, what each pays, what is left today and
-   * this week, and a way in (from a town). K, or the button in the Waygate's list.
-   */
-  /**
-   * (2.16.0) Your records: every boss with a room of its own, your best time and grade on this hero (S for a clean
-   * fight: no falls, hardly a heavy blow). Something to chase on bosses you can already beat.
-   */
-  function bossRecordsHtml(p) {
-    const best = p.bossBest || {}, mm = (t) => `${Math.floor(t / 60)}:${String(Math.round(t % 60)).padStart(2, '0')}`;
-    const types = Object.keys(BOSS_MECH);
-    const sN = types.filter((t) => Object.entries(best).some(([k, v]) => k.split(':')[0] === t && v.g === 'S')).length;
-    const cells = types.map((t) => {
-      const mine = Object.entries(best).filter(([k]) => k.split(':')[0] === t).map(([, v]) => v);
-      const top = mine.sort((a, b) => 'SABCD'.indexOf(a.g) - 'SABCD'.indexOf(b.g) || a.t - b.t)[0];
-      return `<li class="${top ? 'g-' + top.g : 'none'}"><b>${top ? esc(top.g) : '·'}</b><span>${esc(ENEMIES[t] ? ENEMIES[t].name : t)}</span><em>${top ? `${mm(top.t)} · ${mine.reduce((a, v) => a + (v.n || 1), 0)}×` : 'not yet'}</em></li>`;
-    }).join('');
-    const day = Math.floor(Date.now() / 86400000), bt = bountyFor(day, p.level, bossLevels()), done = p.bounty && p.bounty.day === day;
-    const bountyLine = bt ? `<p class="setting-desc bounty-line"><b>Today's Boss Bounty:</b> ${esc(ENEMIES[bt].name)} · beat it with grade A or better for ${BOSS_BOUNTY.shards} starglass shards and gold${done ? ' · <i>done today</i>' : ''}</p>` : '';
-    return `<h4 class="rec-h">Your records <small>(${sN} of ${types.length} at grade S)</small></h4>${bountyLine}<ul class="boss-recs">${cells}</ul>`;
-  }
-  function showBossHall() {
+  /** (2.107.0) The Bosses window (ui/bosses.js): it was the Boss Hall's table. */
+  const bossSel = { key: '', diff: 'normal' };
+  function showBossHall(key = null) {
     let box = $('boss-hall');
     if (!box) {
-      box = document.createElement('div');
-      box.id = 'boss-hall';
-      box.className = 'rank-table-like';
-      box.dataset.esc = '1';
-      document.body.appendChild(box);
+      box = document.createElement('div'); box.id = 'boss-hall'; box.className = 'hidden'; box.dataset.esc = '1'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Bosses'); document.body.appendChild(box);
       box.addEventListener('click', (e) => {
         if (e.target === box || e.target.closest('[data-act="close"]')) { box.classList.add('hidden'); return; }
-        const go = e.target.closest('[data-hall]');
-        if (go && !go.disabled) { applyNow({ type: 'bossHall', id: go.dataset.hall, diff: go.dataset.diff }); box.classList.add('hidden'); }
+        const c = e.target.closest('button'); if (!c || c.disabled) return; const back = (sel) => { const n = box.querySelector(sel); if (n) n.focus({ preventScroll: true }); };
+        if (c.dataset.boss) { bossSel.key = c.dataset.boss; sfx.ui(); showBossHall(); back(`[data-boss="${bossSel.key}"]`); }
+        else if (c.dataset.diff) { bossSel.diff = c.dataset.diff; sfx.ui(); showBossHall(); back(`[data-diff="${bossSel.diff}"]`); }
+        else if (c.dataset.walk) { box.classList.add('hidden'); const R = MAPS[c.dataset.walk]; goPlace({ map: c.dataset.walk }, R ? R.name : 'its door', () => {}); }
+        else if (c.dataset.go) { box.classList.add('hidden'); if (autoWalk) stopAutoWalk(); applyNow({ type: 'bossEnter', key: c.dataset.go, diff: bossSel.diff }); }
       });
     }
-    const p = world.player;
-    const now = Date.now();
-    const rec = hallNow(JSON.parse(JSON.stringify(p.hall || { daily: {}, weekly: {}, beaten: {} })), dayOf(now), hallWeek(now));
-    const inTown = !!(world.map && (world.map.safe || world.inTown()));
-    const untilDay = Math.max(0, (dayOf(now) + 1) * 86400000 - now), untilWeek = Math.max(0, hallWeekEnds(now) - now);
-    const hm = (ms) => `${Math.floor(ms / 3600000)}h ${Math.floor((ms % 3600000) / 60000)}m`;
-    const why = { level: 'Too low a level', normalFirst: 'Beat Normal first', cleared: 'Cleared', town: 'From a town', prequest: 'Walk its road first (see below its name)' };
-    const row = (id) => {
-      const B = BOSS_HALL[id], P = PAY[B.kind];
-      const done = (B.kind === 'daily' ? rec.daily : rec.weekly)[id];
-      const btns = DIFF_IDS.map((d) => {
-        const w = hallWhy(rec, id, d, p.level, world.hallPreOpen(id)) || (inTown ? null : 'town');
-        return `<button type="button" class="${w ? 'ghost' : 'primary'} tiny" data-hall="${id}" data-diff="${d}"${w ? ` disabled title="${esc(why[w] || '')}"` : ''}>${DIFFS[d].name}</button>`;
-      }).join(' ');
-      const pays = B.kind === 'daily'
-        ? `${Math.round(P.exp * 100)}% of a level's EXP, ${P.fragments} Immortal Fragments, ${Math.round(P.immortal.normal * 100)}% an Immortal (Hard: ${DIFFS.hard.pay}x, ${Math.round(P.immortal.hard * 100)}%)`
-        : `${P.eternal.normal} Eternal Fragments (Hard ${P.eternal.hard}), ${P.fragments} Immortal Fragments, ${Math.round(P.exp * 100)}% of a level's EXP${P.immortal.hard ? `, Hard ${Math.round(P.immortal.hard * 100)}% an Immortal` : ''}`;
-      // (2.14.0) its road (hallquests.js): who to see, and how far along
-      const C = HALL_PRE[id], road = C && !world.hallPreOpen(id) ? (() => {
-        const n = C.quests.filter((q) => world.questState(q.id) === 'done').length, next = C.quests[n];
-        const who = NPCS[C.giver] ? NPCS[C.giver].name : 'someone';
-        return `<br><small class="hall-road">First, its road (${n} of ${C.quests.length}): <b>${esc(next.name)}</b>, from ${esc(who)} in ${esc(C.town)}${p.level < next.level - 1 ? ` (level ${next.level - 1} and up)` : ''}</small>`;
-      })() : '';
-      return `<tr class="${done ? 'past' : ''}"><td><b>${esc(B.name)}</b><br><small>Level ${B.level} · ${esc(B.blurb)}</small>${road}</td><td><small>${pays}</small></td><td>${done ? `<i>Cleared on ${DIFFS[done].name}</i>` : btns}</td></tr>`;
-    };
-    box.innerHTML = `<div class="rt-card"><h3>The Boss Hall</h3>${featRow(p, now)}<p class="setting-desc">Daily bosses can be cleared once a day (resets in ${hm(untilDay)}), weekly ones once a week (resets in ${hm(untilWeek)}), on Normal or Hard. Hard opens once you have beaten Normal. Only daily bosses give Immortals and Immortal Fragments; only weekly ones give Eternal Fragments.${inTown ? '' : ' <b>Go in from a town.</b>'}</p>
-      <table><thead><tr><th>Daily</th><th>Pays</th><th></th></tr></thead><tbody>${BOSS_HALL_IDS.filter((id) => BOSS_HALL[id].kind === 'daily').map(row).join('')}</tbody>
-      <thead><tr><th>Weekly</th><th>Pays</th><th></th></tr></thead><tbody>${BOSS_HALL_IDS.filter((id) => BOSS_HALL[id].kind === 'weekly').map(row).join('')}</tbody></table>
-      ${bossRecordsHtml(p)}
-      <button type="button" class="ghost" data-act="close">Close</button></div>`;
-    box.classList.remove('hidden');
+    if (key) bossSel.key = key; const sh = box.classList.contains('hidden') ? null : box.querySelector('.bb-shelves'), top = sh ? sh.scrollTop : null;
+    box.innerHTML = bossesHtml(bossSel, { world, all: realmOn, week: hallWeek(Date.now()), bounty: bountyFor(Math.floor(Date.now() / 86400000), world.player.level, bossLevels()), img: (id) => goodImg(id, 'small') || goodImg(id) || goodImg('cache', 'small') });
+    const was = !box.classList.contains('hidden'); box.classList.remove('hidden'); if (!was && !realmOn) teach('bosses'); if (top != null) box.querySelector('.bb-shelves').scrollTop = top; else { const on = box.querySelector('.bb-card.on'); if (on) on.scrollIntoView({ block: 'center' }); }
   }
   function showRankTable() {
     let box = $('rank-table');
@@ -7198,7 +7153,7 @@ if (!open) covers.push(cover(at, true));
     if (b.dataset.door === 'go') applyNow(D.way ? { type: 'travel', to: D.to, sure: true } : { type: 'bossGo', to: D.to });
   });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && doorAsk) { shutDoor(); e.stopPropagation(); e.preventDefault(); } }, true);
-  for (const b of document.querySelectorAll('#lair-pick button')) b.addEventListener('click', () => { applyNow({ type: 'lairPick', diff: b.dataset.diff }); $('lair-pick').classList.add('hidden'); });
+  $('lair-pick').addEventListener('click', (e) => { const b = e.target.closest('button[data-diff]'); if (!b || b.disabled) return; applyNow({ type: 'lairPick', diff: b.dataset.diff }); $('lair-pick').classList.add('hidden'); });
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('lair-pick').classList.contains('hidden')) $('lair-pick').classList.add('hidden'); });
   // (2.16.0) the boss result card: Close, or Esc
   $('br-close').addEventListener('click', () => $('boss-result').classList.add('hidden'));
@@ -9298,7 +9253,7 @@ if (!open) covers.push(cover(at, true));
         ${row('Alt + click', 'Ping: a tap says Look, hold it for nine more (the wheel button does the same). On a skill of yours: tells your party when it is ready')}
         ${row('Shift+X', 'Emotes and stickers (then 1 to 0 picks an emote)')}
         ${row('Enter', 'Chat (online)')}
-        ${row('K', 'The Boss Hall (daily and weekly bosses)')}
+        ${row('K', 'Bosses: every one you can fight, and the way to it')}
         ${row('O', 'Who is playing (online)')}
         <div class="hp-head">Handy</div>
         ${row('M', 'The map: where you are and every map around you')}
@@ -9316,9 +9271,9 @@ if (!open) covers.push(cover(at, true));
       </div>
       <div class="hp-head">Where gear comes from</div>
       <div class="hp-notes">
-        <p><b>Bosses</b> give the best of each level: one or two pieces the first time you beat each one in a day. <b>Quests</b> and ordinary enemies give the rest.</p>
+        <p><b>Bosses</b> (<kbd>K</kbd>) give the best of each level: one or two pieces the first time you beat each one in a day. Hard pays on its own each day, and Nightmare each week. <b>Quests</b> and ordinary enemies give the rest.</p>
         <p><b>Ore</b> from enemies and from old gear becomes new gear at <b>Bastian's</b> bench, in your Wishkeep (from level 35).</p>
-        <p><b>The Boss Hall</b> (<kbd>K</kbd>, from level 100) gives fragments and coins. <b>Crake</b>, in Haven, trades gear for them, Eternal gear too.</p>
+        <p><b>The Boss Hall's bosses</b> (in the same list, from level 100) give fragments and coins. <b>Crake</b>, in Haven, trades gear for them, Eternal gear too.</p>
         <p><b>Boss streak.</b> Past The Unmade, each boss you beat without being knocked out adds ${Math.round(CONFIG.STREAK_LOOT * 100)}% more Ore, up to ${Math.round(CONFIG.STREAK_MAX * CONFIG.STREAK_LOOT * 100)}%. A knock-out ends it.</p>
       </div>
       ${world.player.loom && world.player.loom.open ? `<div class="hp-head">The Loom</div>
@@ -10617,6 +10572,7 @@ if (!open) covers.push(cover(at, true));
   });
   $('btn-exped').addEventListener('click', () => { if (mode === 'expedition') setMode('play'); else if (mode === 'play' || mode === 'talk') { setMode('expedition'); sfx.ui(); } }); // (2.6.1); (2.6.2) from a talk too (the guide starts there)
   $('btn-exped-close').addEventListener('click', () => { if (mode === 'expedition') setMode('play'); });
+  $('btn-bosses').addEventListener('click', () => { if (mode !== 'play') setMode('play'); showBossHall(); sfx.ui(); }); // (2.107.0)
   $('btn-spirit').addEventListener('click', () => { if (mode === 'talk' && talkTo === 'sleepingblade') setMode('play'); else if (mode === 'play' || mode === 'talk') { talkTo = 'sleepingblade'; talkNote = ''; setMode('talk'); sfx.ui(); } }); // (2.21.0) the Sleeping Blade's window
   $('btn-guide-close').addEventListener('click', () => { if (mode === 'guide') setMode('play'); });
   $('btn-guide-tuts').addEventListener('click', () => { if (mode === 'guide') setMode('play'); openTutorials(); }); // (2.15.0) every tutorial, from the Guide too
@@ -11119,6 +11075,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     realmTryNow = tryIt || (meta && meta.made && meta.made.try ? TRY_NEW.find((x) => x.id === meta.made.try) || null : null);
     if (tryIt && tryIt.map && MAPS[tryIt.map]) world.goMap(tryIt.map, null); // (2.16.0) an entry that starts somewhere (a boss's room)
     if (tryIt && tryIt.cmd) later(600, () => applyNow(tryIt.cmd)); // (2.16.0) an entry that starts by doing something (into the Gauntlet)
+    if (tryIt && tryIt.lands === 'bosses') later(1200, () => showBossHall('wardengate')); // (2.107.0)
     realmNoteShut = false;
     drawRealmBar();
     hud.banner('The Test Realm', tryIt ? tryIt.look : 'A test hero, kept apart from yours. The bar at the top has the EXP rate, levels, gear and the power panel (F7).');
@@ -14292,10 +14249,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
           const need = world.resNeed(world.map.id) || 0, have = world.ember();
           $('lair-pick-facts').innerHTML = `<li><i>☠</i><b>Level ${ev.level}</b><span>you are ${world.player.level}</span></li><li><i class="hp">♥</i><b>${LIVES.n} lives</b><span>its wounds stay when you fall</span></li>${need ? `<li class="res">${resBarHtml(have, need)}</li>` : ''}`;
         }
-        { // (2.50.0) what Hard gives, and whether it has given it today
-          const bd = world.player.bossDay, day = Math.floor(Date.now() / 86400000), now = bd && bd.day === day, paid = !!(now && bd.hd && bd.hd[ev.boss]), star = !(bd && bd.week === Math.floor(day / 7) && bd.hard && bd.hard[ev.boss]);
-          $('lair-pick-hard').textContent = `⚔ Three times its health, 1.6 times its damage. ⚠ One killing blow: black ground that takes 90% of your health. 🎁 ${paid ? 'Beaten on Hard today: nothing more from it until tomorrow.' : `Today's first kill: a level ${ev.tier || ''} piece with better flames, and a Sealed Prism for gear up to level ${ev.tier || ''}${star ? ', and this week\'s Starfire' : ''}.`}`;
-        }
+        $('lair-pick-row').innerHTML = doorHtml(world.player, ev.boss, ev.level, (d) => (realmOn ? null : diffShut(world.player, ev.boss, d))); // (2.107.0) Easy, Normal, Hard, Nightmare
         { const n = wallNote(ev.boss); $('lair-pick-wall').textContent = n; $('lair-pick-wall').classList.toggle('hidden', !n); } // (2.59.0)
         $('lair-pick').classList.remove('hidden');
         break;
@@ -14310,11 +14264,17 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'bossDoor': if (!ev.ally) askDoor(ev); break; // (2.51.3)
       case 'lairPaid': // (2.50.0)
-        if (!(net && ev.hero !== undefined && ev.hero !== net.pid)) hud.feedText(`${ev.name}${ev.hard === false ? '' : ' on Hard'} has given today's reward already. It gives another tomorrow.`);
+        if (!(net && ev.hero !== undefined && ev.hero !== net.pid)) hud.feedText(`${ev.name}${ev.diff && BOSS_DIFF[ev.diff] ? ` on ${BOSS_DIFF[ev.diff].name}` : ''} has given its reward already. It gives another ${ev.diff === 'nightmare' ? 'next week' : 'tomorrow'}.`);
+        break;
+      case 'lairCome': // (2.107.0) the boss waits until the room can be seen
+        { let n = 0; const go = () => { if (loading.open && n++ < 150) return setTimeout(go, 100); if (world) applyNow({ type: 'bossReady' }); }; go(); }
+        break;
+      case 'lairReady': // (2.107.0) come by the Bosses window: its difficulty is chosen
+        $('lair-pick').classList.add('hidden'); hud.banner(ev.name, `${BOSS_DIFF[ev.diff].name}. It begins in ${ev.secs} seconds.`); sfx.wave(true);
         break;
       case 'lairStart':
         $('lair-pick').classList.add('hidden');
-        if (ev.diff === 'hard') { sfx.wave(true); hud.banner(`${ev.name} · Hard`, 'Three times its health, and it hits harder'); }
+        if (ev.diff !== 'normal' && BOSS_DIFF[ev.diff]) { const D = BOSS_DIFF[ev.diff]; sfx.wave(true); hud.banner(`${ev.name}: ${D.name}`, `${D.hp} times its health, ${D.dmg} times its damage`); }
         break;
       case 'gearCrafted': // (gear rework, stage 4) the Anvil's crafting, the Boss Coin shop
         if (!ev.ally) { sfx.upgrade(); hud.feedText(`${ev.shop ? 'Bought' : 'Made'}: ${ev.name}.${ev.up ? ` Smithing is level ${ev.up} now.` : ''}`); refreshMenus(); if (mode === 'talk') renderTalk(); }
@@ -14811,7 +14771,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'hallRefused': // (level 200) the Boss Hall
         if (!ev.ally && ev.why === 'prequest') { const C = HALL_PRE[ev.id]; hud.hint(C ? `Not yet: ${NPCS[C.giver] ? NPCS[C.giver].name : 'someone'} in ${C.town} knows the way to ${C.boss}.` : 'Not yet.', 5); break; } // (2.14.0)
-        if (!ev.ally) hud.hint(ev.why === 'level' ? `That boss is for level ${ev.level - 10} and up.` : ev.why === 'normalFirst' ? 'Beat it on Normal first.' : ev.why === 'cleared' ? 'Already cleared: it comes back tomorrow (weekly: next week).' : 'Go in from a town.', 4);
+        if (!ev.ally) hud.hint(ev.why === 'level' ? `That boss opens at level ${ev.map ? ev.level : ev.level - 10}.` : ev.why === 'normalFirst' ? 'Beat it on Normal first.' : ev.why === 'hardFirst' ? 'Beat it on Hard first.' : ev.why === 'unfound' ? 'You have not found its door yet.' : ev.why === 'fight' || ev.why === 'here' ? 'Not from here, or in the middle of a fight.' : ev.why === 'cleared' ? 'Already cleared: it comes back tomorrow (weekly: next week).' : 'Go in from a town.', 4);
         break;
       case 'hallTimeUp': // (skills rework) thirty minutes ran out
         if (!ev.ally) hud.banner(`Time's up: ${ev.name}`, `The ${ev.mins} minutes ran out. You are back ${ev.door ? 'outside' : 'in town'}, and the boss is whole again: try again when you are ready.`);
@@ -15381,7 +15341,7 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     const low = worn.length ? Math.min(...worn.map((it) => it.plus || 0)) : 0;
     if (worn.length < 5) t.push('Fill every gear slot: an empty one is a lot of power missing.');
     else if (low < 10) t.push(`Take your gear to an anvil: your weakest piece is <b>+${low}</b>.`);
-    if (p.level >= CONFIG.ENDGAME_LEVEL) t.push('The Boss Hall (<kbd>K</kbd>) pays fragments and coins, and <b>Crake</b> in Haven trades gear for them.');
+    if (p.level >= CONFIG.ENDGAME_LEVEL) t.push('The Boss Hall (<kbd>K</kbd>) pay fragments and coins, and <b>Crake</b> in Haven trades gear for them.');
     else t.push('A level or two more, or a friend at your side, makes a big difference.');
     return t.slice(0, 3);
   }

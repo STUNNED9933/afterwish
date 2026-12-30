@@ -47,7 +47,7 @@ export function fight(spec, mapId, opts = {}) {
   for (let i = 0; i < 30; i++) w.step(T);
   const b = w.enemies.find((e) => e.def.boss && !e.dead && e.type === M.boss) || w.enemies.find((e) => e.def.boss && !e.dead);
   if (!b) return null;
-  if (b.lairHold) w.lairPick('normal');
+  if (b.lairHold) { if (opts.diff && opts.diff !== 'normal') { w.realm = { exp: 1, cd: 1, log: [], tot: {} }; w.lairPick(opts.diff); w.realm = null; } else w.lairPick('normal'); } // (opts.diff: easy, hard, nightmare, open or not)
   if (b.offerT > 0) return null;
   const p = w.player;
   p.x = p.px = b.x - 7; p.z = p.pz = b.z;

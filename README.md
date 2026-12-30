@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The dungeon, the Bosses window and four difficulties (2.107.0)
+
+- **The Sleeping Blade is a dungeon of 100 floors** (`src/sim/floors.js`, `src/ui/floors.js`, `src/render/dungeonfx.js`; the design: `docs/design/tower.md`). Ko Ko: "focus on the dungeon aspect, pay attention to the map and how enemies spawn in clumps as the player enter new rooms, trying to fill the gauge to reach 100% to enter the boss room". Rooms and passages, the same for everybody; enemies that come up as a room is entered; the gauge; the boss; stars by the clock; alone, with a leaderboard. It takes the place of the Blade's old halls and of the Echo Rift, and asks for nothing first. `tools/floorfit.mjs` fits every floor.
+- **The Bosses window** (K; `src/ui/bosses.js`, `docs/design/bosses.md`): every boss with a room on six shelves, what it is made for, what it pays, and the way straight to it. Thirty-two portraits from the game's own models (`tools/models/portraits.py`).
+- **Easy, Normal, Hard, Nightmare** (`src/sim/bossdiff.js`) for every one of them, in the window and at the door stone. `tools/bossdiff.mjs` measures them.
+- Tests: `test/floors.test.mjs`, `test/bossdiff.test.mjs`.
+
 ### Bringing them together, and Q on bosses (2.106.0)
 
 - **Grouping** (`src/sim/gather.js`). Ko Ko: "can you make sure all classes have at least a decent grouping skill ... with how the mobs are scattered it will be annoying to clear each map without such help". Nine enemies scattered over 15 m, one skill: six paths brought two or three together before, two none at all. Now every path has one, back within 14 seconds, that brings five to nine of them. How far each draws is wider than how far it strikes, so nobody's damage went up for it. Hanging Blades haul what they cut, Chain Shot snaps tight, Briar Wall closes on its middle, Dragonline is 7 m wide, Waiting Blade, Chain Axe, Icejaw, Deep Call, Cat's Cradle, Lark's Rise and Whirl of Blades draw in 7.5 to 8.5 m. `tools/gather.mjs`, `test/gather.test.mjs`.

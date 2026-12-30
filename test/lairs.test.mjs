@@ -11,9 +11,9 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
 const run = (w, s) => { const evs = []; for (let i = 0; i < Math.round(s * 60); i++) { w.player.hp = w.player.stats.maxHp; w.step(CONFIG.TICK); evs.push(...w.events); w.events.length = 0; } return evs; };
 const room = (kills) => { const w = new World({ seed: 5, mode: 'explore', cls: 'warrior', save: { v: 2, level: 45, bossKills: kills } }); w.loadMap(MAPS.keep.lair, 'keep'); const evs = run(w, 0.2); return { w, p: w.player, b: w.enemies.find((e) => e.def.boss), evs }; };
 
-{ // a first fight: no question, Normal
+{ // (2.107.0) a first fight asks too: Easy is there for whoever wants it (it was Normal without asking, when there were two)
   const { b, evs } = room({});
-  ok(b && !b.lairHold && !evs.some((e) => e.type === 'lairChoice'), 'the first time: no door stone, the fight as it always was');
+  ok(b && b.lairHold && evs.some((e) => e.type === 'lairChoice'), 'the first time: the door stone asks');
 }
 { // beaten before: it waits for the choice, and nothing hurts the hero meanwhile
   const { w, p, b, evs } = room({ boss: 1 });
@@ -59,8 +59,7 @@ const room = (kills) => { const w = new World({ seed: 5, mode: 'explore', cls: '
 }
 { // Hard only once Normal has fallen to this hero (a friend's kill opens the question, not Hard)
   const { w, b } = room({ boss2: 1 });
-  ok(!b.lairHold, 'a boss this hero has not beaten: no question');
-  void w;
+  ok(b.lairHold, 'a boss this hero has not beaten: it asks'); w.command({ type: 'lairPick', diff: 'hard' }); run(w, 0.2); ok(b.lairHold, '...and Hard is not open'); w.command({ type: 'lairPick', diff: 'easy' }); run(w, 0.2); ok(!b.lairHold && b.lairDiff === 'easy', '...but Easy is');
 }
 console.log(`lairs: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

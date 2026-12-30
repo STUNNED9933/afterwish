@@ -21,10 +21,12 @@ import { MAPS } from './maps.js';
 import { BOSS_LINES } from './story.js';
 
 export const DIFFS = {
+  easy: { name: 'Easy', hp: 0.4, dmg: 0.55, pay: 0.5 }, // (2.107.0) sim/bossdiff.js
   normal: { name: 'Normal', hp: 1, dmg: 1, pay: 1 },
   hard: { name: 'Hard', hp: 3.2, dmg: 1.6, pay: 2.5 },
+  nightmare: { name: 'Nightmare', hp: 10, dmg: 2.3, pay: 5 }, // (2.107.0)
 };
-export const DIFF_IDS = ['normal', 'hard'];
+export const DIFF_IDS = ['easy', 'normal', 'hard', 'nightmare'];
 /**
  * (skills rework, 14 December 2026) Every Boss Hall fight has thirty minutes, shown in the boss's frame as it runs down
  * (Ko Ko: "time limit for bosses of 30 mins displayed clearly", as MapleStory's). Out of time, the hero is carried back
@@ -61,10 +63,10 @@ export function bossTop(best) {
   if (!best || typeof best !== 'object') return null;
   for (const id of Object.keys(BOSS_HALL)) {
     const B = BOSS_HALL[id];
-    for (const hard of [false, true]) {
-      const r = best[hard ? B.type + ':hard' : B.type], secs = r && Number(r.t);
+    for (const hard of [0, 1, 2]) { // (2.107.0) Normal, Hard, Nightmare
+      const r = best[B.type + ['', ':hard', ':nightmare'][hard]], secs = r && Number(r.t);
       if (!(secs > 0)) continue;
-      const rank = B.level * 4 + (hard ? 2 : 0) + (B.kind === 'weekly' ? 1 : 0);
+      const rank = B.level * 4 + hard * 2 + (B.kind === 'weekly' ? 1 : 0);
       if (!top || rank > top.rank || (rank === top.rank && secs < top.secs)) top = { id, hard, secs: Math.round(secs * 10) / 10, rank };
     }
   }
@@ -78,8 +80,8 @@ export const WEEKLY_IDS = BOSS_HALL_IDS.filter((id) => BOSS_HALL[id].kind === 'w
  * exp: a share of the EXP from the boss's level to the next. immortal: the chance of an Immortal.
  */
 export const PAY = {
-  daily: { exp: 0.2, gold: 30000, fragments: 10, immortal: { normal: 0.03, hard: 0.08 } },
-  weekly: { exp: 0.3, gold: 120000, fragments: 30, eternal: { normal: 6, hard: 15 }, immortal: { normal: 0, hard: 0.25 } },
+  daily: { exp: 0.2, gold: 30000, fragments: 10, immortal: { easy: 0.01, normal: 0.03, hard: 0.08, nightmare: 0.2 } },
+  weekly: { exp: 0.3, gold: 120000, fragments: 30, eternal: { easy: 2, normal: 6, hard: 15, nightmare: 35 }, immortal: { easy: 0, normal: 0, hard: 0.25, nightmare: 0.6 } },
 };
 
 /** A UTC day number and the week (as the Weekly Hunts count them). */
@@ -105,9 +107,10 @@ export function hallNow(rec, day, week) {
 export function hallWhy(rec, id, diff, level, pre = true) {
   const B = BOSS_HALL[id];
   if (!B || !DIFFS[diff]) return 'unknown';
-  if (level < B.level - 10) return 'level';
+  if (level < B.level - (diff === 'easy' ? 15 : 10)) return 'level';
   if (!pre && !(rec.beaten[id] || []).length) return 'prequest'; // (2.14.0) its road first (hallquests.js); once beaten, always open
-  if (diff === 'hard' && !(rec.beaten[id] || []).includes('normal')) return 'normalFirst';
+  if (diff === 'hard' && !(rec.beaten[id] || []).some((d) => d !== 'easy')) return 'normalFirst';
+  if (diff === 'nightmare' && !(rec.beaten[id] || []).some((d) => d === 'hard' || d === 'nightmare')) return 'hardFirst'; // (2.107.0)
   if ((B.kind === 'daily' ? rec.daily : rec.weekly)[id]) return 'cleared';
   return null;
 }

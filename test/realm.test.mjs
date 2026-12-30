@@ -46,9 +46,10 @@ for (const t of TRY_NEW.filter((x) => x.lands)) for (const as of [t.spec, 'bulwa
   const cls = SPECS[as].cls, h = realmHero({ cls, spec: as, level: t.level, gear: 'typical', story: true, seed: 5 }); for (const q of t.quests || []) h.quests[q] = { s: 'done', n: 1 };
   const w = new World({ seed: 2, mode: 'explore', cls, save: Object.assign({}, h, { testHero: true, realm: true }, t.savePatch || {}), realm: {} }); w.step(CONFIG.TICK); if (t.map) w.goMap(t.map, null); if (t.cmd) { w.command(t.cmd); } run(w, 1);
   ok(Array.isArray(t.points) && t.points.length > 0 && t.points.every((x) => x.length < 170), `${t.id}: says what to try`);
-  if (t.lands === 'floor') ok(w.delve && w.delve.floor === t.cmd.n && w.enemies.some((e) => e.realm && !e.dead), `${t.id} as ${as}: on the floor, with somebody to fight`, w.map.id);
+  if (t.lands === 'floor') ok(w.delve && w.delve.floor === t.cmd.n && w.delve.state === 'fight' && !w.delve.clock, `${t.id} as ${as}: on the floor, its clock waiting for the first room` /* (2.107.0: a floor's rooms are empty until they are walked into; test/floors.test.mjs walks them) */, w.map.id);
   if (t.lands === 'moves' && as === t.spec) ok(w.player.spec === t.spec && w.enemies.filter((e) => !e.dead).length >= 5 && Object.keys(COMBO_SETS[as]).every((k) => w.abilityUnlocked(k)), `${t.id}: five to try it on, and every key of it open`);
   if (t.lands === 'crowd' && as === t.spec) ok(w.player.spec === t.spec && w.enemies.filter((e) => !e.dead).length === 9 && w.abilityUnlocked(t.has[0]), `${t.id}: nine to try it on, and its key open`);
+  if (t.lands === 'bosses') ok(w.bossWhy('wardengate', 'nightmare') === null && (w.command({ type: 'bossEnter', key: 'wardengate', diff: 'nightmare' }), run(w, 1), w.command({ type: 'bossReady' }), run(w, 5), w.enemies.some((e) => e.type === 'boss' && !e.lairHold && e.lairDiff === 'nightmare')), `${t.id} as ${as}: in by the window, on Nightmare`, w.map.id);
   if (t.lands === 'mounts') { w.command({ type: 'mount' }); run(w, 2); ok(mountsOf(w.player).length === 5 && w.player.mnt && w.player.mnt.s === 'on', `${t.id} as ${as}: owns all five, and rides`, JSON.stringify(w.player.mnt)); }
 }
 for (const t of TRY_NEW) {

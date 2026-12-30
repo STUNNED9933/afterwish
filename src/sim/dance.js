@@ -107,7 +107,7 @@ export const danceMethods = {
     return opts[opts.length - 1][0];
   },
   /** Does this boss have its killing blow here (KILLING)? */
-  deadly(e) { return !this.trial && this.mode === 'explore' && !!(e.lairDiff === 'hard' || (e.def.boss && this.worldTier() >= KILLING.tier) || (this.delve && this.delve.run && this.delve.tier > RIFT_LEVELS.top) /* (2.68.0) an Echo Rift past the last level */); },
+  deadly(e) { return !this.trial && this.mode === 'explore' && !!(e.lairDiff === 'hard' || e.lairDiff === 'nightmare' || (e.def.boss && this.worldTier() >= KILLING.tier) || (this.delve && this.delve.run && this.delve.tier > RIFT_LEVELS.top) /* (2.68.0) an Echo Rift past the last level */); },
   startDance(e, D) {
     if (this.deadly(e)) D = deadlyDance(e.type, D);
     const p = this.kinDecoy || this.player;

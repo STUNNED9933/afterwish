@@ -15,6 +15,7 @@ import { prismworkMethods } from './prismwork.js'; // (2.83.0) the Frostbinder
 import { wellworkMethods } from './wellwork.js'; // (2.83.0) the Ley Mage
 import { starworkMethods } from './starwork.js'; // (2.90.0) the Ley Mage
 import { handworkMethods } from './handwork.js'; // (2.92.0)
+import { BOSS_DIFF, BOSS_READY, LAIR_PAY, bossBook, diffShut, diffLevel } from './bossdiff.js'; // (2.107.0) Easy, Normal, Hard, Nightmare
 import { gatherMethods, GATHER } from './gather.js'; // (2.106.0) every path brings scattered enemies together
 import { rimeworkMethods } from './rimework.js'; // (2.89.0) the Frostbinder
 import { emberworkMethods, EMBERS } from './emberwork.js'; // (2.88.0) the Pyromancer
@@ -1008,7 +1009,7 @@ export class World {
       signs: [...new Set([...(Array.isArray(save?.signs) ? save.signs : []), ...(Array.isArray(this.knownSigns) ? this.knownSigns : [])])].filter((id) => SIGNS[id]),
       bossKills: Object.assign({}, save?.bossKills), // boss type -> times beaten out in the world
       tiersOpen: save && save.tiersOpen && typeof save.tiersOpen === 'object' ? Object.assign({}, save.tiersOpen) : tiersFromKills(save?.bossKills), // (gear rework, stage 4) the tiers this hero may craft
-      bossDay: save && save.bossDay && typeof save.bossDay === 'object' ? { day: save.bossDay.day | 0, got: Object.assign({}, save.bossDay.got), week: save.bossDay.week | 0, hard: Object.assign({}, save.bossDay.hard), hd: Object.assign({}, save.bossDay.hd) } : null, // (stage 4) the bosses that have paid their gear today (stage 6: and on Hard this week)
+      bossDay: save && save.bossDay && typeof save.bossDay === 'object' ? { day: save.bossDay.day | 0, got: Object.assign({}, save.bossDay.got), week: save.bossDay.week | 0, hard: Object.assign({}, save.bossDay.hard), hd: Object.assign({}, save.bossDay.hd), nm: Object.assign({}, save.bossDay.nm) } : null, // (stage 4) the bosses that have paid their gear today (stage 6: and on Hard this week)
       runeWait: Math.max(0, Math.min(RUNE.wait, Number(save && save.runeWait) || 0)), // (2.77.4)
       runeLeft: Math.max(0, Math.min(EVENTS.rune.secs, Number(save && save.runeLeft) || 0)), // (stage 5)
       lib: cleanLib(save && save.lib), // (stage 7)
@@ -2252,6 +2253,8 @@ export class World {
           } else this.learnTalent(c.id);
           break;
         case 'libFree': this.libFree(); break; // (gear rework, stage 7)
+        case 'bossEnter': this.bossEnter(String(c.key || ''), String(c.diff || 'normal')); break; // (2.107.0) the Bosses window
+        case 'bossReady': { const e = this.enemies.find((x) => !x.dead && x.lairHold && x.lairAuto); if (e && !e.lairSaid) { e.lairSaid = true; e.lairAuto = this.time + BOSS_READY; this.emit('lairReady', { id: e.id, name: e.def.name, diff: e.lairWant, secs: BOSS_READY }); } break; } // (2.107.0)
         case 'lairPick': this.lairPick(String(c.diff || '')); break; // (gear rework, stage 6)
         case 'craftGear': this.craftGear(c.tier, String(c.slot || '')); break; // (gear rework, stage 4)
         case 'buyGear': this.buyGear(c.tier, String(c.slot || '')); break;
@@ -7412,20 +7415,21 @@ export class World {
       this.libBoss(lv); // (stage 7) a boss beaten with an Eternal weapon in hand
       p.tiersOpen = p.tiersOpen || {};
       if (!p.tiersOpen[tier]) { p.tiersOpen[tier] = true; this.emit('craftOpened', { tier, hero: this.cur.pid }); }
-      const day = Math.floor(Date.now() / 86400000), hard = e.lairDiff === 'hard';
-      if (!p.bossDay || p.bossDay.day !== day) p.bossDay = { day, got: {}, hd: {}, week: p.bossDay && p.bossDay.week, hard: (p.bossDay && p.bossDay.hard) || {} };
+      const day = Math.floor(Date.now() / 86400000), diff = BOSS_DIFF[e.lairDiff] ? e.lairDiff : 'normal', L = LAIR_PAY[diff], hard = diff === 'hard' || diff === 'nightmare';
+      if (!p.bossDay || p.bossDay.day !== day) p.bossDay = { day, got: {}, hd: {}, week: p.bossDay && p.bossDay.week, hard: (p.bossDay && p.bossDay.hard) || {}, nm: (p.bossDay && p.bossDay.nm) || {} };
       const week = Math.floor(day / 7);
-      if (p.bossDay.week !== week) { p.bossDay.week = week; p.bossDay.hard = {}; }
-      p.bossDay.hard = p.bossDay.hard || {}; p.bossDay.hd = p.bossDay.hd || {};
-      const key = e.remnant ? 'remnant:' + e.type : e.type;
-      const paidBefore = hard ? p.bossDay.hd[key] : p.bossDay.got[key];
+      if (p.bossDay.week !== week) { p.bossDay.week = week; p.bossDay.hard = {}; p.bossDay.nm = {}; }
+      p.bossDay.hard = p.bossDay.hard || {}; p.bossDay.hd = p.bossDay.hd || {}; p.bossDay.nm = p.bossDay.nm || {};
+      const key = e.remnant && !hard ? 'remnant:' + e.type : e.type; // (2.107.0: Hard and Nightmare pay once, whatever stands there)
+      const paidBefore = diff === 'nightmare' ? p.bossDay.nm[key] : diff === 'hard' ? p.bossDay.hd[key] : diff === 'easy' ? p.bossDay.got[key] : p.bossDay.got[key] === 1; // (2.107.0) Easy leaves the better half of the day's reward for Normal
       if (!paidBefore) {
-        const weekFirst = hard && !p.bossDay.hard[key];
-        if (hard) p.bossDay.hard[key] = p.bossDay.hd[key] = 1; else p.bossDay.got[key] = 1; // (2.50.0) once a day each, Normal and Hard; Hard's Starfire once a week
-        const [a, b] = hard ? LAIR_HARD.pieces : BOSS_DAY.pieces, n = a + (this.rng() < 0.5 ? b - a : 0);
-        if (weekFirst) this.giveMisc('starfire', LAIR_HARD.starfire);
-        if (hard) this.giveSealed(tier, LAIR_HARD.sealed);
-        if (!hard && lv >= CUBE_FIELD.from && this.streamRng('cube', this.ticks + lv)() < CUBE_FIELD.chance * this.starLuck()) this.giveCube('prism', 1); // (14 Dec) a Dull Prism, now and then
+        const weekFirst = diff === 'hard' && !p.bossDay.hard[key];
+        if (diff === 'nightmare') p.bossDay.nm[key] = 1; else if (diff === 'hard') p.bossDay.hard[key] = p.bossDay.hd[key] = 1; else p.bossDay.got[key] = diff === 'easy' ? 0.5 : 1; // (2.50.0) once a day each, Normal and Hard; Hard's Starfire once a week; (2.107.0) Nightmare once a week
+        const [a, b] = diff === 'normal' ? BOSS_DAY.pieces : L.pieces, n = a + (this.rng() < 0.5 ? b - a : 0);
+        if (weekFirst) this.giveMisc('starfire', LAIR_HARD.starfire); if (L.starfire) this.giveMisc('starfire', L.starfire); if (L.ward) this.giveMisc('ward', L.ward);
+        if (L.sealed) this.giveSealed(tier, L.sealed);
+        if (diff === 'easy') this.giveOre(ore, BOSS_DAY.ore);
+        if (diff === 'normal' && lv >= CUBE_FIELD.from && this.streamRng('cube', this.ticks + lv)() < CUBE_FIELD.chance * this.starLuck()) this.giveCube('prism', 1); // (14 Dec) a Dull Prism, now and then
         for (let i = 0; i < n; i++) {
           const item = makePiece(this.rng, { slot: GEAR_SLOTS[Math.floor(this.rng() * GEAR_SLOTS.length)], tier, cls: this.cls, boss: true, how: hard ? 'starfire' : 'drop' });
           const ang = this.rng() * TAU, c = this.clampToArena(e.x + dCos(ang) * (0.8 + i), e.z + dSin(ang) * (0.8 + i), 1);
@@ -7434,8 +7438,8 @@ export class World {
           this.emit('lootDrop', { id: drop.id, x: c.x, z: c.z, rarity: item.rarity });
         }
         if (this.map && (CAELUM.maps[this.map.id] || (MAPS[this.map.id] && MAPS[this.map.id].deep))) this.giveMisc('coin', COINS.deep);
-        this.altDrop('boss', lv, { boss: true, how: hard ? 'starfire' : 'drop' }); // (2.67.0) and one for another of your characters, now and then (altgear.js)
-      } else if (hard) { this.emit('lairPaid', { name: def.name, hero: this.cur.pid }); return; } // (2.50.0) no piece, prism, Ore or wish-struck find from it on Hard until tomorrow
+        if (diff !== 'easy') this.altDrop('boss', lv, { boss: true, how: hard ? 'starfire' : 'drop' }); // (2.67.0) and one for another of your characters, now and then (altgear.js)
+      } else if (hard) { this.emit('lairPaid', { name: def.name, diff, hero: this.cur.pid }); return; } // (2.50.0) no piece, prism, Ore or wish-struck find from it on Hard until tomorrow
       else this.giveOre(ore, Math.round(BOSS_DAY.ore * fall));
       this.wishstruck(e, fall);
       return;
@@ -9215,7 +9219,7 @@ export class World {
         if (r() < RARE.chance * (this.map.wilds ? WILDS.storied : 1) && !calm('rare', this.map)) this.makeRare(e, r, Math.max(RARE.affixes, tier >= 2 || (this.map.level || 0) >= ELITE_FROM_LEVEL ? T.affixes : 0));
       } else if (e.def.boss && BOSS_LOOT[e.type] && (this.heroes[0].player.bossKills[e.type] || 0) >= REMNANT.after) {
         const r = this.streamRng('remnant', this.surpriseN++);
-        if (r() < REMNANT.chance) this.makeRemnant(e);
+        if (r() < REMNANT.chance && !this.heroes.some((h) => h.player && h.player.lairWant && h.player.lairWant.type === e.type)) this.makeRemnant(e); // (2.107.0: a difficulty chosen is the difficulty met)
       }
     }
     if (onClimb) { const P = climbPower(this.map.id); hp *= P.hp; dmg *= P.dmg; } // (level 200) the Far Lands' and Lacuna's acts' own strength
@@ -13597,10 +13601,10 @@ export class World {
     const B = BOSS_HALL[id];
     return !!(B && p.bossKills && p.bossKills[B.type] > 0) || !!(p.hall && p.hall.beaten && Array.isArray(p.hall.beaten[id]) && p.hall.beaten[id].length);
   }
-  enterHall(id, diff) {
+  enterHall(id, diff, sure = false) {
     const p = this.player;
     if (this.mode !== 'explore' || this.trial || !BOSS_HALL[id] || !DIFFS[diff]) return;
-    if (!this.map || !(this.map.safe || isTown(this.map.id))) return this.emit('hallRefused', { why: 'town', id });
+    if (!sure && (!this.map || !(this.map.safe || isTown(this.map.id)))) return this.emit('hallRefused', { why: 'town', id });
     const rec = hallNow(p.hall, dayOf(Date.now()), huntWeek(Date.now()));
     const why = hallWhy(rec, id, diff, p.level, this.hallPreOpen(id));
     if (why) return this.emit('hallRefused', { why, id, level: BOSS_HALL[id].level, quest: why === 'prequest' ? HALL_PRE[id].quests[0].id : undefined });
@@ -13616,16 +13620,39 @@ export class World {
     for (const e of this.enemies) {
       if (e.dead || !e.def.boss || e.def.hall || e.lairSeen) continue;
       e.lairSeen = true;
-      if (!this.heroes.some((h) => h.player && h.player.bossKills && h.player.bossKills[e.type] > 0)) continue; // a first fight: Normal, no question
-      e.lairHold = true;
+      // (2.107.0) whoever came by the Bosses window has chosen already: a moment to find their feet, and it begins
+      e.lairHold = true; if (this.heroes.some((h) => h.player && h.player.lairWant && h.player.lairWant.type === e.type)) { e.lairNear = 0; continue; }
       // walking up to it is Normal: nearer than this (a room whose door opens close to its boss asks for a step or two)
       e.lairNear = Math.min(LAIR_HARD.near, 0.6 * Math.min(...this.heroes.filter((h) => h.player).map((h) => dist(h.player.x, h.player.z, e.x, e.z))));
-      this.emit('lairChoice', { id: e.id, name: e.def.name, boss: e.type, hp: LAIR_HARD.hp, dmg: LAIR_HARD.dmg, level: Math.max(1, Math.round(e.level || 1)), tier: Math.min(180, tierFor(Math.max(GEAR_TIERS[0], Math.round(e.level || 1)))) });
+      this.emit('lairChoice', { id: e.id, name: e.def.name, boss: e.type, level: Math.max(1, Math.round(e.level || 1)), tier: Math.min(180, tierFor(Math.max(GEAR_TIERS[0], Math.round(e.level || 1)))) });
     }
     for (const e of this.enemies) {
       if (e.dead || !e.lairHold) continue;
-      if (this.heroes.some((h) => h.player && !h.player.dead && dist(h.player.x, h.player.z, e.x, e.z) < (e.lairNear ?? LAIR_HARD.near))) this.lairWake(e, 'normal');
+      if (!e.lairAuto) { // (a friend may be standing before it still: the one who comes by the window decides)
+        const W = this.heroes.map((h) => h.player && h.player.lairWant).find((w) => w && w.type === e.type && this.time < w.until);
+        if (W) { for (const h of this.heroes) if (h.player) h.player.lairWant = null; e.lairAuto = this.time + 20; e.lairWant = W.diff; this.emit('lairCome', { id: e.id }); } // (it waits for the client to say it can see the room: bossReady; or twenty seconds)
+      }
+      if (e.lairAuto ? this.time >= e.lairAuto : this.heroes.some((h) => h.player && !h.player.dead && dist(h.player.x, h.player.z, e.x, e.z) < (e.lairNear ?? LAIR_HARD.near))) this.lairWake(e, e.lairWant || 'normal');
     }
+  }
+  /** (2.107.0) Why this hero may not go to a boss now (sim/bossdiff.js bossBook), by the Bosses window: a word for the client, or null. */
+  bossWhy(key, diff, p = this.player) {
+    const B = bossBook().find((b) => b.key === key); if (!B || !BOSS_DIFF[diff]) return 'unknown';
+    if (this.mode !== 'explore' || this.trial || p.dead) return 'here';
+    if (!this.realm) {
+      if (this.delve || this.instanced() || !this.map || !MAPS[this.map.id] || (MAPS[this.map.id].bossOnly && this.enemies.some((e) => !e.dead && e.def.boss && !e.lairHold)) || (!this.map.safe && this.enemies.some((e) => !e.dead && !e.friendly && !e.ally && e.aggro && dist(e.x, e.z, p.x, p.z) < 16))) return 'fight';
+      if (p.level < diffLevel(B.level, 'easy') - 5) return 'level';
+      if (B.hall) { const rec = hallNow(p.hall, dayOf(Date.now()), huntWeek(Date.now())), w = hallWhy(rec, B.hall, diff, p.level, this.hallPreOpen(B.hall)); if (w) return w; }
+      else if (!(p.bossKills && p.bossKills[B.type] > 0) && !p.visited.includes(B.map)) return 'unfound';
+    }
+    return diffShut(p, B.type, diff) && !this.realm ? diffShut(p, B.type, diff) + 'First' : null;
+  }
+  /** (2.107.0) To a boss, from the Bosses window: straight into its room, its difficulty chosen. */
+  bossEnter(key, diff) {
+    const p = this.player, B = bossBook().find((b) => b.key === key), why = this.bossWhy(key, diff); if (why) return this.emit('hallRefused', { why, id: B ? B.hall || B.key : key, level: B ? diffLevel(B.level, 'easy') - 5 : 0, quest: why === 'prequest' && B.hall ? HALL_PRE[B.hall].quests[0].id : undefined, map: B && B.map });
+    if (B.hall) return this.enterHall(B.hall, diff, true);
+    p.lairWant = { type: B.type, diff, until: this.time + 90 };
+    this.goMap(B.room, B.map);
   }
   /**
    * (gear rework, stage 7: sim/liberate.js) The Eternal weapon's waking. Step 1 is met by wearing one at level 10; step 2
@@ -13656,15 +13683,15 @@ export class World {
 
   /** The door stone's choice (anyone in the room may make it; the first one counts). */
   lairPick(diff) {
-    const e = this.enemies.find((x) => !x.dead && x.lairHold);
-    if (!e) return;
-    if (diff === 'hard' && !(this.player.bossKills && this.player.bossKills[e.type] > 0)) return this.emit('hallRefused', { why: 'normalFirst', id: e.type });
-    this.lairWake(e, diff === 'hard' ? 'hard' : 'normal');
+    const e = this.enemies.find((x) => !x.dead && x.lairHold && !x.lairAuto);
+    if (!e || !BOSS_DIFF[diff]) return;
+    const shut = this.realm ? null : diffShut(this.player, e.type, diff); if (shut) return this.emit('hallRefused', { why: shut + 'First', id: e.type });
+    this.lairWake(e, diff);
   }
   lairWake(e, diff) {
-    e.lairHold = false;
+    const D = BOSS_DIFF[diff] || BOSS_DIFF.normal; e.lairHold = false; e.lairAuto = 0;
     e.lairDiff = diff;
-    if (diff === 'hard') { e.maxHp = Math.round(e.maxHp * LAIR_HARD.hp); e.hp = e.maxHp; e.dmgMult = (e.dmgMult || 1) * LAIR_HARD.dmg; }
+    if (diff !== 'normal') { e.maxHp = Math.max(1, Math.round(e.maxHp * D.hp)); e.hp = e.maxHp; e.dmgMult = (e.dmgMult || 1) * D.dmg; }
     this.emit('lairStart', { id: e.id, name: e.def.name, diff, x: e.x, z: e.z });
   }
 

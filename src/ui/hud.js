@@ -1,3 +1,4 @@
+import { BOSS_DIFF } from '../sim/bossdiff.js'; // (2.107.0)
 import { drawRooms } from './floors.js'; // (2.107.0)
 import { RUNES } from '../sim/runes.js'; // (2.77.4)
 import { MENDER } from '../sim/mender.js';
@@ -1672,7 +1673,7 @@ export class Hud {
           if (on) { $('boss-clock-t').textContent = txt; c.classList.toggle('low', left <= 300); c.classList.toggle('last', left <= 60); c.setAttribute('aria-label', `${Math.floor(left / 60)} minutes ${left % 60} seconds left`); }
         }
       }
-      const pk = boss.id + ':' + boss.posture + ':' + boss.state; // (2.15.4) and which one (a Rare's bar after a boss's)
+      const pk = boss.id + ':' + boss.posture + ':' + boss.state + ':' + (boss.lairDiff || boss.hallDiff || ''); // (2.15.4) and which one (a Rare's bar after a boss's)
       if (pk !== this.lastPosture) {
         this.lastPosture = pk;
         let html = '';
@@ -1680,6 +1681,7 @@ export class Hud {
         $('boss-posture').innerHTML = html;
         const wy = boss.wyrmId && WYRM_BY_ID[boss.wyrmId];
         const bname = wy ? `Wild ${wy.name} · ${WYRM_RARITY[wy.rarity]} wyrm` : boss.remnant ? remnantName(boss.def) : boss.name || (boss.rare ? `Rare ${boss.def.name}` : boss.elite ? `Elite ${boss.def.name}` : boss.def.name); // a Remnant (0.29); (2.15.4) a collection foe's own name, a Rare's or an elite's
+        const dif = boss.lairDiff || boss.hallDiff, dn = $('boss-diff'); if (dn) { const D = dif && dif !== 'normal' && BOSS_DIFF[dif]; dn.textContent = D ? D.name : ''; dn.style.background = D ? D.colour : ''; } // (2.107.0)
         $('boss-name').textContent = boss.state === 'stunned' ? (wy ? `${bname} · spent: catch it now` : `${bname} — guard broken`) : bname;
       }
     }

@@ -171,8 +171,8 @@ export const floorMethods = {
   floorSpawn() {
     const D = this.delve, n = D.floor, T = floorTwist(n), P = this.map.dun, bt = ENEMIES[D.boss] ? D.boss : POOL[0], F = spiritFoes(D.lvl);
     for (const h of this.heroes) if (h.player) { const q = h.player; q.livesMap = 'delve'; q.bossLives = FLOORS.lives; q.bossRevive = false; q.x = q.px = P.rooms[0].x; q.z = q.pz = P.rooms[0].z; }
-    D.boss0 = gLowHp(bt, D.lvl); // a boss's health at this level: what everything here is a share of
-    if (D.boss0 == null) { const q = this.spawnEnemy(bt, { x: 0, z: 0, level: D.lvl }); D.boss0 = q ? Math.round(q.maxHp * (G_TUNE[bt] || [1])[0]) : 1; if (q) { this.enemies = this.enemies.filter((x) => x !== q); this.events = this.events.filter((ev) => !(ev.type === 'spawn' && ev.id === q.id)); } }
+    const whole = (type) => { const low = gLowHp(type, D.lvl); if (low != null) return low; const q = this.spawnEnemy(type, { x: 0, z: 0, level: D.lvl }); if (!q) return 1; this.enemies = this.enemies.filter((x) => x !== q); this.events = this.events.filter((ev) => !(ev.type === 'spawn' && ev.id === q.id)); return Math.round(q.maxHp * (G_TUNE[type] || [1])[0]); };
+    D.boss0 = whole(bt); D.crowd0 = whole('boss'); // a boss's health at this level: what everything here is a share of (the crowd's always of the same one: a floor's crowd is not tougher for who waits behind it)
     D.foes = F.types; D.rng = this.streamRng('floor', n * 7 + 1);
     // what each room will hold: how many clumps come each time, and how many times
     const many = T && T.id === 'many' ? 2 : 1; let all = 0;
@@ -184,7 +184,7 @@ export const floorMethods = {
   floorSee(i) { const D = this.delve, P = this.map.dun, S = D.seen.split(''); S[i] = '2'; for (const [a, b] of P.links) { if (a === i && S[b] === '0') S[b] = '1'; if (b === i && S[a] === '0') S[a] = '1'; } D.seen = S.join(''); },
   /** A room's next clumps, each round a spot of its own, a little way off from the hero. */
   floorClumps(i) {
-    const D = this.delve, P = this.map.dun, R = P.rooms[i], Q = D.plan[i], V = Q.waves[++Q.at], p = this.player, T = floorTwist(D.floor), at = [], fit = floorFit(D.floor), hp = Math.max(1, D.boss0 * SPIRIT.packShare * fit[0] * (T && T.id === 'many' ? 0.55 : 1)), bite = SPIRIT.crowd * Math.min(1, 0.45 + 0.03 * D.floor) * (1 + FLOORS.lateDmg * Math.max(0, D.floor - FLOORS.rise));
+    const D = this.delve, P = this.map.dun, R = P.rooms[i], Q = D.plan[i], V = Q.waves[++Q.at], p = this.player, T = floorTwist(D.floor), at = [], fit = floorFit(D.floor), hp = Math.max(1, D.crowd0 * SPIRIT.packShare * fit[0] * (T && T.id === 'many' ? 0.55 : 1)), bite = SPIRIT.crowd * Math.min(1, 0.45 + 0.03 * D.floor) * (1 + FLOORS.lateDmg * Math.max(0, D.floor - FLOORS.rise));
     for (let c = 0; c < V.c; c++) {
       let best = null, bs = -1e9; // the best of a few throws: away from the hero, away from the other clumps
       for (let k = 0; k < 14; k++) { const x = R.x + (D.rng() - 0.5) * (R.w - 6), z = R.z + (D.rng() - 0.5) * (R.h - 6); if (!dunWalk(P, x, z)) continue; const d = dHypot(x - p.x, z - p.z), s = Math.min(9, d) * 2 - Math.abs(d - 9) * 0.4 + Math.min(9, ...at.map((o) => dHypot(o.x - x, o.z - z)), 9); if (s > bs) { bs = s; best = { x, z }; } }
@@ -198,10 +198,10 @@ export const floorMethods = {
       }
       if (T && T.id === 'banner' && mine.length > 2) { const b = mine.find((e) => e.worth === 1); b.banner = true; b.maxHp = b.hp = Math.round(b.maxHp * 1.8); b.radius *= 1.15; for (const e of mine) if (e !== b) e.floorGuard = b.id; }
     }
-    this.emit('floorClumps', { room: i, at: at.map((o) => [Math.round(o.x * 10) / 10, Math.round(o.z * 10) / 10]), strong: V.s > 0, first: Q.at === 0 });
+    D.going = true; this.emit('floorClumps', { room: i, at: at.map((o) => [Math.round(o.x * 10) / 10, Math.round(o.z * 10) / 10]), strong: V.s > 0, first: Q.at === 0 });
   },
   floorStep(dt) {
-    const D = this.delve; if (D.state === 'done') return; D.clock += dt; if (D.clock >= D.limit) return this.floorEnd(false);
+    const D = this.delve; if (D.state === 'done') return; if (D.going) D.clock += dt; /* (from the first room walked into: online, the server would run it behind the loading screen) */ if (D.clock >= D.limit) return this.floorEnd(false);
     const p = this.player;
     if (D.state === 'fight') {
       const P = this.map.dun; if (!P) return;

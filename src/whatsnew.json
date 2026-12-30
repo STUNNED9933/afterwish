@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.107.0",
+  "title": "The dungeon and the Bosses window",
+  "items": [
+   "The Sleeping Blade is a new dungeon: walk its rooms, beat what climbs out, fill the gauge to 100%, then face the floor's boss.",
+   "It has 100 floors, you go alone, and it opens at level 10. The faster you are, the more stars. The Rankings show who is highest.",
+   "Press K for the Bosses window: every boss on one page, what it gives, and a button that takes you to its room.",
+   "Bosses come in Easy, Normal, Hard and Nightmare. Beat Normal to open Hard, and Hard to open Nightmare.",
+   "Hard has its own reward each day, and Nightmare a big one each week. The Echo Rift is now part of the Sleeping Blade."
+  ]
+ },
+ {
   "version": "2.106.0",
   "title": "Bring them together",
   "items": [

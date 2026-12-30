@@ -484,6 +484,19 @@ export const TUTORIALS = {
       ];
     },
   },
+  bosses: { // (2.107.0) ui/bosses.js
+    about: 'The Bosses window: finding one, its four difficulties, and the way to it.',
+    name: 'The Bosses window',
+    steps: () => {
+      const open = () => !!document.querySelector('#boss-hall:not(.hidden) .bb-win'), back = { target: () => document.getElementById('btn-more'), text: 'Press K to go on.' };
+      return [
+        { target: () => (open() ? null : document.getElementById('btn-more')), title: 'The Bosses window', text: '<b>Every boss you can fight, in one place.</b>', do: 'Press K', click: true, until: open },
+        { target: () => document.querySelector('#boss-hall .bb-shelves'), title: 'Pick one', text: '<b>More stars, stronger boss.</b> A dark shape is one whose door you have not found yet.', next: true, lost: back },
+        { target: () => document.querySelector('#boss-hall .bb-diffs'), title: 'Pick how hard', text: '<b>Beat Normal to open Hard, and Hard to open Nightmare.</b> The harder it is, the better it pays.', next: true, lost: back },
+        { target: () => document.querySelector('#boss-hall .bb-go'), title: 'Go', text: '<b>This takes you to its room.</b> You have a few seconds there before it begins.', next: true, lost: back },
+      ];
+    },
+  },
   spiritfloor: { // (2.107.0) played on the first floor walked into
     about: 'How a floor goes: rooms, the gauge, and the boss.',
     name: 'On a floor',

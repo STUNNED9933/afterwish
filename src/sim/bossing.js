@@ -39,12 +39,13 @@ export const MECH = {
  * does not soften it, and your damage reduction still does (down to `soft` of it).
  */
 export const BITE = { from: 40, k: [[40, 0.2], [100, 0.4], [150, 0.5], [200, 0.6]], hard: 1.35, gauntlet: 0.7, soft: 0.55, least: 0.015 };
+export const DIFF_BITE = { easy: 0.6, normal: 1, hard: BITE.hard, nightmare: 1.75 };
 export function bossBite(e, blowPct) {
   if (!(blowPct > 0) || !e || !e.def || !e.def.boss || e.def.dummy || !(e.level >= BITE.from)) return 0;
   const K = BITE.k;
   let k = K[K.length - 1][1];
   for (let i = 1; i < K.length; i++) if (e.level <= K[i][0]) { const [a, x] = K[i - 1], [b, y] = K[i]; k = x + ((y - x) * (e.level - a)) / (b - a); break; }
-  if (e.lairDiff === 'hard' || e.hallDiff === 'hard') k *= BITE.hard;
+  k *= DIFF_BITE[e.lairDiff || e.hallDiff] || 1; // (2.107.0) Easy, Normal, Hard, Nightmare (sim/bossdiff.js)
   if (e.gauntlet) k *= BITE.gauntlet; // (its floors have a climb of their own)
   return Math.max(BITE.least, blowPct * k);
 }
@@ -201,7 +202,7 @@ export function cleanBossBest(raw) {
   const out = {};
   if (!raw || typeof raw !== 'object') return out;
   for (const [k, v] of Object.entries(raw).slice(0, 200)) {
-    if (!/^[a-z0-9_]{1,32}(:[a-z]{1,8})?$/.test(k) || !v || typeof v !== 'object') continue;
+    if (!/^[a-z0-9_]{1,32}(:[a-z]{1,12})?$/.test(k) || !v || typeof v !== 'object') continue;
     const t = Number(v.t);
     if (!(t > 0)) continue;
     out[k] = { t: Math.round(t * 10) / 10, g: 'SABCD'.includes(String(v.g)) && String(v.g).length === 1 ? String(v.g) : 'D', n: Math.max(1, Math.min(1e6, Math.floor(Number(v.n) || 1))) };
@@ -250,15 +251,17 @@ export const bossingMethods = {
   },
   /** Has this hero had today's reward from a boss (`type`) on Normal, or on Hard? */
   bossHadToday(type, hard = false, p = this.player) {
-    const D = p && p.bossDay;
-    return !!(D && D.day === Math.floor(Date.now() / 86400000) && (hard ? D.hd : D.got) && (hard ? D.hd : D.got)[type]);
+    const D = p && p.bossDay, day = Math.floor(Date.now() / 86400000); if (!D) return false;
+    if (hard === 'nightmare') return D.week === Math.floor(day / 7) && !!(D.nm && D.nm[type]); // (2.107.0) once a week
+    if (hard === 'easy') return D.day === day && !!(D.got && D.got[type]); if (hard === 'normal') hard = false;
+    return D.day === day && !!(hard ? D.hd && D.hd[type] : D.got && D.got[type] === 1);
   },
   /** A room's boss beaten again the same day: it pays nothing (counted, and said). The first of each day, on Normal and on Hard, pays in full. */
   bossAgain(e) {
-    if (!e.def.boss || e.remnant || e.nightmare || e.def.hall || !this.bossRoomNow() || !this.bossHadToday(e.type, e.lairDiff === 'hard')) return false;
+    if (!e.def.boss || e.remnant || e.nightmare || e.def.hall || !this.bossRoomNow() || !this.bossHadToday(e.type, e.lairDiff || 'normal')) return false;
     const p = this.player;
     p.bossKills[e.type] = (p.bossKills[e.type] || 0) + 1;
-    this.emit('lairPaid', { name: e.def.name, hard: e.lairDiff === 'hard' });
+    this.emit('lairPaid', { name: e.def.name, hard: e.lairDiff === 'hard', diff: e.lairDiff || 'normal' });
     return true;
   },
   /** What the door of a boss's room says to a hero who has had today's Normal reward ({ to, name, hard: Hard still pays }), or null. */

@@ -60,8 +60,8 @@ export const sealedCount = (p) => Object.values(p.sealed || {}).reduce((a, n) =>
  * the cubes that reach past Mythic (Starlit, and on Hard, rarely, Aeon).
  */
 export const CUBE_PAY = {
-  daily: { normal: [['prism', 1, 1]], hard: [['prism', 2, 1], ['sealed', 1, 1]] }, // (2.50.0) it was a Wishglass one time in three: a Sealed Prism of its own tier, every time
-  weekly: { normal: [['prism', 3, 1], ['wishglass', 1, 1], ['starlit', 1, 0.25]], hard: [['prism', 4, 1], ['wishglass', 2, 1], ['starlit', 1, 1], ['aeon', 1, 0.06]] },
+  daily: { easy: [['prism', 1, 0.5]], normal: [['prism', 1, 1]], hard: [['prism', 2, 1], ['sealed', 1, 1]], nightmare: [['prism', 3, 1], ['sealed', 2, 1], ['wishglass', 1, 1]] }, // (2.50.0) it was a Wishglass one time in three: a Sealed Prism of its own tier, every time
+  weekly: { easy: [['prism', 2, 1]], nightmare: [['prism', 6, 1], ['wishglass', 4, 1], ['starlit', 2, 1], ['aeon', 1, 0.2]], normal: [['prism', 3, 1], ['wishglass', 1, 1], ['starlit', 1, 0.25]], hard: [['prism', 4, 1], ['wishglass', 2, 1], ['starlit', 1, 1], ['aeon', 1, 0.06]] },
 };
 /**
  * (14 Dec) Cubes made at the forge: Ko Ko, "Crafting the cubes should also be difficult". A Dull Prism from 40 Ore of a

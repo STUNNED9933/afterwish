@@ -11,7 +11,7 @@ It takes the place of the Sleeping Blade's halls and of the Echo Rift. Nothing e
 - A map of rooms joined by passages (`floorPlan(n)`). It is the same for everybody, every time: a floor can be learnt, and the leaderboard is fair. Walls, looks and edges: `src/render/dungeonfx.js`.
 - A room is empty until it is walked into; then its enemies come up in clumps, and another lot when the first is nearly gone. A red skull on the small map is a room with a strong one in it.
 - Every enemy that falls fills the gauge, a strong one six times as much. There is a third more than is needed, so a room or two can be left out.
-- At 100% the blade carries the hero to the boss. The clock is one, five minutes, from the first room to the boss's fall. Done with 3:45 left is three stars, with 2:30 left two, in time one.
+- At 100% the blade carries the hero to the boss. The clock is one, five minutes, from the first room to the boss's fall. Done with 2:30 left is three stars, with 1:15 left two, in time one.
 - Always alone. Three lives. From level 10, with nothing to do first.
 - 100 floors. Level 10 at floor 1 to 200 at floor 60; past that each is 7% tougher than the last. Every fifth has a tougher boss, every tenth a much tougher one (`WALL`).
 - Between walls each floor has one twist (`TWISTS`): they burst, one carries a banner, they are fast, there are more strong ones, they come with shields.

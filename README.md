@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Who waits on each floor (2.107.1)
+
+- **A floor ends with somebody of its own strength** (`ENDS`, `floorLast`, `src/sim/floors.js`): the fields' named ones on the early floors (Old Mossback, The White Howl), the story's bosses on the big walls (The Warden at 10, The Mycelord at 20, The Unmade at 30). It could be a boss of level 139 at floor 1. Every floor to 60 fitted again; the window shows its face.
+- On a floor's boss the gauge gives way to the boss's own bar.
+
 ### The dungeon, the Bosses window and four difficulties (2.107.0)
 
 - **The Sleeping Blade is a dungeon of 100 floors** (`src/sim/floors.js`, `src/ui/floors.js`, `src/render/dungeonfx.js`; the design: `docs/design/tower.md`). Ko Ko: "focus on the dungeon aspect, pay attention to the map and how enemies spawn in clumps as the player enter new rooms, trying to fill the gauge to reach 100% to enter the boss room". Rooms and passages, the same for everybody; enemies that come up as a room is entered; the gauge; the boss; stars by the clock; alone, with a leaderboard. It takes the place of the Blade's old halls and of the Echo Rift, and asks for nothing first. `tools/floorfit.mjs` fits every floor.

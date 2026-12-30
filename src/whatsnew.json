@@ -1,5 +1,13 @@
 [
  {
+  "version": "2.107.1",
+  "title": "Who waits on each floor",
+  "items": [
+   "Every floor of the Sleeping Blade now ends with someone of its own strength: Old Mossback on the first, The Warden on the tenth.",
+   "The Blade's window shows who is waiting before you go in."
+  ]
+ },
+ {
   "version": "2.107.0",
   "title": "A dungeon, a Bosses window, a new Journal",
   "items": [

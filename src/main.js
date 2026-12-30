@@ -13269,7 +13269,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         hud.banner('The gauge is full', `${ev.boss} is waking. Get ready.`); sfx.levelUp(); hud.screenFlash(0.3);
         break;
       case 'floorBoss':
-        hud.banner(ev.name, `${ev.wall === 'big' ? 'A big wall. ' : ev.wall ? 'A wall. ' : ''}${floorClock(ev.left)} left.`); sfx.wave(true);
+        hud.hint(`${ev.name}${ev.wall === 'big' ? ': a big wall' : ev.wall ? ': a wall' : ''}. ${floorClock(ev.left)} left.`, 3); sfx.wave(true); // (its bar has its name: a banner lay over both)
         break;
       case 'floorNo':
         if (net && ev.hero !== undefined && ev.hero !== net.pid) break; hud.hint(ev.why, 4); sfx.ui();

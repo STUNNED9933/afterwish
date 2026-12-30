@@ -1,6 +1,6 @@
 // (2.107.0) The Sleeping Blade's floors as they are shown (sim/floors.js): its window (a tile for each floor, ten to a page, and what the one picked is and pays), the clock and the gauge while you are in one, the rooms on the
 // map in the corner, and the card at the end. Ko Ko's reference: My Heroes' dungeon.
-import { FLOORS, floorLevel, floorStars, floorKind, floorTwist, floorBoss, floorOpen, floorFor, floorPay, floorStarsAll, cleanFloors, PRIZES, CELL } from '../sim/floors.js';
+import { FLOORS, floorLevel, floorStars, floorKind, floorTwist, floorBoss, floorLast, floorOpen, floorFor, floorPay, floorStarsAll, cleanFloors, PRIZES, CELL } from '../sim/floors.js';
 import { ENEMIES } from '../sim/defs.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -14,7 +14,7 @@ const goods = (P, img) => [['sand', 'Recasting Sand'], ['starfire', 'Starfire'],
 export function floorsHtml(S, env) {
   const { p, why, img } = env, rec = cleanFloors(p.floors), open = env.all ? FLOORS.n : floorOpen(rec, p.level), fit = floorFor(p.level);
   if (!(S.pick >= 1)) S.pick = Math.max(1, Math.min(open, rec.top ? rec.top + 1 : fit)); if (S.pick > open) S.pick = open; if (!(S.page >= 0)) S.page = Math.floor((S.pick - 1) / 10);
-  const today = rec.day === Math.floor(Date.now() / 86400000) ? rec.runs : 0, left = Math.max(0, FLOORS.daily - today), n = S.pick, all = floorStarsAll(rec), next = PRIZES[rec.got], k = floorKind(n), T = floorTwist(n), boss = ENEMIES[floorBoss(n)], mine = rec.stars[n] || 0, d = p.level - floorLevel(n);
+  const today = rec.day === Math.floor(Date.now() / 86400000) ? rec.runs : 0, left = Math.max(0, FLOORS.daily - today), n = S.pick, all = floorStarsAll(rec), next = PRIZES[rec.got], k = floorKind(n), T = floorTwist(n), boss = floorLast(floorBoss(n)), mine = rec.stars[n] || 0, d = p.level - floorLevel(n);
   const tile = (i) => { const st = rec.stars[i] || 0, shut = i > open, w = floorKind(i); return `<button type="button" class="fl-tile ${w}${i === n ? ' on' : ''}${shut ? ' shut' : ''}${st ? ' done' : ''}" data-floor="${i}" aria-pressed="${i === n}" ${shut ? 'aria-disabled="true"' : ''} title="${shut ? 'Clear the floor before it to open this one.' : `Floor ${i}, level ${floorLevel(i)}${rec.best[i] ? `. Your best: ${clock(rec.best[i])}` : ''}`}">${w !== 'plain' ? '<em>Wall</em>' : ''}<b>${i}</b>${starRow(st)}</button>`; };
   const pays = (s) => { const y = floorPay(n, s), m = left ? 1 : FLOORS.thin; return { sand: Math.max(1, Math.round(y.sand * m)), starfire: Math.round(y.starfire * m), chest: y.chest }; };
   const row = (s) => { const y = pays(s); return `<div class="fl-pay${mine === s ? ' mine' : ''}">${starRow(s)}<span class="sp-by">${s === 1 ? `within ${clock(by[1])}` : `under ${clock(by[s])}`}</span><span class="fl-goods">${goods(y, img)}<span class="sp-pay" title="${y.chest === 'gilded' ? 'A gilded chest' : 'A wooden chest'}">${img('cache')}</span></span></div>`; };
@@ -26,7 +26,7 @@ export function floorsHtml(S, env) {
       ${next ? `<div class="fl-next"><div class="fl-next-row"><span>At <b>${next.at}</b> stars</span><span class="fl-goods">${goods(next, img)}</span></div><div class="fl-bar"><i style="width:${Math.min(100, (100 * all) / next.at).toFixed(1)}%"></i></div></div>` : ''}
     </div>
     <div class="sp-depth on" data-floor-shown="${n}"><h4>Floor ${n} <span class="sp-lv">level ${floorLevel(n)}</span></h4><div class="sp-sub"><b class="sp-fit ${mood[0]}">${mood[1]}</b><span>${rec.best[n] ? `Your best: ${clock(rec.best[n])}` : 'Not cleared yet'}</span></div>
-      <div class="fl-who"><span class="fl-boss"><small>${k === 'plain' ? 'Waiting at the end' : k === 'big' ? 'A big wall' : 'A wall'}</small><b>${esc(boss ? boss.name : 'Somebody')}</b></span><span class="fl-twist"><small>${T ? esc(T.name) : 'Nothing odd here'}</small><span>${T ? esc(T.say) : k === 'plain' ? 'Rooms, crowds, and a boss.' : 'Stronger than the floors round it. Parries break it twice as fast.'}</span></span></div>
+      <div class="fl-who"><img class="fl-face" src="portraits/${boss.face}.webp" alt="" loading="lazy" draggable="false" onerror="this.remove()"><span class="fl-boss"><small>${k === 'plain' ? 'Waiting at the end' : k === 'big' ? 'A big wall' : 'A wall'}</small><b>${esc(boss.name)}</b></span><span class="fl-twist"><small>${T ? esc(T.name) : 'Nothing odd here'}</small><span>${T ? esc(T.say) : k === 'plain' ? 'Rooms, crowds, and a boss.' : 'Stronger than the floors round it. Parries break it twice as fast.'}</span></span></div>
       <div class="fl-pays">${[3, 2, 1].map(row).join('')}</div>
       ${rec.top < n && k !== 'plain' ? `<div class="sp-foot"><span class="sp-first">First clear ${img('ward')} an Anvil Ward</span></div>` : ''}
       ${why ? `<p class="sp-why">${esc(why)}</p>` : ''}<div class="fl-go"><button type="button" class="ghost" data-board>Leaderboard</button><button type="button" class="primary sp-draw" ${why ? 'disabled' : ''}>Enter floor ${n}</button></div></div></div>`;
@@ -41,7 +41,7 @@ export class FloorHud {
     const c = D.clock || 0, left = Math.max(0, Math.ceil(D.limit - c)), st = D.state === 'done' ? (D.won ? floorStars(D.floor, c) : 0) : floorStars(D.floor, c), pct = D.room || D.state === 'whisk' ? 100 : Math.min(100, Math.floor((100 * (D.got || 0)) / Math.max(1, D.need || 1)));
     this.put('n', D.floor, (v) => { this.q('.fh-n').textContent = `Floor ${v}`; }); this.put('t', left, (v) => { this.q('.fh-t').textContent = clock(v); this.el.classList.toggle('late', v <= 30); }); this.put('st', st, (v) => { this.q('.fh-stars').innerHTML = starRow(v); });
     this.put('c', Math.round((1000 * Math.max(0, D.limit - c)) / D.limit), (v) => { this.q('.fh-clock i').style.transform = `scaleX(${v / 1000})`; });
-    this.put('g', D.room ? 'boss' : pct, (v) => { this.q('.fh-gauge i').style.transform = `scaleX(${v === 'boss' ? 1 : v / 100})`; this.q('.fh-gauge span').textContent = v === 'boss' ? 'The boss' : v >= 100 ? 'Full' : `Gauge ${v}%`; this.el.classList.toggle('full', v === 'boss' || v >= 100); if (v !== 'boss') { this.el.classList.remove('beat'); void this.el.offsetWidth; this.el.classList.add('beat'); } });
+    this.put('g', D.room ? 'boss' : pct, (v) => { this.q('.fh-gauge i').style.transform = `scaleX(${v === 'boss' ? 1 : v / 100})`; this.q('.fh-gauge span').textContent = v === 'boss' ? 'The boss' : v >= 100 ? 'Full' : `Gauge ${v}%`; this.el.classList.toggle('full', v === 'boss' || v >= 100); this.el.classList.toggle('bossing', v === 'boss'); /* (the boss has a bar of its own just below) */ if (v !== 'boss') { this.el.classList.remove('beat'); void this.el.offsetWidth; this.el.classList.add('beat'); } });
   }
 }
 

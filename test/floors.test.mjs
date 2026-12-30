@@ -3,6 +3,9 @@ import { World } from '../src/sim/world.js';
 import { realmHero } from '../src/sim/realmhero.js';
 import { makeSnapshot, applySnapshot } from '../src/net/sync.js';
 import * as F from '../src/sim/floors.js';
+import fs from 'node:fs';
+import { fieldLevel } from '../src/sim/fieldboss.js';
+import { bossBook } from '../src/sim/bossdiff.js'; // (after world.js: the levels are the live ones)
 let pass = 0, fail = 0; const ok = (c, n, x = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + n + '  ' + x); } };
 const T = 1 / 60, hero = (level = 200, seed = 3) => { const w = new World({ seed, mode: 'explore', cls: 'warrior', save: realmHero({ cls: 'warrior', spec: 'bulwark', level, gear: 'typical', story: 'done', seed }) }); w.step(T); w.player.floors.top = F.FLOORS.n - 1; return w; };
 const go = (n, level, seed) => { const w = hero(level, seed); w.command({ type: 'floor', do: 'enter', n }); w.step(T); return w; };
@@ -53,4 +56,8 @@ for (const n of [1, 2, 4, 5, 6, 7, 8, 9, 10, 23, 37, 40, 58, 60, 75, 100]) {
 }
 { const w = go(2), p = w.player, R = w.map.dun.rooms[1]; p.x = p.px = R.x; p.z = p.pz = R.z; for (let i = 0; i < 90; i++) w.step(T); const b = w.enemies.find((e) => e.banner), o = w.enemies.find((e) => e.floorGuard === (b && b.id)); const hit = () => { const h = o.hp; w.hitEnemy(o, o.maxHp * 0.001, { source: 'q', canCrit: false }); return h - o.hp; }; const g = hit(); b.dead = true; const h = hit(); ok(g < h * 0.4, 'the bannerman guards his clump while he stands', `${g} ${h}`); }
 { const a = { n: 5, secs: 200 }; ok(F.floorBetter(a, null) && F.floorBetter({ n: 6, secs: 299 }, a) && F.floorBetter({ n: 5, secs: 100 }, a) && !F.floorBetter({ n: 4, secs: 10 }, a), 'the board: the higher floor, then the shorter time'); }
+{ // (2.107.1) somebody of the floor's own strength waits at its end, with a face; the story's bosses on the first three big walls
+  const at = (id) => (id.startsWith('f_') ? fieldLevel(id.slice(2)) : (bossBook().find((b) => b.type === id) || {}).level); for (let n = 1; n <= 60; n++) { const id = F.floorBoss(n), L = F.floorLast(id), l = at(id); ok(l > 0 && l <= F.floorLevel(n) + 40 && L.name && !/undefined/.test(L.name), `floor ${n}: ${id} is not far past it`, `${l} at ${F.floorLevel(n)}`); ok(fs.existsSync(new URL(`../assets/portraits/${L.face}.webp`, import.meta.url)), `floor ${n}: a face`); }
+  ok(F.floorBoss(10) === 'boss' && F.floorBoss(20) === 'boss2' && F.floorBoss(30) === 'boss3' && F.floorLast(F.floorBoss(77)).name, 'the big walls are the story\'s'); const seen = go(1); for (let i = 0; i < 60 * 3; i++) seen.step(T); seen.delve.got = seen.delve.need; for (let i = 0; i < 60 * 6; i++) { seen.player.hp = seen.player.stats.maxHp; seen.step(T); } const b = seen.enemies.find((e) => e.realmBoss); ok(b && b.rare === 'Old Mossback' && b.troveSize > 1.5, 'Old Mossback, as tall as in the meadow', b && b.rare);
+}
 console.log(`floors: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

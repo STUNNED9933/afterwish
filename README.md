@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A name on its bar (2.107.2)
+
+- A field boss, and whoever waits on a floor, goes by its own name on the health bar (it said "Rare Husk" for Old Mossback; `src/ui/hud.js`).
+- The Sleeping Blade's quest comes at level 12: at 10 it lay on top of the First Job. The sword itself still opens at 10.
+
 ### Who waits on each floor (2.107.1)
 
 - **A floor ends with somebody of its own strength** (`ENDS`, `floorLast`, `src/sim/floors.js`): the fields' named ones on the early floors (Old Mossback, The White Howl), the story's bosses on the big walls (The Warden at 10, The Mycelord at 20, The Unmade at 30). It could be a boss of level 139 at floor 1. Every floor to 60 fitted again; the window shows its face.

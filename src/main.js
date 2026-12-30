@@ -15263,7 +15263,7 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     const H = window.innerHeight;
     const shown = (el) => el && !el.classList.contains('hidden') && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden' && el.getBoundingClientRect().height > 0;
     const hudRects = [];
-    for (const sel of ['#ability-wrap', '#hero-box', '#hud-buttons', '#purse', '#abilities', '#sp-note', '#bar-side']) {
+    for (const sel of ['#ability-wrap', '#hero-box', '#hud-buttons', '#purse', '#abilities', '#form-bar' /* (2.102.0) the Limit Break's clock lay on the hint */, '#sp-note', '#bar-side']) {
       const el = document.querySelector(sel);
       if (shown(el)) hudRects.push(el.getBoundingClientRect());
     }

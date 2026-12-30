@@ -6,7 +6,7 @@
 //   - the skill goes off as it always does, on the thickest of them within reach (nobody aims), and what is new follows it as BEATS: blows on a clock, each looking for its own place.
 //
 //   Sharpshooter  after the third Q: the dragon has their scent      Windrunner    just after a roll: the wind is still moving
-//   Grovekeeper   after pressing a grown thing again                 Assassin      after a Q in the back
+//   Grovekeeper   after the third Q: the ground is still open        Assassin      after a Q in the back
 //   Shadowdancer  while three shadows stand                          Corsair       after three casks go off together
 //   Pyromancer    every so many burns set                            Frostbinder   after her ice shatters
 //   Leymage       while five stars circle her                        Whalesinger   beside her whale
@@ -18,7 +18,7 @@ const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz), r2 = (v) => Math.roun
 export const CW = { win: 3, roll: 2.5, wait: 5, casks: 3, chain: 2, heat: 36, sewn: 3, beside: 6 };
 /** What each path's lesson says (ui/tutorials.js): its name, how to light the keys, and what to press. */
 export const LESSONS = {
-  sharpshooter: ['The dragon has their scent', 'Press Q three times, and the other keys light up for three seconds.', 'Q, Q, Q, then a glowing key'], windrunner: ['While the wind moves', 'Roll, and the other keys light up for a moment.', 'E, then a glowing key'], grovekeeper: ['Call back what you grew', 'Press a grown thing again (the wall, say), and the other keys light up for three seconds.', 'W, W again, then a glowing key'],
+  sharpshooter: ['The dragon has their scent', 'Press Q three times, and the other keys light up for three seconds.', 'Q, Q, Q, then a glowing key'], windrunner: ['While the wind moves', 'Roll, and the other keys light up for a moment.', 'E, then a glowing key'], grovekeeper: ['The ground is open', 'Press Q three times, and the other keys light up for three seconds.', 'Q, Q, Q, then a glowing key'],
   assassin: ['In the back', 'Strike a back with Q, and the other keys light up for three seconds. Your third Q always finds it.', 'Q in the back, then a glowing key'], shadowdancer: ['Three shadows on the stage', 'With three shadows standing, the other keys light up. E leaves one each time.', 'three shadows, then a glowing key'], corsair: ['Powder in the air', 'Set off three casks together, and the other keys light up for three seconds. Your third Q lights them.', 'three casks, then a glowing key'],
   pyromancer: ['White hot', 'Set enough burns, and the other keys light up. More enemies, sooner.', 'burn them, then a glowing key'], frostbinder: ['When ice breaks', 'Shatter any ice of yours, and the other keys light up for three seconds.', 'shatter ice, then a glowing key'], leymage: ['Five stars', 'With five stars round you, the other keys light up. It costs no star.', 'five stars, then a glowing key'],
   whalesinger: ['Beside your whale', 'Stand close to your whale, and the other keys light up. E toward it takes you there.', 'go to your whale, then a glowing key'], soulstitcher: ['Three on one thread', 'With three enemies sewn, or a boss, the other keys light up.', 'sew three, then a glowing key'], dawnwing: ['All the way up', 'When your Lift is full, the other keys light up.', 'fill your Lift, then a glowing key'],
@@ -30,7 +30,7 @@ const LIT = 'your other skills light up: press one and it comes out as something
 export const MOMENTS = {
   sharpshooter: { src: 'q', on: 'q3', win: CW.win, line: 'After your third Q', head: 'After the third Q, press', say: `Your third Q gives your dragon their scent for ${CW.win} seconds, and ${LIT}${AGAIN}` },
   windrunner: { src: 'e', on: 'e', win: CW.roll, line: 'Just after a roll', head: 'Just after you roll, press', say: `For ${CW.roll} seconds after a roll the wind is still moving, and ${LIT} Your next roll comes 2 seconds sooner.` },
-  grovekeeper: { src: 'q', on: 'again', win: CW.win, wait: 2, line: 'After you press a grown thing again', head: 'Press a grown thing again, then', say: `Press again what you have growing (the wall, the elder, the pod, the jaw) and the ground stays open for ${CW.win} seconds: ${LIT}${AGAIN}` },
+  grovekeeper: { src: 'q', on: 'q3', win: CW.win, line: 'After your third Q', head: 'After the third Q, press', say: `The great root of your third Q leaves the ground open for ${CW.win} seconds, and ${LIT}${AGAIN}` }, // (2.105.0) it was pressing what she had growing a second time. Ko Ko: "way too complicated and i didn't understand it"
   assassin: { src: 'q', on: 'back', win: CW.win, wait: 4, line: 'After a Q in the back', head: 'Strike a back with Q, then', say: `Strike with Q from behind, or an Exposed or stunned enemy, and for ${CW.win} seconds ${LIT}${AGAIN}` },
   shadowdancer: { src: 'q', state: true, wait: CW.wait, line: 'With three shadows standing', head: 'With three shadows standing, press', say: `While three of your shadows stand, ${LIT}${AGAIN}` },
   corsair: { src: 'q', on: 'casks', win: CW.win, wait: 3, line: 'After three casks go off', head: 'Set off three casks, then', say: `When three of your casks go off together, the powder hangs in the air for ${CW.win} seconds, and ${LIT}${AGAIN}` },

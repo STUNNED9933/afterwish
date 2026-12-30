@@ -249,7 +249,8 @@ const WING_LOOKS = { nightplume: {}, dawnsail: {}, jadeplume: {}, trine: { roll:
  * along its path like a rope; a beast with a chest, legs and shoulders cannot. `stiff`: from here to here along it nothing bends (shares of its length); the neck and the tail follow the path from there. It leans into its turns, and glides
  * between runs of wing-beats. axes: its length, its up, its side, and which end is its head.
  */
-const STAR_BODY = { len: 2.55, axes: [0, 1, 2], hinge: 0.052, stiff: [0.13, 0.52], rest: -0.1, sweep: 0.5, rate: 4.4, lean: 1.5 };
+const TAU_ = Math.PI * 2;
+const STAR_BODY = { len: 2.55, axes: [0, 1, 2], hinge: 0.052, stiff: [0.13, 0.52], rest: -0.1, sweep: 0.5, rate: 4.4, lean: 1.5, seat: 0.265, saddle: 0.075, legs: { from: 0.15, to: 0.24 } };
 function wyrmBody(P, length = 2.3, wing = null) {
   const src = P.geometry, pos = src.attributes.position, nor = src.attributes.normal;
   if (!pos || !nor) return null;
@@ -323,6 +324,8 @@ function wyrmBody(P, length = 2.3, wing = null) {
     }
     W2 = { hinge, lever, amt, out, shoulder: shN ? sh / shN : length * 0.3, reach };
   }
+  let leg = null; // (2.105.0) how much of each point is leg (what hangs well under the trunk), and which leg it is of
+  if (wing && wing.legs) { leg = new Float32Array(n); for (let i = 0; i < n; i++) { const q = along[i] / length; if (q < 0.13 || q > 0.5 || (W2 && W2.amt[i] > 0.4)) continue; const w = Math.max(0, Math.min(1, (-up[i] - wing.legs.from) / (wing.legs.to - wing.legs.from))); leg[i] = (w * w * (3 - 2 * w)) * (q < 0.3 ? 1 : 2) + (w > 0 && side[i] < 0 ? 4 : 0); } }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
   geo.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage));
@@ -331,10 +334,10 @@ function wyrmBody(P, length = 2.3, wing = null) {
   const mesh = new THREE.Mesh(geo, P.material);
   mesh.frustumCulled = false; mesh.castShadow = true;
   const K = 40;
-  return { mesh, geo, n, along, up, side, nrm, len: length, look: wing && wing.stiff ? wing : null, lean: 0, K, c: new Float32Array(K * 3), t: new Float32Array(K * 3), s: new Float32Array(K * 3), u: new Float32Array(K * 3), wings: W2, axes: [L, upAxis, sideAxis, noseAtLo ? 1 : 0] };
+  return { mesh, geo, n, leg, at: new Float32Array(9), along, up, side, nrm, len: length, look: wing && wing.stiff ? wing : null, lean: 0, K, c: new Float32Array(K * 3), t: new Float32Array(K * 3), s: new Float32Array(K * 3), u: new Float32Array(K * 3), wings: W2, axes: [L, upAxis, sideAxis, noseAtLo ? 1 : 0] };
 }
 /** (2.81.0) The beat of a dragon's wings: `b` where in the stroke they are, `a` how much of one it is (it beats a few times, then glides). */
-function starBeat(time, fast) { if (fast) return { b: time * 9.5, a: 0.85 }; const g = 0.5 + 0.5 * Math.sin(time * 0.75); return { b: time * STAR_BODY.rate, a: 0.22 + 0.78 * Math.min(1, g * 1.5) }; }
+function starBeat(time, fast) { if (fast === 2) { const g = 0.5 + 0.5 * Math.sin(time * 1.1); return { b: time * 5.4, a: 0.4 + 0.6 * Math.min(1, g * 1.6) }; } /* (2.105.0) with somebody on its back: great slow strokes, and a glide between them */ if (fast) return { b: time * 9.5, a: 0.85 }; const g = 0.5 + 0.5 * Math.sin(time * 0.75); return { b: time * STAR_BODY.rate, a: 0.22 + 0.78 * Math.min(1, g * 1.5) }; }
 /** (1.59) Lay a wyrm's body along `trail` (points from the head back, metres apart by distance), swimming. */
 function wyrmBend(W, trail, time, fast) {
   const { K, len, c, t, s, u } = W;
@@ -351,11 +354,18 @@ function wyrmBend(W, trail, time, fast) {
     // (2.81.0) the trunk is one piece: it lies along the line from its hips to its neck, and the neck and tail go on from its two ends, turning toward the path bit by bit
     const i0 = Math.round(Bd.stiff[0] * (K - 1)), i1 = Math.round(Bd.stiff[1] * (K - 1)), st = len / (K - 1), P0 = (i, o) => c[i * 3 + o];
     let dx = P0(i0, 0) - P0(i1, 0), dy = P0(i0, 1) - P0(i1, 1), dz = P0(i0, 2) - P0(i1, 2); const dl = Math.hypot(dx, dy, dz) || 1; dx /= dl; dy /= dl; dz /= dl;
-    const m = (i0 + i1) >> 1, mx = (P0(i0, 0) + P0(i1, 0)) / 2, my = (P0(i0, 1) + P0(i1, 1)) / 2, mz = (P0(i0, 2) + P0(i1, 2)) / 2, tan = [];
+    // (2.105.0) Ko Ko, 30 December 2026: "the sharpshooter dragon does not look convincing, only its wings are moving". The whole of it flies now: the trunk is lifted by each downstroke and tips with it; the neck stands in a curve, keeps
+    // the head still while the body heaves under it, and looks about and into its turns; the tail answers every stroke a moment later, down its length and from side to side; the legs hang back and paddle.
+    const Bt = starBeat(time, fast), hv = Math.cos(Bt.b) * Bt.a, big = fast === 2 ? 0.75 : fast ? 0.5 : 1;
+    dy += 0.13 * Math.sin(Bt.b - 0.5) * Bt.a * big; { const l = Math.hypot(dx, dy, dz) || 1; dx /= l; dy /= l; dz /= l; }
+    const m = (i0 + i1) >> 1, mx = (P0(i0, 0) + P0(i1, 0)) / 2, my = (P0(i0, 1) + P0(i1, 1)) / 2 + 0.1 * hv * big, mz = (P0(i0, 2) + P0(i1, 2)) / 2, tan = [];
     for (let i = 0; i < K; i++) { const a = Math.max(0, i - 1), b = Math.min(K - 1, i + 1), x = P0(a, 0) - P0(b, 0), y = P0(a, 1) - P0(b, 1), z = P0(a, 2) - P0(b, 2), l = Math.hypot(x, y, z) || 1; tan.push([x / l, y / l, z / l]); }
     { const a = tan[0], b = tan[i1], turn = Math.atan2(b[0] * a[2] - b[2] * a[0], b[0] * a[0] + b[2] * a[2]); W.lean += (Math.max(-0.85, Math.min(0.85, turn * Bd.lean * 0.5)) - W.lean) * 0.12; ln = Math.sin(W.lean); lk = Math.cos(W.lean); }
     for (let i = i0; i <= i1; i++) { const d = (m - i) * st; c[i * 3] = mx + dx * d; c[i * 3 + 1] = my + dy * d; c[i * 3 + 2] = mz + dz * d; }
-    const on = (i, sg, w) => { const T0 = tan[i], j = i + sg; let x = dx + (T0[0] - dx) * w, y = dy + (T0[1] - dy) * w, z = dz + (T0[2] - dz) * w; const l = Math.hypot(x, y, z) || 1; c[i * 3 + 1] = c[j * 3 + 1] + sg * (y / l) * st; c[i * 3 + 2] = c[j * 3 + 2] + sg * (z / l) * st; c[i * 3] = c[j * 3] + sg * (x / l) * st; };
+    const on = (i, sg, w) => { const T0 = tan[i], j = i + sg; let x = dx + (T0[0] - dx) * w, y = dy + (T0[1] - dy) * w, z = dz + (T0[2] - dz) * w;
+      if (sg > 0) { const q = (i0 - i) / i0, f = (0.24 * Math.sin(time * 0.83) + 0.13 * Math.sin(time * 2.1 + 1)) * q * big + W.lean * 0.45 * q; y += 0.62 * Math.cos(q * 2.75) * (0.4 + 0.6 * Math.min(1, q * 3)) - 0.34 * hv * big; x += -dz * f; z += dx * f; }
+      else { const q = (i - i1) / (K - 1 - i1), f = (0.75 * Math.sin(time * (fast ? 3.4 : 2.1) - q * 4.2) * q + 0.2 * Math.sin(time * 1.1 - q * 2) * q) * (0.6 + 0.4 * big); y += 0.42 * q * Math.cos(Bt.b - 1.1 - q * 3) * Bt.a + 0.12 * (1 - q); x += -dz * f; z += dx * f; }
+      const l = Math.hypot(x, y, z) || 1; c[i * 3 + 1] = c[j * 3 + 1] + sg * (y / l) * st; c[i * 3 + 2] = c[j * 3 + 2] + sg * (z / l) * st; c[i * 3] = c[j * 3] + sg * (x / l) * st; };
     for (let i = i0 - 1; i >= 0; i--) on(i, 1, 0.65 * (i0 - i) / i0);
     for (let i = i1 + 1; i < K; i++) on(i, -1, 0.9 * (i - i1) / (K - 1 - i1));
   }
@@ -370,12 +380,13 @@ function wyrmBend(W, trail, time, fast) {
     const ul = Math.hypot(ux, uy, uz) || 1; u[i * 3] = ux / ul; u[i * 3 + 1] = uy / ul; u[i * 3 + 2] = uz / ul;
     if (Bd) { // it leans into its turn, all of a piece, and only its tail sways
       const o = i * 3, ax = s[o], az = s[o + 2], bx = u[o], by = u[o + 1], bz = u[o + 2]; s[o] = ax * lk + bx * ln; s[o + 1] = by * ln; s[o + 2] = az * lk + bz * ln; u[o] = bx * lk - ax * ln; u[o + 1] = by * lk; u[o + 2] = bz * lk - az * ln;
-      const k = Math.max(0, (i / (K - 1) - Bd.stiff[1]) / (1 - Bd.stiff[1])), w = Math.sin(k * 4.2 - time * (fast ? 9 : 3.1)) * 0.17 * k * k; c[o] += sx * w; c[o + 2] += sz * w; c[o + 1] += Math.sin(k * 3 - time * 2.3) * 0.07 * k * k - Math.sin(starBeat(time, fast).b) * 0.05 * starBeat(time, fast).a; continue;
+      continue;
     }
     const k = i / (K - 1), wave = Math.sin(k * 7.5 - time * (fast ? 16 : 7)) * (0.02 + 0.11 * k) * (fast ? 0.4 : 1) * (W.wings ? 0.55 : 1), heave = Math.sin(k * 5 - time * 4.2 + 1) * 0.05 * k;
     c[i * 3] += sx * wave; c[i * 3 + 2] += sz * wave; c[i * 3 + 1] += heave + (W.wings ? Math.cos(time * (fast ? 13 : 5.2)) * 0.07 * (1 - k * 0.6) : 0); // (a winged one rides its own beat: up as the wings come down)
   }
   const P = W.geo.attributes.position.array, N = W.geo.attributes.normal.array, step = len / (K - 1);
+  if (Bd) { const f = Bd.seat * (K - 1), j = f | 0, q = f - j, a = j * 3, b = a + 3, S = W.at; for (let o = 0; o < 3; o++) { const up = u[a + o] + (u[b + o] - u[a + o]) * q; S[o] = c[a + o] + (c[b + o] - c[a + o]) * q + up * Bd.saddle; S[3 + o] = t[a + o]; S[6 + o] = up; } } // (2.105.0) where somebody would sit: the place, the way it faces, and its up
   // (1.62) the wing-beat: each wing turns on its hinge (root), and bends again toward the tip a little later, so the
   // tip trails the root on every stroke. Slow while it circles, quick when it darts. A wing is carried whole by the
   // body where it joins (the shoulder), not bent along the path with it: a wing sheared round a tight turn folds.
@@ -394,8 +405,9 @@ function wyrmBend(W, trail, time, fast) {
     const sx = s[a] + (s[b] - s[a]) * q, sy = s[a + 1] + (s[b + 1] - s[a + 1]) * q, sz = s[a + 2] + (s[b + 2] - s[a + 2]) * q; // (sy: 0 for a serpent, which never leans)
     const ux = u[a] + (u[b] - u[a]) * q, uy = u[a + 1] + (u[b + 1] - u[a + 1]) * q, uz = u[a + 2] + (u[b + 2] - u[a + 2]) * q;
     const tx = t[a] + (t[b] - t[a]) * q, ty = t[a + 1] + (t[b + 1] - t[a + 1]) * q, tz = t[a + 2] + (t[b + 2] - t[a + 2]) * q;
-    let vs = W.side[i], vu = W.up[i], nu = W.nrm[o + 1], ns = W.nrm[o + 2];
+    let vs = W.side[i], vu = W.up[i], nu = W.nrm[o + 1], ns = W.nrm[o + 2], vf = 0;
     const nf = W.nrm[o];
+    if (W.leg && W.leg[i] > 0) { const L = W.leg[i], left = L >= 4, g = left ? L - 4 : L, hind = i < 0 ? 0 : W.along[i] > len * 0.3, w = hind ? g / 2 : g, sw = Math.sin(time * (fast ? 5.4 : 3.3) + (left ? 1.5 : 0) + (hind ? 2.4 : 0)); vf = w * (-0.085 + 0.06 * sw); vu += w * (0.03 + 0.022 * Math.sin(time * 2.7 + (hind ? 1.7 : 0))); } // (its legs hang back, and paddle a little)
     if (G && G.amt[i] > 0) {
       const w = G.amt[i], sg = vs < 0 ? -1 : 1, phi = (root + G.out[i] * tip) * w, cs = Math.cos(phi), sn = Math.sin(phi), lev = G.lever[i];
       vs = sg * (G.hinge + lev * cs); vu += lev * sn;
@@ -405,7 +417,7 @@ function wyrmBend(W, trail, time, fast) {
       const bx = cx + sx * vs + ux * vu, by = cy + uy * vu + sy * vs, bz = cz + sz * vs + uz * vu;
       const rx = hx + htx * d + hsx * vs + hux * vu, ry = hy + hty * d + huy * vu + hsy * vs, rz = hz + htz * d + hsz * vs + huz * vu;
       P[o] = bx + (rx - bx) * w; P[o + 1] = by + (ry - by) * w; P[o + 2] = bz + (rz - bz) * w;
-    } else { P[o] = cx + sx * vs + ux * vu; P[o + 1] = cy + uy * vu + sy * vs; P[o + 2] = cz + sz * vs + uz * vu; }
+    } else { P[o] = cx + sx * vs + ux * vu + tx * vf; P[o + 1] = cy + uy * vu + sy * vs + ty * vf; P[o + 2] = cz + sz * vs + uz * vu + tz * vf; }
     N[o] = tx * nf + ux * nu + sx * ns; N[o + 1] = ty * nf + uy * nu + sy * ns; N[o + 2] = tz * nf + uz * nu + sz * ns;
   }
   W.geo.attributes.position.needsUpdate = true; W.geo.attributes.normal.needsUpdate = true;
@@ -3644,6 +3656,14 @@ export class Renderer {
     for (const W of [D.baseWyrm, ...Object.values(D.looks || {})]) if (W) { W.geo.dispose(); if (W.ownMat) W.ownMat.dispose(); }
     this.guardDragons.delete(key);
   }
+  /** (2.105.0) The seat on hero `key`'s dragon while they ride it, or null. */
+  onDragon(key) { const D = this.guardDragons && this.guardDragons.get(key); return (D && D.on && D.seat) || null; }
+  /** After the rig is posed: the hips where the saddle would be, facing as it faces. `h`: the hero's model. */
+  sitDragon(key, g, h) {
+    const S = this.onDragon(key); if (!S) return; g.rotation.y = Math.PI / 2 - S.a; const hip = this.hipOf(h); this.sitV = this.sitV || new THREE.Vector3(); g.updateMatrixWorld(true);
+    if (hip) hip.getWorldPosition(this.sitV); else this.sitV.set(g.position.x, g.position.y + 0.95, g.position.z);
+    g.position.set(S.p[0] - (this.sitV.x - g.position.x), S.p[1] + 0.1 - (this.sitV.y - g.position.y), S.p[2] - (this.sitV.z - g.position.z));
+  }
   /** (28 Dec) Where hero `pid`'s dragon is drawn (its owner at x, z): { x, z, circle, size, run }, or null when it is only at the shoulder. */
   dragonAt(world, pid, x, z, dt) {
     const pr = (world.projectiles || []).find((q) => q.fx === 'dragon' && !q.dead && q.pid === pid);
@@ -3787,7 +3807,15 @@ export class Renderer {
     } else if (D.run) {
       // (28 Dec) sent down a line: straight and low, its head where the fire is
       hx = 0; hz = 0; hy = 1.05 + 0.1 * Math.sin(D.t * 9);
-      if (D.run.ride != null) { hx = (Math.cos(D.run.ride) * 1.7) / os; hz = (Math.sin(D.run.ride) * 1.7) / os; hy = (1.0 + 0.12 * Math.sin(D.t * 7)) / os; } // (2.86.0) she is on its back: its head goes before her
+      if (D.run.ride != null) {
+        // (2.105.0) somebody is on its back. Ko Ko: "the z skill does not really ride a dragon for the sharpshooter, it just shows her flying awkwardly in the air": its body lay along where its head had been, and she stood wherever the
+        // rules had her. The place she sits is over the rules' own spot now, always: the neck goes on from there the way it is turning, and the tail lies along the ways it has lately faced
+        const want = D.run.ride; if (D.yaw == null) { D.yaw = want; D.up = 0; D.was = []; } let dq = want - D.yaw; while (dq > Math.PI) dq -= TAU_; while (dq < -Math.PI) dq += TAU_; D.yaw += dq * (1 - Math.exp(-dt * 7)); D.up += ((D.run.down ? 0 : 1) - D.up) * (1 - Math.exp(-dt * (D.run.down ? 9 : 6)));
+        D.was.unshift([D.t, D.yaw]); while (D.was.length > 90) D.was.pop();
+        const L = D.wyrm ? D.wyrm.len : 2.55, fore = L * STAR_BODY.seat, y = (0.75 + 1.55 * D.up) / os, T = [], n = 6; let X = 0, Zz = 0; const front = []; for (let i = 0; i < n; i++) { const b = D.yaw + dq * 0.55 * ((i + 1) / n); X += (Math.cos(b) * fore) / n; Zz += (Math.sin(b) * fore) / n; front.push([X, y, Zz]); }
+        for (let i = n - 1; i >= 0; i--) T.push(front[i]); T.push([0, y, 0]); X = Zz = 0; let k = 0; for (let i = 1; i <= 14; i++) { const d = (L - fore + 0.3) / 14, ago = D.t - i * d * 0.16; while (k < D.was.length - 1 && D.was[k][0] > ago) k++; const b = D.was[k][1]; X -= Math.cos(b) * d; Zz -= Math.sin(b) * d; T.push([X, y, Zz]); }
+        D.trail = T; [hx, hy, hz] = T[0];
+      } else D.yaw = null;
     } else {
       // its head: round her, rising and falling, a little faster at times
       // (1.62) a winged one flies a wider ring, above her head: its wings are not to pass through her
@@ -3804,8 +3832,8 @@ export class Renderer {
     if (D.wyrm) {
       // where its head has been, by distance (the same dragon at 30 frames a second and at 144), a little longer than its body
       const T = D.trail, Wy = D.wyrm;
-      if (!T.length || Math.hypot(T[0][0] - hx, T[0][1] - hy, T[0][2] - hz) > 0.03) T.unshift([hx, hy, hz]); else T[0] = [hx, hy, hz];
-      { let d = 0, n = 1; for (; n < T.length && d < Wy.len + 0.5; n++) d += Math.hypot(T[n][0] - T[n - 1][0], T[n][1] - T[n - 1][1], T[n][2] - T[n - 1][2]); T.length = n; }
+      if (D.run && D.run.ride != null) { /* (its path is laid already) */ } else if (!T.length || Math.hypot(T[0][0] - hx, T[0][1] - hy, T[0][2] - hz) > 0.03) T.unshift([hx, hy, hz]); else T[0] = [hx, hy, hz];
+      if (!(D.run && D.run.ride != null)) { let d = 0, n = 1; for (; n < T.length && d < Wy.len + 0.5; n++) d += Math.hypot(T[n][0] - T[n - 1][0], T[n][1] - T[n - 1][1], T[n][2] - T[n - 1][2]); T.length = n; }
       // (1.61) the look she wears; (1.62) six of them have bodies of their own (winged), the rest tint the base one
       const look = key === 'me' ? this.wyrmTint : D.look || null;
       if (D.lookId !== look && D.baseWyrm) {
@@ -3828,7 +3856,8 @@ export class Renderer {
           show(B);
         }
       }
-      wyrmBend(D.wyrm, T, D.t, !!D.lunge || !!D.run);
+      wyrmBend(D.wyrm, T, D.t, D.run && D.run.ride != null ? 2 : !!D.lunge || !!D.run);
+      { const S = D.wyrm.at; D.seat = D.run && D.run.ride != null && D.wyrm.look ? { p: land(S[0], S[1], S[2]), a: Math.atan2(S[5], S[3]), pitch: Math.asin(Math.max(-1, Math.min(1, S[4]))), roll: D.wyrm.lean } : null; } // (2.105.0)
       if ((D.mote = (D.mote || 0) - dt) <= 0) { D.mote = D.lunge ? 0.03 : 0.12; this.vfx.emit({ x: D.at[0], y: D.at[1], z: D.at[2], n: 1, frame: 8, color: 0xffffff, color2: 0xffcf5a, size: 0.14, life: 0.5, speed: 0.1 }); }
       return;
     }
@@ -6372,7 +6401,7 @@ export class Renderer {
     { // (28 Dec) one dragon, a companion (sim/dragonkit.js): at her shoulder while it has nothing to do, on whatever she struck when it has, and full grown in Dragonsight. (It was two: the guard here, and a wyrm that came and went.)
       this.dragonMe = world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0;
       const onIt = !p.dead && ((p.ride && p.ride.k === 'dragon') || this.backDive > 0), Dg = p.spec === 'sharpshooter' && !p.dead && !onIt ? this.dragonAt(world, this.dragonMe, x, z, dt) : null; // (2.86.0) under her while she rides it
-      this.guardDragon('me', Dg ? Dg.x : x, Dg ? Dg.z : z, !!Dg || (p.spec === 'sharpshooter' && p.dguard !== false && !p.dead && !(world.map && world.map.alone)), dt, { look: this.wyrmTint, wild: 0, circle: Dg ? Dg.circle : 0, size: onIt ? 2.5 : Dg ? Dg.size : 1, run: onIt ? { ride: p.ride && p.ride.k === 'dragon' ? p.ride.a : p.facing } : Dg ? Dg.run : null, perch: !Dg && !onIt && !!(world.map && world.map.safe) });
+      this.guardDragon('me', Dg ? Dg.x : x, Dg ? Dg.z : z, !!Dg || (p.spec === 'sharpshooter' && p.dguard !== false && !p.dead && !(world.map && world.map.alone)), dt, { look: this.wyrmTint, wild: 0, circle: Dg ? Dg.circle : 0, size: onIt ? 2.9 : Dg ? Dg.size : 1, run: onIt ? { ride: p.ride && p.ride.k === 'dragon' ? p.ride.a : p.facing, down: !(p.ride && p.ride.k === 'dragon') } : Dg ? Dg.run : null, perch: !Dg && !onIt && !!(world.map && world.map.safe) });
     }
     g.rotation.y = Math.PI / 2 - (pr ? pr.facing : p.facing);
     this.syncChampion('me', h, this.tried('champ') !== undefined ? this.tried('champ') : world.champs && !p.plain && !p.champOff ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z, this.heroCls === 'statue'); // (1.9.35)
@@ -6447,7 +6476,7 @@ export class Renderer {
       if (p.dash && !h.prevDash && (!move || move === 'dash')) [move, moveDur] = ['dash', p.dash.dur];
       if (p.leap && !h.prevLeap && (!move || move === 'leap')) [move, moveDur] = ['leap', p.leap.dur];
       if (this.formRise) { if (!move) move = 'nova'; this.formRise = false; }
-      if (p.ride && !h.prevRide) [move, moveDur] = ['dash', RKEY[p.ride.k].secs]; h.prevRide = !!p.ride; // (2.68.0) low over the shield, or the ice
+      if (p.ride && p.ride.k !== 'dragon' && !h.prevRide) [move, moveDur] = ['dash', RKEY[p.ride.k].secs]; h.prevRide = !!p.ride; // (2.68.0) low over the shield, or the ice
       h.prevDash = !!p.dash;
       h.prevLeap = !!p.leap;
       an.move = null;
@@ -6455,9 +6484,10 @@ export class Renderer {
       const casting = p.casting || null, castNew = casting && casting !== h.prevCasting, castGone = !casting && h.prevCasting && !move && (p.dead || p.heldT > 0);
       h.prevCasting = casting;
       if (this.mountPre !== world.map && world.map) { this.mountPre = world.map; const id = mountOf(p); if (id) loadCreature((MOUNT_LOOKS[id] || MOUNT_LOOKS.hog).spec); } // (2.103.0) ready before it is called
-      const act = p.mnt || (this.mounts && this.mounts.all.has('me')) ? (this.mounts || (this.mounts = new Mounts(this))).act('me', p.mnt, walking, dt) : null, ridden = act ? { emote: act, emoteStart: false, moving: false, speed: 0, sheathe: true, sheatheStyle: 'walk' } : null; // (2.103.0) render/mounts.js
+      const act = p.mnt || (this.mounts && this.mounts.all.has('me')) ? (this.mounts || (this.mounts = new Mounts(this))).act('me', p.mnt, walking, dt) : null, ridden = act ? { emote: act, emoteStart: false, moving: false, speed: 0, sheathe: true, sheatheStyle: 'walk' } : this.onDragon('me') ? { emote: 'posed:gallop', emoteStart: false, moving: false, speed: 0, move: null } : null; // (2.103.0) render/mounts.js; (2.105.0) on the dragon's back
       h.rig.update(dt, { bank: lag, wind: castNew && !p.dead ? windMove(world.kit && world.kit[casting.slot]) : null, windSecs: castNew ? casting.t : 0, cancelMove: castGone, dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, attackLand: an.landIn || 0, moving: walking && !p.dash && !p.leap, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : p.stats && p.stats.ms, spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0,
         sheathe: an.sheathe === 'on', sheatheStyle: an.faceT > 0 ? 'face' : 'walk', ...this.emoteState(h, p.emote && p.emote.id, p.emote ? p.emote.at : 0, world.time), ...ridden }); // (1.9); (1.74.24) sheathe
+      this.sitDragon('me', g, h);
       if (this.mounts && this.mounts.all.has('me')) this.mounts.place('me', { g, hip: this.hipOf(h), x: g.position.x, z: g.position.z, ry: g.rotation.y, moving: walking, speed: p.stats.ms * RIDE.speed * (p.mnt && p.mnt.gal > world.time ? RIDE.gallop : 1) }, dt); // (2.103.0)
       // (1.74.24) after Quiet Sheath the blade stays home until his next blow, skill or run draws it; (1.74.26) the
       // sheathe before his face is not cut short by running (it is the skill's moment), only by a blow or a skill
@@ -6466,7 +6496,7 @@ export class Renderer {
       if (an.sheathe === 'on' && (move || attackStart || (walking && !p.walkPace && !(an.sheatheHold > 0)) || p.dead)) an.sheathe = null;
       { const c = h.rig.takeSheathClick && h.rig.takeSheathClick(); if (c) this.sheathGlint(c.pos, c.style); }
       this.tears(h.rig.emoteFx, dt, 0); // (1.19.3) crying: two waterfalls
-      g.rotation.z = 0;
+      g.rotation.z = 0; if (this.onDragon('me')) { const S = this.onDragon('me'); g.rotation.z = S.roll * 0.8; }
       // The blade's glowing trail.
       if (!this.heroTrail) {
         this.heroTrail = new SlashTrail(0x9fd8ff);
@@ -8774,8 +8804,8 @@ export class Renderer {
         if (theirEform) this.eformOn.add(a.pid); else this.eformOn.delete(a.pid);
         this.eternalTrail(a.pid, x, z, !!theirRankTrail || theirEform, dt, theirRankTrail); // (1.19) their Eternal trail; (1.21) or their rank's
         this.eternalAura(a.pid, x, z, theirEform && !a.dead, dt); // (1.33)
-        { const Dg = a.spec === 'sharpshooter' && !a.dead && !a.troop ? this.dragonAt(world, a.pid, x, z, dt) : null; // (28 Dec) a friend's, as she sees it herself
-          this.guardDragon(a.pid, Dg ? Dg.x : x, Dg ? Dg.z : z, !!Dg || (!!a.dguard && !a.troop), dt, { look: a.wlook || null, wild: 0, circle: Dg ? Dg.circle : 0, size: Dg ? Dg.size : 1, run: Dg ? Dg.run : null }); } // (1.21.3); (1.63.1) in the look she wears
+        { const on = a.dr != null && !a.dead, Dg = a.spec === 'sharpshooter' && !a.dead && !a.troop && !on ? this.dragonAt(world, a.pid, x, z, dt) : null; // (28 Dec) a friend's, as she sees it herself
+          this.guardDragon(a.pid, Dg ? Dg.x : x, Dg ? Dg.z : z, on || !!Dg || (!!a.dguard && !a.troop), dt, { look: a.wlook || null, wild: 0, circle: Dg ? Dg.circle : 0, size: on ? 2.9 : Dg ? Dg.size : 1, run: on ? { ride: a.dr } : Dg ? Dg.run : null }); } // (1.21.3); (1.63.1) in the look she wears
         // their attacks, skills, rolls and leaps, like this player's own (0.41.1)
         const wound = an.wind || null; // (a skill they have begun to cast: their body winds up for it too)
         an.wind = null;
@@ -8799,9 +8829,10 @@ export class Renderer {
         v.hpWas = hpNow;
         const lag = this.turnLag(v, g.rotation.y, dt, attackStart || !!a.dash || !!a.leap);
         v.model.rig.group.rotation.y = (v.model.rig.baseTurn || 0) + v.spinAngle + lag;
-        const act = a.mnt || (this.mounts && this.mounts.all.has(a.pid)) ? (this.mounts || (this.mounts = new Mounts(this))).act(a.pid, a.mnt, !!a.moving, dt) : null, ridden = act ? { emote: act, emoteStart: false, moving: false, speed: 0, sheathe: true, sheatheStyle: 'walk' } : null; // (2.103.0)
+        const act = a.mnt || (this.mounts && this.mounts.all.has(a.pid)) ? (this.mounts || (this.mounts = new Mounts(this))).act(a.pid, a.mnt, !!a.moving, dt) : null, ridden = act ? { emote: act, emoteStart: false, moving: false, speed: 0, sheathe: true, sheatheStyle: 'walk' } : this.onDragon(a.pid) ? { emote: 'posed:gallop', emoteStart: false, moving: false, speed: 0, move: null } : null; // (2.103.0); (2.105.0)
         v.model.rig.update(dt, { bank: lag, wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: a.moving && !a.dash && !a.leap, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, attackLand: an.landIn || 0, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
           ...this.emoteState(v, a.emote, a.emoteAt, world.time), ...(ridden || {}) }); // (1.9)
+        this.sitDragon(a.pid, g, v.model); // (2.105.0)
         if (this.mounts && this.mounts.all.has(a.pid)) this.mounts.place(a.pid, { g, hip: this.hipOf(v.model), x: g.position.x, z: g.position.z, ry: g.rotation.y, moving: !!a.moving, speed: 6.6 * RIDE.speed * (a.mnt && a.mnt.gal ? RIDE.gallop : 1) }, dt);
         this.tears(v.model.rig.emoteFx, dt, 0); // (1.19.3)
       } else if (a.dead) {

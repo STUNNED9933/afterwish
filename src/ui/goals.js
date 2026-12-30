@@ -27,7 +27,6 @@ import { HUNT, huntWeek, huntsFor } from '../sim/breach.js';
 import { ENEMIES } from '../sim/defs.js';
 import { ENLIGHTEN, enlightOf, nextEnlighten } from '../sim/enlight.js'; // (1.75)
 import { AWAKEN, FEAT, awakenCount } from '../sim/awaken.js'; // (1.76)
-import { CODEX_ENTRIES, codexFound } from '../sim/codex.js'; // (1.77)
 import { TECH_TIERS, techPoints } from '../sim/technique.js'; // (1.78)
 import { FIELD_BOSSES, ELDER_IDS, ELDER_TITLE, fieldLevel } from '../sim/fieldboss.js'; // (1.97) the elders
 import { MAPS } from '../sim/maps.js';
@@ -42,7 +41,7 @@ export const GOAL_GROUPS = [
   { id: 'collect', name: 'Collect', note: 'Everything there is to find and keep' },
 ];
 /** The order the tracker offers them in, from level 100, when you have pinned none. */
-export const LADDER = ['job', 'tier', 'nightmare', 'hunts', 'nmBosses', 'breach', 'trove', 'titles', 'stickers', 'glows', 'companions', 'fish', 'enlight', 'awaken', 'codex', 'techniques'];
+export const LADDER = ['job', 'tier', 'nightmare', 'hunts', 'nmBosses', 'breach', 'trove', 'titles', 'stickers', 'glows', 'companions', 'fish', 'enlight', 'awaken', 'techniques'];
 /** (2.5.0) The goals only Nightmare gave: left out while it is off (CONFIG.NIGHTMARE_ON). */
 const NM_GOALS = new Set(['nightmare', 'hunts', 'nmBosses', 'techniques']);
 // (2.5.2) Enlightenment is gone too: X and C come with their job
@@ -94,11 +93,6 @@ export function goalsFor(world) {
     const slots = ['q', 'w', 'e', 'r'], doneN = slots.filter((k) => world.awakenOn && world.awakenOn(k)).length;
     add({ id: 'awaken', group: 'grow', name: 'Skill Awakenings', have: doneN, need: slots.length,
       next: doneN >= 4 ? 'Done: all four awakened.' : doneN >= 2 ? 'E and your form awaken with the 4th Job (level 100).' : 'Q and W awaken with the 3rd Job (level 60), E and your form with the 4th (level 100).' });
-  }
-  if (!(p.spec && CODEX_ENTRIES[p.spec])) add({ id: 'codex', group: 'collect', name: 'Hidden combos', have: 0, need: 4, open: false, next: 'Choose a subclass first.' });
-  else { // (1.77) the Chain Codex
-    const L = CODEX_ENTRIES[p.spec], n = codexFound(p, p.spec), miss = L.find((E) => !(p.codex && p.codex[p.spec] && p.codex[p.spec][E.id]));
-    add({ id: 'codex', group: 'collect', name: 'Hidden combos', have: n, need: L.length, next: miss ? `A hint: "${miss.hint}" (the Journal, Hidden combos).` : 'Done: every entry for this subclass found.' });
   }
   { // (1.78) Techniques: a point for every Nightmare rank cleared; one technique in each tier
     const pts = techPoints(p), taken = TECH_TIERS.filter((T, i) => p.tech && p.tech[i]).length;

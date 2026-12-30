@@ -11,12 +11,12 @@ const foe = (w, x, z) => { const e = w.spawnEnemy('grunt', { x, z, level: 200 })
 const press = (w, slot, x, z) => w.command({ type: 'cast', slot, x, z, free: true });
 const seen = (w) => { const out = [], was = w.emit.bind(w); w.emit = (t, o) => { out.push({ type: t, ...(o || {}) }); return was(t, o); }; return out; };
 /** Each path's own way in, played as a player would. */
-const q3 = (w, x, z) => { for (let i = 0; i < 3; i++) { w.player.cd.q = 0; press(w, 'q', x, z); run(w, 0.5); } };
+const q3 = (w, x, z) => { for (let i = 0; i < 3; i++) { w.player.cd.q = 0; press(w, 'q', x, z); run(w, 0.55); } };
 const open = (w, x, z) => {
   const p = w.player, near = () => w.enemies.filter((e) => !e.dead); switch (p.spec) {
     case 'sharpshooter': q3(w, x, z); break;
     case 'windrunner': press(w, 'e', x, z); run(w, 0.45); break;
-    case 'grovekeeper': press(w, 'x', x, z); run(w, 0.8); press(w, 'x', x + 1, z); run(w, 0.4); break;
+    case 'grovekeeper': q3(w, x, z); break;
     case 'assassin': for (const e of near()) { e.state = 'stunned'; e.stunT = 9; } p.cd.q = 0; if (near().length) { press(w, 'q', x, z); run(w, 0.4); } else w.cwLight('back'); break;
     case 'shadowdancer': for (const [i, a] of [[0, 2], [1, -2], [2, 0]]) w.stepShadow(-2, a, 0, true); break;
     case 'corsair': for (let i = 0; i < 3; i++) w.caskPlant({ id: 9000 + i, x: x - 2 + i, z }, 10), p.caskAt = 0; for (const c of w.casks) c.fuseAt = w.time; run(w, 0.3); break;
@@ -42,7 +42,7 @@ for (const [spec, set] of Object.entries(PATH_COMBOS)) for (const slot of Object
   ok(w.kit[slot].name.startsWith(C.of), `${id}: and the skill is itself again`); ok(C.text.length < 200 && !/[\u2013\u2014]/.test(C.text), `${id}: its text is short`);
 }
 { // the moments: the third Q and not the second; the roll, for 2.5 seconds
-  let w = make('sharpshooter'); foe(w, 8, 0); for (let i = 0; i < 2; i++) { w.player.cd.q = 0; press(w, 'q', 8, 0); run(w, 0.5); } ok(!w.comboOf('z'), 'after two of three, nothing is lit'); w.player.cd.q = 0; press(w, 'q', 8, 0); run(w, 0.1); ok(w.comboOf('z'), 'after the third, it is'); run(w, MOMENTS.sharpshooter.win + 0.2); ok(!w.comboOf('z'), 'and three seconds on it is gone');
+  let w = make('sharpshooter'); foe(w, 8, 0); for (let i = 0; i < 2; i++) { w.player.cd.q = 0; press(w, 'q', 8, 0); run(w, 0.55); } ok(!w.comboOf('z'), 'after two of three, nothing is lit'); w.player.cd.q = 0; press(w, 'q', 8, 0); run(w, 0.1); ok(w.comboOf('z'), 'after the third, it is'); run(w, MOMENTS.sharpshooter.win + 0.2); ok(!w.comboOf('z'), 'and three seconds on it is gone');
   w = make('windrunner'); foe(w, 8, 0); press(w, 'e', 4, 0); run(w, 0.2); ok(w.comboOf('c'), 'the roll opens hers'); const cd = w.player.cd.e; w.player.castLock = 0; press(w, 'c', 8, 0); run(w, 0.15); ok(w.player.cd.e < cd - 1.9, `and the next roll is 2 seconds nearer (${cd} to ${w.player.cd.e})`);
 }
 { // the thickest of them: three together before one near; a boss counts for three; not a group struck already

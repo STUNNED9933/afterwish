@@ -1,10 +1,13 @@
 [
  {
-  "version": "2.104.1",
-  "title": "The Sleeping Blade at a glance",
+  "version": "2.105.0",
+  "title": "On the dragon's back",
   "items": [
-   "The window fits on one screen now: every depth on the left, what it pays on the right.",
-   "You can go back to any depth you've opened, right down to the first. Each one shows your best grade."
+   "The Sharpshooter really rides her dragon on Z now, and its whole body moves as it flies.",
+   "The Sleeping Blade fits on one screen, and you can go back to any depth you've opened.",
+   "Rare spawns for your collection only come on hunting maps now, never in the Blade or a boss room.",
+   "Q never needs pressing more than twice a second, and each press hits harder to make up for it.",
+   "Hidden combos are gone. The Grovekeeper's follow-ups light up after the third Q."
   ]
  },
  {

@@ -3,6 +3,7 @@ import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { realmHero } from '../src/sim/realmhero.js';
 import { EMBERS } from '../src/sim/emberwork.js';
+World.prototype.qSoon = () => false; // (2.105.0) Q is driven by hand here, faster than anybody may press it: the half second between two of them is test/qfloor.test.mjs's
 let good = 0; const bad = [], ok = (c, w) => { if (c) good++; else bad.push(w); };
 const make = (level = 100) => { const w = new World({ seed: 5, mode: 'explore', cls: 'mage', save: realmHero({ cls: 'mage', spec: 'pyromancer', level, gear: 'typical', story: 'done' }) }), p = w.player; w.loadMap('greenwood', 'town'); w.enemies.length = 0; w.obstacles = []; p.x = p.px = 0; p.z = p.pz = 0; w.step(CONFIG.TICK); p.autoAttack = false; return w; };
 const ev = [], run = (w, s) => { for (let i = 0; i < Math.round(s / CONFIG.TICK); i++) { w.player.hp = Math.max(w.player.stats.maxHp * 0.5, w.player.hp); w.step(CONFIG.TICK); for (const e of w.events) ev.push(e); w.events.length = 0; } };

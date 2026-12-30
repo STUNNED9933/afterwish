@@ -164,6 +164,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The dragon ridden, half a second between Qs, rare ones where they belong (2.105.0)
+
+- **The Sharpshooter's dragon** (`wyrmBend`, `guardDragon`, `sitDragon` in `src/render/renderer.js`). Ko Ko: "only its wings are moving"; "the z skill does not really ride a dragon ... it just shows her flying awkwardly in the air". The trunk is lifted and tipped by each downstroke, the neck stands in a curve and looks about, the tail answers each stroke, the legs hang back and paddle. On Z the dragon's saddle is laid over the rules' own spot, and she sits in it in the riding pose the mounts have. Friends see the same (`dr` in the snapshot).
+- **Q** (`Q_LEAST`, `src/sim/weave.js`): never two of a hero's own Qs within half a second, whatever hands it back; `Q_WEIGHT` raised for what that took. `test/qfloor.test.mjs`.
+- **Rare spawns** (`huntingGround`, `src/sim/troves.js`): the collections' and the wyrms' only on ordinary maps with monsters.
+- **Hidden combos** (`CODEX.on`, `src/sim/codex.js`): off, and out of the Journal, the goals and the titles still to be won. What was found stays in the save.
+- **The Grovekeeper's follow-ups** light up after the third Q.
+
 ### The Sleeping Blade on one screen (2.104.1)
 
 Ko Ko: "the blade game mode is bugged as it does not let me scroll down to easier level. Also should improve the UI so players won't have to scroll so much, but still make it look good." In the Test Realm its bar gave every window a fixed height, and the window people talk in hides what is past its edge: nothing below could be reached. That window is left to its own height there now, and its screen scrolls. The Blade's own window (`renderSpirit`, `src/main.js`) shows all twenty depths as tiles, in the colour of how each stands to the hero, with the best grade on it; the one picked is beside them with its pay and its button. Every opened depth can be picked (only the last eight could). Its painting is its own (`assets/art/spirit_blade.webp`).

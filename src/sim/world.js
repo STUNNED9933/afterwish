@@ -861,6 +861,7 @@ export class World {
         emote: p.emote ? p.emote.id : null, emoteAt: p.emote ? r2n(p.emote.at) : 0, sticker: p.sticker ? p.sticker.id : null, stickerAt: p.sticker ? r2n(p.sticker.at) : 0, // (1.9)
         // what their model should be doing (0.41.1): rolling, leaping, spinning, parrying
         mnt: p.mnt ? { id: p.mnt.id, s: p.mnt.s, gal: p.mnt.gal > this.time ? 1 : undefined } : undefined, // (2.103.0) in the saddle
+        dr: p.ride && p.ride.k === 'dragon' ? r2n(p.ride.a) : undefined, // (2.105.0) on her dragon's back, and which way it goes
         walk: !!p.walkPace, // (0.95) walking: their model walks
         form: p.form ? p.form.id : undefined, hide: p.hideT > 0 || undefined, // (1.14) their form, and if they are in the shadow
         dash: p.dash ? r2n(p.dash.dur) : 0, leap: p.leap ? r2n(p.leap.dur) : 0, spin: !!p.spin, parry: p.parryT > 0, as: r2n(p.stats.as), spec: p.spec || null, 
@@ -4015,7 +4016,7 @@ export class World {
       }
     }
     if (def && def.type === 'enl' && !this.recasting && this.abilityUnlocked(slot) && this.enlRecast(slot, def, x, z)) return; // (1.75) Ley Anchor's return
-    if (def && !this.recasting && (this.powderAgain(slot, x, z) || this.emberAgain(slot, x, z) || this.rimeAgain(slot, x, z) || this.starAgain(slot) || this.wellAgain(slot) || this.skyAgain(slot) && this.cwLight('again') || this.wyrmAgain(slot, x, z) || this.galeAgain(slot, x, z) && this.cwLight('again') || this.groveAgain(slot, x, z) && this.cwLight('again'))) return; // (2.83.0) the Corsair's three that stand at once: her powder, her gun, her dice (sim/powderwork.js)
+    if (def && !this.recasting && (this.powderAgain(slot, x, z) || this.emberAgain(slot, x, z) || this.rimeAgain(slot, x, z) || this.starAgain(slot) || this.wellAgain(slot) || this.skyAgain(slot) || this.wyrmAgain(slot, x, z) || this.galeAgain(slot, x, z) || this.groveAgain(slot, x, z))) return; // (2.83.0) the Corsair's three that stand at once: her powder, her gun, her dice (sim/powderwork.js)
     if (def && (def.type === 'sig' || def.rip || def.again) && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot, x, z)) return; // (1.36) a second press: the wheel bursts, the walker surfaces; (2.13.2) Fan of Knives' rip
     // (2.34.0) Under the world (Undertow) she casts nothing: three untouchable seconds are paid for with three seconds'
     // casting. (She could cast from under, unseen and untouchable, and the Breach was extra on top.)

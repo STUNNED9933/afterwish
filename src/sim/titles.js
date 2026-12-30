@@ -20,7 +20,7 @@ import { TROVES, TROVE_SPECS, troveDone } from './troves.js'; // (1.74)
 /** (2.5.0) Nightmare is off (CONFIG.NIGHTMARE_ON): what only it gave is listed only for those who have it. */
 export const nmGone = (x) => !CONFIG.NIGHTMARE_ON && !!(x && (x.nm || x.boss));
 export const stickerShown = (S, own) => own || !nmGone(S);
-export const titlesShown = (p) => TITLES.filter((T) => !nmGone(T) || T.ok(p));
+export const titlesShown = (p) => TITLES.filter((T) => !(nmGone(T) || T.id.startsWith('codex_') /* (2.105.0) sim/codex.js: no longer to be won */) || T.ok(p));
 
 // (2.16.0) Bossing 2.0's grades (bossBest: the best grade on each boss, as type[:diff]) and the Echo Gauntlet's runs
 const sGrades = (p) => new Set(Object.entries(p.bossBest || {}).filter(([, v]) => v && v.g === 'S').map(([k]) => k.split(':')[0])).size;

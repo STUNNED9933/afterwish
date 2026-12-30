@@ -13,7 +13,8 @@ import { dHypot, dAtan2, dCos, dSin } from './dmath.js';
 
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz);
 const r1 = (v) => Math.round(v * 10) / 10;
-export const CODEX = { window: 2.5 };
+// (2.105.0) Off. Ko Ko, 30 December 2026: "hidden combos can make the game too complicated we should remove it"; "can remove from the journal too". What a hero had found stays in the save, and a title won with it is still theirs.
+export const CODEX = { on: false, window: 2.5 };
 export const CODEX_PAIRS = [['q', 'e'], ['w', 'q'], ['e', 'w'], ['z', 'e']];
 
 /**
@@ -111,6 +112,7 @@ export function cleanCodex(c) {
 export const codexMethods = {
   /** (castAbility, after a skill went off) Was it the second of a pair? If so, it goes off (and is found). */
   codexCast(slot, x, z, pre) {
+    if (!CODEX.on) return;
     const p = this.player, spec = p && p.spec, L = spec && CODEX_ENTRIES[spec];
     if (!L || this.recasting || this.sigEchoing || this.verdictCast || this.awEchoing || this.trial) return;
     const last = p.cxLast;

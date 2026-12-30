@@ -164,6 +164,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Bringing them together, and Q on bosses (2.106.0)
+
+- **Grouping** (`src/sim/gather.js`). Ko Ko: "can you make sure all classes have at least a decent grouping skill ... with how the mobs are scattered it will be annoying to clear each map without such help". Nine enemies scattered over 15 m, one skill: six paths brought two or three together before, two none at all. Now every path has one, back within 14 seconds, that brings five to nine of them. How far each draws is wider than how far it strikes, so nobody's damage went up for it. Hanging Blades haul what they cut, Chain Shot snaps tight, Briar Wall closes on its middle, Dragonline is 7 m wide, Waiting Blade, Chain Axe, Icejaw, Deep Call, Cat's Cradle, Lark's Rise and Whirl of Blades draw in 7.5 to 8.5 m. `tools/gather.mjs`, `test/gather.test.mjs`.
+- **Hanging Blades** has no refund any more (it was cast 50 times in a 113-second run where nine were due) and strikes 80% harder. Ring of Blades draws enemies in instead of giving seconds back; Ready Blades, Umbra and Total Eclipse changed with it.
+- **Q on bosses** (`src/sim/bossq.js`). Ko Ko: "it should at least be a significant portion of the damage". It was 3 to 15% for most paths from level 60 on; it is about 22% of the whole for every one now, and the rest gives way by as much. `tools/bossq.mjs --fit`, `test/bossq.test.mjs`. The ledger and the field's were fitted again.
+- **Boss rooms on the map**: a click walks you there (`atlasState`, `src/main.js`).
+- **Icons** (`keepIcon`, `src/ui/hud.js`): a picture seen once is kept in memory, and one that fails to load is asked for again.
+
 ### The dragon ridden, half a second between Qs, rare ones where they belong (2.105.0)
 
 - **The Sharpshooter's dragon** (`wyrmBend`, `guardDragon`, `sitDragon` in `src/render/renderer.js`). Ko Ko: "only its wings are moving"; "the z skill does not really ride a dragon ... it just shows her flying awkwardly in the air". The trunk is lifted and tipped by each downstroke, the neck stands in a curve and looks about, the tail answers each stroke, the legs hang back and paddle. On Z the dragon's saddle is laid over the rules' own spot, and she sits in it in the riding pose the mounts have. Friends see the same (`dr` in the snapshot).

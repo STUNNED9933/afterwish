@@ -3133,8 +3133,8 @@ fighting: () => inFight(), // (2.77.4)
       else if (over > LEVEL_BAND.full) { fit = 'hard'; note = `${over} levels above you: ${over >= 10 ? 'very dangerous' : 'dangerous'}, and less EXP than enemies within ${LEVEL_BAND.full} levels of you.`; }
       else { fit = 'fit'; note = 'A good match for your level.'; }
     }
-    // (2.77.0) a place this window cannot send you to: the guide can walk you there, Waygates and portals and all (a click on it did nothing whatever)
-    const walk = !here && !can && known && world.mode === 'explore' && !world.trial && !world.practice && !m.lairOf && !m.fromTier && !!guideTo(world, [{ map: id }]);
+    // (2.77.0) a place this window cannot send you to: the guide can walk you there, Waygates and portals and all (a click on it did nothing whatever) (2.106.0) And to a boss's own room: Ko Ko, "players should be able to walk to the wardern boss map"
+    const walk = !here && !can && known && world.mode === 'explore' && !world.trial && !world.practice && !m.fromTier && !!guideTo(world, [{ map: id }]);
     return { id, m, kind, lv, here, known, seen, can, gate, why, hidden, fit, note, walk };
   }
   /** (2.57.0) What a Starlit map asks, and what each step short of it costs, with yours marked (sim/starlit.js). */
@@ -11189,7 +11189,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     else if (ev.what === 'exp') { realmKeep({ exp: ev.n }); hud.feedText(ev.n === 1 ? 'EXP as a player earns it.' : `EXP ×${ev.n}: the power panel still shows what a player at ×1 would take.`); }
     else if (ev.what === 'level') hud.feedText(`Level ${ev.level}.`);
     else if (ev.what === 'heal') hud.feedText('Full again.');
-    else if (ev.what === 'dummy' || ev.what === 'foes') hud.feedText(ev.what === 'dummy' ? 'Three dummies, in front of you.' : 'Five foes of your level.');
+    else if (ev.what === 'dummy' || ev.what === 'foes' || ev.what === 'crowd') hud.feedText(ev.what === 'dummy' ? 'Three dummies, in front of you.' : ev.what === 'crowd' ? 'Nine foes, scattered.' : 'Five foes of your level.');
     else if (ev.what === 'clearLog') hud.feedText('Counting from now.');
     drawRealmBar();
   }

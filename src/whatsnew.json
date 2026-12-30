@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.106.0",
+  "title": "Bring them together",
+  "items": [
+   "Every class now has a skill that pulls scattered enemies into one spot, ready again within 14 seconds.",
+   "Shadowdancer's Hanging Blades bring enemies back to you and hit much harder. They always take their full cooldown now.",
+   "Q is a real part of your damage on bosses again. Your other skills give up a little, so your total stays the same.",
+   "Click a boss room on the map and you're walked there, the Warden's gate included.",
+   "Skill icons no longer go blank after a Limit Break on a slow connection."
+  ]
+ },
+ {
   "version": "2.105.0",
   "title": "On the dragon's back",
   "items": [

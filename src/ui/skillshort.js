@@ -32,7 +32,7 @@ export const SKILL_SHORT = {
   'Shadow Swap': 'Throw a dagger, then trade places with it (an enemy is left facing away).', // (2.10.0)
 // (2.68.0) the R key (sim/rkeys.js)
   Faultline: 'A crack runs off along the ground; press again to burst out of it.',
-  'Chain Axe': 'Throw it to grind them down. Again: its chain hauls you in.',
+  'Chain Axe': 'Throw it: it drags them in and grinds them. Again: it hauls you in.',
   'Shield Ride': 'Ride your shield, ramming what you meet; press again to kick it on.',
   'One Breath': 'A ring closes on you: press as it closes for a cut twice as hard.',
   Dragonline: 'An arrow on a chain. Again: your dragon hauls them all where you point.',
@@ -56,7 +56,7 @@ export const SKILL_SHORT = {
   'Hurricane': 'Always on: your attacks loose extra arrows at nearby enemies.',
   Updraft: 'Wind that throws them up. Your Q through it throws them up again.',
   'Homeward Arrow': 'Goes out and comes back. Catch it and throw it again, harder.',
-  'Briar Wall': 'A hedge that holds and tears. Press again: it closes on them.',
+  'Briar Wall': 'A hedge that holds and tears. Again: it closes and drags them together.',
   'Seed Pod': 'Your spirits shoot it full, and it bursts by how much they gave.',
   'Powder Line': 'A line of powder. A shot, a cask or a second press lights it.',
   'Deck Gun': 'A gun that fires where you aim. Press again: three rounds, the last great.',
@@ -66,7 +66,7 @@ export const SKILL_SHORT = {
   'Nightstep': 'Blink far, and your next skill hits harder.',
   'Last Rites': 'Leap onto an enemy and finish it. A kill gives most of the cooldown back.',
   'Flying Dagger': 'Throw a dagger at the first enemy in front of you.',
-  'Whirl of Blades': 'Spin and cut everything close; press again to do it behind another enemy.',
+  'Whirl of Blades': 'Spin: draw enemies in and cut them. Again: behind another enemy.',
   'Twin Fangs': 'Two blades cross where you aim, and so do every shadow\'s.',
   Pirouette: 'Spin as you go. Every shadow spins where it stands.',
   'Shadowstrike': 'Leap to an enemy and stab it. Much stronger from behind or on a weak enemy.',
@@ -131,7 +131,7 @@ export const SKILL_SHORT = {
   'Oathline': 'Passive: hitting a taunted enemy drags another nearby enemy to it.',
   "Dawn's Weight": 'Passive: blocked damage is stored in your shield; your next skill releases it.',
   // ---- Samurai book
-  'Waiting Blade': 'Throw your blade into the ground, then press again to dash to it in one cut.',
+  'Waiting Blade': 'A blade in the ground draws them in. Again: dash to it in one cut.',
   'Hundred Moons': 'Vanish: crescents cross everything near you eight times, then stun it and open your wounds.',
   'Quiet Sheath': 'Your cuts leave wounds; press to open them all at once.',
   'Stillness': 'Passive: crits on an enemy with five wounds hit much harder.',
@@ -168,7 +168,7 @@ export const SKILL_SHORT = {
   'Debt': 'Passive: your skills save up part of their damage and deal it all at once.',
   'Coup de Grace': 'Passive: weakened enemies take more, and kills shorten your cooldowns.',
   // ---- Shadowdancer book
-  'Hanging Blades': 'Throw a fan of blades that hang in the air, then fly back to you.',
+  'Hanging Blades': 'A wide fan of blades. They fly back to you and bring enemies with them.',
   'Moon Arc': 'Throw a curving crescent that cuts along its path and bursts.',
   'Eclipse': 'Your shadows rush in one after another and are spent. Three of them burst.',
   'Twin Shadows': 'Passive: enemies near your shadow take more from you.',
@@ -176,7 +176,7 @@ export const SKILL_SHORT = {
   'Moonlit Edge': 'Passive: crits on enemies your Hanging Blades cut hit harder.',
   // ---- Corsair book
   'Coin Toss': 'A coin in the air: your next Q rings off it to everyone near it.',
-  'Chain Shot': 'Chain enemies together: damage to one spreads to the others.',
+  'Chain Shot': 'Chain enemies and pull them together: damage to one spreads to the others.',
   'Double or Nothing': 'Your next skill is cast twice, unless the die shows a one.',
   'Loaded': 'Passive: every fourth hit is stronger and skips to another enemy.',
   'Loaded Barrels': "Passive: while Loaded Dice's luck lasts, you hit harder.",
@@ -303,7 +303,7 @@ export const SKILL_SHORT = {
   'Under My Wing': 'A shield for you and every friend near. It bursts as it opens.',
   'First Light': 'Open your wings: for 30 seconds you fly, and your Lift is always full.',
   Sunwheel: 'Your spear wheels round you as you move, and fills your Lift.',
-  "Lark's Rise": 'Throw everything near you high into the air, and run it through. Fills your Lift.',
+  "Lark's Rise": 'Draw them in, throw them high and run them through. Fills your Lift.',
   Noonfall: 'Straight up, then down where you aim, with a spear of light for each step of Lift.',
   'Folded Wings': 'Nothing can touch you for 3 seconds, and your Lift is full after.',
   'Pillar of Noon': 'A spear of light as tall as a tower. It holds what it strikes, a boss too.',

@@ -36,6 +36,7 @@ const { hyperBuild: HB } = await import(repo + '/tools/convert/dryrun.mjs');
 const ETER = process.env.ETERNAL === '1';
 const BOSS_HP = ETER ? 1e17 : 1e11;
 const { rollEternal, fillSlots } = await import(repo + '/src/sim/eternal.js');
+if (process.env.BOSSQ === '0') (await import('../src/sim/bossq.js')).BOSS_Q.on = false; // (2.106.0) as it is without its rule (tools/bossq.mjs --fit)
 function eternalSave(cls) {
   const s = lateSave(cls);
   let k = 0.31;
@@ -188,6 +189,7 @@ function single(cls, spec) {
   single.mp = p.stats.maxMp > 0 ? Math.round((100 * (p.mp || 0)) / p.stats.maxMp) : null; // (skills rework) the mana left at the end
   single.late = Math.round((BOSS_HP - e.hp - at30) / 30);
   single.last = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${process.env.PCT1 ? ((100 * v) / tot).toFixed(2) : Math.round((100 * v) / tot)}%`).join(' ');
+  single.q = (single.q || 0) + (by.q || 0) / tot / SEEDS; // (2.106.0) tools/bossq.mjs
   single.foot = Object.fromEntries(Object.entries(foot).map(([k, v]) => [k, Number(((100 * v) / tot).toFixed(3))]));
   return Math.round(tot / FIGHT);
 }
@@ -218,12 +220,12 @@ const f = process.argv[2] ? process.argv[2].split(',') : null;
 const pick = f ? ALL.filter(([c, s]) => f.includes(s || c)) : ALL;
 for (const [cls, spec] of pick) {
   const st = hero(cls, spec).player.stats;
-  const runs = []; single.curve = null;
+  const runs = []; single.curve = null; single.q = 0;
   for (RUN = 0; RUN < SEEDS; RUN++) runs.push(single(cls, spec));
   if (process.env.CURVE) console.log('CURVE ' + spec + ' ' + JSON.stringify(Object.fromEntries(Object.entries(single.curve).map(([k, v]) => [k, Math.round(v)]))));
   RUN = 0;
   if (process.env.JSON) { const casts = { ...CASTS }; const packs = process.env.MOBS === '1' ? parseFloat(mobs(cls, spec)) : null; runs.sort((a, b) => a - b); console.log('JSON ' + JSON.stringify({ spec, dps: runs[runs.length >> 1], by: single.last, foot: single.foot, casts, packs })); continue; }
   runs.sort((a, b) => a - b);
   const d = SEEDS > 1 ? Math.round((runs[(runs.length - 1) >> 1] + runs[runs.length >> 1]) / 2) : runs[0];
-  console.log(`${(spec || cls + ' (base)').padEnd(15)} ad ${Math.round(st.ad)} as ${st.as.toFixed(2)} crit ${Math.round(st.crit)} haste ${Math.round(st.haste)} | boss dps ${String(d).padStart(9)} (last 30 s ${String(single.late).padStart(9)}${single.mp != null ? `, mana left ${single.mp}%` : ""}${single.burst != null ? `, ${single.burst}% in the bursts` : ""})${process.env.MOBS ? ' | 3 packs ' + mobs(cls, spec) : ''} | ${single.last}`);
+  console.log(`${(spec || cls + ' (base)').padEnd(15)} ad ${Math.round(st.ad)} as ${st.as.toFixed(2)} crit ${Math.round(st.crit)} haste ${Math.round(st.haste)} | boss dps ${String(d).padStart(9)} (last 30 s ${String(single.late).padStart(9)}, qshare ${single.q.toFixed(4)}${single.mp != null ? `, mana left ${single.mp}%` : ""}${single.burst != null ? `, ${single.burst}% in the bursts` : ""})${process.env.MOBS ? ' | 3 packs ' + mobs(cls, spec) : ''} | ${single.last}`);
 }

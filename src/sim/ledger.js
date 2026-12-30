@@ -40,21 +40,21 @@ export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 
 export const LEDGER_PLAYED = { windrunner: 1.31, grovekeeper: 1.14, samurai: 1.08 };
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
-  berserker: [0.325, 0.475, 0.533, 0.546, 0.53, 0.478],
-  bulwark: [0.317, 0.549, 0.615, 0.617, 0.667, 0.694],
-  samurai: [0.428, 0.663, 0.634, 0.546, 0.53, 0.54],
-  sharpshooter: [0.483, 0.604, 0.614, 0.355, 0.309, 0.36],
-  windrunner: [0.736, 0.625, 1.031, 1.822, 1.387, 1.106],
-  grovekeeper: [0.519, 0.751, 0.93, 1.175, 0.864, 0.761],
-  assassin: [0.252, 0.318, 0.312, 0.243, 0.239, 0.199],
-  shadowdancer: [0.111, 0.229, 0.407, 0.331, 0.224, 0.166],
-  corsair: [0.96, 1.412, 1.601, 1.146, 1.056, 1.035],
-  pyromancer: [0.419, 0.617, 0.741, 0.621, 0.74, 0.684],
-  frostbinder: [0.448, 0.427, 0.427, 0.43, 0.484, 0.429],
-  leymage: [0.207, 0.286, 0.316, 0.372, 0.394, 0.396],
-  whalesinger: [1.19, 1.081, 1.41, 1.847, 2.131, 1.353],
-  soulstitcher: [0.489, 0.466, 0.652, 0.996, 1, 0.799],
-  dawnwing: [0.798, 0.709, 0.913, 1.199, 1.256, 1.018],
+  berserker: [0.391, 0.515, 0.574, 0.563, 0.531, 0.491],
+  bulwark: [0.35, 0.597, 0.657, 0.619, 0.659, 0.759],
+  samurai: [0.461, 0.704, 0.674, 0.579, 0.544, 0.534],
+  sharpshooter: [0.501, 0.598, 0.603, 0.358, 0.301, 0.345],
+  windrunner: [0.747, 0.645, 1.053, 1.788, 1.393, 1.045],
+  grovekeeper: [0.522, 0.769, 0.93, 1.179, 0.862, 0.779],
+  assassin: [0.264, 0.338, 0.305, 0.239, 0.216, 0.192],
+  shadowdancer: [0.102, 0.208, 0.409, 0.345, 0.228, 0.162],
+  corsair: [0.945, 1.39, 1.58, 1.062, 1.034, 1.054],
+  pyromancer: [0.431, 0.635, 0.755, 0.632, 0.74, 0.701],
+  frostbinder: [0.414, 0.4, 0.44, 0.409, 0.458, 0.4],
+  leymage: [0.209, 0.281, 0.313, 0.37, 0.396, 0.396],
+  whalesinger: [1.179, 1.093, 1.382, 1.806, 2.028, 1.333],
+  soulstitcher: [0.51, 0.464, 0.65, 0.97, 0.967, 0.805],
+  dawnwing: [0.844, 0.734, 0.946, 1.245, 1.305, 1.036],
 };
 // @ledger-end
 
@@ -75,22 +75,22 @@ export function ledgerFactor(spec, level) {
 // Written by `node tools/fieldfit.mjs`, never by hand; test/field.test.mjs measures again.
 export const FIELD_LEVELS = [30, 45, 60, 80, 100, 200];
 // @field-table
-// (2.101.0) measured walking from one enemy to the next (tools/fieldfalls.mjs), not standing beside a pack: who was slow is raised all the way to the middle, who was fast comes half the way down
 export const FIELD = {
-  berserker: [0.84, 0.68, 0.89, 1.51, 1.15, 1.18],
-  bulwark: [0.65, 0.62, 0.8, 0.96, 1.1, 1.2],
-  samurai: [0.75, 0.7, 0.82, 1.03, 1.06, 1.11],
-  sharpshooter: [0.83, 0.89, 1.21, 1.87, 1.54, 1.32],
-  windrunner: [1.21, 1.14, 1.02, 1.13, 1.0, 1.08],
-  grovekeeper: [1.2, 1.16, 1.03, 0.98, 0.68, 0.72],
-  assassin: [1.43, 1.1, 1.21, 1.2, 1.09, 1.16],
-  shadowdancer: [2.14, 1.76, 1.8, 1.53, 1.46, 1.56],
-  corsair: [0.96, 0.85, 0.88, 0.97, 0.95, 0.92],
-  pyromancer: [0.57, 0.65, 0.82, 1.0, 0.9, 0.82],
-  frostbinder: [1.15, 1.07, 1.2, 1.62, 1.59, 1.39],
-  leymage: [0.73, 0.65, 0.67, 0.87, 0.77, 0.77],
-  whalesinger: [1, 1, 1, 1, 1, 1], dawnwing: [1, 1, 1, 1, 1, 1],
-  soulstitcher: [2, 1.4, 1.25, 1, 1, 1], // (2.102.0) three at a time is slow going while a pack is eight and her thread is new
+  berserker: [0.51, 0.5, 0.71, 1.16, 1.15, 1.17],
+  bulwark: [0.5, 0.5, 0.52, 0.73, 0.95, 1.07],
+  samurai: [0.61, 0.64, 0.81, 0.97, 1.11, 1.15],
+  sharpshooter: [0.89, 0.93, 1.16, 1.36, 1.34, 1.21],
+  windrunner: [1.32, 1.26, 1.5, 1.47, 1.31, 1.18],
+  grovekeeper: [1.38, 1.39, 1.17, 0.93, 0.7, 0.8],
+  assassin: [1.45, 1.22, 1.33, 1.21, 1.07, 1.12],
+  shadowdancer: [2.12, 1.68, 1.54, 1.5, 1.51, 1.35],
+  corsair: [0.99, 0.78, 0.84, 0.96, 0.97, 0.95],
+  pyromancer: [0.6, 0.74, 0.87, 1.01, 0.94, 0.8],
+  frostbinder: [1.15, 1.32, 1.34, 1.63, 1.8, 1.35],
+  leymage: [0.59, 0.63, 0.58, 0.69, 0.72, 0.8],
+  whalesinger: [0.67, 0.71, 0.79, 0.95, 0.97, 0.91],
+  soulstitcher: [1.36, 1.43, 1.38, 1.29, 1.13, 0.99],
+  dawnwing: [0.6, 0.62, 0.73, 0.81, 0.93, 1.02],
 };
 // @field-end
 export function fieldFactor(spec, level) {

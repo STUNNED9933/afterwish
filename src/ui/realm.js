@@ -6,6 +6,7 @@
 import { CLASSES, CLASS_IDS } from '../sim/classes.js';
 import { SPECS } from '../sim/talents.js';
 import { PATH_COMBOS, LESSONS } from '../sim/combowork.js';
+import { GATHER } from '../sim/gather.js'; // (2.106.0)
 import { slotKey } from './skillkeys.js';
 import { RARITIES } from '../sim/items.js';
 import { REALM, realmStats } from '../sim/realm.js';
@@ -27,7 +28,11 @@ export function realmTried() {
 export function markRealmTried(id) {
   try { const m = new Set(JSON.parse(localStorage.getItem(TRIED_KEY) || '[]')); m.add(id); localStorage.setItem(TRIED_KEY, JSON.stringify([...m])); } catch { /* storage refused: the list stays as it was */ }
 }
+const GROUPS = { berserker: 'It lands, and the chain drags them in.', samurai: 'They are drawn to the blade in the ground. Press again to cut through all of them.', bulwark: 'She lands, and they are pulled to her feet.', sharpshooter: 'The chain catches everybody in a wide lane. Press again where you want them.', windrunner: 'The winds meet and bring them together.', grovekeeper: 'The hedge grows. Press again: it closes and drags them to its middle.', assassin: 'The turn drags them in to you.', shadowdancer: 'The blades fly out, hang, and bring them home to you.', corsair: 'The chain snaps tight and pulls them to the first one hit.', pyromancer: 'It breathes in, and they are all in one spot.', frostbinder: 'The jaws draw them in, then shut.', leymage: 'The well draws them in.', whalesinger: 'The pool draws them in, then the whale comes up.', soulstitcher: 'Press again: the web closes and pulls them to you.', dawnwing: 'The wings beat inward, then lift them all.' };
 export const TRY_NEW = [
+  // (2.106.0) every path's skill that brings scattered enemies together (sim/gather.js): ?try=group_shadowdancer
+  ...Object.entries(GATHER).map(([spec, G]) => ({ id: 'group_' + spec, name: `Bring them together: ${SPECS[spec].name}`, added: '2.106.0', cls: SPECS[spec].cls, spec, level: 100, cmd: { type: 'realm', do: 'crowd' }, lands: 'crowd', has: [G.slot, null], look: `Nine enemies stand scattered in front of you. Aim at the middle of them and press ${slotKey(G.slot)}.`,
+    points: [`Point at the middle of the crowd and press ${slotKey(G.slot)}. ${GROUPS[spec]}`, 'Then your widest skill: it should catch nearly all of them.', 'They only stand there. Clear, on the bar, takes them away.'] })),
   // (2.104.0) every other path's combinations (sim/combowork.js), one link each: ?try=moves_corsair
   ...Object.entries(PATH_COMBOS).map(([spec, set]) => ({ id: 'moves_' + spec, name: `New moves: ${SPECS[spec].name}`, added: '2.104.0', cls: SPECS[spec].cls, spec, level: 150, cmd: { type: 'realm', do: 'foes' }, lands: 'moves', has: ['q', null], look: `${LESSONS[spec][1]} Five enemies are waiting.`,
     points: [`Do this: ${LESSONS[spec][2]}.`, ...Object.entries(set).map(([k, C]) => `${slotKey(k)} becomes ${C.name}: ${C.text}`).map((s) => (s.length < 168 ? s : s.slice(0, s.lastIndexOf('.', 166) + 1) || s.slice(0, 166))), 'No aiming needed. Bring enemies, on the bar, calls more of them.'] })),

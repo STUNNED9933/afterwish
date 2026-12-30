@@ -293,6 +293,7 @@ import { featMethods, cleanFeat } from './feats.js'; // (2.64.0) the Feat of the
 import { shopkeepMethods, cleanSold } from './shopkeep.js'; // (2.62.0) selling to a shop
 import { craftMethods, LUCK } from './crafts.js'; // (2.53.0) the Wishkeep's trades, and Lucky Stars
 import { hallFree } from './wishkeep.js';
+import { bossQ } from './bossq.js'; // (2.106.0)
 import { fieldFactor } from './ledger.js'; // (2.54.0)
 import { footMethods } from './footpath.js'; // (2.55.0)
 import { TRAINING } from './wishkeep.js'; // (1.71.1)
@@ -15675,6 +15676,7 @@ export class World {
     }
     let dmg = base;
     if (!e.def.boss && !e.def.dummy && !e.tide && !opts.raw && !this.trial && !opts.fielded /* (2.91.0) a copy of a blow that has had it */) dmg *= fieldFactor(p.spec, p.level); // (2.54.0) sim/ledger.js: the twelve clear a field as fast as each other
+    else if ((e.def.boss || e.def.dummy) && base > 0 && !opts.raw && !opts.fielded && p.spec) dmg *= bossQ(p.spec, p.level, opts.source); // (2.106.0) sim/bossq.js: her Q is a good part of what she does to a boss (a dummy stands for one)
     // (1.74.36) a form's finale (sim/forms.js FINALE): its blows hit harder, and each enemy it strikes first loses a share
     // of the health it is missing
     if (opts.source === 'r' && p.finaleHit && this.time <= p.finaleHit.until && base > 0) {

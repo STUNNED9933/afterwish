@@ -548,8 +548,26 @@ export function setIcon(el, name) {
   if (!old) return;
   const t = document.createElement('template');
   t.innerHTML = svg(name);
-  old.replaceWith(t.content.firstChild);
+  const now = t.content.firstChild;
+  if (now.tagName === 'IMG') { const have = KEPT.get(name); if (have) now.src = have; else keepIcon(name); now.dataset.icon = name; }
+  old.replaceWith(now);
 }
+/**
+ * (2.106.0) The pictures on the keys, kept in memory once seen. Ko Ko: "Sometimes the skill icons do not load after returning from bossing form". Every change of the keys (a Limit Break, a follow-up, a third press) made
+ * new pictures and asked the browser for each again; one answer lost on the way (a slow line, a full cache) and that key stayed blank until the next change. Now a picture seen once is never asked for again, and one that
+ * fails is asked for four times more.
+ */
+const KEPT = new Map(), asked = new Set();
+export function keepIcon(name) {
+  if (!PAINTED.has(name) || KEPT.has(name) || asked.has(name) || typeof fetch !== 'function') return;
+  asked.add(name);
+  fetch(`icons/${name}.webp`).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(r.status)))).then((b) => { if (b.size > 0 && /^image/.test(b.type || 'image')) KEPT.set(name, URL.createObjectURL(b)); }).catch(() => { asked.delete(name); });
+}
+if (typeof document !== 'undefined' && document.addEventListener) document.addEventListener('error', (e) => {
+  const im = e.target; if (!im || im.tagName !== 'IMG' || !im.classList.contains('skill-art')) return;
+  const n = Number(im.dataset.tries || 0), name = im.dataset.icon || (/icons\/([\w-]+)\.webp/.exec(im.getAttribute('src') || '') || [])[1]; if (n >= 4 || !name) return;
+  im.dataset.tries = n + 1; setTimeout(() => { if (im.isConnected) im.src = KEPT.get(name) || `icons/${name}.webp?again=${n + 1}`; }, 300 * 2 ** n);
+}, true); // (a picture's failure does not bubble: it is caught on the way down)
 
 const fmtN = (n) => Math.round(n).toLocaleString('en-US');
 const pctN = (x) => `${Math.round(x * 100)}%`;
@@ -1331,6 +1349,7 @@ export class Hud {
       if (C) slot.el.style.setProperty('--sw', (p.spec === 'berserker' && p.spin ? Math.min(1, (p.spin.left * p.spin.tick) / COMBO_RULE.berserker.win) : C.beats ? Math.max(0, Math.min(1, ((p.cwT || 0) - world.time) / COMBO_RULE[p.spec].win)) : p.spec !== 'berserker' && p.comboT > world.time ? Math.min(1, (p.comboT - world.time) / COMBO_RULE[p.spec].win) : 1).toFixed(2));
     }
     // (2.80.0) Ko Ko: "in limit break the skills that are changed should have a glow on the skill icons": for every path, the keys its Limit Break has changed
+    if (this.keptFor !== p.spec) { this.keptFor = p.spec; const K = p.spec && FORMS[p.spec] && FORMS[p.spec].kit; for (const k in K || {}) if (K[k] && K[k].icon) keepIcon(K[k].icon); } // (2.106.0) the Limit Break's own keys, ready before it is
     { const F = p.form && FORMS[p.form.id], own = F && F.kit; for (const s in this.slots) { const slot = this.slots[s], on = !!(own && own[s] && world.kit[s]) || !!(p.form && p.form.id === p.spec && comboSet(p)[s]); if (slot && slot.el && !!slot.lb !== on) { slot.lb = on; slot.el.classList.toggle('lb', on); } } }
     let canRank = false;
     // (1.74.26) Ko Ko: "skills affected by job advancements should also be differentiated (With relevant info in the

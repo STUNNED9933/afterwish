@@ -55,7 +55,7 @@ export const baseLinked = (from, to) => BASE_LINKS.some(([a, b]) => a === from &
 export const SIG = {
   comet: RED.comet, // (2.81.0) sim/redwork.js
   crescent: { bow: 0.5, speed: 16, radius: 1.3, burst: 2.6, burstShare: 0.6 }, // a curved flight, a burst where it ends
-  returning: { n: 5, arc: 1.5, reach: 9, speed: 18, hang: 0.7, radius: 0.9, out: 0.5, back: 0.7, each: 0.5 }, // out, hang, home; (1.74.34) each: one blade's share (all five up close: 2.5 times the old single cut)
+  returning: { n: 5, arc: 1.5, reach: 9, speed: 18, hang: 0.7, radius: 0.9, out: 0.9, back: 1.3, each: 0.5 }, // out, hang, home; (1.74.34) each: one blade's share (all five up close: 2.5 times the old single cut)
   xmark: { delay: 0.55, len: 9, width: 1.7, execute: 0.25, boss: 1.5 }, // an X that executes; a kill readies it again
   phantom: { dash: 7, dur: 0.16, width: 1.6, after: 0.9, stun: 1, first: 0.45 }, // you dash; your phantom follows
   kick: { reach: 3.6, fly: 9, speed: 24, width: 2.2, stun: 1, through: 0.8, crash: 0.25 }, // one enemy sent flying; whatever it collides with is struck, and it is hurt again by each crash

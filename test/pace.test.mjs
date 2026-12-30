@@ -7,7 +7,7 @@ import { CONFIG } from '../src/config.js';
 import { QUESTS, NPCS, questOpensAt } from '../src/sim/story.js';
 import { MAPS } from '../src/sim/maps.js';
 import { regionOf } from '../src/sim/regions.js';
-import { ENEMIES, expToNext, levelPace, LEVEL_PACE, LEVEL_PACE_188 } from '../src/sim/defs.js';
+import { ENEMIES, expToNext, steady, levelPace, LEVEL_PACE, LEVEL_PACE_188 } from '../src/sim/defs.js';
 import { bestUpgrades, itemScore, rollItem, OUTGROWN } from '../src/sim/items.js';
 import { trainMap, TRAIN_SIDE, nextMain } from '../src/ui/guide.js';
 import { World } from '../src/sim/world.js';
@@ -29,7 +29,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   ok(big.length === 0, 'and no single quest pays more than seven tenths of a level', big.join());
   const w = new World({ seed: 9, mode: 'explore' });
   w.player.level = QUESTS.knights.level;
-  ok(w.questReward('knights').exp === Math.round(expToNext(QUESTS.knights.level) * QUESTS.knights.reward.exp * 0.5), 'the reward shown is the reward paid');
+  ok(w.questReward('knights').exp === Math.round(expToNext(QUESTS.knights.level) * QUESTS.knights.reward.exp * 0.5 * steady(w.player, 'quest')), 'the reward shown is the reward paid');
 }
 
 // ---- the pace

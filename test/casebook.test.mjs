@@ -110,15 +110,15 @@ check('every enemy on the road has a page', ['grunt', 'spitter', 'brute', 'stalk
 // level (up to 10 above it)
 {
   const { QUESTS } = await import('../src/sim/story.js');
-  const { expToNext } = await import('../src/sim/defs.js');
+  const { expToNext, steady } = await import('../src/sim/defs.js');
   const { CONFIG } = await import('../src/config.js');
   const w = new World({ seed: 9, mode: 'explore' });
   const id = Object.keys(QUESTS).find((k) => QUESTS[k].reward && QUESTS[k].reward.exp === 1 && QUESTS[k].level >= 20 && QUESTS[k].level <= 80);
   const q = QUESTS[id];
   w.player.level = q.level;
-  check('a quest on time pays its share of its level (1.92: half a level for a full share)', CONFIG.QUEST_EXP === 0.5 && w.questReward(id).exp === Math.round(expToNext(q.level) * CONFIG.QUEST_EXP), `${id}`);
+  check('a quest on time pays its share of its level (1.92: half a level for a full share)', CONFIG.QUEST_EXP === 0.5 && w.questReward(id).exp === Math.round(expToNext(q.level) * CONFIG.QUEST_EXP * steady(w.player, 'quest')) && steady({ level: 60, burning: true }, 'quest') === 1 && steady({ level: 60 }, 'quest') === 0.5 /* (2.108.0) half of that from about 30 to 100, unless burning */, `${id}`);
   w.player.level = q.level + 6;
-  check('handed in late, it is measured at your level', w.questReward(id).exp === Math.round(expToNext(q.level + 6) * CONFIG.QUEST_EXP));
+  check('handed in late, it is measured at your level', w.questReward(id).exp === Math.round(expToNext(q.level + 6) * CONFIG.QUEST_EXP * steady(w.player, 'quest')));
   w.player.level = q.level + 30;
   check('...up to ten levels above the quest', w.questReward(id).exp === Math.round(expToNext(Math.min(q.level + CONFIG.QUEST_EXP_LATE, 99)) * CONFIG.QUEST_EXP));
 }

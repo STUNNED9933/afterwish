@@ -1,0 +1,29 @@
+{
+  "id": "pt5_dawnwing",
+  "prompt": "The same character as in the reference picture, with exactly the same face, hair, braid, armour and colours, in a new pose. A winged spearwoman in the air at first light, seen from the front, exactly in the centre of the picture: her face, chest and hips lie on the vertical middle line. Two great white wings with burning gold edges open evenly to the left and the right of her, the same size, both inside the picture. She holds her long golden spear across in front of her in both hands, pointing down to the lower left, its blade burning white-gold and lighting her from below; one knee drawn up, the other leg trailing below her. A fierce joyful grin. Torn feathers and sparks stream past. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her mid-twenties with East Asian features, fair skin, attractive, dangerous, confident and stylish. Natural anatomy: two arms, each with a clear shoulder, elbow, wrist and hand with five fingers, nothing bent the wrong way. Shown from the knees up, centred. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of storm cloud with one break of gold light behind her head. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+  "creditsBefore": 225,
+  "steps": {
+    "image": {
+      "task": "6e34d6c3-b61f-42d5-99c5-3d47214fe06e",
+      "result": {
+        "task_id": "6e34d6c3-b61f-42d5-99c5-3d47214fe06e",
+        "type": "generate_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/pt5_dawnwing/image/tripo-out/tools-models-concepts-portrait-d-6e34d6c3",
+        "files": [
+          "generated_image.png",
+          "preview.png"
+        ],
+        "preview": "out/models/pt5_dawnwing/image/tripo-out/tools-models-concepts-portrait-d-6e34d6c3/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 215,
+  "creditsUsed": 10,
+  "files": [
+    "image/tripo-out/tools-models-concepts-portrait-d-6e34d6c3/generated_image.png",
+    "image/tripo-out/tools-models-concepts-portrait-d-6e34d6c3/preview.png",
+    "image/tripo-out/tools-models-concepts-portrait-d-6e34d6c3/task.json"
+  ]
+}

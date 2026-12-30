@@ -1,0 +1,20 @@
+{
+  "task_id": "03435094-5add-4574-b3bd-74d3ffcab2e3",
+  "type": "text_to_image",
+  "status": "success",
+  "input": {
+    "prompt": "A fire mage with her phoenix: a woman in her mid-twenties with long silver-white hair tied back with a red and gold ribbon, the ends lifting in the heat, warm amber eyes, a fearless half smile. A fitted high-collared knee-length coat of deep crimson and charcoal with gold trim, gold flame-shaped clasps and glowing ember embroidery at the hems and cuffs, a wide dark belt, fitted dark trousers, tall boots. She stands turned slightly to one side. Her right hand holds a tall dark staff upright beside her, planted like a banner, its top a burning ember crystal; that elbow is bent and relaxed. Her left arm is stretched out in front of her at chest height, palm up and fingers open, and a phoenix of living fire is taking off from that hand, its burning wings sweeping up and round behind her shoulders and its tail curling down past her coat. Both arms are fully visible from shoulder to fingers. Character splash art for the class-select screen of an action role-playing game: polished semi-realistic anime illustration in the manner of East Asian online-game key art, crisp confident linework over painterly rendering, sharp expressive eyes, dynamic hair and cloth, dramatic rim light. One original character, an adult in her mid-twenties with East Asian features, fair skin, attractive, dangerous, confident and stylish. Natural anatomy: two arms, each with a clear shoulder, elbow, wrist and hand with five fingers, nothing bent the wrong way. Shown from the knees up in the middle of the picture. Low-key lighting with strong contrast and deep shadows, a limited palette. Very dark background of black and deep red with flying embers. Vertical composition, the face in the upper third. No text, no letters, no logo, no watermark, no border, no frame.",
+    "quality": "medium",
+    "model_version": "chat_image_2"
+  },
+  "output_fields": [
+    "generated_image_url"
+  ],
+  "credits_consumed": 10,
+  "created_at": "2026-12-30T07:31:01.633117Z",
+  "completed_at": "2026-12-30T07:31:44.430494Z",
+  "files": [
+    "generated_image.png",
+    "preview.png"
+  ]
+}

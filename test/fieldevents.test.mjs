@@ -25,8 +25,8 @@ const field = (level = 40) => { const w = new World({ seed: 8, mode: 'explore', 
   p.x = ev.x; p.z = ev.z;
   // (2.77.4) Ko Ko: "The runes also should take time to channel so players don't pick it up by mistake": it was touched and taken; now it is stood in, still, for RUNE.hold
   ok(!run(w, 0.5).some((e) => e.type === 'runeTaken') && w.happening, 'walked across, it is not taken');
-  const evs = run(w, RUNE.hold);
-  ok(evs.some((e) => e.type === 'runeTaken') && !w.happening && p.runeLeft > EVENTS.rune.secs - 1, 'held still in: the buff, and the rune is gone', String(p.runeLeft));
+  const evs = run(w, RUNE.hold); // (2.108.0) under a second in all, and moving about in the ring does not start it again
+  ok(evs.some((e) => e.type === 'runeTaken') && !w.happening && p.runeLeft > EVENTS.rune.secs - 1, 'stood in: the buff, and the rune is gone', String(p.runeLeft));
   const e1 = p.exp; w.gainExp(1000);
   ok(Math.abs((p.exp - e1) / plain - (1 + EVENTS.rune.exp)) < 0.02, 'twice the EXP while it lasts', `${plain} -> ${p.exp - e1}`);
   const again = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });

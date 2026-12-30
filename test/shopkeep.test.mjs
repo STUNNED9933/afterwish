@@ -4,6 +4,7 @@ import { rollItem, CACHES, RARITIES } from '../src/sim/items.js';
 import { USE, useCount, useAdd, potionPrice } from '../src/sim/consumables.js';
 import { gearPrice, usePrice, miscPrice, cleanSold, SHOP } from '../src/sim/shopkeep.js';
 import { shopTabs, sellTabs, spare } from '../src/ui/counter.js';
+import { tierFor } from '../src/sim/gear.js';
 import { NPCS } from '../src/sim/story.js';
 import { FRIEND_CMDS } from '../src/net/cmds.js';
 let bad = 0, n = 0;
@@ -77,11 +78,12 @@ check('the server takes both commands from a friend', FRIEND_CMDS.has('shopSell'
 void rollItem;
 { // (2.64.0) the travelling merchant is a shop too, and buys beside him
   const w = mk(), p = w.player; w.loadMap('ridge'); w.step(DT); w.enemies.length = 0;
-  w.merchant = { id: 5, x: p.x + 1, z: p.z, left: 100, stock: [{ kind: 'dust', n: 50, label: '50 Wishdust', gold: 100, tickets: 0 }, { kind: 'gear', min: 4, label: 'Mystery gear (Mythic or better)', gold: 0, tickets: 15 }] };
+  w.merchant = { id: 5, seed: 77, x: p.x + 1, z: p.z, left: 100, stock: [{ kind: 'dust', n: 50, gold: 100, tickets: 0 }, { kind: 'gear', rarity: 4, gold: 0, tickets: 15 }] };
   const T = shopTabs(w, { merchant: true, me: w.cur.pid })[0].goods;
-  check('his wares, with what each costs', T.length === 2 && T[0].cost[0].n === 100 && T[1].name === 'Mystery gear' && T[1].says === 'Mythic or better.' && T[1].cost[0].pic === 'tickets', JSON.stringify(T.map((g) => [g.name, g.says])));
+  check('his wares, with what each costs', T.length === 2 && T[0].cost[0].n === 100 && T[1].item.rarity === 4 && T[1].item.tier === tierFor(p.level) /* (2.108.0) no more mystery gear: the piece itself, of the best level the hero can wear */ && T[1].cost[0].pic === 'tickets', JSON.stringify(T.map((g) => [g.name, g.says])));
   const d0 = p.dust; p.gold = 500; go(w, T[0].cmd());
   check('bought from him, once', p.dust > d0 && p.gold === 400 && shopTabs(w, { merchant: true, me: w.cur.pid })[0].goods[0].done === 'Sold', [p.dust - d0, p.gold]);
+  { const want = T[1].item, same = (a) => [a.slot, a.tier, a.name, JSON.stringify(a.flames)].join(); p.tickets = 50; go(w, T[1].cmd()); check('what was seen on the shelf is what is in the bag', same(p.bag[p.bag.length - 1]) === same(want) && p.tickets === 35, p.bag.map(same)); }
   p.misc.ore100 = 5; const g = p.gold; go(w, { type: 'shopSell', misc: 'ore100', n: 5 });
   check('and he buys', p.gold > g && p.misc.ore100 === 0);
   w.merchant.x += 30; p.misc.ore100 = 5; go(w, { type: 'shopSell', misc: 'ore100', n: 5 });

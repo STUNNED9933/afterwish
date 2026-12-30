@@ -4,10 +4,10 @@
 // players from cheesing bosses with some of the rune buffs."
 // - Every rune gives the EXP (surprises.js EVENTS.rune: it goes with you from map to map) and one power of its own for `secs`.
 // - Its power stays on the map it came from, and does nothing to a boss.
-// - It is taken by standing in its ring and holding still: walking, a blow or a skill starts the count again. One a hero, then none for RUNE.wait.
+// - It is taken by being in its ring for most of a second, moving, fighting or not (2.108.0; it asked for two and a half seconds standing still). One a hero, then none for RUNE.wait.
 import { dHypot } from './dmath.js';
 import { EVENTS } from './surprises.js';
-export const RUNE = { hold: 2.5, secs: 60, wait: 600, keep: 3, keepLong: 5 };
+export const RUNE = { hold: 0.8 /* (2.108.0) Ko Ko: "rune takes too long to take": it was two and a half seconds standing still, broken by any blow. Still a moment, for his earlier "so players don't pick it up by mistake": running straight across the ring takes less */, secs: 60, wait: 600, keep: 3, keepLong: 5 };
 export const RUNES = {
   might: { name: 'Rune of Might', color: 0xff8a3a, more: 0.5, icon: 'hs_att', short: 'Everything you hit takes 50% more', text: 'every blow lands half again as hard' },
   storm: { name: 'Rune of Storms', color: 0x7ab8ff, every: 1.4, r: 10, n: 8, ad: 4.5, icon: 'spark_lance', short: 'Lightning strikes whatever is near you', text: 'lightning finds everything near you' },
@@ -19,13 +19,12 @@ export const RUNE_IDS = Object.keys(RUNES);
 export const RUNE_LONG = 300; // a skill with a wait this long is a class's greatest, and no rune hurries it
 
 export const runeMethods = {
-  /** The rune standing on this map: who is holding still in its ring, and how far along they are. */
+  /** The rune standing on this map: who is in its ring, and how far along they are. */
   stepRune(ev, dt, near) {
     ev.t -= dt;
     let best = 0;
     for (const h of near(ev.r)) {
-      const p = h.player, still = !(p.runeWait > 0) && !p.dash && !p.leap && !p.casting && !p.channel && !(p.castLock > 0) && !(this.time - (p.combatAt ?? -99) < 0.4) && dHypot(p.x - (p.runeX ?? p.x), p.z - (p.runeZ ?? p.z)) < 0.02;
-      p.runeX = p.x; p.runeZ = p.z;
+      const p = h.player, still = !(p.runeWait > 0); // (moving, striking or neither)
       p.runeHold = still ? (p.runeHold || 0) + dt : 0;
       if (p.runeHold > best) best = p.runeHold;
       if (p.runeHold < RUNE.hold) continue;

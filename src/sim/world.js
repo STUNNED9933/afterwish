@@ -68,7 +68,7 @@ import { gateLack, ARRIVE } from './gates.js'; // (1.45)
 import { shopMethods, TOKENS, cleanShop, lookPower, collectionPower, applyBless } from './shop.js';
 import { SPEC_CLASS_SKILLS, SLOT_LEVELS, JOB1, BREAK, breakMethods, withBreaks } from './classskills.js'; // (1.51) // (1.46) the Wishing Shop
 import { makeRng } from './rng.js';
-import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, levelPace, LEVEL_PACE_188, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
+import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, levelPace, steady, LEVEL_PACE_188, checkpointFor, levelBandMult, rankDmg, rankCd, rankBuff } from './defs.js';
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
 import { convertSave } from './convert200.js';
 import { BOSS_HALL, DIFFS, PAY, BOSS_TIME, cleanHall, hallNow, hallWhy, dayOf } from './bosshall.js';
@@ -213,6 +213,7 @@ import { wayMethods } from './ways.js'; // (2.77.4)
 import { pureMethods } from './puredmg.js'; // (2.77.3) skills that only hurt are not spent on nobody
 import { lungeMethods } from './lunge.js'; // (2.15.5) a melee Q lunges at a foe just out of reach
 import { runeMethods, RUNE_IDS, RUNE } from './runes.js'; // (2.77.4)
+import { merchantStock, merchantPiece, merchantPrice } from './merchant.js'; // (2.108.0)
 import { bossingMethods, bossBite, BITE, LIVES, cleanBossBest, BOSS_TUNE, BOSS_DOOR } from './bossing.js';
 import { emberMethods, cleanEmber, burnExtra, DRAUGHT, roadRes } from './emberroad.js'; // (2.38.0) the Ember Road
 import { danceMethods, dancesOf, SHARED } from './dance.js'; // (2.39.0) the bosses' own dances
@@ -8205,7 +8206,7 @@ export class World {
     return {
       // (2.17.0) measured at the level it is done at, all the way up (it stopped at level 99's bar, from when 100 was the
       // top: a quest at 150 paid a sixth of its share and one at 190 a sixteenth, so past 100 the story moved nobody's bar)
-      exp: r.exp ? Math.round(expToNext(Math.min(Math.max(q.level, Math.min(this.player.level, q.level + CONFIG.QUEST_EXP_LATE)), CONFIG.MAX_LEVEL - 1)) * r.exp * CONFIG.QUEST_EXP) : 0,
+      exp: r.exp ? Math.round(expToNext(Math.min(Math.max(q.level, Math.min(this.player.level, q.level + CONFIG.QUEST_EXP_LATE)), CONFIG.MAX_LEVEL - 1)) * r.exp * CONFIG.QUEST_EXP * steady(this.player, 'quest')) : 0,
       gold: r.gold ? Math.round((r.gold * scale) / 5) * 5 : 0,
       scrap: r.scrap ? Math.round(r.scrap * scale) : 0,
       keys: r.keys || 0, tickets: r.tickets || 0, skill: r.skill || 0, fragments: r.fragments || 0, dust: r.dust || 0,
@@ -10278,18 +10279,9 @@ export class World {
     const c = this.spotAway(rng, 9, 14);
     if (!c) return null;
     const L = this.worldTier() >= 2 ? CONFIG.ENDGAME_LEVEL : Math.max(1, (this.map.level || 1) + Math.round((this.map.levelSpan || 0) * 0.5));
-    const lv = 1 + 0.1 * (L - 1);
-    const stock = MERCHANT.stock.filter((s) => !s.chance || rng() < s.chance).map((s) => Object.assign({}, s, { gold: s.gold ? Math.round(s.gold * lv) : 0, tickets: s.tickets || 0, bought: {} }));
-    // (0.66) and five wares, fresh each visit
-    const total = MERCHANT.wares.reduce((a, w) => a + w.weight, 0);
-    for (let i = 0; i < MERCHANT.wareSlots; i++) {
-      let roll = rng() * total, w = MERCHANT.wares[0];
-      for (const o of MERCHANT.wares) if ((roll -= o.weight) <= 0) { w = o; break; }
-      const n = w.n ? w.n[0] + Math.floor(rng() * (w.n[1] - w.n[0] + 1)) : 0;
-      stock.push({ kind: w.kind, n, min: w.min || 0, label: w.label(n), gold: w.goldEach ? Math.round(w.goldEach * n * lv) : 0, tickets: w.tickets || 0, ware: true, bought: {} });
-    }
+    const stock = merchantStock(rng, L), seed = Math.floor(rng() * 1e6) + 1; // (2.108.0) sim/merchant.js
     const id = this.nextId++;
-    this.merchant = { id, x: c.x, z: c.z, left: MERCHANT.stay, level: L, stock };
+    this.merchant = { id, x: c.x, z: c.z, left: MERCHANT.stay, level: L, seed, stock };
     this.merchantAt = this.ticks;
     this.emit('merchantArrive', { map: this.map.name, x: c.x, z: c.z });
     return this.merchant;
@@ -10312,17 +10304,17 @@ export class World {
       this.emit('merchantWait', { left: Math.ceil(p.merchantCd) });
       return;
     }
-    if (p.gold < s.gold || p.tickets < s.tickets) {
+    const buyer = { level: p.level, cls: this.cls }, cost = merchantPrice(mc, i, buyer);
+    if (p.gold < cost.gold || p.tickets < cost.tickets) {
       this.emit('cantAfford');
       return;
     }
-    const goods = s.kind === 'gear' || s.kind === 'set' || s.kind === 'immortal';
-    if (goods && p.bag.length >= this.bagSize(p)) {
+    if (s.kind === 'gear' && p.bag.length >= this.bagSize(p)) {
       this.emit('bagFull');
       return;
     }
-    p.gold -= s.gold;
-    p.tickets -= s.tickets;
+    p.gold -= cost.gold;
+    p.tickets -= cost.tickets;
     s.bought[me] = true;
     if (p.merchantId !== mc.id) {
       p.merchantId = mc.id;
@@ -10334,10 +10326,9 @@ export class World {
     else if (s.kind === 'sand') this.giveMisc('sand', s.n);
     else if (s.kind === 'sigil') this.giveMisc('sigil', 1);
     else if (s.kind === 'keys') p.keys = (p.keys || 0) + s.n;
-    else if (s.kind === 'set') item = rollSetPiece(this.rng, mc.level, this.cls, p.spec);
-    else item = rollItem(this.rng, mc.level, { minRarity: s.min, cls: this.cls });
+    else if (s.kind === 'gear') item = merchantPiece(mc, i, buyer);
     if (item) p.bag.push(item);
-    this.emit('merchantSold', { label: s.label, item, dust: s.kind === 'dust' ? s.n : 0 });
+    this.emit('merchantSold', { kind: s.kind, n: s.n, item, dust: s.kind === 'dust' ? s.n : 0 });
   }
 
   /** Ascending (0.31): feed a duplicate Immortal (same effect) from the bag into the one you wear. */
@@ -16400,7 +16391,7 @@ export class World {
     }
     const band = levelBandMult((e.level || p.level) - p.level); // near your level pays most (0.49)
     if (band <= 4 && !e.def.boss) this.emit('farLevel', { gap: (e.level || p.level) - p.level });
-    const killExp = e.expValue * fall * band * (partySize > 1 ? CONFIG.PARTY_EXP : 1) * (this.map && this.map.starlit ? this.starlit().exp : 1); // (2.57.0) each hero's own Starlight
+    const killExp = e.expValue * fall * band * (partySize > 1 ? CONFIG.PARTY_EXP : 1) * (this.map && this.map.starlit ? this.starlit().exp : 1) * steady(p, 'kill') /* (2.108.0) defs.js */; // (2.57.0) each hero's own Starlight
     this.gainExp(killExp);
     this.multiKill(e, killExp); // (2.14.6) MapleStory's Multi Kill
     this.comboKill(e, killExp); // (2.15.2) the kill streak, and its EXP orbs

@@ -3125,11 +3125,11 @@ export class Hud {
     const key = `${U ? 'on' : H ? 'up' : 'exp'}|${U ? U.k : H ? H.rune : ''}|${wait}|${exp ? 1 : 0}`;
     if (key !== this.runeKey) {
       this.runeKey = key; el.className = U ? 'on' : H ? 'up' : 'exp'; el.style.setProperty('--rc', D ? `#${D.color.toString(16).padStart(6, '0')}` : '#ffe29a');
-      el.innerHTML = D ? `<img src="icons/${D.icon}.webp" alt="" draggable="false"><div><b>${D.name}<i></i></b><span>${D.short}</span><small>${U ? 'On this map only, and never on a boss' : wait ? `You took one just now: ${wait} min until the next` : 'Stand in its ring and hold still to take it'}</small></div>${exp ? '<em><img src="icons/hs_exp.webp" alt="" draggable="false">EXP x2 <u></u></em>' : ''}<s></s>` : '<em><img src="icons/hs_exp.webp" alt="" draggable="false">Twice the EXP <u></u></em>';
+      el.innerHTML = D ? `<img src="icons/${D.icon}.webp" alt="" draggable="false"><div><b>${D.name}</b><span>${D.short}</span>${U ? '' : wait ? `<small>You took one just now. The next in ${wait} min</small>` : `<small class="rc-do">Step into its ring: 1 min of this, ${Math.round(EVENTS.rune.secs / 60)} min of double EXP</small>`}</div><i class="rc-t"></i>${exp ? '<em><img src="icons/hs_exp.webp" alt="" draggable="false"><span>EXP x2</span><u></u></em>' : ''}<s></s>` : '<em><img src="icons/hs_exp.webp" alt="" draggable="false">Twice the EXP <u></u></em>';
     }
-    const t = el.querySelector('b i'), x = el.querySelector('u'), b = el.querySelector('s'), left = U ? clock(Math.ceil(U.t)) : H ? clock(Math.max(0, H.t)) : '';
+    const t = el.querySelector('.rc-t'), x = el.querySelector('u'), b = el.querySelector('s'), left = U ? clock(Math.ceil(U.t)) : H ? clock(Math.max(0, H.t)) : '';
     if (t && t.textContent !== left) t.textContent = left; if (x && x.textContent !== exp) x.textContent = exp;
-    if (b) b.style.transform = `scaleX(${(U ? U.t / 60 : H && H.k > 0 ? Math.min(1, H.k) : 0).toFixed(3)})`;
+    if (b) b.style.transform = `scaleX(${(U ? U.t / 60 : H ? Math.max(0, H.t) / EVENTS.rune.life : 0).toFixed(3)})`;
   }
 
   banner(title, sub = '', rare = false) {
@@ -3237,6 +3237,7 @@ export class Hud {
     el.style.color = RARITIES[item.rarity].color;
     el.style.borderRightColor = RARITIES[item.rarity].color; // (1.102) the rim in the piece's own colour
     el.textContent = itemName(item);
+    if (item.rv === 5 && !item.starter && !item.eternal) { const lv = document.createElement('b'); lv.className = 'fi-lv'; lv.textContent = `Lv ${item.tier}`; el.prepend(lv); } // (2.108.0)
     if (equipped || upgrade) {
       const up = document.createElement('span');
       up.className = 'up';
@@ -3510,6 +3511,8 @@ export class Tooltip {
     if (long) { x = (window.innerWidth - tw) / 2; y = (window.innerHeight - th) / 2; }
     x = Math.max(8, Math.min(window.innerWidth - tw - 8, x));
     y = Math.max(GAP, Math.min(window.innerHeight - th - GAP, y));
+    // (2.108.0) too tall to stand above or below what it is about: beside it, not over it
+    if (!long && y < r.bottom && y + th > r.top && x < r.right && x + tw > r.left) { if (r.right + 12 + tw < window.innerWidth - 8) x = r.right + 12; else if (r.left - 12 - tw > 8) x = r.left - 12 - tw; }
     this.el.style.left = x / z + 'px';
     this.el.style.top = y / z + 'px';
     this.placing = false;

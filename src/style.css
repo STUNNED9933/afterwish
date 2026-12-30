@@ -475,8 +475,9 @@ button.cell:has(> .paint):hover { background: transparent; filter: brightness(1.
 .cell.immortal:has(> .paint), .cell.eternal:has(> .paint) { background: transparent; border-color: transparent; }
 .cell.immortal:has(> .paint)::before { display: none; }
 .cell .lvl, .cell .imm-star, .cell .arrow, .cell .lock-mark { z-index: 2; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
-.cell .lvl { position: absolute; right: 3px; bottom: 1px; font: 600 11px var(--body); color: var(--bone); }
-.cell .lvl small { color: var(--gold); margin-left: 2px; font-size: 11px; }
+.cell .lvl { position: absolute; right: 0; bottom: 0; padding: 1px 5px 1px 6px; border-radius: 7px 0 6px 0; background: rgba(6, 8, 14, 0.86); font: 800 15.5px/1.15 var(--body); font-variant-numeric: tabular-nums; color: #cfd5e2; } /* (2.108.0) its level is what is read first */
+.cell .lvl.best { color: #ffd76a; } .cell .lvl.later { color: #8fc2ff; }
+.cell .plus { position: absolute; right: 3px; top: 0; z-index: 2; font: 700 12px var(--body); color: #ffe9b8; text-shadow: 0 1px 2px #000, 0 0 4px #000; } .cell:has(.imm-star) .plus { right: 17px; } .eq-row .cell .plus { display: none; } /* (its name says it) */
 .cell.immortal { animation: immortal 2.4s ease-in-out infinite; border-color: transparent; background: radial-gradient(circle at 50% 40%, #3a2c0c 0%, var(--slate) 70%); }
 @keyframes immortal { 50% { box-shadow: inset 0 0 16px -2px var(--rarity), 0 0 14px -1px var(--rarity); } }
 /* Immortal (0.43): a border of light that runs round the cell, gold into white into violet */
@@ -7311,3 +7312,13 @@ body.on-floor #quest-track, body.on-floor #guide-switch, body.on-floor #wave-box
 #journal .coll-item.pic { grid-template-columns: 58px 1fr; column-gap: 10px; align-items: center; } #journal .coll-item.pic img { grid-row: 1 / 3; width: 58px; height: 58px; border-radius: 8px; background: radial-gradient(circle at 50% 35%, #6a5f7c, #2a2433 75%); box-shadow: 0 0 0 2px rgba(92, 62, 34, 0.5); } #journal .coll-item.pic:not(.own) img { filter: brightness(0) opacity(0.55); background: none; } #journal .coll-item.pic b { align-self: end; } #journal .coll-item.pic span { align-self: start; }
 #journal h3 u-bit, #journal h4 u-bit { background: none; padding: 0; } #journal h3 u-bit + u-bit { font: 500 14px var(--body); }
 #fl-hud.bossing .fh-gauge { display: none; }
+/* (2.108.0) a piece's level, wherever it is written out (ui/inventory.js lvBadge) */
+.glv { flex: none; display: inline-flex; align-items: baseline; gap: 3px; padding: 1px 8px 2px; border-radius: 7px; background: rgba(6, 8, 14, 0.8); border: 1px solid currentColor; font: 800 17px/1.2 var(--body); font-variant-numeric: tabular-nums; color: #cfd5e2; } .glv small { font: 700 0.62em var(--body); opacity: 0.8; }
+.glv.best { color: #ffd76a; background: rgba(66, 46, 10, 0.75); } .glv.later { color: #8fc2ff; background: rgba(16, 34, 62, 0.8); }
+.tt-left { flex: none; display: grid; gap: 5px; justify-items: stretch; align-self: start; width: 66px; } .tt-left .tt-pic { width: 66px !important; height: 60px !important; display: grid; place-items: center; }
+.feed-item .fi-lv { margin-right: 7px; padding: 0 6px; border-radius: 5px; background: rgba(6, 8, 14, 0.8); color: #ffe9b8; }
+.sh-row em b { display: block; color: #9fe6b4; font-weight: 600; }
+.glv.big { justify-content: center; flex-direction: column; align-items: center; gap: 0; padding: 4px 2px 5px; border-width: 2px; border-radius: 9px; font-size: 31px; line-height: 1; } .glv.big small { font-size: 12.5px; line-height: 1.2; }
+#rune-card { gap: 13px; padding: 8px 16px 11px 9px; border-width: 2px; } #rune-card > img { width: 58px; height: 58px; } #rune-card b { font-size: 18px; line-height: 1.15; } #rune-card span { font-size: 16px; line-height: 1.25; } #rune-card small { margin-top: 3px; font-size: 13.5px; } #rune-card .rc-do { color: #ffe29a; font-weight: 600; }
+#rune-card .rc-t { flex: none; align-self: center; font: 700 24px var(--body); font-style: normal; font-variant-numeric: tabular-nums; color: #fff; } #rune-card em { flex-direction: column; gap: 1px; padding-left: 12px; border-left: 1px solid rgba(255, 255, 255, 0.18); font-size: 14px; } #rune-card em img { width: 26px; height: 26px; } #rune-card em span { font-size: 13px; } #rune-card.exp em { flex-direction: row; border: 0; padding: 0; gap: 6px; } #rune-card.exp { padding: 4px 13px 4px 6px; } #rune-card s { height: 4px; }
+.sh-name > b .glv { margin-right: 7px; vertical-align: 1px; font-size: 15px; padding: 0 6px 1px; }

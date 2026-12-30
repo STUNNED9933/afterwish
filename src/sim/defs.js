@@ -1163,6 +1163,14 @@ export function levelPace(level, P = LEVEL_PACE) {
 }
 
 /**
+ * (2.108.0) A climb of its own for a hero who is not burning. Ko Ko, on 24 levels in 26 minutes from 33: "i think that is fine if its on a burning character. otherwise it may be too fast".
+ * The story bot was at level 98 in 103 to 122 minutes, where the climb was set for a little over four hours: 58 of those levels came from quests (28 were meant), as many quests were added since.
+ * So from about level 30 to 100 a quest pays about half its share and a kill about three quarters, for a hero without the Burning. A burning hero's climb is as it was, and nobody's bar or level changes.
+ */
+export const STEADY = { quest: [[1, 1], [26, 1], [38, 0.5], [96, 0.5], [104, 1]], kill: [[1, 1], [28, 1], [40, 0.75], [96, 0.75], [104, 1]] };
+export const steady = (p, what) => (p.burning ? 1 : levelPace(p.level, STEADY[what]));
+
+/**
  * (2.6.0) The climb past 90, fitted again (Ko Ko: "make sure the game progression is not too painfully slow from lv 1,
  * have worth while rewards like maple"). The farming bot in each stage's gear (test balance runs, 16 Dec 2026) took
  * about 9 minutes a level at 90, then 22 at 100 (the wall), 33 at 140 and 50 to 70 from 160 to 195: some 70 hours from

@@ -1,5 +1,15 @@
 [
  {
+  "version": "2.108.0",
+  "title": "Gear levels, the merchant and runes",
+  "items": [
+   "A piece of gear shows its level first, large. Gold is the best you can wear, pale is behind, blue is for later.",
+   "The travelling merchant lays his gear out in the open, at your level. No more mystery pieces, and every ware says what it does.",
+   "Runes are taken in under a second. Step into the ring, and keep fighting if you like.",
+   "Levels 30 to 100 take longer than they did, unless your hero is Burning. Nobody loses a level or any EXP."
+  ]
+ },
+ {
   "version": "2.107.4",
   "title": "Go knows the way to the far towns",
   "items": [
@@ -434,7 +444,7 @@
   "title": "Bosses bite, and runes with a gift",
   "items": [
    "From level 40, a boss's blow takes a real share of your health, and every boss's own room shows its 30 minutes running down.",
-   "Runes: stand in the ring and hold still. You get double EXP, and a power while you stay on that map: storms, poison, beams, might or haste.",
+   "Runes: step into the ring. You get double EXP, and a power while you stay on that map: storms, poison, beams, might or haste.",
    "At level 200 your EXP is kept for the day the cap rises. A damage skill with nobody in reach is given back.",
    "The Wishkeep tells you before you go in how long its lesson is, ends it with your first Night, and has hidden ways across the grass.",
    "Settings have icons and clear choices. Skills and Stats glow while you have points to spend. The month's feat is won in the Echo Gauntlet."

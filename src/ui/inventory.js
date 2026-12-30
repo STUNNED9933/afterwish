@@ -92,6 +92,17 @@ export function flameStarsHtml(item, small = false) {
   const title = `Flames: ${FLAME_GRADES[r]} (${r} of 6 stars). ${item.boss ? 'Boss gear can roll all six.' : `Gear that is not a boss's rolls up to ${top}.`}`;
   return `<span class="fl-stars${small ? ' small' : ''}" style="--fc:${RARITIES[r].color}" title="${title}">${'★'.repeat(r)}<i>${'★'.repeat(Math.max(0, 6 - r))}</i></span>`;
 }
+/**
+ * (2.108.0) A piece's level, the first thing to read on it. Ko Ko: "can you make the gear level more standing out now that it is the most important thing players would look at". One number, one colour rule wherever a
+ * piece is shown: gold, the best this hero can wear; pale, an older one; blue, not yet.
+ */
+export function lvState(item) {
+  if (!item || item.rv !== 5 || item.starter || !wearer) return 'old'; const t = pieceTier(item);
+  return wearLevel(item) > wearer.level ? 'later' : t >= tierFor(wearer.level) ? 'best' : 'old';
+}
+export const lvNum = (item) => (item.eternal ? 200 : item.rv === 5 ? pieceTier(item) : item.ilvl || 1);
+const LV_SAYS = { best: 'The best level you can wear', old: 'Below the best level you can wear', later: 'You cannot wear it yet' };
+export const lvBadge = (item, cls = '') => `<span class="glv ${lvState(item)} ${cls}" title="${LV_SAYS[lvState(item)]}"><small>LV</small>${lvNum(item)}</span>`;
 const slotTier = (eq, slot) => (eq && eq[slot] ? pieceTier(eq[slot]) : 0);
 /** What a piece means for the one looking at it: one short line, and whether it is good news. */
 function pieceVerdict(item) {
@@ -178,10 +189,10 @@ export function itemTooltip(item, compareTo, worked = null) {
   const verdict = v5 ? pieceVerdict(item) : null;
   // (2.62.0) a line for each fact, with its picture. Ko Ko, 26 December 2026: "the level and gear score also being squished together, rather than their own separate lines with suitable icons"
   const fact = (ic, what, v = '') => `<div>${ic}<span>${what}</span>${v !== '' ? `<b>${v}</b>` : ''}</div>`, score = Math.round(itemScore(item, gearClassNow(), gearSpecNow())).toLocaleString('en-US');
-  const meta = `<div class="tt-facts">${v5 ? fact(statIcon('level'), item.starter ? `Starter ${itemTypeName(item).toLowerCase()}` : `Level ${pieceTier(item)} ${itemTypeName(item).toLowerCase()}`) + (item.boss ? fact(statIcon('boss'), 'From a boss') : '') + (CLASSES[item.alt] && item.alt !== gearClassNow() ? fact(statIcon('allStat'), `Suits ${/^[AEIOU]/.test(CLASSES[item.alt].name) ? 'an' : 'a'} ${CLASSES[item.alt].name}`) : '')
+  const meta = `<div class="tt-facts">${v5 ? fact(statIcon('level'), item.starter ? `Starter ${itemTypeName(item).toLowerCase()}` : itemTypeName(item)) + (item.boss ? fact(statIcon('boss'), 'From a boss') : '') + (CLASSES[item.alt] && item.alt !== gearClassNow() ? fact(statIcon('allStat'), `Suits ${/^[AEIOU]/.test(CLASSES[item.alt].name) ? 'an' : 'a'} ${CLASSES[item.alt].name}`) : '')
     : fact(statIcon('allStat'), `${rarity.name} ${itemTypeName(item)}`) + fact(statIcon('level'), 'Item level', item.ilvl)}${fact(statIcon('power'), 'Gear score', score)}</div>`;
   const potG = v5 && item.pot && POT_GRADES[item.pot.g] ? POT_GRADES[item.pot.g] : null;
-  let html = `${v5 && !item.starter ? starRowHtml(item) : ''}<div class="tt-head">${pic ? `<span class="tt-pic">${pic}</span>` : ''}<div><div class="tt-name">${v5 && !item.starter ? String(itemName(item)).replace(/\s*★+/g, '') : itemName(item)}</div>${potG ? `<div class="tt-grade" style="color:${potG.color}">(${potG.name} item)</div>` : ''}${meta}${v5 && !item.starter ? `<div class="tt-flames">Flames ${flameStarsHtml(item)} <span>${FLAME_GRADES[Math.min(6, item.rarity || 0)]}</span></div>` : ''}</div></div>`;
+  let html = `${v5 && !item.starter ? starRowHtml(item) : ''}<div class="tt-head">${pic || v5 ? `<div class="tt-left">${pic ? `<span class="tt-pic">${pic}</span>` : ''}${v5 && !item.starter ? lvBadge(item, 'big') : ''}</div>` : ''}<div><div class="tt-name">${v5 && !item.starter ? String(itemName(item)).replace(/\s*★+/g, '') : itemName(item)}</div>${potG ? `<div class="tt-grade" style="color:${potG.color}">(${potG.name} item)</div>` : ''}${meta}${v5 && !item.starter ? `<div class="tt-flames">Flames ${flameStarsHtml(item)} <span>${FLAME_GRADES[Math.min(6, item.rarity || 0)]}</span></div>` : ''}</div></div>`;
   if (verdict) html += `<div class="tt-verdict ${verdict.cls}">${verdict.text}</div>`;
   if (item.eternal) html += eternalHead(item) + eternalPassives(item); // (0.75.1) its passives first, where they are seen
   const fl = item.rv === 5 ? flameParts(item) : {}; // (14 Dec) flames: their part of each stat, as a "+" in its tier's colour
@@ -377,7 +388,7 @@ export function itemCell(tooltip, item, { button = false, compareTo = null, upgr
     const color = RARITIES[item.rarity].color;
     el.style.setProperty('--rarity', color);
     const imm = item.eternal ? 'eternal' : !!RARITIES[item.rarity].effect;
-    el.innerHTML = `${gearIcon(item)}<span class="lvl">${item.eternal ? `L${item.level || 1}` : item.ilvl}${item.plus ? `<small>+${item.plus}</small>` : ''}</span>${upgrade ? '<span class="arrow">▲</span>' : worked ? '<span class="arrow anvil" title="Better once worked at the Anvil">▲</span>' : ''}${imm === true ? '<span class="imm-star" aria-hidden="true">✦</span>' : item.eternal ? '<span class="imm-star et" aria-hidden="true">✧</span>' : ''}${item.locked ? `<span class="lock-mark" aria-hidden="true">${LOCK_SVG}</span>` : ''}`;
+    el.innerHTML = `${gearIcon(item)}<span class="lvl ${lvState(item)}">${item.eternal ? `L${item.level || 1}` : lvNum(item)}</span>${item.plus ? `<span class="plus">+${item.plus}</span>` : ''}${upgrade ? '<span class="arrow">▲</span>' : worked ? '<span class="arrow anvil" title="Better once worked at the Anvil">▲</span>' : ''}${imm === true ? '<span class="imm-star" aria-hidden="true">✦</span>' : item.eternal ? '<span class="imm-star et" aria-hidden="true">✧</span>' : ''}${item.locked ? `<span class="lock-mark" aria-hidden="true">${LOCK_SVG}</span>` : ''}`;
     if (item.locked) el.classList.add('kept');
     el.addEventListener('mouseenter', () => tooltip.show(itemTooltip(item, compareTo, worked), el, color, imm));
     el.addEventListener('mouseleave', () => tooltip.hide());
@@ -639,7 +650,7 @@ export class Inventory {
       const text = document.createElement('div');
       const v5 = item && item.rv === 5 && !item.eternal && !item.starter;
       text.innerHTML = item
-        ? `<div class="eq-name${RARITIES[item.rarity].effect ? (item.eternal ? ' eternal' : ' immortal') : ''}" style="color:${RARITIES[item.rarity].color}">${String(itemName(item)).replace(/\s*★+/g, '')}</div><div class="eq-sub"><span>${SLOT_NAMES[slot]}${v5 ? ` · level ${pieceTier(item)}` : ''}</span>${v5 ? flameStarsHtml(item, true) : ''}</div>`
+        ? `<div class="eq-name${RARITIES[item.rarity].effect ? (item.eternal ? ' eternal' : ' immortal') : ''}" style="color:${RARITIES[item.rarity].color}">${String(itemName(item)).replace(/\s*★+/g, '')}</div><div class="eq-sub"><span>${SLOT_NAMES[slot]}</span>${v5 ? flameStarsHtml(item, true) : ''}</div>`
         : `<div class="eq-name none">${SLOT_NAMES[slot]}</div><div class="eq-sub"><span>Nothing worn</span></div>`;
       row.append(cell, text);
       const btns = document.createElement('div');
@@ -1353,6 +1364,7 @@ export class Inventory {
 
   /** How many bag items are better than what is equipped (shown on the Gear button). */
   static upgradeCount(world) {
+    if (world && world.player) setGearWearer(world.player); // (2.108.0) every level shown knows who it is for
     const p = world.player;
     // (2.6.9) only what can be worn now: not another class's weapon, nor a piece above the hero's level (the nudge and
     // the Inventory badge pointed at gear that would not go on)

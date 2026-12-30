@@ -35,18 +35,9 @@ function questLines(key) {
   return [...again.map((o) => `The quest ${show(o)}`), ...(rest ? [`${rest} ${again.length ? 'other ' : ''}quests along the story`] : [])];
 }
 
-/** What the travelling merchant sells of `kind` (his usual stock and the wares he brings some days). */
+/** What the travelling merchant sells of `kind` (merchant.js). */
 function merchantLines(kind, unit) {
-  const out = [];
-  for (const s of MERCHANT.stock) if (s.kind === kind) out.push(`${s.n ? `${s.n} ` : ''}for ${s.gold ? 'gold' : `${s.tickets} shards`}${s.chance ? ` (on ${pct(s.chance)} of his visits)` : ''}`);
-  const total = MERCHANT.wares.reduce((a, w) => a + w.weight, 0);
-  for (const w of MERCHANT.wares) {
-    if (w.kind !== kind) continue;
-    let none = 1;
-    for (let i = 0; i < MERCHANT.wareSlots; i++) none *= 1 - w.weight / total;
-    const each = 1 - none; // at least one slot of it
-    out.push(`${w.n ? `${range(w.n[0], w.n[1])} ${unit} a pack` : 'one'} for ${w.goldEach ? 'gold' : `${w.tickets} shards`}, on ${pct(each)} of his visits`);
-  }
+  const out = MERCHANT.stock.filter((s) => s.kind === kind).map((s) => `${s.n ? `${range(s.n[0], s.n[1])} ${unit}` : 'one'} for ${s.goldEach || s.gold ? 'gold' : `${s.tickets} shards`}${s.chance ? ` (on ${pct(s.chance)} of his visits)` : ''}`);
   return out.length ? [`The travelling merchant: ${out.join('; ')}`] : [];
 }
 

@@ -164,6 +164,14 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Gear levels, the merchant and runes (2.108.0)
+
+- Ko Ko, 31 December, on five things. **Gear level** is the first thing to read on a piece now: a large number on every cell, a plate on the tooltip and in the shops, and a tag on each pickup. Gold is the best level the hero can wear, pale is behind, blue is for later (`ui/inventory.js` `lvState`, `lvBadge`). A tooltip too tall to stand above or below its piece stands beside it.
+- **The travelling merchant** (`sim/merchant.js`): no more mystery gear or set piece. Four pieces lie open, made for whoever looks (their class, their best level), and what is seen is what is bought; one of each ware every visit, each with a sentence of its own.
+- **Runes** are taken by 0.8 s in the ring, moving or fighting or not (it was 2.5 s standing still, broken by any blow). Running straight across it still doesn't take it, as Ko Ko asked earlier. The card at the top is larger and says what to do, what it gives and how long is left.
+- **The climb** without the Burning is slower from about level 30 to 100 (`STEADY` in `sim/defs.js`: a quest half its share, a kill three quarters). The story bot reached 98 in 103 to 122 minutes; now 160 to 200, each ten levels a little longer than the last. Burning heroes, and everybody's level and EXP bar, are as they were.
+- `?try=merchant` and `?try=rune`.
+
 ### Quests from towns not open yet (2.107.5)
 
 - A quest whose giver lives in a far town waits until that town is open (`questOpen`, `src/sim/world.js`): A Second Light was pinned at 96, from Brinemark, which opens at 100. The Go test covers quests not taken yet too.

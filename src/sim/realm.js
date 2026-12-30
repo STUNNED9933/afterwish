@@ -11,6 +11,8 @@
 // In the realm a few switches stay at hand (the EXP rate, a level up, gear for the level, a heal) and the power panel
 // keeps count of how the hero is doing: kills a minute, damage a second, damage taken, falls, EXP an hour, and the time
 // to the next level at this rate. The world keeps the counts (realmNote, from its own events); realmStats reads them.
+import { EVENTS } from './surprises.js';
+import { RUNE_IDS } from './runes.js';
 import { dCos, dSin } from './dmath.js'; // (2.84.4)
 import { PRACTICE } from './practice.js';
 import { expToNext } from './defs.js';
@@ -117,6 +119,9 @@ export const realmMethods = {
         this.emit('realm', { what: c.do });
         break;
       }
+      // (2.108.0) the travelling merchant beside you, or a rune a few steps away
+      case 'merchant': { this.merchant = null; const mc = this.spawnMerchant(), at = this.clampToArena(p.x + 2.2, p.z, 1); if (mc) { mc.x = at.x; mc.z = at.z; mc.left = 900; } p.gold = Math.max(p.gold || 0, 500000); p.tickets = Math.max(p.tickets || 0, 200); this.emit('realm', { what: 'merchant' }); break; }
+      case 'rune': { const at = this.clampToArena(p.x + 6, p.z, 1.5); p.runeWait = 0; this.happening = { kind: 'rune', x: at.x, z: at.z, r: EVENTS.rune.r, state: 'waiting', t: EVENTS.rune.life, rune: RUNE_IDS.includes(c.id) ? c.id : 'lances', k: 0 }; this.emit('realm', { what: 'rune' }); break; }
       case 'clear': this.enemies = this.enemies.filter((e) => !e.realmBrought); this.emit('realm', { what: 'clear' }); break;
       case 'heal': p.hp = p.stats.maxHp; p.mp = p.stats.maxMp || p.mp; this.emit('realm', { what: 'heal' }); break;
     }

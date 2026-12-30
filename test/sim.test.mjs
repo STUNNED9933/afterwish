@@ -3320,11 +3320,11 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // The travelling merchant
   {
     const w = new World({ seed: 9, mode: 'explore', cls: 'mage', save: Object.assign(geared('mage', 40, 3), { gold: 1e8, tickets: 100, spec: 'pyromancer' }) });
-    const run = (ww, sec) => { for (let i = 0; i < Math.round(sec * 60); i++) ww.step(CONFIG.TICK); };
+    const run = (ww, sec, each) => { for (let i = 0; i < Math.round(sec * 60); i++) { ww.step(CONFIG.TICK); if (each) each(); } }; // (2.108.0: `each` was passed and never called, so the hero could fall while he waited)
     w.loadMap('frost', 'town');
     const mc = w.merchant || w.spawnMerchant();
     const p = w.player;
-    check('Merchant: sets up near you, with gear, Wishdust and a set piece for sale', mc && mc.stock.length >= MERCHANT.stock.length - 1 && mc.stock.some((x) => x.kind === 'set') && Math.hypot(mc.x - p.x, mc.z - p.z) < 15);
+    check('Merchant: sets up near you, with four pieces of gear and one of each ware', mc && mc.stock.length >= MERCHANT.stock.length - 1 && mc.stock.filter((x) => x.kind === 'gear').length === 4 /* (2.108.0) the set piece became an open piece of boss gear */ && Math.hypot(mc.x - p.x, mc.z - p.z) < 15);
     w.command({ type: 'buyMerchant', i: 0 }); w.runCommands();
     check('Merchant: you have to walk up to him to buy', !mc.stock[0].bought[w.cur.pid]);
     p.x = p.px = mc.x + 1; p.z = p.pz = mc.z;
@@ -3332,11 +3332,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const gold = p.gold, tk = p.tickets, dust = p.dust;
     for (let i = 0; i < mc.stock.length; i++) { w.command({ type: 'buyMerchant', i }); w.runCommands(); }
     const glassSold = mc.stock.some((x) => x.kind === 'glass');
-    const fixed = mc.stock.filter((s) => !s.ware);
-    check('Merchant: everything bought, paid for, and in your bag (an Unwishing Glass in the pouch)', mc.stock.every((s) => s.bought[w.cur.pid] || p.tickets < s.tickets) && p.bag.filter((it) => it.boss).length >= 1 && p.bag.every((it) => it.boss || it.rarity >= 3) /* (gear rework) its set piece is boss gear of your tier */ && p.dust >= dust + 5 && p.gold < gold && p.tickets <= tk - 5 - (glassSold ? 4 : 0) && (!glassSold || p.misc.glass === 1) && fixed.length >= MERCHANT.stock.length - 1);
-    const wares = mc.stock.filter((s) => s.ware);
-    const frags = wares.filter((s) => s.kind === 'fragment').reduce((a, s) => a + s.n, 0);
-    check('Merchant (0.66): five wares fresh each visit, never more than 50 Immortal Fragments', wares.length === MERCHANT.wareSlots && frags <= 50 && wares.every((s) => s.label && (s.gold > 0 || s.tickets > 0)));
+    check('Merchant: everything bought, paid for, and in your bag (an Unwishing Glass in the pouch)', mc.stock.every((s) => s.bought[w.cur.pid] || p.tickets < s.tickets) && p.bag.filter((it) => it.boss).length >= 1 && p.bag.every((it) => it.boss || it.rarity >= 3) /* (gear rework) its set piece is boss gear of your tier */ && p.dust >= dust + 5 && p.gold < gold && p.tickets <= tk - 5 - (glassSold ? 4 : 0) && (!glassSold || p.misc.glass === 1) && new Set(p.bag.map((it) => it.slot)).size === p.bag.length && p.bag.every((it) => it.tier === 30));
+    check('Merchant (2.108.0): one of each ware a visit, every one with a price', new Set(mc.stock.filter((s) => s.kind !== 'gear').map((s) => s.kind)).size === mc.stock.length - 4 && mc.stock.every((s) => s.gold > 0 || s.tickets > 0));
     {
       // in a party everyone may buy each ware once; buying from one merchant keeps you from another for a while
       const wp = new World({ seed: 9, mode: 'explore', cls: 'mage', save: Object.assign(geared('mage', 40, 3), { gold: 1e7, tickets: 200 }) });

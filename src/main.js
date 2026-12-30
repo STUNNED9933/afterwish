@@ -139,7 +139,7 @@ import { ringInfoHtml } from './ui/ringinfo.js';
 import { BOUNTY, FRAGMENTS, REMNANT, EVENTS, EVENT_PAY, SIGIL } from './sim/surprises.js';
 import { holdSaves, giveSavesBack, clearAllOffline, listSaveKeys, loadSave, storeSave as storeSaveNow, clearSave, loadSettings, storeSettings, loadAccount, storeAccount as storeAccountNow , exportSaves, exportCode, parseSaves, importSaves, describeSaves, backupNow, loadBackups, restoreBackup, missingProgress, claimSession, onSessionTaken, askPersistentStorage } from './save.js';
 import { gearBench, cubeBench } from './ui/trader.js'; // (2.56.0)
-import { makeShop } from './ui/counter.js'; // (2.62.0) the shop window
+import { makeShop, WARES } from './ui/counter.js'; // (2.62.0) the shop window
 import { weavesMade } from './ui/woven.js'; // (2.68.0)
 import { createDmgLines } from './ui/dmglines.js'; // (2.72.0)
 import { hitStyle, linesOf, splitLines, LineShare, HIT_KEYS } from './hitstyle.js'; // (2.72.0)
@@ -3625,7 +3625,7 @@ if (!open) covers.push(cover(at, true));
     // (2.42.0) once the seven snow rabbits are found out (Neve's nv_rabbits), he owns up to them
     const rabbits = world.questState && world.questState('nv_rabbits') === 'done' && (Number(mc.id) || 0) % 2 === 0;
     const m = Math.ceil(mc.left / 60);
-    return { name: 'Travelling Merchant', role: `Leaves in ${m} minute${m === 1 ? '' : 's'}`, merchant: true, me: net ? net.pid : world.cur.pid, shopLine: rabbits ? "You told her. She made me sit in Haven's gate and do ears till my fingers went. What'll you have?" : "Wishes, mostly. Other people's. Don't ask what's in the bag; that's what you're paying for." };
+    return { name: 'Travelling Merchant', role: `Leaves in ${m} minute${m === 1 ? '' : 's'}`, merchant: true, me: net ? net.pid : world.cur.pid, shopLine: rabbits ? "You told her. She made me sit in Haven's gate and do ears till my fingers went. What'll you have?" : "Have a look, it's all laid out. I picked these with you in mind, so try not to break my heart." };
   }
 
   /** The bounty board in Haven (0.33): three jobs, each worth Immortal Fragments and something more. */
@@ -11081,6 +11081,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     if (tryIt && tryIt.map && MAPS[tryIt.map]) world.goMap(tryIt.map, null); // (2.16.0) an entry that starts somewhere (a boss's room)
     if (tryIt && tryIt.cmd) later(600, () => applyNow(tryIt.cmd)); // (2.16.0) an entry that starts by doing something (into the Gauntlet)
     if (tryIt && tryIt.lands === 'journal') { let n = 0; const go = () => { if (loading.open && n++ < 300) return setTimeout(go, 100); if (realmOn && mode === 'play') setMode('journal'); }; later(1200, go); } // (2.107.0)
+    if (tryIt && tryIt.lands === 'merchant') { let n = 0; const go = () => { if (loading.open && n++ < 300) return setTimeout(go, 100); if (realmOn && mode === 'play' && world.merchant) { talkTo = 'merchant'; talkNote = ''; setMode('talk'); } }; later(1200, go); } // (2.108.0)
     if (tryIt && tryIt.lands === 'bosses') later(1200, () => showBossHall('wardengate')); // (2.107.0)
     realmNoteShut = false;
     drawRealmBar();
@@ -13526,7 +13527,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'eventStart':
         sfx.wave(false);
         if (ev.kind === 'rune') { // (gear rework, stage 5)
-          hud.banner('A rune has appeared', `${ev.map}. Stand in its ring and hold still.`);
+          hud.banner('A rune has appeared', `${ev.map}. Step into its ring to take it.`);
           hintOnce('rune', 'A rune gives twice the EXP for five minutes. It also has a power of its own, for a minute: the card at the top says which.', 9);
         } else if (ev.kind === 'hunt') {
           hud.banner('A Bounty Hunt portal', `On ${ev.map}: step into it for thirty seconds of foes, paid in EXP.`);
@@ -13778,7 +13779,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'merchantArrive':
         sfx.pickup(3);
         hud.feedText(`A travelling merchant has set up on ${ev.map}, for 3 minutes.`);
-        hintOnce('merchant', 'A travelling merchant is here. Right-click him to see his wares: mystery gear, Wishdust and set pieces. He is the brown dot on the minimap.', 9);
+        hintOnce('merchant', 'A travelling merchant is here. Right-click him to shop: gear of your level, Lucky Stars and more. He is the brown dot on the minimap.', 9);
         break;
       case 'merchantLeave':
         hud.feedText('The travelling merchant has moved on.');
@@ -14426,7 +14427,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'merchantSold':
         sfx.pickup(4);
-        talkNote = ev.item ? `Bought: ${itemName(ev.item)} (${RARITIES[ev.item.rarity].name}).` : `Bought: ${ev.label}.`;
+        talkNote = ev.item ? `Bought: ${itemName(ev.item)} (${RARITIES[ev.item.rarity].name}).` : `Bought: ${WARES[ev.kind] ? WARES[ev.kind].name(ev.n) : ev.kind}.`;
         if (mode === 'talk') renderTalk();
         refreshMenus();
         break;

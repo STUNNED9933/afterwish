@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Deleting heroes, and the floors to try (2.103.2)
+
+- **Only heroes somebody has played count against the three deletes a day**: those that have ever been level 30, in any class they have been (`sim/chars.js deleteCounts`). The page says how many are left, when the next one
+  can go, and, for whoever asks, why. Copies of new heroes are counted apart on the server, so they never push out the copy of an old one (`accounts.mjs keepCopies`).
+- **The floors** (`docs/design/tower.md`, `sim/floors.js`) can be tried in the Test Realm: 50 short ones, each with a clock and three stars, a small wall every fifth, a big one every tenth. Nothing opens them to a real hero yet.
+
 ### The way out of the Sleeping Blade (2.103.1)
 
 - A hall ended beside its way out, or a wait there for the next one, sent the hero home and lost the run. It now takes three quiet seconds, as a boss's door does (`test/spirit.test.mjs`).

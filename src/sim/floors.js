@@ -28,7 +28,7 @@ export const WAVES = { pack: { n: 7, count: 9, next: 3 }, keepers: { n: 4, keep:
 /** What is odd about an ordinary floor: one thing each. */
 export const TWISTS = {
   1: { id: 'waves', name: 'One after another', say: 'The next lot come when most of the last are down.' },
-  2: { id: 'banner', name: 'The bannerman', say: 'One in each wave. While he stands, the others take a quarter of the damage.' },
+  2: { id: 'banner', name: 'The bannerman', say: 'One in each wave glows gold. While he stands, the others take a quarter of the damage.' },
   3: { id: 'swift', name: 'Fast on their feet', say: 'They run faster and strike sooner.' },
   4: { id: 'keepers', name: 'The keepers', say: 'Two strong ones in every wave.' },
   6: { id: 'together', name: 'All or none', say: 'Whoever falls gets up again after eight seconds, unless they have all fallen.' },
@@ -42,14 +42,17 @@ export const floorBoss = (n) => (n % 5 ? null : POOL[(n / 5 - 1) % POOL.length])
 // @floor-fit (tools/floorfit.mjs rewrites from here to the end marker): each floor's [health, damage]
 export const FLOOR_FIT = { 1: [2.85, 1], 2: [1.25, 1], 3: [4.17, 1], 4: [4.91, 1], 5: [3.51, 1], 6: [1.34, 1], 7: [2.07, 1], 8: [1.61, 1], 9: [2.68, 1], 10: [4.92, 1], 11: [5.18, 1], 12: [1.99, 1], 13: [2.4, 1], 14: [8.79, 1], 15: [2.96, 1], 17: [3.69, 1], 18: [4.39, 1], 19: [5.16, 1], 20: [8.31, 1], 21: [2.82, 1], 23: [2.57, 1], 24: [9.11, 1], 25: [3.7, 1], 27: [5.66, 1], 28: [2.56, 1], 29: [4.22, 1], 30: [6.14, 1], 31: [8.21, 1], 32: [3.79, 1], 33: [3.78, 1], 34: [10.4, 1], 35: [4.84, 1], 36: [3.44, 1], 37: [5.12, 1], 38: [2.87, 1], 39: [15.8, 1], 40: [17.2, 1], 41: [26.9, 1], 42: [11.5, 1], 43: [25.6, 1], 44: [65, 1], 45: [14.7, 1], 46: [20.8, 1], 47: [42.2, 1], 48: [29.6, 1], 49: [46.3, 1], 50: [35.7, 1] };
 // @floor-fit-end
+/** One floor in words, for a list: what stands there. */
+export const floorSays = (n) => { const k = floorKind(n), T = floorTwist(n); return k === 'big' ? 'Big wall' : k === 'small' ? 'Small wall' : T.name; };
 export const floorFit = (n) => FLOOR_FIT[n] || [1, 1];
 
 export const floorMethods = {
   /** Into floor `n` (the party's leader; what opens a floor is for whoever asks). */
   enterFloor(n) {
-    if (this.spiritWhy(this.player)) return false;
+    const D = this.delve; if (!(D && D.floor) && this.spiritWhy(this.player)) return false; // (from a floor, into another)
+    const from = D && D.floor ? D.from : this.map.id;
     n = Math.max(1, Math.min(FLOORS.n, Math.floor(Number(n) || 1)));
-    this.goMap('delve', this.map.id, { delve: this.floorRun(n, this.map.id) });
+    this.goMap('delve', from, { delve: this.floorRun(n, from) });
     return true;
   },
   floorRun(n, from) { const seed = Math.floor(this.rng() * 1e9); return { realm: true, floor: n, tier: n, rooms: 1, room: 0, route: [floorBoss(n) ? 4 : (n - 1) % 4], seed, state: 'fight', wait: 0, clock: 0, limit: floorLimit(n), lvl: floorLevel(n), heroes: this.heroes.length, from, boss: floorBoss(n), kills: 0 }; },

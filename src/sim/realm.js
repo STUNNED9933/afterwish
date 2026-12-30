@@ -100,6 +100,7 @@ export const realmMethods = {
         this.emit('realm', { what: 'level', level: p.level });
         break;
       }
+      case 'floor': this.enterFloor(c.n); break; // (30 Dec) to try the floors before they open (sim/floors.js)
       case 'clearLog': R.log.length = 0; for (const k of Object.keys(R.tot)) R.tot[k] = 0; R.tot.since = this.time; this.emit('realm', { what: 'clearLog' }); break;
       case 'res': R.res = c.n === null || c.n === 'own' ? null : Math.max(0, Math.min(999, Math.floor(Number(c.n) || 0))); p.resSure = 0; this.recalcStats(); this.emit('realm', { what: 'res', n: R.res }); break; // (28 Dec) Ko Ko: "Can you let me select how much resonance i will get in the test realm"
       // (2.84.4) something to try a skill on, wherever you stand: dummies that do nothing, or five foes of your level; and the ground clear again

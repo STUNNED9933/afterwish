@@ -6523,9 +6523,9 @@ export class Renderer {
         if (order ? !order.includes(e.id) : made >= budget) continue;
         made++;
         v = { id: e.id, type: e.type, shape: e.def.model || e.type, model: buildEnemy(e.type), strikeT: 0, walk: Math.random() * 6, height: e.def.height, size: e.troveSize || (e.rare ? 1.4 : e.remnant ? 1.12 : e.elite ? 1.22 : 1) }; // (1.74) a Challenger stands taller
-        if (e.elite || e.def.thief || e.remnant) {
+        if (e.elite || e.def.thief || e.remnant || e.banner) {
           // Elites: bigger, with a glowing ring in their first modifier's colour (a Rare's and the Wishthief's is gold; a Remnant's violet).
-          const ringColor = e.rare || e.def.thief ? 0xffd27a : e.remnant ? 0xa64bff : AFFIXES[e.elite[0]].color;
+          const ringColor = e.rare || e.def.thief || e.banner /* (30 Dec) a floor's bannerman */ ? 0xffd27a : e.remnant ? 0xa64bff : AFFIXES[e.elite[0]].color;
           const aura = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: ringColor, transparent: true, opacity: 0.85, depthWrite: false }));
           aura.scale.setScalar(e.def.radius * 1.6);
           aura.position.y = 0.05;

@@ -366,6 +366,7 @@ export const troveMethods = {
   },
   /** A kill by a hero whose subclass has a collection: sign, the seed's growth, a map piece, or a meeting by chance. */
   troveKill(e) {
+    if (this.delve && this.delve.floor) return; // (30 Dec) nor on a floor: a duel turned up in the middle of one, and its clock does not wait (sim/floors.js)
     const p = this.player;
     if (!this.troveHunting(p) || e.trove || e.def.dummy || e.wyrmId || e.summoner != null) return;
     const C = this.troveOf(p), W = WAYS[C.T.method], mid = this.map.id, tier = this.heroReach ? this.heroReach() : 1;

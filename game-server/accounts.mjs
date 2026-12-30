@@ -19,7 +19,7 @@ import { tendBots, BOTS_VERSION } from './boardbots.mjs';
 import { useAdd, useCount } from '../src/sim/consumables.js';
 import { CLASSES } from '../src/sim/classes.js';
 import { gearLook, shownAppearance } from '../src/sim/appearance.js';
-import { NAME_RX, spacelessName, nameKey, isClassName, CHAR_SLOTS_MAX } from '../src/sim/chars.js'; // (15 Dec) every character's name its own
+import { NAME_RX, spacelessName, nameKey, isClassName, CHAR_SLOTS_MAX, deleteCounts, DELETE_FROM } from '../src/sim/chars.js'; // (15 Dec) every character's name its own
 import { STASH_SIZE } from '../src/sim/gearsources.js'; // (2.15.7) a merge's storage
 import { cleanPetals, petalsIn, petalItem, BUG_MARKS, bugPaid } from '../src/sim/petals.js'; // (2.71.0) Moonpetals, and bug reports
 
@@ -428,14 +428,20 @@ export class AccountStore {
     if (called && nameKey(String(name || '')) !== nameKey(called)) return { ok: false, reason: `Type the name exactly: ${called}.` };
     const t = this.now(), day = 86400000, file = path.join(this.dir, 'chars', 'deleted', `${accountId}.json`);
     const kept = this.deletedChars(accountId).filter((d) => t - d.at < DELETED.days * day);
-    if (kept.filter((d) => t - d.at < day).length >= DELETED.aDay) return { ok: false, reason: `Only ${DELETED.aDay} characters can be deleted in a day. Try again tomorrow.` };
+    const L = this.deletesLeft(accountId); // (2.103.2) only a hero somebody has put time into counts
+    if (deleteCounts(save) && L.left <= 0) return { ok: false, reason: `Only ${L.aDay} heroes of level ${L.from} or above can be deleted in a day. The next one can go in about ${hoursTo(L.next - t)}.` };
     kept.push({ key, at: t, save });
     fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
-    write(file, kept.slice(-DELETED.most)); // (kept first: nothing is let go before its copy is on the disk)
+    write(file, keepCopies(kept)); // (kept first: nothing is let go before its copy is on the disk)
     delete mine[key];
     if (called) { const idx = this.nameIndex(), k = nameKey(called); if (idx.get(k) === `${accountId}:${key}`) idx.delete(k); }
     this.touch(accountId); this.flush();
     return { ok: true };
+  }
+  /** (2.103.2) How many heroes that count this account may still delete today: { aDay, from, left, next } (`next`: when one more may go, if none may now). */
+  deletesLeft(accountId) {
+    const t = this.now(), day = 86400000, was = this.deletedChars(accountId).filter((d) => t - d.at < day && deleteCounts(d.save)).map((d) => d.at).sort((a, b) => a - b), left = Math.max(0, DELETED.aDay - was.length);
+    return { aDay: DELETED.aDay, from: DELETE_FROM, left, ...(left ? {} : { next: was[was.length - DELETED.aDay] + day }) };
   }
   deletedChars(accountId) {
     try { const d = JSON.parse(fs.readFileSync(path.join(this.dir, 'chars', 'deleted', `${accountId}.json`), 'utf8')); return Array.isArray(d) ? d : []; } catch { return []; }
@@ -916,7 +922,7 @@ export class AccountStore {
     const chars = {};
     const mine = this.charsOf(a.id);
     // (15 Dec) by character: what the select screen shows (its class, its subclass or path, its fixed name, its stats)
-    for (const k in mine) { const c = mine[k] || {}; chars[k] = { level: shownLevel(c), rebirth: (c.rebirth && c.rebirth.n) || 0, cls: c.cls, spec: c.spec || null, path: c.path || null, burning: c.burning || null, burnMoved: c.burnMoved || null, /* (2.38.0) */ name: typeof c.name === 'string' ? c.name.slice(0, 12) : null, ap: c.ap ? { str: c.ap.str | 0, dex: c.ap.dex | 0, int: c.ap.int | 0, luk: c.ap.luk | 0 } : null, weapon: c.equipped && c.equipped.weapon ? { rarity: c.equipped.weapon.rarity | 0, ...(c.equipped.weapon.effect === 'edric' ? { effect: 'edric' } : {}) } : null, appearance: shownAppearance(c), gear: gearLook(c.equipped), plain: !!c.plain, outfit: !c.plain && c.outfit === 'u' ? 'u' : null, tut: Array.isArray(c.tut) ? c.tut.filter((t) => typeof t === 'string' && /^[a-z0-9]{1,24}$/.test(t)).slice(-64) : [] }; } // (2.3) weapon, outfit: its model on the select screen; (2.4) tut: guided tutorials it has seen (the account's, together)
+    for (const k in mine) { const c = mine[k] || {}; chars[k] = { level: shownLevel(c), counts: deleteCounts(c) || undefined /* (2.103.2) deleting it counts against the day's few */, rebirth: (c.rebirth && c.rebirth.n) || 0, cls: c.cls, spec: c.spec || null, path: c.path || null, burning: c.burning || null, burnMoved: c.burnMoved || null, /* (2.38.0) */ name: typeof c.name === 'string' ? c.name.slice(0, 12) : null, ap: c.ap ? { str: c.ap.str | 0, dex: c.ap.dex | 0, int: c.ap.int | 0, luk: c.ap.luk | 0 } : null, weapon: c.equipped && c.equipped.weapon ? { rarity: c.equipped.weapon.rarity | 0, ...(c.equipped.weapon.effect === 'edric' ? { effect: 'edric' } : {}) } : null, appearance: shownAppearance(c), gear: gearLook(c.equipped), plain: !!c.plain, outfit: !c.plain && c.outfit === 'u' ? 'u' : null, tut: Array.isArray(c.tut) ? c.tut.filter((t) => typeof t === 'string' && /^[a-z0-9]{1,24}$/.test(t)).slice(-64) : [] }; } // (2.3) weapon, outfit: its model on the select screen; (2.4) tut: guided tutorials it has seen (the account's, together)
     return { name: a.name, google: !!a.google, discord: !!a.discord, steam: !!a.steam, imported: a.imported || 0, wallet: a.wallet, chars };
   }
 
@@ -1004,8 +1010,18 @@ export class AccountStore {
   }
 }
 
-/** (2.62.0) A deleted character: how long its copy is kept, how many copies, how many an account may delete in a day. */
-const DELETED = { days: 30, most: 30, aDay: 3 };
+/**
+ * (2.62.0) A deleted character: how long its copy is kept, how many copies, how many an account may delete in a day. (2.103.2) Ko Ko, 30 December 2026: "is there a reason for the 3 character deletes per day?" There is, for a
+ * hero somebody has played (somebody else in the account can't empty it in one go), and none for one made to try a class: those below level 30 (sim/chars.js deleteCounts) go as often as anyone likes. Their copies are
+ * counted apart (`young`), so that no number of them pushes out the copy of a real one; and `most` is as many as a month of three a day.
+ */
+const DELETED = { days: 30, most: 90, young: 15, aDay: 3 };
+function keepCopies(list) {
+  let big = 0, small = 0; const out = [];
+  for (const d of [...list].reverse()) if (deleteCounts(d.save) ? big++ < DELETED.most : small++ < DELETED.young) out.unshift(d);
+  return out;
+}
+const hoursTo = (ms) => { const m = Math.max(1, Math.ceil(ms / 60000)); return m < 60 ? `${m} minute${m === 1 ? '' : 's'}` : `${Math.ceil(m / 60)} hour${m > 60 ? 's' : ''}`; };
 function write(file, data) {
   const tmp = `${file}.${process.pid}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(data), { mode: 0o600 });

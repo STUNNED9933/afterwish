@@ -1,3 +1,4 @@
+import { floorStars, floorSays } from '../sim/floors.js'; // (30 Dec)
 import { RUNES } from '../sim/runes.js'; // (2.77.4)
 import { MENDER } from '../sim/mender.js';
 import { featLine } from './featcard.js'; // (2.64.0)
@@ -1517,7 +1518,11 @@ export class Hud {
     if (world.mode === 'explore' && world.merchant && !et) et = `A travelling merchant is here for ${Math.ceil(world.merchant.left / 60)} more minute${world.merchant.left > 60 ? 's' : ''}`;
     // (2.21.0) a Spirit Realm run: its clock, in the line everyone in the run reads (and red in its last minute)
     const realmRun = world.mode === 'explore' && world.delve && world.delve.realm && world.map && world.map.id === 'delve' ? world.delve : null;
-    if (realmRun) {
+    if (realmRun && realmRun.floor) { // (30 Dec) a floor (sim/floors.js): its wave, its clock, and the stars still to be had by it
+      const n = realmRun.floor, left = Math.max(0, Math.ceil(realmRun.limit - (realmRun.clock || 0))), st = floorStars(n, realmRun.clock || 0);
+      et = `Floor ${n} · ${realmRun.state === 'done' ? (realmRun.won ? 'cleared' : 'out of time') : `${realmRun.waves ? `wave ${realmRun.wave || 1} of ${realmRun.waves}` : floorSays(n)} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} · ${'★'.repeat(st)}${'☆'.repeat(3 - st)}`}`;
+      warnEv = realmRun.state !== 'done' && left <= 20;
+    } else if (realmRun) {
       const left = Math.max(0, Math.ceil((realmRun.limit || 300) - (realmRun.clock || 0)));
       et = realmRun.state === 'done' ? ((realmRun.clock || 0) < (realmRun.limit || 300) ? 'The Spirit Realm · cleared. The tear leads back.' : 'The Spirit Realm · the blade sleeps. The tear leads back.') : `The Spirit Realm · depth ${realmRun.tier} · hall ${Math.min(realmRun.rooms, realmRun.room + 1)} of ${realmRun.rooms} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
       warnEv = realmRun.state !== 'done' && left <= 60;
@@ -1531,6 +1536,7 @@ export class Hud {
 
     // the Spirit Realm's clock
     $('rift-box').classList.toggle('hidden', !realmRun);
+    { const n = (realmRun && realmRun.floor) || 0; if (n !== this.lastFloor) { this.lastFloor = n; $('rift-box').classList.toggle('floor', !!n); } } // (30 Dec) the marks for three stars and two (style.css)
     if (realmRun) { // (2.21.0) a bar emptying with the clock
       $('rift-fill').style.transform = `scaleX(${realmRun.state === 'done' ? 0 : Math.max(0, 1 - (realmRun.clock || 0) / Math.max(1, realmRun.limit || 300))})`;
       $('rift-box').classList.toggle('late', realmRun.state !== 'done' && (realmRun.limit || 300) - (realmRun.clock || 0) <= 60);
@@ -1920,8 +1926,8 @@ export class Hud {
         bar = { el, fill: el.firstChild, tag: el.children[1], lvl: el.children[2], pat: el.children[3], shieldEl: el.children[4], affix: el.children[5], trail: el.children[6], pctEl: el.children[8], width, hp: -1, status: null, gap: null, patience: 1, shield: -1, pct: '' };
         el.classList.toggle('boss', !!e.def.boss);
         // Elites: a gold frame and their modifiers by name.
-        el.classList.toggle('elite', !!e.elite);
-        bar.affix.textContent = e.elite ? e.elite.map((a) => AFFIXES[a].name).join(' · ') : '';
+        el.classList.toggle('elite', !!e.elite || !!e.banner);
+        bar.affix.textContent = e.banner ? 'Bannerman' : e.elite ? e.elite.map((a) => AFFIXES[a].name).join(' · ') : '';
         // Exploration surprises (0.29): a Rare's name above its bar; the Wishthief glitters.
         if (e.rare) {
           el.classList.add('rare');

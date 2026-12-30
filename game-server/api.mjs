@@ -43,7 +43,7 @@ export function cleanSave(key, save) {
  * address, for Discord's redirect). Returns (req, res) => true if it answered.
  */
 export function createApi({ store, cfg, originOk, fetchFn = fetch, now = () => Date.now() }) {
-  const sum = (a) => Object.assign(store.summary(a), { importOpen: !!cfg.allowImport }); // (1.86) and whether the one-time import is open here
+  const sum = (a) => Object.assign(store.summary(a), { importOpen: !!cfg.allowImport, deletes: store.deletesLeft(a.id) /* (2.103.2) the page says how many may still go today */ }); // (1.86) and whether the one-time import is open here
   const getKeys = googleKeys(fetchFn);
   const pending = new Pending(now);
   // (2.15.7) a merge offered (adding a Google or Discord sign-in that has an account of its own): the player's yes, once

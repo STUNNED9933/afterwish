@@ -106,3 +106,7 @@ export function lightFlame(choice, saves, ms) {
   const A = burnAllowance(saves, ms);
   return { burning: A && choice !== false && A.left > 0 ? A.name : null };
 }
+
+/** (2.103.2) Whether deleting this hero counts against the day's few (game-server/accounts.mjs DELETED): one that has ever been level 30, in any class it has been. The page and the server both ask this. */
+export const DELETE_FROM = 30;
+export const deleteCounts = (save) => !!save && ((Number(save.level) || 1) >= DELETE_FROM || !!(save.rebirth && save.rebirth.n > 0) || Object.values(save.lives || {}).some((L) => L && (Number(L.level) || 0) >= DELETE_FROM));

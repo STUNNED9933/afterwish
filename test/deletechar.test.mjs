@@ -25,11 +25,16 @@ const file = path.join(dir, 'chars', 'deleted', `${a.id}.json`);
 ok(fs.existsSync(file) && JSON.parse(fs.readFileSync(file, 'utf8'))[0].save.gold === 77, 'a whole copy is kept');
 { const s2 = new AccountStore(dir); ok(!s2.getChar(a.id, 'samurai') && !!s2.getChar(a.id, 'bulwark') && s2.nameFree('Kenji').ok, 'and it stays deleted when the server starts again'); }
 ok(store.undeleteChar(a.id, 'samurai').ok && store.getChar(a.id, 'samurai').level === 40 && !store.nameFree('Kenji').ok, 'whoever runs the server can give it back');
-// a few a day
-for (const [sp, n] of [['samurai', 'Kenji'], ['bulwark', 'Osk']]) store.deleteChar(a.id, sp, n);
-store.putChar(a.id, 'berserker', mk('berserker', 'Ragn')); store.putChar(a.id, 'corsair', mk('corsair', 'Finn'));
-ok(store.deleteChar(a.id, 'berserker', 'Ragn').ok && !store.deleteChar(a.id, 'corsair', 'Finn').ok, 'three in a day, no more');
-clock += 86400000 * 1.1; ok(store.deleteChar(a.id, 'corsair', 'Finn').ok, 'and again the next day');
+// (2.103.2) three a day of those somebody has played; one made to try a class goes as often as anyone likes
+const L0 = store.deletesLeft(a.id); ok(L0.left === 2 || L0.left === 3, 'how many are left is known', JSON.stringify(L0));
+for (let i = 0; i < 25; i++) { const k = i % 2 ? 'bulwark' : 'corsair'; if (!store.getChar(a.id, k)) store.putChar(a.id, k, { ...newCharSave(k, `Try${i}`), level: 29 }); if (!store.deleteChar(a.id, k, store.getChar(a.id, k).name).ok) ok(false, `low hero ${i} could not go`); }
+ok(store.deletesLeft(a.id).left === L0.left, 'heroes below 30 never count', JSON.stringify(store.deletesLeft(a.id)));
+const big = ['samurai', 'berserker', 'pyromancer', 'assassin'], names = ['Kenji', 'Ragn', 'Vela', 'Nox']; big.forEach((k, i) => { if (!store.getChar(a.id, k)) store.putChar(a.id, k, mk(k, names[i], 30 + i)); });
+for (let i = 0; i < L0.left; i++) ok(store.deleteChar(a.id, big[i], names[i]).ok, `a hero of level 30 or more: ${i + 1}`);
+{ const r = store.deleteChar(a.id, big[L0.left], names[L0.left]), L = store.deletesLeft(a.id); ok(!r.ok && /24 hours|23 hours/.test(r.reason) && L.left === 0 && L.next > clock && !!store.getChar(a.id, big[L0.left]), 'then no more today, and it says when', r.reason); }
+{ store.putChar(a.id, 'bulwark', { ...newCharSave('bulwark', 'Pip'), level: 5 }); ok(store.deleteChar(a.id, 'bulwark', 'Pip').ok, 'a new one still goes'); store.putChar(a.id, 'bulwark', { ...newCharSave('bulwark', 'Olden'), level: 9, lives: { mage: { level: 140 } } }); ok(!store.deleteChar(a.id, 'bulwark', 'Olden').ok, 'one who was level 140 in another class counts, whatever it is now'); }
+ok(store.deletedChars(a.id).some((d) => d.save.name === 'Kenji' && d.save.level >= 30) && store.deletedChars(a.id).filter((d) => d.save.level < 30).length <= 15, 'no number of new ones pushes out the copy of a real one');
+clock += 86400000 * 1.1; ok(store.deletesLeft(a.id).left === 3 && store.deleteChar(a.id, big[L0.left], names[L0.left]).ok, 'and again the next day');
 clock += 86400000 * 40; store.putChar(a.id, 'corsair', mk('corsair', 'Finn')); store.deleteChar(a.id, 'corsair', 'Finn'); ok(store.deletedChars(a.id).length === 1, 'copies older than a month are let go');
 // over the wire: only by its owner, and a hero out in the world is signed out first
 {
@@ -43,7 +48,7 @@ clock += 86400000 * 40; store.putChar(a.id, 'corsair', mk('corsair', 'Finn')); s
   ok((await call(null, { char: 'samurai', name: 'Mio' })).status === 401 && !!store.getChar(b.id, 'samurai'), 'nobody signed out deletes anything');
   ok((await call(sa, { char: 'samurai', name: 'Mio' })).status === 409 && !!store.getChar(b.id, 'samurai'), "nor anyone another's hero");
   const r = await call(sb, { char: 'samurai', name: 'Mio' });
-  ok(r.status === 200 && !('samurai' in r.body.account.chars) && !store.getChar(b.id, 'samurai') && left === k, 'its owner does, and the hero in the world is signed out', JSON.stringify(r).slice(0, 200));
+  ok(r.body.account && r.body.account.deletes && r.body.account.deletes.left === 2, 'and the page is told how many are left', JSON.stringify(r.body.account && r.body.account.deletes)); ok(r.status === 200 && !('samurai' in r.body.account.chars) && !store.getChar(b.id, 'samurai') && left === k, 'its owner does, and the hero in the world is signed out', JSON.stringify(r).slice(0, 200));
   for (let i = 0; i < 120; i++) world.step && world.step(1 / 60);
   ok(!store.getChar(b.id, 'samurai'), 'and nothing saves it again');
 }

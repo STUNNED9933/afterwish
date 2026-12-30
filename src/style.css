@@ -105,6 +105,7 @@ body.slowmo #slowtint { opacity: 1; }
 #rune-card.exp { padding: 3px 12px 3px 5px; border-color: rgba(255, 210, 122, 0.6); box-shadow: none; }
 #rune-card s { position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: var(--rc); transform-origin: left; transform: scaleX(0); }
 #event-box.warn { border-color: #ff6a6a; color: #ffb0b0; }
+#rift-box.floor { position: relative; } #rift-box.floor::before, #rift-box.floor::after { content: ''; position: absolute; top: 0; bottom: 0; width: 2px; background: #ffe7a0; z-index: 1; } #rift-box.floor::before { left: 55%; } #rift-box.floor::after { left: 30%; } /* (sim/floors.js: three stars while more than 55% of the clock is left, two while more than 30%) */
 #rift-fill { height: 100%; width: 100%; transform-origin: left; background: linear-gradient(90deg, #6a2a8a, #c9a2ff); transition: transform 0.25s; }
 #rift-box.late { border-color: rgba(255, 90, 90, 0.7); }
 .ebar.elite { border-color: rgba(240, 196, 90, 0.9); box-shadow: 0 0 6px rgba(240, 196, 90, 0.45); }
@@ -6438,6 +6439,7 @@ body:has(#guide-walk:not(.hidden)) #sp-note, body:has(#guide-walk:not(.hidden)) 
 #skill-grid > .slot.step-cell.surge.ready { box-shadow: 0 0 0 2px #ffc27a, 0 0 16px rgba(255, 150, 70, 0.9); }
 /* (2.62.0) deleting a character, and a Burning with none left */
 .cd-name { display: grid; gap: 6px; margin: 12px 0 4px; } .cd-name input { width: 100%; padding: 9px 12px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(6, 8, 16, 0.8); color: #fff; font: 600 16px var(--body); }
+.cd-rule { margin: 10px 0; padding: 9px 12px; border-radius: 6px; background: rgba(140, 170, 220, 0.1); border: 1px solid rgba(150, 180, 230, 0.28); } .cd-rule p { margin: 0; } .cd-rule.held { background: rgba(255, 190, 90, 0.12); border-color: rgba(255, 200, 110, 0.45); } .cd-rule summary { cursor: pointer; margin-top: 6px; color: #b9cdf0; } .cd-rule details p { margin-top: 6px; color: #cfd3df; }
 .cd-burn { padding: 9px 12px; border-radius: 6px; background: rgba(255, 110, 30, 0.16); border: 1px solid rgba(255, 140, 60, 0.5); color: #ffdcb8; }
 .cf-cards button:disabled { opacity: 0.55; cursor: not-allowed; filter: saturate(0.4); }
 
@@ -7202,3 +7204,10 @@ body:has(#ko-recap:not(.hidden)) :is(#combo, #hint, #prompt) { visibility: hidde
 #mounts .mt-one:not(.shut):hover, #mounts .mt-one:focus-visible { border-color: rgba(246, 220, 148, 0.8); outline: none; } #mounts .mt-one.on { border-color: #ffd98a; box-shadow: inset 0 0 0 1px #ffd98a; }
 #mounts .mt-one.shut { cursor: default; } #mounts .mt-one.shut img { filter: brightness(0.62) saturate(0.8); } #mounts .mt-one.shut i { color: #8a90a0; }
 #mounts .mt-auto { display: flex; gap: 9px; align-items: center; margin-top: 14px; font-size: 15px; }
+
+/* (30 Dec) a floor's result (main.js floorCard; sim/floors.js) */
+#floor-card { position: fixed; left: 50%; top: 22%; transform: translateX(-50%); z-index: 60; width: min(440px, 92vw); padding: 18px 22px 20px; border-radius: 14px; text-align: center; background: linear-gradient(180deg, rgba(28, 24, 48, 0.97), rgba(14, 14, 26, 0.97)); border: 1px solid rgba(201, 162, 255, 0.5); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.6); }
+#floor-card.hidden { display: none; } #floor-card h3 { margin: 0; font: 600 24px/1.2 var(--display); } #floor-card p { margin: 6px 0 0; font-size: 16px; color: #d5d8e6; }
+#floor-card .fc-stars { font-size: 46px; line-height: 1.15; letter-spacing: 6px; color: #ffd24a; text-shadow: 0 0 22px rgba(255, 210, 74, 0.5); } #floor-card .fc-stars i { font-style: normal; color: #4c4a63; text-shadow: none; }
+#floor-card .fc-btns { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+#realm-floor { max-width: 210px; }

@@ -103,6 +103,7 @@ import { JOBS, JOB_LEVEL, TRIAL as JOB_TRIAL } from './sim/jobs.js';
 import { AP_STATS, AP_NAMES, mainStats, apResetCost } from './sim/apstats.js';
 import { BOSS_HALL, BOSS_HALL_IDS, DIFFS, DIFF_IDS, PAY, hallNow, hallWhy, dayOf } from './sim/bosshall.js'; // (level 200)
 import { GAUNTLET, gauntletLevel, weekPlan, G_MODS, BOONS, DEPTH, depthMods, cleanGauntlet } from './sim/gauntlet.js'; // (2.16.0) the Echo Gauntlet
+import { FLOORS, floorLevel, floorSays } from './sim/floors.js'; // (30 Dec)
 import { SPIRIT, cleanSpirit, spiritPay, spiritGrade, spiritLevel, spiritOpen, spiritFit } from './sim/spirit.js'; // (2.21.0) the Spirit Realm
 import { WORLD, worldBossName, worldBossKind, wbNow, worldTier, worldPool } from './sim/worldboss.js'; // (2.20.0) the World Boss
 import { LIVES, BOSS_MECH, BOUNTY as BOSS_BOUNTY, bountyFor, bossLevels } from './sim/bossing.js'; // (2.16.0)
@@ -10125,11 +10126,15 @@ if (!open) covers.push(cover(at, true));
   function askDelete(k) {
     const c = charList().find((x) => x.key === k), online = charsNext === 'online', A = burnHave(), burns = !!(A && c && c.burning === A.name), called = (c && c.name) || '';
     if (!c) return;
+    // (2.103.2) how many may go in a day, told before the name is typed and only as much of it as concerns this hero; the rest is behind a question for whoever is curious
+    const L = online && acct.info && acct.info.deletes, of = (online && acct.info && acct.info.chars && acct.info.chars[k]) || {}, counts = !!of.counts || c.level >= (L ? L.from : 30) /* (as the server has it) */, held = !!(L && counts && L.left <= 0), when = held ? new Date(L.next).toLocaleString([], { weekday: 'short', hour: 'numeric', minute: '2-digit' }) : '';
+    const rule = !L ? '' : `<div class="cd-rule${held ? ' held' : ''}"><p>${!counts ? `<b>No limit on this one.</b> Heroes who have never reached level ${L.from} can be deleted as often as you like.` : held ? `<b>Not today.</b> You have deleted ${L.aDay} heroes of level ${L.from} or above. The next one can go ${esc(when)}.` : `<b>${L.left} of ${L.aDay} left today</b> for heroes of level ${L.from} and above.`}</p>
+      <details><summary>Why is there a limit?</summary><p>If somebody else ever gets into your account, they can't empty it in one go. Only a hero who has reached level ${L.from}, in any class, counts. Every deleted hero is kept on the server for 30 days, so ask through Feedback if you want one back.</p></details></div>`;
     confirmModal({
       title: `Delete ${called || CLASSES[c.cls].name}?`,
-      html: `<p>This level ${c.level} character goes for good, with everything it wears and carries. What is in your storage stays.</p>${burns ? `<p class="cd-burn"><b>Your Burning comes back.</b> You can give it to a new character while ${esc(A.name)} is on.</p>` : ''}${called ? `<label class="cd-name"><span>Type <b>${esc(called)}</b> to delete it.</span><input type="text" id="cd-name" autocomplete="off" spellcheck="false" maxlength="24"></label>` : ''}<p class="cd-say" role="alert"></p>`,
+      html: `<p>This level ${c.level} character goes for good, with everything it wears and carries. What is in your storage stays.</p>${burns ? `<p class="cd-burn"><b>Your Burning comes back.</b> You can give it to a new character while ${esc(A.name)} is on.</p>` : ''}${rule}${called && !held ? `<label class="cd-name"><span>Type <b>${esc(called)}</b> to delete it.</span><input type="text" id="cd-name" autocomplete="off" spellcheck="false" maxlength="24"></label>` : ''}<p class="cd-say" role="alert"></p>`,
       ok: 'Delete', arm: 1200, okClass: 'danger', cancel: 'Keep it',
-      check: () => !called || ($('cd-name') && $('cd-name').value.trim().toLowerCase() === called.toLowerCase()),
+      check: () => !held && (!called || ($('cd-name') && $('cd-name').value.trim().toLowerCase() === called.toLowerCase())),
       onOk: async () => {
         const gone = () => { if (charKey() === k) { settings.char = null; storeSettings(settings); } if (settings.made && settings.made.key === k) { delete settings.made; storeSettings(settings); } charPick = null; charNote = burns ? `${called || 'It'} is gone, and its Burning is yours to give again.` : ''; if (charList().length) renderChars(); else { makePick = TRYING ? 'whalesinger' : null; setMode('charmake'); } };
         if (!online) { clearSave(k); return gone(); }
@@ -11223,7 +11228,16 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     else if (ev.what === 'clearLog') hud.feedText('Counting from now.');
     drawRealmBar();
   }
+  /** (30 Dec) A floor's result: its stars, its time, and on to the next or again (sim/floors.js). null puts it away. */
+  function floorCard(ev) {
+    let el = $('floor-card'); if (!ev) { if (el) el.classList.add('hidden'); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'floor-card'; el.dataset.esc = ''; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Floor result'); document.body.appendChild(el); el.addEventListener('click', (e) => { const b = e.target.closest('button[data-floor]'); if (!b) return; floorCard(null); const n = Number(b.dataset.floor); if (n) { $('realm-floor').value = String(n); applyNow({ type: 'realm', do: 'floor', n }); } }); }
+    const t = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, next = ev.n < FLOORS.n ? ev.n + 1 : 0, up = ev.stars < 3 && ev.won ? ev.limit * FLOORS.stars[ev.stars === 2 ? 1 : 0] : 0;
+    el.innerHTML = `<h3>Floor ${ev.n} ${ev.won ? 'cleared' : 'not cleared'}</h3><div class="fc-stars">${'★'.repeat(ev.stars)}<i>${'★'.repeat(3 - ev.stars)}</i></div><p>${ev.won ? `${t(ev.secs)} of ${t(ev.limit)}.${up ? ` ${ev.stars + 1} stars under ${t(up)}.` : ' As good as it gets.'}` : ev.fell ? 'You ran out of lives.' : ev.left ? 'You left before the end.' : 'The time ran out.'}</p><div class="fc-btns"><button type="button" class="ghost" data-floor="0">Close <kbd>Esc</kbd></button><button type="button" class="${ev.won && next ? 'ghost' : 'primary'}" data-floor="${ev.n}">Again</button>${ev.won && next ? `<button type="button" class="primary" data-floor="${next}">Floor ${next}</button>` : ''}</div>`;
+    el.classList.remove('hidden');
+  }
   function drawRealmBar() {
+    { const S = $('realm-floor'); if (S && !S.options.length) S.innerHTML = Array.from({ length: FLOORS.n }, (_, i) => i + 1).map((n) => `<option value="${n}">${n} · level ${floorLevel(n)} · ${floorSays(n)}</option>`).join(''); }
     const bar = $('realm-bar'); if (!bar) return;
     const on = realmOn && world && world.realm;
     bar.classList.toggle('hidden', !on);
@@ -11263,6 +11277,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     else if (d.rb === 'dummy' && MAPS[world.map.id] && MAPS[world.map.id].bossOnly) { world.goMap('yard', null); later(1200, () => { if (realmOn) applyNow({ type: 'realm', do: 'dummy' }); }); } // (2.84.4)
     else if (d.rb === 'dummy' || d.rb === 'foes' || d.rb === 'clear') applyNow({ type: 'realm', do: d.rb });
     else if (d.rb === 'boss') { const lv = world.player.level, R = [['wardengate', 40], ['sickroom', 70], ['cradle', 100], ['lamproom', 119], ['deepmirror', 139], ['laststep', 159]]; world.goMap((R.filter(([, n]) => n <= lv + 5).pop() || R[0])[0], null); } // the hardest boss room a hero of this level is ready for
+    else if (d.rb === 'floor') { floorCard(null); applyNow({ type: 'realm', do: 'floor', n: Number($('realm-floor').value) || 1 }); } // (30 Dec)
     else if (d.rb === 'other') { persist(); setMode('title'); openRealm(); }
     else if (d.rb === 'clearLog') applyNow({ type: 'realm', do: 'clearLog' });
     else if (d.rb === 'note' || d.rb === 'noteShut') { realmNoteShut = d.rb === 'noteShut'; drawRealmBar(); } // (2.15.3)
@@ -13309,6 +13324,20 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         world.map.obstacles = world.obstacles = world.obstacles.filter((o) => o.id !== ev.id);
         renderer.setMap(world.map);
         hud.banner(ev.choice === 'rest' ? 'He lies down' : 'He keeps walking', ev.choice === 'rest' ? 'You have the red scarf. Take it to Pip.' : 'Tell Pip.');
+        break;
+      case 'floorStart': // (30 Dec) the floors (sim/floors.js)
+        floorCard(null); hud.banner(ev.wall ? `Floor ${ev.n} · ${ev.wall === 'big' ? 'big wall' : 'small wall'}` : `Floor ${ev.n} · ${ev.twist}`, ev.wall ? `${ev.boss}, level ${ev.level}. You have ${Math.round(ev.limit / 60)} minutes.` : ev.say); sfx.wave(!!ev.wall);
+        break;
+      case 'floorWave':
+        if (ev.n > 1) { hud.feedText(ev.n === ev.of ? 'The last wave.' : `Wave ${ev.n} of ${ev.of}.`); sfx.wave(false); }
+        break;
+      case 'floorUp':
+        if (renderer.vfx) renderer.vfx.impact({ x: ev.x, z: ev.z, radius: 1.6, color: 0xc9a2ff, color2: 0x6a2a8a, power: 0.6 });
+        hintOnce('floorup', 'They get up again. Bring them all down close together.', 5);
+        break;
+      case 'floorEnd':
+        if (net && ev.hero !== undefined && ev.hero !== net.pid) break;
+        if (ev.won) { sfx.levelUp(); hud.screenFlash(0.4); } later(ev.won ? 700 : 300, () => floorCard(ev));
         break;
       case 'spiritRoom': // (2.21.0) the Spirit Realm (sim/spirit.js)
         hud.banner(`${ev.name} · hall ${ev.n} of ${ev.of}`, ev.line);

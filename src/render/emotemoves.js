@@ -22,7 +22,19 @@ const down = (b) => { const u = ((b % 1) + 1) % 1; return u < 0.62 ? 1 - sm(u / 
 
 const HIP_L = [0.03, 0.585, -0.115], HIP_R = [0.03, 0.585, 0.115];
 
+/** On a mount (render/mounts.js; not an emote): the seat, the thighs out round the barrel of it and down its sides, the hands low on its neck. `k`: 0 standing, 1 at the gallop. */
+const seat = (P, t, k, T) => {
+  const u = t / T, up = k ? 0.022 * sin(u) : 0.004 * sin(u), f = k ? 0.012 * cos(u) : 0;
+  pose(P, t, {
+    hip: [f, up, 0], pitch: k ? -16 : -4, lean: k ? -16 + 5 * sin(u + 0.2) : -5 + 1.2 * sin(u), face: 1, look: k ? 2 : -3,
+    lf: [k ? 0.0 : 0.06, -0.25, 0.19], rf: [k ? 0.0 : 0.06, 0.25, 0.19], lfYaw: 16, rfYaw: 16, lfHeel: k ? 6 : -8, rfHeel: k ? 6 : -8, kneeL: 58, kneeR: 58,
+    lh: [(k ? 0.27 : 0.2) + f, (k ? 0.63 : 0.62) + up * 0.5, -0.055], rh: [(k ? 0.27 : 0.2) + f, (k ? 0.63 : 0.62) + up * 0.5, 0.055], lElbow: [-0.4, -0.5, -0.55], rElbow: [-0.4, -0.5, 0.55],
+  });
+};
+
 export const EMOTE_MOVES = {
+  ride: { duration: 3, pose: (P, t) => seat(P, t, 0, 3) },
+  gallop: { duration: 0.5, pose: (P, t) => seat(P, t, 1, 0.5) },
   // Getting up (2.27; not emotes: rigged.js plays them once as a hero is raised). It was the fall run backwards, which no body does: these put
   // hands to the ground, bring a foot under and stand on it. Each starts from about where that fall leaves him and takes 1.05 s.
   // From his front: pushed up off the ground, a foot swung through under him, up from the knee.

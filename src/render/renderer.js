@@ -21,6 +21,7 @@ import { buildVillager, VILLAGER_KINDS } from './keepmodels.js'; // (0.81.1)
 import { benchSpots, villagerRole, stepVillager, heroDay } from './village.js'; // (0.91)
 import { buildHero, buildEnemy, buildNpc, buildSign, buildGlimmer, buildBoard, buildAnvil, buildAltar } from './models.js';
 import { makeActor } from './acting.js'; // (2.77.2)
+import { Mounts } from './mounts.js'; // (a first look)
 import { dressDream } from './dreamset.js'; // (2.94.0)
 import { creatureSpec, reflect, loadCreature, loadPerson, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
 import { MAPS, OPENING_PLACES, BRUSH } from '../sim/maps.js';
@@ -6453,7 +6454,11 @@ export class Renderer {
       const casting = p.casting || null, castNew = casting && casting !== h.prevCasting, castGone = !casting && h.prevCasting && !move && (p.dead || p.heldT > 0);
       h.prevCasting = casting;
       h.rig.update(dt, { bank: lag, wind: castNew && !p.dead ? windMove(world.kit && world.kit[casting.slot]) : null, windSecs: castNew ? casting.t : 0, cancelMove: castGone, dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, attackLand: an.landIn || 0, moving: walking && !p.dash && !p.leap, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : p.stats && p.stats.ms, spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0,
-        sheathe: an.sheathe === 'on', sheatheStyle: an.faceT > 0 ? 'face' : 'walk', ...this.emoteState(h, p.emote && p.emote.id, p.emote ? p.emote.at : 0, world.time) }); // (1.9); (1.74.24) sheathe
+        sheathe: an.sheathe === 'on', sheatheStyle: an.faceT > 0 ? 'face' : 'walk', ...this.emoteState(h, p.emote && p.emote.id, p.emote ? p.emote.at : 0, world.time), ...(p.mount ? { emote: `posed:${walking ? 'gallop' : 'ride'}`, emoteStart: false, moving: false, speed: 0, sheathe: true, sheatheStyle: 'walk' } : {}) }); // (1.9); (1.74.24) sheathe
+      if (p.mount || (this.mounts && this.mounts.all.size)) { // (a first look) on its back: the hips where its back is
+        const B = (this.mounts || (this.mounts = new Mounts(this))).sync('me', p.mount || null, { x, z, facing: g.rotation.y, moving: walking, speed: p.stats.ms }, dt);
+        if (B) { const hip = this.hipBone && this.hipBone.owner === h ? this.hipBone.bone : null; let H = hip; if (!H) g.traverse((o) => { if (o.name === 'Hip' && !H) H = o; }); this.hipBone = { owner: h, bone: H }; g.updateMatrixWorld(true); if (H) { const v = H.getWorldPosition(new THREE.Vector3()); g.position.y += B.y - v.y; g.position.x += B.x - v.x; g.position.z += B.z - v.z; } }
+      }
       // (1.74.24) after Quiet Sheath the blade stays home until his next blow, skill or run draws it; (1.74.26) the
       // sheathe before his face is not cut short by running (it is the skill's moment), only by a blow or a skill
       if (an.faceT > 0) an.faceT = Math.max(0, an.faceT - dt);

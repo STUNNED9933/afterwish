@@ -23,18 +23,45 @@ const down = (b) => { const u = ((b % 1) + 1) % 1; return u < 0.62 ? 1 - sm(u / 
 const HIP_L = [0.03, 0.585, -0.115], HIP_R = [0.03, 0.585, 0.115];
 
 /** On a mount (render/mounts.js; not an emote): the seat, the thighs out round the barrel of it and down its sides, the hands low on its neck. `k`: 0 standing, 1 at the gallop. */
+const SEAT = { lf: [0.06, -0.25, 0.19], rf: [0.06, 0.25, 0.19], lh: [0.2, 0.62, -0.055], rh: [0.2, 0.62, 0.055], lean: -5, pitch: -4, knee: 58 };
 const seat = (P, t, k, T) => {
-  const u = t / T, up = k ? 0.022 * sin(u) : 0.004 * sin(u), f = k ? 0.012 * cos(u) : 0;
+  const u = t / T, up = k ? 0.022 * sin(u) : 0.004 * sin(u), f = k ? 0.012 * cos(u) : 0, x = k ? 0 : 0.06, hf = (k ? 0.27 : 0.2) + f, hu = (k ? 0.63 : 0.62) + up * 0.5;
   pose(P, t, {
-    hip: [f, up, 0], pitch: k ? -16 : -4, lean: k ? -16 + 5 * sin(u + 0.2) : -5 + 1.2 * sin(u), face: 1, look: k ? 2 : -3,
-    lf: [k ? 0.0 : 0.06, -0.25, 0.19], rf: [k ? 0.0 : 0.06, 0.25, 0.19], lfYaw: 16, rfYaw: 16, lfHeel: k ? 6 : -8, rfHeel: k ? 6 : -8, kneeL: 58, kneeR: 58,
-    lh: [(k ? 0.27 : 0.2) + f, (k ? 0.63 : 0.62) + up * 0.5, -0.055], rh: [(k ? 0.27 : 0.2) + f, (k ? 0.63 : 0.62) + up * 0.5, 0.055], lElbow: [-0.4, -0.5, -0.55], rElbow: [-0.4, -0.5, 0.55],
+    hip: [f, up, 0], pitch: k ? -16 : SEAT.pitch, lean: k ? -16 + 5 * sin(u + 0.2) : SEAT.lean + 1.2 * sin(u), face: 1, look: k ? 2 : -3,
+    lf: [x, -0.25, 0.19], rf: [x, 0.25, 0.19], lfYaw: 16, rfYaw: 16, lfHeel: k ? 6 : -8, rfHeel: k ? 6 : -8, kneeL: SEAT.knee, kneeR: SEAT.knee,
+    lh: [hf, hu, -0.055], rh: [hf, hu, 0.055], lElbow: [-0.4, -0.5, -0.55], rElbow: [-0.4, -0.5, 0.55],
   });
 };
+/**
+ * Climbing on, from the beast's left (u 0..1): turned to its side with both hands on the saddle, the left foot up into the stirrup, a push off the right, which goes back and over it, and down
+ * into the seat. Where the body itself has got to (its feet's place, in heights of the hero: to the right, and up) is `climbAt`: the stirrup and the saddle stay where they are and the body goes
+ * past them, so the foot and the hands do not slide. Getting off is the same, the other way round.
+ */
+export const CLIMB = { side: 0.47, up: 0.3 };
+export const climbAt = (u) => ({ side: CLIMB.side * track([[0, 0], [0.3, 0.1], [0.62, 0.62], [0.86, 1], [1, 1]], u), up: CLIMB.up * track([[0, 0], [0.26, 0.04], [0.6, 1.02], [0.78, 1.22], [1, 1]], u) });
+const climb = (P, t, u, call = 0) => {
+  const g = (...k) => track(k, u), A = climbAt(u), at = ([f, r, y]) => [f, r - A.side, y - A.up], turn = g([0, 1], [0.5, 0.92], [0.92, 0.06], [1, 0]), mix3 = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  const stirrup = [SEAT.lf[0], CLIMB.side + SEAT.lf[1], CLIMB.up + SEAT.lf[2]], ground = [0.08, 0.02, 0], up1 = g([0, 0], [0.26, 1], [1, 1]);
+  const lift = Math.sin(Math.PI * Math.min(1, up1)) * 0.05, L = mix3(ground, stirrup, up1); L[0] += 0.03 * Math.sin(Math.PI * up1); L[2] += lift;
+  // the right foot: on the ground till the push, then straight back, high over its rump, and down the far side
+  const R = u < 0.42 ? at([-0.08, 0.0, g([0, 0], [0.34, 0], [0.42, 0.06])]) : [g([0.42, -0.1], [0.62, -0.42], [0.76, -0.34], [0.92, -0.02], [1, SEAT.rf[0]]), g([0.42, -0.1], [0.62, 0.0], [0.76, 0.22], [0.92, 0.29], [1, SEAT.rf[1]]), g([0.42, 0.0], [0.62, 0.36], [0.76, 0.5], [0.92, 0.3], [1, SEAT.rf[2]])];
+  const horn = (r) => mix3(at([0.16 + r * 0.1, CLIMB.side - 0.04, 0.86]), [SEAT.lh[0], r * 0.055, SEAT.lh[1]], g([0, 0], [0.7, 0], [0.96, 1], [1, 1]));
+  const lh = call > 0 ? mix3(horn(1), [0.05, 0.14, 0.86], call) : horn(1), rh = horn(-1);
+  pose(P, t, {
+    hip: [0, 0, 0], yaw: -78 * turn, pitch: g([0, 0], [0.3, -6], [0.6, -26], [0.8, -20], [1, SEAT.pitch]), lean: g([0, -4], [0.3, -14], [0.62, -12], [1, SEAT.lean]), roll: g([0, 0], [0.6, -6], [0.78, -10], [1, 0]),
+    face: g([0, 0.75], [0.7, 0.9], [1, 1]), look: g([0, 0], [0.4, 10], [0.7, -4], [1, -3]),
+    lf: at(L), rf: R, lfYaw: g([0, -70], [0.6, -50], [1, 16]), rfYaw: g([0, 74], [0.45, 70], [0.9, 20], [1, 16]), lfHeel: g([0, 0], [0.3, -6], [1, -8]), rfHeel: g([0, 0], [0.34, 6], [0.46, 48], [0.7, 40], [1, -8]),
+    kneeL: g([0, 0], [0.3, 40], [1, SEAT.knee]), kneeR: g([0, 0], [0.5, 10], [1, SEAT.knee]),
+    lh, rh, lElbow: [-0.4, -0.5, -0.55], rElbow: [-0.4, -0.5, 0.55],
+  });
+};
+const COME = 0.55, UP_FOR = 0.95, DOWN_FOR = 0.6; // (sim/mounts.js RIDE)
 
 export const EMOTE_MOVES = {
   ride: { duration: 3, pose: (P, t) => seat(P, t, 0, 3) },
   gallop: { duration: 0.5, pose: (P, t) => seat(P, t, 1, 0.5) },
+  mountup: { duration: 1.7, from: 1.6, pose: (P, t) => climb(P, t, Math.max(0, Math.min(1, (t - COME) / UP_FOR)), t < COME ? held(t, 0.02, 0.42, 0.14) : 0) },
+  mountdown: { duration: 0.8, from: 0.7, pose: (P, t) => climb(P, t, 1 - Math.min(1, t / DOWN_FOR)) },
   // Getting up (2.27; not emotes: rigged.js plays them once as a hero is raised). It was the fall run backwards, which no body does: these put
   // hands to the ground, bring a foot under and stand on it. Each starts from about where that fall leaves him and takes 1.05 s.
   // From his front: pushed up off the ground, a foot swung through under him, up from the knee.

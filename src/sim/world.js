@@ -25,6 +25,7 @@ import { darkworkMethods, DARKS } from './darkwork.js'; // (2.82.0) the Assassin
 import { stillworkMethods, STILL } from './stillwork.js'; // (2.82.0) the Samurai
 import { bloodrageMethods, RAGE } from './bloodrage.js'; // (2.85.0)
 import { redworkMethods, RED } from './redwork.js'; // (2.81.0) the Berserker
+import { mountMethods, cleanMount, rideSpeed, RIDE } from './mounts.js'; // (2.103.0)
 import { livesMethods, cleanLives } from './lives.js'; // (2.94.0) the lives before yours
 import { groveworkMethods } from './grovework.js'; // (2.93.0) the Grovekeeper
 import { warworkMethods } from './warwork.js'; // (2.92.0) the Berserker's and the Samurai's combinations
@@ -857,6 +858,7 @@ export class World {
         champOff: p.champOff || p.plain || undefined, // (1.10) the Champion's look turned off
         emote: p.emote ? p.emote.id : null, emoteAt: p.emote ? r2n(p.emote.at) : 0, sticker: p.sticker ? p.sticker.id : null, stickerAt: p.sticker ? r2n(p.sticker.at) : 0, // (1.9)
         // what their model should be doing (0.41.1): rolling, leaping, spinning, parrying
+        mnt: p.mnt ? { id: p.mnt.id, s: p.mnt.s, gal: p.mnt.gal > this.time ? 1 : undefined } : undefined, // (2.103.0) in the saddle
         walk: !!p.walkPace, // (0.95) walking: their model walks
         form: p.form ? p.form.id : undefined, hide: p.hideT > 0 || undefined, // (1.14) their form, and if they are in the shadow
         dash: p.dash ? r2n(p.dash.dur) : 0, leap: p.leap ? r2n(p.leap.dur) : 0, spin: !!p.spin, parry: p.parryT > 0, as: r2n(p.stats.as), spec: p.spec || null, 
@@ -1146,6 +1148,7 @@ export class World {
       tomasMet: !!save?.tomasMet, // Pip's father came home and you saw him
       delveBest: save?.delveBest ?? 0, // the highest tier of delve cleared (0.46)
       run: cleanRun(save?.run), // (2.68.0) the Echo Rift: grades by tier, and cards not yet turned
+      mountId: cleanMount(save?.mountId), // (2.103.0) sim/mounts.js: which one is ridden
       asked: cleanAsked(save?.asked), // (2.102.0) sim/asked.js
       dreams: cleanLives(save?.dreams), // (2.94.0) the dreams of the life before this one that have been dreamed (sim/lives.js)
       spirit: cleanSpirit(save?.spirit), // (2.21.0) the Spirit Realm: depths opened, best times, today's clears
@@ -1715,6 +1718,7 @@ export class World {
       tomasMet: p.tomasMet,
       delveBest: p.delveBest,
       run: p.run ? cleanRun(p.run) : undefined, // (2.68.0)
+      mountId: cleanMount(p.mountId), // (2.103.0)
       asked: cleanAsked(p.asked), // (2.102.0)
       dreams: p.dreams && Object.keys(p.dreams).length ? cleanLives(p.dreams) : undefined, // (2.94.0)
       spirit: p.spirit ? cleanSpirit(p.spirit) : undefined, // (2.21.0) the Spirit Realm
@@ -2163,6 +2167,7 @@ export class World {
           p.attackMove = null;
           break;
         case 'cast':
+          if (p.mnt && this.mountPress(c.slot)) break; // (2.103.0) in the saddle E is a gallop; anything else is off it, and cast
           if (!Number.isFinite(c.x) || !Number.isFinite(c.z)) { c.x = p.x + dCos(p.facing || 0) * 3; c.z = p.z + dSin(p.facing || 0) * 3; } // (2.72.0) aimed nowhere: ahead (the soak: a cast with no spot put the hero nowhere at all)
           if (this.cancelFit(c.slot) && !this.pureIdle(c.slot, true)) this.cancelTry(c.slot); // (2.72.0) on the beat: the wind-down of what just landed is cut (sim/cancel.js)
           if (COMBO_SETS[p.spec]) this.comboReady(c.slot); // (2.80.0) at once: nothing of the Q is waited out
@@ -2198,6 +2203,7 @@ export class World {
           this.statueTierUp(); // (0.98)
           break;
         case 'parry':
+          if (p.mnt) this.mountOff('fight'); // (2.103.0)
           this.tryParry(c.seen);
           break;
         case 'potion':
@@ -2351,6 +2357,7 @@ export class World {
           this.unwish(c.choice);
           break;
         case 'echoRun': if (c.do === 'enter') this.enterRun(c.tier); else if (c.do === 'card') this.runTurn(c.i); else if (c.do === 'home') this.runHome(); break; // (2.68.0)
+        case 'mount': this.mountCmd(c); break; // (2.103.0) sim/mounts.js
         case 'asked': sayAsked(this, c.id); break; // (2.102.0) sim/asked.js
         case 'lifeDone': this.lifeDone(String(c.id || '')); break; // (2.94.0) sim/lives.js
         case 'spirit': if (c.do === 'enter') this.enterSpirit(c.tier); break; // (2.21.0) draw the Sleeping Blade (sim/spirit.js)
@@ -5710,6 +5717,7 @@ export class World {
       }
       return;
     }
+    if (p.mnt) this.mountStep(); // (2.103.0) sim/mounts.js
     if (p.ride && this.rideStep(dt)) return; // (2.68.0) Shield Ride, Skate (sim/rkeys.js)
     // Skyfall (R)
     if (p.leap) {
@@ -5764,7 +5772,7 @@ export class World {
 
     if (!target && p.atkWind > 0) p.atkWind = 0; // (2.16.6) its target gone mid-swing: no swing (it ran down only with a target, and a hero left "swinging" was never still enough for a door)
     const parrying = p.parryT > 0;
-    const speed = (p.walkPace ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (p.moon ? STILL.moon.walk : 1) * (p.pirouette ? VEIL.spin.speed : 1) * (p.lofted ? SKY.up.speed : 1) * (p.living ? 1 + EMBERS.living.speed : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.gustT > 0 ? 1 + BREATH.gust.speed : 1) /* a Dawnwing's road */ * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
+    const speed = (p.mnt ? rideSpeed(p, this.time) : 1) /* (2.103.0) sim/mounts.js */ * (p.walkPace && !p.mnt ? WALK_PACE : p.stats.ms) * (p.sigWalk ? SIG.leywalk.speed : 1) * (p.moon ? STILL.moon.walk : 1) * (p.pirouette ? VEIL.spin.speed : 1) * (p.lofted ? SKY.up.speed : 1) * (p.living ? 1 + EMBERS.living.speed : 1) * (parrying && !this.mods.parryFree ? CONFIG.PARRY_MOVE_MULT : 1) * (p.chillT > 0 ? 0.65 : 1) * (p.gustT > 0 ? 1 + BREATH.gust.speed : 1) /* a Dawnwing's road */ * (p.tether ? 0.75 : 1) * (p.channel ? 1 - p.channel.slow : 1) * (p.hold && this.kit[p.hold.slot] ? 1 - (this.kit[p.hold.slot].slow || 0) : 1) /* (1.16.13) she moves freely in the shadow (Requiem, the Verdict) */ * (p.sigDraw ? 0.75 : 1) /* (2.15.4) Ko Ko: "long draw also feels weird to use": it held her to a crawl (0.45) */ /* (2.15.0) Long Draw: walking, slowly */; // Frostbound elites (Unyielding Greaves: parry at full speed)
 
     if (target) {
       const d = dist(target.x, target.z, p.x, p.z) - target.radius;
@@ -6623,6 +6631,7 @@ export class World {
     if (p.inDark && dmg > 0 && !doom) dmg *= 1 - DARKS.hush.less; // (2.82.0) Hush: they cannot see her (sim/darkwork.js)
     if (p.moon && dmg > 0 && !doom && this.moonAnswer(src)) return 'none'; // (2.82.0) Moon on Water: nobody there (sim/stillwork.js)
     if (p.xGuardT > 0) return 'none'; // (2.63.0) X: nothing touches you
+    if (p.mnt && dmg >= p.stats.maxHp * RIDE.throwAt) this.mountOff('thrown'); // (2.103.0)
     if (this.glassChest && this.glassChest.carried === this.cur.pid && dmg > 0) {
       // (1.17) carrying the cursed chest: they hit harder, and any blow knocks it from your hands
       dmg *= GLASS_CHEST.harder;
@@ -18461,6 +18470,7 @@ Object.assign(World.prototype, wyrmworkMethods); // (2.86.0) sim/wyrmwork.js
 Object.assign(World.prototype, galeworkMethods); // (2.87.0) sim/galework.js
 Object.assign(World.prototype, bloodrageMethods); // (2.85.0) sim/bloodrage.js
 Object.assign(World.prototype, shieldworkMethods); // (2.80.0) sim/shieldwork.js
+Object.assign(World.prototype, mountMethods); // (2.103.0) sim/mounts.js
 Object.assign(World.prototype, livesMethods); // (2.94.0) sim/lives.js
 Object.assign(World.prototype, groveworkMethods); // (2.93.0) sim/grovework.js
 Object.assign(World.prototype, warworkMethods); // (2.92.0) sim/warwork.js

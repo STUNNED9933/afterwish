@@ -736,6 +736,7 @@ export const SIGNS = {
   spire2: { map: "spire", spot: "out", title: "A knight's last entry", text: "\"The Captain sends us up one at a time, to beg the Queen to take back her wish. None of us can find the words once we see her face.\n\nShe asks each of us the same thing: is the child safe?\"\n\nShe's still asking. Even now.", id: "spire2" },
 
   // (1.88) the side maps and danger maps of each region (sim/maps.js WEB): two each, as on every map
+  hog: { map: "thistledown", spot: [-9, 9], title: "A very large hog", text: "It's sitting in the middle of the thistles with a chewed rope round its neck, and it's looking down the road as if somebody said that they would only be a minute.\n\nYou hold out your hand. It leans on you until you nearly fall over.\n\nWhen you walk away it gets up and comes along behind you, and then it comes along beside you, and then it lies down in front of you and waits. It takes you a while to work out that you're meant to get on." },
   thistle1: { map: "thistledown", spot: "in", title: "A shepherd's count", text: "Chalked on a flat stone, a tally of sheep: 61, 61, 60, 58, 58.\n\nThen: \"Not wolves. They walk off toward the mountain at dusk, in a line, and stand at the fence looking up. I've stopped fetching them back.\"\n\nEven the sheep? What's up there that everything wants to walk to?", id: "thistle1" },
   thistle2: { map: "thistledown", spot: "out", title: "A picnic cloth, pegged down", text: "Four plates, four cups, set out and never cleared. A child's writing on a scrap under one cup:\n\n\"Mama says we wait here til Papa comes down from the Keep. I am being very good.\"\n\nThe cloth's gone grey. They waited a long time. I hope someone took them down to Haven.", id: "thistle2" },
   growth1: { map: "oldgrowth", spot: "in", title: "A forester's post", text: "CUT NOTHING PAST THIS POST.\n\n\"We felled one of the old ones for the Queen's cradle. It bled sap for a week. The stump has grown back. So has the tree.\n\n— Hale, forester\"\n\nA cradle, for the Queen's baby. ...Why does that word sit so strangely with me?", id: "growth1" },
@@ -1295,6 +1296,12 @@ export const QUESTS = {
     offer: "I want you to put down twelve of the Husks and then stand still for a bit and see what happens. You ought to know who we're living next to.",
     done: "They got straight back up again, didn't they? Nobody who was on that mountain can die, love. It sounds wonderful until you've had to watch it for nineteen years.",
     reward: { exp: 0.8, gold: 60, item: 1 },
+  },
+  somebodyshog: { // (2.103.0) the first mount (sim/mounts.js)
+    giver: 'pip', level: 10, minLevel: 10, name: "Somebody's Hog", goal: { sign: 'hog' },
+    offer: "You're not scared of pigs, are you? There's a really, really big one out on Thistledown, just sitting there, and it's got a rope round its neck so it must be somebody's. I've asked everybody and nobody's missing one!\n\nIt won't come to me. I held out a carrot and it looked at me as if I was the one being silly. Can you go and ask it what it wants?",
+    done: "You RODE it? You rode it all the way here, and it LET you?\n\nNobody's ever going to believe me. Oh, please can we keep it? I've already called it Turnip, so we sort of have to. You just shout for him and he comes, I tried it from behind the well and he knocked the washing over.",
+    reward: { exp: 0.5, gold: 150, tickets: 1 },
   },
   stones: {
     giver: 'wren', level: 5, after: 'road', name: "Other People's Words", goal: { read: 4 }, // (1.74.29) after The Road Out (They Get Back Up is part of it now)

@@ -21,7 +21,8 @@ import { buildVillager, VILLAGER_KINDS } from './keepmodels.js'; // (0.81.1)
 import { benchSpots, villagerRole, stepVillager, heroDay } from './village.js'; // (0.91)
 import { buildHero, buildEnemy, buildNpc, buildSign, buildGlimmer, buildBoard, buildAnvil, buildAltar } from './models.js';
 import { makeActor } from './acting.js'; // (2.77.2)
-import { Mounts } from './mounts.js'; // (a first look)
+import { Mounts } from './mounts.js'; // (2.103.0)
+import { RIDE } from '../sim/mounts.js';
 import { dressDream } from './dreamset.js'; // (2.94.0)
 import { creatureSpec, reflect, loadCreature, loadPerson, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
 import { MAPS, OPENING_PLACES, BRUSH } from '../sim/maps.js';
@@ -6453,12 +6454,10 @@ export class Renderer {
       // a skill being cast (sim/casttime.js): the body winds up for it over the cast time; broken off, it lets the move go
       const casting = p.casting || null, castNew = casting && casting !== h.prevCasting, castGone = !casting && h.prevCasting && !move && (p.dead || p.heldT > 0);
       h.prevCasting = casting;
+      const act = p.mnt || (this.mounts && this.mounts.all.has('me')) ? (this.mounts || (this.mounts = new Mounts(this))).act('me', p.mnt, walking, dt) : null, ridden = act ? { emote: act, emoteStart: false, moving: false, speed: 0, sheathe: true, sheatheStyle: 'walk' } : null; // (2.103.0) render/mounts.js
       h.rig.update(dt, { bank: lag, wind: castNew && !p.dead ? windMove(world.kit && world.kit[casting.slot]) : null, windSecs: castNew ? casting.t : 0, cancelMove: castGone, dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, attackLand: an.landIn || 0, moving: walking && !p.dash && !p.leap, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : p.stats && p.stats.ms, spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0,
-        sheathe: an.sheathe === 'on', sheatheStyle: an.faceT > 0 ? 'face' : 'walk', ...this.emoteState(h, p.emote && p.emote.id, p.emote ? p.emote.at : 0, world.time), ...(p.mount ? { emote: `posed:${walking ? 'gallop' : 'ride'}`, emoteStart: false, moving: false, speed: 0, sheathe: true, sheatheStyle: 'walk' } : {}) }); // (1.9); (1.74.24) sheathe
-      if (p.mount || (this.mounts && this.mounts.all.size)) { // (a first look) on its back: the hips where its back is
-        const B = (this.mounts || (this.mounts = new Mounts(this))).sync('me', p.mount || null, { x, z, facing: g.rotation.y, moving: walking, speed: p.stats.ms }, dt);
-        if (B) { const hip = this.hipBone && this.hipBone.owner === h ? this.hipBone.bone : null; let H = hip; if (!H) g.traverse((o) => { if (o.name === 'Hip' && !H) H = o; }); this.hipBone = { owner: h, bone: H }; g.updateMatrixWorld(true); if (H) { const v = H.getWorldPosition(new THREE.Vector3()); g.position.y += B.y - v.y; g.position.x += B.x - v.x; g.position.z += B.z - v.z; } }
-      }
+        sheathe: an.sheathe === 'on', sheatheStyle: an.faceT > 0 ? 'face' : 'walk', ...this.emoteState(h, p.emote && p.emote.id, p.emote ? p.emote.at : 0, world.time), ...ridden }); // (1.9); (1.74.24) sheathe
+      if (this.mounts && this.mounts.all.has('me')) this.mounts.place('me', { g, hip: this.hipOf(h), x: g.position.x, z: g.position.z, ry: g.rotation.y, moving: walking, speed: p.stats.ms * RIDE.speed * (p.mnt && p.mnt.gal > world.time ? RIDE.gallop : 1) }, dt); // (2.103.0)
       // (1.74.24) after Quiet Sheath the blade stays home until his next blow, skill or run draws it; (1.74.26) the
       // sheathe before his face is not cut short by running (it is the skill's moment), only by a blow or a skill
       if (an.faceT > 0) an.faceT = Math.max(0, an.faceT - dt);
@@ -6961,6 +6960,8 @@ export class Renderer {
   dreamShow(name, on) { const m = this.exploreGroup && this.exploreGroup.getObjectByName('dream-' + name); if (m) m.visible = on; }
   dreamFire(x, y, z, k = 1) { (this.townFires = this.townFires || []).push({ x, y, z, k, t: Math.random() * 0.1 }); }
   dressDream(D) { dressDream(this, D); } // (2.94.0)
+  /** (2.103.0) The Hip bone of a hero's model, looked up once. */
+  hipOf(v) { const g = v && v.group; if (!g) return null; if (v.hipB && v.hipB.parent && v.hipOf === (v.rig || v.lookId)) return v.hipB; let H = null; g.traverse((o) => { if (!H && o.name === 'Hip') H = o; }); v.hipB = H; v.hipOf = v.rig || v.lookId; return H; }
   movePerson(id, x, z) { const g = this.npcGroups && this.npcGroups.get(id), n = (this.people || []).find((q) => q.id === id); if (g) g.position.set(x, 0, z); if (n) { n.x = x; n.z = z; } }
   actEnd() { for (const n of this.people || []) if (n.scene) { n.scene.over = true; n.scene.turn = 'rest'; n.actor.rest(); n.actor.carry(null); } this.sceneView = null; }
 
@@ -8797,8 +8798,10 @@ export class Renderer {
         v.hpWas = hpNow;
         const lag = this.turnLag(v, g.rotation.y, dt, attackStart || !!a.dash || !!a.leap);
         v.model.rig.group.rotation.y = (v.model.rig.baseTurn || 0) + v.spinAngle + lag;
+        const act = a.mnt || (this.mounts && this.mounts.all.has(a.pid)) ? (this.mounts || (this.mounts = new Mounts(this))).act(a.pid, a.mnt, !!a.moving, dt) : null, ridden = act ? { emote: act, emoteStart: false, moving: false, speed: 0, sheathe: true, sheatheStyle: 'walk' } : null; // (2.103.0)
         v.model.rig.update(dt, { bank: lag, wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: a.moving && !a.dash && !a.leap, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, attackLand: an.landIn || 0, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
-          ...this.emoteState(v, a.emote, a.emoteAt, world.time) }); // (1.9)
+          ...this.emoteState(v, a.emote, a.emoteAt, world.time), ...(ridden || {}) }); // (1.9)
+        if (this.mounts && this.mounts.all.has(a.pid)) this.mounts.place(a.pid, { g, hip: this.hipOf(v.model), x: g.position.x, z: g.position.z, ry: g.rotation.y, moving: !!a.moving, speed: 6.6 * RIDE.speed * (a.mnt && a.mnt.gal ? RIDE.gallop : 1) }, dt);
         this.tears(v.model.rig.emoteFx, dt, 0); // (1.19.3)
       } else if (a.dead) {
         g.rotation.x = -Math.PI / 2 + 0.15;
@@ -8820,7 +8823,7 @@ export class Renderer {
         v.model.mantle = null;
       }
       this.disposeGroup(v.model.group);
-      this.allyViews.delete(pid);
+      this.allyViews.delete(pid); if (this.mounts) this.mounts.drop(pid); // (2.103.0)
       this.eternalTrail(pid, 0, 0, false, 0); // (1.19.5) and their trail
       this.eternalAura(pid, 0, 0, false, 0); if (this.eformOn) this.eformOn.delete(pid); // (1.33)
       if (this.allyAnims) this.allyAnims.delete(pid);

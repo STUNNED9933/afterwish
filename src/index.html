@@ -164,6 +164,7 @@ window.awPickArt();
     <span id="wave-sub"></span>
   </div>
   <div id="rift-box" class="hidden"><div id="rift-fill"></div></div>
+  <div id="fl-hud" class="hidden" role="group" aria-label="Floor clock and gauge"></div>
   <div id="event-box" class="hidden"><span id="event-text"></span></div>
   <div id="rune-card" class="hidden"></div>
   <div id="boss-box" class="hidden">
@@ -253,7 +254,7 @@ window.awPickArt();
     <!-- (2.39.1) fifteen words in a block became one row of pictures; what is opened less often is under More -->
     <div id="dock-more" class="shut" role="group" aria-label="More">
       <button type="button" id="btn-exped" class="hud-btn" title="Expedition: your heroes earn Seals on their own, from level 100"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20 11 5l8 15z"/><path d="M11 5v15M8.200 20 11 13l2.800 7"/><path d="M11 5V2.500l4 1.400-4 1.400"/></svg><i>Expedition</i></button>
-      <button type="button" id="btn-spirit" class="hud-btn hidden" title="The Sleeping Blade: draw it to enter the Spirit Realm (five timed halls), from level 30"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 3.500 9 14l1.600 1.600L20.500 4.500z"/><path d="M6.800 12.800l4.600 4.600M8.600 15.400 4 20"/></svg><i>Blade</i></button>
+      <button type="button" id="btn-spirit" class="hud-btn hidden" title="The Sleeping Blade: a dungeon of floors, climbed alone, from level 10"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 3.500 9 14l1.600 1.600L20.500 4.500z"/><path d="M6.800 12.800l4.600 4.600M8.600 15.400 4 20"/></svg><i>Blade</i></button>
       <button type="button" id="btn-auction" class="hud-btn" title="The Auction House: buy and sell with other players (in any town)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 6 14 10.500M12.800 3 17 7.200M8.400 7.400l4.200 4.200M12 9l-7.500 7.500a1.800 1.800 0 0 0 2.500 2.500L14.500 11.500"/><path d="M13 20.500h7.500"/></svg><i>Auction</i></button>
       <button type="button" id="btn-cashshop" class="hud-btn cash-btn" title="The Cash Shop: looks, never power"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500 5.500 4h13L20 9.500"/><path d="M4 9.500a2.700 2.700 0 0 0 5.300 0 2.700 2.700 0 0 0 5.400 0 2.700 2.700 0 0 0 5.300 0"/><path d="M5.500 12.500V20h13v-7.500M10 20v-4.500h4V20"/></svg><i>Cash Shop</i></button>
       <button type="button" id="btn-casebook" class="hud-btn" title="Ex Voto: the bestiary. Everything the wish made, and how to give it rest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3c2 3 4.500 4.600 4.500 8a4.500 4.500 0 0 1-9 0c0-1.700.8-2.700 1.600-3.600.4 1 1 1.500 1.700 1.700C10.500 7 11 5 12 3z"/><path d="M8 19h8M9.500 16h5l.5 5H9z"/></svg><i>Ex Voto</i><kbd>B</kbd><span id="casebook-badge" class="badge hidden"></span></button>

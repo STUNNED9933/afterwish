@@ -1335,9 +1335,9 @@ export const QUESTS = {
     reward: { exp: 0.5, gold: 20000, scrap: 6000, keys: 2 },
   },
   sleepingblade: {
-    giver: 'wren', level: 30, minLevel: 30, name: 'The Sleeping Blade', goal: { spirit: 1 },
-    offer: "I've had something hidden under the floor since before you could walk. It's a sword, and as far as I know nobody ever made it. It was just lying at the bottom of the well one morning, fast asleep.\n\nIf you draw it, it takes you somewhere else, these big halls full of everything it's ever cut, and they're all still on their feet. It only stays awake for five minutes, but if you clear the halls before it nods off again then it gives you something for it.\n\nTry it once and then come and tell me what you saw, because I've always wondered.",
-    done: "Oh, thank goodness. I did start to wonder if you were coming back.\n\nYou keep it. It goes a bit deeper every time you finish and there are some good things down there, but please keep an eye on the time, love.",
+    giver: 'wren', level: 10, minLevel: 10, name: 'The Sleeping Blade', goal: { spirit: 1 },
+    offer: "I've had something hidden under the floor since before you could walk. It's a sword, and as far as I know nobody ever made it. It was just lying at the bottom of the well one morning, fast asleep.\n\nIf you draw it, it takes you somewhere else, and it only ever takes one person at a time. There are rooms down there full of everything it's ever cut, and they're all still on their feet. Clear out enough of them and it lets you meet whoever it couldn't finish, but it only stays awake for five minutes so don't hang about.\n\nTry the first floor and then come and tell me what you saw, because I've always wondered.",
+    done: "Oh, thank goodness. I did start to wonder if you were coming back.\n\nYou keep it. There's another floor under every one you finish and there are some good things down there, but please keep an eye on the time, love.",
     reward: { exp: 0.3, gold: 300 },
   },
   // --- (2.30.0) Class origins: a different first story for each class ---------------------------------------------

@@ -519,6 +519,7 @@ export const bossingMethods = {
   },
   /** Up again in the boss's room (the way in), whole. */
   bossRise(p) {
+    const fx = p.x, fz = p.z;
     p.bossRevive = false;
     p.dead = false;
     this.loneWatch(); // (2.65.0)
@@ -529,6 +530,7 @@ export const bossingMethods = {
     p.z = p.pz = g ? g.z * k : 0;
     p.moveTarget = null; p.targetId = null;
     if (this.delve && this.delve.run) this.runRise(p); // (2.68.0) ahead of the dark
+    if (this.map.dun) { const at = this.clampToArena(fx, fz, p.radius); p.x = p.px = at.x; p.z = p.pz = at.z; } // (2.107.0) a floor's rooms: where they fell
     if (this.pushOut) this.pushOut(p, p.radius);
     p.arriveT = 1.5; p.arriveAt = this.time;
     this.emit('bossRise', { x: p.x, z: p.z, left: p.bossLives });

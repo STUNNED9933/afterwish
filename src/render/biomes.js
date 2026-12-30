@@ -10,6 +10,8 @@ import { lookOf, landPools, poolRadius, scatterSpots } from '../sim/landwater.js
 
 
 // (1.85) lookOf and LACUNA_LOOK live in sim/landwater.js (the game needs them to know where the water is)
+import { dungeonEdge, dunWalk } from './dungeonfx.js'; // (2.107.0)
+const WALL_GROWTH = new Set(['boulder', 'basalt', 'bush', 'crystal', 'fern', 'fungusRock', 'iceRock', 'lavaRock', 'mushroom', 'mushrooms', 'smallCrystals', 'sporeCaps', 'reeds', 'flowers', 'snowDrift', 'obsidian']); // (2.107.0) what grows along a floor's walls: nothing that stands up straight and tall
 export { lookOf, LACUNA_LOOK } from '../sim/landwater.js';
 
 // species: [builder name, options, weight]
@@ -425,6 +427,7 @@ export function buildBiome(map, { quality, mats, fishing = [] }) {
     const spots = scatterSpots(map, nDecor, map.id.length * 7919 + 17, { minGap: 0.6 });
     for (const [x, z, a, b] of spots) {
       if (pools.some((p) => Math.hypot(p.x - x, p.z - z) < p.r * 1.05)) continue;
+      if (map.dun && !(dunWalk(map.dun, x + 0.7, z + 0.7) && dunWalk(map.dun, x - 0.7, z - 0.7))) continue; // (2.107.0) not in the walls of a floor
       const L = listsAt(x, z);
       if (!L.decor || !L.decor.length) continue;
       const sp = pick(L.decor, a);
@@ -435,7 +438,10 @@ export function buildBiome(map, { quality, mats, fishing = [] }) {
 
   // The edge of the map.
   const E = B.edge;
-  if (E) {
+  if (map.dun) { // (2.107.0) a floor's rooms (render/dungeonfx.js): the land's own stones and bushes along the walls, instead of a ring round the map
+    const low = quality === 'low' || quality === 'lowest', own = [...(B.rocks || []), ...((E && E.kind !== 'trees' && E.species) || []), ...(B.decor || []), ...((E && E.also) || [])].filter((sp) => sp && sp.w !== 0 && WALL_GROWTH.has(sp.name));
+    if (own.length) for (const o of dungeonEdge(map.dun, rnd)) { if (low && rnd() < 0.6) continue; const sp = pick(own, rnd()), rock = !!ROCKS[sp.name], k = rock ? o.s : o.s * 1.5; place(sp, o.x, o.y, o.z, o.turn, k, k, k, o.shade, { shadow: false }); }
+  } else if (E) {
     const ring = (rr, n, list, scale, jitter = 0.5) => {
       for (let i = 0; i < n; i++) {
         const a = ((i + rnd() * jitter) / n) * Math.PI * 2;

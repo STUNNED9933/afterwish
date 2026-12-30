@@ -873,7 +873,7 @@ export class ServerWorld {
     const src = pl.copy;
     if (!src) return;
     const going = [pl];
-    if (extra && (extra.delve) && pl.party) {
+    if (extra && extra.delve && !extra.delve.solo /* (2.107.0) a floor is walked alone */ && pl.party) {
       for (const pid of this.parties.get(pl.party).members) {
         const m = this.players.get(pid);
         if (m && m !== pl && m.copy === src) going.push(m);
@@ -1702,7 +1702,7 @@ export class ServerWorld {
         const at = w.as(h, (p) => ({ spec: p.spec || '', level: (p.level || 1) + (p.level >= 100 ? p.beyond || 0 : 0) }));
         // (2.21.0) and what the other boards rank by: the deepest Spirit Realm depth cleared (and its best time), the
         // strongest Boss Hall boss beaten (and its best time)
-        const sp = out.save.spirit, top = sp && sp.top > 0 ? sp.top : 0, bt = bossTop(out.save.bossBest);
+        const sp = out.save.floors /* (2.107.0: the floors; it was the halls' depths) */, top = sp && sp.top > 0 ? sp.top : 0, bt = bossTop(out.save.bossBest);
         this.accounts.ladderNote(pl.accountId, keyOk(out.save.key) ? out.save.key : out.save.cls, { name: pl.name, cls: out.save.cls, spec: at.spec, level: at.level, cp: pl.cpNow, realm: top ? [top, (sp.best && sp.best[top]) || 0] : null, boss: bt ? [bt.rank, bt.secs, bt.id, bt.hard ? 1 : 0] : null });
       }
       this.accounts.setWallet(pl.accountId, { gold: out.gold, tickets: out.tickets, rebirths: pl.acctRebirths });

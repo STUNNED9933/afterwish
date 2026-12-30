@@ -97,6 +97,7 @@ import { isChibi, chibiLook, chibiPicture, CHIBI_SIZE } from '../ui/chibi/index.
 import { landBlow, landLine } from './hitfx.js';
 import { bossBlow, bossGather, STUFF } from './bossfx.js'; // (2.39.0) the bosses' dances
 import { SOFT } from './vfx.js'; // (2.38.0)
+import { buildDungeon } from './dungeonfx.js'; // (2.107.0)
 import { RunView } from './runfx.js'; // (2.68.0)
 import { RKeyView } from './rkeyfx.js';
 import { caskBoom } from './powderfx.js'; // (2.83.0)
@@ -919,6 +920,7 @@ export class Renderer {
     g.add(ground);
     // The land itself (0.41): this map's own trees, rocks, ground cover and edge.
     g.add(biome.group);
+    if (map.dun) g.add(buildDungeon(map, look)); // (2.107.0) a floor of the Sleeping Blade: rooms cut out of the rock
 
     if (map.theme === 'town') {
       // (2.41.0) Ko Ko: "town brick tiles also do not look great". Each town's square is painted stone by stone (tools/models/plaza.py), its rim broken into

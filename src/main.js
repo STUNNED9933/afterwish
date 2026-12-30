@@ -104,7 +104,7 @@ import { AP_STATS, AP_NAMES, mainStats, apResetCost } from './sim/apstats.js';
 import { BOSS_HALL, BOSS_HALL_IDS, DIFFS, DIFF_IDS, PAY, hallNow, hallWhy, dayOf } from './sim/bosshall.js'; // (level 200)
 import { GAUNTLET, gauntletLevel, weekPlan, G_MODS, BOONS, DEPTH, depthMods, cleanGauntlet } from './sim/gauntlet.js'; // (2.16.0) the Echo Gauntlet
 import { FLOORS, floorLevel, floorSays } from './sim/floors.js'; // (30 Dec)
-import { SPIRIT, cleanSpirit, spiritPay, spiritGrade, spiritLevel, spiritOpen, spiritFit } from './sim/spirit.js'; // (2.21.0) the Spirit Realm
+import { FloorHud, floorsHtml, floorCardHtml, clock as floorClock } from './ui/floors.js'; // (2.107.0) the Sleeping Blade's floors
 import { WORLD, worldBossName, worldBossKind, wbNow, worldTier, worldPool } from './sim/worldboss.js'; // (2.20.0) the World Boss
 import { LIVES, BOSS_MECH, BOUNTY as BOSS_BOUNTY, bountyFor, bossLevels } from './sim/bossing.js'; // (2.16.0)
 import { HALL_PRE } from './sim/hallquests.js'; // (2.14.0) the roads to the Boss Hall's bosses
@@ -2834,7 +2834,7 @@ fighting: () => inFight(), // (2.77.4)
       show('btn-emotes', 10, 'New: emotes and stickers (Shift+X, or under More).');
       show('btn-cashshop', 10, null); // (2.6.5) looks, never power
       show('btn-auction', 30, 'New: the Auction House, to buy and sell with other players (under More).');
-      show('btn-spirit', SPIRIT.minLevel, 'New: the Sleeping Blade (More, then Blade). Draw it to enter the Spirit Realm.'); // (2.21.0)
+      show('btn-spirit', FLOORS.minLevel, 'New: the Sleeping Blade (More, then Blade). A dungeon of floors, to be climbed alone.'); // (2.107.0)
       hudShown.ready = true;
     }
     const open = stallOpen(Date.now(), festForce) && world && world.mode === 'explore' && !(world.player && world.player.level < FESTIVAL.from); // (2.17.0) from the First Job (it was 5)
@@ -4374,49 +4374,23 @@ if (!open) covers.push(cover(at, true));
     list.appendChild(note);
   }
 
-  /** The palace stair (0.46): go down into an Asterfell delve, at any strength up to one past the hardest cleared (1.89). */
-  // (2.21.0) The Sleeping Blade's window: the depths this hero has opened, the best time at each, what a clear pays
-  // today, and the button that draws it (sim/spirit.js). Ko Ko, 22 December 2026: "dungeons to be a fun and simple
-  // gameplay loop that players could enjoy and also get to feel their strength".
-  /**
-   * (2.104.1) Ko Ko, 30 December 2026: "it does not let me scroll down to easier level. Also should improve the UI so players won't have to scroll so much, but still make it look good." All of it is on one screen: every depth there is
-   * is a tile (all the opened ones can be gone to again: the easy ones used to be "behind you"), and what the one picked pays stands beside them with its button.
-   */
-  let spiritPick = 0; // (2.77.2) the depth looked at
-  function renderSpirit() {
-    const p = world.player, rec = cleanSpirit(p.spirit), clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-    let why = null;
-    try { why = world.spiritWhy(p); } catch (e) { why = null; } // (online this world is the server's picture: the server world has the last word either way)
-    const today = rec.day === Math.floor(Date.now() / 86400000) ? rec.runs : 0, left = Math.max(0, SPIRIT.daily - today);
-    $('talk-role').textContent = 'A sword nobody forged';
-    $('talk-name').textContent = 'The Sleeping Blade';
-    $('talk-keys').classList.add('hidden');
-    $('talk-line').textContent = talkNote || `Draw it, and you and your party are in the Spirit Realm: five halls, ${clock(SPIRIT.time)} on the clock, ${SPIRIT.lives} lives each.`;
-    const list = $('talk-quests'), now = new Date(), wait = Math.max(1, Math.ceil((Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1) - now.getTime()) / 60000));
-    const leader = !net || net.role === 'host' || !!net.server, open = spiritOpen(rec, p.level), FIT = { easy: 'You are well past this one', even: 'About your strength: hard alone, but it can be done', party: 'Best with a party' };
-    const deepest = Array.from({ length: open }, (_, i) => i + 1).filter((d) => spiritFit(d, p.level) !== 'party').pop() || open, pick = spiritPick >= 1 && spiritPick <= open ? spiritPick : deepest;
-    const third = left ? 1 : SPIRIT.thin, party = Math.max(1, Math.min(4, (world.heroes || []).length || 1));
-    const amount = (g, d) => { const y = spiritPay(d, g, party); return { sand: Math.max(1, Math.round(y.sand * third)), starfire: Math.round(y.starfire * third), chest: y.chest }; };
-    // (2.77.2) Ko Ko: "highlight that it should be cleared daily ... by emphasizing that the rewards are refreshed daily": the day's three clears, as marks to fill
-    const day = `<div class="sp-day${left ? '' : ' done'}"><div class="sp-day-head"><b>${left ? 'Full rewards today' : 'Full rewards taken'}</b><span class="sp-daily">New every day</span></div>
-      <div class="sp-marks">${Array.from({ length: SPIRIT.daily }, (_, i) => `<span class="sp-mark${i < today ? ' got' : i === today ? ' next' : ''}" title="Clear ${i + 1} of ${SPIRIT.daily} today${i === SPIRIT.daily - 1 ? ', at a depth that is still a fight for you: an Anvil Ward as well' : ''}"><i>${i < today ? '✓' : i + 1}</i>${i === SPIRIT.daily - 1 ? `${goodImg('ward', 'small')}` : ''}</span>`).join('')}</div>
-      <p>${left ? '' : 'More clears pay a third. '}Three more in <b>${wait >= 60 ? `${Math.floor(wait / 60)}h ${wait % 60}m` : `${wait}m`}</b></p></div>`;
-    const tile = (d) => {
-      const best = rec.best[d], shut = d > open, fit = shut ? '' : spiritFit(d, p.level), g = best ? spiritGrade(best) : '';
-      return `<button type="button" class="sp-tile ${fit}${d === pick ? ' on' : ''}${shut ? ' shut' : ''}" data-tile="${d}" ${shut ? 'aria-disabled="true"' : ''} aria-pressed="${d === pick}" title="${shut ? 'Not open yet. Clear the deepest one you have, and more open.' : `Depth ${d}, level ${spiritLevel(d)}. ${FIT[fit]}.${best ? ` Your best: ${g}, ${clock(best)}.` : ''}`}"><b>${d}</b><small>Lv ${spiritLevel(d)}</small>${g ? `<em class="g-${g}">${g}</em>` : ''}</button>`;
-    };
-    const best = rec.best[pick], fit = spiritFit(pick, p.level), mine = best ? spiritGrade(best) : null;
-    const row = ([g, at]) => { const y = amount(g, pick); return `<div class="sp-grade g-${g}${mine === g ? ' mine' : ''}" role="row"><b class="sp-g">${g}</b><span class="sp-by">${g === 'C' ? 'in time' : `under ${clock(SPIRIT.time * at)}`}</span>
-      <span class="sp-pay" title="Recasting Sand">${goodImg('sand')}<b>${y.sand}</b></span><span class="sp-pay" title="Starfire">${y.starfire ? `${goodImg('starfire')}<b>${y.starfire}</b>` : ''}</span><span class="sp-pay" title="${y.chest === 'gilded' ? 'A gilded chest' : 'A wooden chest'}">${goodImg('cache')}<small>${y.chest === 'gilded' ? 'Gilded' : 'Wooden'}</small></span></div>`; };
-    list.innerHTML = `<div class="sp-wrap"><div class="sp-left">${day}<div class="sp-tiles" role="group" aria-label="Depths">${Array.from({ length: SPIRIT.maxTier }, (_, i) => tile(i + 1)).join('')}</div>
-        <div class="sp-key"><span class="easy">Easy for you</span><span class="even">About your strength</span><span class="party">Best with a party</span></div></div>
-      <div class="sp-depth on" data-depth="${pick}"><h4>Depth ${pick} <span class="sp-lv">level ${spiritLevel(pick)}</span></h4><div class="sp-sub"><b class="sp-fit ${fit}">${FIT[fit]}</b><span>${best ? `Your best: ${clock(best)}` : 'Not cleared yet'}</span></div>
-        <div class="sp-grades" role="table" aria-label="What each grade pays"><div class="sp-heads" role="row"><i></i><span>Time</span><span>Recasting Sand</span><span>Starfire</span><span>Chest</span></div>${SPIRIT.grades.map(row).join('')}</div>
-        <div class="sp-foot">${rec.top >= pick ? '' : `<span class="sp-first">First clear ${chipsOf('an Anvil Ward')}</span>`}<span class="sp-note">${party > 1 ? `Your party of ${party}: everyone is paid ${Math.round(SPIRIT.party * 100 * (party - 1))}% more (counted above).` : `Each friend you bring adds ${Math.round(SPIRIT.party * 100)}% for everyone.`}</span></div>
-        ${why ? `<p class="sp-why">${esc(why)}</p>` : ''}<button type="button" class="primary sp-draw" ${!leader || why ? 'disabled' : ''}>${leader ? 'Draw the blade' : 'The party leader draws it'}</button></div></div>`;
-    list.querySelector('.sp-tiles').addEventListener('click', (e) => { const b = e.target.closest('.sp-tile'); if (!b || b.classList.contains('shut')) return; spiritPick = Number(b.dataset.tile); sfx.ui && sfx.ui(); renderSpirit(); const n = document.querySelector(`#talk .sp-tile[data-tile="${spiritPick}"]`); if (n) n.focus({ preventScroll: true }); });
-    list.querySelector('.sp-draw').addEventListener('click', () => { setMode('play'); applyNow({ type: 'spirit', do: 'enter', tier: pick }); });
+  /** (2.107.0) The Sleeping Blade's window: its floors, ten to a page, and what the one picked is and pays (ui/floors.js, sim/floors.js). */
+  const floorSel = { pick: 0, page: -1 };
+  function renderFloors() {
+    let why = null; try { why = world.floorWhy(world.player); } catch (e) { why = null; } // (online this world is the server's picture: the server world has the last word either way)
+    if (net && !net.server && why == null) why = 'The blade takes one at a time. Draw it in a game of your own, or on the server world.';
+    $('talk-role').textContent = 'A sword nobody forged'; $('talk-name').textContent = 'The Sleeping Blade'; $('talk-keys').classList.add('hidden');
+    $('talk-line').textContent = talkNote || `Draw it, and it takes you alone to one of its floors. Fill the gauge, beat whoever waits at the end, and be quick: you have ${floorClock(FLOORS.limit)}.`;
+    const list = $('talk-quests'); list.innerHTML = floorsHtml(floorSel, { p: world.player, why, img: (k) => goodImg(k, 'small') || goodImg(k), all: realmOn });
+    const wrap = list.querySelector('.fl-wrap'); wrap.addEventListener('click', (e) => {
+      const b = e.target.closest('button'); if (!b || b.disabled) return;
+      if (b.dataset.page) { floorSel.page = Math.max(0, Math.min(FLOORS.n / 10 - 1, floorSel.page + Number(b.dataset.page))); sfx.ui(); renderFloors(); const n = document.querySelector(`#talk .fl-page [data-page="${b.dataset.page}"]`); if (n) n.focus({ preventScroll: true }); return; }
+      if (b.dataset.floor) { if (b.classList.contains('shut')) return; floorSel.pick = Number(b.dataset.floor); sfx.ui(); renderFloors(); const n = document.querySelector(`#talk .fl-tile[data-floor="${floorSel.pick}"]`); if (n) n.focus({ preventScroll: true }); return; }
+      if (b.dataset.board != null) { setMode('play'); rankings.toggle(true, 'realm'); return; }
+      if (b.classList.contains('sp-draw')) { setMode('play'); applyNow({ type: 'floor', do: 'enter', n: floorSel.pick }); }
+    });
   }
+  /** The palace stair (0.46): go down into an Asterfell delve, at any strength up to one past the hardest cleared (1.89). */
   function renderDelve() {
     const p = world.player;
     $('talk-role').textContent = 'Asterfell, under the palace';
@@ -5515,7 +5489,7 @@ if (!open) covers.push(cover(at, true));
     if (talkTo === 'bounties') return renderBounties();
     if (talkTo === 'altar') return renderAltar();
     if (talkTo === 'delve') return renderDelve();
-    if (talkTo === 'sleepingblade') return renderSpirit(); // (2.21.0) the Spirit Realm
+    if (talkTo === 'sleepingblade') return renderFloors(); // (2.107.0) the Sleeping Blade's floors
     if (talkTo === 'ringstones') return renderGauntlet(); // (2.16.0) the Echo Gauntlet, in place of the Ring's waves (renderRingStones kept)
     if (talkTo === 'nightmares') return renderNightmareBoard(); // (1.9.35)
     if (talkTo === 'tomashusk') return renderTomasHusk();
@@ -9538,7 +9512,7 @@ if (!open) covers.push(cover(at, true));
         applyNow({ type: 'takeChest' }); // (1.17) the cursed chest: picked up, not talked to
         return;
       }
-      if (near.id === 'echorift') { runUi.toggle(true); return; } // (2.68.0) the crack in Haven's ring of stones
+      if (near.id === 'echorift') { if (world.player.level < FLOORS.minLevel) hud.hint(`The Sleeping Blade wakes at level ${FLOORS.minLevel}.`, 4); else { talkTo = 'sleepingblade'; talkNote = ''; setMode('talk'); sfx.ui(); } return; } // (2.107.0) the crack in Haven's ring of stones is the blade's (it was the Echo Rift's)
       if (near.kind === 'board' && near.id === 'anvil') { setMode('anvil'); return; } // (2.5.2) the anvil: its own window
       if (near.kind === 'sign') {
         reading = near.id;
@@ -11202,17 +11176,17 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     if (!el) { el = document.createElement('div'); el.id = 'floor-pill'; document.body.appendChild(el); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) floorGo(Number(b.dataset.floor)); }); }
     const next = ev.won && ev.n < FLOORS.n ? ev.n + 1 : 0; el.innerHTML = `<span>Floor ${ev.n} ${ev.won ? 'cleared' : 'not cleared'}</span><button type="button" class="ghost" data-floor="${ev.n}">Again</button>${next ? `<button type="button" class="primary" data-floor="${next}">Floor ${next}</button>` : ''}`;
   }
-  const floorGo = (n) => { floorCard(null); if (n) { $('realm-floor').value = String(n); applyNow({ type: 'realm', do: 'floor', n }); } };
+  const floorGo = (n) => { floorCard(null); if (!n) return; floorSel.pick = n; floorSel.page = -1; if (realmOn) { $('realm-floor').value = String(n); applyNow({ type: 'realm', do: 'floor', n }); } else applyNow({ type: 'floor', do: 'enter', n }); };
   setInterval(() => { if ($('floor-pill') && !(world && world.delve && world.delve.floor && world.delve.state === 'done') && !(world && world.map && world.map.id !== 'delve' && $('floor-card') && !$('floor-card').classList.contains('hidden'))) floorPill(null); }, 1000); // (gone with the floor)
   /** (30 Dec) A floor's result: its stars, its time, and on to the next or again (sim/floors.js). null puts it away. */
   function floorCard(ev) {
     let el = $('floor-card'); if (!ev) { if (el) el.classList.add('hidden'); return floorPill(null); }
     floorPill(ev);
     if (!el) { el = document.createElement('div'); el.id = 'floor-card'; el.dataset.esc = ''; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Floor result'); document.body.appendChild(el); el.addEventListener('click', (e) => { const b = e.target.closest('button[data-floor]'); if (!b) return; const n = Number(b.dataset.floor); if (n) floorGo(n); else el.classList.add('hidden'); }); }
-    const t = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, next = ev.n < FLOORS.n ? ev.n + 1 : 0, up = ev.stars < 3 && ev.won ? ev.limit * FLOORS.stars[ev.stars === 2 ? 1 : 0] : 0;
-    el.innerHTML = `<h3>Floor ${ev.n} ${ev.won ? 'cleared' : 'not cleared'}</h3><div class="fc-stars">${'★'.repeat(ev.stars)}<i>${'★'.repeat(3 - ev.stars)}</i></div><p>${ev.won ? `${t(ev.secs)} of ${t(ev.limit)}.${up ? ` ${ev.stars + 1} stars under ${t(up)}.` : ' As good as it gets.'}` : ev.fell ? 'You ran out of lives.' : ev.left ? 'You left before the end.' : 'The time ran out.'}</p><div class="fc-btns"><button type="button" class="ghost" data-floor="0">Close <kbd>Esc</kbd></button><button type="button" class="${ev.won && next ? 'ghost' : 'primary'}" data-floor="${ev.n}">Again</button>${ev.won && next ? `<button type="button" class="primary" data-floor="${next}">Floor ${next}</button>` : ''}</div>`;
+    el.innerHTML = floorCardHtml(ev, (k) => goodImg(k, 'small') || goodImg(k));
     el.classList.remove('hidden');
   }
+  const floorHud = new FloorHud($('fl-hud'), () => { if (world && world.delve && world.delve.floor) { if (world.delve.state === 'done') return applyNow({ type: 'floor', do: 'leave' }); confirmModal({ title: 'Leave this floor?', html: '<p>The run is lost, and nothing else is. You can come back to it at once.</p>', ok: 'Leave', cancel: 'Stay', onOk: () => applyNow({ type: 'floor', do: 'leave' }) }); } }); // (2.107.0)
   function drawRealmBar() {
     { const S = $('realm-floor'); if (S && !S.options.length) S.innerHTML = Array.from({ length: FLOORS.n }, (_, i) => i + 1).map((n) => `<option value="${n}">${n} · level ${floorLevel(n)} · ${floorSays(n)}</option>`).join(''); }
     const bar = $('realm-bar'); if (!bar) return;
@@ -13322,14 +13296,20 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         hud.banner(ev.choice === 'rest' ? 'He lies down' : 'He keeps walking', ev.choice === 'rest' ? 'You have the red scarf. Take it to Pip.' : 'Tell Pip.');
         break;
       case 'floorStart': // (30 Dec) the floors (sim/floors.js)
-        floorCard(null); hud.banner(ev.wall ? `Floor ${ev.n} · ${ev.wall === 'big' ? 'big wall' : 'small wall'}` : `Floor ${ev.n} · ${ev.twist}`, ev.wall ? `${ev.boss}, level ${ev.level}. You have ${Math.round(ev.limit / 60)} minutes.` : ev.say); sfx.wave(!!ev.wall);
+        floorCard(null); hud.banner(`Floor ${ev.n}${ev.wall === 'big' ? ': a big wall' : ev.wall ? ': a wall' : ev.twist ? `: ${ev.twist}` : ''}`, ev.say || (ev.wall ? `${ev.boss} waits at the end of this one.` : 'Fill the gauge, and the blade takes you to its boss.')); sfx.wave(!!ev.wall); if (!realmOn || realmTryNow) teach('spiritfloor');
         break;
-      case 'floorWave':
-        if (ev.n > 1) { hud.feedText(ev.n === ev.of ? 'The last wave.' : `Wave ${ev.n} of ${ev.of}.`); sfx.wave(false); }
+      case 'floorClumps':
+        for (const [x, z] of ev.at) if (renderer.vfx) { renderer.vfx.impact({ x, z, radius: 2.6, color: ev.strong ? 0xff8a5a : 0xc9a2ff, color2: 0x4a2a8a, power: 0.7 }); renderer.vfx.decal && renderer.vfx.decal({ x, z, kind: 'ring', size: 5.6, color: ev.strong ? 0xff8a5a : 0xb88aff, dur: 0.8, alpha: 0.8 }); }
+        sfx.wave(!!ev.strong);
         break;
-      case 'floorUp':
-        if (renderer.vfx) renderer.vfx.impact({ x: ev.x, z: ev.z, radius: 1.6, color: 0xc9a2ff, color2: 0x6a2a8a, power: 0.6 });
-        hintOnce('floorup', 'They get up again. Bring them all down close together.', 5);
+      case 'floorFull':
+        hud.banner('The gauge is full', `${ev.boss} is waking. Get ready.`); sfx.levelUp(); hud.screenFlash(0.3);
+        break;
+      case 'floorBoss':
+        hud.banner(ev.name, `${ev.wall === 'big' ? 'A big wall. ' : ev.wall ? 'A wall. ' : ''}${floorClock(ev.left)} left.`); sfx.wave(true);
+        break;
+      case 'floorNo':
+        if (net && ev.hero !== undefined && ev.hero !== net.pid) break; hud.hint(ev.why, 4); sfx.ui();
         break;
       case 'floorEnd':
         if (net && ev.hero !== undefined && ev.hero !== net.pid) break;
@@ -15631,7 +15611,7 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     hud.update(world, renderer, dt);
     cancelFrame(dt); // (2.72.0)
     if (dmgLines) dmgLines.tick(dt, (x, y, z) => renderer.project(x, y, z)); // (2.72.0)
-    runUi.frame(renderer);
+    runUi.frame(renderer); floorHud.step(world);
     if (pings) pings.update(world, renderer, dt, net ? net.pid : 0); // (2.65.0)
     partyDraw();
     const tHud = performance.now();

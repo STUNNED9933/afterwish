@@ -109,18 +109,6 @@ export const TUTORIALS = {
       { title: 'Its signature', text: '<b>Twice a fight, each boss does its own thing.</b> The bar under its name says what to do about it.', next: true },
     ],
   },
-  /** (2.68.0) The Echo Rift (sim/echorun.js): played the first time the crack in Haven is opened. */
-  echorift: {
-    name: 'The Echo Rift',
-    about: 'A run through a place that is coming apart, and cards at the end of it.',
-    where: 'the crack in the ring of stones, in the west of Haven',
-    steps: () => [
-      { title: 'Pick a tier', text: '<b>Each tier is a level of its own.</b> Beat one and the next opens.', target: '.rn-tier', next: true },
-      { title: 'Keep moving', text: '<b>The ground goes dark behind you, and the dark hurts.</b> Clear a lane and its gate opens. The line at the top shows you and the dark.', target: '.rn-how', next: true },
-      { title: 'Six cards', text: '<b>Time, glints and falls make your grade</b>, and the grade says how many cards you turn.', target: '.rn-best', next: true },
-      { title: 'What it costs', text: '<b>One Starglass Shard.</b> Elites and bosses carry them, and an S gives it back.', target: '.rn-go', next: true },
-    ],
-  },
   /** (2.16.0) The Echo Gauntlet (sim/gauntlet.js): played the first time its panel opens at the Echo Ring. */
   gauntlet: {
     name: 'The Echo Gauntlet',
@@ -483,16 +471,30 @@ export const TUTORIALS = {
       ];
     },
   },
-  spirit: {
-    about: 'The Sleeping Blade: five timed halls, and what they pay.',
-    name: 'The Spirit Realm',
+  spirit: { // (2.107.0) sim/floors.js, ui/floors.js
+    about: 'The Sleeping Blade: its floors, their stars, and what they pay.',
+    name: 'The Sleeping Blade',
     steps: () => {
-      const open = () => !!document.querySelector('#talk:not(.hidden) .sp-depth');
+      const open = () => !!document.querySelector('#talk:not(.hidden) .fl-wrap'), back = { target: () => document.getElementById('btn-spirit'), text: 'Open the Blade again to go on.' };
       return [
         { target: () => (open() ? null : document.getElementById('btn-spirit')), title: 'The Sleeping Blade', text: '<b>A sword that pulls you somewhere else.</b> You carry it beside your own weapon now.', do: 'Press the Blade button', click: true, until: open },
-        { target: () => document.getElementById('talk-line'), title: 'Five halls, five minutes', text: '<b>Three halls of packs, the keepers, then its heart.</b> The clock runs the whole time, and you have three lives.', next: true, lost: { target: () => document.getElementById('btn-spirit'), text: 'Open the Blade again to go on.' } },
-        { target: () => document.querySelector('#talk .sp-tiles'), title: 'Depths', text: '<b>Each depth has its own level, and stays that strong.</b> Come back stronger and you go through it faster. The deep ones are best with friends, and pay more for each hero there.', next: true, lost: { target: () => document.getElementById('btn-spirit'), text: 'Open the Blade again to go on.' } },
-        { target: () => document.querySelector('#talk .sp-draw'), title: 'Draw it', text: '<b>Three clears a day pay in full, new every day.</b> The third gives an Anvil Ward, which saves a piece from breaking. Draw it out of a fight, in town or on the road.', next: true, lost: { target: () => document.getElementById('btn-spirit'), text: 'Open the Blade again to go on.' } },
+        { target: () => document.querySelector('#talk .fl-tiles'), title: 'Floors', text: '<b>Clear one and the next opens.</b> Each has its own level and stays that strong. Every fifth floor is a wall: come back stronger, or play it better.', next: true, lost: back },
+        { target: () => document.querySelector('#talk .fl-pays'), title: 'Stars', text: '<b>The faster you are, the more stars.</b> Stars add up to prizes, and the first three clears each day pay in full.', next: true, lost: back },
+        { target: () => document.querySelector('#talk .sp-draw'), title: 'Go in', text: '<b>You go alone.</b> Everybody meets the same rooms on the same floor, so the leaderboard is fair.', next: true, lost: back },
+      ];
+    },
+  },
+  spiritfloor: { // (2.107.0) played on the first floor walked into
+    about: 'How a floor goes: rooms, the gauge, and the boss.',
+    name: 'On a floor',
+    where: 'any floor of the Sleeping Blade',
+    steps: ({ world }) => {
+      const D = () => { const w = world(); return w && w.delve && w.delve.floor ? w.delve : null; }, share = () => { const d = D(); return !d || d.room ? 1 : (d.got || 0) / Math.max(1, d.need || 1); }, hud = () => document.getElementById('fl-hud');
+      return [
+        { target: () => document.getElementById('minimap'), title: 'Walk into a room', text: '<b>Nobody is there until you are.</b> The map in the corner fills in as you go.', do: 'Go on to the next room', until: () => !D() || share() > 0 || (world().enemies || []).some((e) => e.realm && !e.dead) },
+        { target: hud, title: 'Fill the gauge', text: '<b>Every enemy that falls fills it.</b> There are more than you need, so you can leave a room out.', do: 'Beat a few of them', until: () => share() >= 0.2 },
+        { target: () => document.getElementById('minimap'), title: 'The red skull', text: '<b>That room has a strong one in it.</b> It fills the gauge six times as fast.', do: 'Fill the gauge past half', until: () => share() >= 0.6 },
+        { target: hud, title: 'Then the boss', text: '<b>At full, the blade takes you to it.</b> The clock keeps running all the way to the end.', do: 'Fill it', until: () => share() >= 1 },
       ];
     },
   },

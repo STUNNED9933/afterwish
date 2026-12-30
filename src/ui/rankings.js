@@ -19,7 +19,7 @@ export function makeRankings({ el, esc, classes, specs, send, online, pidOf, ins
     else {
       const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`; // (2.21.0)
       const big = (n) => (n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 1 : 2) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'K' : String(n));
-      body = `<table class="rk-table"><thead><tr><th>#</th><th>Hero</th><th>Class</th>${S.by === 'realm' ? '<th class="rk-n">Depth</th><th class="rk-n">Best time</th>' : S.by === 'boss' ? '<th>Strongest boss beaten</th><th class="rk-n">Best time</th>' : ''}<th class="rk-n">Level</th><th class="rk-n">Combat Power</th><th></th></tr></thead><tbody>${g.rows.map((r) => {
+      body = `<table class="rk-table"><thead><tr><th>#</th><th>Hero</th><th>Class</th>${S.by === 'realm' ? '<th class="rk-n">Floor</th><th class="rk-n">Best time</th>' : S.by === 'boss' ? '<th>Strongest boss beaten</th><th class="rk-n">Best time</th>' : ''}<th class="rk-n">Level</th><th class="rk-n">Combat Power</th><th></th></tr></thead><tbody>${g.rows.map((r) => {
         const pid = r.me ? null : pidOf(r.name);
         return `<tr class="${r.me ? 'rk-me' : ''}${r.place <= 3 ? ' rk-top' + r.place : ''}"><td class="rk-place">${r.place}</td><td><b>${esc(r.name)}</b>${r.me ? ' <span class="rk-you">you</span>' : ''}</td><td>${esc((specs[r.spec] && specs[r.spec].name) || (classes[r.cls] && classes[r.cls].name) || '')}</td>${S.by === 'realm' ? `<td class="rk-n rk-key">${r.realm ? r.realm[0] : '–'}</td><td class="rk-n rk-key">${r.realm && r.realm[1] > 0 ? clock(r.realm[1]) : '–'}</td>` : S.by === 'boss' ? `<td class="rk-key">${r.boss ? esc((bosses[r.boss[2]] || r.boss[2]) + (r.boss[3] ? ' (Hard)' : '')) : '–'}</td><td class="rk-n rk-key">${r.boss ? clock(r.boss[1]) : '–'}</td>` : ''}<td class="rk-n${S.by === 'level' ? ' rk-key' : ''}">${r.level}</td><td class="rk-n${S.by === 'cp' ? ' rk-key' : ''}">${r.cp ? big(r.cp) : '–'}</td><td>${pid != null ? `<button type="button" class="tiny" data-inspect="${pid}" title="See this hero's gear and power">Inspect</button>` : ''}</td></tr>`;
       }).join('')}</tbody></table>
@@ -27,10 +27,10 @@ export function makeRankings({ el, esc, classes, specs, send, online, pidOf, ins
       <p class="setting-desc rk-mine">${g.me ? `Your best hero here is <b>${esc(g.me.name)}</b>, at place <b>${g.me.place}</b>. <button type="button" class="tiny" data-go="-1">Show me</button>` : 'None of your heroes is listed here yet. A hero is listed once it has been saved on the server world.'}</p>`;
     }
     el.innerHTML = `<div class="rk-top"><b>Rankings</b><button type="button" class="tiny" data-close>Close <kbd>Esc</kbd></button></div>
-      ${seg('by', [['cp', 'Combat Power'], ['realm', 'Spirit Realm'], ['boss', 'Boss clears'], ['level', 'Level']], S.by)}
+      ${seg('by', [['cp', 'Combat Power'], ['realm', 'Highest floor'], ['boss', 'Boss clears'], ['level', 'Level']], S.by)}
       ${seg('cls', [['', 'Everyone']].concat(Object.keys(classes).map((id) => [id, classes[id].name])), S.cls)}
       <div class="rk-body">${body}</div>
-      <p class="setting-desc">${S.by === 'realm' ? 'The deepest depth of the Spirit Realm each hero has cleared, and their fastest clear of it (More, then Blade, from level 30).' : S.by === 'boss' ? 'The strongest Boss Hall boss each hero has beaten (by its level; a Hard clear above the Normal one of the same boss), and their fastest time against it.' : 'Online heroes can be inspected: their gear, skills and Combat Power.'} The list updates about every half minute.</p>`;
+      <p class="setting-desc">${S.by === 'realm' ? 'The highest floor of the Sleeping Blade each hero has cleared, and their fastest clear of it (More, then Blade, from level 10).' : S.by === 'boss' ? 'The strongest Boss Hall boss each hero has beaten (by its level; a Hard clear above the Normal one of the same boss), and their fastest time against it.' : 'Online heroes can be inspected: their gear, skills and Combat Power.'} The list updates about every half minute.</p>`;
   }
   el.addEventListener('click', (ev) => {
     const b = ev.target.closest('button');
@@ -43,7 +43,8 @@ export function makeRankings({ el, esc, classes, specs, send, online, pidOf, ins
   });
   const api = {
     get open() { return !el.classList.contains('hidden'); },
-    toggle(force) {
+    toggle(force, by = null) {
+      if (by) { S.by = by; S.cls = ''; }
       const open = force != null ? force : el.classList.contains('hidden');
       el.classList.toggle('hidden', !open);
       if (!open) { if (onClose) onClose(); return; }

@@ -78,7 +78,7 @@ function growWords() {
   return [
     item('Combat Power', 'One number for how strong you are: level, gear and skills together. Bosses and maps say what they ask for.'),
     item('Upgrade (+)', 'The Anvil raises a piece one step at a time. Up to +10 it can never break; past that an Anvil Ward saves it if it would.', 'A piece that does break leaves an Imprint of itself: press it, at the Anvil, onto another piece for the same slot, and that one takes its flames, Bonus Lines, + and stars.'),
-    item('Echo Rift', 'A run ahead of the dark, from the crack in the west of Haven: four stretches, a guardian, and cards for how well you ran. It costs a Starglass Shard.', 'Elites and bosses carry the shards. An S gives yours back.'),
+    item('The Sleeping Blade', 'A dungeon of floors, climbed alone, from level 10. Clear rooms to fill the gauge, then beat the boss before five minutes are up.', 'More, then Blade; or the crack in the west of Haven.'),
     item('Flames', 'Bonus stats on a piece of gear. Recasting Sand rolls them again; Starfire rolls them better.'),
     item('Bonus Lines', 'Up to three extra stats on a piece. Prisms roll them again.'),
     item('Immortal', 'The best flames a piece can have: six stars. The daily bosses give such pieces, and Crake, in Haven, trades them.'),

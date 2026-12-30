@@ -1,4 +1,4 @@
-import { floorStars, floorSays } from '../sim/floors.js'; // (30 Dec)
+import { drawRooms } from './floors.js'; // (2.107.0)
 import { RUNES } from '../sim/runes.js'; // (2.77.4)
 import { MENDER } from '../sim/mender.js';
 import { featLine } from './featcard.js'; // (2.64.0)
@@ -357,7 +357,7 @@ function goalWords(q) {
   if (g.job) return "Take your First Job: see your instructor by the well in Haven, and pass their test"; // (1.91)
   if (g.upgrade) return "Upgrade a piece of gear at Bram's anvil (in Haven)"; // (1.28)
   if (g.expedition) return 'Open the Expedition (the HUD button) and collect its Seals'; // (2.6.2)
-  if (g.spirit) return 'Draw the Sleeping Blade (More, then Blade) and clear the Spirit Realm once'; // (2.21.0)
+  if (g.spirit) return 'Draw the Sleeping Blade (More, then Blade) and clear a floor'; // (2.21.0)
   if (g.fish) return g.fish > 1 ? `Catch ${g.fish} fish (any pool)` : 'Catch a fish (any pool)'; // (2.4.2) the angler's
   if (g.gather) return `Bring ${g.gather} ${g.item ? (g.gather > 1 && !/(s|glass)$/.test(g.item) ? g.item.replace(/^(\S+)( of .*)$|^(.*)$/, (_, a, b, c) => (a ? `${a}s${b}` : `${c}s`)) : g.item).toLowerCase() : 'of them'}, from ${g.enemy ? plural(ENEMIES[g.enemy].name) : 'enemies'}${g.map ? ' in ' + MAPS[g.map].name : ''}`; // (2.4.2) a road quest's "bring me these"
   if (g.nmTrial) return `Beat a Nightmare boss with ${g.nmTrial} or more ranks wagered (the Nightmare board), as ${q.job && SPECS[q.job] ? SPECS[q.job].name : 'your subclass'}`; // (1.24)
@@ -1543,10 +1543,8 @@ export class Hud {
     if (world.mode === 'explore' && world.merchant && !et) et = `A travelling merchant is here for ${Math.ceil(world.merchant.left / 60)} more minute${world.merchant.left > 60 ? 's' : ''}`;
     // (2.21.0) a Spirit Realm run: its clock, in the line everyone in the run reads (and red in its last minute)
     const realmRun = world.mode === 'explore' && world.delve && world.delve.realm && world.map && world.map.id === 'delve' ? world.delve : null;
-    if (realmRun && realmRun.floor) { // (30 Dec) a floor (sim/floors.js): its wave, its clock, and the stars still to be had by it
-      const n = realmRun.floor, left = Math.max(0, Math.ceil(realmRun.limit - (realmRun.clock || 0))), st = floorStars(n, realmRun.clock || 0);
-      et = `Floor ${n} · ${realmRun.state === 'done' ? (realmRun.won ? 'cleared' : 'out of time') : `${realmRun.waves ? `wave ${realmRun.wave || 1} of ${realmRun.waves}` : floorSays(n)} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} · ${'★'.repeat(st)}${'☆'.repeat(3 - st)}`}`;
-      warnEv = realmRun.state !== 'done' && left <= 20;
+    if (realmRun && realmRun.floor) { // (2.107.0) a floor has a clock and a gauge of its own (ui/floors.js)
+      et = '';
     } else if (realmRun) {
       const left = Math.max(0, Math.ceil((realmRun.limit || 300) - (realmRun.clock || 0)));
       et = realmRun.state === 'done' ? ((realmRun.clock || 0) < (realmRun.limit || 300) ? 'The Spirit Realm · cleared. The tear leads back.' : 'The Spirit Realm · the blade sleeps. The tear leads back.') : `The Spirit Realm · depth ${realmRun.tier} · hall ${Math.min(realmRun.rooms, realmRun.room + 1)} of ${realmRun.rooms} · ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
@@ -1560,8 +1558,7 @@ export class Hud {
     $('event-box').classList.toggle('warn', warnEv);
 
     // the Spirit Realm's clock
-    $('rift-box').classList.toggle('hidden', !realmRun);
-    { const n = (realmRun && realmRun.floor) || 0; if (n !== this.lastFloor) { this.lastFloor = n; $('rift-box').classList.toggle('floor', !!n); } } // (30 Dec) the marks for three stars and two (style.css)
+    $('rift-box').classList.toggle('hidden', !realmRun || !!realmRun.floor);
     if (realmRun) { // (2.21.0) a bar emptying with the clock
       $('rift-fill').style.transform = `scaleX(${realmRun.state === 'done' ? 0 : Math.max(0, 1 - (realmRun.clock || 0) / Math.max(1, realmRun.limit || 300))})`;
       $('rift-box').classList.toggle('late', realmRun.state !== 'done' && (realmRun.limit || 300) - (realmRun.clock || 0) <= 60);
@@ -1929,7 +1926,7 @@ export class Hud {
     const qk = this.questKillTargets(world); // (1.26.3)
     // (2.78.2) the place's name and the boss's bar at the top: what an enemy up there has over its head goes under them, not through them (measured twice a second)
     const tn0 = performance.now(); if (!this.topAt || tn0 - this.topAt > 500) {
-      this.topAt = tn0; const R = ['wave-box', 'rift-box', 'event-box', 'boss-box'].map((id) => { const el = $(id); return el && !el.classList.contains('hidden') ? el.getBoundingClientRect() : null; }).filter((r) => r && r.width > 0 && r.height > 0);
+      this.topAt = tn0; const R = ['wave-box', 'rift-box', 'fl-hud', 'event-box', 'boss-box'].map((id) => { const el = $(id); return el && !el.classList.contains('hidden') ? el.getBoundingClientRect() : null; }).filter((r) => r && r.width > 0 && r.height > 0);
       this.topRow = R.length ? { l: Math.min(...R.map((r) => r.left)), r: Math.max(...R.map((r) => r.right)), b: Math.max(...R.map((r) => r.bottom)) } : null;
     }
     const top = this.topRow;
@@ -2139,6 +2136,7 @@ export class Hud {
     dot(0, 0, S / 2 - 2, 'rgba(10,13,22,0.85)');
     g.strokeStyle = '#363d53';
     g.stroke();
+    if (world.map.dun && world.delve) drawRooms(g, world.map.dun, world.delve.seen, X, Y, k); // (2.107.0) a floor's rooms
     for (const ob of world.map.obstacles) {
       if (ob.kind === 'house') dot(ob.x, ob.z, 4, '#b9a98c');
       else if (ob.kind === 'tree') dot(ob.x, ob.z, 1.3, 'rgba(88,201,139,0.45)');
@@ -2330,7 +2328,7 @@ export class Hud {
         }
         for (const ob of world.map.obstacles) {
           if (ob.id === 'echorift') { // (2.68.0)
-            const el = document.createElement('div'); el.className = 'plabel way ring rift'; el.textContent = 'The Echo Rift';
+            const el = document.createElement('div'); el.className = 'plabel way ring rift'; el.textContent = 'The Sleeping Blade'; // (2.107.0)
             this.worldUi.appendChild(el); this.portalLabels.push({ el, gate: ob, h: 4.6 });
           }
           if (ob.kind !== 'ring') continue;

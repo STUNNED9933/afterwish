@@ -1,103 +1,242 @@
-// (30 December 2026, not open yet: CONFIG.FLOORS) The floors: one short fight each, a clock, three stars, a small wall every fifth and a big one every tenth (docs/design/tower.md). Ko Ko: "a dungeon type system where
-// there is a time limit to clear for max stars for many different floors ... with a leaderboard"; "i want there to be walls for players to hit and strive to overcome. likely every 10 levels (big wall) or 5 levels
-// (small wall)"; "it is fine for players to crush the early ones, that is their reward". So a floor's strength is its own and never moves with the hero. A floor is a run of the Spirit Realm with one hall (`delve.floor`).
+// (2.107.0) The Sleeping Blade, floor by floor. Ko Ko, 30 December 2026: "echo rift is completely different from what i wanted, so is sword ... focus on the dungeon aspect, pay attention to the map and how enemies spawn in
+// clumps as the player enter new rooms, trying to fill the gauge to reach 100% to enter the boss room. Also they were supposed to be the same idea, so you can merge them, while removing the entry requirement ... i was
+// thinking this should be a solo mode as there will be a leaderboard of who can reach the highest floor that players will strive for."
+//
+// One dungeon in place of the Echo Rift (sim/echorun.js) and the Sleeping Blade's halls (sim/spirit.js). A floor:
+// - Rooms and the ways between them, cut out of the dark (floorPlan). The same for everybody who comes to that floor, so it can be learnt and its times compared.
+// - Nobody is there until you walk in. Then they come up in clumps, and when those are nearly down, the room's next clumps. Strong ones wait in the rooms marked on the map.
+// - Every one that falls fills the gauge. There are more of them than it needs (FLOORS.spare), so a room can be left out: which one is yours to choose.
+// - Full, and the blade takes you to whoever it could not finish. The clock has been running all along: five minutes, three stars under half of it.
+// - Alone, always. Its strength is its own and never moves with the hero (2.56.0's rule). Every fifth floor's boss is a wall, every tenth's a bigger one ("i want there to be walls for players to hit and strive to overcome").
+//
+// A floor is a delve (world.js) with `realm` and `floor` set, as the halls were: a copy of its own on the server world.
 import { ENEMIES } from './defs.js';
-import { dCos, dSin } from './dmath.js';
+import { dCos, dSin, dHypot } from './dmath.js';
+import { makeRng } from './rng.js';
 import { G_POOL, G_TUNE, gLowHp } from './gauntlet.js';
 import { SPIRIT, spiritFoes } from './spirit.js';
 import { ELITE } from './endgame.js';
+import { MAPS, buildMap } from './maps.js';
+import { dayOf } from './bosshall.js';
 
 export const FLOORS = {
-  n: 50, rise: 40, from: 30, to: 200, // the first forty climb from level 30 to 200; the last ten stay at 200 and only grow harder
-  limit: { pack: 120, keepers: 150, small: 180, big: 240 }, // seconds
-  stars: [0.7, 0.45], // of the clock: two stars, three
+  n: 100, minLevel: 10, rise: 60, from: 10, to: 200, // the first sixty climb from level 10 to 200; the forty past them stay at 200 and only grow harder: nobody is meant to see the end of them soon
+  limit: 300, stars: [225, 150], // seconds: the clock; two stars; three
+  spare: 1.36, // there are this many times as many (by what they are worth) as the gauge asks for
+  elite: 6, // a strong one is worth this many ordinary ones
+  late: 0.07, lateDmg: 0.025, // past the sixtieth: each floor this much more health and bite again
+  lives: 3, whisk: 2.4, // seconds between the gauge full and the boss's room
+  daily: 3, thin: 1 / 3, // full pay this many clears a day
   wall: { parry: 2, broken: 1.9 }, // at a wall a parry fills the Break this many times as fast, and a Broken boss takes this much (1.3 elsewhere): hands are the other way through, beside strength
-  aim: { pack: 0.55, keepers: 0.6, small: 1, big: 1.3 }, // what a middling hero of the floor's own level needs of it (tools/floorfit.mjs): a wall asks for more than that hero has
-  late: 0.12, // and past the fortieth each floor asks this much more again: the last ten are for those who have everything
 };
 export const floorLevel = (n) => (n >= FLOORS.rise ? FLOORS.to : FLOORS.from + Math.round(((n - 1) * (FLOORS.to - FLOORS.from)) / (FLOORS.rise - 1)));
-export const floorKind = (n) => (n % 10 === 0 ? 'big' : n % 5 === 0 ? 'small' : n % 5 === 4 ? 'keepers' : 'pack');
-/** What a middling hero of the floor's level needs of its clock. */
-export const floorAim = (n) => FLOORS.aim[floorKind(n)] * (1 + FLOORS.late * Math.max(0, n - FLOORS.rise));
-export const floorLimit = (n) => FLOORS.limit[floorKind(n)];
-export const floorStars = (n, secs) => { const k = secs / floorLimit(n); return k > 1 ? 0 : k <= FLOORS.stars[1] ? 3 : k <= FLOORS.stars[0] ? 2 : 1; };
-/**
- * An ordinary floor is wave after wave of the level's own enemies, never a few with a boss's health: with those, a skill that takes a share of what is left (the Assassin's, the Soulstitcher's thread) ended a floor in a
- * fifth of the time the middle path needed, and others took twice it (measured 30 December 2026). The next wave comes when most of the last is down, so whoever sweeps well is never made to wait.
- */
-export const WAVES = { pack: { n: 7, count: 9, next: 3 }, keepers: { n: 4, keep: 2, count: 4, next: 1 } };
-/** What is odd about an ordinary floor: one thing each. */
+export const floorKind = (n) => (n % 10 === 0 ? 'big' : n % 5 === 0 ? 'small' : 'plain');
+export const floorStars = (n, secs) => (secs > FLOORS.limit ? 0 : secs <= FLOORS.stars[1] ? 3 : secs <= FLOORS.stars[0] ? 2 : 1);
+/** The floor a hero of this level is ready for. */
+export const floorFor = (level) => { let n = 1; while (n < FLOORS.rise && floorLevel(n + 1) <= level) n++; return n; };
+/** What is odd about a floor: one thing each. */
 export const TWISTS = {
-  1: { id: 'waves', name: 'One after another', say: 'The next lot come when most of the last are down.' },
-  2: { id: 'banner', name: 'The bannerman', say: 'One in each wave glows gold. While he stands, the others take a quarter of the damage.' },
+  2: { id: 'banner', name: 'The bannerman', say: 'One in each clump glows gold. While he stands, the rest take a quarter of the damage.' },
   3: { id: 'swift', name: 'Fast on their feet', say: 'They run faster and strike sooner.' },
-  4: { id: 'keepers', name: 'The keepers', say: 'Two strong ones in every wave.' },
-  6: { id: 'together', name: 'All or none', say: 'Whoever falls gets up again after eight seconds, unless they have all fallen.' },
+  4: { id: 'keepers', name: 'More strong ones', say: 'Strong enemies fill the gauge six times as fast. There are more of them here.' },
+  6: { id: 'many', name: 'Crowds', say: 'Twice as many, half as tough. Bring them together.' },
   7: { id: 'volatile', name: 'They burst', say: 'Step away from each one as it falls.' },
   8: { id: 'shielded', name: 'Shields up', say: 'Every one has a shield. A parry breaks it at once.' },
-  9: { id: 'keepers', name: 'The keepers\' guard', say: 'Two strong ones in every wave, and a bannerman with them.' },
+  9: { id: 'banner', name: 'The bannerman', say: 'One in each clump glows gold. While he stands, the rest take a quarter of the damage.' },
 };
 export const floorTwist = (n) => TWISTS[n % 10] || null;
+/** What each ten floors look like. */
+export const FLOOR_LOOKS = ['greenwood', 'fen', 'ridge', 'keep', 'frost', 'dunes', 'hollow', 'spire', 'maw', 'sanctum'];
+export const floorLook = (n) => FLOOR_LOOKS[Math.floor((n - 1) / 10) % FLOOR_LOOKS.length];
 const POOL = G_POOL.filter((t) => !/^bh_/.test(t)); // (the Boss Hall's six are met there)
-export const floorBoss = (n) => (n % 5 ? null : POOL[(n / 5 - 1) % POOL.length]);
-// @floor-fit (tools/floorfit.mjs rewrites from here to the end marker): each floor's [health, damage]
-export const FLOOR_FIT = { 1: [2.85, 1], 2: [1.25, 1], 3: [4.17, 1], 4: [4.91, 1], 5: [3.15, 1], 6: [1.34, 1], 7: [2.07, 1], 8: [1.61, 1], 9: [2.68, 1], 10: [5.63, 1], 11: [5.18, 1], 12: [1.99, 1], 13: [2.4, 1], 14: [8.79, 1], 15: [3.29, 1], 17: [3.69, 1], 18: [4.39, 1], 19: [5.16, 1], 20: [8.31, 1], 21: [2.82, 1], 23: [2.57, 1], 24: [9.11, 1], 25: [4.35, 1], 27: [5.66, 1], 28: [2.56, 1], 29: [4.22, 1], 30: [7.61, 1], 31: [8.21, 1], 32: [3.79, 1], 33: [3.78, 1], 34: [10.4, 1], 35: [5.27, 1], 36: [3.44, 1], 37: [5.12, 1], 38: [2.87, 1], 39: [15.8, 1], 40: [18.7, 1], 41: [26.9, 1], 42: [11.5, 1], 43: [25.6, 1], 44: [65, 1], 45: [15.1, 1], 46: [20.8, 1], 47: [42.2, 1], 48: [29.6, 1], 49: [46.3, 1], 50: [35.7, 1] };
+/** Whose room it ends in: the walls' in order, the others' between them. */
+export const floorBoss = (n) => (n % 5 ? POOL[(n * 7 + Math.floor(n / 5)) % POOL.length] : POOL[(n / 5 - 1) % POOL.length]);
+export const floorSays = (n) => { const k = floorKind(n), T = floorTwist(n); return k === 'big' ? 'Big wall' : k === 'small' ? 'Wall' : T ? T.name : 'Rooms'; };
+// @floor-fit (tools/floorfit.mjs rewrites from here to the end marker): at some floors, how tough the crowd is and how tough the boss is; between them, a line
+export const FLOOR_FIT = { 1: [0.478, 0.0935], 5: [1.09, 0.219], 12: [3.28, 0.831], 22: [5.86, 1.17], 31: [7.56, 1.23], 41: [3.35, 0.809], 51: [11.2, 1.23], 60: [16.5, 2.3] };
 // @floor-fit-end
-/** One floor in words, for a list: what stands there. */
-export const floorSays = (n) => { const k = floorKind(n), T = floorTwist(n); return k === 'big' ? 'Big wall' : k === 'small' ? 'Small wall' : T.name; };
-export const floorFit = (n) => FLOOR_FIT[n] || [1, 1];
+/** [the crowd's health, the boss's health] at a floor. */
+export function floorFit(n) {
+  const K = Object.keys(FLOOR_FIT).map(Number).sort((a, b) => a - b); if (n <= K[0]) return FLOOR_FIT[K[0]]; const late = 1 + FLOORS.late * Math.max(0, n - FLOORS.rise);
+  for (let i = 1; i < K.length; i++) if (n <= K[i]) { const t = (n - K[i - 1]) / (K[i] - K[i - 1]), a = FLOOR_FIT[K[i - 1]], b = FLOOR_FIT[K[i]]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; }
+  const L = FLOOR_FIT[K[K.length - 1]]; return [L[0] * late, L[1] * late];
+}
+export const WALL = { plain: 1, small: 2.4, big: 3.6 }; // a wall's boss, beside the floors round it
 
+// ---- the ground: a grid of two-metre squares, walked on or solid
+export const CELL = 2;
+/** The rooms of floor `n` and the ways between: { n, W, H, x0, z0, walk (one letter a square), rooms: [{ x, z, w, h, kind, far }], links, half }. The same every time it is asked. */
+const plans = new Map();
+export function floorPlan(n) {
+  if (plans.has(n)) return plans.get(n);
+  const rng = makeRng(n * 9173 + 41), int = (a, b) => a + Math.floor(rng() * (b - a + 1)), count = Math.min(9, 5 + Math.floor(n / 14)), PX = 19, PZ = 17;
+  const at = [{ i: 0, j: 0, up: -1 }], links = [], has = (i, j) => at.findIndex((r) => r.i === i && r.j === j), D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  while (at.length < count) {
+    const from = rng() < 0.62 ? at.length - 1 : int(0, at.length - 1), free = D4.filter(([a, b]) => has(at[from].i + a, at[from].j + b) < 0 && Math.abs(at[from].i + a) < 3 && Math.abs(at[from].j + b) < 3);
+    if (!free.length) continue; const [a, b] = free[int(0, free.length - 1)]; at.push({ i: at[from].i + a, j: at[from].j + b, up: from }); links.push([from, at.length - 1]);
+  }
+  // now and then a second way round, so that nobody has to walk back
+  for (let q = 0; q < at.length; q++) for (const [a, b] of [[1, 0], [0, 1]]) { const o = has(at[q].i + a, at[q].j + b); if (o >= 0 && !links.some(([x, y]) => (x === q && y === o) || (x === o && y === q)) && rng() < 0.3) links.push([q, o]); }
+  const size = at.map((_, i) => (i ? [int(11, 14), int(10, 12)] : [9, 9])), iLo = Math.min(...at.map((r) => r.i)), iHi = Math.max(...at.map((r) => r.i)), jLo = Math.min(...at.map((r) => r.j)), jHi = Math.max(...at.map((r) => r.j));
+  const W = (iHi - iLo + 1) * PX + 4, H = (jHi - jLo + 1) * PZ + 4, G = Array.from({ length: H }, () => new Uint8Array(W)), mid = at.map((r) => [2 + (r.i - iLo) * PX + (PX >> 1), 2 + (r.j - jLo) * PZ + (PZ >> 1)]);
+  const fill = (x, z, w, h, v) => { for (let b = z; b < z + h; b++) for (let a = x; a < x + w; a++) if (b > 0 && a > 0 && b < H - 1 && a < W - 1) G[b][a] = v; };
+  mid.forEach(([x, z], i) => fill(x - (size[i][0] >> 1), z - (size[i][1] >> 1), size[i][0], size[i][1], 1));
+  for (const [a, b] of links) { const [x1, z1] = mid[a], [x2, z2] = mid[b]; if (z1 === z2) fill(Math.min(x1, x2), z1 - 2, Math.abs(x1 - x2), 4, 1); else fill(x1 - 2, Math.min(z1, z2), 4, Math.abs(z1 - z2), 1); }
+  // something to fight round: a block or two in the bigger rooms, never across a way in
+  mid.forEach(([x, z], i) => { if (!i) return; const w = size[i][0], h = size[i][1]; for (const [sx, sz] of [[-1, -1], [1, 1], [1, -1], [-1, 1]]) if (rng() < 0.42 && w >= 12) fill(x + sx * 4 - 1 + (sx > 0 ? 0 : 0), z + sz * (h >= 11 ? 4 : 3) - 1, 2, h >= 12 ? 2 : 1, 0); });
+  const half = CELL / 2, x0 = -W * half, z0 = -H * half, hops = at.map(() => -1); hops[0] = 0; for (let k = 0; k < at.length; k++) for (const [a, b] of links) { if (hops[a] >= 0 && (hops[b] < 0 || hops[b] > hops[a] + 1)) hops[b] = hops[a] + 1; if (hops[b] >= 0 && (hops[a] < 0 || hops[a] > hops[b] + 1)) hops[a] = hops[b] + 1; }
+  const rooms = mid.map(([x, z], i) => ({ x: x0 + x * CELL + (size[i][0] % 2 ? half : 0), z: z0 + z * CELL + (size[i][1] % 2 ? half : 0), w: size[i][0] * CELL, h: size[i][1] * CELL, kind: i ? 'foes' : 'start', far: hops[i] }));
+  const strong = 1 + (count > 6 ? 1 : 0) + (n % 10 === 4 ? 2 : 0); rooms.map((r, i) => [i, r.far + rng() * 0.9]).slice(1).sort((a, b) => b[1] - a[1]).slice(0, strong).forEach(([i]) => { rooms[i].kind = 'strong'; });
+  const plan = { n, W, H, x0, z0, walk: G.map((r) => Array.from(r, (v) => (v ? '1' : '0')).join('')), rooms, links, r: dHypot(W * half, H * half) + 2 };
+  plans.set(n, plan); if (plans.size > 24) plans.delete(plans.keys().next().value); return plan;
+}
+export const dunWalk = (P, x, z) => { const a = Math.floor((x - P.x0) / CELL), b = Math.floor((z - P.z0) / CELL); return b >= 0 && b < P.H && a >= 0 && a < P.W && P.walk[b][a] === '1'; };
+/** The nearest spot to (x, z) a body of radius `r` can stand on. */
+export function dunClamp(P, x, z, r) {
+  const rr = Math.min(r, 0.95), a = Math.floor((x - P.x0) / CELL), b = Math.floor((z - P.z0) / CELL), W = (i, j) => j >= 0 && j < P.H && i >= 0 && i < P.W && P.walk[j][i] === '1'; let best = null, bd = 1e9;
+  const into = (i, j) => { const lx = P.x0 + i * CELL, lz = P.z0 + j * CELL, qx = Math.max(lx + (W(i - 1, j) ? 0 : rr), Math.min(lx + CELL - (W(i + 1, j) ? 0 : rr), x)), qz = Math.max(lz + (W(i, j - 1) ? 0 : rr), Math.min(lz + CELL - (W(i, j + 1) ? 0 : rr), z)), d = dHypot(qx - x, qz - z); if (d < bd - 1e-9) { bd = d; best = { x: qx, z: qz }; } };
+  if (W(a, b)) { into(a, b); return best; }
+  for (let k = 1; k <= 40; k++) { for (let i = -k; i <= k; i++) for (let j = -k; j <= k; j++) if (Math.max(Math.abs(i), Math.abs(j)) === k && W(a + i, b + j)) into(a + i, b + j); if (best && bd <= k * CELL) return best; }
+  return best || { x: P.rooms[0].x, z: P.rooms[0].z };
+}
+/** The solid squares next to where anybody walks, in as few boxes as they come to. */
+export function dunBoxes(P) {
+  const near = (i, j) => { for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) { const q = P.walk[j + b]; if (q && q[i + a] === '1') return true; } return false; };
+  const S = P.walk.map((row, j) => Array.from(row, (c, i) => c === '0' && near(i, j))), out = [];
+  for (let j = 0; j < P.H; j++) for (let i = 0; i < P.W; i++) {
+    if (!S[j][i]) continue; let w = 1; while (i + w < P.W && S[j][i + w]) w++; let h = 1; while (j + h < P.H && S[j + h].slice(i, i + w).every(Boolean)) h++;
+    // the taller way, if that takes more in
+    let h2 = 1; while (j + h2 < P.H && S[j + h2][i]) h2++; let w2 = 1; while (i + w2 < P.W && Array.from({ length: h2 }, (_, k) => S[j + k][i + w2]).every(Boolean)) w2++; if (w2 * h2 > w * h) { w = w2; h = h2; }
+    for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) S[j + b][i + a] = false;
+    out.push({ kind: 'dunwall', shape: 'box', x: P.x0 + (i + w / 2) * CELL, z: P.z0 + (j + h / 2) * CELL, hw: w * CELL / 2, hd: h * CELL / 2, rot: 0, r: dHypot(w * CELL / 2, h * CELL / 2) });
+  }
+  return out;
+}
+export const roomAt = (P, x, z, pad = 0) => P.rooms.findIndex((q) => Math.abs(x - q.x) <= q.w / 2 - pad && Math.abs(z - q.z) <= q.h / 2 - pad);
+/** The map of a floor: its rooms (room 0), or the round hall its boss waits in (room 1). */
+export function buildFloorMap(D) {
+  const n = D.floor, look = floorLook(n), P = D.room ? null : floorPlan(n);
+  const def = { name: `The Sleeping Blade, floor ${n}`, theme: (MAPS[look] || MAPS.greenwood).theme, radius: P ? P.r : 23, level: D.lvl, levelSpan: 0, song: 'starwell', roster: {}, spawns: 0, trees: 0, rocks: P ? 0 : 4, houses: 0, boss: null, portals: [{ to: MAPS[D.from] ? D.from : 'town', angle: Math.PI }] };
+  const map = buildMap('delve', { def, key: `floor:${n}:${D.room}` }); map.id = 'delve'; map.room = D.room; map.realm = true;
+  if (P) { map.dun = P; map.portals = []; map.obstacles = map.obstacles.filter((o) => o.kind === 'none').concat(dunBoxes(P)); map.centre = { x: P.rooms[0].x, z: P.rooms[0].z, facing: 0 }; }
+  return map;
+}
+
+// ---- the hero's record
+/** { v, top (highest cleared), stars: { n: 1..3 }, best: { n: seconds }, day, runs (today's clears), clears, got (star prizes taken) }: old saves have none. */
+export function cleanFloors(raw) {
+  const out = { v: 1, top: 0, stars: {}, best: {}, day: 0, runs: 0, clears: 0, got: 0, taught: false }; if (!raw || typeof raw !== 'object') return out;
+  const i = (v, lo, hi) => Math.max(lo, Math.min(hi, Math.floor(Number(v) || 0)));
+  out.top = i(raw.top, 0, FLOORS.n); out.day = i(raw.day, 0, 1e7); out.runs = i(raw.runs, 0, 1e6); out.clears = i(raw.clears, 0, 1e9); out.got = i(raw.got, 0, PRIZES.length); out.taught = !!raw.taught;
+  for (const [k, v] of Object.entries(raw.stars && typeof raw.stars === 'object' ? raw.stars : {})) { const n = Number(k); if (Number.isInteger(n) && n >= 1 && n <= FLOORS.n && v >= 1 && v <= 3) out.stars[n] = Math.floor(v); }
+  for (const [k, v] of Object.entries(raw.best && typeof raw.best === 'object' ? raw.best : {})) { const n = Number(k), s = Math.round(Number(v) * 10) / 10; if (Number.isInteger(n) && n >= 1 && n <= FLOORS.n && s > 0 && s <= FLOORS.limit) out.best[n] = s; }
+  return out;
+}
+export const floorStarsAll = (rec) => Object.values((rec && rec.stars) || {}).reduce((a, b) => a + b, 0);
+/** The highest floor a hero may walk into: the one past the highest cleared, or the one their level is ready for. */
+export const floorOpen = (rec, level) => Math.min(FLOORS.n, Math.max((rec && rec.top) || 0, floorFor(level) - 1) + 1);
+/** What stars add up to, once each: { at, sand, starfire, prism, ward, wishglass }. */
+export const PRIZES = [
+  { at: 6, sand: 10 }, { at: 15, sand: 15, starfire: 2 }, { at: 30, sand: 20, prism: 1 }, { at: 45, sand: 25, starfire: 4, ward: 1 }, { at: 60, sand: 30, prism: 2 }, { at: 80, sand: 35, starfire: 6 }, { at: 100, sand: 40, wishglass: 1 },
+  { at: 120, sand: 45, starfire: 8, ward: 1 }, { at: 140, sand: 50, prism: 3 }, { at: 160, sand: 55, starfire: 10 }, { at: 180, sand: 60, wishglass: 2 }, { at: 210, sand: 70, starfire: 12, ward: 2 }, { at: 240, sand: 80, prism: 4 }, { at: 270, sand: 90, wishglass: 3 }, { at: 300, sand: 120, starfire: 20, ward: 3, wishglass: 5 },
+];
+/** What a clear pays, before the day's thinning. */
+export const floorPay = (n, stars) => { const m = [0, 0.75, 1.1, 1.5][stars], t = 1 + ((floorLevel(n) - 10) / 190) * 19 + Math.max(0, n - FLOORS.rise) * 0.15; return { sand: Math.max(1, Math.ceil((2.4 + t * 0.6) * m)), starfire: t >= 4 ? Math.max(0, Math.round((t / 5) * m - 0.25)) : 0, chest: stars >= 2 ? 'gilded' : 'wooden' }; };
+/** Which of two is better for the board: the higher floor, then the shorter time. */
+export const floorBetter = (a, b) => !b || (a.n || 0) > (b.n || 0) || ((a.n || 0) === (b.n || 0) && (a.secs || 1e9) < (b.secs || 1e9));
+
+const CLUMP = 5; // to a clump, about
 export const floorMethods = {
-  /** Into floor `n` (the party's leader; what opens a floor is for whoever asks). */
+  floorRec(p = this.player) { if (!p.floors) p.floors = cleanFloors(null); const day = dayOf(Date.now()); if (p.floors.day !== day) { p.floors.day = day; p.floors.runs = 0; } return p.floors; },
+  /** Why the blade cannot be drawn now (null when it can). */
+  floorWhy(p = this.player) {
+    if (p.level < FLOORS.minLevel) return `The Sleeping Blade wakes at level ${FLOORS.minLevel}.`;
+    if (this.mode !== 'explore' || this.trial) return 'Not here.';
+    if (!this.travelHook && this.heroes.length > 1) return 'The blade takes one at a time. Go in from a game of your own, or from the server world.';
+    if (p.dead) return 'Not while you are down.';
+    if ((this.delve && this.delve.floor) || this.realm) return null; // from one floor into another; and the Test Realm goes where it likes
+    const M = this.map && MAPS[this.map.id];
+    if (this.delve || this.instanced() || !M || M.lacuna || this.map.id === 'gauntlet' || (this.depthNow && this.depthNow())) return 'The blade will not wake here. Draw it in a town or out on the road.';
+    if (!this.map.safe && this.enemies.some((e) => !e.dead && !e.friendly && e.aggro && dHypot(e.x - p.x, e.z - p.z) < 16)) return 'Not in a fight: shake them off first.';
+    return null;
+  },
   enterFloor(n) {
-    const D = this.delve; if (!(D && D.floor) && this.spiritWhy(this.player)) return false; // (from a floor, into another)
-    const from = D && D.floor ? D.from : this.map.id;
-    n = Math.max(1, Math.min(FLOORS.n, Math.floor(Number(n) || 1)));
-    this.goMap('delve', from, { delve: this.floorRun(n, from) });
+    const p = this.player, why = this.floorWhy(p); if (why) { this.emit('floorNo', { why, hero: this.cur.pid }); return false; }
+    const from = this.delve && this.delve.floor ? this.delve.from : this.map.id; n = Math.max(1, Math.min(this.realm ? FLOORS.n : floorOpen(this.floorRec(p), p.level), Math.floor(Number(n) || 1)));
+    this.goMap('delve', from, { delve: { realm: true, solo: true, floor: n, tier: n, rooms: 2, room: 0, route: [0, 1], seed: n * 10, state: 'fight', wait: 0, clock: 0, limit: FLOORS.limit, lvl: floorLevel(n), from, boss: floorBoss(n), got: 0, need: 1, seen: '', kills: 0 } });
     return true;
   },
-  floorRun(n, from) { const seed = Math.floor(this.rng() * 1e9); return { realm: true, floor: n, tier: n, rooms: 1, room: 0, route: [floorBoss(n) ? 4 : (n - 1) % 4], seed, state: 'fight', wait: 0, clock: 0, limit: floorLimit(n), lvl: floorLevel(n), heroes: this.heroes.length, from, boss: floorBoss(n), kills: 0 }; },
+  floorLeave() { const D = this.delve; if (!D || !D.floor || !this.map || this.map.id !== 'delve') return; const to = MAPS[D.from] ? D.from : 'town'; if (this.travelHook) this.goMap(to, 'delve'); else this.loadMap(to, 'delve'); },
+  /** The floor is walked into: its rooms are empty, and the first is quiet. */
   floorSpawn() {
-    const D = this.delve, n = D.floor, [hp, dmg] = floorFit(n), T = floorTwist(n), rng = this.streamRng('floor', n * 7 + 1), bt = D.boss || POOL[n % POOL.length];
-    for (const h of this.heroes) if (h.player) { h.player.livesMap = 'delve'; h.player.bossLives = SPIRIT.lives; h.player.bossRevive = false; }
+    const D = this.delve, n = D.floor, T = floorTwist(n), P = this.map.dun, bt = ENEMIES[D.boss] ? D.boss : POOL[0], F = spiritFoes(D.lvl);
+    for (const h of this.heroes) if (h.player) { const q = h.player; q.livesMap = 'delve'; q.bossLives = FLOORS.lives; q.bossRevive = false; q.x = q.px = P.rooms[0].x; q.z = q.pz = P.rooms[0].z; }
     D.boss0 = gLowHp(bt, D.lvl); // a boss's health at this level: what everything here is a share of
     if (D.boss0 == null) { const q = this.spawnEnemy(bt, { x: 0, z: 0, level: D.lvl }); D.boss0 = q ? Math.round(q.maxHp * (G_TUNE[bt] || [1])[0]) : 1; if (q) { this.enemies = this.enemies.filter((x) => x !== q); this.events = this.events.filter((ev) => !(ev.type === 'spawn' && ev.id === q.id)); } }
-    D.foes = spiritFoes(D.lvl).types; D.rng = rng;
-    if (D.boss) {
-      const e = this.spawnEnemy(D.boss, { x: 0, z: 8, level: D.lvl }); if (!e) return;
-      e.x = e.px = 0; e.z = e.pz = 8; e.maxHp = e.hp = Math.max(1, Math.round(D.boss0 * hp)); e.dmgMult = (e.dmgMult || 1) * (G_TUNE[D.boss] || [1, 1])[1] * dmg;
-      e.home = { x: 0, z: 8 }; e.aggro = true; e.realm = true; e.realmBoss = true; e.parryBreak = FLOORS.wall.parry; e.brokenTaken = FLOORS.wall.broken; e.noLoot = true; e.exp = e.expValue = e.goldValue = 0; // (as the Blade's heart: its fall is the floor's end and nothing else)
-    } else { const V = WAVES[floorKind(n)]; D.wave = 0; D.waves = V.n; this.floorWave(); }
-    this.emit('floorStart', { n, level: D.lvl, limit: D.limit, twist: T && T.name, say: T && T.say, boss: D.boss && ENEMIES[D.boss] ? ENEMIES[D.boss].name : '', wall: D.boss ? floorKind(n) : '' });
+    D.foes = F.types; D.rng = this.streamRng('floor', n * 7 + 1);
+    // what each room will hold: how many clumps come each time, and how many times
+    const many = T && T.id === 'many' ? 2 : 1; let all = 0;
+    D.plan = P.rooms.map((r) => { if (r.kind === 'start') return null; const big = r.w * r.h > 560, waves = r.kind === 'strong' ? [{ c: 1, s: 1 }, { c: big ? 2 : 1, s: T && T.id === 'keepers' ? 1 : 0 }] : [{ c: 2, s: 0 }, { c: big ? 3 : 2, s: 0 }]; for (const w of waves) { w.each = CLUMP * many; all += w.c * w.each + w.s * (FLOORS.elite - 1); } return { waves, at: -1, wait: 0 }; });
+    D.need = Math.max(1, Math.round(all / FLOORS.spare)); D.got = 0; D.seen = P.rooms.map((_, i) => (i ? '0' : '2')).join(''); this.floorSee(0);
+    this.emit('floorStart', { n, level: D.lvl, limit: D.limit, twist: T && T.name, say: T && T.say, boss: ENEMIES[bt] ? ENEMIES[bt].name : '', wall: floorKind(n) === 'plain' ? '' : floorKind(n) });
   },
-  floorWave() {
-    const D = this.delve, V = WAVES[floorKind(D.floor)], T = floorTwist(D.floor), had = new Set(this.enemies.map((e) => e.id)); D.wave++; D.down = [];
-    if (V.keep) this.floorPack(V.keep, 1); this.floorPack(V.count, 0);
-    if (T.id === 'banner' || D.floor % 10 === 9) { const mine = this.enemies.filter((e) => e.realm && !e.dead && !had.has(e.id)), b = mine.find((e) => !e.elite) || mine[0]; if (b) { b.banner = true; b.maxHp = b.hp = b.maxHp * 2; b.radius *= 1.15; for (const e of mine) if (e !== b) e.floorGuard = b.id; } }
-    this.emit('floorWave', { n: D.wave, of: D.waves });
-  },
-  /** `count` of the level's own enemies in a ring; `keep`: strong ones, with so many tricks. */
-  floorPack(count, keep) {
-    const D = this.delve, n = D.floor, [hp, dmg] = floorFit(n), T = floorTwist(n);
-    for (let i = 0; i < count; i++) {
-      const a = (i / count) * Math.PI * 2 + D.rng() * 0.6, c = this.clampToArena(dCos(a) * (6 + D.rng() * 9), dSin(a) * (6 + D.rng() * 9), 1.5), e = this.spawnEnemy(D.foes[Math.floor(D.rng() * D.foes.length)], { x: c.x, z: c.z, level: D.lvl });
-      if (!e) continue;
-      e.x = e.px = c.x; e.z = e.pz = c.z; e.maxHp = e.hp = Math.max(1, Math.round(D.boss0 * SPIRIT.packShare * hp)); e.dmgMult = (e.dmgMult || 1) * SPIRIT.crowd * dmg;
-      if (keep) this.makeElite(e, keep); else if (['swift', 'volatile', 'shielded'].includes(T.id)) { e.elite = [T.id]; e.swift = T.id === 'swift'; e.dmgMult *= ELITE.dmg; if (T.id === 'shielded') e.shield = e.maxShield = Math.round(e.maxHp * 0.4); } // (one trick, an ordinary body)
-      e.expValue = (e.expValue || 0) * SPIRIT.exp; e.goldValue = Math.round((e.goldValue || 0) * SPIRIT.exp); e.home = null; e.aggro = true; e.realm = true;
+  /** Room `i` is walked into: 2; the ones its ways lead to are guessed at: 1 (the map in the corner draws them faint). */
+  floorSee(i) { const D = this.delve, P = this.map.dun, S = D.seen.split(''); S[i] = '2'; for (const [a, b] of P.links) { if (a === i && S[b] === '0') S[b] = '1'; if (b === i && S[a] === '0') S[a] = '1'; } D.seen = S.join(''); },
+  /** A room's next clumps, each round a spot of its own, a little way off from the hero. */
+  floorClumps(i) {
+    const D = this.delve, P = this.map.dun, R = P.rooms[i], Q = D.plan[i], V = Q.waves[++Q.at], p = this.player, T = floorTwist(D.floor), at = [], fit = floorFit(D.floor), hp = Math.max(1, D.boss0 * SPIRIT.packShare * fit[0] * (T && T.id === 'many' ? 0.55 : 1)), bite = SPIRIT.crowd * Math.min(1, 0.45 + 0.03 * D.floor) * (1 + FLOORS.lateDmg * Math.max(0, D.floor - FLOORS.rise));
+    for (let c = 0; c < V.c; c++) {
+      let best = null, bs = -1e9; // the best of a few throws: away from the hero, away from the other clumps
+      for (let k = 0; k < 14; k++) { const x = R.x + (D.rng() - 0.5) * (R.w - 6), z = R.z + (D.rng() - 0.5) * (R.h - 6); if (!dunWalk(P, x, z)) continue; const d = dHypot(x - p.x, z - p.z), s = Math.min(9, d) * 2 - Math.abs(d - 9) * 0.4 + Math.min(9, ...at.map((o) => dHypot(o.x - x, o.z - z)), 9); if (s > bs) { bs = s; best = { x, z }; } }
+      const o = best || { x: R.x, z: R.z }; at.push(o); const mine = [];
+      for (let k = 0; k < V.each + (c < V.s ? 1 : 0); k++) {
+        const strong = c < V.s && k === 0, a = k * 2.4, d = k ? 0.75 + 0.55 * Math.sqrt(k) : 0, s = dunClamp(P, o.x + dCos(a) * d, o.z + dSin(a) * d, 0.7), e = this.spawnEnemy(D.foes[Math.floor(D.rng() * D.foes.length)], { x: s.x, z: s.z, level: D.lvl });
+        if (!e) continue; e.x = e.px = s.x; e.z = e.pz = s.z; e.maxHp = e.hp = Math.round(hp * (0.9 + D.rng() * 0.2)); e.dmgMult = (e.dmgMult || 1) * bite; e.worth = strong ? FLOORS.elite : 1; e.dunRoom = i; mine.push(e); (D.out ||= []).push({ id: e.id, worth: e.worth });
+        if (strong) { this.makeElite(e, D.floor > 30 ? 2 : 1); e.maxHp = e.hp = Math.round(e.maxHp * 1.6); }
+        else if (T && (T.id === 'swift' || T.id === 'volatile' || T.id === 'shielded')) { e.elite = [T.id]; e.swift = T.id === 'swift'; e.dmgMult *= ELITE.dmg; if (T.id === 'shielded') e.shield = e.maxShield = Math.round(e.maxHp * 0.4); } // (one trick, an ordinary body)
+        e.expValue = (e.expValue || 0) * SPIRIT.exp; e.goldValue = Math.round((e.goldValue || 0) * SPIRIT.exp); e.home = null; e.aggro = true; e.realm = true;
+      }
+      if (T && T.id === 'banner' && mine.length > 2) { const b = mine.find((e) => e.worth === 1); b.banner = true; b.maxHp = b.hp = Math.round(b.maxHp * 1.8); b.radius *= 1.15; for (const e of mine) if (e !== b) e.floorGuard = b.id; }
     }
+    this.emit('floorClumps', { room: i, at: at.map((o) => [Math.round(o.x * 10) / 10, Math.round(o.z * 10) / 10]), strong: V.s > 0, first: Q.at === 0 });
   },
   floorStep(dt) {
-    const D = this.delve; if (D.state === 'done') return; D.clock += dt; const T = floorTwist(D.floor), up = this.enemies.filter((e) => e.realm && !e.dead);
-    if (D.clock >= D.limit) return this.floorEnd(false);
-    if (D.waves && D.wave < D.waves && up.length <= (T.id === 'together' ? 0 : WAVES[floorKind(D.floor)].next)) return this.floorWave();
-    if (T && T.id === 'together' && up.length) { D.down = D.down || []; for (const e of this.enemies) if (e.realm && e.dead && !e.gotUp && !D.down.some((q) => q.id === e.id)) D.down.push({ id: e.id, type: e.type, x: e.x, z: e.z, hp: e.maxHp, dm: e.dmgMult, at: this.time + 8 });
-      for (const q of D.down) if (!q.done && this.time >= q.at) { q.done = true; const e = this.spawnEnemy(q.type, { x: q.x, z: q.z, level: D.lvl }); if (e) { e.x = e.px = q.x; e.z = e.pz = q.z; e.maxHp = q.hp; e.hp = Math.round(q.hp * 0.5); e.dmgMult = q.dm; e.expValue = e.goldValue = 0; e.noLoot = true; e.home = null; e.aggro = true; e.realm = true; this.emit('floorUp', { id: e.id, x: e.x, z: e.z }); } } }
-    if (!up.length) this.floorEnd(true);
+    const D = this.delve; if (D.state === 'done') return; D.clock += dt; if (D.clock >= D.limit) return this.floorEnd(false);
+    const p = this.player;
+    if (D.state === 'fight') {
+      const P = this.map.dun; if (!P) return;
+      if (D.out && D.out.length) { const up = new Set(); for (const e of this.enemies) if (!e.dead) up.add(e.id); D.out = D.out.filter((q) => { if (up.has(q.id)) return true; D.got += q.worth; D.kills++; return false; }); } // (counted by who is missing: some are gone from the field in the very step they fall)
+      if (D.got >= D.need) { D.got = D.need; D.state = 'whisk'; D.wait = FLOORS.whisk; for (const e of this.enemies) if (e.realm && !e.dead) { e.dead = true; e.hp = 0; e.noLoot = true; e.deadT = 0; } D.out = []; this.projectiles = this.projectiles.filter((q) => q.owner !== 'enemy'); this.telegraphs = this.telegraphs.filter((t) => t.friendly); this.safeArrive(p); this.emit('floorFull', { n: D.floor, boss: ENEMIES[D.boss] ? ENEMIES[D.boss].name : '', left: Math.max(0, D.limit - D.clock) }); return; }
+      const i = p.dead ? -1 : roomAt(P, p.x, p.z, 0.6);
+      if (i >= 0 && D.seen[i] !== '2') this.floorSee(i);
+      if (i > 0 && D.plan[i].at < 0) this.floorClumps(i);
+      for (let k = 1; k < D.plan.length; k++) { const Q = D.plan[k]; if (Q.at < 0 || Q.at + 1 >= Q.waves.length) continue; const up = this.enemies.reduce((m, e) => m + (e.realm && !e.dead && e.dunRoom === k ? 1 : 0), 0); if (up <= 2 && (Q.wait += dt) > 0.7) { Q.wait = 0; this.floorClumps(k); } }
+      return;
+    }
+    if (D.state === 'whisk') { if ((D.wait -= dt) > 0) return; D.room = 1; D.state = 'boss'; this.loadMap('delve', 'delve'); this.floorBossIn(); return; }
+    if (D.state === 'boss' && !this.enemies.some((e) => e.realmBoss && !e.dead)) this.floorEnd(true);
+  },
+  floorBossIn() {
+    const D = this.delve, k = floorKind(D.floor), bt = ENEMIES[D.boss] ? D.boss : POOL[0], late = Math.max(0, D.floor - FLOORS.rise); for (const h of this.heroes) if (h.player) { const q = h.player; q.x = q.px = 0; q.z = q.pz = -11; q.facing = Math.PI / 2; this.as(h, (x) => this.safeArrive(x)); }
+    const e = this.spawnEnemy(bt, { x: 0, z: 6, level: D.lvl }); if (!e) return this.floorEnd(true); e.x = e.px = 0; e.z = e.pz = 6; e.maxHp = e.hp = Math.max(1, Math.round(D.boss0 * floorFit(D.floor)[1] * WALL[k])); e.dmgMult = (e.dmgMult || 1) * (G_TUNE[bt] || [1, 1])[1] * (1 + FLOORS.lateDmg * late);
+    e.home = { x: 0, z: 6 }; e.aggro = true; e.realm = true; e.realmBoss = true; if (k !== 'plain') { e.parryBreak = FLOORS.wall.parry; e.brokenTaken = FLOORS.wall.broken; } e.noLoot = true; e.exp = e.expValue = e.goldValue = 0; // (its fall is the floor's end and nothing else: world.js killEnemy stops at noLoot, bossing.js bossResult at realmBoss)
+    this.emit('floorBoss', { n: D.floor, name: ENEMIES[bt].name, wall: k === 'plain' ? '' : k, left: Math.max(0, D.limit - D.clock) });
   },
   floorEnd(won) {
-    const D = this.delve, secs = Math.round(D.clock * 10) / 10; D.state = 'done'; D.won = won;
+    const D = this.delve, n = D.floor, secs = Math.round(D.clock * 10) / 10; D.state = 'done'; D.won = won;
     if (!won) for (const e of this.enemies) if (e.realm && !e.dead) { e.dead = true; e.hp = 0; e.noLoot = true; e.deadT = 0; }
-    for (const h of this.heroes) this.as(h, (p) => { if (won) this.safeArrive(p); this.emit('floorEnd', { won, n: D.floor, secs, stars: won ? floorStars(D.floor, secs) : 0, limit: D.limit }); });
+    const stars = won ? floorStars(n, secs) : 0;
+    for (const h of this.heroes) this.as(h, (p) => {
+      if (won) this.safeArrive(p); if (!won || this.realm) return this.emit('floorEnd', { won, n, secs, stars, limit: D.limit, hero: h.pid });
+      const rec = this.floorRec(p), full = rec.runs < FLOORS.daily, k = full ? 1 : FLOORS.thin, pay = floorPay(n, stars), first = !(rec.top >= n) && !rec.stars[n], was = rec.best[n], best = !(was > 0) || secs < was;
+      rec.runs++; rec.clears++; if (best) rec.best[n] = secs; rec.stars[n] = Math.max(rec.stars[n] || 0, stars); rec.top = Math.max(rec.top, n);
+      const sand = Math.max(1, Math.round(pay.sand * k)), starfire = Math.round(pay.starfire * k), ward = (first && floorKind(n) !== 'plain' ? 1 : 0) + (full && rec.runs === FLOORS.daily && floorLevel(n) >= p.level - 25 ? 1 : 0); // a wall's first fall, and the day's third clear (as the depths paid: 2.77.2)
+      this.giveMisc('sand', sand); if (starfire > 0) this.giveMisc('starfire', starfire); if (ward) this.giveMisc('ward', ward);
+      const prizes = []; for (const all = floorStarsAll(rec); rec.got < PRIZES.length && all >= PRIZES[rec.got].at; rec.got++) { const Z = PRIZES[rec.got]; prizes.push(Z); if (Z.sand) this.giveMisc('sand', Z.sand); if (Z.starfire) this.giveMisc('starfire', Z.starfire); if (Z.ward) this.giveMisc('ward', Z.ward); if (Z.prism) this.giveCube('prism', Z.prism, true); if (Z.wishglass) this.giveCube('wishglass', Z.wishglass, true); }
+      this.addChestAt(0, 3, pay.chest); this.questEvent('spirit', { tier: n }); this.bountyEvent('rift'); if (n >= 20) this.unlockGlow('rift');
+      this.emit('floorEnd', { won, n, secs, stars, limit: D.limit, hero: h.pid, first, best, sand, starfire, ward, full, runs: rec.runs, daily: FLOORS.daily, prizes, all: floorStarsAll(rec), next: PRIZES[rec.got] ? PRIZES[rec.got].at : 0, cls: this.cls, spec: p.spec });
+    });
   },
 };
+/** What the hero's own screen needs of a floor (net/sync.js). */
+export const floorSnap = (D) => ({ realm: true, solo: true, floor: D.floor, from: D.from, lvl: D.lvl, limit: D.limit, clock: Math.round(D.clock * 100) / 100, got: D.got, need: D.need, seen: D.seen, boss: D.boss, won: D.won, left: (D.plan || []).map((q) => (q ? Math.max(0, q.waves.length - 1 - q.at) : 0)).join('') });

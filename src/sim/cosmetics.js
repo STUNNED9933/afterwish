@@ -6,7 +6,7 @@ export const GLOWS = {
   ember: { name: 'Oathfire', color: 0xff8a3a, how: 'Sometimes dropped by the Remnant of The Warden' },
   spore: { name: 'Sporelight', color: 0x9fe07a, how: 'Sometimes dropped by the Remnant of The Mycelord' },
   void: { name: 'Voidlight', color: 0xa64bff, how: 'Sometimes dropped by the Remnant of The Unmade' },
-  rift: { name: 'Riftfire', color: 0x7fd8ff, how: 'Clear Echo Rift tier 10' },
+  rift: { name: 'Riftfire', color: 0x7fd8ff, how: 'Clear floor 20 of the Sleeping Blade' },
   gold: { name: "Thief's Gold", color: 0xffd27a, how: 'Catch 10 Wishthieves' },
   star: { name: 'Afterwish', color: 0xfff2c0, how: 'Beat The Unmade again, once The Asker has fallen' },
   starglass: { name: 'Starglass', color: 0xa8ecff, how: 'Crake, in Haven, trades it for 1,500 shards' }, // (2.60.0) sim/oddments.js

@@ -217,7 +217,7 @@ import { emberMethods, cleanEmber, burnExtra, DRAUGHT, roadRes } from './emberro
 import { danceMethods, dancesOf, SHARED } from './dance.js'; // (2.39.0) the bosses' own dances
 import { kindledMethods } from './kindled.js'; // (2.16.8) Burning heroes' Kindled gear
 import { worldBossMethods, cleanWorldBoss } from './worldboss.js'; // (2.20.0) the World Boss
-import { floorMethods } from './floors.js'; // (30 Dec) the floors: not open yet
+import { floorMethods, buildFloorMap, dunClamp, cleanFloors } from './floors.js'; // (30 Dec) the floors: not open yet
 import { spiritMethods, cleanSpirit, SPIRIT_ROOMS } from './spirit.js'; // (2.21.0) the Spirit Realm (the Sleeping Blade's timed halls)
 import { gauntletMethods, cleanGauntlet } from './gauntlet.js'; // (2.16.0) the Echo Gauntlet, in place of the Ring's waves // (2.16.0) Bossing 2.0: lives, the Break, signature mechanics, results
 import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
@@ -1156,6 +1156,7 @@ export class World {
       mountId: cleanMount(save?.mountId), // (2.103.0) sim/mounts.js: which one is ridden
       asked: cleanAsked(save?.asked), // (2.102.0) sim/asked.js
       dreams: cleanLives(save?.dreams), // (2.94.0) the dreams of the life before this one that have been dreamed (sim/lives.js)
+      floors: cleanFloors(save?.floors), // (2.107.0) the Sleeping Blade's floors: the highest, stars, times (sim/floors.js)
       spirit: cleanSpirit(save?.spirit), // (2.21.0) the Spirit Realm: depths opened, best times, today's clears
       choices: Object.assign({}, save?.choices), // side stories (0.47): { scarf: 'rest' | 'walk' }, never undone
       acctRebirths: save?.acctRebirths ?? 0, // rebirths on every hero of the account (main.js keeps it current)
@@ -1726,6 +1727,7 @@ export class World {
       mountId: cleanMount(p.mountId), // (2.103.0)
       asked: cleanAsked(p.asked), // (2.102.0)
       dreams: p.dreams && Object.keys(p.dreams).length ? cleanLives(p.dreams) : undefined, // (2.94.0)
+      floors: p.floors ? cleanFloors(p.floors) : undefined, // (2.107.0)
       spirit: p.spirit ? cleanSpirit(p.spirit) : undefined, // (2.21.0) the Spirit Realm
       choices: p.choices,
       job: p.job && Object.keys(p.job).length ? p.job : undefined, // (1.24)
@@ -2361,11 +2363,12 @@ export class World {
         case 'unwish':
           this.unwish(c.choice);
           break;
-        case 'echoRun': if (c.do === 'enter') this.enterRun(c.tier); else if (c.do === 'card') this.runTurn(c.i); else if (c.do === 'home') this.runHome(); break; // (2.68.0)
+        case 'echoRun': if (c.do === 'enter') this.enterFloor(c.tier); /* (2.107.0) the Echo Rift is the Sleeping Blade's now */ else if (c.do === 'card') this.runTurn(c.i); else if (c.do === 'home') this.runHome(); break; // (2.68.0)
         case 'mount': this.mountCmd(c); break; // (2.103.0) sim/mounts.js
         case 'asked': sayAsked(this, c.id); break; // (2.102.0) sim/asked.js
         case 'lifeDone': this.lifeDone(String(c.id || '')); break; // (2.94.0) sim/lives.js
-        case 'spirit': if (c.do === 'enter') this.enterSpirit(c.tier); break; // (2.21.0) draw the Sleeping Blade (sim/spirit.js)
+        case 'floor': if (c.do === 'enter') this.enterFloor(c.n); else if (c.do === 'leave') this.floorLeave(); else if (c.do === 'taught') this.floorRec(this.player).taught = true; break; // (2.107.0) sim/floors.js
+        case 'spirit': if (c.do === 'enter') this.enterFloor(c.tier); break; // (2.107.0: it was the halls) (2.21.0) draw the Sleeping Blade (sim/spirit.js)
         case 'enterDelve':
           this.enterDelve(c.tier);
           break;
@@ -5254,6 +5257,7 @@ export class World {
   }
 
   clampToArena(x, z, radius) {
+    if (this.map && this.map.dun) return dunClamp(this.map.dun, x, z, radius); // (2.107.0) a floor's rooms, not a circle (sim/floors.js)
     const r = dHypot(x, z);
     const max = this.radius - radius;
     if (r > max) {
@@ -10368,7 +10372,7 @@ export class World {
     const kinds = ['kill', 'kill', 'storied', 'event', 'thief'];
     if (p.level >= BOUNTY.kinds.elite.from || tier >= 2) kinds.push('elite');
     if (Object.values(p.bossKills).some((n) => n >= REMNANT.after)) kinds.push('remnant');
-    if (p.bossKills.boss > 0) kinds.push('rift');
+    if (p.level >= 10) kinds.push('rift'); // (2.107.0) a floor of the Sleeping Blade (it was an Echo Rift, once The Warden had fallen)
     if (this.breachUnlocked(p)) kinds.push('breach', 'breach'); // (1.9.16) the endgame's jobs
     if ((p.tierMax || 1) >= NIGHTMARE_TIER) kinds.push('nightmare'); // (1.9.25) once Nightmare (tier VI) is open
     // No two of the same job on the board (two kill jobs, but on different maps).
@@ -17100,7 +17104,7 @@ inTown() {
     if (id !== 'delve' && this.delve && this.delve.floor) { const D = this.delve; if (D.state !== 'done') this.emit('floorEnd', { won: false, n: D.floor, secs: Math.round(D.clock * 10) / 10, stars: 0, limit: D.limit, fell: !!(this.player && this.player.bossLives <= 0), left: true }); }
     else if (id !== 'delve' && this.delve && this.delve.realm && this.delve.state !== 'done') this.emit('spiritEnd', { won: false, left: true, tier: this.delve.tier, secs: Math.round(this.delve.clock * 10) / 10, room: this.delve.room + 1, of: this.delve.rooms }); // (2.21.0) out of the Spirit Realm before its end: the run is lost
     if (id !== 'delve' && this.delve) this.delve = null; // leaving a delve ends it (0.46)
-    const map = (this.map = id === 'delve' && this.delve ? (this.delve.run ? buildRunRoom(this.delve) : this.delve.realm ? buildSpiritRoom(this.delve.route[this.delve.room], this.delve.seed + this.delve.room, this.delve.from, this.delve.lvl, 'The Spirit Realm · ' + SPIRIT_ROOMS[this.delve.route[this.delve.room]].name) : buildDelveRoom(this.delve.route[this.delve.room], this.delve.seed + this.delve.room)) : id === KEEP.map ? buildKeepMap(keepStage(this.player.keep)) : buildMap(id)); // (0.82.1) the keep, as grown
+    const map = (this.map = id === 'delve' && this.delve ? (this.delve.run ? buildRunRoom(this.delve) : this.delve.floor ? buildFloorMap(this.delve) /* (2.107.0) */ : this.delve.realm ? buildSpiritRoom(this.delve.route[this.delve.room], this.delve.seed + this.delve.room, this.delve.from, this.delve.lvl, 'The Spirit Realm · ' + SPIRIT_ROOMS[this.delve.route[this.delve.room]].name) : buildDelveRoom(this.delve.route[this.delve.room], this.delve.seed + this.delve.room)) : id === KEEP.map ? buildKeepMap(keepStage(this.player.keep)) : buildMap(id)); // (0.82.1) the keep, as grown
     const actor = this.cur;
     const p = this.player;
     this.radius = map.radius;

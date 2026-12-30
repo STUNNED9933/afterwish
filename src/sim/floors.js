@@ -11,6 +11,7 @@ export const FLOORS = {
   n: 50, rise: 40, from: 30, to: 200, // the first forty climb from level 30 to 200; the last ten stay at 200 and only grow harder
   limit: { pack: 120, keepers: 150, small: 180, big: 240 }, // seconds
   stars: [0.7, 0.45], // of the clock: two stars, three
+  wall: { parry: 2, broken: 1.9 }, // at a wall a parry fills the Break this many times as fast, and a Broken boss takes this much (1.3 elsewhere): hands are the other way through, beside strength
   aim: { pack: 0.55, keepers: 0.6, small: 1, big: 1.3 }, // what a middling hero of the floor's own level needs of it (tools/floorfit.mjs): a wall asks for more than that hero has
   late: 0.12, // and past the fortieth each floor asks this much more again: the last ten are for those who have everything
 };
@@ -40,7 +41,7 @@ export const floorTwist = (n) => TWISTS[n % 10] || null;
 const POOL = G_POOL.filter((t) => !/^bh_/.test(t)); // (the Boss Hall's six are met there)
 export const floorBoss = (n) => (n % 5 ? null : POOL[(n / 5 - 1) % POOL.length]);
 // @floor-fit (tools/floorfit.mjs rewrites from here to the end marker): each floor's [health, damage]
-export const FLOOR_FIT = { 1: [2.85, 1], 2: [1.25, 1], 3: [4.17, 1], 4: [4.91, 1], 5: [3.51, 1], 6: [1.34, 1], 7: [2.07, 1], 8: [1.61, 1], 9: [2.68, 1], 10: [4.92, 1], 11: [5.18, 1], 12: [1.99, 1], 13: [2.4, 1], 14: [8.79, 1], 15: [2.96, 1], 17: [3.69, 1], 18: [4.39, 1], 19: [5.16, 1], 20: [8.31, 1], 21: [2.82, 1], 23: [2.57, 1], 24: [9.11, 1], 25: [3.7, 1], 27: [5.66, 1], 28: [2.56, 1], 29: [4.22, 1], 30: [6.14, 1], 31: [8.21, 1], 32: [3.79, 1], 33: [3.78, 1], 34: [10.4, 1], 35: [4.84, 1], 36: [3.44, 1], 37: [5.12, 1], 38: [2.87, 1], 39: [15.8, 1], 40: [17.2, 1], 41: [26.9, 1], 42: [11.5, 1], 43: [25.6, 1], 44: [65, 1], 45: [14.7, 1], 46: [20.8, 1], 47: [42.2, 1], 48: [29.6, 1], 49: [46.3, 1], 50: [35.7, 1] };
+export const FLOOR_FIT = { 1: [2.85, 1], 2: [1.25, 1], 3: [4.17, 1], 4: [4.91, 1], 5: [3.15, 1], 6: [1.34, 1], 7: [2.07, 1], 8: [1.61, 1], 9: [2.68, 1], 10: [5.63, 1], 11: [5.18, 1], 12: [1.99, 1], 13: [2.4, 1], 14: [8.79, 1], 15: [3.29, 1], 17: [3.69, 1], 18: [4.39, 1], 19: [5.16, 1], 20: [8.31, 1], 21: [2.82, 1], 23: [2.57, 1], 24: [9.11, 1], 25: [4.35, 1], 27: [5.66, 1], 28: [2.56, 1], 29: [4.22, 1], 30: [7.61, 1], 31: [8.21, 1], 32: [3.79, 1], 33: [3.78, 1], 34: [10.4, 1], 35: [5.27, 1], 36: [3.44, 1], 37: [5.12, 1], 38: [2.87, 1], 39: [15.8, 1], 40: [18.7, 1], 41: [26.9, 1], 42: [11.5, 1], 43: [25.6, 1], 44: [65, 1], 45: [15.1, 1], 46: [20.8, 1], 47: [42.2, 1], 48: [29.6, 1], 49: [46.3, 1], 50: [35.7, 1] };
 // @floor-fit-end
 /** One floor in words, for a list: what stands there. */
 export const floorSays = (n) => { const k = floorKind(n), T = floorTwist(n); return k === 'big' ? 'Big wall' : k === 'small' ? 'Small wall' : T.name; };
@@ -65,7 +66,7 @@ export const floorMethods = {
     if (D.boss) {
       const e = this.spawnEnemy(D.boss, { x: 0, z: 8, level: D.lvl }); if (!e) return;
       e.x = e.px = 0; e.z = e.pz = 8; e.maxHp = e.hp = Math.max(1, Math.round(D.boss0 * hp)); e.dmgMult = (e.dmgMult || 1) * (G_TUNE[D.boss] || [1, 1])[1] * dmg;
-      e.home = { x: 0, z: 8 }; e.aggro = true; e.realm = true; e.realmBoss = true; e.noLoot = true; e.exp = e.expValue = e.goldValue = 0; // (as the Blade's heart: its fall is the floor's end and nothing else)
+      e.home = { x: 0, z: 8 }; e.aggro = true; e.realm = true; e.realmBoss = true; e.parryBreak = FLOORS.wall.parry; e.brokenTaken = FLOORS.wall.broken; e.noLoot = true; e.exp = e.expValue = e.goldValue = 0; // (as the Blade's heart: its fall is the floor's end and nothing else)
     } else { const V = WAVES[floorKind(n)]; D.wave = 0; D.waves = V.n; this.floorWave(); }
     this.emit('floorStart', { n, level: D.lvl, limit: D.limit, twist: T && T.name, say: T && T.say, boss: D.boss && ENEMIES[D.boss] ? ENEMIES[D.boss].name : '', wall: D.boss ? floorKind(n) : '' });
   },

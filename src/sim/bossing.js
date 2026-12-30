@@ -280,7 +280,7 @@ export const bossingMethods = {
   /** A boss takes this much of a blow (Broken: more; behind its wards: far less). */
   bossTaken(e) {
     let k = 1;
-    if (e.brokenT > 0) k *= BREAK.taken;
+    if (e.brokenT > 0) k *= e.brokenTaken || BREAK.taken;
     if (e.mech && e.mech.kind === 'ward' && e.mech.ids.some((id) => { const w = this.enemyById(id); return w && !w.dead; })) k *= MECH.ward.taken;
     if (e.gauntlet) k *= this.gauntletDealt(e); // (the Echo Gauntlet's modifiers and the striker's boons: sim/gauntlet.js)
     return k;
@@ -379,7 +379,7 @@ export const bossingMethods = {
     if (F) { F.parries++; if (this.time - F.at <= FEAT.early) F.early = (F.early || 0) + 1; }
     const rip = e.gauntlet && p.gBoons && p.gBoons.includes('riposte'); // (Riposte)
     if (rip) p.hp = Math.min(p.stats.maxHp, p.hp + p.stats.maxHp * 0.04);
-    this.bossBreakAdd(e, (perfect ? BREAK.perfect : BREAK.parry) * (rip ? 2 : 1) * (e.brkFast || 1));
+    this.bossBreakAdd(e, (perfect ? BREAK.perfect : BREAK.parry) * (e.parryBreak || 1) /* (2.103.3) a wall of the floors: sim/floors.js */ * (rip ? 2 : 1) * (e.brkFast || 1));
   },
 
   /** The record of this hero's fight with this boss (made at the first blow in its room, or anywhere for a boss). */

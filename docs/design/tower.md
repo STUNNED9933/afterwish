@@ -50,4 +50,5 @@ Stars first, then total time. For everybody, and one for each class. Each floor 
 - **Floors 1 to 40, at the floor's own level:** nearly every path clears every ordinary floor, most with two stars. Small walls stop about half. Big walls stop twelve to fifteen of fifteen.
 - **Six levels on, with the gear that comes with them,** floors 5 and 10 are cleared by all fifteen; twelve levels on, with three stars.
 - **Floors 41 to 50** stay at level 200 and only grow harder. Nobody in ordinary gear clears 45 or 50.
-- **Still to do:** parrying well hardly helps at a wall yet (floors 5 and 10 with hands that answer 95 blows in 100 instead of 50: the same). It should be the other way through. And at 200 the Grovekeeper and the Whalesinger are the slowest on many floors, the Assassin, Berserker and Bulwark the fastest.
+- **Good hands are the other way through a wall** (`FLOORS.wall`: a parry fills the Break twice as fast there, and a Broken boss takes 1.9 times the damage). The first reading, that parrying hardly helped, was the test's own fault: its player only answered half of a boss's patterns however good it was told to be (`avgbot.mjs _hands`).
+- **At level 200** the Grovekeeper and the Whalesinger are the slowest on many floors, the Assassin, Berserker and Bulwark the fastest: to be looked at before the floors open.

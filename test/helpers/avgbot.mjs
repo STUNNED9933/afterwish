@@ -85,6 +85,7 @@ export function avgBot(w, near, nd, ranged) {
  *  third of a second after it is shown), a ring that travels met one time in two, and stood still for a blow that finds whoever moves, three times in
  *  four. Returns true while it is busy getting out of the way. */
 export function answerDance(w, b, ranged = false) {
+  const hands = w._hands ?? 0.5; // (2.103.3) how often they answer in time: the average player's half, unless a measurement asks for better (tools/floorfit.mjs SKILL)
   const p = w.player, A = avgState(w, ranged), S = A.dance || (A.dance = { seen: new WeakMap(), busy: 0, hold: 0 });
   if (w.time < S.hold) return true;
   for (const g of w.blows || []) {
@@ -94,19 +95,19 @@ export function answerDance(w, b, ranged = false) {
     if (!r) S.seen.set(g, (r = { q: A.rnd(), at: null, did: false }));
     if (r.did) continue;
     if (g.moving) {
-      if (B.shape === 'wave') { const d = Math.hypot(p.x - g.x, p.z - g.z), off = B.inward ? g.r - d : d - g.r; if (off > 0 && off < B.speed * 0.14 + 0.6) { r.did = true; if (r.q < 0.5) w.command({ type: 'parry' }); } }
+      if (B.shape === 'wave') { const d = Math.hypot(p.x - g.x, p.z - g.z), off = B.inward ? g.r - d : d - g.r; if (off > 0 && off < B.speed * 0.14 + 0.6) { r.did = true; if (r.q < hands) w.command({ type: 'parry' }); } }
       continue;
     }
     if (g.follows || left > g.tell) continue;
     if (r.at == null) r.at = w.time;
-    if (B.shape === 'still') { if (left < 0.4) { r.did = true; if (r.q < 0.75) { w.command({ type: 'stop' }); S.hold = w.time + left + 0.1; return true; } } continue; }
+    if (B.shape === 'still') { if (left < 0.4) { r.did = true; if (r.q < hands + 0.25) { w.command({ type: 'stop' }); S.hold = w.time + left + 0.1; return true; } } continue; }
     if (B.shape === 'wave' || B.shape === 'sweep' || !w.inBlow(g, p)) continue;
     // (2.82.0) Moon on Water: the blow is let come, six times in ten
     if (w.kit.c && w.kit.c.sig === 'moon' && !(p.cd.c > 0) && !p.moon && r.q < 0.6 && left < 0.85) { r.did = true; w.command({ type: 'cast', slot: 'c', x: b.x, z: b.z }); S.hold = w.time + left + 0.08; return true; }
-    if (B.parry) { if (left < 0.13) { r.did = true; if (r.q < 0.5) w.command({ type: 'parry' }); } continue; }
+    if (B.parry) { if (left < 0.13) { r.did = true; if (r.q < hands) w.command({ type: 'parry' }); } continue; }
     if (w.time - r.at < 0.33) continue;
     r.did = true;
-    if (r.q > 0.67) continue;
+    if (r.q > hands + 0.17) continue;
     // the nearest place this blow is not, and no other shown one either
     let best = null;
     for (let k = 1; k <= 14 && !best; k++) for (let i = 0; i < 16; i++) {

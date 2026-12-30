@@ -17,6 +17,7 @@ export function hero(spec, lv, seed) {
 export function run(spec, tier, seed, up = UP) { const w = hero(spec, Math.min(200, S.spiritLevel(tier) + up), seed); return w.enterSpirit(tier) ? play(w, 600) : null; }
 /** An average player's hands on the run this hero is in, until it is over: seconds in each hall, and falls. */
 export function play(w, max, skill = 0.5) {
+  w._hands = skill;
   const p = w.player, D = w.delve, ranged = w.basic.range > 5, seen = new Set(), rooms = [0, 0, 0, 0, 0]; let falls = 0, down = false, target = null, last = 1e18, lastAt = 0;
   for (let t = 0; t < max * 60 && w.delve && D.state !== 'done'; t++) {
     D.limit = 1e9; if (p.bossLives != null) p.bossLives = 3; if (D.state === 'fight') rooms[D.room] += T; else lastAt = t;

@@ -8,7 +8,7 @@ import { MAPS } from '../src/sim/maps.js';
 import { CONFIG } from '../src/config.js';
 import { GATES } from '../src/sim/gates.js';
 import { realmHero } from '../src/sim/realmhero.js';
-import { storiesStep, guideTarget, questWants, notReadyWhy } from '../src/ui/guide.js';
+import { storiesStep, guideTo, guideTarget, questWants, notReadyWhy } from '../src/ui/guide.js';
 const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), from = main.indexOf('function questWindow('), body = main.slice(from, main.indexOf('let goFor', from));
 const WINDOWS = ['expedition', 'spirit', 'weave', 'pattern', 'mend', 'stories'];
 let good = 0; const bad = [], ok = (c, w) => { if (c) good++; else bad.push(w); };
@@ -38,6 +38,13 @@ for (const early of [false, true]) for (const id of Object.keys(QUESTS)) { // (2
     }
     ok(!end, `${id} (${state}, level ${level}, from ${start}): ${end}`); delete p.quests[id];
   }
+}
+// (2.107.5) and not taken yet: at the first level it is offered, Go leads from Haven to whoever has it
+for (const id of Object.keys(QUESTS)) {
+  const q = QUESTS[id]; if (!q.goal || GONE(q) || q.path || q.repeat) continue; const cls = Object.keys(SPEC).find((c) => id.endsWith('_' + c)) || (q.cls && [].concat(q.cls)[0]) || 'warrior', at = NPCS[q.giver]; if (!at || !MAPS[at.map || 'town'] || MAPS[at.map || 'town'].lacuna || MAPS[at.map || 'town'].wishkeep) continue;
+  const w = new World({ seed: 3, mode: 'explore', cls, save: realmHero({ cls, spec: SPEC[cls], level: Math.max(1, Math.min(200, questOpensAt(q))), gear: 'typical', story: 'done' }) }), p = w.player; for (let a = q.after; a && QUESTS[a]; a = QUESTS[a].after) p.quests[a] = { s: 'done', n: 1 }; delete p.quests[id]; w.loadMap('town', 'town'); w.step(CONFIG.TICK); p.visited = ['town']; if (!w.questOpen(id)) continue;
+  const to = at.map || 'town', seen = ['town']; let end = 'walked forty maps'; for (let k = 0; k < 40; k++) { if (w.map.id === to) { end = ''; break; } const t = guideTo(w, [{ map: to, npc: q.giver }]), next = t && (t.portal || t.gate || (t.stone === true ? 'town' : t.stone)); if (!next) { end = `nothing to follow on ${w.map.id}`; break; } if (seen.includes(next)) { end = 'round in a circle'; break; } seen.push(next); w.loadMap(next, w.map.id); if (!p.visited.includes(next)) p.visited.push(next); w.step(CONFIG.TICK); }
+  ok(!end, `${id} (not taken, level ${p.level}): to ${q.giver} in ${to}: ${end}`);
 }
 // (2.61.1) Haven Grows: Go leads to the step of the side stories that comes next, from the first errand on
 {

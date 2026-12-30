@@ -7991,6 +7991,7 @@ export class World {
     // (2.15.0) never a quest whose map the hero cannot go to yet (Stalkers in the Choir was offered while the Glass
     // Choir was still sealed). The story's own quests are exempt: they are what opens the way.
     if (!['main', 'job', 'special'].includes(q.cat) && this.questGoalMaps(q).some((m) => !this.mapReachable(m) && MAPS[m].unlock !== id)) return false;
+    { const at = NPCS[q.giver] && MAPS[NPCS[q.giver].map], P = this.player; if (at && at.farOpen && P.level < at.farOpen && !P.visited.includes(NPCS[q.giver].map)) return false; } // (2.107.5) nor from somebody in a far town not open yet (A Second Light was pinned at 96, from Brinemark, which opens at 100: Go led nowhere)
     // (1.74.29) Ko Ko: "too many quests at low level, might become overwhelming". The first levels' side quests are
     // offered a level before their own, not four: at level 1 only Wren's road, then one more thing at a time. Wren's
     // story, and everything from level 11 up, keeps the four levels' lead.

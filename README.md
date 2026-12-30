@@ -164,6 +164,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Quests from towns not open yet (2.107.5)
+
+- A quest whose giver lives in a far town waits until that town is open (`questOpen`, `src/sim/world.js`): A Second Light was pinned at 96, from Brinemark, which opens at 100. The Go test covers quests not taken yet too.
+
 ### Go, from the first level a quest is offered (2.107.4)
 
 - The letters that open the Far Lands come two levels early; the Waygate took you, and Go said it led nowhere (`gateTo`, `src/ui/guide.js`). Hymns on the Road waits for the Sky Road.

@@ -29,6 +29,7 @@ import { mountMethods, cleanMount, rideSpeed, RIDE } from './mounts.js'; // (2.1
 import { livesMethods, cleanLives } from './lives.js'; // (2.94.0) the lives before yours
 import { groveworkMethods } from './grovework.js'; // (2.93.0) the Grovekeeper
 import { warworkMethods } from './warwork.js'; // (2.92.0) the Berserker's and the Samurai's combinations
+import { comboworkMethods } from './combowork.js'; // (2.104.0) every other path's combinations
 import { shieldworkMethods, withCombos, COMBO_SETS } from './shieldwork.js'; // (2.80.0) the Bulwark: a skill pressed just after Q comes out as something more
 import { qStringMethods } from './qstring.js'; // (2.7.0) Q strings
 import { archerKitMethods } from './archerkit.js'; // (2.7.1) Tripline and Bank Shot
@@ -3042,6 +3043,7 @@ export class World {
     const p = this.player;
     // Like an ability: spell power plus a bit per level, and it grows with Fire Bolt's rank.
     const per = CONFIG.BURN.dmg * (p.stats.ad * m.burnPerStack + p.level * (m.burnPerLevel || 0)) * (m.burnMult || 1) * rankDmg(p.ranks.q);
+    this.cwHeat(exact ? stacks : stacks * CONFIG.BURN.add); // (2.104.0) sim/combowork.js
     const live = e.burnT > 0;
     const cap = this.burnCap();
     e.burnStacks = Math.min(cap, (live ? e.burnStacks : 0) + (exact ? stacks : stacks * CONFIG.BURN.add));
@@ -3095,6 +3097,7 @@ export class World {
     const dmg = (1.7 * p.stats.ad + 40 + 10 * p.level) * rankDmg(p.ranks.q) * (m.frostDmg || 1) * (ow && ow.shatter ? ow.shatter : 1); // (0.70) Blood Oath
     // Shards fly further as Ice Bolt grows (0.28): 3 m, plus half a metre a rank.
     const reach = (m.frostReach || 3) + 0.5 * ((p.ranks.q || 1) - 1);
+    this.cwLight('shatter'); // (2.104.0) sim/combowork.js
     this.emit('frostShatter', { id: e.id, x: e.x, z: e.z, radius: reach });
     if (m.shatterSurge > 0) this.addSurge(m.shatterSurge, 5, 6); // Rimeguard Mantle (0.61.5)
     this.hitEnemy(e, dmg, { source: 'shatter' });
@@ -3536,6 +3539,7 @@ export class World {
     const m = this.mods;
     let bonus = def.behind && exposed ? 1 + def.behind + (m[slot + 'Behind'] || 0) : 1;
     // Shadowstrike (Assassin): double damage on an enemy already below 30% health.
+    if (slot === 'q' && exposed && p.spec === 'assassin') this.cwLight('back'); // (2.104.0) sim/combowork.js
     const execute = def.execute > 0 && !target.def.boss && !target.def.dummy && target.hp < target.maxHp * (def.execute + (m.qExecute || 0)); // (Nightfang: 40%)
     if (execute) bonus *= 2;
     const R = def.rites; // (2.15.0) Last Rites: harder for each share of health the enemy has lost
@@ -3864,7 +3868,7 @@ export class World {
       if (slot === 'r' && p.frenzyOn && p.form && this.time - (p.j3oathAt ?? 0) > 1) { this.oathEnd(); this.leaveForm('oath'); return; }
       if (p.rend && p.rend.slot === slot) { if (this.time - p.rend.at < RED.rend.gap) return; if (this.time <= p.rend.until) { this.rendBack(); return; } p.rend = null; }
     }
-    if (!this.comboNow && !this.castDepth && !this.recasting && !this.castNow && COMBO_SETS[p.spec] && slot !== 'q' && this.comboCast(slot, () => this.castAbility(slot, x, z))) return;
+    if (!this.comboNow && !this.castDepth && !this.recasting && !this.castNow && COMBO_SETS[p.spec] && slot !== 'q' && this.comboGo(slot, x, z)) return;
     // (1.105.2) Ko Ko: "Since there is no weapon equipped ... the game should disable all skills until a weapon is in
     // place." A cast the player made, with nothing in the weapon slot, is not cast (basic attacks still are: bare hands).
     // Not in a form (it holds its own), nor what a skill casts for itself.
@@ -3906,6 +3910,7 @@ export class World {
     if (this.cls === 'mender' && p.spec && (this.castSeq || 0) > seq) this.menderPathCast(slot, x, z, ax0, az0); // sim/menderkit.js
     if (slot === 'q' && (this.castSeq || 0) > seq) { p.qAt = this.time; if (!this.recasting && !(this.kit.q && this.kit.q.ownWait)) p.cd.q = Math.min(p.cd.q, this.qPace()); } // (28 Dec) ownWait: Dragonsight's Q is a great blow, not the quick key: it keeps its cooldown
     if (slot === 'q' && (this.castSeq || 0) > seq) this.comboOpen(qn); // (2.80.0)
+    if (slot === 'e' && mine && (this.castSeq || 0) > seq) this.cwOpen('e'); // (2.104.0)
     if (slot === 'q' && p.spec === 'grovekeeper' && qn && (this.castSeq || 0) > seq) this.groveQ(qn, x, z); // (2.93.0)
     if (qn && (this.castSeq || 0) > seq) this.qStringAfter(qn, x, z); // (2.7.0) on to the next step, or the wait
     if (mine && (this.castSeq || 0) > seq) { this.weaveAfter(slot); if (slot !== 'e' && !this.sigEchoing) this.blowLanded(slot, slot === 'q' && !(this.kit.q && this.kit.q.ownWait) ? this.qPace() : CANCEL.down); } // (2.68.0) (2.72.0)
@@ -4008,7 +4013,7 @@ export class World {
       }
     }
     if (def && def.type === 'enl' && !this.recasting && this.abilityUnlocked(slot) && this.enlRecast(slot, def, x, z)) return; // (1.75) Ley Anchor's return
-    if (def && !this.recasting && (this.powderAgain(slot, x, z) || this.emberAgain(slot, x, z) || this.rimeAgain(slot, x, z) || this.starAgain(slot) || this.wellAgain(slot) || this.skyAgain(slot) || this.wyrmAgain(slot, x, z) || this.galeAgain(slot, x, z) || this.groveAgain(slot, x, z))) return; // (2.83.0) the Corsair's three that stand at once: her powder, her gun, her dice (sim/powderwork.js)
+    if (def && !this.recasting && (this.powderAgain(slot, x, z) || this.emberAgain(slot, x, z) || this.rimeAgain(slot, x, z) || this.starAgain(slot) || this.wellAgain(slot) || this.skyAgain(slot) && this.cwLight('again') || this.wyrmAgain(slot, x, z) || this.galeAgain(slot, x, z) && this.cwLight('again') || this.groveAgain(slot, x, z) && this.cwLight('again'))) return; // (2.83.0) the Corsair's three that stand at once: her powder, her gun, her dice (sim/powderwork.js)
     if (def && (def.type === 'sig' || def.rip || def.again) && p.sigRe && p.sigRe.slot === slot && this.sigRecast(slot, x, z)) return; // (1.36) a second press: the wheel bursts, the walker surfaces; (2.13.2) Fan of Knives' rip
     // (2.34.0) Under the world (Undertow) she casts nothing: three untouchable seconds are paid for with three seconds'
     // casting. (She could cast from under, unseen and untouchable, and the Breach was extra on top.)
@@ -5009,6 +5014,8 @@ export class World {
       if (runDelayed2(this, d)) continue; // (1.14)
       if (d.kind === 'sig') { this.sigDelayed(d); continue; } // (1.36)
       if (d.kind === 'grove') { this.groveDelayed(d); continue; } // (2.93.0) sim/grovework.js
+      if (d.kind === 'cw') { this.cwBeat(d); continue; } // (2.104.0) sim/combowork.js
+      if (d.kind === 'cwone') { this.cwOne(d); continue; }
       if (d.kind === 'war') { this.warDelayed(d); continue; } // (2.92.0) sim/warwork.js
       if (d.kind === 'sw') { this.swDelayed(d); continue; } // (2.80.0)
       if (d.kind === 'chain') { this.chainDelayed(d); continue; } // (1.55)
@@ -5718,6 +5725,7 @@ export class World {
       }
       return;
     }
+    this.cwStep(); // (2.104.0) sim/combowork.js
     if (p.mnt) this.mountStep(); // (2.103.0) sim/mounts.js
     if (p.ride && this.rideStep(dt)) return; // (2.68.0) Shield Ride, Skate (sim/rkeys.js)
     // Skyfall (R)
@@ -18476,6 +18484,7 @@ Object.assign(World.prototype, redworkMethods); // (2.81.0) sim/redwork.js
 Object.assign(World.prototype, wyrmworkMethods); // (2.86.0) sim/wyrmwork.js
 Object.assign(World.prototype, galeworkMethods); // (2.87.0) sim/galework.js
 Object.assign(World.prototype, bloodrageMethods); // (2.85.0) sim/bloodrage.js
+Object.assign(World.prototype, comboworkMethods);
 Object.assign(World.prototype, shieldworkMethods); // (2.80.0) sim/shieldwork.js
 Object.assign(World.prototype, mountMethods); // (2.103.0) sim/mounts.js
 Object.assign(World.prototype, livesMethods); // (2.94.0) sim/lives.js

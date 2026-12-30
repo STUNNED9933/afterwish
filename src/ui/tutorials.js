@@ -6,6 +6,8 @@
 // A step's target is found on screen when it is there (a window still to open: the card waits in the middle).
 import { MOUNTS, mountOf } from '../sim/mounts.js'; // (2.103.0)
 import { CONFIG } from '../config.js';
+import { MOMENTS, LESSONS } from '../sim/combowork.js'; // (2.104.0)
+import { SPECS } from '../sim/talents.js';
 import { pingsMade } from './pings.js'; // (2.65.0)
 import { STANCES, STANCE_IDS } from '../sim/kin.js';
 import { MAX_PLUS, plusCap } from '../sim/items.js';
@@ -67,6 +69,15 @@ const RKEY_TEACH = {
 };
 
 import { SIGIL_DAILY, DEPTH_RES, caelumNeed } from '../sim/sigils.js'; import { CAELUM } from '../sim/endgame.js'; // (2.78.0)
+/** (2.104.0) One of the other paths' combinations: how its keys light up, then one pressed. */
+function comboLesson(spec, name, how, go) {
+  const src = MOMENTS[spec].src;
+  return { cls: SPECS[spec].cls, spec, name, about: 'What lights up your other skills, and what they turn into.', where: 'the skill bar', soft: true,
+    steps: ({ world }) => { const p = () => world().player, n = p().combos || 0; return [
+      { target: `.slot[data-slot="${src}"]`, title: name, text: `<b>${how}</b> Press one while it glows: it comes out as something stronger, on the thickest of them, with nothing to aim.`, do: go, until: () => (p().combos || 0) > n },
+      { target: `.slot[data-slot="${src}"]`, title: 'And again', text: src === 'e' ? '<b>Your next roll comes 2 seconds sooner.</b> So roll, strike, and roll on.' : '<b>Q is ready again at once.</b> Hover a lit key to see what it turns into.', next: true },
+    ]; } };
+}
 export const TUTORIALS = {
   /** (2.15.2) The brush: played the first time you step into it. Ko Ko: "a brush tutorial". */
   brush: {
@@ -744,6 +755,7 @@ export const TUTORIALS = {
       { target: '.slot[data-slot="q"]', title: 'And draw again', text: '<b>Q is ready at once, and nothing can touch you for a moment.</b> Then it is three draws to the next one.', next: true },
     ]; },
   },
+  ...Object.fromEntries(Object.entries(LESSONS).map(([spec, [name, how, go]]) => ['cw_' + spec, comboLesson(spec, name, how, go)])), // (2.104.0) sim/combowork.js: each path's own
   shieldwork: { // (2.80.0) sim/shieldwork.js: Ko Ko: "I want animation cancelling to be a core gameplay for bulwark"; and of the lesson before it: "a little confusing". Nothing to time: the keys light up
     cls: 'warrior', spec: 'bulwark',
     name: 'Sword, then shield',

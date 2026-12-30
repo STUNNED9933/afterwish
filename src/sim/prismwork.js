@@ -53,7 +53,7 @@ export const prismworkMethods = {
   prismBreak(P, slot, dmg) {
     const p = this.player; p.prisms = (p.prisms || []).filter((q) => q !== P); if (p.sigRe && p.sigRe.prism) p.sigRe = null; const at = [r2(P.x), r2(P.z)];
     for (const e of this.sigRingFoes(at[0], at[1], PRISM.burst)) { this.hitEnemy(e, Math.max(P.dmg * 0.6, dmg * PRISM.breaks), { source: dmg ? slot : P.slot, sigEcho: true, heavy: true }); if (!e.dead) this.addFrost(e, 2); }
-    this.emit('sig', { k: 'break', slot: P.slot, sig: 'prism', id: P.id, x: at[0], z: at[1], radius: PRISM.burst });
+    this.cwLight('shatter'); this.emit('sig', { k: 'break', slot: P.slot, sig: 'prism', id: P.id, x: at[0], z: at[1], radius: PRISM.burst });
   },
   prismStep() {
     const p = this.player; if (p.dead) { p.prisms = null; return; } for (const P of [...p.prisms]) if (this.time >= P.until) this.prismBreak(P, P.slot, 0); if (!p.prisms.length) p.prisms = null;

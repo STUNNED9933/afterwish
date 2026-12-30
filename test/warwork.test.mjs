@@ -39,6 +39,10 @@ for (const slot of Object.keys(MOON_COMBOS)) {
   let w = make('samurai'), f = foe(w, 5, 0); draws(w, 3, f); run(w, WAR.bare); ok(!w.comboOf('z'), 'the blade is sheathed again after three seconds');
   w = make('samurai'); f = foe(w, 5, 0); draws(w, 3, f); const p = w.player, x = p.x, z = p.z; p.hp = p.stats.maxHp; press(w, 'b1', p.x + 12, p.z); w.step(CONFIG.TICK); const h = p.hp; w.hitPlayer(500, { parryable: false, src: f }); ok(p.hp === h, 'nothing touches him meanwhile'); run(w, 0.6); ok(Math.hypot(p.x - x, p.z - z) < 0.6, 'There and Back: home again');
 }
+{ // (2.104.0) Crossed Moons aims itself. Ko Ko, 30 December 2026: "the cross should be auto aim to hit the largest number of enemies, should not be aimed"
+  const w = make('samurai'), one = foe(w, 4, 0), L = [foe(w, -6, 5), foe(w, -7, 6), foe(w, -5, 6), foe(w, -6, 7)]; draws(w, 3, one); w.player.x = w.player.px = 0; w.player.z = w.player.pz = 0; const hp = L.map((e) => e.hp); press(w, 'z', 9, -9); run(w, 1.4);
+  ok(L.filter((e, i) => e.hp < hp[i]).length >= 3, `pointed at nobody, the cross falls where most of them are (${L.map((e, i) => Math.round(hp[i] - e.hp)).join()})`);
+}
 // ---- in their Limit Breaks, by themselves
 { const w = make('samurai'); foe(w, 5, 0); w.enterForm('samurai'); run(w, 0.05); ok(['x', 'c', 'b1', 'b2'].every((s) => w.comboOf(s)), 'the Sword Saint: every one of them'); }
 { const w = make('berserker'); foe(w, 5, 0); w.player.frenzyOn = true; w.enterForm('berserker'); run(w, 0.05); ok(['z', 'x', 'c', 'b1', 'b2'].every((s) => w.comboOf(s)), 'the Crimson Fiend: every one of them'); }

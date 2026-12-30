@@ -164,6 +164,29 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Follow-up moves for every class (2.104.0)
+
+Ko Ko: "the samurai was really fun, i love the new q3 into enhanced skill mechanic ... can you also add these type of extra skill mechanics to other classes?" Twelve paths, three moves each, 36 in all (`src/sim/combowork.js`, drawn by `src/render/combofx.js`). Each path opens them its own way:
+
+| Path | The keys light up |
+|---|---|
+| Sharpshooter | after the third Q |
+| Windrunner | for 2.5 s after a roll |
+| Grovekeeper | after pressing a grown thing again |
+| Assassin | after a Q in the back (the third always is) |
+| Shadowdancer | while three shadows stand |
+| Corsair | after three casks go off together |
+| Pyromancer | after every 36 burns set |
+| Frostbinder | after ice of hers shatters |
+| Leymage | with five stars round her |
+| Whalesinger | within 6 m of her whale |
+| Soulstitcher | with three enemies sewn, or a boss |
+| Dawnwing | with all her Lift |
+
+The skill goes off as it always does, on the thickest of them within reach, and what is new follows as timed blows, each looking for its own place. Nobody aims. `CW_K` is each path's share: floor 8 is cleared in 65 s by the middle path (69 s before), and nobody's place moved by more than a tenth. `test/combowork.test.mjs`.
+
+Also: the Samurai's Crossed Moons aims itself; the way to the next floor stays after Esc (`#floor-pill`); the Test Realm's bar has Play as (another class, the same level, the same floor); a follow-up is a card of its own in a skill's description; Shift+Y and a button of its own open Mounts; Go and Ride there ride any walk of 14 m or more, gallop, and the hero walks on while the mount runs in (`WORTH`, `src/sim/mounts.js`); Walk there is the foot of the guide's panel. On the floors a wall's boss is weaker for a moment after two parries (`FLOORS.wall`).
+
 ### Deleting heroes, portraits, and the floors to try (2.103.2)
 
 - **Only heroes somebody has played count against the three deletes a day**: those that have ever been level 30, in any class they have been (`sim/chars.js deleteCounts`). The page says how many are left, when the next one

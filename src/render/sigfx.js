@@ -1,3 +1,4 @@
+import { comboFx } from './combofx.js'; // (2.104.0) the other paths' combinations
 import { skyFx } from './skyfx.js'; // (2.84.0) the three archers'
 import { galeFx, elderView, elderStep } from './galefx.js'; // (2.87.0) the Windrunner's, and the Grovekeeper's Elder
 import { wyrmFx, diveFx } from './wyrmfx.js'; // (2.86.0) the Sharpshooter's
@@ -675,6 +676,7 @@ export function sigEvent(R, ev, S) {
     case 'rend': case 'axe': case 'comet': redFx(R, ev); break; // (2.81.0) redfx.js
     case 'fault': case 'shield': case 'ice': case 'breath': case 'flick': case 'curtain': case 'orrery': rkeyFx(R, ev, { band, circ, puff }); break; // (2.68.0) the R key's (rkeyfx.js)
     case 'ww': case 'ww_cyclone': case 'ww_storm': case 'ww_hammer': case 'mm_full': case 'mm_there': warFx(R, ev); break; // (2.92.0) warfx.js
+    case 'cw': comboFx(R, ev); break; // (2.104.0) combofx.js
     case 'sw_wheel': case 'sw_orbit': case 'sw_grip': shieldFx(R, ev); break; // (2.80.0) shieldfx.js
     case 'flail':
       if (k === 'grab') { circ(ev.tx, ev.tz, 0.3, 1.8, { color: 0xffffff, dur: 0.2 }); puff(ev.tx, ev.tz, 10, { y: 1, color: 0xffd0a0, speed: 4, up: 3 }); }

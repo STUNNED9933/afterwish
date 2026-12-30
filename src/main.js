@@ -143,7 +143,7 @@ import { weavesMade } from './ui/woven.js'; // (2.68.0)
 import { createDmgLines } from './ui/dmglines.js'; // (2.72.0)
 import { hitStyle, linesOf, splitLines, LineShare, HIT_KEYS } from './hitstyle.js'; // (2.72.0)
 import { createCancelBar, noteCancel } from './ui/cancelbar.js'; // (2.72.0)
-import { mountOf, mountsOf, rideSpeed, MOUNTS } from './sim/mounts.js'; // (2.103.0)
+import { WORTH, mountOf, mountsOf, rideSpeed, MOUNTS } from './sim/mounts.js'; // (2.103.0)
 import { createMountsWindow } from './ui/mounts.js';
 import { cleanAsked, WREN_HEARS } from './sim/asked.js'; // (2.102.0)
 import { createCancelLesson } from './ui/cancellesson.js'; // (2.75.0)
@@ -753,9 +753,11 @@ function start(hot = {}) {
       settings.walkTold = true; storeSettings(settings);
       hud.hint('Walk there takes you to your quest by itself. Two quick right-clicks stop it. It is beside the guide line, and goes through portals and the Waygate.', 9);
     }
-    { const sw = $('guide-switch'), r = sw && !sw.classList.contains('hidden') ? sw.getBoundingClientRect() : null; if (r && r.width) { const top = Math.round(r.top) + 'px', right = Math.round(innerWidth - r.left + 6) + 'px'; if (walkEl.style.top !== top) walkEl.style.top = top; if (walkEl.style.right !== right) walkEl.style.right = right; } } // beside the guide's line
-    const txt = autoWalk ? 'Stop walking' : 'Walk there';
-    if (walkEl.textContent !== txt) walkEl.textContent = txt;
+    // (2.104.0) Ko Ko: "the walk there button looks off and could be placed better": it hung in the air to the left of the guide's panel. It is the panel's own foot now, as wide as it is, with what it does drawn on it
+    const sw = $('guide-switch'), foot = !walkEl.classList.contains('hidden') && !!sw && !sw.classList.contains('hidden'); if (sw && sw.classList.contains('foot') !== foot) { sw.classList.toggle('foot', foot); laidAt = -1e9; }
+    if (foot) { const r = sw.getBoundingClientRect(), z = parseFloat(getComputedStyle(sw).zoom) || 1, set = (k, v) => { if (walkEl.style[k] !== v) walkEl.style[k] = v; }; set('left', Math.round((r.left + 7 * z) / z) + 'px'); set('width', Math.round(r.width / z - 14) + 'px'); set('top', Math.round((r.bottom - 31 * z) / z) + 'px'); set('zoom', String(z)); }
+    const ride = !!mountOf(world.player || {}) && settings.mountAuto !== false && !world.mountGone(), kind = autoWalk ? 'stop' : ride ? 'ride' : 'walk';
+    if (walkEl.dataset.kind !== kind) { walkEl.dataset.kind = kind; walkEl.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${{ stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>', ride: '<path d="M4 20v-6.500c0-2 1-3.500 3-4.500l5-2.500L13.500 3l1.500 3 4.500 3.500-1 2.500-4-.5L13 14v6M8 20v-4"/>', walk: '<path d="M13 4.500h.01M9 21l2.500-6L9 12l1-5 3 1 2 3 3 1M11.500 15l3 2.500V21M10 7 7 9v3"/>' }[kind]}</svg><span>${{ stop: 'Stop', ride: 'Ride there', walk: 'Walk there' }[kind]}</span>`; }
     walkEl.title = autoWalk ? 'Stop the walk (two quick right-clicks do too)' : 'Walk the guide line for me: to the next place, through portals and the Waygate, and talk to whoever is at the end';
   }
   /**
@@ -914,9 +916,11 @@ function start(hot = {}) {
   /** (2.103.0) Go calls the mount by itself, when there is far enough to go for it to be worth getting on. */
   let rideAt = 0;
   function rideFrame(now) {
-    const p = world.player; if (now < rideAt || p.mnt || settings.mountAuto === false || !guideWalkOn() || !guideWalk) return; rideAt = now + 700;
-    const to = guideWalk.point ? guideWalk : world.interactables().find((x) => x.id === guideWalk.id); if (!to || Math.hypot(to.x - p.x, to.z - p.z) < 24 || world.mountNo()) return;
-    rideAt = now + 4000; world.command({ type: 'mount', on: true, quiet: true });
+    const p = world.player; if (now < rideAt || settings.mountAuto === false || !guideWalkOn() || !guideWalk) return; rideAt = now + 500;
+    const to = guideWalk.point ? guideWalk : world.interactables().find((x) => x.id === guideWalk.id); if (!to) return; const far = Math.hypot(to.x - p.x, to.z - p.z); // (2.104.0) sim/mounts.js WORTH: any walk it is faster on
+    if (p.mnt) { if (p.mnt.s === 'on' && far > 10 && !(world.time < (p.mnt.galAt || 0))) world.command({ type: 'mount', gallop: true, quiet: true }); return; }
+    if (far < (autoWalk && !autoWalk.last ? WORTH.leg : WORTH.last) || world.mountNo()) return;
+    rideAt = now + 2500; world.command({ type: 'mount', on: true, quiet: true });
   }
   function autoWalkFrame(now) {
     if (!autoWalk) return;
@@ -1192,6 +1196,7 @@ function start(hot = {}) {
   }
 
   const hud = new Hud(tooltip, (cmd) => world.command(cmd));
+  hud.onLit = (spec) => { if (mode === 'play' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && tutSeenSet().has('qstring') && !tutSeenSet().has('cw_' + spec)) teach('cw_' + spec); }; // (2.104.0) sim/combowork.js: a key of theirs lit up
   watchBits(); // (2.62.0) ui/bits.js
   const cine = makeBossCine({ renderer, hud, sfx, settings }); // (1.83)
   // (1.73) The opening (ui/opening.js, sim/opening.js): a brand-new player's first few minutes, one thing at a time.
@@ -9536,6 +9541,7 @@ if (!open) covers.push(cover(at, true));
   }
 
   const actions = {
+    mounts: () => { sfx.ui(); mountsWin.toggle(); }, // (2.104.0) Shift+Y
     heroCard: (ally, x, y) => openHeroCard(ally, x, y), // (1.87) right-click someone you meet
     emoteWheel: () => toggleEmoteWheel(), // (1.9)
     ping: (x, y, button) => pingWheel.start(x, y, button), // (2.65.0)
@@ -11229,10 +11235,22 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     else if (ev.what === 'clearLog') hud.feedText('Counting from now.');
     drawRealmBar();
   }
+  /**
+   * (2.104.0) What the card offers, kept in a small button at the foot of the screen for as long as the hero stands on the finished floor. Ko Ko, 30 December 2026: "tabbing out then pressing esc accidentally removes the button to go next
+   * floor": Esc closed the card, and with it the only way on. The card may be closed now; the way on may not.
+   */
+  function floorPill(ev) {
+    let el = $('floor-pill'); if (!ev) { if (el) el.remove(); return; }
+    if (!el) { el = document.createElement('div'); el.id = 'floor-pill'; document.body.appendChild(el); el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) floorGo(Number(b.dataset.floor)); }); }
+    const next = ev.won && ev.n < FLOORS.n ? ev.n + 1 : 0; el.innerHTML = `<span>Floor ${ev.n} ${ev.won ? 'cleared' : 'not cleared'}</span><button type="button" class="ghost" data-floor="${ev.n}">Again</button>${next ? `<button type="button" class="primary" data-floor="${next}">Floor ${next}</button>` : ''}`;
+  }
+  const floorGo = (n) => { floorCard(null); if (n) { $('realm-floor').value = String(n); applyNow({ type: 'realm', do: 'floor', n }); } };
+  setInterval(() => { if ($('floor-pill') && !(world && world.delve && world.delve.floor && world.delve.state === 'done') && !(world && world.map && world.map.id !== 'delve' && $('floor-card') && !$('floor-card').classList.contains('hidden'))) floorPill(null); }, 1000); // (gone with the floor)
   /** (30 Dec) A floor's result: its stars, its time, and on to the next or again (sim/floors.js). null puts it away. */
   function floorCard(ev) {
-    let el = $('floor-card'); if (!ev) { if (el) el.classList.add('hidden'); return; }
-    if (!el) { el = document.createElement('div'); el.id = 'floor-card'; el.dataset.esc = ''; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Floor result'); document.body.appendChild(el); el.addEventListener('click', (e) => { const b = e.target.closest('button[data-floor]'); if (!b) return; floorCard(null); const n = Number(b.dataset.floor); if (n) { $('realm-floor').value = String(n); applyNow({ type: 'realm', do: 'floor', n }); } }); }
+    let el = $('floor-card'); if (!ev) { if (el) el.classList.add('hidden'); return floorPill(null); }
+    floorPill(ev);
+    if (!el) { el = document.createElement('div'); el.id = 'floor-card'; el.dataset.esc = ''; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Floor result'); document.body.appendChild(el); el.addEventListener('click', (e) => { const b = e.target.closest('button[data-floor]'); if (!b) return; const n = Number(b.dataset.floor); if (n) floorGo(n); else el.classList.add('hidden'); }); }
     const t = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`, next = ev.n < FLOORS.n ? ev.n + 1 : 0, up = ev.stars < 3 && ev.won ? ev.limit * FLOORS.stars[ev.stars === 2 ? 1 : 0] : 0;
     el.innerHTML = `<h3>Floor ${ev.n} ${ev.won ? 'cleared' : 'not cleared'}</h3><div class="fc-stars">${'★'.repeat(ev.stars)}<i>${'★'.repeat(3 - ev.stars)}</i></div><p>${ev.won ? `${t(ev.secs)} of ${t(ev.limit)}.${up ? ` ${ev.stars + 1} stars under ${t(up)}.` : ' As good as it gets.'}` : ev.fell ? 'You ran out of lives.' : ev.left ? 'You left before the end.' : 'The time ran out.'}</p><div class="fc-btns"><button type="button" class="ghost" data-floor="0">Close <kbd>Esc</kbd></button><button type="button" class="${ev.won && next ? 'ghost' : 'primary'}" data-floor="${ev.n}">Again</button>${ev.won && next ? `<button type="button" class="primary" data-floor="${next}">Floor ${next}</button>` : ''}</div>`;
     el.classList.remove('hidden');
@@ -11253,6 +11271,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     }
     if (!on) return;
     if (T) { const put = () => { note.style.top = `${Math.round(bar.getBoundingClientRect().bottom + 8)}px`; }; put(); requestAnimationFrame(put); } // (2.103.2) the bar is two rows on a small screen: its words lay over the note's first line
+    { const C = $('realm-class'), me = world.player.spec || ''; if (!C.options.length) C.innerHTML = '<option value="" hidden>no path yet</option>' + CLASS_IDS.filter((c) => c !== 'mender' || CONFIG.MENDER).map((c) => `<optgroup label="${esc(CLASSES[c].name)}">${Object.keys(SPECS).filter((s) => SPECS[s].cls === c && s !== c).map((s) => `<option value="${s}">${esc(SPECS[s].name)}</option>`).join('')}</optgroup>`).join(''); if (C.value !== me && document.activeElement !== C) C.value = me; } // (2.104.0)
     { const v = world.realm.res == null ? 'own' : String(world.realm.res), el = $('realm-res'); if (el.value !== v && document.activeElement !== el) el.value = v; }
     for (const b of bar.querySelectorAll('[data-rb="exp"]')) b.classList.toggle('on', Number(b.dataset.n) === world.realm.exp);
     for (const b of bar.querySelectorAll('[data-rb="cd"]')) b.classList.toggle('on', Number(b.dataset.n) === world.realm.cd);
@@ -11293,6 +11312,22 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     } else if (d.rb === 'power') toggleRealmPower($('realm-power').classList.contains('hidden'));
     else if (d.rb === 'leave') { persist(); setMode('title'); }
   }
+  /**
+   * (2.104.0) Ko Ko, 30 December 2026: "can you make the option to change class while already in game in the test realm? i want to test the floors also with other characters". The bar's Play as: the same level, in the gear a player of it has,
+   * and back to where this hero was: on the same floor from its first wave, or at the entry being tried, or on the same map.
+   */
+  function realmAs(spec) {
+    const S = SPECS[spec], p = world && world.player; if (!S || !realmOn || !p || p.spec === spec) return;
+    const floor = (world.delve && world.delve.floor) || 0, map = world.map && world.map.id, T = realmTryNow, lv = p.level, moves = T && T.lands === 'moves' ? TRY_NEW.find((x) => x.id === 'moves_' + spec) : null, exp = world.realm.exp, cd = world.realm.cd;
+    persist(); setMode('title');
+    let n = 0; const go = () => {
+      if (realmOn || mode !== 'title' || loading.open) { if (n++ < 60) setTimeout(go, 100); return; }
+      realmMake({ cls: S.cls, spec, level: lv, gear: 'typical', story: true }, moves || (floor && T ? { ...T, cmd: null } : T));
+      if (cd !== 1) applyNow({ type: 'realm', do: 'cd', n: cd }); if (exp !== 1) applyNow({ type: 'realm', do: 'exp', n: exp });
+      if (floor) later(500, () => { if (realmOn) floorGo(floor); }); else if (!T && map && MAPS[map] && !MAPS[map].bossOnly && world.map.id !== map) world.goMap(map, null);
+    }; go();
+  }
+  $('realm-class').addEventListener('change', (e) => { const v = e.target.value; e.target.blur(); realmAs(v); });
   $('realm-res').addEventListener('change', (e) => { applyNow({ type: 'realm', do: 'res', n: e.target.value === 'own' ? 'own' : Number(e.target.value) }); e.target.blur(); });
   $('realm-bar').addEventListener('click', (e) => { const b = e.target.closest('button[data-rb]'); if (b) realmBarDo(b); });
   $('realm-power').addEventListener('click', (e) => { const b = e.target.closest('button[data-rb]'); if (b) realmBarDo(b); });

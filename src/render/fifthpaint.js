@@ -2,6 +2,7 @@
 // worthy effects that are unique between all the classes/ subclasses that strongly highlights their theme'.
 // Two pictures each (assets/fx/f5_<subclass>_great and _hit, painted for the game: ASSETS.md): one great thing, as large as the screen, that comes once and does something nobody else's does
 // (a hawk crosses the land, a sun comes down, a stag gets up out of the ground), and the blow that every enemy takes. Nothing here covers the hero: what stands, stands behind; what lies, lies low.
+import { comboPics } from './combofx.js';
 import { sprite, paint } from './paintfx.js';
 import { heightAt } from './terrain.js';
 import { F } from './vfx.js';
@@ -10,7 +11,7 @@ const TAU = Math.PI * 2, R = Math.random;
 const pic = (s, k) => `f5_${s}_${k}`;
 export const PAINTED5 = new Set(['berserker', 'bulwark', 'sharpshooter', 'windrunner', 'assassin', 'shadowdancer', 'pyromancer', 'frostbinder', 'samurai', 'grovekeeper', 'leymage', 'corsair', 'whalesinger', 'soulstitcher', 'dawnwing']);
 /** The two pictures of a subclass, asked for before they are wanted (skillfx.js, when a hero's path is known). */
-export function warmFifth(spec) { if (PAINTED5.has(spec)) for (const n of [pic(spec, 'great'), HIT[spec].pic || pic(spec, 'hit')]) paint(n); }
+export function warmFifth(spec) { for (const n of comboPics(spec)) paint(n); /* (2.104.0) */ if (PAINTED5.has(spec)) for (const n of [pic(spec, 'great'), HIT[spec].pic || pic(spec, 'hit')]) paint(n); }
 
 /** How each one's blow lands on one enemy: w, h (m); feet: it stands on the ground; from: it falls from this high; way: how it is drawn on. */
 const HIT = {

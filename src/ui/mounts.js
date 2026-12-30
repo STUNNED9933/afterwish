@@ -7,9 +7,9 @@ export function createMountsWindow({ player, pick, sound, auto, setAuto }) {
   function draw() {
     const p = player(); if (!p) return; const have = mountsOf(p), on = mountOf(p);
     el.innerHTML = `<div class="mt-card"><header><h2>Mounts</h2><button type="button" class="ghost" data-close>Close <kbd>Esc</kbd></button></header>
-      <p class="mt-lead"><kbd>Y</kbd> gets you on and off. <kbd>E</kbd> is a gallop. Every mount is as fast as every other, so ride the one you like.</p>
+      <p class="mt-lead"><kbd>Y</kbd> gets you on and off, <kbd>Shift</kbd>+<kbd>Y</kbd> opens this. <kbd>E</kbd> is a gallop. Every mount is as fast as every other, so ride the one you like.</p>
       <div class="mt-row">${MOUNT_IDS.map((id) => { const M = MOUNTS[id], mine = have.includes(id); return `<button type="button" class="mt-one${mine ? '' : ' shut'}${on === id ? ' on' : ''}" data-id="${id}" ${mine ? '' : 'aria-disabled="true"'}><img src="mounts/${id}.webp" alt="" draggable="false"><b>${esc(M.name)}</b><span>${esc(mine ? M.what : M.how)}</span><i>${on === id ? 'Rides with you' : mine ? 'Ride this one' : mountCount(p, id) || 'Not yet'}</i></button>`; }).join('')}</div>
-      <label class="mt-auto"><input type="checkbox" ${auto() ? 'checked' : ''}> Go puts me on my mount for long walks</label></div>`;
+      <label class="mt-auto"><input type="checkbox" ${auto() ? 'checked' : ''}> Go and Ride there put me on my mount</label></div>`;
   }
   el.addEventListener('click', (e) => {
     if (e.target === el || e.target.closest('[data-close]')) return close();

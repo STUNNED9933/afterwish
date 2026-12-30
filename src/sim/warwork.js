@@ -10,7 +10,7 @@
 //              S Flail Swing   -> Hammer Throw    everybody within reach is seized, and all of them land where he points
 //              D Red Comet     -> Blood Meteor    he comes down wider, and the crater goes up under them by itself
 //              F Blood Frenzy  -> Blood Storm     the roar reaches twice as far, and the frenzy starts half full
-//   Samurai    W Hanging Cut   -> Crossed Moons   two cuts, crossed where he points; they fall by themselves
+//   Samurai    W Hanging Cut   -> Crossed Moons   two cuts, crossed where they catch the most; they fall by themselves
 //              R One Breath    -> No Breath       the perfect cut, at once, and 16 m long
 //              A Crescent Moon -> Full Moon       a whole ring of steel, out 9 m and home again
 //              S Moon on Water -> Moonrise        no waiting for a blow: he is behind the one he points at
@@ -48,7 +48,7 @@ export const SPIN_COMBOS = {
   b2: { of: 'Blood Frenzy', name: 'Blood Storm', icon: 'blood_storm', more: 1.1, over: {}, text: 'The roar reaches 9 m, and the frenzy starts with six stacks.' },
 };
 export const MOON_COMBOS = {
-  z: { of: 'Hanging Cut', name: 'Crossed Moons', icon: 'crossed_moons', more: 1.05, over: { sig: 'mm_cross' }, text: 'Two cuts, crossed where you point. Half a second later both fall by themselves; dash through and they fall at once.' },
+  z: { of: 'Hanging Cut', name: 'Crossed Moons', icon: 'crossed_moons', more: 1.05, over: { sig: 'mm_cross' }, text: 'Two cuts, crossed by themselves wherever they catch the most enemies, up to 14 m off. No aiming. Half a second later both fall; dash through and they fall at once.' },
   x: { of: 'One Breath', name: 'No Breath', icon: 'no_breath', more: 1.1, over: { sig: 'mm_breath' }, text: 'No waiting for the ring: the perfect cut, at once, and 16 m long.' },
   w: { of: 'Crescent Moon', name: 'Full Moon', icon: 'full_moon_ring', more: 1.25, over: { type: 'sig', sig: 'mm_full', range: 0, radius: WAR.full.r }, text: 'A whole ring of steel goes out 9 m and comes home again, bringing them with it. Your next Iai Slash still cuts twice.' },
   c: { of: 'Moon on Water', name: 'Moonrise', icon: 'moonrise', more: 1.1, over: { sig: 'mm_rise' }, text: 'You wait for no blow: you are behind the one you point at, up to 14 m off, and the cut is already made.' },
@@ -87,8 +87,9 @@ export const warworkMethods = {
         ring(this, p.x, p.z, S.grab, (e) => { this.hitEnemy(e, dmg * S.first, { source: slot }); if (e.dead || heavy(e) || n >= S.most) return; const b = n * 2.4, r = n ? 0.8 + (n % 3) * 0.5 : 0; n++; pts.push([r2(e.x), r2(e.z)]); this.stun(e, S.fly + 0.5); e.kx = e.kz = 0; (this.sigPulled = this.sigPulled || []).push({ id: e.id, pid, slot, tx: at.x + dCos(b) * r, tz: at.z + dSin(b) * r, stop: 0.3, speed: dist(e.x, e.z, at.x, at.z) / S.fly }); });
         later(S.fly, 'hammer', { x: r2(at.x), z: r2(at.z), n }); say('cast', { tx: r2(at.x), tz: r2(at.z), radius: S.r, secs: S.fly, pts: pts.slice(0, 10), n }); break; }
       case 'mm_cross': {
-        const S = WAR.cross, d = Math.min(def.range || 14, dist(x, z, p.x, p.z)), cx = p.x + dCos(a) * d, cz = p.z + dSin(a) * d, L = [];
-        for (const s of [-1, 1]) { const b = a + s * Math.PI / 4; L.push({ id: this.nextId++, x: r2(cx - dCos(b) * S.len / 2), z: r2(cz - dSin(b) * S.len / 2), a: b, len: S.len, until: this.time + S.wait + 0.2, born: this.time, slot, dmg: dmg * 0.62 }); }
+        const S = WAR.cross, d = Math.min(def.range || 14, dist(x, z, p.x, p.z)), best = this.crossSpot(x, z, def.range || 14), cx = best ? best.x : p.x + dCos(a) * d, cz = best ? best.z : p.z + dSin(a) * d, turn = best ? best.a : a, L = [];
+        if (best) p.facing = dAtan2(cz - p.z, cx - p.x) || a;
+        for (const s of [-1, 1]) { const b = turn + s * Math.PI / 4; L.push({ id: this.nextId++, x: r2(cx - dCos(b) * S.len / 2), z: r2(cz - dSin(b) * S.len / 2), a: b, len: S.len, until: this.time + S.wait + 0.2, born: this.time, slot, dmg: dmg * 0.62 }); }
         const hit = new Set(); for (const l of L) for (const e of this.sigLaneFoes(l.x, l.z, l.a, l.len, 1.6)) if (!hit.has(e.id)) { hit.add(e.id); this.hitEnemy(e, dmg * 0.45, { source: slot }); }
         p.hang = [...(p.hang || []).filter((h) => h.until > this.time), ...L]; later(S.wait, 'cross', { ids: L.map((l) => l.id) });
         for (const l of L) this.emit('sig', { k: 'cast', slot, sig: 'hang', x: l.x, z: l.z, dir: r2(l.a), len: l.len, width: 1.6, id: l.id, secs: S.wait + 0.2, cross: true }); break; }
@@ -109,6 +110,18 @@ export const warworkMethods = {
         this.delayed.push({ t: SIG2.wounds.delay * 0.6, kind: 'sig', sig: 'wounds', slot, dmg, pid }); later(SIG2.wounds.delay * 0.6 + S.again, 'silence', { marks }); this.emit('sig', { k: 'cast', slot, sig: 'wounds', x: p.x, z: p.z, delay: SIG2.wounds.delay * 0.6 });
       }
     }
+  },
+  /**
+   * (2.104.0) Where Crossed Moons falls on the most of them. Ko Ko, 30 December 2026: "for samurai q3 -> w skill, the cross should be auto aim to hit the largest number of enemies, should not be aimed". Every enemy within reach is tried as
+   * its middle, turned four ways; the most caught wins, a boss counting for three, and of two that catch as many the one nearer where he points. null: nobody within reach (it goes where he points).
+   */
+  crossSpot(x, z, reach) {
+    const p = this.player, S = WAR.cross, w = 1.9, half = S.len / 2, foes = this.enemies.filter((e) => !e.dead && e.state !== 'spawn' && !e.ally && dist(e.x, e.z, p.x, p.z) - e.radius < reach + half).slice(0, 60); let best = null;
+    for (const c of foes) { if (dist(c.x, c.z, p.x, p.z) - c.radius > reach) continue;
+      for (let i = 0; i < 4; i++) { const t = (i * Math.PI) / 8, u = [dCos(t + Math.PI / 4), dSin(t + Math.PI / 4)]; let n = 0;
+        for (const e of foes) { const ex = e.x - c.x, ez = e.z - c.z, s = Math.abs(ex * u[0] + ez * u[1]), q = Math.abs(ez * u[0] - ex * u[1]), m = e.radius; if ((s < half + m && q < w + m) || (q < half + m && s < w + m)) n += e.def.boss ? 3 : 1; }
+        const g = dist(c.x, c.z, x, z); if (!best || n > best.n || (n === best.n && g < best.g - 0.01)) best = { x: c.x, z: c.z, a: t, n, g }; } }
+    return best;
   },
   // ---- what comes a moment later
   warDelayed(d) {

@@ -56,6 +56,7 @@ export class Mounts {
     const s = mnt ? mnt.s : M.s === 'gone' || M.s === 'down' ? 'gone' : 'leap';
     if (s !== M.s && !(M.s === 'gone' || M.s === 'leap') ) { M.s = s; M.t = 0; if (s === 'leap') M.from = M.seat || 0; } else M.t += dt;
     if (!mnt) return null;
+    if (M.s === 'up' && M.t < RIDE.come && moving) return null; // (2.104.0) still walking: it runs in beside them
     return M.s === 'up' ? 'posed:mountup' : M.s === 'down' ? 'posed:mountdown' : moving ? 'posed:gallop' : 'posed:ride';
   }
   make(key, id, s) {

@@ -32,7 +32,7 @@ export const rimeworkMethods = {
   /** It breaks: whoever is beside it is struck. */
   blockBreak(e, x, z, dmg, slot, share = RIME.block.share) {
     const S = RIME.block; if (e) { e.blockT = 0; if (!e.dead && e.state === 'stunned') e.stunT = Math.min(e.stunT || 0, 0.25); } let n = 0; for (const o of this.sigRingFoes(x, z, S.r)) { n++; this.hitEnemy(o, dmg * share, { source: slot, heavy: true, sigEcho: o !== e }); if (!o.dead) this.addFrost(o, 1); }
-    this.emit('sig', { k: 'break', slot, sig: 'rime', x: r2(x), z: r2(z), id: e ? e.id : undefined, radius: S.r, stone: e ? undefined : true, n });
+    this.cwLight('shatter'); this.emit('sig', { k: 'break', slot, sig: 'rime', x: r2(x), z: r2(z), id: e ? e.id : undefined, radius: S.r, stone: e ? undefined : true, n });
   },
   /** A block (or her stone: no `id`) is sent the way `a`. */
   blockSend(o) { const p = this.player, S = RIME.block; (p.slides = p.slides || []).push({ id: o.id || 0, x: o.x, z: o.z, a: o.a, left: o.len || S.len, dmg: o.dmg, slot: o.slot, hit: o.hit || (o.id ? [o.id] : []), share: o.share || S.share }); if (o.id) { const e = this.enemyById(o.id); if (e) { this.stun(e, S.len / S.speed + 0.4); e.blockT = this.time + S.len / S.speed + 0.4; } } this.emit('sig', { k: 'send', slot: o.slot, sig: 'rime', x: r2(o.x), z: r2(o.z), id: o.id || undefined, dir: r2(o.a), len: r2(o.len || S.len), speed: S.speed }); },
@@ -73,7 +73,7 @@ export const rimeworkMethods = {
   /** It shatters: all the shards it still had in it, at once. */
   orbBreak(pr) {
     if (pr.dead) return; pr.dead = true; const S = RIME.orb, p = this.player, r = S.r * (this.mods.wRadius || 1), k = S.end + (pr.spare || 0) * S.shard * 1.3; let n = 0; if (p.sigRe && p.sigRe.orb) p.sigRe = null; for (const e of this.sigRingFoes(pr.x, pr.z, r)) { n++; this.hitEnemy(e, pr.dmg * k, { source: pr.slot, heavy: true }); if (e.dead) continue; this.addFrost(e, Math.max(2, this.mods.orbBurstFrost || 0)); this.iceBlock(e, S.freeze, pr.slot); }
-    this.emit('sig', { k: 'burst', slot: pr.slot, sig: 'forb', x: r2(pr.x), z: r2(pr.z), radius: r, n });
+    this.cwLight('shatter'); this.emit('sig', { k: 'burst', slot: pr.slot, sig: 'forb', x: r2(pr.x), z: r2(pr.z), radius: r, n });
     if (this.mods.job === 'frostbinder') { const near = this.job3Near(pr.x, pr.z, r + 7).filter((e) => dist(e.x, e.z, pr.x, pr.z) > r + e.radius).slice(0, 6); for (const e of near) { this.hitEnemy(e, pr.dmg * 0.25, { source: pr.slot, job: true }); if (!e.dead) this.addFrost(e, 2); } if (near.length) this.job3Fx('orbShards', { x: pr.x, z: pr.z, pts: near.map((e) => [r2(e.x), r2(e.z)]) }); } // (the 3rd Job's Shattering Orb)
   },
   // ---- S: the Great Icicle, again (it falls and stands as a Prism does: sim/prismwork.js)

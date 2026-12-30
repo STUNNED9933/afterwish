@@ -79,6 +79,7 @@ export const reworkMethods = {
         list.splice(i, 1);
         for (const o of this.sigRingFoes(c.x, c.z, C.radius)) this.hitEnemy(o, c.dmg * C.share, { source: 'q', sigEcho: true, chainEcho: true, canCrit: false, raw: true });
         if (this.player.powder) this.powderSpark(c.x, c.z, C.radius); // (2.83.0)
+        this.cwCask(); // (2.104.0) sim/combowork.js
         this.emit('cask', { k: 'boom', id: c.id, x: c.x, z: c.z, radius: C.radius });
         if (this.enlZones && this.enlZones.length) for (const K of this.enlMine('keg')) if (dHypot(K.x - c.x, K.z - c.z) <= 9) this.enlKegBlow(K); // (1.75) Powder Keg
         const link = this.mods.job === 'corsair' ? 9 : C.link; // (1.74.38) Dread Captain: Powder Trail

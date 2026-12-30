@@ -5427,8 +5427,10 @@ body:has(#realm-bar:not(.hidden)) #top { top: 92px; } /* (2.84.2) the realm's ow
 #exp-log .exp-line.gone { opacity: 0; }
 
 /* (2.14.6) Walk there: the guide line walked for you */
-#walk-there { position: fixed; z-index: 31; padding: 4px 12px; border-radius: 7px; border: 1px solid rgba(255, 214, 120, 0.6); background: rgba(24, 28, 44, 0.88); color: #ffe6a8; font-size: 13px; cursor: pointer; }
-#walk-there:hover { background: rgba(48, 44, 30, 0.95); }
+#walk-there { position: fixed; z-index: 5; height: 25px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; border-radius: 5px; border: 1px solid rgba(232, 184, 74, 0.65); background: rgba(232, 184, 74, 0.2); color: #ffe9b0; font: 700 13px/1 var(--body); cursor: pointer; pointer-events: auto; }
+#walk-there svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#walk-there:hover, #walk-there:focus-visible { background: var(--gold); color: #1a1408; } #walk-there[data-kind='stop'] { border-color: rgba(255, 150, 130, 0.7); background: rgba(200, 70, 50, 0.25); color: #ffd8cc; } #walk-there[data-kind='stop']:hover { background: #d8604a; color: #fff; }
+#guide-switch.foot { padding-bottom: 36px; } #guide-switch.quest { justify-content: flex-start; align-content: flex-start; } #guide-switch.quest span { flex: 1; }
 #walk-there.hidden { display: none; } body:not([data-mode="play"]) #walk-there { display: none; } /* (2.78.0) "Stop walking" lay on the words of an open window */
 
 /* (2.14.6) Multi Kill: the count over the fight.
@@ -7071,6 +7073,12 @@ body:has(.screen:not(.hidden)) #realm-note { display: none; }
 .slot.lb:not(.locked) > .lb-gem { display: block; } .lb-gem { display: none; position: absolute; top: -9px; left: 50%; width: 12px; height: 12px; margin-left: -6px; z-index: 5; transform: rotate(45deg); background: linear-gradient(135deg, #fff 20%, var(--form-c, #ffe6a0) 55%, var(--form-c2, #b07a20)); box-shadow: 0 0 0 1.5px rgba(10, 12, 20, 0.9), 0 0 10px var(--form-c, #ffe6a0); pointer-events: none; }
 @keyframes lbGlow { from { box-shadow: 0 0 8px 2px var(--form-c2, rgba(255, 170, 60, 0.45)); } to { box-shadow: 0 0 20px 6px var(--form-c, rgba(255, 180, 60, 0.9)); } }
 @media (prefers-reduced-motion: reduce) { .slot.lb:not(.locked) { animation: none; box-shadow: 0 0 14px 3px var(--form-c, #ffe6a0); } }
+/* (2.104.0) a follow-up: what this key turns into, as a card in the card */
+.tt-fu { margin-top: 10px; padding: 8px 10px 9px; border: 1px solid rgba(255, 210, 110, 0.55); border-radius: 8px; background: linear-gradient(180deg, rgba(255, 200, 90, 0.16), rgba(255, 200, 90, 0.05)); }
+.tt-fuh { display: flex; align-items: center; gap: 10px; } .tt-fuic { flex: none; display: inline-flex; width: 42px; height: 42px; } .tt-fuic > * { width: 100%; height: 100%; border-radius: 6px; box-shadow: 0 0 0 1.5px #ffe08a, 0 0 10px rgba(255, 190, 70, 0.55); }
+.tt-fuh.top { justify-content: space-between; margin-bottom: 7px; } .tt-fuh small { color: #d8c79c; font-size: 13px; line-height: 1.25; } .tt-fuh > b { color: #ffe6a8; font: 600 21px/1.1 var(--display); }
+#tooltip .tt-fu p { margin: 7px 0 0; color: var(--bone); font-size: 14px; line-height: 1.4; } .tt-fu em { font-style: normal; font-weight: 700; color: #ffd27a; }
+.tt-fur { display: flex; align-items: center; gap: 8px; margin: 5px 0; } .tt-fur > i { font-style: normal; color: var(--muted); font-weight: 700; } .tt-fur .tt-fuic { width: 28px; height: 28px; } .tt-fur b { color: #ffe6a8; font-size: 15px; }
 #tooltip .tt-swic, .tt-swic { display: inline-flex; width: 26px; height: 26px; } .tt-swic > * { width: 100%; height: 100%; border-radius: 4px; box-shadow: 0 0 0 1.5px #ffe08a, 0 0 8px rgba(255, 190, 70, 0.7); }
 .tt-combos.swk > b { width: auto; white-space: nowrap; }
 .tt-combos.swk .tt-ceff b { color: #ffe6a8; }
@@ -7212,3 +7220,4 @@ body:has(#ko-recap:not(.hidden)) :is(#combo, #hint, #prompt) { visibility: hidde
 #floor-card .fc-btns { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
 #realm-floor { max-width: 210px; }
 #realm-note ol { margin: 6px 0 0; padding-left: 20px; } #realm-note li { margin: 4px 0; }
+#floor-pill { position: fixed; left: 50%; bottom: 236px; transform: translateX(-50%); z-index: 34; display: flex; gap: 10px; align-items: center; padding: 8px 12px 8px 16px; border-radius: 12px; background: rgba(18, 16, 32, 0.92); border: 1px solid rgba(201, 162, 255, 0.45); font-size: 15px; } body:has(#floor-card:not(.hidden)) #floor-pill { display: none; }

@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.104.0",
+  "title": "Follow-up moves for every class",
+  "items": [
+   "Every class now has follow-up moves. Do your class's own trick, your other keys light up, and pressing one brings out something much bigger.",
+   "They aim themselves at the biggest group, and so does the Samurai's Crossed Moons now. Hover a skill to see what it turns into.",
+   "Mounts have their own button now, or press Shift+Y. Go and Ride there now ride nearly everywhere, and gallop on the way.",
+   "You keep walking while your mount runs up to you.",
+   "Walk there now sits under the quest it follows."
+  ]
+ },
+ {
   "version": "2.103.2",
   "title": "New portraits, and deleting heroes",
   "items": [

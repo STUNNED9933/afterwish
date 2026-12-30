@@ -30,8 +30,13 @@ export const cleanMount = (id) => (MOUNTS[id] ? id : undefined);
 export const mountsOf = (p) => MOUNT_IDS.filter((id) => { try { return MOUNTS[id].ok(p); } catch { return false; } });
 /** The one they ride: the one they chose, or the last they came by. */
 export const mountOf = (p) => { const L = mountsOf(p); return L.includes(p.mountId) ? p.mountId : L[L.length - 1] || null; };
+/**
+ * (2.104.0) From how far off it is worth it. Ko Ko, 30 December 2026: "they should always ride the mount as it is always faster (let me know if i am wrong)". Climbing on costs `up` seconds; riding with a gallop whenever there is one wins that back in
+ * about 12 m, so the last leg of a walk is ridden from `last` m, and any leg with more road behind it from `leg` m.
+ */
+export const WORTH = { last: 14, leg: 7 };
 /** How fast it is, this moment: 0 while they climb on or off. */
-export const rideSpeed = (p, now) => { const m = p.mnt; return !m ? 1 : m.s !== 'on' ? 0 : RIDE.speed * (m.gal > now ? RIDE.gallop : 1); };
+export const rideSpeed = (p, now) => { const m = p.mnt; return !m ? 1 : m.s === 'up' && now < m.until - RIDE.up ? 1 /* (2.104.0) it runs in beside them: they walk on till it is there */ : m.s !== 'on' ? 0 : RIDE.speed * (m.gal > now ? RIDE.gallop : 1); };
 
 export const mountMethods = {
   /** Why one may not be called here and now, or ''. */
@@ -47,6 +52,7 @@ export const mountMethods = {
   mountCmd(c) {
     const p = this.player;
     if (c.pick) { if (mountsOf(p).includes(c.pick)) { p.mountId = c.pick; if (p.mnt) { p.mnt = null; this.emit('mount', { k: 'gone', x: p.x, z: p.z }); } } return; }
+    if (c.gallop) { if (p.mnt) this.mountPress('e'); return; } // (2.104.0) Go gallops whenever it can
     const on = c.on == null ? !p.mnt : !!c.on;
     if (!on) { if (p.mnt && p.mnt.s === 'on') this.mountDown(); return; }
     if (p.mnt) return;

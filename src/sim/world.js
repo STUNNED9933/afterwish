@@ -7432,7 +7432,7 @@ export class World {
         if (diff === 'easy') this.giveOre(ore, BOSS_DAY.ore);
         if (diff === 'normal' && lv >= CUBE_FIELD.from && this.streamRng('cube', this.ticks + lv)() < CUBE_FIELD.chance * this.starLuck()) this.giveCube('prism', 1); // (14 Dec) a Dull Prism, now and then
         for (let i = 0; i < n; i++) {
-          const item = makePiece(this.rng, { slot: GEAR_SLOTS[Math.floor(this.rng() * GEAR_SLOTS.length)], tier, cls: this.cls, boss: true, how: hard ? 'starfire' : 'drop' });
+          const item = makePiece(this.rng, { slot: this.slotBehind(tier), tier, cls: this.cls, boss: true, how: hard ? 'starfire' : 'drop' });
           const ang = this.rng() * TAU, c = this.clampToArena(e.x + dCos(ang) * (0.8 + i), e.z + dSin(ang) * (0.8 + i), 1);
           const drop = { id: this.nextId++, x: c.x, z: c.z, item, age: 0, magnet: false, owner: this.cur.pid };
           this.loot.push(drop);
@@ -7457,7 +7457,7 @@ export class World {
     const chance = (def.thief ? FIELD_GEAR.thief : e.rare ? FIELD_GEAR.rare : e.elite ? FIELD_GEAR.elite : FIELD_GEAR.chance) * this.treasureSense() * this.starLuck() * (e.pack && !e.rare && !e.elite ? CONFIG.PACK.loot : 1); // (2.14.5) a pack's
     if (!this.practice && this.rng() < chance) {
       const tier = tierFor(Math.max(GEAR_TIERS[0], lv));
-      const item = makePiece(this.rng, { slot: GEAR_SLOTS[Math.floor(this.rng() * GEAR_SLOTS.length)], tier, cls: this.cls, field: true });
+      const item = makePiece(this.rng, { slot: this.slotBehind(tier), tier, cls: this.cls, field: true });
       this.altDrop(ALT.field, lv, { field: true });
       const ang = this.rng() * TAU, c = this.clampToArena(e.x + dCos(ang) * 0.9, e.z + dSin(ang) * 0.9, 1);
       const drop = { id: this.nextId++, x: c.x, z: c.z, item, age: 0, magnet: false, owner: this.cur.pid };
@@ -7475,6 +7475,14 @@ export class World {
     const p = this.player, was = p.misc[id] || 0;
     p.misc[id] = was + n;
     if (Math.floor(p.misc[id] / CRAFT.ore) > Math.floor(was / CRAFT.ore)) this.emit('miscGot', { id, n, total: p.misc[id], craft: true });
+  }
+  /**
+   * (2.108.0) Which slot a dropped piece is for: one where the hero wears something older than this tier comes three times as often. The story bot met the Warden at 38 with a level 10 bow, never having seen a
+   * level 30 one, and now that a piece's level is what counts that is a wall nobody chose. How much drops is as it was.
+   */
+  slotBehind(tier) {
+    const E = this.player.equipped, w = GEAR_SLOTS.map((s) => (tier <= this.player.level && (!E[s] || (E[s].tier || 0) < tier) && !(E[s] && E[s].eternal) ? 3 : 1));
+    let r = this.rng() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return GEAR_SLOTS[i]; return GEAR_SLOTS[GEAR_SLOTS.length - 1];
   }
   /**
    * (gear rework, stage 4; 2.56.0: by the Wishkeep's smith, and it teaches the trade) Crafting: a piece of a tier whose boss has fallen to this hero, of the slot

@@ -89,5 +89,10 @@ void rollItem;
   w.merchant.x += 30; p.misc.ore100 = 5; go(w, { type: 'shopSell', misc: 'ore100', n: 5 });
   check('not from across the map', p.misc.ore100 === 5);
 }
+{ // (2.108.0) what drops leans towards the slot that is behind
+  const w = mk(), p = w.player; for (const s of ['helm', 'chest', 'boots', 'ring']) p.equipped[s] = piece('e' + s, 3, { slot: s, tier: 30 }); p.equipped.weapon = piece('old', 3, { slot: 'weapon', tier: 10 }); p.level = 38;
+  const n1 = {}; for (let i = 0; i < 2000; i++) { const s = w.slotBehind(30); n1[s] = (n1[s] || 0) + 1; }
+  check('a slot that is behind drops about three times as often as another', n1.weapon > 2.4 * n1.ring && n1.weapon < 3.8 * n1.ring && Object.keys(n1).length === 5, n1);
+}
 console.log(bad ? `FAILED ${bad} of ${n}` : `ALL PASSED (${n})`);
 process.exit(bad ? 1 : 0);

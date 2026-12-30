@@ -262,8 +262,8 @@ export function renderMake(root, opts) {
 // (2.50.1) Ko Ko, of the path's name written large behind it: "background words also do not look great, but i see the potential with something else there instead maybe a class
 // specific wallpaper". Each path stands in the country that suits it, from the game's own paintings.
 /** (2.78.3) Paths painted whole, standing in the place they come from. Ko Ko, 28 December 2026: "make a full proper background with their regions for each character portraits". The rest stand before a land of the game (LAND). */
-const HOME = new Set(['whalesinger', 'soulstitcher', 'dawnwing']);
-const LAND = { berserker: 'maw', bulwark: 'keep', samurai: 'watchtower', sharpshooter: 'ridge', windrunner: 'skyroad', grovekeeper: 'undergrowth', assassin: 'drowned', shadowdancer: 'palekeep', corsair: 'spire', pyromancer: 'deep_ash', frostbinder: 'frost', whalesinger: 'drowned', soulstitcher: 'hollow', dawnwing: 'skyroad', leymage: 'sanctum' };
+const HOME = new Set([]); // (2.103.2) nobody now: a painting 1536 wide drawn over a whole screen was soft beside the twelve, whose tall portraits are drawn smaller than they were painted. Ko Ko, 30 December 2026: "the whalesinger and dawn wing portraits look low resolution compared to the rest, and dawn wing is not properly in the center"
+const LAND = { berserker: 'maw', bulwark: 'keep', samurai: 'watchtower', sharpshooter: 'ridge', windrunner: 'skyroad', grovekeeper: 'undergrowth', assassin: 'drowned', shadowdancer: 'palekeep', corsair: 'spire', pyromancer: 'deep_ash', frostbinder: 'frost', whalesinger: 'lanternrock', soulstitcher: 'hollow', dawnwing: 'dawntemple', leymage: 'sanctum' };
 // (2.50.0) What drifts in each path's air on the creation page: [how it moves, a second colour]. (2.74.0) Soft points of light, near and far, and nothing drawn: the stars, petals and streaks of it were
 // shapes made with a pen, over a painting. Ko Ko: "the drawn effects for all are really bad".
 const AIR = {

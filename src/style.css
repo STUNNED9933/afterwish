@@ -7211,3 +7211,4 @@ body:has(#ko-recap:not(.hidden)) :is(#combo, #hint, #prompt) { visibility: hidde
 #floor-card .fc-stars { font-size: 46px; line-height: 1.15; letter-spacing: 6px; color: #ffd24a; text-shadow: 0 0 22px rgba(255, 210, 74, 0.5); } #floor-card .fc-stars i { font-style: normal; color: #4c4a63; text-shadow: none; }
 #floor-card .fc-btns { display: flex; gap: 10px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
 #realm-floor { max-width: 210px; }
+#realm-note ol { margin: 6px 0 0; padding-left: 20px; } #realm-note li { margin: 4px 0; }

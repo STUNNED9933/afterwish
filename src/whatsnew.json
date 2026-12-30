@@ -1,10 +1,11 @@
 [
  {
   "version": "2.103.2",
-  "title": "Deleting heroes",
+  "title": "New portraits, and deleting heroes",
   "items": [
    "Heroes who have never reached level 30 can now be deleted as often as you like.",
-   "From level 30, it's still three a day. The delete window shows how many you have left, and why there's a limit."
+   "From level 30, it's still three a day. The delete window shows how many you have left, and why there's a limit.",
+   "The Pyromancer and the Dawnwing have new portraits, and all three Menders look sharper on the creation page."
   ]
  },
  {

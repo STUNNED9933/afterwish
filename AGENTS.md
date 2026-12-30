@@ -36,6 +36,9 @@ own. Never copy MapleStory's (or anyone's) names, art, music or sounds.
    released (rule 7), is played through by `test/lives.test.mjs`, and is looked at in the page before it goes out (`LIFE=<subclass> python3 -I test/dream.py dist <folder>`). Nobody in it has a place in the waking world (`map: 'dream'`).
 10. **A button that can't be undone asks first** (`confirmModal` in main.js, 2.102.0; Ko Ko, 30 December 2026: "let this be a rule for important buttons ... buttons that can't be reversed i mean"): what is forgotten, reset,
     deleted, left or spent for good. It says what is lost in one line, the safe answer has the focus, and the other is dead for the first half second. What can be put back with one more click does not ask.
+11. **Showing Ko Ko something new takes him one click** (30 December 2026: "make it as simple as possible to check out the new things you added ... I don't want to have to always open the game from the live website and try it
+    out myself slowly"). Whichever suits it: a Test Realm link (`?try=<id>`, an entry in `TRY_NEW` in `src/ui/realm.js` with numbered `points`, tested by `test/realm.test.mjs`), a short film, or a picture of what players see.
+    Every message about a release has it.
 
 ## Map of the code
 

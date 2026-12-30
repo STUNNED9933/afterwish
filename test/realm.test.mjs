@@ -8,6 +8,7 @@ import { TRY_NEW } from '../src/ui/realm.js';
 import { QUESTS } from '../src/sim/story.js';
 import { SPECS } from '../src/sim/talents.js';
 import { FRIEND_CMDS } from '../src/net/cmds.js';
+import { mountsOf } from '../src/sim/mounts.js';
 import { MAPS } from '../src/sim/maps.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
@@ -39,6 +40,14 @@ for (const [cls, L, spec] of [['archer', 1], ['warrior', 15], ['rogue', 40, 'sha
 }
 
 // --- every "Try what's new" set-up makes a hero who has the thing to try, open
+// (2.103.2) an entry that says where it lands lands there, with every path it may be opened as (?try=<id>&as=<path>)
+for (const t of TRY_NEW.filter((x) => x.lands)) for (const as of [t.spec, 'bulwark', 'windrunner', 'corsair', 'frostbinder', 'dawnwing']) {
+  const cls = SPECS[as].cls, h = realmHero({ cls, spec: as, level: t.level, gear: 'typical', story: true, seed: 5 }); for (const q of t.quests || []) h.quests[q] = { s: 'done', n: 1 };
+  const w = new World({ seed: 2, mode: 'explore', cls, save: Object.assign({}, h, { testHero: true, realm: true }, t.savePatch || {}), realm: {} }); w.step(CONFIG.TICK); if (t.map) w.goMap(t.map, null); if (t.cmd) { w.command(t.cmd); } run(w, 1);
+  ok(Array.isArray(t.points) && t.points.length > 0 && t.points.every((x) => x.length < 170), `${t.id}: says what to try`);
+  if (t.lands === 'floor') ok(w.delve && w.delve.floor === t.cmd.n && w.enemies.some((e) => e.realm && !e.dead), `${t.id} as ${as}: on the floor, with somebody to fight`, w.map.id);
+  if (t.lands === 'mounts') { w.command({ type: 'mount' }); run(w, 2); ok(mountsOf(w.player).length === 5 && w.player.mnt && w.player.mnt.s === 'on', `${t.id} as ${as}: owns all five, and rides`, JSON.stringify(w.player.mnt)); }
+}
 for (const t of TRY_NEW) {
   const s = realmHero({ cls: t.cls, spec: t.spec || null, level: t.level, seed: 5 });
   const w = new World({ seed: 2, mode: 'explore', cls: t.cls, save: s, realm: {} });

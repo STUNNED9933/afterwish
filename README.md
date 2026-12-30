@@ -164,11 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
-### Deleting heroes, and the floors to try (2.103.2)
+### Deleting heroes, portraits, and the floors to try (2.103.2)
 
 - **Only heroes somebody has played count against the three deletes a day**: those that have ever been level 30, in any class they have been (`sim/chars.js deleteCounts`). The page says how many are left, when the next one
   can go, and, for whoever asks, why. Copies of new heroes are counted apart on the server, so they never push out the copy of an old one (`accounts.mjs keepCopies`).
 - **The floors** (`docs/design/tower.md`, `sim/floors.js`) can be tried in the Test Realm: 50 short ones, each with a clock and three stars, a small wall every fifth, a big one every tenth. Nothing opens them to a real hero yet.
+- **One click to try what is new**: `?try=floors`, `?try=smallwall`, `?try=bigwall` and `?try=mounts` on the game's own address go straight there in the Test Realm, with numbered points on the screen; `&as=<path>` for
+  another class. `test/realm.test.mjs` plays each with six paths (AGENTS.md rule 11).
+- **Portraits**: the Pyromancer painted again (her staff arm had no elbow), the Dawnwing painted again in the middle of her picture, and the three Menders shown on the creation page as the other twelve are: a wide painting
+  drawn over the whole screen was soft beside them.
 
 ### The way out of the Sleeping Blade (2.103.1)
 

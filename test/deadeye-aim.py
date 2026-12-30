@@ -26,7 +26,7 @@ with sync_playwright() as pw:
     info = pg.evaluate("() => { const w = game.world; return { map: w.map && w.map.id, r: w.kit.r && w.kit.r.type, cd: w.player.cd.r, en: w.enemies.filter(e=>!e.dead).length, spec: w.player.spec } }")
     check('a level 60 Sharpshooter in Dragonsight has Deadeye on it', info['r'] == 'deadeye' and info['map'] == 'greenwood' and info['en'] > 2, info)
     # line three enemies up to the right of the hero, the last one off the screen up off to the right of the hero, far away
-    pg.evaluate("""() => { const w = game.world, p = w.player; p.autoAttack = false; p.attackTarget = null; const live = w.enemies.filter(e => !e.dead).slice(0, 3);
+    pg.evaluate("""() => { const w = game.world, p = w.player; p.autoAttack = false; p.attackTarget = null; const live = w.enemies.filter(e => !e.dead).slice(0, 3); for (const e of w.enemies) if (!live.includes(e)) { e.dead = true; e.gone = true; }
       live.forEach((e, i) => { e.x = p.x + 7 + i * 6 + (i === 2 ? 12 : 0); e.z = p.z; e.aggro = false; e.maxHp = e.hp = 1e12; /* (her dragon bites) */ w.stun(e, 8); }); }""")
     pg.wait_for_timeout(200)
     hero = pg.evaluate("() => { const p = game.world.player; return game.renderer.project(p.x, 0, p.z) }")

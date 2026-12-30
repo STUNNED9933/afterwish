@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The dungeon and the bosses, online (2.107.3)
+
+Played on a server of our own with a real page. Found and fixed:
+
+- **Again** after a floor led back into the floor just finished, and two of a party on the same floor met in it (`keyFor`, `src/net/shards.js`): a floor has a copy of its own each time.
+- The difficulty chosen in the Bosses window was lost on the way (`runOf`, `runOn`, `src/sim/bossing.js`), and the door stone's question was put away before anybody saw it (it comes in the same breath as the room).
+- A walk that went by a waystone stopped there under "Where to?".
+- The dungeon's lesson stands to the side and darkens nothing: a floor is by the clock.
+
 ### A name on its bar (2.107.2)
 
 - A field boss, and whoever waits on a floor, goes by its own name on the health bar (it said "Rare Husk" for Old Mossback; `src/ui/hud.js`).

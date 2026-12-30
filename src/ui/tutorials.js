@@ -504,10 +504,10 @@ export const TUTORIALS = {
     steps: ({ world }) => {
       const D = () => { const w = world(); return w && w.delve && w.delve.floor ? w.delve : null; }, share = () => { const d = D(); return !d || d.room ? 1 : (d.got || 0) / Math.max(1, d.need || 1); }, hud = () => document.getElementById('fl-hud');
       return [
-        { target: () => document.getElementById('minimap'), title: 'Walk into a room', text: '<b>Nobody is there until you are.</b> The map in the corner fills in as you go.', do: 'Go on to the next room', until: () => !D() || share() > 0 || (world().enemies || []).some((e) => e.realm && !e.dead) },
-        { target: hud, title: 'Fill the gauge', text: '<b>Every enemy that falls fills it.</b> There are more than you need, so you can leave a room out.', do: 'Beat a few of them', until: () => share() >= 0.2 },
-        { target: () => document.getElementById('minimap'), title: 'The red skull', text: '<b>That room has a strong one in it.</b> It fills the gauge six times as fast.', do: 'Fill the gauge past half', until: () => share() >= 0.6 },
-        { target: hud, title: 'Then the boss', text: '<b>At full, the blade takes you to it.</b> The clock keeps running all the way to the end.', do: 'Fill it', until: () => share() >= 1 },
+        { clear: true, target: () => document.getElementById('minimap'), title: 'Walk into a room', text: '<b>Nobody is there until you are.</b> The map in the corner fills in as you go.', do: 'Go on to the next room', until: () => !D() || share() > 0 || (world().enemies || []).some((e) => e.realm && !e.dead) },
+        { clear: true, target: hud, title: 'Fill the gauge', text: '<b>Every enemy that falls fills it.</b> There are more than you need, so you can leave a room out.', do: 'Beat a few of them', until: () => share() >= 0.2 },
+        { clear: true, target: () => document.getElementById('minimap'), title: 'The red skull', text: '<b>That room has a strong one in it.</b> It fills the gauge six times as fast.', do: 'Fill the gauge past half', until: () => share() >= 0.6 },
+        { clear: true, target: hud, title: 'Then the boss', text: '<b>At full, the blade takes you to it.</b> The clock keeps running all the way to the end.', do: 'Fill it', until: () => share() >= 1 },
       ];
     },
   },

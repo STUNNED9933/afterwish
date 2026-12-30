@@ -4513,8 +4513,8 @@ if (!open) covers.push(cover(at, true));
         const c = e.target.closest('button'); if (!c || c.disabled) return; const back = (sel) => { const n = box.querySelector(sel); if (n) n.focus({ preventScroll: true }); };
         if (c.dataset.boss) { bossSel.key = c.dataset.boss; sfx.ui(); showBossHall(); back(`[data-boss="${bossSel.key}"]`); }
         else if (c.dataset.diff) { bossSel.diff = c.dataset.diff; sfx.ui(); showBossHall(); back(`[data-diff="${bossSel.diff}"]`); }
-        else if (c.dataset.walk) { box.classList.add('hidden'); const R = MAPS[c.dataset.walk]; goPlace({ map: c.dataset.walk }, R ? R.name : 'its door', () => {}); }
-        else if (c.dataset.go) { box.classList.add('hidden'); if (autoWalk) stopAutoWalk(); applyNow({ type: 'bossEnter', key: c.dataset.go, diff: bossSel.diff }); }
+        else if (c.dataset.walk) { tutor.done('bosses'); box.classList.add('hidden'); const R = MAPS[c.dataset.walk]; goPlace({ map: c.dataset.walk }, R ? R.name : 'its door', () => {}); }
+        else if (c.dataset.go) { tutor.done('bosses'); /* (its lesson is over once the button is pressed) */ box.classList.add('hidden'); if (autoWalk) stopAutoWalk(); applyNow({ type: 'bossEnter', key: c.dataset.go, diff: bossSel.diff }); }
       });
     }
     if (key) bossSel.key = key; const sh = box.classList.contains('hidden') ? null : box.querySelector('.bb-shelves'), top = sh ? sh.scrollTop : null;
@@ -14253,7 +14253,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         }
         $('lair-pick-row').innerHTML = doorHtml(world.player, ev.boss, ev.level, (d) => (realmOn ? null : diffShut(world.player, ev.boss, d))); // (2.107.0) Easy, Normal, Hard, Nightmare
         { const n = wallNote(ev.boss); $('lair-pick-wall').textContent = n; $('lair-pick-wall').classList.toggle('hidden', !n); } // (2.59.0)
-        $('lair-pick').classList.remove('hidden');
+        $('lair-pick').dataset.map = world.map ? world.map.id : ''; $('lair-pick').classList.remove('hidden');
         break;
       case 'spinTick': // (2.92.0) the Berserker's combinations, taught on his first spin with one of them to press (sim/warwork.js)
         if (!ev.ally && ev.first && p.spec === 'berserker' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && world.comboOf && tutSeenSet().has('qstring') && ['z', 'x', 'c', 'b1'].some((s) => world.abilityUnlocked(s) && !(p.cd[s] > 0) && world.comboOf(s))) teach('spinwork');
@@ -14929,7 +14929,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         hud.hint(`That book is for level ${ev.level} and up.`, 4);
         break;
       case 'waygate':
-        if (mode === 'play') {
+        if (mode === 'play' && !(autoWalk && !autoWalk.to)) { // (2.107.3: arrived by one in the middle of a walk, the hero stands in its ring: "Where to?" opened over the walk and it went no further)
           sfx.ui();
           travelLook = false; atlasFar = null;
           travelStone = null;
@@ -14947,7 +14947,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         }
         break;
       case 'waystone':
-        if (mode === 'play') {
+        if (mode === 'play' && !(autoWalk && !autoWalk.to)) { // (2.107.3: arrived by one in the middle of a walk, the hero stands in its ring: "Where to?" opened over the walk and it went no further)
           sfx.ui();
           travelLook = false; atlasFar = null;
           travelStone = ev.index;
@@ -14980,7 +14980,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
             later(2200, () => { if (!world || !world.map || world.map.id !== ev.id) return; scenePassive = true; momentQ.push([C.giver, HALL_WORD[hid]]); if (!momentT) nextMoment(); });
           }
         }
-        $('lair-pick').classList.add('hidden'); // (gear rework, stage 6) a door stone belongs to its room
+        if ($('lair-pick').dataset.map !== (world.map && world.map.id)) $('lair-pick').classList.add('hidden'); // (gear rework, stage 6) a door stone belongs to its room; (2.107.3) online the question comes in the same breath as the room: it was put away before anybody saw it
         shutDoor(); // (2.51.3)
         // (1.88) walked into somewhere well above you (a danger map, or a road too far along): said once on arriving
         if (world.map && !world.map.safe && world.mode === 'explore' && MAPS[world.map.id] && !MAPS[world.map.id].bossOnly && !(world.worldTier() > 1) && !MAPS[world.map.id].fromTier && !MAPS[world.map.id].lacuna && !MAPS[world.map.id].deep) {

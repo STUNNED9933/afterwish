@@ -1,5 +1,14 @@
 [
  {
+  "version": "2.107.3",
+  "title": "The dungeon and bosses, online",
+  "items": [
+   "Again starts a fresh run of the floor when you play online. It used to put you back in the one you had finished.",
+   "Boss difficulty works online: the one you pick is the one you fight, and walking in asks you which.",
+   "Walking somewhere far no longer stops at a waystone on the way."
+  ]
+ },
+ {
   "version": "2.107.1",
   "title": "Who waits on each floor",
   "items": [

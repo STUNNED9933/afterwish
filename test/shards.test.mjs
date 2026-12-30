@@ -118,6 +118,19 @@ check('...but not someone else in Haven', where(C).key === 'town' && where(C) ==
 check('it asks for no shard', hero(A).tickets === 2);
 { const s = last(a, 'snap'); check('and is told of the floor and its clock', s && s.delve && s.delve.floor === 1 && s.delve.limit === 300, JSON.stringify(s && s.delve).slice(0, 160)); }
 
+{ // (2.107.3) the other of the party onto the same floor: a floor of their own; and Again, once it is over, is a new one
+  sw.message(b, { t: 'cmd', cmd: { type: 'floor', do: 'enter', n: 1 } }); run(6); check('two of a party on the same floor each have it to themselves', where(B) !== where(A) && where(B).world.delve && where(B).world.delve.floor === 1 && where(B).world.heroes.length === 1, `${where(A).key} ${where(B).key}`);
+  const was = where(B).world; was.delve.going = true; was.delve.state = 'boss'; run(6); check('a floor done', was.delve.state === 'done'); sw.message(b, { t: 'cmd', cmd: { type: 'floor', do: 'enter', n: 1 } }); run(6); const D2 = where(B).world.delve; check('Again: the same floor, begun afresh', where(B).world !== was && D2 && D2.floor === 1 && D2.state === 'fight' && !D2.clock, D2 && D2.state);
+  sw.message(b, { t: 'cmd', cmd: { type: 'floor', do: 'leave' } }); run(6); check('and out, to town', where(B).key === 'town', where(B).key);
+}
+
+{ // (2.107.3) by the Bosses window: the difficulty chosen goes with the hero into the boss's own copy, the first time and again from inside it
+  const h = hero(B); h.visited.push('keep'); h.bossKills.boss = 1; h.bossBest = { boss: { t: 90, g: 'A', n: 1 } }; const go = (diff) => { sw.message(b, { t: 'cmd', cmd: { type: 'bossEnter', key: 'wardengate', diff } }); run(40); sw.message(b, { t: 'cmd', cmd: { type: 'bossReady' } }); for (let i = 0; i < 300; i++) { hero(B).hp = hero(B).stats.maxHp; run(1); } return where(B).world.enemies.find((e) => e.type === 'boss' && !e.dead); };
+  const e1 = go('normal'); check('online: the boss begins as chosen, and nobody is asked twice', e1 && !e1.lairHold && e1.lairDiff === 'normal', e1 && `${e1.lairDiff} ${e1.lairHold}`);
+  for (let i = 0; i < 200 && e1 && !e1.dead; i++) { const W = where(B).world; W.as(W.heroByPid(B), () => W.hitEnemy(e1, e1.maxHp * 50, {})); run(10); } run(60); const e2 = go('hard'); check('...and again from inside its room, on Hard', e1.dead && e2 && e2.lairDiff === 'hard' && !e2.lairHold, e2 && `${e2.lairDiff} ${e2.lairHold}`);
+  sw.message(b, { t: 'cmd', cmd: { type: 'travel', to: 'town' } }); run(600); for (const e of where(B).world.enemies) if (e.def.boss) e.dead = true; run(300); sw.message(b, { t: 'cmd', cmd: { type: 'travel', to: 'town' } }); run(60);
+}
+
 // Chat
 sw.message(c, { t: 'cmd', cmd: { type: 'chat', text: 'hello <b>world</b>\n' } });
 check('chat reaches everyone, cleaned', [a, b, c].every((k) => last(k, 'chat') && last(k, 'chat').text === 'hello bworld/b' && last(k, 'chat').from === 'Cal'), last(a, 'chat') && last(a, 'chat').text);

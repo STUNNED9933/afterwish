@@ -754,6 +754,7 @@ export class ServerWorld {
     }
     if (to === KEEP.map) return `${KEEP.map}:${pl.pid}`; // (0.80) the Wishkeep: always a copy of your own (it is your account's)
     if (extra && extra.ring) return `ring:${pl.pid}:${this.ticks}`; // (0.59) an Echo Ring run: always a copy of your own
+    if (extra && extra.delve && extra.delve.solo) return `delve:solo${pl.pid}:${extra.delve.seed}.${(this.runNo = (this.runNo || 0) + 1)}`; // (2.107.3) a copy of its own each time: two of a party on one floor met there, and Again led back into the floor just finished
     if (extra && extra.delve) return `delve:${this.partyKey(pl)}:${extra.delve.seed}`;
     if (to === 'delve' || to === 'ring') return null; // (only ever entered with a run to start)
     return `${to}:${this.partyKey(pl)}`;

@@ -636,6 +636,7 @@ for (const [type, X] of Object.entries(SHIFT_LINES)) Object.assign(BOSS_LINES[ty
 export function runOf(p, now) {
   const r = {};
   if (p.hallRun) r.hallRun = Object.assign({}, p.hallRun, { left: p.hallRun.until > 0 ? Math.max(1, p.hallRun.until - now) : 0 });
+  if (p.lairWant) r.lairWant = { type: p.lairWant.type, diff: p.lairWant.diff, left: Math.max(1, p.lairWant.until - now) }; // (2.107.3) the difficulty chosen in the Bosses window: lost on the way, online, and the door stone asked again
   if (p.roomRun) r.roomRun = { map: p.roomRun.map, left: Math.max(1, p.roomRun.until - now) }; // (2.77.4)
   for (const k of ['hallFrom', 'gEnter', 'gBoons', 'gMomentum', 'bossLives', 'livesMap']) if (p[k] != null) r[k] = p[k];
   return r;
@@ -647,6 +648,7 @@ export function runOn(p, r, now) {
     const { left, ...run } = r.hallRun;
     p.hallRun = Object.assign(run, { until: left > 0 ? now + left : 0 });
   }
+  if (r.lairWant && typeof r.lairWant.type === 'string' && ['easy', 'normal', 'hard', 'nightmare'].includes(r.lairWant.diff) && r.lairWant.left > 0) p.lairWant = { type: r.lairWant.type, diff: r.lairWant.diff, until: now + Math.min(90, r.lairWant.left) };
   if (r.roomRun && typeof r.roomRun.map === 'string' && r.roomRun.left > 0) p.roomRun = { map: r.roomRun.map, until: now + Math.min(ROOM_TIME, r.roomRun.left) };
   if (typeof r.hallFrom === 'string') p.hallFrom = r.hallFrom;
   if (r.gEnter && typeof r.gEnter === 'object') p.gEnter = { week: Number(r.gEnter.week) || 0, from: String(r.gEnter.from || 'town'), depth: Math.max(1, Math.min(10, Math.floor(Number(r.gEnter.depth)) || 1)) };

@@ -1680,7 +1680,7 @@ export class Hud {
         for (let i = 0; i < (boss.def.dummy ? 0 : Math.min(12, boss.def.poise || 0)); i++) html += `<i class="${i < boss.posture || boss.state === 'stunned' ? 'on' : ''}"></i>`; // (1.16.2) none on the dummy, and never more than fit
         $('boss-posture').innerHTML = html;
         const wy = boss.wyrmId && WYRM_BY_ID[boss.wyrmId];
-        const bname = wy ? `Wild ${wy.name} · ${WYRM_RARITY[wy.rarity]} wyrm` : boss.remnant ? remnantName(boss.def) : boss.name || (boss.rare ? `Rare ${boss.def.name}` : boss.elite ? `Elite ${boss.def.name}` : boss.def.name); // a Remnant (0.29); (2.15.4) a collection foe's own name, a Rare's or an elite's
+        const bname = wy ? `Wild ${wy.name} · ${WYRM_RARITY[wy.rarity]} wyrm` : boss.remnant ? remnantName(boss.def) : boss.name || (boss.rare && boss.troveSize ? boss.rare /* (2.107.2) one with a name of its own: a field boss, whoever waits on a floor */ : boss.rare ? `Rare ${boss.def.name}` : boss.elite ? `Elite ${boss.def.name}` : boss.def.name); // a Remnant (0.29); (2.15.4) a collection foe's own name, a Rare's or an elite's
         const dif = boss.lairDiff || boss.hallDiff, dn = $('boss-diff'); if (dn) { const D = dif && dif !== 'normal' && BOSS_DIFF[dif]; dn.textContent = D ? D.name : ''; dn.style.background = D ? D.colour : ''; } // (2.107.0)
         $('boss-name').textContent = boss.state === 'stunned' ? (wy ? `${bname} · spent: catch it now` : `${bname} — guard broken`) : bname;
       }

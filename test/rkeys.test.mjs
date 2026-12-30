@@ -64,7 +64,7 @@ const D = (p) => Math.hypot(p.x, p.z);
   // (2.87.0) the Windrunner's Windfall and the Grovekeeper's Elder: test/galework.test.mjs
 }
 { // the Rogues
-  const A = setup('assassin', [[1.5, 0], [8, 0]]); A.press(1.5, 0); A.run(0.2); const t0 = A.took(A.foes[0]); ok(t0 > 0 && A.took(A.foes[1]) === 0 && A.p.rk, 'Whirl of Blades: round once'); A.press(8, 0); A.run(0.3); ok(A.took(A.foes[1]) > 0 && A.p.x > 8 && !A.p.rk, 'press again: behind the one she points at, and round again', A.p.x.toFixed(1));
+  const A = setup('assassin', [[1.5, 0], [9.3, 0]]); /* (2.106.0) from 8: the first turn draws in what is within 8.5 m (sim/gather.js) */ A.press(1.5, 0); A.run(0.2); const t0 = A.took(A.foes[0]); ok(t0 > 0 && A.took(A.foes[1]) === 0 && A.p.rk, 'Whirl of Blades: round once'); A.press(9.3, 0); A.run(0.3); ok(A.took(A.foes[1]) > 0 && A.p.x > 8 && !A.p.rk, 'press again: behind the one she points at, and round again', A.p.x.toFixed(1));
   const S = setup('shadowdancer', [[6, 0]]); S.w.shadows = []; S.press(6, 0); S.run(0.3); const one = S.took(S.foes[0]); ok(one > 0 && S.p.x > 7 && S.w.shadows.length === 1, 'Curtain Call: through it and out, a shadow left behind');
   const S2 = setup('shadowdancer', [[6, 0]]); S2.w.shadows = []; S2.w.as(S2.w.cur, () => { S2.w.addShadow('cast', 6, 6, 0); S2.w.addShadow('e', 6, -6, 0); }); S2.press(6, 0); S2.run(0.3); ok(S2.took(S2.foes[0]) > one * 1.6, 'with every shadow she has', (S2.took(S2.foes[0]) / one).toFixed(2));
 }

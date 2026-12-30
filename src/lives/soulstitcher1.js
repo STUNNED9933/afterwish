@@ -8,7 +8,7 @@ export const PLACE = { map: 'tarnish', look: 'gilded', name: 'A Street at Night'
 const plain = { robe: 0x6a4a4a, trim: 0xe8e0d4, hair: 0xd8d4cc, scale: 1 };
 export const PEOPLE = {
   lv_general: { name: 'The general', role: 'Eighty-one', face: 'wb_corrin', look: plain, body: { model: 'n_wb_corrin', height: 1.82, vary: 0x6a2a2a, varyK: 0.4 }, at: [-0.2, 1.6] },
-  lv_grubb: { name: 'Mrs Grubb', role: 'Ninety-four, and rude', face: 'cw_hesta', look: plain, body: { model: 'v_elder_f', height: 1.56 }, at: [40, 40] },
+  lv_grubb: { name: 'Mrs Grubb', role: 'Ninety-four, and rude', look: plain, body: { model: 'v_elder_f', height: 1.56 }, at: [40, 40] },
 };
 export const BODIES = {};
 export const TITLE = { small: 'The Heart of Death', big: 'An Hour Early' };

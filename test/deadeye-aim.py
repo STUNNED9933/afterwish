@@ -24,8 +24,12 @@ with sync_playwright() as pw:
     # go to the Greenwood: the first portal out of Haven
     pg.evaluate("""() => { const w = game.world; w.loadMap('greenwood'); }""")
     pg.wait_for_timeout(2500)
+    # (2.102.0) Deadeye is the T of Dragonsight now, her Limit Break: this test had not been changed with it, and tried nothing
+    pg.evaluate("() => { const p = game.world.player; p.cd.r = 0; p.mp = 9999; game.act({ type: 'cast', slot: 'r', x: p.x + 4, z: p.z }); }")
+    pg.wait_for_function("() => typeof game !== 'undefined' && game.world.player.form && game.world.kit.r.type === 'deadeye'", timeout=60000)
+    pg.wait_for_function("() => { const p = game.world.player; p.form.t = Math.max(p.form.t || 0, 0); p.cd.r = 0; return !(p.castLock > 0) && !p.channel; }", timeout=60000)
     info = pg.evaluate("() => { const w = game.world; return { map: w.map && w.map.id, r: w.kit.r && w.kit.r.type, cd: w.player.cd.r, en: w.enemies.filter(e=>!e.dead).length, spec: w.player.spec } }")
-    check('a level 60 Sharpshooter in the Greenwood has Deadeye on R', info['r'] == 'deadeye' and info['map'] == 'greenwood' and info['en'] > 2, info)
+    check('a level 60 Sharpshooter in Dragonsight has Deadeye on it', info['r'] == 'deadeye' and info['map'] == 'greenwood' and info['en'] > 2, info)
     # line three enemies up to the right of the hero, the last one off the screen up off to the right of the hero, far away
     pg.evaluate("""() => { const w = game.world, p = w.player; p.autoAttack = false; p.attackTarget = null; const live = w.enemies.filter(e => !e.dead).slice(0, 3);
       live.forEach((e, i) => { e.x = p.x + 7 + i * 6 + (i === 2 ? 12 : 0); e.z = p.z; e.aggro = false; w.stun(e, 8); }); }""")

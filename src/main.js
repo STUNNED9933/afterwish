@@ -5372,7 +5372,7 @@ if (!open) covers.push(cover(at, true));
     if (!wrenCallT) wrenCallT = performance.now(); // (real time, however slow the frames)
     if (performance.now() - wrenCallT < 1200 || !npcSpot('wren')) return;
     settings.wrenCall = false;
-    const heard = cleanAsked(settings.asked); delete settings.asked; if (heard) world.command({ type: 'asked', id: heard }); // (2.102.0) sim/asked.js
+    const heard = cleanAsked(settings.asked); delete settings.asked; if (heard) { world.command({ type: 'asked', id: heard }); if (!net) { world.runCommands(); persist(); } } // (2.102.0) sim/asked.js
     storeSettings(settings);
     const caller = npcSpot('pip') ? 'pip' : 'wren';
     hud.say(renderer, npcSpot(caller), speakerName(caller), caller === 'pip' ? "Hey! Elder Wren's looking for you! She's by the fire!" : 'There you are! Over here, love.', 3.2);

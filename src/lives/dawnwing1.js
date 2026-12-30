@@ -20,7 +20,7 @@ export function* story(d) {
   yield d.dark(['You fall asleep in Haven.', "You wake up on a roof, and you're bored."]);
   yield d.say([
     ['', 'There are forty winged guards in the temple above the clouds. Thirty-nine of them are having breakfast.', { view: null }],
-    ['lv_merle', "Get down off there, please, you're frightening the pigeons.", { do: 'wave', turn: 'you', view: 'two' }],
+    ['lv_merle', "Thank you for coming down. You were frightening the pigeons.", { do: 'wave', turn: 'you', view: 'two' }],
     ['', "You ask her if anything's attacked yet.", { view: 'two' }],
     ['lv_merle', "No. Nothing's attacked since the spring, and that was a goat.", { do: 'no', turn: 'you', view: 'close' }],
     ['', 'You tell her that it was a very good goat.', { view: 'two' }],
@@ -50,7 +50,7 @@ export function* story(d) {
   ]);
   d.move('lv_anton', 40, 40); d.place(-2, 6); const hill = d.foe('colossus', 2, -5, { name: 'The hill', hits: 46 }), shouts = [[0.86, 'Hello! Oh, you are BIG!'], [0.62, 'Is that everything? Please say that it isn\'t!'], [0.36, "Oh, that's GOOD! Do that again!"], [0.12, "Don't stop now!"]];
   yield d.goal('Fight the hill', { hint: 'At last', bar: () => 1 - Math.max(0, hill.hp) / hill.maxHp, until: () => { while (shouts.length && hill.hp / hill.maxHp < shouts[0][0]) d.me(shouts.shift()[1]); return hill.dead || hill.hp <= 0; } });
-  d.sweep();
+  d.sweep(); d.dusk();
   yield d.say([
     ['', 'It lies down, and you lie down next to it, because your legs have stopped. You laugh until your ribs hurt.', { view: null }],
     ['', "It wasn't ten minutes. It was most of the day.", { view: null }],

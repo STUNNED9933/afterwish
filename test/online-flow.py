@@ -42,14 +42,17 @@ def login_to_channels(pg, pass_typed):
     pg.wait_for_function("() => document.querySelectorAll('#channel-list .cn-ch').length === 3 && /Empty|playing/.test(document.querySelector('#channel-list').textContent)", timeout=90000)
 def arrived(pg):
     # (2.77.0) no opening for a character made on an account. Ko Ko: "it can just let players start over a new character, without the opening scene ... The opening is just for trying out"
-    pg.wait_for_function("() => typeof game !== 'undefined' && game.net && game.net.server && game.mode === 'play'", timeout=90000)
-    check(not pg.evaluate("() => game.opening.active"), 'Enter: no opening in the way')
+    # (2.102.0) ...but every new hero begins with the night on the mountain, and Esc twice is past it. Ko Ko, 30 December 2026: "when i deleted my bulwark and created a new one, there was nothing to pique the player's interest"
+    pg.wait_for_function("() => game.night() && game.night().at === 'fight'", timeout=120000); check(True, 'Enter: the night first'); pg.keyboard.press('Escape'); pg.wait_for_function("() => game.night() && game.night().ask", timeout=90000); pg.keyboard.press('2'); pg.wait_for_timeout(600)
+    check(pg.evaluate("() => game.night().asked") == 'them', 'the star is answered with a key'); pg.keyboard.press('Escape')
+    pg.wait_for_function("() => typeof game !== 'undefined' && game.net && game.net.server && game.mode === 'play'", timeout=120000)
+    check(not pg.evaluate("() => game.opening.active"), 'and then the server world, with no more of the opening in the way')
     pg.wait_for_function("() => typeof game !== 'undefined' && game.world.player.wishkin && game.world.player.bag.concat(Object.values(game.world.player.equipped)).some((i) => i && i.gift === 'bram')", timeout=90000)
     check(True, "...and what the opening gives is theirs all the same: the little light, and their teacher's weapon")
 try:
     with sync_playwright() as pw:
         b = pw.chromium.launch(args=['--use-gl=swiftshader', '--enable-unsafe-swiftshader'])
-        base = {'graphics': 'lowest', 'volume': 0, 'muted': True, 'cls': 'warrior', 'viewSouthTold': True, 'sizesTold': True}
+        base = {'graphics': 'lowest', 'volume': 0, 'muted': True, 'cls': os.environ.get('CLS', 'warrior'), 'viewSouthTold': True, 'sizesTold': True}
         # 1. a brand-new player
         pg, errs = page(b, base)
         check(pg.evaluate("() => game.mode") == 'title' and pg.is_visible('#login-box') and pg.is_visible('#btn-login'), 'the page opens on the login')
@@ -88,6 +91,7 @@ try:
         pg2, errs2 = page(b, dict(base, serverPass='nope'))
         login_to_channels(pg2, '')
         pg2.click('#btn-channel-go'); pg2.wait_for_timeout(1200)
+        pg2.wait_for_function("() => game.night() && game.night().at === 'fight'", timeout=120000); pg2.keyboard.press('Escape'); pg2.wait_for_timeout(600); pg2.keyboard.press('Escape')  # (2.102.0) the night, passed
         pg2.wait_for_function("() => typeof game !== 'undefined' && game.mode === 'mp'", timeout=90000)
         lead2 = pg2.inner_text('#mp-lead') if pg2.is_visible('#mp-lead') else ''
         check('Your character is ready' in lead2, 'the window says why it is there', lead2)

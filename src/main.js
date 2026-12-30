@@ -15284,6 +15284,9 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
       place(el, at);
       y = at + (sel === '#opening .op-tip' ? Math.max(r.height, layoutOverlays.tipH || 64) : r.height) + 8;
     }
+    { // (2.102.1) what knocked you out: its last line lay behind the skill bar on a small screen. Where there is no room at its own place, it stands on the bar
+      const ko = $('ko-recap'); if (shown(ko)) { const key = `${H}|${ko.textContent.length}`; if (layoutOverlays.ko !== key) { ko.style.top = ko.style.bottom = ''; const r = ko.getBoundingClientRect(), c = clearFor(r) + 8; if (r.bottom > H - c) { ko.style.top = 'auto'; place(ko, c); } layoutOverlays.ko = key; } } else layoutOverlays.ko = null;
+    }
     const feed = $('feed');
     if (feed) place(feed, clearFor(feed.getBoundingClientRect()) + 10);
     // (1.103.1) the top of the screen, in the middle: under the map's name (and the boss's bar when there is one) comes

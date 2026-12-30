@@ -574,10 +574,10 @@ export const bossingMethods = {
     F.hits++;
     if (dmg >= p.stats.maxHp * HEAVY) F.heavy++;
     // (2.16.0) the last blows taken, for the knock-out's line: who, what it looked like (as a player saw it), how hard
-    const e = src && src.def ? src : null, A = e && e.atk;
+    const e = src && src.def ? src : null, O = this.blowWas, late = !!(O && (O.proj || O.lock != null)), A = e && !late && e.atk;
     const who = e ? (e.def.boss ? e.def.name : e.summoner != null ? `${(this.enemyById(e.summoner) || e).def.name}'s ${e.def.name}` : e.def.name) : '';
-    const look = this.mechBlow ? this.mechBlow : A ? `${A.parryable ? 'a parryable' : 'a red'} ${A.shape === 'circle' ? 'circle' : A.shape === 'cone' ? 'cone' : A.shape === 'line' ? 'line' : A.shape === 'ring' ? 'ring' : A.shape === 'shot' ? 'shot' : 'blow'}` : '';
-    (F.last = F.last || []).push({ t: this.time, who, look, red: !this.mechBlow && !!(A && !A.parryable), mech: !!this.mechBlow, dmg: Math.round(dmg), pct: Math.round((100 * dmg) / Math.max(1, p.stats.maxHp)) });
+    const look = this.mechBlow ? this.mechBlow : A ? `${A.parryable ? 'a parryable' : 'a red'} ${A.shape === 'circle' ? 'circle' : A.shape === 'cone' ? 'cone' : A.shape === 'line' ? 'line' : A.shape === 'ring' ? 'ring' : A.shape === 'shot' ? 'shot' : 'blow'}` : O && O.proj ? `${O.parryable !== false ? 'a parryable' : 'a red'} shot` : O && O.parryable !== false ? 'a parryable blow' : O && O.src ? 'a red circle on the ground' : ''; // (2.102.1) one that lands when the boss is already at its next: a shot in the air, a circle on the ground. It said only the name
+    (F.last = F.last || []).push({ t: this.time, who, look, red: !this.mechBlow && (A ? !A.parryable : !!(O && O.src && O.parryable === false)), mech: !!this.mechBlow, dmg: Math.round(dmg), pct: Math.round((100 * dmg) / Math.max(1, p.stats.maxHp)) });
     if (F.last.length > 4) F.last.shift();
   },
   /** (2.16.0) What knocked a hero out: the blows of the last 5 seconds, and a word on reading them. */

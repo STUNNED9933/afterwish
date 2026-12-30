@@ -5942,7 +5942,7 @@ export class World {
       this.emit('dominion', { x: p.x, z: p.z, by: src && src.def ? src.def.name : '' });
       return this.hitPlayerCore(rawDamage, { ...base, parryable: false, noParry: true });
     }
-    return this.hitPlayerCore(rawDamage, opts);
+    this.blowWas = opts; const got = this.hitPlayerCore(rawDamage, opts); this.blowWas = null; return got; // (2.102.1) what it was, for the knock-out's line (bossing.js bossHitTaken)
   }
 
   hitPlayerCore(rawDamage, { parryable = true, src = null, proj = null, doom = 0, held = false, noParry = false, dominion = false, lock = 0, need = 0, parryWin = null, blowPct = 0, killing = 0, reach = null, met = null } = {}) {

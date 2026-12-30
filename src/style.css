@@ -7186,3 +7186,6 @@ body.dream-dusk canvas#game { filter: brightness(0.72) saturate(0.86) sepia(0.16
 #opening .op-deep.dark { background: #07060a; } #opening .op-deep.dark i { display: none; } #opening .op-deep.dark .op-vline { color: #fff3da; text-shadow: 0 2px 16px rgba(0, 0, 0, 0.95); }
 #opening .op-skip { z-index: 6; }
 @media (prefers-reduced-motion: reduce) { #opening .op-deep i { animation: none; } #opening .op-vline.on, #opening .op-ask button { animation: opDFade2 0.6s ease both; } @keyframes opDFade2 { from { opacity: 0; } to { opacity: 1; } } }
+
+/* (2.102.1) knocked out: what did it is read alone. The hit counter and the hints lay on its lines */
+body:has(#ko-recap:not(.hidden)) :is(#combo, #hint, #prompt) { visibility: hidden; }

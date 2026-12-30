@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### What the windows are made of (2.109.0)
+
+- Ko Ko, 31 December: "i keep seeing this purple background, i feel it is too bland and boring, could we change all of them to fit". Every window was the same night blue. Each is made of something that suits it now: leather for what you carry, planks for shops and the festival's stall, stone by the forge for the Anvil, a night sky over old stone for Skills, paper for the Map, the bestiary and reports, linen for the Guide, Expedition, Mounts and Controls, velvet for the Auction House, Cash Shop and Rankings. A strip of one of the game's own paintings runs along the head, dimmed for the words on it.
+- Rows, lines, quiet text and plain buttons take their colours from the window (variables at the end of `src/style.css`); the skill bar, the row of buttons, tutorials and questions are dark leather. Materials and heads: `tools/art/ui/materials.py`, about 0.5 MB in all, each loaded the first time its window opens.
+- `?try=windows`.
+
 ### Gear levels, the merchant and runes (2.108.0)
 
 - Ko Ko, 31 December, on five things. **Gear level** is the first thing to read on a piece now: a large number on every cell, a plate on the tooltip and in the shops, and a tag on each pickup. Gold is the best level the hero can wear, pale is behind, blue is for later (`ui/inventory.js` `lvState`, `lvBadge`). A tooltip too tall to stand above or below its piece stands beside it.

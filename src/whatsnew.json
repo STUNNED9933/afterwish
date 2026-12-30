@@ -1,5 +1,14 @@
 [
  {
+  "version": "2.109.0",
+  "title": "Windows with a look of their own",
+  "items": [
+   "Your bag is leather, shops are timber, the Map is paper, and Skills has a night sky. No more plain dark blue everywhere.",
+   "Each window has a painting along the top, kept dim so everything reads as well as before.",
+   "The skill bar, buttons and tutorials match."
+  ]
+ },
+ {
   "version": "2.108.0",
   "title": "Gear levels, the merchant and runes",
   "items": [

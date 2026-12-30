@@ -148,6 +148,7 @@ export function makeShop(o) {
     const backWhy = st.sTab === 'back' && one && p.gold < one.gold;
     const quests = o.quests ? o.quests() : 0;
     setGearWearer(p);
+    root.classList.toggle('road', !!npc.merchant);
     root.innerHTML = `
       <section class="sh-half sh-buy" aria-label="What the shop has">
         <header class="sh-head">${o.face(o.npcId()) ? `<img src="${o.face(o.npcId())}" alt="" draggable="false">` : '<span class="sh-noface"></span>'}<div><small>${esc(npc.role || '')}</small><h2>${esc(npc.name)}</h2><p>${esc(say())}</p></div></header>

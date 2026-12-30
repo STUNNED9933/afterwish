@@ -66,6 +66,7 @@ function copyArt() {
   mkdirSync('dist/art/plaza', { recursive: true }); // (2.41.0) the towns' squares
   for (const f of readdirSync('assets/art/plaza')) copyFileSync(`assets/art/plaza/${f}`, `dist/art/plaza/${f}`);
   mkdirSync("dist/art/dun", { recursive: true }); for (const f of readdirSync("assets/art/dun")) copyFileSync(`assets/art/dun/${f}`, `dist/art/dun/${f}`); // (2.107.0) a floor's walls
+  mkdirSync("dist/art/ui", { recursive: true }); for (const f of readdirSync("assets/art/ui")) copyFileSync(`assets/art/ui/${f}`, `dist/art/ui/${f}`); // (2.109.0) what the windows are made of
   mkdirSync('dist/art/atlas', { recursive: true }); // (2.51.0) the painted maps
   for (const f of readdirSync('assets/art/atlas')) copyFileSync(`assets/art/atlas/${f}`, `dist/art/atlas/${f}`);
   mkdirSync('dist/art/fx', { recursive: true }); // (2.74.0) each path's blow, on the creation page

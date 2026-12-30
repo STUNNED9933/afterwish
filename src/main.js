@@ -11080,6 +11080,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     realmTryNow = tryIt || (meta && meta.made && meta.made.try ? TRY_NEW.find((x) => x.id === meta.made.try) || null : null);
     if (tryIt && tryIt.map && MAPS[tryIt.map]) world.goMap(tryIt.map, null); // (2.16.0) an entry that starts somewhere (a boss's room)
     if (tryIt && tryIt.cmd) later(600, () => applyNow(tryIt.cmd)); // (2.16.0) an entry that starts by doing something (into the Gauntlet)
+    if (tryIt && tryIt.lands === 'windows') { let n = 0; const go = () => { if (loading.open && n++ < 300) return setTimeout(go, 100); if (realmOn && mode === 'play') actions.toggleInventory(); }; later(1200, go); } // (2.109.0)
     if (tryIt && tryIt.lands === 'journal') { let n = 0; const go = () => { if (loading.open && n++ < 300) return setTimeout(go, 100); if (realmOn && mode === 'play') setMode('journal'); }; later(1200, go); } // (2.107.0)
     if (tryIt && tryIt.lands === 'merchant') { let n = 0; const go = () => { if (loading.open && n++ < 300) return setTimeout(go, 100); if (realmOn && mode === 'play' && world.merchant) { talkTo = 'merchant'; talkNote = ''; setMode('talk'); } }; later(1200, go); } // (2.108.0)
     if (tryIt && tryIt.lands === 'bosses') later(1200, () => showBossHall('wardengate')); // (2.107.0)

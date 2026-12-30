@@ -47,7 +47,7 @@ export const RULES = {
   //   Assassin, Debt [171, a mark that banks your damage]: a skill opens a Debt on what it strikes; for `secs` a
   //     `share` of everything he deals to it is written down, and paid in one blow when the time is up.
   //   Shadowdancer, Ring of Blades [56, hits earn a ring that pays per enemy]: every `hits` skill hits, blades sweep
-  //     `radius` round her: slowed by `slow` for `secs`, and `back` seconds of Hanging Blades for each caught (to `most`).
+  //     `radius` round her: slowed by `slow` for `secs` and drawn in to her. (2.106.0: it gave seconds of Hanging Blades back.)
   // (1.60) the last five subclasses' first:
   //   Corsair, Loaded [157, 144: a shot that carries on]: every `every`th skill hit is Loaded: `more` harder, and it
   //     skips on to the nearest other enemy within `reach` for `skip` of the hit; both are slowed.
@@ -66,7 +66,7 @@ export const RULES = {
   sharpshooter: { per: 0.06, max: 5 },
   grovekeeper: { radius: 3.5, slow: 0.4, secs: 3, heal: 0.03 },
   assassin: { secs: 3, share: 0.2 },
-  shadowdancer: { hits: 6, radius: 4.5, slow: 0.4, secs: 2, back: 1, most: 3 },
+  shadowdancer: { hits: 6, radius: 5.5, slow: 0.4, secs: 2 }, // (2.106.0) no seconds of Hanging Blades back any more (Ko Ko: "removing the cooldown refund which sometimes led to near zero cd for this skill": 50 casts in a 113-second run where 9 were due); it draws them in instead
   windrunner: { run: 8, max: 3, per: 0.15, roll: 0.5 },
   samurai: { window: 4, share: 0.35 }, // (at 0.5 he rose from 4.49M to 6.07M on the bench: past everyone but the two outliers)
   bulwark: { reach: 7, icd: 3, taunt: 4 },
@@ -295,7 +295,7 @@ export const REACTIONS = {
       q: { name: 'Glint', share: 0.3, leap: { most: 2, reach: 7 }, remark: true, text: 'the kunai glances off the blades in it: up to 2 other enemies within 7 m take 30% of the hit and are Bladed too.' },
       x: { name: 'Light Fingers', share: 0.4, radius: 4, spare: true, slow: [0.4, 2], text: 'you lift it off the blades in it: every other enemy within 4 m takes 40% of the hit and is slowed by 40% for 2 seconds.' }, // (2.10.0) Pickpocket's (it was Whirl of Blades')
       b2: { name: 'Moonfall', share: 0.45, radius: 4.5, spare: true, stun: 0.5, text: 'the crescent rings on the blades: every other enemy within 4.5 m takes 45% of the hit and is stunned for half a second.' },
-      b3: { name: 'Total Eclipse', share: 0.6, radius: 6, spare: true, back: ['b1', 2], big: true, text: 'the dark closes over it: every other enemy within 6 m takes 60% of the hit, and Hanging Blades comes back 2 seconds sooner. The biggest of them.' },
+      b3: { name: 'Total Eclipse', share: 0.6, radius: 6, spare: true, remark: true, big: true, text: 'the dark closes over it: every other enemy within 6 m takes 60% of the hit and is Bladed too. The biggest of them.' },
     },
   },
   corsair: {
@@ -414,7 +414,7 @@ const PR_STRENGTH = {
 };
 const RULE_STRENGTH = {
   corsair: ['more', 'skip', 'slow'], pyromancer: ['share'], frostbinder: ['stun'], leymage: ['share'], sharpshooter: ['per'],
-  grovekeeper: ['slow', 'heal'], assassin: ['share'], shadowdancer: ['slow', 'back'], windrunner: ['per'], samurai: ['share'],
+  grovekeeper: ['slow', 'heal'], assassin: ['share'], shadowdancer: ['slow'], windrunner: ['per'], samurai: ['share'],
   bulwark: [],
 };
 const scaledCache = new Map();
@@ -500,7 +500,7 @@ export const chainMethods = {
         p.ringN = 0;
         let n = 0;
         for (const o of this.enemies) { if (o.dead || o.state === 'spawn' || dist(o.x, o.z, p.x, p.z) > K.radius + o.radius) continue; n++; if (!o.def.boss) { o.slowT = K.secs; o.slow = Math.max(o.slow || 0, K.slow); } }
-        if (n && p.cd && p.cd.b1 > 0) this.cdShave('b1', K.back * Math.min(K.most, n));
+        this.drawIn(p.x, p.z, K.radius, 'p2', { stop: 0.9 });
         this.emit('chain', { spec: 'shadowdancer', slot: 'p2', name: 'Ring of Blades', x: p.x, z: p.z, n, radius: K.radius });
       }
     }

@@ -11,6 +11,7 @@
 //     Q  Ricochet        one arrow that glances; two at once from two of them; and the dragon's glance, seven, each harder than the last
 //     W  Piercing Shot   whoever stands in the last 3 m of it takes double, and a Wyrmmark
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
+import { GATHER } from './gather.js'; // (2.106.0)
 import { unliftable } from './juggle.js';
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz), r2 = (v) => Math.round(v * 100) / 100;
 export const SKY = {
@@ -84,7 +85,8 @@ export const skyworkMethods = {
   /** Pressed again, or its time is up: it closes, and draws in what is near. */
   briarShut() {
     const p = this.player, B = p.briar, S = GROVE.wall; if (!B) return true; p.briar = null; const L = this.briarFoes(B, S.near), c = dCos(B.a), s = dSin(B.a);
-    for (const e of L) { if (!unliftable(e)) { const u = (e.x - B.x) * c + (e.z - B.z) * s, k = Math.max(-S.len / 2, Math.min(S.len / 2, u)), tx = B.x + c * k, tz = B.z + s * k, d = dist(e.x, e.z, tx, tz) || 1, go = Math.min(d, 3.4); e.kx = ((tx - e.x) / d) * go * 9; e.kz = ((tz - e.z) / d) * go * 9; } this.hitEnemy(e, B.dmg * S.shut, { source: B.slot, heavy: true }); }
+    this.drawIn(B.x, B.z, GATHER.grovekeeper.near, B.slot, { look: false }); // (2.106.0) it closes on its middle, and brings them all there (it only drew them on to the hedge): sim/gather.js
+    for (const e of L) { if (!unliftable(e) && !e.dead && dist(e.x, e.z, B.x, B.z) > GATHER.grovekeeper.near) { const q = e.id % 7; this.dragTo(e, B.x + dCos(q) * 1.5, B.z + dSin(q) * 1.5, 0.2, B.slot); } this.hitEnemy(e, B.dmg * S.shut, { source: B.slot, heavy: true }); }
     this.emit('sig', { k: 'shut', slot: B.slot, sig: 'briar', x: B.x, z: B.z, dir: r2(B.a), len: S.len, n: L.length }); return true;
   },
   // ---- the Grovekeeper's S

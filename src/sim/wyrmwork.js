@@ -12,7 +12,7 @@ const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz), r2 = (v) => Math.roun
 const heavy = (e) => !!(e.def.boss || e.def.heavy || e.def.dummy);
 export const WYRMWORK = {
   flush: { reach: 14, speed: 44, width: 3, way: 0.3, r: 4.2, hit: 0.62, air: 1.35, wait: 2.4, least: 3, most: 9, shot: 0.44, low: 0.7, gap: 0.055, fly: 60 },
-  line: { len: 16, width: 2.4, most: 8, first: 0.5, held: 0.6, wait: 3, reach: 16, secs: 0.34, slam: 0.46, per: 0.1, r: 4 },
+  line: { len: 16, width: 7, most: 9, first: 0.5, held: 0.6, wait: 3, reach: 16, secs: 0.34, slam: 0.46, per: 0.1, r: 4 },
   back: { every: 0.2, n: 2, reach: 12, splash: 2.2, share: 0.05, dive: 13, secs: 0.34, r: 6, hit: 0.95, air: 0.9 },
   fire: { len: 24, width: 2.6, two: 0.6, turn: 0.16, wait: 2.2 },
 };

@@ -10,6 +10,7 @@
 //   T  Crimson Oath  his Limit Break: thirty seconds every two minutes, not a switch, and it goes out in the great wave
 // A (Whirlwind), S (Flail Swing), F, 3 stay. Z, X and C are drawn as hard as they hit (render/redfx.js).
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
+import { GATHER } from './gather.js'; // (2.106.0)
 
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz), r2 = (v) => Math.round(v * 100) / 100;
 const heavy = (e) => !!(e.def.boss || e.def.heavy || e.def.dummy);
@@ -85,7 +86,7 @@ export const redworkMethods = {
     if (e && !e.dead) { R.x = r2(e.x); R.z = r2(e.z); } else if (R.id != null) R.id = null;
     if (R.go) { if (!p.dash) { this.axeBurst(R, p.x, p.z); this.rkEnd(); } return; }
     if (this.time >= R.land && this.time >= R.beat) {
-      const first = !R.beat; R.beat = this.time + S.every; let n = 0;
+      const first = !R.beat; R.beat = this.time + S.every; let n = 0; if (first) this.drawIn(R.x, R.z, GATHER.berserker.r, R.slot); // (2.106.0) the chain goes round them as it lands (sim/gather.js)
       for (const o of this.sigRingFoes(R.x, R.z, S.r)) { this.hitEnemy(o, R.dmg * (first ? S.share * 2.5 : S.share), { source: R.slot }); n++; if (!o.dead && !heavy(o)) { const g = dist(o.x, o.z, R.x, R.z); if (g > 1.2) { o.kx = ((R.x - o.x) / g) * 5; o.kz = ((R.z - o.z) / g) * 5; } } }
       this.emit('sig', { k: first ? 'bite' : 'grind', slot: R.slot, sig: 'axe', x: R.x, z: R.z, radius: S.r, n });
     }

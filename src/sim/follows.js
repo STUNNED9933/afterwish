@@ -120,10 +120,10 @@ export const FOLLOWS = {
     z: { after: 'q', name: 'Follow the Star', slow: [0.4, 2], text: 'the fangs after the kunai slow what they cut by 40% for 2 seconds.' },
     x: { after: 'z', name: 'Sleight of Fangs', pull: true, text: 'the slip after the fangs draws what it cuts in to you.' },
     c: { after: 'x', name: 'Crescent Cut', stun: 0.4, text: 'the dagger thrown out of the slip stuns what it cuts for 0.4 seconds (a boss keeps its feet).' },
-    b1: { after: 'c', name: 'Ready Blades', refund: 3, text: 'the blades thrown after the dagger come back 3 seconds sooner.' },
+    b1: { after: 'c', name: 'Ready Blades', more: 0.25, text: 'the blades thrown after the dagger cut 25% harder.' },
     b2: { after: 'b1', name: 'Moonlit Path', stun: 0.4, prime: 1, text: 'the crescent along the hanging blades stuns what it cuts for 0.4 seconds (a boss keeps its feet) and leaves it Bladed.' },
     w: { after: 'b2', name: 'Long Shadow', refund: 3, text: 'the shadow thrown after the moon comes back 3 seconds sooner.' },
-    b3: { after: 'w', name: 'Umbra', back: [['b1', 3]], text: 'trading places with a fresh shadow brings Hanging Blades 3 seconds sooner.' },
+    b3: { after: 'w', name: 'Umbra', pull: true, text: 'after a fresh shadow, the dark draws what it cuts in to you.' },
     r: { after: 'b3', name: 'Midnight', mend: 0.05, text: 'the Verdict after an Eclipse gives you 5% of your health.' },
     e: { after: 'r', name: 'Dawn Step', within: 6, refund: 3, text: 'Nightstep after the Verdict comes back 3 seconds sooner.' }, // (within 6: the Verdict lasts 3)
   },

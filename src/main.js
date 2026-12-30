@@ -11280,7 +11280,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     const floor = (world.delve && world.delve.floor) || 0, map = world.map && world.map.id, T = realmTryNow, lv = p.level, moves = T && T.lands === 'moves' ? TRY_NEW.find((x) => x.id === 'moves_' + spec) : null, exp = world.realm.exp, cd = world.realm.cd;
     persist(); setMode('title');
     let n = 0; const go = () => {
-      if (realmOn || mode !== 'title' || loading.open) { if (n++ < 60) setTimeout(go, 100); return; }
+      if (realmOn || mode !== 'title' || loading.open) { if (n++ < 600) setTimeout(go, 100); return; } // (2.106.0) a minute, not six seconds: a slow computer was left on the title page
       realmMake({ cls: S.cls, spec, level: lv, gear: 'typical', story: true }, moves || (floor && T ? { ...T, cmd: null } : T));
       if (cd !== 1) applyNow({ type: 'realm', do: 'cd', n: cd }); if (exp !== 1) applyNow({ type: 'realm', do: 'exp', n: exp });
       if (floor) later(500, () => { if (realmOn) floorGo(floor); }); else if (!T && map && MAPS[map] && !MAPS[map].bossOnly && world.map.id !== map) world.goMap(map, null);

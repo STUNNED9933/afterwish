@@ -3,6 +3,7 @@
 // Two paths have a thing standing in the world that a player learns to place: the Whalesinger's whale, the Soulstitcher's seam; and the Dawnwing carries hers: how high she is (LIFT). All three look after themselves when left
 // alone (the whale takes the far side of what she fights; every blow sews; every blow lifts), so pressing keys near enemies already does what the path is for.
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
+import { GATHER } from './gather.js'; // (2.106.0)
 import { CONFIG } from '../config.js';
 import { MENDER } from './mender.js';
 import { WHALE, SEAM, LIFT, MPK, MENDER_SPECS } from './menderpaths.js';
@@ -173,8 +174,8 @@ export const menderKitMethods = {
     p.cradle = null; p.sigRe = null; let from = null;
     // (2.77.5) pressed, not run out: along her own thread, into the middle of it. Ko Ko: "since the base meder's r skill is also a mobility tool, the follow subclasses' r should also be a mobility tool"
     if (press && !p.dead && !(p.rootT > 0)) { from = [r2(p.x), r2(p.z)]; const a = dAtan2(p.z - K.z, p.x - K.x), to = this.clampToArena(K.x + dCos(a) * 0.9, K.z + dSin(a) * 0.9, p.radius); p.x = p.px = to.x; p.z = p.pz = to.z; p.dash = null; p.moveTarget = null; this.pushOut(p, p.radius); }
-    const foes = this.sigRingFoes(K.x, K.z, K.r);
-    for (const e of foes) { this.hitEnemy(e, K.dmg * S.close, { source: K.slot, heavy: true }); if (!e.dead && !fixed(e)) { this.stun(e, S.stun); this.pullTo(e, K.x, K.z, 0.8, K.slot); } }
+    const foes = this.sigRingFoes(K.x, K.z, K.r); this.drawIn(K.x, K.z, GATHER.soulstitcher.r, K.slot, { stop: 0.4 }); // (2.106.0) its threads reach out as it closes (sim/gather.js)
+    for (const e of foes) { this.hitEnemy(e, K.dmg * S.close, { source: K.slot, heavy: true }); if (!e.dead && !fixed(e)) { this.stun(e, S.stun); } }
     this.emit('sig', { k: 'close', slot: K.slot, sig: 'cradle', x: K.x, z: K.z, r: K.r, n: foes.length, from: from || undefined }); this.menderXEnd(K.slot, K.x, K.z, K.dmg);
     return true;
   },
@@ -294,7 +295,7 @@ export const menderKitMethods = {
       if (pr.left <= 0.01) { pr.dead = true; this.emit('sig', { k: 'break', slot: pr.slot, sig: 'tide', x: pr.x, z: pr.z, dir: pr.a, width: pr.radius * 2 }); }
       return;
     }
-    if (pr.sig === 'deepcall') for (const e of this.sigRingFoes(pr.x, pr.z, MPK.deep.r)) if (!fixed(e)) { const d = dist(e.x, e.z, pr.x, pr.z); if (d > 0.7) { const k = Math.min(MPK.deep.pull * dt, d - 0.6) / d; e.x += (pr.x - e.x) * k; e.z += (pr.z - e.z) * k; } }
+    if (pr.sig === 'deepcall') for (const e of this.sigRingFoes(pr.x, pr.z, GATHER.whalesinger.r)) if (!fixed(e)) { const d = dist(e.x, e.z, pr.x, pr.z); if (d > 0.7) { const k = Math.min(GATHER.whalesinger.speed * dt, d - 0.6) / d; e.x += (pr.x - e.x) * k; e.z += (pr.z - e.z) * k; } }
     if ((pr.next -= dt) > 0) return;
     if (pr.sig === 'deepcall') {
       const S = MPK.deep; if (pr.t >= S.secs) {
@@ -500,6 +501,7 @@ export const menderKitMethods = {
   larksRise(slot, dmg, say) {
     const p = this.player, S = MPK.lark, foes = this.sigRingFoes(p.x, p.z, S.r), pid = this.cur.pid;
     for (const e of foes) { this.hitEnemy(e, dmg * S.first, { source: slot, heavy: true }); if (!e.dead && !fixed(e)) this.launch(e, S.air); }
+    this.drawIn(p.x, p.z, GATHER.dawnwing.r, slot); // (2.106.0) her wings beat inward first (sim/gather.js)
     for (let i = 0; i < S.n; i++) this.delayed.push({ t: 0.26 + i * S.gap, kind: 'mender', k: 'lark', pid, slot, i, dmg: dmg * S.each });
     this.liftUp(null, LIFT.most); p.castLock = 0.26; say('cast', { r: S.r, n: foes.length, pts: foes.slice(0, 10).map((e) => [r2(e.x), r2(e.z)]) });
   },

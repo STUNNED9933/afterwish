@@ -17,6 +17,7 @@ import { RIME } from './rimework.js'; // (2.89.0)
 import { SW_SIGS } from './shieldwork.js';
 import { WAR_SIGS } from './warwork.js'; // (2.92.0)
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
+import { GATHER } from './gather.js'; // (2.106.0)
 import { FORM } from './forms.js';
 import { LEY } from './newkits.js';
 import { DRAGON } from './dragonkit.js';
@@ -54,7 +55,7 @@ export const baseLinked = (from, to) => BASE_LINKS.some(([a, b]) => a === from &
 export const SIG = {
   comet: RED.comet, // (2.81.0) sim/redwork.js
   crescent: { bow: 0.5, speed: 16, radius: 1.3, burst: 2.6, burstShare: 0.6 }, // a curved flight, a burst where it ends
-  returning: { n: 5, arc: 1.2, reach: 7.5, speed: 18, hang: 0.7, radius: 0.9, out: 0.5, back: 0.7, each: 0.5 }, // out, hang, home; (1.74.34) each: one blade's share (all five up close: 2.5 times the old single cut)
+  returning: { n: 5, arc: 1.5, reach: 9, speed: 18, hang: 0.7, radius: 0.9, out: 0.5, back: 0.7, each: 0.5 }, // out, hang, home; (1.74.34) each: one blade's share (all five up close: 2.5 times the old single cut)
   xmark: { delay: 0.55, len: 9, width: 1.7, execute: 0.25, boss: 1.5 }, // an X that executes; a kill readies it again
   phantom: { dash: 7, dur: 0.16, width: 1.6, after: 0.9, stun: 1, first: 0.45 }, // you dash; your phantom follows
   kick: { reach: 3.6, fly: 9, speed: 24, width: 2.2, stun: 1, through: 0.8, crash: 0.25 }, // one enemy sent flying; whatever it collides with is struck, and it is hurt again by each crash
@@ -83,7 +84,7 @@ export const SIG = {
   brand: { radius: 3.6, close: 0.4, lasts: 6, first: 0.45, slow: 0.4, slowDur: 2.5, burst: 3.2, burstShare: 0.9, freeze: 1.2 }, // a mark; your next hit on it shatters it
   plough: { width: 7, speed: 11, start: 1.5, depth: 1.2, touch: 0.45, end: 0.75, endDepth: 3.2, freeze: 1.5 }, // a wall that slides and carries what is before it
   hook: { speed: 32, radius: 0.85, pull: 34, stun: 0.9 }, // the first enemy caught is hauled to your feet (a boss hauls you)
-  chain: { speed: 26, radius: 1.0, reach: 6, n: 4, lasts: 5, others: 0.5, share: 0.35, slow: 0.3, drag: 1 }, // enemies chained together share what they take
+  chain: { speed: 26, radius: 1.0, reach: 9.5, n: 7, lasts: 5, others: 0.5, share: 0.25, slow: 0.3, drag: 1 }, // enemies chained together share what they take
   // (1.39) the third wave
   gather: { delay: 0.45, radius: 6, pullTo: 1.4, speed: 30, stun: 0.8 }, // everything round a spot is drawn to its middle
   anchor: { radius: 2.2, first: 0.4, lasts: 4, width: 2, burst: 2.6, burstShare: 0.5 }, // a blade left in the ground; again: you are there, having cut all between
@@ -219,7 +220,7 @@ export const sigMethods = {
         // record of who it has cut, out and home), at S.each of the skill's damage: one blade far off, all five up close.
         for (let i = 0; i < S.n; i++) {
           const d = a + (i / (S.n - 1) - 0.5) * S.arc;
-          this.sigShot({ sig: 'returning', fx: 'chakram', slot, dmg: dmg * S.each, phase: 'out', ex: p.x + dCos(d) * S.reach, ez: p.z + dSin(d) * S.reach, hang: S.hang, hit: new Set(), hitBack: new Set(), radius: S.radius });
+          this.sigShot({ sig: 'returning', fx: 'chakram', slot, haul: p.spec === 'shadowdancer', dmg: dmg * S.each, phase: 'out', ex: p.x + dCos(d) * S.reach, ez: p.z + dSin(d) * S.reach, hang: S.hang, hit: new Set(), hitBack: new Set(), radius: S.radius });
         }
         // (1.42) and each of his shadows throws a fan of its own (they come home to him)
         if (p.spec === 'shadowdancer') for (const sh of this.shadows) {
@@ -227,7 +228,7 @@ export const sigMethods = {
           // (a shadow's fan still cuts each enemy once, out and once home: with four or five shadows standing, blade by blade
           // would be twenty-five cuts each way)
           const o2 = new Set(), b2 = new Set(), a2 = dAtan2(az - sh.z, ax - sh.x);
-          for (let i = 0; i < S.n; i++) { const d = (Number.isFinite(a2) ? a2 : a) + (i / (S.n - 1) - 0.5) * S.arc; this.sigShot({ sig: 'returning', fx: 'chakram', slot, dmg: dmg * BIND.shadowShare, x: sh.x, z: sh.z, px: sh.x, pz: sh.z, phase: 'out', ex: sh.x + dCos(d) * S.reach, ez: sh.z + dSin(d) * S.reach, hang: S.hang, hit: o2, hitBack: b2, radius: S.radius }); }
+          for (let i = 0; i < S.n; i++) { const d = (Number.isFinite(a2) ? a2 : a) + (i / (S.n - 1) - 0.5) * S.arc; this.sigShot({ sig: 'returning', fx: 'chakram', slot, haul: true, dmg: dmg * BIND.shadowShare, x: sh.x, z: sh.z, px: sh.x, pz: sh.z, phase: 'out', ex: sh.x + dCos(d) * S.reach, ez: sh.z + dSin(d) * S.reach, hang: S.hang, hit: o2, hitBack: b2, radius: S.radius }); }
         }
         say('cast');
         break;
@@ -344,6 +345,7 @@ export const sigMethods = {
       case 'anchor':
         // the blade goes into the ground there (a small cut round it) and waits; a second press takes you to it
         for (const e of this.sigRingFoes(ax, az, S.radius)) this.hitEnemy(e, dmg * S.first, { source: slot });
+        if (p.spec === 'samurai') this.drawIn(ax, az, GATHER.samurai.r, slot, { stop: 0.4 }); // (2.106.0) the ground leans toward the blade (sim/gather.js)
         p.sigRe = { slot, until: this.time + S.lasts, anchor: { x: ax, z: az }, dmg };
         say('mark', { tx: ax, tz: az, radius: S.radius, lasts: S.lasts });
         break;
@@ -664,6 +666,7 @@ export const sigMethods = {
     } else if (d.sig === 'brand') {
       if (d.close) {
         // (2.89.0) jaws of ice: what they shut on is struck, and frozen (it was a brand, which the next hit set off)
+        this.drawIn(d.x, d.z, GATHER.frostbinder.r, d.slot); // (2.106.0) they open wider than they bite (sim/gather.js)
         let n = 0; for (const e of this.sigRingFoes(d.x, d.z, S.radius)) { this.hitEnemy(e, d.dmg * RIME.jaw.share, { source: d.slot, heavy: true }); if (e.dead) continue; this.addFrost(e, 3); this.iceBlock(e, RIME.jaw.freeze, d.slot); n++; }
         this.emit('sig', { k: 'close', slot: d.slot, sig: 'brand', x: d.x, z: d.z, radius: S.radius, n });
         return;
@@ -739,7 +742,7 @@ export const sigMethods = {
       } else {
         const h = this.heroByPid(pr.pid), hp = h ? h.player : this.player;
         const d = dist(hp.x, hp.z, pr.x, pr.z), go = S.speed * 1.2 * dt;
-        if (d <= Math.max(0.8, go)) pr.dead = true; else { pr.x += ((hp.x - pr.x) / d) * go; pr.z += ((hp.z - pr.z) / d) * go; }
+        if (d <= Math.max(0.8, go)) pr.dead = true; else { const dx = ((hp.x - pr.x) / d) * go, dz = ((hp.z - pr.z) / d) * go; if (pr.haul) this.bladeHaul(pr, hp, dx, dz); pr.x += dx; pr.z += dz; } // (2.106.0) sim/gather.js: they come home with what they cut
         strike(pr.hitBack, pr.dmg * S.back);
       }
     } else if (pr.sig === 'bounce') {
@@ -944,6 +947,8 @@ export const sigMethods = {
           e.slowT = Math.max(e.slowT || 0, S.lasts); e.slow = Math.max(e.slow || 0, S.slow); this.lightSlow(e);
           ids.push(e.id);
         }
+        // (2.106.0) the chain snaps tight: they are pulled to the one it caught first (sim/gather.js)
+        all.forEach((e, i) => { if (i && !e.dead && !unliftable(e)) this.dragTo(e, t.x + dCos(i * 2.4) * (t.radius + e.radius + 0.1 * i), t.z + dSin(i * 2.4) * (t.radius + e.radius + 0.1 * i), 0.2, pr.slot); });
         this.sigLuck();
         this.emit('sig', { k: 'bind', slot: pr.slot, sig: 'chain', x: t.x, z: t.z, ids, lasts: S.lasts });
       }

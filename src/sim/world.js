@@ -15,6 +15,7 @@ import { prismworkMethods } from './prismwork.js'; // (2.83.0) the Frostbinder
 import { wellworkMethods } from './wellwork.js'; // (2.83.0) the Ley Mage
 import { starworkMethods } from './starwork.js'; // (2.90.0) the Ley Mage
 import { handworkMethods } from './handwork.js'; // (2.92.0)
+import { gatherMethods, GATHER } from './gather.js'; // (2.106.0) every path brings scattered enemies together
 import { rimeworkMethods } from './rimework.js'; // (2.89.0) the Frostbinder
 import { emberworkMethods, EMBERS } from './emberwork.js'; // (2.88.0) the Pyromancer
 import { powderworkMethods } from './powderwork.js'; // (2.83.0) the Corsair
@@ -4188,6 +4189,7 @@ export class World {
           this.emit('jobFx', { kind: 'dawnRing', x: p.x, z: p.z, r: radius, hero: this.cur.pid });
         }
         this.battleRhythm(slot, hits);
+        if (def.again === 'flick') this.drawIn(p.x, p.z, GATHER.assassin.r, slot); // (2.106.0) the turn drags them in (sim/gather.js)
         if (def.again === 'flick' && !this.recasting) this.rkOpen(slot, dmg); // (2.68.0) Whirl of Blades: press again (sim/rkeys.js)
         break;
       }
@@ -18478,6 +18480,7 @@ Object.assign(World.prototype, prismworkMethods); // (2.83.0)
 Object.assign(World.prototype, wellworkMethods); // (2.83.0)
 Object.assign(World.prototype, starworkMethods); // (2.90.0) sim/starwork.js
 Object.assign(World.prototype, handworkMethods); // (2.92.0) sim/handwork.js
+Object.assign(World.prototype, gatherMethods); // (2.106.0) sim/gather.js
 Object.assign(World.prototype, rimeworkMethods); // (2.89.0) sim/rimework.js
 Object.assign(World.prototype, emberworkMethods); // (2.83.0) sim/emberwork.js
 Object.assign(World.prototype, powderworkMethods); // (2.83.0) sim/powderwork.js

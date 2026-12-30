@@ -23,7 +23,7 @@ export const LESSONS = {
   pyromancer: ['White hot', 'Set enough burns, and the other keys light up. More enemies, sooner.', 'burn them, then a glowing key'], frostbinder: ['When ice breaks', 'Shatter any ice of yours, and the other keys light up for three seconds.', 'shatter ice, then a glowing key'], leymage: ['Five stars', 'With five stars round you, the other keys light up. It costs no star.', 'five stars, then a glowing key'],
   whalesinger: ['Beside your whale', 'Stand close to your whale, and the other keys light up. E toward it takes you there.', 'go to your whale, then a glowing key'], soulstitcher: ['Three on one thread', 'With three enemies sewn, or a boss, the other keys light up.', 'sew three, then a glowing key'], dawnwing: ['All the way up', 'When your Lift is full, the other keys light up.', 'fill your Lift, then a glowing key'],
 };
-const LIT = 'your other skills light up: press one and it comes out as something more, on the thickest of them, with nothing to aim.', AGAIN = ' Q is ready again at once.';
+const LIT = 'your other skills light up: press one and it comes out as something more, on the thickest of them.', AGAIN = ' Q is ready again at once.';
 /**
  * What opens each path's. `src`: the key it is told on; `on`: what does it (an event that calls cwLight, or `state`: as long as it is so); `win`: seconds; `wait`: seconds after one before the next can light. The words are for its card and its lesson.
  */

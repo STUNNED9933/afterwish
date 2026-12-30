@@ -688,7 +688,7 @@ function shieldworkHtml(world, slot) {
   const row = (k) => { const C = set[k]; return `<div class="tt-fur">${comboChip(world, k, slot === k)}<i>&rarr;</i><span class="tt-fuic">${svg(C.icon)}</span><b>${escT(C.name)}</b></div>`; };
   const on = (k) => set[k] && world.kit[k] && world.abilityUnlocked(k) && !(set[k].of && !String(world.kit[k].name || '').startsWith(set[k].of));
   const L = slot === src || (slot === 'q' && !set.q) ? COMBO_SLOTS.filter(on) : on(slot) ? [slot] : [];
-  return !L.length ? '' : slot !== src && L.length === 1 ? card(L[0]) : `<div class="tt-combos swk"><b>${R.head}</b>${L.map(row).join('')}</div>`;
+  return !L.length ? '' : slot !== src && L.length === 1 ? card(L[0]) : `<div class="tt-combos swk"><b>${R.head}</b>${L.map(row).join('')}${R.say && set[L[0]].beats && Tooltip.shift ? `<p class="tt-say">${words(R.say)}</p>` : ''}</div>`;
 }
 export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   const a = world.kit[slot];

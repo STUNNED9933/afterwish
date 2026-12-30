@@ -5430,7 +5430,7 @@ body:has(#realm-bar:not(.hidden)) #top { top: 92px; } /* (2.84.2) the realm's ow
 #walk-there { position: fixed; z-index: 5; height: 25px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 10px; border-radius: 5px; border: 1px solid rgba(232, 184, 74, 0.65); background: rgba(232, 184, 74, 0.2); color: #ffe9b0; font: 700 13px/1 var(--body); cursor: pointer; pointer-events: auto; }
 #walk-there svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #walk-there:hover, #walk-there:focus-visible { background: var(--gold); color: #1a1408; } #walk-there[data-kind='stop'] { border-color: rgba(255, 150, 130, 0.7); background: rgba(200, 70, 50, 0.25); color: #ffd8cc; } #walk-there[data-kind='stop']:hover { background: #d8604a; color: #fff; }
-#guide-switch.foot { padding-bottom: 36px; } #guide-switch.quest { justify-content: flex-start; align-content: flex-start; } #guide-switch.quest span { flex: 1; }
+#guide-switch.foot { padding-bottom: 36px; } #guide-switch.quest { display: grid; grid-template-columns: minmax(0, 1fr) auto; justify-items: stretch; align-items: center; } #guide-switch.quest b, #guide-switch.quest small { grid-column: 1 / -1; } #guide-switch.quest b { justify-self: start; }
 #walk-there.hidden { display: none; } body:not([data-mode="play"]) #walk-there { display: none; } /* (2.78.0) "Stop walking" lay on the words of an open window */
 
 /* (2.14.6) Multi Kill: the count over the fight.
@@ -7078,6 +7078,7 @@ body:has(.screen:not(.hidden)) #realm-note { display: none; }
 .tt-fuh { display: flex; align-items: center; gap: 10px; } .tt-fuic { flex: none; display: inline-flex; width: 42px; height: 42px; } .tt-fuic > * { width: 100%; height: 100%; border-radius: 6px; box-shadow: 0 0 0 1.5px #ffe08a, 0 0 10px rgba(255, 190, 70, 0.55); }
 .tt-fuh.top { justify-content: space-between; margin-bottom: 7px; } .tt-fuh small { color: #d8c79c; font-size: 13px; line-height: 1.25; } .tt-fuh > b { color: #ffe6a8; font: 600 21px/1.1 var(--display); }
 #tooltip .tt-fu p { margin: 7px 0 0; color: var(--bone); font-size: 14px; line-height: 1.4; } .tt-fu em { font-style: normal; font-weight: 700; color: #ffd27a; }
+#tooltip .tt-say { margin: 7px 0 0; color: var(--bone); font-size: 13.5px; line-height: 1.4; } .tt-say em { font-style: normal; font-weight: 700; color: #ffd27a; }
 .tt-fur { display: flex; align-items: center; gap: 8px; margin: 5px 0; } .tt-fur > i { font-style: normal; color: var(--muted); font-weight: 700; } .tt-fur .tt-fuic { width: 28px; height: 28px; } .tt-fur b { color: #ffe6a8; font-size: 15px; }
 #tooltip .tt-swic, .tt-swic { display: inline-flex; width: 26px; height: 26px; } .tt-swic > * { width: 100%; height: 100%; border-radius: 4px; box-shadow: 0 0 0 1.5px #ffe08a, 0 0 8px rgba(255, 190, 70, 0.7); }
 .tt-combos.swk > b { width: auto; white-space: nowrap; }

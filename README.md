@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Go, from the first level a quest is offered (2.107.4)
+
+- The letters that open the Far Lands come two levels early; the Waygate took you, and Go said it led nowhere (`gateTo`, `src/ui/guide.js`). Hymns on the Road waits for the Sky Road.
+- `test/gobutton.test.mjs` now asks it of every quest at the first level it is offered as well as past it.
+
 ### The dungeon and the bosses, online (2.107.3)
 
 Played on a server of our own with a real page. Found and fixed:

@@ -49,11 +49,12 @@ const cast = (w, slot, x, z) => { const p = w.player; p.cd[slot] = 0; p.castLock
   const w = make('samurai'), p = w.player, x0 = p.x, z0 = p.z;
   const far = foe(w, 14, 0), mid = foe(w, 9, 0);
   // (2.15.4) Sheathed Cut is gone: the cut to Waiting Blade's blade leaves the image now
-  cast(w, 'b1', p.x + 6, p.z - 3); run(w, 0.2); w.command({ type: 'cast', slot: 'b1', x: p.x + 6, z: p.z - 3 }); const e1 = run(w, 0.1);
+  const put = [[mid, mid.x, mid.z], [far, far.x, far.z]]; cast(w, 'b1', p.x + 6, p.z - 3); run(w, 0.2); w.command({ type: 'cast', slot: 'b1', x: p.x + 6, z: p.z - 3 }); const e1 = run(w, 0.1);
   ok(p.afterimage && Math.hypot(p.afterimage.x - x0, p.afterimage.z - z0) < 0.01 && e1.some((x) => x.type === 'afterimage' && !x.gone), 'the cut to the Waiting Blade leaves a still image where it began');
   run(w, 1.2);
+  for (const [e, x, z] of put) { e.x = e.px = x; e.z = e.pz = z; e.home = null; } // (2.106.0; and no home to walk back to, healing: this is a town) the blade in the ground draws them to it now: back where they stood
   ok(!!p.afterimage, 'its own wound opening does not spend the image');
-  const hm = mid.hp, hf = far.hp; w.hitEnemy(far, 1000, { source: 'q', canCrit: false }); const e2 = run(w, 0.05); const first = hf - far.hp;
+  const hm = mid.hp, hf = far.hp; w.hitEnemy(far, 1000, { source: 'q', canCrit: false }); const e2 = run(w, 0.12); const first = hf - far.hp;
   const h2 = far.hp; w.hitEnemy(far, 1000, { source: 'q', canCrit: false }); run(w, 0.05); const plain = h2 - far.hp;
   ok(!p.afterimage && e2.some((x) => x.type === 'chain' && x.name === 'Afterimage') && mid.hp < hm && Math.abs(first / plain - (1 + REWORK.image.share)) < 0.05, 'his next skill that strikes: the image cuts from where it stands, through everything between, for half as much', `${hm - mid.hp} ${first} ${plain}`);
   const h4 = far.hp; w.hitEnemy(far, 1000, { source: 'q', canCrit: false }); run(w, 0.05);

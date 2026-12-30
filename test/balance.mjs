@@ -69,7 +69,7 @@ export function farm({ cls = 'warrior', map, level, minutes = 4, parrySkill = 0.
   for (let tick = 0; tick < minutes * 3600; tick++) {
     if (w.map.id !== map) { if (!p.dead && p.hp >= p.stats.maxHp * 0.95) { w.command({ type: 'travel', to: map }); w.runCommands(); if (w.map.id !== map) w.loadMap(map, MAPS[map].portals[0].to); } /* (gear rework) a map the Waygate does not reach (the Far Lands' lands): walked back to */ w.step(CONFIG.TICK); for (const ev of w.events) if (ev.type === 'playerDown') out.downs++; w.events.length = 0; continue; }
     let near = null, nd = 1e9;
-    for (const e of w.enemies) { if (boss !== !!e.def.boss && boss) continue; if (!boss && e.def.boss) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < nd) { nd = d; near = e; } }
+    for (const e of w.enemies) { if (boss !== !!e.def.boss && boss) continue; if (!boss && e.def.boss) continue; if (e.trove) continue; /* (2.106.0) one that carries something of a trove cannot fall until its own rule is met: this player stood before one for a minute */ const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < nd) { nd = d; near = e; } }
     for (const f of w.falls) {
       if (!(f.doom > 0) || seen.has(f) || f.x == null || Math.hypot(f.x - p.x, f.z - p.z) > f.r + 0.5) continue;
       seen.add(f);

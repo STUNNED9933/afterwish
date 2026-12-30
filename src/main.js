@@ -6323,7 +6323,7 @@ if (!open) covers.push(cover(at, true));
       if (seen.has(m.boss)) continue;
       seen.add(m.boss);
       const mine = Object.entries(best).filter(([k]) => k.split(':')[0] === m.boss).map(([, v]) => v).sort((a, b) => order.indexOf(a.g) - order.indexOf(b.g) || a.t - b.t)[0];
-      out.push(mine ? { name: `${ENEMIES[m.boss].name} · ${mine.g}`, how: '', own: true, yours: `Best grade ${mine.g} in ${mm(mine.t)}${mine.n > 1 ? ` · beaten ${mine.n} times` : ''}` } : { name: '???', how: 'A boss not beaten yet', own: false });
+      out.push(mine ? { pic: `portraits/boss_${m.boss}.webp`, name: `${ENEMIES[m.boss].name} · ${mine.g}`, how: '', own: true, yours: `Best grade ${mine.g} in ${mm(mine.t)}${mine.n > 1 ? ` · beaten ${mine.n} times` : ''}` } : { pic: `portraits/boss_${m.boss}.webp`, name: '???', how: 'Not beaten yet', own: false });
     }
     return out;
   }
@@ -6331,7 +6331,7 @@ if (!open) covers.push(cover(at, true));
     const p = world.player;
     const sec = (title, list) => {
       const got = list.filter((x) => x.own).length;
-      return `<h4 class="coll-h">${title} <span>${got} of ${list.length}</span></h4><div class="coll-grid">${list.map((x) => `<div class="coll-item${x.own ? ' own' : ''}"><b>${esc(x.name)}</b><span>${x.own ? esc(x.yours || 'Yours') : esc(x.how)}</span></div>`).join('')}</div>`;
+      return `<h4 class="coll-h">${title} <span>${got} of ${list.length}</span></h4><div class="coll-grid">${list.map((x) => `<div class="coll-item${x.own ? ' own' : ''}${x.pic ? ' pic' : ''}">${x.pic ? `<img src="${x.pic}" alt="" loading="lazy" draggable="false" onerror="this.remove()">` : ''}<b>${esc(x.name)}</b><span>${x.own ? esc(x.yours || 'Yours') : esc(x.how)}</span></div>`).join('')}</div>`;
     };
     const stickerHow = (S) => S.free ? 'Everyone has it' : S.boss ? `Beat ${ENEMIES[S.boss] ? ENEMIES[S.boss].name : S.boss} on Nightmare` : S.breach ? `Seal a level ${S.breach} Breach` : S.festival ? 'The Frostlight Festival stall' : '';
     $('journal-coll').innerHTML = '<p class="setting-desc">Everything you can earn to show off, and how. Stickers, companions and titles are on the emote wheel (Shift+X); glows on the gear screen.</p>'
@@ -6446,9 +6446,14 @@ if (!open) covers.push(cover(at, true));
       unwish: "Wren's last story begins after the Unwish: at the Starwell, with the Asker gone, press in an Unwishing Glass and want nothing.",
       level: 'Wren has more to tell you at level 100.',
     }[wait];
-    $('journal-quests').innerHTML = (waitText ? `<div class="quest next"><h4>What comes next<small>Wren</small></h4><div class="goal">${esc(waitText)}</div></div>` : '') + (qs.join('') || '<p class="setting-desc jq-none">No quests in hand.</p>')
+    $('journal-quests').innerHTML = (waitText ? `<div class="quest next"><h4>What comes next<small>Wren</small></h4><div class="goal">${esc(waitText)}</div></div>` : '') + (qs.join('') || (() => { const all = goalsFor(world), pin = all.find((g) => questPins.pinned('g:' + g.id)), g = nextGoal(world, pin && pin.id); return `<p class="setting-desc">Nothing at the moment. The Quests page has what people are asking for.</p>${g ? `<h3 class="jw-h">Your next goal</h3><div class="jw-next"><b>${esc(g.name)}</b><i class="goal-bar"><i style="width:${Math.max(0, Math.min(100, (100 * g.have) / Math.max(1, g.need))).toFixed(1)}%"></i></i><p>${esc(g.next)}</p></div>` : ''}`; })())
       + (waiting.length ? `<p class="setting-desc">Work waiting in Haven: ${waiting.join(', ')}.</p>` : '')
-      + `<p class="setting-desc">${done} quest${done === 1 ? '' : 's'} completed.</p>`;
+      ;
+    { // (2.107.0) whose book it is, and how full: each number opens its page
+      const T = titlesShown(p), bosses = Object.keys(p.bossKills || {}).filter((k) => p.bossKills[k] > 0 && ENEMIES[k]).length, spec = p.spec && SPECS[p.spec], tally = [['jt-avail', 'book', done, 'quests done'], ['jt-lore', 'wishstone', `${p.signs.length} of ${SIGN_IDS.length}`, 'glimmers'], ['bosses', 'keys', bosses, bosses === 1 ? 'boss beaten' : 'bosses beaten'], ['jt-coll', 'ribbon', T.filter((x) => x.ok(p)).length, 'titles']];
+      $('journal-who').innerHTML = `<p class="jw-name"><b>${esc(p.name || (spec ? spec.name : CLASSES[world.cls] ? CLASSES[world.cls].name : 'Your hero'))}</b><span>${spec && p.name && p.name !== spec.name ? esc(spec.name) + ', ' : ''}level ${p.level}</span></p><div class="jw-tally">${tally.map(([to, pic, n, w]) => `<button type="button" data-jto="${to}">${goodImg(pic)}<b>${typeof n === 'number' ? n.toLocaleString('en-US') : n}</b><small>${w}</small></button>`).join('')}</div>`;
+      for (const b of $('journal-who').querySelectorAll('[data-jto]')) b.addEventListener('click', () => { sfx.ui(); if (b.dataset.jto === 'bosses') { setMode('play'); showBossHall(); } else $(b.dataset.jto).click(); });
+    }
     renderAvailable();
     renderCollection();
     renderGoals();
@@ -11075,6 +11080,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     realmTryNow = tryIt || (meta && meta.made && meta.made.try ? TRY_NEW.find((x) => x.id === meta.made.try) || null : null);
     if (tryIt && tryIt.map && MAPS[tryIt.map]) world.goMap(tryIt.map, null); // (2.16.0) an entry that starts somewhere (a boss's room)
     if (tryIt && tryIt.cmd) later(600, () => applyNow(tryIt.cmd)); // (2.16.0) an entry that starts by doing something (into the Gauntlet)
+    if (tryIt && tryIt.lands === 'journal') { let n = 0; const go = () => { if (loading.open && n++ < 300) return setTimeout(go, 100); if (realmOn && mode === 'play') setMode('journal'); }; later(1200, go); } // (2.107.0)
     if (tryIt && tryIt.lands === 'bosses') later(1200, () => showBossHall('wardengate')); // (2.107.0)
     realmNoteShut = false;
     drawRealmBar();

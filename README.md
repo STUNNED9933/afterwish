@@ -169,6 +169,7 @@ also keeps its own beat instead of the frame that noticed it.
 - **The Sleeping Blade is a dungeon of 100 floors** (`src/sim/floors.js`, `src/ui/floors.js`, `src/render/dungeonfx.js`; the design: `docs/design/tower.md`). Ko Ko: "focus on the dungeon aspect, pay attention to the map and how enemies spawn in clumps as the player enter new rooms, trying to fill the gauge to reach 100% to enter the boss room". Rooms and passages, the same for everybody; enemies that come up as a room is entered; the gauge; the boss; stars by the clock; alone, with a leaderboard. It takes the place of the Blade's old halls and of the Echo Rift, and asks for nothing first. `tools/floorfit.mjs` fits every floor.
 - **The Bosses window** (K; `src/ui/bosses.js`, `docs/design/bosses.md`): every boss with a room on six shelves, what it is made for, what it pays, and the way straight to it. Thirty-two portraits from the game's own models (`tools/models/portraits.py`).
 - **Easy, Normal, Hard, Nightmare** (`src/sim/bossdiff.js`) for every one of them, in the window and at the door stone. `tools/bossdiff.mjs` measures them.
+- **The Journal is a book on a desk** (`#journal` at the end of `src/style.css`). Ko Ko: "journal background and UI overall need great improving". What is in hand on the left page, with how much has been done; Goals, Quests, Glimmers, Story and Collection on the right, by ribbon; faces for the boss trophies.
 - Tests: `test/floors.test.mjs`, `test/bossdiff.test.mjs`.
 
 ### Bringing them together, and Q on bosses (2.106.0)

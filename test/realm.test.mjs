@@ -50,6 +50,7 @@ for (const t of TRY_NEW.filter((x) => x.lands)) for (const as of [t.spec, 'bulwa
   if (t.lands === 'moves' && as === t.spec) ok(w.player.spec === t.spec && w.enemies.filter((e) => !e.dead).length >= 5 && Object.keys(COMBO_SETS[as]).every((k) => w.abilityUnlocked(k)), `${t.id}: five to try it on, and every key of it open`);
   if (t.lands === 'crowd' && as === t.spec) ok(w.player.spec === t.spec && w.enemies.filter((e) => !e.dead).length === 9 && w.abilityUnlocked(t.has[0]), `${t.id}: nine to try it on, and its key open`);
   if (t.lands === 'bosses') ok(w.bossWhy('wardengate', 'nightmare') === null && (w.command({ type: 'bossEnter', key: 'wardengate', diff: 'nightmare' }), run(w, 1), w.command({ type: 'bossReady' }), run(w, 5), w.enemies.some((e) => e.type === 'boss' && !e.lairHold && e.lairDiff === 'nightmare')), `${t.id} as ${as}: in by the window, on Nightmare`, w.map.id);
+  if (t.lands === 'journal') ok(w.map.id === 'town', `${t.id} as ${as}: in town`, w.map.id);
   if (t.lands === 'mounts') { w.command({ type: 'mount' }); run(w, 2); ok(mountsOf(w.player).length === 5 && w.player.mnt && w.player.mnt.s === 'on', `${t.id} as ${as}: owns all five, and rides`, JSON.stringify(w.player.mnt)); }
 }
 for (const t of TRY_NEW) {

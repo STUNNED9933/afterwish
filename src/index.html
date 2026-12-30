@@ -1265,12 +1265,13 @@ window.awPickArt();
 </section>
 
 <section id="journal" class="screen hidden">
-  <div class="menu-card wide-card">
+  <!-- (2.107.0) an open book on a desk: what you carry on the left page, everything else on the right, by ribbon -->
+  <div class="menu-card wide-card jbook">
     <div class="card-head"><h2>Journal</h2><button type="button" id="btn-journal-casebook" class="ghost">Ex Voto <kbd>B</kbd></button><button type="button" id="btn-journal-close" class="ghost">Close <kbd>J</kbd></button></div>
     <div class="journal-cols">
-      <div class="jcol"><h3>Quests</h3><div id="journal-quests"></div></div>
-      <div class="jcol">
-        <div class="jtabs"><button type="button" id="jt-goals">Goals</button><button type="button" id="jt-avail" class="on">Available quests</button><button type="button" id="jt-lore">Glimmers found</button><button type="button" id="jt-story">The story so far</button><button type="button" id="jt-coll">Collection</button></div>
+      <div class="jcol jleft"><div id="journal-who"></div><h3>In hand</h3><div id="journal-quests"></div></div>
+      <div class="jcol jright">
+        <div class="jtabs"><button type="button" id="jt-goals" title="Every long chase, and the next step of each">Goals</button><button type="button" id="jt-avail" class="on" title="Quests you could take up now">Quests</button><button type="button" id="jt-lore" title="The glimmers you have found">Glimmers</button><button type="button" id="jt-story" title="The story so far">Story</button><button type="button" id="jt-coll" title="Everything there is to collect">Collection</button></div>
         <div id="journal-goals" class="hidden"></div>
         <div id="journal-avail"></div>
         <div id="journal-story-wrap" class="hidden"><div id="journal-dream" class="hidden"></div><div id="journal-story"></div></div>

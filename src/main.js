@@ -8632,7 +8632,7 @@ if (!open) covers.push(cover(at, true));
   document.body.appendChild(playersPanel);
   const FIELD_CAP = 8; // (1.87) heroes in one channel of a shared road (the server's FIELD.cap)
   const LFG_WHYS = { level: 'Levelling', quests: 'Quests', breach: 'A Breach', wyrm: 'A wild dragon', boss: 'A boss', any: 'Anything' }; // (1.87) the server's LFG.whys
-  const MAP_NAME = (id) => (MAPS[id] ? MAPS[id].name : id === 'rift' ? 'an Echo Rift' : id === 'delve' ? 'a delve' : id === 'ring' ? 'the Echo Ring' : id);
+  const MAP_NAME = (id) => (MAPS[id] ? MAPS[id].name : id === 'rift' ? 'the Sleeping Blade' : id === 'delve' ? 'the Sleeping Blade' : id === 'ring' ? 'the Echo Ring' : id);
   // (1.21) New cosmetics: a dot on the Inventory and its Cosmetics tab until each is worn or tried on
   function updateCosmeticsDot() {
     const n = world && mode !== 'title' ? countNewCosmetics(world, inventory.cosUi) : 0;

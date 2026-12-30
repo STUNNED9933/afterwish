@@ -144,7 +144,7 @@ export const TUTORIALS = {
     name: 'Rankings',
     about: 'Every hero on the server world, by level or by Combat Power. Inspect anyone who is online.',
     steps: () => [
-      { title: 'Rankings', text: '<b>Every hero on the server world, best first.</b> Rank them by power, by Spirit Realm depth, by boss or by level, or pick one class.', target: '#rank-panel', next: true },
+      { title: 'Rankings', text: '<b>Every hero on the server world, best first.</b> Rank them by power, by highest floor, by boss or by level, or pick one class.', target: '#rank-panel', next: true },
       { title: 'Find yourself, inspect others', text: '<b>Show me</b> jumps to your own place. A hero who is online has an <b>Inspect</b> button.', target: '#rank-panel', next: true },
     ],
   },

@@ -1183,6 +1183,7 @@ function start(hot = {}) {
   const cine = makeBossCine({ renderer, hud, sfx, settings }); // (1.83)
   // (1.73) The opening (ui/opening.js, sim/opening.js): a brand-new player's first few minutes, one thing at a time.
   // It plays in a world of this browser's whatever comes next; online, the server is then asked for what it gave.
+  let afterNight = false; // (2.102.0) going online straight from the night (goOnline)
   let openingNext = null; // 'offline', or what to do next (go online)
   const opening = createOpening({
     world: () => world,
@@ -1200,7 +1201,7 @@ function start(hot = {}) {
       document.body.classList.remove('op-on');
       if (only) { // (2.102.0) the night alone: into the world, where Elder Wren calls
         settings.wrenCall = true; settings.openingSeen = true; storeSettings(settings); lastTutEnd = performance.now(); const next = openingNext; openingNext = null;
-        if (openingPreview) return endPreview(); if (next && next !== 'offline') { next(); return; } startExplore(); return;
+        if (openingPreview) return endPreview(); if (next && next !== 'offline') { afterNight = true; next(); return; } startExplore(); return;
       }
       if (openingPreview) return endPreview(); // (1.105) the tester's replay: back to the hero left, nothing kept
       // the yard itself again (safe, and healing). (1.103.1) The built map, with the opening's two marks taken off: it was
@@ -8523,7 +8524,7 @@ if (!open) covers.push(cover(at, true));
    * ahead (no passcode, not signed in, the server says no) does the online window come up, with a line saying why.
    */
   async function goOnline(alone, url = DEFAULT_SERVER, channel = 0) {
-    const afterOpening = mode === 'play';
+    const afterOpening = mode === 'play' && !afterNight; afterNight = false; // (2.102.0) the night is not a place that was theirs alone
     const kin = settings.openingGrant && settings.openingGrant.name;
     const need = acct.cfg && !acct.info ? 'Sign in and type the passcode' : 'Type the passcode';
     const why = afterOpening

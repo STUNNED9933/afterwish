@@ -17,13 +17,8 @@ with sync_playwright() as pw:
     pg.reload(); pg.wait_for_timeout(2500)
     pg.evaluate("() => document.getElementById('btn-explore').click()"); pg.wait_for_timeout(800)
     pg.evaluate("() => game.mode === 'charmake' && game.quickMake()"); pg.wait_for_timeout(3200)  # (15 Dec) a first character, made
-    pg.evaluate("""() => { const w = game.world, p = w.player; p.level = 60; w.recalcStats(); game.act({ type: 'chooseSpec', id: 'sharpshooter' }); }""")
-    pg.wait_for_timeout(500)
-    pg.evaluate("() => game.act({ type: 'autoTalents' })")  # (skills rework) on the skill page by job a skill is learnt with points: spend them
-    pg.wait_for_timeout(300)
-    # go to the Greenwood: the first portal out of Haven
-    pg.evaluate("""() => { const w = game.world; w.loadMap('greenwood'); }""")
-    pg.wait_for_timeout(2500)
+    pg.evaluate("() => game.realmMake({ cls: 'archer', spec: 'sharpshooter', level: 60, gear: 'typical' }, { map: 'greenwood' })")  # (2.102.0) a Test Realm hero: whole, with every job and skill of the level
+    pg.wait_for_function("() => typeof game !== 'undefined' && game.world && game.world.map && game.world.map.id === 'greenwood' && game.mode === 'play' && !game.scene.state().load", timeout=120000); pg.wait_for_timeout(1500)
     # (2.102.0) Deadeye is the T of Dragonsight now, her Limit Break: this test had not been changed with it, and tried nothing
     pg.evaluate("() => { const p = game.world.player; p.cd.r = 0; p.mp = 9999; game.act({ type: 'cast', slot: 'r', x: p.x + 4, z: p.z }); }")
     pg.wait_for_function("() => typeof game !== 'undefined' && game.world.player.form && game.world.kit.r.type === 'deadeye'", timeout=60000)
@@ -47,7 +42,9 @@ with sync_playwright() as pw:
     check('the target past the edge of the screen gets a marker there', edge is not None and 'hit 3 of 3' in edge, edge)
     check('the line and its marks are drawn', pg.evaluate("() => game.renderer.aimView.group.visible && game.renderer.aimView.marks.filter(m => m.ring.visible).length === 3"))
     pg.screenshot(path='/tmp/deadeye-aim.png')
-    pg.keyboard.up('t'); pg.wait_for_timeout(900)
+    pg.keyboard.up('t')
+    try: pg.wait_for_function("() => game.world.player.cd.r > 0", timeout=20000)  # (it is drawn first)
+    except Exception: pass
     st = pg.evaluate("() => ({ cd: game.world.player.cd.r })")
     check('letting go of R looses it', st['cd'] > 0, st)
     check('the aim is gone once loosed', pg.evaluate("() => !game.renderer.aim || !game.renderer.aimView.group.visible"))

@@ -12,8 +12,8 @@ const WOLF = { back: 'Spine_1', next: 'Spine_2', up: 0.46, pace: 0.62, r: 0.4, l
 export const MOUNT_LOOKS = {
   hog: { ...HOG, spec: { model: 'e_thornhog', height: 1.9, beast: true }, tack: 'rope', cloth: 0x8a7550 },
   wolf: { ...WOLF, spec: { model: 'e_wolf', height: 2.2, beast: true, vary: 0x4a4038, varyK: 0.55 }, tack: 'saddle', cloth: 0x4a5a3a, hem: 0x9a8a6a },
-  ashwolf: { ...WOLF, spec: { model: 'e_wolf', height: 2.3, beast: true, tint: 0xff6a20, dark: 0.32, veins: true, glow: [0.36, 0.11, 0.02] }, tack: 'saddle', cloth: 0x2a1614, hem: 0xe07a2a, foot: { frame: F.EMBER, color: 0xffb060, color2: 0xff3a10, up: 1.6, n: 2 } },
-  icehog: { ...HOG, spec: { model: 'e_thornhog', height: 2.05, beast: true, tint: 0x7ad0ff, veins: true, glow: [0.05, 0.17, 0.3] }, tack: 'saddle', cloth: 0x1f3f6a, hem: 0xd8eaff, foot: { frame: F.SNOW, color: 0xe8f8ff, color2: 0x7ad0ff, up: 0.9, n: 2 } },
+  ashwolf: { ...WOLF, spec: { model: 'e_wolf', height: 2.3, beast: true, tint: 0xff6a20, dark: 0.32, veins: true, glow: [0.2, 0.06, 0.01] }, tack: 'saddle', cloth: 0x2a1614, hem: 0xe07a2a, foot: { frame: F.EMBER, color: 0xffb060, color2: 0xff3a10, up: 1.6, n: 2 } },
+  icehog: { ...HOG, spec: { model: 'e_thornhog', height: 2.05, beast: true, tint: 0x7ad0ff, veins: true, glow: [0.03, 0.11, 0.2] }, tack: 'saddle', cloth: 0x1f3f6a, hem: 0xd8eaff, foot: { frame: F.SNOW, color: 0xe8f8ff, color2: 0x7ad0ff, up: 0.9, n: 2 } },
   dawnwolf: { ...WOLF, spec: { model: 'e_wolf', height: 2.4, beast: true, tint: 0xffd070, veins: true, vary: 0xffc24a, varyK: 0.42, glow: [0.34, 0.22, 0.05] }, tack: 'saddle', cloth: 0xf0ead8, hem: 0xe0a83a, foot: { frame: F.STAR, color: 0xfff2c0, color2: 0xffb040, up: 1.1, n: 3 } },
 };
 

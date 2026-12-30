@@ -94,12 +94,20 @@ export function pathShotStep(R, pr, m) {
 }
 
 // ---------------------------------------------------------------- the view: what is there from moment to moment
+/** (2.103.0) Where her back is, this frame: the bone between the shoulders. They hung at a height that was written down, which was her waist, and stayed there while she leaned or leapt. */
+const backAt = new THREE.Vector3();
+function backOf(w, g) {
+  if (!w.bone || w.boneOf !== g || !isUnder(w.bone, g)) { w.bone = null; w.boneOf = g; g.traverse((o) => { if (!w.bone && o.isBone && /Spine0?2$/.test(o.name) && shown(o, g)) w.bone = o; }); }
+  return w.bone ? w.bone.getWorldPosition(backAt) : null;
+}
+const isUnder = (o, g) => { for (let q = o; q; q = q.parent) if (q === g) return true; return false; };
+const shown = (o, g) => { for (let q = o; q && q !== g; q = q.parent) if (!q.visible) return false; return true; };
 export class MenderPathView {
   constructor(R) { this.R = R; this.whales = new Map(); this.wings = new Map(); this.wheels = new Map(); this.webs = new Map(); this.bubbles = new Map(); this.beat = 0; }
   update(world, dt) {
     const R = this.R, me = world.player, allies = world.allies ? world.allies() : [], pid = world.cur ? world.cur.pid : 0, who = [];
-    if (me) who.push({ pid, p: me, x: R.hero ? R.hero.group.position.x : me.x, z: R.hero ? R.hero.group.position.z : me.z, whale: me.whale, big: me.form && me.form.id === 'whalesinger', ids: me.sewIds, ride: me.ride && me.ride.k === 'whale', wheel: me.sunwheel, web: me.cradle, bubble: me.bubble && me.halo > 0, rain: me.rain, mantle: me.mantle, red: me.redT > world.time ? me.redBy : null, form: me.form && me.form.id, dead: me.dead, dawn: me.spec === 'dawnwing', lift: me.lift || 0, fast: !!(me.dash || me.leap), hid: me.hideT > 0, g: R.hero && R.hero.group });
-    for (const a of allies) if (a.whale || a.sewIds || a.wheel || a.bubble || a.rain || a.mantle || a.red != null || a.spec === 'dawnwing') who.push({ pid: a.pid, x: a.x, z: a.z, whale: a.whale, big: a.form === 'whalesinger', ids: a.sewIds, ride: a.ridden, wheel: a.wheel, bubble: a.bubble, rain: a.rain, mantle: a.mantle, red: a.red ?? null, form: a.form, dead: a.dead, dawn: a.spec === 'dawnwing', lift: a.lift || 0, fast: !!(a.dash || a.leap), hid: a.hide, g: (R.allyViews && R.allyViews.get(a.pid) && R.allyViews.get(a.pid).model || {}).group });
+    if (me) who.push({ pid, p: me, x: R.hero ? R.hero.group.position.x : me.x, z: R.hero ? R.hero.group.position.z : me.z, whale: me.whale, big: me.form && me.form.id === 'whalesinger', ids: me.sewIds, ride: me.ride && me.ride.k === 'whale', wheel: me.sunwheel, web: me.cradle, bubble: me.bubble && me.halo > 0, rain: me.rain, mantle: me.mantle, red: me.redT > world.time ? me.redBy : null, form: me.form && me.form.id, dead: me.dead, dawn: me.spec === 'dawnwing', rides: !!me.mnt, lift: me.lift || 0, fast: !!(me.dash || me.leap), hid: me.hideT > 0, g: R.hero && R.hero.group });
+    for (const a of allies) if (a.whale || a.sewIds || a.wheel || a.bubble || a.rain || a.mantle || a.red != null || a.spec === 'dawnwing') who.push({ pid: a.pid, x: a.x, z: a.z, whale: a.whale, big: a.form === 'whalesinger', ids: a.sewIds, ride: a.ridden, wheel: a.wheel, bubble: a.bubble, rain: a.rain, mantle: a.mantle, red: a.red ?? null, form: a.form, dead: a.dead, dawn: a.spec === 'dawnwing', rides: !!a.mnt, lift: a.lift || 0, fast: !!(a.dash || a.leap), hid: a.hide, g: (R.allyViews && R.allyViews.get(a.pid) && R.allyViews.get(a.pid).model || {}).group });
     if (!who.some((h) => h.whale || h.ids || h.wheel || h.web || h.bubble || h.rain || h.mantle || h.red != null || h.dawn) && !this.whales.size && !this.wings.size && !this.wheels.size && !this.webs.size && !this.bubbles.size) { if (this.seam) this.seam.m.visible = false; return; }
     this.beat -= dt; const beat = this.beat <= 0; if (beat) this.beat = 0.05;
     // the whales
@@ -134,7 +142,7 @@ export class MenderPathView {
     for (const h of who) {
       let w = this.wings.get(h.pid); if (!h.dawn || !h.g) { if (w) { w.drop(); this.wings.delete(h.pid); } continue; }
       if (!w) { DAWN.forEach(paint); w = new Wings(R.scene); this.wings.set(h.pid, w); } if (w.g.parent !== R.scene) R.scene.add(w.g);
-      const P = h.g.position; w.update({ x: P.x, y: P.y + 1.28, z: P.z, yaw: h.g.rotation.y }, h.lift, dt, { fast: h.fast || !!(h.p && h.p.moveTarget && h.form), hide: h.dead || h.hid || !h.g.visible, form: h.form === 'dawnwing' });
+      const P = h.g.position, B = backOf(w, h.g); w.update({ x: B ? B.x : P.x, y: B ? B.y + 0.1 : P.y + 1.6, z: B ? B.z : P.z, yaw: h.g.rotation.y }, h.lift, dt, { fast: h.fast || !!(h.p && h.p.moveTarget && h.form), hide: h.dead || h.hid || h.rides /* (2.103.0) folded away in the saddle */ || !h.g.visible, form: h.form === 'dawnwing', cam: R.camera.position });
       if (beat && h.lift >= 3 && !h.hid && Math.random() < 0.3) R.vfx.emit({ x: P.x, y: P.y + 1.5, z: P.z, n: 1, frame: F.FEATHER, color: 0xffffff, color2: SUN, size: 0.3, life: 1, speed: 0.9, up: 0.5, grav: 1.4, spin: 3, spread: 0.8 });
       // the spear wheeling round her
       let q = this.wheels.get(h.pid); if (h.wheel && !h.dead) {

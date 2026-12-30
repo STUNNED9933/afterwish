@@ -56,16 +56,18 @@ export class Wings {
   constructor(scene) {
     this.g = new THREE.Group(); this.s = 0; this.t = Math.random() * 9; this.open = 0; this.flash = 0;
     this.w = [1, -1].map((side) => {
-      const geo = new THREE.PlaneGeometry(1, 1.28, 6, 1), P = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < P.count; i++) { const u = P.getX(i) + 0.5; P.setX(i, u * side); P.setY(i, P.getY(i) + 0.34); P.setZ(i, -0.34 * u * u); uv.setX(i, 0.5 + 0.5 * u); } geo.computeVertexNormals(); // (half the picture each, curved back)
+      const geo = new THREE.PlaneGeometry(1, 1.28, 6, 1), P = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < P.count; i++) { const u = P.getX(i) + 0.5; P.setX(i, u * side); P.setY(i, P.getY(i) + 0.56); P.setZ(i, -0.34 * u * u); uv.setX(i, 0.5 + 0.5 * u); } geo.computeVertexNormals(); // (half the picture each, curved back)
       const m = new THREE.Mesh(geo, paintMat('dw_wing', { glow: 1.1 })), hinge = new THREE.Group(); m.renderOrder = 5; m.frustumCulled = false; hinge.add(m); this.g.add(hinge); hinge.position.x = 0.07 * side; return { m, hinge, side };
     });
     scene.add(this.g);
   }
-  update(at, lift, dt, { fast = false, hide = false, form = false } = {}) {
-    this.t += dt; const want = hide ? 0 : form ? 2.1 : [0.72, 1.02, 1.32, 1.66][Math.max(0, Math.min(3, lift | 0))]; if (want > this.want + 0.05) this.flash = 1; this.want = want; this.s += (want - this.s) * Math.min(1, dt * 9); this.flash = Math.max(0, this.flash - dt * 2.4);
+  update(at, lift, dt, { fast = false, hide = false, form = false, cam = null } = {}) {
+    this.t += dt; const want = hide ? 0 : form ? 2.1 : [0.86, 1.1, 1.36, 1.66][Math.max(0, Math.min(3, lift | 0))]; if (want > this.want + 0.05) this.flash = 1; this.want = want; this.s += (want - this.s) * Math.min(1, dt * 9); this.flash = Math.max(0, this.flash - dt * 2.4);
     this.g.visible = this.s > 0.05; if (!this.g.visible) return; const beat = Math.sin(this.t * (fast ? 11 : 2.6)) * (fast ? 0.34 : 0.11), high = Math.max(0, lift) / 3;
     this.g.position.set(at.x - Math.sin(at.yaw) * 0.2, at.y, at.z - Math.cos(at.yaw) * 0.2); this.g.rotation.set(0, at.yaw, 0); this.g.scale.setScalar(this.s * (1 + 0.16 * this.flash));
-    for (const w of this.w) { w.hinge.rotation.set(-0.95, w.side * (0.16 - beat), w.side * (0.05 + 0.2 * high + beat * 0.5)); /* (laid back, so both are seen from above whichever way she faces) */ const U = w.m.material.uniforms; U.uA.value = 0.62 + 0.38 * Math.max(high, form ? 1 : 0, this.flash); U.uGlow.value = 1 + 0.35 * high + 0.9 * this.flash; }
+    // (2.103.0) laid back when she faces us and upright when her back is to us: at one angle for both they were edge-on from behind, and gone
+    const cx = cam ? cam.x - at.x : 0, cz = cam ? cam.z - at.z : 0, behind = cam ? -(Math.sin(at.yaw) * cx + Math.cos(at.yaw) * cz) / (Math.hypot(cx, cz) || 1) : 0, tilt = -0.42 + 0.47 * behind;
+    for (const w of this.w) { w.hinge.rotation.set(tilt, w.side * (0.16 - beat), w.side * (0.05 + 0.2 * high + beat * 0.5)); /* (laid back, so both are seen from above whichever way she faces) */ const U = w.m.material.uniforms; U.uA.value = 0.62 + 0.38 * Math.max(high, form ? 1 : 0, this.flash); U.uGlow.value = 1 + 0.35 * high + 0.9 * this.flash; }
   }
   drop() { this.g.removeFromParent(); for (const w of this.w) { w.m.geometry.dispose(); w.m.material.dispose(); } }
 }

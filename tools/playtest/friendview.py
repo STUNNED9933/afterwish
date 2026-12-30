@@ -9,7 +9,7 @@ ENV = dict(os.environ, AW_MENDER='1' if CLS == 'mender' else '', AFTERWISH_PASSC
 TOK = json.loads(subprocess.run(['node', '--input-type=module', '-e', f"""
 const {{ AccountStore }} = await import('{REPO}/game-server/accounts.mjs'), {{ realmHero }} = await import('{REPO}/src/sim/realmhero.js');
 const st = new AccountStore('{D}'), out = [];
-[['{CLS}', '{SPEC}'], ['warrior', 'bulwark']].forEach(([c, s], i) => {{ const a = st.signIn('google', 'g-friend' + i, 'Friend' + i), h = realmHero({{ cls: c, spec: s, level: {LEVEL}, seed: 7 + i }}); h.name = ['Mona', 'Kiki'][i]; delete h.testHero; st.putChar(a.id, c, h); st.claimName(a.id, c, h.name); out.push(st.newSession(a.id)); }});
+[['{CLS}', '{SPEC}'], ['warrior', 'bulwark']].forEach(([c, s], i) => {{ const a = st.signIn('google', 'g-friend' + i, 'Friend' + i), h = realmHero({{ cls: c, spec: s, level: {LEVEL}, seed: 7 + i }}); h.name = ['Mona', 'Kiki'][i]; delete h.testHero; h.quests = {{ ...h.quests, somebodyshog: {{ s: 'done', n: 1 }} }}; h.bossKills = {{ ...h.bossKills, boss: 5, herald: 5, ashmother: 5, lookback: 5 }}; st.putChar(a.id, c, h); st.claimName(a.id, c, h.name); out.push(st.newSession(a.id)); }});
 st.flush(); console.log(JSON.stringify(out)); process.exit(0);"""], capture_output=True, text=True, check=True, env=ENV).stdout.strip().split('\n')[-1])
 srv = subprocess.Popen(['node', 'game-server/server.mjs'], cwd=str(REPO), env=ENV, stdout=SLOG, stderr=SLOG); web = subprocess.Popen(['python3', '-m', 'http.server', '8798', '--directory', str(DIST)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); time.sleep(3)
 errs = []; NEAR = "() => { const w = game.world, p = w.player, e = w.enemies.filter((e) => !e.dead).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z))[0]; return e ? [e.x, e.z, Math.hypot(e.x - p.x, e.z - p.z)] : null; }"
@@ -35,6 +35,21 @@ try:
             pg.add_init_script("localStorage.setItem('stunned-online-v1', " + json.dumps(json.dumps({'http://127.0.0.1:8797': TOK[i]})) + ")")
             pg.add_init_script("window.__shut = []; { const W = window.WebSocket; window.WebSocket = class extends W { constructor(...a) { super(...a); this.addEventListener('close', (e) => window.__shut.push([String(a[0]).slice(-20), e.code, e.reason, e.wasClean, Math.round(performance.now())])); } }; } window.__sigs = []; window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), " + ('140' if '--errors' in A else '60') + "); window.cancelAnimationFrame = clearTimeout;"); P.append(pg); come_in(pg)
         a, w = P
+        if '--mount' in A: # (in Haven, where nothing strikes) (2.103.0) one calls a mount and rides past the other: what the server says, and what the friend's screen draws
+            for pg in P: pg.wait_for_timeout(4000)
+            w.evaluate("() => { const q = game.world.allies()[0]; if (q) game.world.command({ type: 'move', x: q.x + 2, z: q.z + 2 }); }"); w.wait_for_timeout(2500)
+            SEE = "() => { const q = game.world.allies()[0], R = game.renderer, M = R.mounts && q && R.mounts.all.get(q.pid); return { mnt: q && q.mnt, drawn: !!(M && M.c), at: q && [Math.round(q.x), Math.round(q.z)] }; }"; ME = "() => { const p = game.world.player; return { mnt: p.mnt && p.mnt.s, id: p.mnt && p.mnt.id, no: game.world.mountNo && game.world.mountNo(), at: [Math.round(p.x), Math.round(p.z)] }; }"
+            def till(pg, js, what):
+                try: pg.wait_for_function(js, timeout=25000); ok = 'yes'
+                except Exception: ok = 'NO'
+                print(ok, what, a.evaluate(ME), w.evaluate(SEE), flush=True)
+            ALLY = "(() => { const q = game.world.allies()[0], M = game.renderer.mounts && q && game.renderer.mounts.all.get(q.pid); return { q, M }; })()"
+            print(a.evaluate("() => ({ mode: game.mode, focus: document.activeElement && (document.activeElement.id || document.activeElement.tagName), open: [...document.querySelectorAll('.modal, dialog, [data-esc], section')].filter((e) => e.checkVisibility()).map((e) => e.id || e.className), bk: game.world.player.bossKills })"), flush=True); a.screenshot(path=str(OUT / 'mount_before.jpg'), type='jpeg')
+            a.keyboard.press('y'); till(a, "() => (game.world.player.mnt || {}).s === 'on'", 'called, and on'); till(w, f"() => {{ const {{ q, M }} = {ALLY}; return q.mnt && q.mnt.s === 'on' && M && M.c; }}", 'the friend sees it, drawn'); w.wait_for_timeout(1500); w.screenshot(path=str(OUT / 'mount_on.jpg'), type='jpeg', quality=90)
+            a.evaluate("() => { const p = game.world.player; game.world.command({ type: 'move', x: p.x + 7, z: p.z }); }"); a.keyboard.press('e'); till(a, "() => (game.world.player.mnt || {}).gal > game.world.time", 'a gallop'); w.screenshot(path=str(OUT / 'mount_run.jpg'), type='jpeg', quality=90)
+            a.evaluate("() => game.world.command({ type: 'mount', pick: 'hog' })"); till(a, "() => game.world.player.mountId === 'hog'", 'another chosen'); till(w, f"() => {{ const {{ q, M }} = {ALLY}; return !q.mnt && !M; }}", 'the friend sees it go')
+            a.keyboard.press('y'); till(w, f"() => {{ const {{ q, M }} = {ALLY}; return q.mnt && q.mnt.id === 'hog' && M && M.c; }}", 'the other comes')
+            a.evaluate("() => { const p = game.world.player; game.world.command({ type: 'cast', slot: 'q', x: p.x + 3, z: p.z }); }"); till(a, "() => !game.world.player.mnt", 'struck: off'); till(w, f"() => !{ALLY}.q.mnt", 'and for the friend'); print('errors', errs[:4], flush=True)
         for pg in P: pg.evaluate("(to) => game.world.command({ type: 'travel', to })", MAP)
         for pg in P: pg.wait_for_function("(m) => game.world && game.world.map && game.world.map.id === m && game.renderer.mapId === m", arg=MAP, timeout=120000)
         for pg in P: pg.wait_for_function("() => !document.body.innerText.includes('SOMEONE YOU WILL MEET') && !(document.getElementById('loading') || { checkVisibility: () => false }).checkVisibility()", timeout=120000); pg.wait_for_timeout(3000)

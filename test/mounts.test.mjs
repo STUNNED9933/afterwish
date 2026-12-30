@@ -3,6 +3,8 @@ import { World } from '../src/sim/world.js';
 import { realmHero } from '../src/sim/realmhero.js';
 import { FRIEND_CMDS } from '../src/net/cmds.js';
 import { MOUNTS, MOUNT_IDS, mountsOf, mountOf, mountCount, RIDE } from '../src/sim/mounts.js';
+import { REGION_IDS } from '../src/sim/regions.js';
+import { regionParts } from '../src/sim/regionlog.js';
 import { ENEMIES } from '../src/sim/defs.js';
 let pass = 0, fail = 0; const ok = (c, n, x = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + n + '  ' + x); } };
 const DT = 1 / 60, has = { quests: { somebodyshog: { s: 'done' } } };
@@ -29,5 +31,6 @@ for (const map of ['frozencourt', 'cradle']) { const w = hero(has, map); w.comma
 { const w = hero({ ...has, bossKills: { boss: 4 } }), p = w.player; ok(mountCount(p, 'wolf') === '4 of 5' && !mountsOf(p).includes('wolf'), 'four of five is not five'); p.mountId = 'dawnwolf'; ok(mountOf(p) === 'hog', 'one that is not theirs is never ridden'); w.command({ type: 'mount', pick: 'dawnwolf' }); w.step(DT); ok(mountOf(p) === 'hog', 'nor chosen'); }
 for (const bad of [undefined, null, 'nonsense', 7, {}]) { const w = hero({ ...has, mountId: bad }); ok(mountOf(w.player) === 'hog', 'an old or a broken save loads', String(bad)); }
 for (const id of MOUNT_IDS) if (MOUNTS[id].boss) ok(ENEMIES[MOUNTS[id].boss]?.boss && MOUNTS[id].how.includes(ENEMIES[MOUNTS[id].boss].name), `${id}: its boss is a boss, by its own name`, MOUNTS[id].how);
+for (const r of REGION_IDS) ok(!regionParts(r).signs.includes('hog') && !regionParts(r).quests.includes('somebodyshog'), 'a finished region stays finished', r);
 ok(FRIEND_CMDS.has('mount'), 'online heroes may ride');
 console.log(`mounts: ${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

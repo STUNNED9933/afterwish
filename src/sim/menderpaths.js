@@ -403,7 +403,7 @@ export const M_LINES = { links: {
 } };
 export const M_TITLES = { whalesinger: 'Tidescribe', soulstitcher: 'Threadscribe', dawnwing: 'Dayscribe' };
 export const M_QPACE = { mender: 0.56, whalesinger: 0.62, soulstitcher: 0.58, dawnwing: 0.54 };
-export const M_QWEIGHT = { mender: 1.12, whalesinger: 1.15, soulstitcher: 1.12, dawnwing: 1.1 };
+export const M_QWEIGHT = { mender: 1.16, whalesinger: 1.2, soulstitcher: 1.18, dawnwing: 1.12 };
 const same = (v) => Object.fromEntries(MENDER_SPECS.map((s) => [s, Array.isArray(v) ? [...v] : v && typeof v === 'object' ? { ...v } : v]));
 export const M_SAME = same;
 

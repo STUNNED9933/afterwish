@@ -61,7 +61,7 @@ export const realmMethods = {
   realmStep(dt) {
     const R = this.realm, p = this.player;
     if (!R || !p || R.cd === 1) return;
-    if (R.cd === -1) { if (p.cd.q > 0.35) p.cd.q = 0.35; return; } // (2.14.3) Q at a swing's pace, no more
+    if (R.cd === -1) { if (p.cd.q > 0.5) p.cd.q = 0.5; return; } // (2.14.3) Q at a swing's pace, no more
     for (const k of Object.keys(p.cd)) if (p.cd[k] > 0) p.cd[k] = R.cd === 0 ? 0 : Math.max(0, p.cd[k] - dt * (R.cd - 1));
   },
   /** A note for the panel (from emit and gainExp). */

@@ -19,6 +19,7 @@
 // about what it is: Riven's E is quick, and W or R is cast INSIDE it, so nobody waits for them. Measured, a skill's wind-down here is an eighth of a second, and its cast up to six tenths: the wait worth
 // dodging is the next skill's cast. So: a skill pressed on the beat of a different one (or of an attack) has no cast time at all (`fold`, read by castBegin). A slow skill hides inside a quick one, and three or
 // four in a row come out as one. No number is raised for it: what is saved is time.
+import { Q_LEAST } from './weave.js'; // (2.105.0)
 export const CANCEL = { fold: 0.5, window: 0.2, spoil: 0.25, down: 0.35, qFloor: 0.75, aaFloor: 0.5, lag: 0.15 };
 
 const r3 = (v) => Math.round(v * 1000) / 1000;
@@ -66,7 +67,7 @@ export const cancelMethods = {
     let saved = 0;
     if (p.castLock > 0 && this.weaveFree()) { saved = p.castLock; p.castLock = 0; }
     if (to === 'q' && p.cd.q > 0 && p.cd.q <= this.qPace()) {
-      const wait = Math.max(0, this.qPace() * CANCEL.qFloor - (this.time - (p.qAt ?? -9)));
+      const wait = Math.max(0, Math.max(Q_LEAST, this.qPace() * CANCEL.qFloor) - (this.time - (p.qAt ?? -9)));
       if (wait < p.cd.q) { saved = Math.max(saved, p.cd.q - wait); p.cd.q = wait; }
     }
     if (to === 'aa' && p.attackCd > 0) {

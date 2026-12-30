@@ -26,7 +26,7 @@ for (const spec of ['berserker', 'samurai', 'windrunner', 'frostbinder']) {
     const g = make(spec); g.q(); g.step(0.02); const cast0 = g.w.castSeq;
     g.step(3, () => g.evs.some((v) => v.type === 'blow' && v.k === 'aa'));
     ok(g.last('blow') && g.last('blow').k === 'aa', `${spec}: the attack lands, and says so`);
-    g.p.cd.q = 0.3; g.p.qAt = g.w.time - 0.9 * g.w.qPace(); g.p.qs = null; g.step(0.05); g.q(); g.step(0.05);
+    g.p.cd.q = 0.3; g.p.qAt = g.w.time - 0.9 * g.w.qPace(); g.p.qLast = g.w.time - 0.6; /* (2.105.0: never two Qs within half a second, a clean cancel or not) */ g.p.qs = null; g.step(0.05); g.q(); g.step(0.05);
     const c = g.last('cancel');
     ok(c && c.grade === 'clean' && c.from === 'aa' && c.to === 'q' && c.saved > 0.1 && g.w.castSeq > cast0, `${spec}: Q just after it lands is clean, and goes off at once`, JSON.stringify(c));
     // ...and the attack straight after Q

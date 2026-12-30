@@ -26,6 +26,7 @@
 //   corsair       The Doubloon Chest torn map pieces from kills: three make a map; dig at the X and roll the dice for the coin
 
 import { dCos, dSin, dHypot, dAtan2 } from './dmath.js';
+import { MAPS } from './maps.js';
 import { M_TROVES, M_WAYS, menderTroveMethods } from './mendertroves.js'; // (2.78.4) the Mender's three
 
 export const TROVE_RARITY = ['Common', 'Rare', 'Epic', 'Mythic', 'Immortal'];
@@ -343,7 +344,15 @@ export const troveMethods = {
   },
   /** Whether this hero hunts here: a subclass with a collection, out in the world. */
   troveHunting(p = this.player) {
-    return !!(p && TROVES[p.spec] && this.mode === 'explore' && !this.trial && this.map && !this.map.safe);
+    return !!(p && TROVES[p.spec] && this.huntingGround());
+  },
+  /**
+   * (2.105.0) An ordinary map with monsters to hunt, and nothing else going on: the only place a rare spawn may turn up. Ko Ko, 30 December 2026: "the collection rare spawns are distracting when they spawn mid sword stage, please leave the
+   * spawns only in normal mobbing maps not anywhere else, this has become an common issue". Not in the Sleeping Blade, a floor, a delve, the Gauntlet, a boss's room, a lair, the yard, a town or a run of any kind.
+   */
+  huntingGround() {
+    const M = this.map && MAPS[this.map.id];
+    return this.mode === 'explore' && !this.trial && !this.practice && !!M && !this.map.safe && !M.safe && !M.bossOnly && !M.lairOf && !this.instanced() && !this.delve && !this.gRun;
   },
   /** The thing tracked: the one chosen (pinned), else the first that can be met and is not yet found. */
   troveTracked(p = this.player) {

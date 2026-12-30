@@ -9,7 +9,7 @@ const run = (w, s) => { for (let i = 0; i < Math.round(s / CONFIG.TICK); i++) { 
 const foe = (w, dx, dz) => { const p = w.player, e = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: 200 }); e.maxHp = e.hp = 1e15; e.noAcquire = true; e.def = { ...e.def, speed: 0 }; run(w, 1.2); e.state = 'recover'; e.t = 1e9; e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; return e; };
 const press = (w, slot, x, z) => w.command({ type: 'cast', slot, x, z, free: true });
 const seen = (w) => { const out = [], was = w.emit.bind(w); w.emit = (t, o) => { out.push({ type: t, ...(o || {}) }); return was(t, o); }; return out; };
-const draws = (w, n, f) => { for (let i = 0; i < n; i++) { w.player.cd.q = 0; press(w, 'q', f.x, f.z); run(w, 0.45); } };
+const draws = (w, n, f) => { for (let i = 0; i < n; i++) { w.player.cd.q = 0; press(w, 'q', f.x, f.z); run(w, 0.52); } }; // (2.105.0: half a second at least from one Q to the next)
 // ---- the Berserker: while he spins
 for (const slot of Object.keys(SPIN_COMBOS)) {
   const w = make('berserker'), p = w.player, f = foe(w, 4, 0), ev = seen(w), N = SPIN_COMBOS[slot].name;
@@ -33,7 +33,7 @@ for (const slot of Object.keys(SPIN_COMBOS)) {
 // ---- the Samurai: after the third draw
 for (const slot of Object.keys(MOON_COMBOS)) {
   const w = make('samurai'), p = w.player, f = foe(w, 5, 0), ev = seen(w), N = MOON_COMBOS[slot].name; draws(w, 1, f); ok(!w.comboOf(slot), `${slot}: after one draw, only itself`); draws(w, 1, f); ok(!w.comboOf(slot), `${slot}: after two, only itself`); draws(w, 1, f); ok(w.comboOf(slot) && w.comboOf(slot).name === N, `${slot}: after the third it stands as ${N}`);
-  const hp = f.hp; press(w, slot, f.x, f.z); run(w, 0.05); const C = ev.filter((e) => e.type === 'shieldwork'); ok(C.length === 1 && C[0].name === N, `${slot}: pressed, it is ${N}: ${JSON.stringify(C)}`); ok(p.cd.q <= 0.12, `${slot}: Q is ready behind it (${p.cd.q})`); ok(!w.comboOf(slot === 'z' ? 'x' : 'z'), `${slot}: once`); run(w, 1.4); ok(f.hp < hp, `${slot}: and it hurts`); ok(!p.hang || slot !== 'z', 'Crossed Moons have both fallen'); ok(!p.moon, 'he is not left waiting');
+  const hp = f.hp; press(w, slot, f.x, f.z); run(w, 0.05); const C = ev.filter((e) => e.type === 'shieldwork'); ok(C.length === 1 && C[0].name === N, `${slot}: pressed, it is ${N}: ${JSON.stringify(C)}`); ok(p.cd.q <= Math.max(0.12, p.qLast + 0.5 - w.time + 0.01), `${slot}: Q is ready behind it (${p.cd.q})`); ok(!w.comboOf(slot === 'z' ? 'x' : 'z'), `${slot}: once`); run(w, 1.4); ok(f.hp < hp, `${slot}: and it hurts`); ok(!p.hang || slot !== 'z', 'Crossed Moons have both fallen'); ok(!p.moon, 'he is not left waiting');
 }
 { // three seconds, and gone; There and Back brings him home; nothing touches him as one goes off
   let w = make('samurai'), f = foe(w, 5, 0); draws(w, 3, f); run(w, WAR.bare); ok(!w.comboOf('z'), 'the blade is sheathed again after three seconds');

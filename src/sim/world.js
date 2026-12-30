@@ -3861,6 +3861,7 @@ export class World {
   }
   castAbility(slot, x, z) {
     const p = this.player;
+    if (slot === 'q' && this.castPaid && !this.castDepth && !this.recasting && !this.castNow && this.qSoon()) { this.qHold(); return; } // (2.105.0) sim/weave.js Q_LEAST
     if (p.ride && p.ride.k === 'shield' && p.rk && p.rk.slot !== slot && !this.castDepth && !p.dead && this.kit[slot] && !(p.cd[slot] > 0) && this.abilityUnlocked(slot)) { this.rkKick(p.ride.a); p.castLock = 0; } // (2.80.0) any other skill while she rides: the shield is kicked on, and she is off it with the blow
     if (slot === 'q' && p.sigBrace && !this.castDepth && this.braceShove(x, z)) return; // (2.80.0) Q behind the raised shield: a shove
     if (p.moon && !this.castDepth && slot !== p.moon.slot) { this.moonOut(); p.castLock = 0; } // (2.82.0) anything else he does, and the cut goes out first
@@ -3909,6 +3910,7 @@ export class World {
     if (slot === 'e' && this.cls === 'mender' && (this.castSeq || 0) > seq) this.liftPast(ax0, az0); // sim/mender.js
     if (this.cls === 'mender' && p.spec && (this.castSeq || 0) > seq) this.menderPathCast(slot, x, z, ax0, az0); // sim/menderkit.js
     if (slot === 'q' && (this.castSeq || 0) > seq) { p.qAt = this.time; if (!this.recasting && !(this.kit.q && this.kit.q.ownWait)) p.cd.q = Math.min(p.cd.q, this.qPace()); } // (28 Dec) ownWait: Dragonsight's Q is a great blow, not the quick key: it keeps its cooldown
+    if (slot === 'q' && mine && (this.castSeq || 0) > seq) { p.qLast = this.time; this.qHold(); } // (2.105.0)
     if (slot === 'q' && (this.castSeq || 0) > seq) this.comboOpen(qn); // (2.80.0)
     if (slot === 'e' && mine && (this.castSeq || 0) > seq) this.cwOpen('e'); // (2.104.0)
     if (slot === 'q' && p.spec === 'grovekeeper' && qn && (this.castSeq || 0) > seq) this.groveQ(qn, x, z); // (2.93.0)
@@ -5725,6 +5727,7 @@ export class World {
       }
       return;
     }
+    this.qHold(); // (2.105.0) sim/weave.js: never two of her Qs within half a second
     this.cwStep(); // (2.104.0) sim/combowork.js
     if (p.mnt) this.mountStep(); // (2.103.0) sim/mounts.js
     if (p.ride && this.rideStep(dt)) return; // (2.68.0) Shield Ride, Skate (sim/rkeys.js)

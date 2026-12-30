@@ -24,7 +24,7 @@ for (const slot of Object.keys(COMBOS)) {
   ok(cd === 0 && C.length === 1 && C[0].name === COMBOS[slot].name, `${slot}: pressed, it is ${COMBOS[slot].name}: ${JSON.stringify(C)}`);
   ok(!ev.some((e) => e.type === 'castStart' && e.slot === slot), `${slot}: with no cast time`);
   ok(p.cd[slot] > 2, `${slot}: and its own cooldown runs (${(p.cd[slot] || 0).toFixed(1)})`);
-  ok((p.cd.q || 0) <= COMBO.q + 0.01, `${slot}: Q is ready behind it`);
+  ok((p.cd.q || 0) <= Math.max(COMBO.q, p.qLast + 0.5 - w.time) + 0.01 /* (2.105.0) at once, but never within half a second of her last */, `${slot}: Q is ready behind it`);
   ok(p.j3shield > 0 && p.j3shield <= p.stats.maxHp * COMBO.guardMost + 1, `${slot}: and her guard is up`);
   ok(!w.comboOf(slot), `${slot}: once`);
   ok(w.kit[slot].name !== COMBOS[slot].name, `${slot}: the skill is itself again`);
@@ -50,7 +50,7 @@ for (const slot of Object.keys(COMBOS)) {
   for (let i = 0; i < 3; i++) { press(w, 'q', 5, 0); run(w, 0.32); }
   const S = ev.filter((e) => e.type === 'sig' && e.sig === 'brace' && e.k === 'strike'); ok(S.length === 3 && !p.sigBrace, `three shoves and it is down: ${S.length}`);
 }
-{ const w = make(), p = w.player; press(w, 'q', 5, 0); run(w, 0.05); press(w, 'b1', 5, 0); run(w, 0.3); ok(!!p.orbit, 'the shield circles her'); press(w, 'q', 5, 0); run(w, 0.05); ok(p.orbit.wide > 0.5, 'Q flings it wide'); run(w, 5); ok(!p.orbit, 'and it comes home'); }
+{ const w = make(), p = w.player; press(w, 'q', 5, 0); run(w, 0.05); press(w, 'b1', 5, 0); run(w, 0.5); /* (2.105.0) */ ok(!!p.orbit, 'the shield circles her'); press(w, 'q', 5, 0); run(w, 0.05); ok(p.orbit.wide > 0.5, 'Q flings it wide'); run(w, 5); ok(!p.orbit, 'and it comes home'); }
 { // the ride: further than the whale went, and the whale further still
   const S = RKEY.shield, W = MPK.ride; ok(S.secs * S.speed > 45, `Shield Ride ${S.secs * S.speed} m`); ok(W.secs * W.speed > S.secs * S.speed, `Whale Ride ${W.secs * W.speed} m`);
 }

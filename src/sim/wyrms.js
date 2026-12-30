@@ -101,7 +101,7 @@ export const wyrmMethods = {
   },
   /** Whether this hero hunts wyrms here: a Sharpshooter, out in the world. */
   wyrmHunting(p = this.player) {
-    return !!(p && p.spec === 'sharpshooter' && this.mode === 'explore' && !this.trial && this.map && !this.map.safe);
+    return !!(p && p.spec === 'sharpshooter' && this.huntingGround()); // (2.105.0) sim/troves.js: only out on a hunting map
   },
   /** (1.65) The wyrm she is tracking: the one chosen in the Roost, else the first she could meet and has not caught. */
   wyrmTracked(p = this.player) {

@@ -12,7 +12,7 @@ const make = (spec) => { const cls = SPECS[spec].cls, w = new World({ seed: 5, m
 for (const spec of Object.keys(SPECS)) for (const form of [false, true]) {
   if (spec === 'mender') continue; const w = make(spec), p = w.player, e = w.spawnEnemy('grunt', { x: 4, z: 0, level: 200 }); e.maxHp = e.hp = 1e16; const pin = () => { e.state = 'recover'; e.t = 1e9; e.x = e.px = 4; e.z = e.pz = 0; e.kx = e.kz = 0; p.hp = p.stats.maxHp; if (p.form) { p.form.t = 0; p.form.until = 1e9; } };
   for (let i = 0; i < 30; i++) { pin(); w.step(CONFIG.TICK); } if (form) { p.frenzyOn = spec === 'berserker'; w.enterForm(spec); }
-  const at = [], was = p.qLast; let last = was; for (let t = 0; t < 6; t += CONFIG.TICK) { pin(); if (Math.round(t * 60) % 9 === 0) p.cd.q = 0; w.command({ type: 'cast', slot: 'q', x: 4, z: 0 }); w.step(CONFIG.TICK); w.events.length = 0; if (p.qLast !== last) { last = p.qLast; at.push(last); } } // (its wait taken away again and again)
+  const at = [], was = p.qWhen; let last = was; for (let t = 0; t < 6; t += CONFIG.TICK) { pin(); if (Math.round(t * 60) % 9 === 0) p.cd.q = 0; w.command({ type: 'cast', slot: 'q', x: 4, z: 0 }); w.step(CONFIG.TICK); w.events.length = 0; if (p.qWhen !== last) { last = p.qWhen; at.push(last); } } // (its wait taken away again and again)
   const gaps = at.slice(1).map((v, i) => v - at[i]), least = Math.min(...gaps); ok(at.length >= 6 && least >= Q_LEAST - 0.001, `${spec}${form ? ' in its Limit Break' : ''}: ${at.length} in six seconds, the closest two ${least.toFixed(3)} s apart`);
 }
 { // rare spawns: every collection's own maps are hunting grounds; the rest are not

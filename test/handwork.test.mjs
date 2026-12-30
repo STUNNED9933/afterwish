@@ -2,6 +2,7 @@
 import { World } from '../src/sim/world.js';
 import { realmHero } from '../src/sim/realmhero.js';
 import { HANDS } from '../src/sim/handwork.js';
+World.prototype.qSoon = () => false; // (2.105.0) Q is driven by hand here, faster than anybody may press it: the half second between two of them is test/qfloor.test.mjs's
 let ok = 0, bad = 0; const check = (n, c, x = '') => { if (c) ok++; else { bad++; console.log('   FAIL ' + n + (x !== '' ? ': ' + x : '')); } };
 const CLS = { frostbinder: 'mage', pyromancer: 'mage', leymage: 'mage', berserker: 'warrior', bulwark: 'warrior', samurai: 'warrior', assassin: 'rogue', shadowdancer: 'rogue', corsair: 'rogue', sharpshooter: 'archer', windrunner: 'archer', grovekeeper: 'archer' };
 const make = (spec, at, kind = 'grunt') => { const cls = CLS[spec], w = new World({ seed: 5, mode: 'explore', cls, save: realmHero({ cls, spec, level: 100, gear: 'typical', story: 'done' }) }), p = w.player; w.loadMap('greenwood', 'town'); w.enemies.length = 0; w.obstacles = []; p.x = p.px = 0; p.z = p.pz = 0; p.autoAttack = false;

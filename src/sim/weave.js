@@ -24,9 +24,9 @@ export const weaveMethods = {
   /** Seconds from one Q to the next. */
   qPace() { return paceOf(Q_PACE, this.player, this.cls) || 0.5; },
   /** (2.105.0) Is it still too soon after her last Q for another? */
-  qSoon() { const p = this.player; return p.qLast > -1 && this.time < p.qLast + Q_LEAST - 1e-6 && this.time >= p.qLast; },
+  qSoon() { const p = this.player; return p.qWhen > -1 && this.time < p.qWhen + Q_LEAST - 1e-6 && this.time >= p.qWhen; },
   /** (each step, and after every cast) whatever set her Q ready, it waits its half second out. */
-  qHold() { const p = this.player; if (this.qSoon()) p.cd.q = Math.max(p.cd.q || 0, p.qLast + Q_LEAST - this.time); },
+  qHold() { const p = this.player; if (this.qSoon()) p.cd.q = Math.max(p.cd.q || 0, p.qWhen + Q_LEAST - this.time); },
   /** What each Q deals for its slower rhythm. */
   qWeight() { return paceOf(Q_WEIGHT, this.player, this.cls) || 1; },
   /** Nothing the hero is in the middle of but a cast or a skill's plain recovery (E may cut those, never a dash, a held skill, a heavy blow or a dance). */

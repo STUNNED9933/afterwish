@@ -22,12 +22,12 @@ with sync_playwright() as pw:
     # (2.102.0) Deadeye is the T of Dragonsight now, her Limit Break: this test had not been changed with it, and tried nothing
     pg.evaluate("() => { const p = game.world.player; p.cd.r = 0; p.mp = 9999; game.act({ type: 'cast', slot: 'r', x: p.x + 4, z: p.z }); }")
     pg.wait_for_function("() => typeof game !== 'undefined' && game.world.player.form && game.world.kit.r.type === 'deadeye'", timeout=60000)
-    pg.wait_for_function("() => { const p = game.world.player; p.form.t = Math.max(p.form.t || 0, 0); p.cd.r = 0; return !(p.castLock > 0) && !p.channel; }", timeout=60000)
+    pg.wait_for_function("() => { const p = game.world.player; p.form.t = 600; /* (it runs out on a slow machine) */ p.cd.r = 0; return !(p.castLock > 0) && !p.channel; }", timeout=60000)
     info = pg.evaluate("() => { const w = game.world; return { map: w.map && w.map.id, r: w.kit.r && w.kit.r.type, cd: w.player.cd.r, en: w.enemies.filter(e=>!e.dead).length, spec: w.player.spec } }")
     check('a level 60 Sharpshooter in Dragonsight has Deadeye on it', info['r'] == 'deadeye' and info['map'] == 'greenwood' and info['en'] > 2, info)
     # line three enemies up to the right of the hero, the last one off the screen up off to the right of the hero, far away
     pg.evaluate("""() => { const w = game.world, p = w.player; p.autoAttack = false; p.attackTarget = null; const live = w.enemies.filter(e => !e.dead).slice(0, 3);
-      live.forEach((e, i) => { e.x = p.x + 7 + i * 6 + (i === 2 ? 12 : 0); e.z = p.z; e.aggro = false; w.stun(e, 8); }); }""")
+      live.forEach((e, i) => { e.x = p.x + 7 + i * 6 + (i === 2 ? 12 : 0); e.z = p.z; e.aggro = false; e.maxHp = e.hp = 1e12; /* (her dragon bites) */ w.stun(e, 8); }); }""")
     pg.wait_for_timeout(200)
     hero = pg.evaluate("() => { const p = game.world.player; return game.renderer.project(p.x, 0, p.z) }")
     aimAt = pg.evaluate("() => { const p = game.world.player; return game.renderer.project(p.x + 10, 0, p.z) }")
@@ -50,11 +50,14 @@ with sync_playwright() as pw:
     check('the aim is gone once loosed', pg.evaluate("() => !game.renderer.aim || !game.renderer.aimView.group.visible"))
     # cancel with right click
     pg.wait_for_function("() => typeof game !== 'undefined' && !game.world.player.channel && !(game.world.player.castLock > 0)", timeout=90000)  # (2.14.7) the shot loosed above has played out
+    pg.wait_for_timeout(1500)
+    if pg.evaluate("() => game.world.kit.r.type !== 'deadeye'"):  # (Dragonsight has run out on a slow machine: again)
+        pg.evaluate("() => { const p = game.world.player; p.cd.r = 0; p.mp = 9999; game.act({ type: 'cast', slot: 'r', x: p.x + 4, z: p.z }); }"); pg.wait_for_function("() => game.world.kit.r.type === 'deadeye' && !(game.world.player.castLock > 0)", timeout=60000)
     pg.evaluate("() => { game.world.player.cd.r = 0 }")
-    pg.keyboard.down('t'); pg.wait_for_timeout(200)
-    pg.mouse.click(hero['x'] + 300, hero['y'], button='right'); pg.wait_for_timeout(100)
+    pg.keyboard.down('t'); pg.wait_for_timeout(400)
+    pg.mouse.click(hero['x'] + 300, hero['y'], button='right')
     pg.keyboard.up('t'); pg.wait_for_timeout(300)
-    check('right-click puts it down without firing', pg.evaluate("() => game.world.player.cd.r") == 0)
+    check('right-click puts it down without firing', pg.evaluate("() => game.world.player.cd.r") == 0 and not pg.evaluate("() => !!game.world.player.channel"), pg.evaluate("() => [game.world.player.cd.r, !!game.world.player.form]"))
     # (2.102.0) it has no setting of its own any more: it is always held to aim
     print('errors', errs[:3]); b.close()
 srv.terminate()

@@ -16,7 +16,7 @@ def handle(route):
     except Exception:
         try: route.fulfill(status=404, body='')
         except Exception: pass
-CLOCK = """(() => { localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({ graphics: 'lowest', muted: true, volume: 0, cls: '%s', openingSeen: true, sizesTold: true }));
+CLOCK = """(() => { Object.defineProperty(navigator, 'webdriver', { get: () => undefined }); /* (2.111.4) the game puts its lessons away for a machine: this player gets them, as a person does */ localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({ graphics: 'lowest', muted: true, volume: 0, cls: '%s', openingSeen: true, sizesTold: true }));
  const rn = performance.now.bind(performance); let now = 0, off = 0; const q = []; performance.now = () => (window.__hold ? now : rn() + off); // (never backwards: what waits for a moment that has been would wait for minutes)
  const real = window.requestAnimationFrame.bind(window);
  window.requestAnimationFrame = (f) => { if (window.__hold) { q.push(f); return q.length; } return real(f); };

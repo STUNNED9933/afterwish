@@ -193,7 +193,7 @@ import { FB_FILES, shrinkImage, recordClip, uploadFile, sizeText } from './ui/fe
 import { goalsFor, nextGoal, GOAL_GROUPS, GOAL_FROM } from './ui/goals.js'; // (1.74.25) every chase in one place
 import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld, TRAINERS } from './sim/opening.js';
-import { createDream, dreamPlace, dreamHands } from './ui/dream.js'; // (2.94.0) a dream of the life before this one
+import { createDream, dreamPlace, dreamHands } from './ui/dream.js'; import { makeDreamFx } from './ui/dreamfx.js'; // (2.94.0) a dream of the life before this one
 import { lifeNext, lifeOf, allLives } from './sim/lives.js';
 import * as LIFE_WHALESINGER1 from './lives/whalesinger1.js';
 import * as LIFE_SOULSTITCHER1 from './lives/soulstitcher1.js';
@@ -1352,7 +1352,7 @@ fighting: () => inFight(), // (2.77.4)
     if (!force && !lessonMine(T)) return false; // (2.77.4) a path's own lesson, and this hero is not on it (now)
     // (2.50.0) Ko Ko: "divine providence triggers during tutorial which makes the player stuck and can't move": stepping into a bush in the Physic Garden
     // started the brush's lesson. Its card waits while the opening plays, but the stillness it asks for had already begun, with nothing to press. It comes later.
-    if (opening.active) return false;
+    if (opening.active || dream.on) return false; // (2.111.4) nor in a dream (Ko Ko: "tutorials blocking": Skill points opened over a ballroom)
     // (2.85.0) Ko Ko: "sometimes the auto pathing gets canceled if a random tutorial pops up": on a walk every lesson waits its turn, whatever asked for it (the fishing one walks you itself)
     if (!force && (autoWalk || (guideWalk && guideWalkOn())) && id !== 'fishing' && tutor.active !== id) {
       if (!(tutSeenSet().has(id) && settings.tutSkipSeen !== false) && !lessonDue.some((l) => l.id === id)) lessonDue.push({ id, at: performance.now() });
@@ -1503,6 +1503,7 @@ fighting: () => inFight(), // (2.77.4)
   const LESSON_OUTSIDE = new Set(['spirit', 'bosses', 'expedition', 'lastbreath']);
   const LESSON_HERE = { spirit: () => true, bosses: () => true, expedition: () => true, brush: (p) => !!p.hidden, starlit: () => !!(world.map && world.map.starlit), fishing: () => true };
   function lessonDueTick(now) {
+    if (dream.on) { lessonDue.length = 0; return; } // (2.111.4)
     if (!lessonDue.length || now < dueAt) return;
     dueAt = now + 250;
     for (let i = lessonDue.length - 1; i >= 0; i--) if (now - lessonDue[i].at > 180000 || tutSeenSet().has(lessonDue[i].id)) lessonDue.splice(i, 1);
@@ -1568,7 +1569,7 @@ fighting: () => inFight(), // (2.77.4)
   }
   function lessonTick() {
     const now = performance.now();
-    lessonWhose(); lessonDueTick(now);
+    lessonWhose(); lessonDueTick(now); if (dream.on) return;
     if (now < lessonAt || !CONFIG.SYSTEM_TUTORIALS || !lessonsOn || document.querySelector('[data-esc]:not(.hidden)')) return; // (2.61.1) nor over an open page
     lessonAt = now + 500;
     if (!world || !world.player || world.mode !== 'explore' || world.trial || tutor.active || opening.active || sceneOn || (loading && loading.open) || openingPreview) return;
@@ -4960,6 +4961,7 @@ if (!open) covers.push(cover(at, true));
   /** (2.39.1) A boss awake and near. */
   const bossOn = () => !!world && !!world.player && world.enemies.some((e) => !e.dead && e.def && e.def.boss && !e.def.dummy && e.aggro && !e.lairHold && Math.hypot(e.x - world.player.x, e.z - world.player.z) < 26);
   function trailFrame(now, force) {
+    if (dream.on) return; // (2.111.4) a dream leads you itself (dreamLead)
     const mid = world && world.map ? world.map.id : null;
     if (mid !== trailMap) { trailMap = mid; force = true; } // a new map: the old way means nothing here
     if (!force && now < trailAt) return;
@@ -5336,6 +5338,7 @@ if (!open) covers.push(cover(at, true));
     const calm = settings.bossCine === 'calm', spot = how.spot ? { x: how.spot[0], z: how.spot[1] } : npcSpot(who || sceneLast), p = world.player; // (2.97.0) spot: a place, when it is no person's
     document.body.classList.add('acted');
     document.body.classList.toggle('acted-dark', !!how.dark);
+    if (how.fx && dream.on) { if (how.fx === 'midnight') { dreamFx.midnight(); renderer.shake = Math.max(renderer.shake || 0, 0.3); for (const [i, k] of [45, 45, 52].entries()) sfx.note('bells', k, { vol: 0.34 - i * 0.07, delay: i * 0.5, dur: 3.2, wet: 0.5 }); } else if (how.fx === 'smoke') { dreamFx.warm(0); dreamFx.smoke(1); renderer.shake = Math.max(renderer.shake || 0, 0.25); } else if (how.fx === 'wake') { dreamFx.still(false); dreamFx.flash(); } } // (2.111.4) the screen's part in it (ui/dreamfx.js)
     if (how.sound === 'forge') for (let i = 0; i < 5; i++) later(500 + i * 620 + (i % 2) * 90, () => { if (sceneOn) { sfx.tone(1900 - i * 40, 0.16, { type: 'triangle', vol: 0.1, slide: -300 }); sfx.tone(640, 0.07, { type: 'square', vol: 0.05, slide: -200 }); } });
     if (who) { sceneLast = who; if (how.do) renderer.act(who, { do: how.do, turn: how.turn, ...(how.carry === undefined ? {} : { carry: how.carry === '@hero' ? world.cls + (world.cls === 'warrior' ? ':edric' : ':immortal') : how.carry }) }); }
     if (spot && !calm && how.view) {
@@ -5402,6 +5405,7 @@ if (!open) covers.push(cover(at, true));
     if (e.key === ' ' || e.key === 'Enter' || e.key === 'g' || e.key === 'G') { e.preventDefault(); e.stopPropagation(); if (!popTooSoon($('moment'))) nextMoment(); }
     else if (!/^F\d+$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); }
   }, true);
+  addEventListener('click', (e) => { if (!sceneOn || sceneWait || mode !== 'play' || !$('moment').classList.contains('on') || (e.target.closest && (e.target.closest('#moment, .dr-leave, .screen, .modal, #tutor')))) return; if (!popTooSoon($('moment'))) nextMoment(); }); // (2.111.4) "Click" is anywhere: only the little box took it
   $('moment').addEventListener('click', () => { if (!popTooSoon($('moment'))) nextMoment(); }); // (1.73) a line stays its first second
   /**
    * (1.65) Ko Ko: "npc dialog photo has the incorrect image for a split second, before correcting itself". The picture
@@ -9424,6 +9428,7 @@ if (!open) covers.push(cover(at, true));
     const p = world.player;
     const d = Math.hypot(p.x - o.x, p.z - o.z) || 1;
     const stand = o.r + 1.1;
+    if (dream.on) { world.command({ type: 'move', x: o.x + ((p.x - o.x) / d) * stand, z: o.z + ((p.z - o.z) / d) * stand }); return; } // (2.111.4) in a dream you only go up to them: the talk window that opened had nothing in it
     if (o.kind === 'pool') world.command({ type: 'fishGo' }); // (2.50.1)
     pendingTalk = { id: o.id, until: performance.now() + Math.max(9000, d * 450) };
     if (o.bush && Math.hypot(p.x - o.bush.x, p.z - o.bush.z) > 1.2) { pendingTalk.at = o.bush; world.command({ type: 'move', x: o.bush.x, z: o.bush.z }); return; } // (2.68.0) to fish: from the brush on the bank, where nothing sees you // (2.12.2) a long walk is waited out too
@@ -9454,7 +9459,7 @@ if (!open) covers.push(cover(at, true));
     interact(target = null) {
       if (mode === 'talk') return quickQuest(null);
       if (mode === 'read') return setMode('play');
-      if (mode !== 'play') return;
+      if (mode !== 'play' || dream.on) return;
       pendingTalk = null;
       const near = target || world.interactable();
       if (!near) return;
@@ -11820,7 +11825,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
 
   window.addEventListener('resize', () => renderer.resize());
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && mode === 'play' && !opening.active) setMode('pause'); // (2.74.0) not in the opening: nothing runs behind a hidden page anyway, and its pause menu is not shown there, so it stood still with nothing said
+    if (document.hidden && mode === 'play' && !opening.active && !dream.on) setMode('pause'); /* (2.111.4) nor in a dream: nothing there can hurt you, and it was waiting behind the menu */ // (2.74.0) not in the opening: nothing runs behind a hidden page anyway, and its pause menu is not shown there, so it stood still with nothing said
     music.setPaused(document.hidden);
   });
   window.addEventListener('pagehide', () => {
@@ -11922,7 +11927,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   const LIFE_FILES = { berserker1: LIFE_BERSERKER1, bulwark1: LIFE_BULWARK1, samurai1: LIFE_SAMURAI1, frostbinder1: LIFE_FROSTBINDER1, pyromancer1: LIFE_PYROMANCER1, windrunner1: LIFE_WINDRUNNER1, sharpshooter1: LIFE_SHARPSHOOTER1, assassin1: LIFE_ASSASSIN1, shadowdancer1: LIFE_SHADOWDANCER1, shadowdancer2: LIFE_SHADOWDANCER2, corsair1: LIFE_CORSAIR1, leymage1: LIFE_LEYMAGE1, grovekeeper1: LIFE_GROVEKEEPER1, whalesinger1: LIFE_WHALESINGER1, soulstitcher1: LIFE_SOULSTITCHER1, dawnwing1: LIFE_DAWNWING1 };
   const dream = createDream({ world: () => world, ready: () => !(loading && loading.open), hands: dreamHands, keyOf: (s) => (s === 'parry' ? 'Space' : (slotKey(s) || s).toUpperCase()), leave: (told) => leaveDream(told), say: (lines, then) => { afterMoments = then; playLines(lines); },
     sound: (k) => { if (k === 'good') sfx.weave(1); else if (k === 'end') sfx.questDone ? sfx.questDone() : sfx.ui(); else sfx.ui(); } });
-  let dreamBack = null;
+  const dreamFx = makeDreamFx({ spot: () => (world && world.player ? renderer.project(world.player.x, 1, world.player.z) : null), calm: () => settings.bossCine === 'calm' });
+  let dreamBack = null, dreamView = null, dreamStep = 0, dreamLeadAt = 0;
   function openDream(id) {
     const L = allLives().find((o) => o.id === id); if (!L || !LIFE_FILES[id] || dream.on || lesson.on || !world || !world.player || switching || (net && net.role === 'host') || opening.active || trialRun || world.practice) return;
     const p = world.player, who = { cls: world.cls, spec: p.spec || p.path, appearance: p.appearance };
@@ -11932,17 +11938,20 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     finalSave(was).then(() => { if (net !== was) { loading.hide(); return; } dreamBack = { url: was.url, alone: !!was.alone, channel: was.channel || 0, life: id }; leaveRoom('You left the server world. Your progress is saved.'); enterDream(who, L); });
   }
   function enterDream({ cls, spec, appearance }, L) {
+    if (tutor.active) tutor.drop(); lessonDue.length = 0; provStop(); dreamFx.start(); dreamView = null; // (2.111.4) no lesson comes in with you
     practiceSnap = JSON.stringify(account); practiceOn = true; practicePick = { cls, spec };
     world = makeWorld({ save: { ...practiceSave({ cls, appearance }, cls, spec), appearance }, cls, mode: 'explore', practice: true });
     dreamPlace(world, LIFE_FILES[L.id]); world.practice.god = true; world.practice.noCd = false; world.manaCost = () => 0;
     renderer.preloadBodies([...Object.keys(LIFE_FILES[L.id].BODIES || {}), ...(LIFE_FILES[L.id].PLACE.foes || []), 'training_dummy']); renderer.setMap(world.map); renderer.dressDream(LIFE_FILES[L.id].PLACE.dress); resetViews(); sfx.unlock(); setMode('play'); arrive(world.map.name, { min: 400 });
     dream.start(LIFE_FILES[L.id], L, { show: (n, on) => renderer.dreamShow(n, on), flare: (x, z) => { renderer.dreamFire(x, 0.35, z); const V = renderer.vfx; if (V) V.ring({ x, z, r0: 0.3, r1: 2.8, color: 0xffb060, dur: 0.6, thick: 0.1 }); sfx.weave(1); }, moved: (id, x, z) => renderer.movePerson(id, x, z), shout: (id, t) => { if (id === 'me') { hud.say(renderer, { x: world.player.x, z: world.player.z }, hud.myName || 'You', t, 3.4); return; } const s = npcSpot(id); if (s) hud.say(renderer, s, NPCS[id].name, t, 3.2); }, dusk: (on) => document.body.classList.toggle('dream-dusk', on),
       // (2.111.0) a stage
-      still: (yes) => { renderer.dreamStill = yes; }, clap: (yes) => { dreamClap = yes; }, glove: (x, z) => renderer.dreamGlove(x, z), view: (x, z, zoom) => { renderer.sceneView = zoom && settings.bossCine !== 'calm' ? { x, z, zoom, low: 0.16, y: 0.6 } : null; }, miss: () => sfx.note('bells', 45, { vol: 0.2 }),
+      fx: dreamFx, slow: (k) => { renderer.hitStop = Math.max(renderer.hitStop || 0, k); }, shake: (k) => { renderer.shake = Math.max(renderer.shake || 0, k); },
+      cheer: (x, z, big) => { for (const [i, c] of [0xffd98a, 0xcaa6ff, 0xffffff].entries()) renderer.burst(x, 1 + i * 0.6, z, { count: big ? 40 : 14, color: c, speed: big ? 7 : 4, up: big ? 8 : 4, life: big ? 1.6 : 0.8, gravity: 7 }); },
+      still: (yes) => { renderer.dreamStill = yes; dreamFx.still(yes); }, clap: (yes) => { dreamClap = yes; }, glove: (x, z) => renderer.dreamGlove(x, z), view: (x, z, zoom) => { dreamView = zoom && settings.bossCine !== 'calm' ? { x, z, zoom, low: 0.16, y: 0.6 } : null; renderer.sceneView = dreamView && { ...dreamView }; }, miss: () => sfx.note('bells', 45, { vol: 0.2 }),
       mark: (x, z, n, of) => { const V = renderer.vfx, last = n === of; if (V) { V.ring({ x, z, r0: 0.3, r1: last ? 7 : 2.6, color: 0xcaa6ff, dur: last ? 0.9 : 0.5, thick: 0.1 }); V.decal({ x, z, kind: 'starring', size: last ? 7 : 3, color: 0xb48cff, dur: 1.4, spin: 0.8, alpha: 0.6 }); } sfx.note('bells', 57 + [0, 3, 7, 10, 12, 15, 14, 12, 15, 19, 17, 15, 19, 22, 24][(n - 1) % 15], { vol: 0.24, dur: 1.2 }); if (last) for (const [i, k] of [57, 64, 69, 72].entries()) sfx.note('bells', k, { vol: 0.2, delay: 0.12 + i * 0.07, dur: 2 }); } });
   }
   function leaveDream(told) {
-    const back = dreamBack; dreamBack = null; if (sceneOn) { momentQ.length = 0; afterMoments = null; nextMoment(); } dream.stop(); document.body.classList.remove('dream-dusk'); if (back) loading.show('You wake up', 'town'); const tell = () => { if (told && back) later(900, () => applyNow({ type: 'lifeDone', id: back.life })); };
+    const back = dreamBack; dreamBack = null; if (sceneOn) { momentQ.length = 0; afterMoments = null; nextMoment(); } dream.stop(); dreamFx.stop(); dreamView = null; renderer.sceneView = null; renderer.setBeacon(null); renderer.setTrail(null); document.body.classList.remove('dream-dusk'); if (back) loading.show('You wake up', 'town'); const tell = () => { if (told && back) later(900, () => applyNow({ type: 'lifeDone', id: back.life })); };
     leavePractice();
     if (back && back.here) { const kept = back.realm && realmLoad(); if (kept && kept.save) enterRealm(kept.save, kept); else startExplore(); if (back.map && back.map !== (world.map && world.map.id) && MAPS[back.map]) world.goMap(back.map, null); tell(); return; }
     if (back) { lifeTold = told ? back.life : null; goOnline(back.alone, back.url, back.channel); }
@@ -11953,6 +11962,16 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     if (!dream.on || !world || !world.practice) { dreamClap = false; return; } dream.tick(dt);
     if (dreamClap && !document.hidden) for (dreamClapT -= dt; dreamClapT <= 0; dreamClapT += 0.03 + Math.random() * 0.035) sfx.noise(0.035 + Math.random() * 0.03, { vol: 0.018 + Math.random() * 0.03, freq: 850 + Math.random() * 1500, type: 'bandpass', q: 1.2, wet: 0.25 }); // (2.111.0) a full house, clapping
     const V = renderer.vfx, R = dream.ring; if (V && (dreamGlow -= dt) <= 0) { dreamGlow = 0.9; if (R) V.decal({ x: R[0], z: R[1], kind: 'sun', size: R[2] * 2, color: 0xc98a2a, dur: 1.4, fadeIn: 0.4, alpha: 0.35 }); for (const A of dream.spots) { V.ring({ x: A[0], z: A[1], r0: 0.4, r1: 2.2, color: 0xffe2a0, dur: 0.8, thick: 0.08 }); } }
+    if (sceneOn && renderer.sceneView && settings.bossCine !== 'calm') renderer.sceneView.zoom = Math.max(0.17, renderer.sceneView.zoom * (1 - 0.022 * dt)); // (2.111.4) the view goes on in, very slowly, while somebody speaks
+    dreamFx.tick(dt); dreamLead(dt, V);
+  }
+  /** (2.111.4) Ko Ko, in a dream: "i don't know what i am supposed to do here, nothing tells me what to do, no indicators seem to lead me to progress". Where to go next, marked as a quest marks it: the arrows on the ground, the beacon, and the arrow at the screen's edge. */
+  function dreamLead(dt, V) {
+    const p = world.player, busy = dream.busy || sceneOn || mode !== 'play' || !dream.goal; if (dreamView && !sceneOn && renderer.sceneView) { renderer.sceneView.x = dreamView.x + (p.x - dreamView.x) * 0.62; renderer.sceneView.z = dreamView.z + (p.z - dreamView.z) * 0.62; } // (the hero is never out of the picture)
+    if (dream.dancing && !busy && V && Math.hypot(p.x - p.px, p.z - p.pz) > 0.01 && (dreamStep -= dt) <= 0) { dreamStep = 0.11; V.decal({ x: p.x, z: p.z, kind: 'starring', size: 1.1, color: 0xffd98a, dur: 1.5, spin: 1.4, alpha: 0.7 }); } // a dancer leaves light behind her
+    if ((dreamLeadAt -= dt) > 0) return; dreamLeadAt = 0.2; const T = busy ? null : dream.lead(p);
+    if (!T || T.d < 1.6) { renderer.setTrail(null); renderer.setBeacon(T && T.npc ? { x: T.x, z: T.z, npc: true, close: true, label: T.name || '', icon: 'talk', col: GUIDE_COL } : null); return; }
+    renderer.setTrail(null, null, 1); renderer.setTrail(guidePath(world, { x: T.x, z: T.z, r: 1 }), GUIDE_COL); renderer.setBeacon({ x: T.x, z: T.z, npc: !!T.npc, close: false, label: T.name || '', icon: T.foe ? 'fight' : T.npc ? 'talk' : 'go', col: GUIDE_COL });
   }
   let dreamGlow = 0, dreamCallT = 0, dreamClap = false, dreamClapT = 0;
   /** In Haven, with a dream not dreamed yet: told where it is, once for each. */
@@ -15615,6 +15634,7 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     CONFIG,
     loadStats, // (1.106) for the loading check (test/loadscreen.py)
     pictures: () => picturesPending(),
+    dreamLead: () => (dream.on && world && world.player ? dream.lead(world.player) : null), // (2.111.4) tools/playtest/dreamplayer.py
     dreamRing: () => dream.ring || null, dreamSpots: () => dream.spots,
     talkTo: (id) => { talkTo = id; talkNote = ''; setMode('talk'); }, // (2.102.0) for tests: the window somebody talks in
     quickMake: () => { makeChar(specsFor(settings.cls)[0], 'Tester'); if (mode === 'chars') startExplore(); }, // (15 Dec) for tests: a character, as the creation page makes one, and Start

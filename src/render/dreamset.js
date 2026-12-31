@@ -99,6 +99,11 @@ function ballFloor(clock, { size = 21, z = 0 }) {
 
       }` })); m.position.set(0, 0.045, z); m.renderOrder = 1; return m;
 }
+/** (2.111.4) Light coming down from high windows, in shafts, with the dust going slowly round in it. at: [x, z, how wide, lean]. */
+function shafts(clock, list) {
+  const g = new THREE.Group(), H = 13; for (const [x, z, w, lean = 0.3] of list) { const m = new THREE.Mesh(new THREE.CylinderGeometry(w * 0.34, w, H, 28, 1, true).translate(0, H / 2, 0), G.shaft ||= new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uT: clock }, vertexShader: 'varying vec2 vU; varying vec3 vN; varying vec3 vE; void main() { vU = uv; vN = normalize(normalMatrix * normal); vec4 e = modelViewMatrix * vec4(position, 1.0); vE = normalize(-e.xyz); gl_Position = projectionMatrix * e; }',
+    fragmentShader: 'uniform float uT; varying vec2 vU; varying vec3 vN; varying vec3 vE; float h(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } void main() { float edge = pow(abs(dot(normalize(vN), normalize(vE))), 2.2), k = smoothstep(0.0, 0.3, vU.y) * smoothstep(1.0, 0.45, vU.y); vec2 q = vec2(vU.x * 26.0, vU.y * 12.0 - uT * 0.16), c = floor(q), f = fract(q) - 0.5; f -= (vec2(h(c), h(c + 7.0)) - 0.5) * 0.6; float mote = smoothstep(0.09, 0.0, length(f)) * step(0.72, h(c + 3.0)) * (0.5 + 0.5 * sin(uT * 1.7 + h(c) * 40.0)); gl_FragColor = vec4(vec3(1.0, 0.82, 0.52) * (edge * k * 0.17 + mote * k * 0.7), 1.0);\n#include <colorspace_fragment>\n }' })); m.position.set(x, 0, z); m.rotation.z = lean; m.renderOrder = 6; m.frustumCulled = false; g.add(m); } return g;
+}
 /** (2.111.0) A tall mirror in a gold frame: dark glass with the lamps going slowly across it. */
 function bigMirror(clock, { x, z, rot = 0, w = 3, h = 4.4 }) {
   const g = new THREE.Group(), gold = new THREE.MeshStandardMaterial({ color: 0xc79a3c, metalness: 0.65, roughness: 0.38, emissive: 0x3a2406 }), bar = (a, b, c, px, py, pz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), gold); m.position.set(px, py, pz); m.castShadow = true; g.add(m); };
@@ -123,6 +128,7 @@ export function dressDream(R, D) {
     put('wall_straight', walls); put('wall_tower', towers); }
   for (const [x, z, y, k] of D.fires || []) R.dreamFire(x, y, z, k);
   if (D.ball) set.add(ballFloor(R.windClock, D.ball));
+  if (D.shafts) set.add(shafts(R.windClock, D.shafts));
   if (D.mirror) set.add(bigMirror(R.windClock, D.mirror));
   if (D.baby) set.add(bundle(R.windClock, D.baby));
   if (D.ley) set.add(leyLines(R.windClock, D.ley));

@@ -122,6 +122,7 @@ import { appearanceOf, changedAppearance, gearLook, shownAppearance } from './ap
 import { cashItem } from './cashshop.js'; // (2.6.5)
 import { redKept, softAtk } from './redrule.js'; // (2.6.7) red attacks for bosses only
 import { pingMethods } from './pings.js'; // (2.65.0)
+import { PACE, learnAt, paceMethods } from './pace.js'; // (2.111.1)
 import { cleanRun, cleanSpirit } from './oldruns.js'; // (2.110.2) the Echo Rift's and the Spirit Realm's records
 import { altMethods, ALT } from './altgear.js'; // (2.67.0)
 import { cleanOdds, oddmentMethods } from './oddments.js'; // (2.60.0)
@@ -2619,7 +2620,8 @@ export class World {
   slotLevels() {
     for (const k in SLOT_LEVELS) {
       const d = this.kit[k];
-      if (d && d.unlock !== SLOT_LEVELS[k]) this.kit[k] = Object.assign({}, d, { unlock: SLOT_LEVELS[k] });
+      const at = this.paced() ? Math.max(SLOT_LEVELS[k], PACE.learn.j1[k] || PACE.learn.j2[k] || 0) : SLOT_LEVELS[k]; // (2.111.1)
+      if (d && d.unlock !== at) this.kit[k] = Object.assign({}, d, { unlock: at });
     }
   }
 
@@ -8530,6 +8532,7 @@ export class World {
     if (lv >= this.treeMax(t)) return 'max';
     if (!this.tabOpen(t.tab)) return `opens with the ${t.tab === 'j1' ? '1st' : t.tab === 'j2' ? '2nd' : t.tab === 'j3' ? '3rd' : t.tab === 'j4' ? '4th' : '5th'} Job (level ${TAB_LEVEL[t.tab]})`;
     if (t.needEnl && enlightOf(this.player) < t.needEnl) return t.needEnl === 1 ? 'needs the First Enlightenment' : 'needs the Second Enlightenment';
+    if (lv <= 0 && this.paced() && this.player.level < learnAt(t)) return `opens at level ${learnAt(t)}`; // (2.111.1) sim/pace.js
     if (this.tabPoints(t.tab) <= 0) return 'no points';
     return '';
   }
@@ -18458,6 +18461,7 @@ inTown() {
     this.use(lead);
   }
 }
+Object.assign(World.prototype, paceMethods); // (2.111.1) sim/pace.js
 Object.assign(World.prototype, closeCallMethods);
 Object.assign(World.prototype, pingMethods); // (2.65.0) sim/pings.js
 Object.assign(World.prototype, altMethods); // (2.67.0) sim/altgear.js

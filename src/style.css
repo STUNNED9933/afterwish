@@ -7388,3 +7388,4 @@ body.on-floor #quest-track, body.on-floor #guide-switch, body.on-floor #wave-box
 :is(.menu-card, #inventory, #players-panel) select:not(#journal select) { background-color: var(--slate-2) !important; border-color: var(--line) !important; } /* (2.109.1) the last night-blue lists */
 #inventory .pt-row { background: rgba(16, 10, 6, 0.6); } #inventory .pt-cube { background: var(--slate); border-color: var(--line); color: #eadfce; } #inventory .pt-cube.on { background: var(--slate-2); border-color: var(--cc); }
 #inv-pot-body > .pt-page { grid-column: 1 / -1; width: 100%; max-width: none; } /* (2.109.1) it was squeezed into the bag's left column, with the right half empty */
+body:not([data-mode="play"]) #guide-walk { display: none; } /* (2.111.1) "Walking you to..." lay on the words of the person walked to */

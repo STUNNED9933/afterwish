@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Still standing (2.111.2)
+
+- Who falls to a boss, and to what (`tools/downs.mjs`, new; all fifteen, an average player, five bosses from 160 to 176): a Samurai 2.7 times a fight, an Assassin 1.9, a Bulwark 1.6, a Soulstitcher and a Dawnwing 1.5; the middle of them 0.5. It is the great blow that takes nine tenths of anybody's health: at a bow's length one in six catches you, in reach of the boss six in ten. The Berserker and the Shadowdancer had an answer to it.
+- So those five have one, from the 4th Job, for no point (`STAND` in `sim/skilltree.js`): once in 30 to 60 s a blow that would knock them out leaves them 35% of their health. They fall about once a fight now (Soulstitcher 0.5). Tried first, and taken back because they changed little: less damage from every blow, a second wind after a heavy one, health from every third Q.
+
 ### The 5th Job, evened out (2.111.1)
 
 - The 5th Job skill had drifted, as it had before 2.18.0: over two minutes at level 200 it was 31% of a Whalesinger's damage, 27% of a Dawnwing's, 23% of a Corsair's, and 1.5% of a Sharpshooter's. It is 14% of everybody's again (`node tools/fifthfit.mjs --fit`, new), and the ledger's level 200 was fitted after it.

@@ -151,7 +151,7 @@ import { sig2Methods, SIG2 } from './signature2.js'; // (1.43) twelve more; (1.7
 import { chainMethods, REACTIONS, LEY_MARK, LUST, PASSIVE_MAX } from './chains.js';
 import { DRAGON, dragonMethods } from './dragonkit.js'; // (28 Dec) the Sharpshooter's dragon, a companion
 import { applyRotation, rotationMods, RESET_NEVER } from './rotation.js'; // (skills rework) kits on the 2-minute rotation
-import { treeFor, treeData, TABS, TAB_LEVEL, TREE_V, treePointsAt, tabPointsAt, levelRank, treeComp, SWAP_SLOTS } from './skilltree.js'; // (skills rework) the skill page by job // (1.55) chain reactions
+import { treeFor, treeData, TABS, TAB_LEVEL, TREE_V, treePointsAt, tabPointsAt, levelRank, treeComp, SWAP_SLOTS, STAND_HP } from './skilltree.js'; // (skills rework) the skill page by job // (1.55) chain reactions
 import { troveMethods, TROVES, trovePower } from './troves.js'; // (1.74) a collection for every subclass
 import { aimMethods } from './aim.js';
 import { followMethods } from './follows.js'; // (1.72) follow-ups: every skill's twist after one other
@@ -6739,6 +6739,10 @@ export class World {
       p.bloodSaveT = m.bloodSave;
       this.emit('lastBreath', { x: p.x, z: p.z });
       if (m.lastBreathOath > 0) p.frenzyT = Math.max(p.frenzyT || 0, m.lastBreathOath); // Crown of the Last Breath
+    }
+    if (p.hp <= 0 && m.stand > 0 && !(p.standAt > this.time)) { // (2.111.2) sim/skilltree.js STAND: on your feet, just
+      p.hp = Math.round(p.stats.maxHp * STAND_HP); p.standAt = this.time + m.stand;
+      this.emit('lastBreath', { x: p.x, z: p.z, stand: true, spec: p.spec });
     }
     if (p.hp <= 0) {
       p.hp = 0;

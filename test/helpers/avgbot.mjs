@@ -88,6 +88,7 @@ export function answerDance(w, b, ranged = false) {
   const hands = w._hands ?? 0.5; // (2.103.3) how often they answer in time: the average player's half, unless a measurement asks for better (tools/floorfit.mjs SKILL)
   const p = w.player, A = avgState(w, ranged), S = A.dance || (A.dance = { seen: new WeakMap(), busy: 0, hold: 0 });
   if (w.time < S.hold) return true;
+  if (process.env.WARY === '1' && (p.hp < p.stats.maxHp * 0.9) && (w.blows || []).some((g) => g.killing && !g.done && g.id === b.id && !g.wary && (g.wary = 1 + A.rnd()) < 1.6)) w.command({ type: 'potion' }); // the great blow is called out over a second ahead, and is there to be topped up for: six in ten do
   for (const g of w.blows || []) {
     if (g.done || g.id !== b.id) continue;
     const B = g.B, left = g.dur - g.t;
@@ -115,6 +116,10 @@ export function answerDance(w, b, ranged = false) {
       const c = w.clampToArena(x, z, 0.6); if (Math.hypot(c.x - x, c.z - z) > 0.5) continue;
       if (w.blows.some((o) => !o.done && !o.moving && !o.follows && o.id === b.id && !o.B.parry && o.B.shape !== 'still' && o.B.shape !== 'sweep' && o.B.shape !== 'wave' && o.dur - o.t < o.tell && w.inBlow(o, { x, z, radius: 0.8 }))) continue;
       best = { x, z }; break;
+    }
+    if (best && process.env.WARY === '1') { // (2.111.2) too far to walk in the time there is: out of it with E, as anybody would (tools/downs.mjs asks for it; the fits were made without)
+      const far = Math.hypot(best.x - p.x, best.z - p.z), k = w.kit.e, out = k && (/^(dash|blink)/.test(k.type || '') || /^(dash|blink)/.test(k.kind || '')) && w.abilityUnlocked('e') && !(p.cd.e > 0);
+      if (out && far / Math.max(4, p.stats.ms || 6) > left - 0.05) { w.command({ type: 'cast', slot: 'e', x: best.x + (best.x - p.x) * 0.3, z: best.z + (best.z - p.z) * 0.3 }); S.hold = w.time + 0.25; return true; }
     }
     if (best) { w.command({ type: 'move', x: best.x, z: best.z }); S.hold = w.time + Math.min(left, Math.hypot(best.x - p.x, best.z - p.z) / 6 + 0.05); return true; }
   }

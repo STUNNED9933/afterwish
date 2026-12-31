@@ -159,6 +159,7 @@ import { dressSettings } from './ui/settingslook.js'; // (2.77.4)
 import { realmHero, realmGear } from './sim/realmhero.js'; // (2.12.0) the Test Realm
 import { SPEC_RATINGS as MAIN_RATINGS, MAIN_QUESTIONS, findMain } from './ui/findmain.js'; // (2.16.8) Find your main
 import { resBarHtml } from './ui/resbar.js'; // (28 Dec)
+import { STAND } from './sim/skilltree.js'; // (2.111.2)
 import { CALM } from './ui/calm.js'; // (2.111.0)
 import { makeOops } from './oops.js'; // (2.110.2) what broke, sent without a name
 import { TRY_NEW, realmSetupHtml, realmPowerHtml, markRealmTried } from './ui/realm.js';
@@ -12156,7 +12157,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         freeze = Math.max(freeze, 0.08);
         break;
       case 'lastBreath':
-        hud.float(renderer, ev.x, 3.0, ev.z, 'Last Breath', 'word perfect');
+        { const S = ev.stand && STAND[ev.spec]; hud.float(renderer, ev.x, 3.0, ev.z, S ? S[0] : 'Last Breath', 'word perfect'); if (S) { if (!ev.ally) { sfx.levelUp(); hud.screenFlash(0.45); freeze = Math.max(freeze, 0.12); hintOnce('save_stand', `${S[0]}: that blow should have knocked you out. The heart by your health lights when it can do it again.`, 9); } break; } } // (2.111.2)
         sfx.levelUp();
         hud.screenFlash(0.45);
         freeze = Math.max(freeze, 0.12); // (2.81.0) long enough to know what it did

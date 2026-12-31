@@ -139,6 +139,17 @@ export const GRIT = {
   sharpshooter: ['Dragon\'s Shelter', 0.28, 'Your dragon puts its wing between you and every blow'], corsair: ['Sea Legs', 0.28, 'You roll with every blow, as you would with a wave'],
   shadowdancer: ['Half a Shadow', 0.22, 'Part of every blow lands on your shadow'], soulstitcher: ['Stitched Shut', 0.2, 'Your threads close a wound as it opens'],
 };
+/**
+ * (2.111.2) From the 4th Job, five who fight inside every blow's reach stay on their feet, once in a while, where they would have fallen. Past level 150 a boss's great blow takes nine tenths of anybody's health (sim/dance.js KILLING). Somebody at a
+ * bow's length is caught by one in six of them, these by six in ten, and they fell two to five times as often as the rest (tools/downs.mjs, an average player: a Samurai 2.7 times a fight, the middle of the fifteen 0.5). Less damage from every
+ * blow, a second wind after one, and health from every third Q were each tried and changed little: it is that one blow. The Berserker (his rage) and the Shadowdancer (her shades) had an answer to it already. No more damage.
+ * The number is how often, in seconds.
+ */
+export const STAND_HP = 0.35;
+export const STAND = {
+  samurai: ['Still Water', 30, 'The water shakes, and is still again'], assassin: ['Not Tonight', 50, 'You have seen how this ends, and it is not like that'], bulwark: ['Old Oak', 40, 'You have been struck harder than this'],
+  soulstitcher: ['One More Stitch', 60, 'You catch the thread before it runs out'], dawnwing: ['Morning Comes', 50, 'It always has'],
+};
 /** (2.15.0) The class keys a subclass may put a skill of its own on, learnt on the 2nd Job's tab. */
 export const SWAP_SLOTS = ['z', 'x', 'c'];
 function specTree(spec) {
@@ -165,6 +176,7 @@ function specTree(spec) {
     act('b1', 'j2', 20), act('b2', 'j2', 20),
     { id: 'p1', tab: 'j2', kind: 'rule', max: 10 },
     ...(GRIT[spec] ? [{ ...stat(`${spec}_grit`, 'j2', GRIT[spec][0], 1, { dmgTaken: GRIT[spec][1] }, () => `${GRIT[spec][2]}: ${pc(GRIT[spec][1])} less damage taken.`), passive: true, icon: 'hs_guard', free: 1, gate: true }] : []), // (comes with the job, for no point)
+    ...(STAND[spec] ? [{ ...stat(`${spec}_stand`, 'j4', STAND[spec][0], 1, { stand: STAND[spec][1] }, () => `${STAND[spec][2]}. A blow that would knock you out leaves you ${pc(STAND_HP)} of your health instead, once in ${STAND[spec][1]} seconds.`), passive: true, icon: 'md_second_wind', free: 1, gate: true }] : []), // (2.111.2)
     ...tal('minor'),
     { ...ver(2, 'j3', 20, [0.92, 1]), book: true },
     act('b3', 'j3', 10, { book: true }), act('en1', 'j3', 20, { needEnl: 1, book: true }), // (2.5.2) book: a Mastery Book raises its top

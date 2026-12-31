@@ -4,6 +4,7 @@
 //
 // [picture, name, one line, the numbers]. The first line is read at a glance; "Show the numbers" adds the second. The rules themselves: sim/classes.js passive, sim/talents.js perk.
 // `save`: it stands between this hero and being knocked out. Those come first in the window, and have a mark of their own beside the health bar (saveOf, below).
+import { STAND, STAND_HP } from '../sim/skilltree.js'; // (2.111.2)
 import { CLOSE_CALL } from '../sim/closecall.js';
 import { DRAGON_GUARD } from '../sim/forms.js';
 import { CONFIG } from '../config.js';
@@ -117,6 +118,7 @@ export function cardsHtml(cards, { full = false, kit = null, short = false, tag 
  */
 export function saveOf(w) {
   const p = w && w.player; if (!p) return null;
+  if (w.mods && w.mods.stand > 0 && STAND[p.spec]) { const [name, every, line] = STAND[p.spec], left = Math.max(0, (p.standAt || 0) - w.time); return { id: 'stand', icon: 'md_second_wind', name, line: `${line}.`, more: `A blow that would knock you out leaves you ${Math.round(STAND_HP * 100)}% of your health instead, once in ${every} seconds.`, ready: !left, left, total: every, n: 0 }; } // (2.111.2)
   const of = (list) => (list || []).find((c) => c[4] === 'save'), C = of(SPEC_CARDS[p.spec]) || of(CLASS_CARDS[w.cls]); if (!C) return null;
   const S = { id: p.spec && of(SPEC_CARDS[p.spec]) ? p.spec : w.cls, icon: C[0], name: C[1], line: C[2], more: C[3], ready: true, left: 0, total: 1, n: 0 };
   if (S.id === 'berserker') { S.left = Math.max(0, p.bloodSaveT || 0); S.total = 30; S.ready = !S.left && !!p.bloodied; S.now = S.ready && p.hp < p.stats.maxHp * 0.5; }

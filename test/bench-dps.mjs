@@ -154,7 +154,7 @@ function bot(w, near, nd, ranged) {
   // (1.74.38) advanced: the combo's next key first (an average player plays the combo it learned)
   const combo = w.jobOn() && JOB3[w.jobOn()] ? JOB3[w.jobOn()].rot.seq : null, nextK = combo ? combo[p.j3rot && w.time - p.j3rot.at <= 3 ? p.j3rot.i : 0] : null;
   const pri = process.env.BOOK === '0' ? ['w', 'q', 'r', 'e'] : process.env.SLOTS ? process.env.SLOTS.split(',') : (process.env.NOFIFTH ? [] : ['fifth']).concat(w.kit.en2 && w.kit.en2.burstBuff ? ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3', 'e'] : ['w', 'q', 'r', 'en2', 'en1', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e']); // (skills rework) the 5th Job first, when it is there (NOFIFTH=1: without it) // (1.75) X and C when open (en2 first while X's work stands: an average player plays them as a pair)
-  /* (2.112.0) a lit key first: it is what a player sees and presses, and it goes off whatever its cooldown says */ if (!process.env.NOLIT && near && nd < (ranged ? 12 : 6)) { const k = litKeys(w).find((s) => (w.litFree && w.litFree() ? w.time - (w._lit || (w._lit = w.time)) > 0.2 : p.cd[s] <= 0 && ok(s))); if (k) { w._lit = 0; return castK(k); } }
+  /* (2.112.0) a lit key first: it is what a player sees and presses, and it goes off whatever its cooldown says */ if (p.form && near && w.kit.r && w.kit.r.finale && w.kit.r.type !== 'wyrmshot' && p.cd.r <= 0 && !finaleWait('r')) return castK('r'); /* (the Limit Break's last moment is its finale's) */ if (!process.env.NOLIT && near && nd < (ranged ? 12 : 6)) { const k = litKeys(w).find((s) => (w.litFree && w.litFree() ? w.time - (w._lit || (w._lit = w.time)) > 0.2 : p.cd[s] <= 0 && ok(s))); if (k) { w._lit = 0; return castK(k); } }
   if (near && nd < (ranged ? 12 : 6)) for (const k of (nextK && !process.env.SLOTS ? [nextK, ...pri.filter((s) => s !== nextK)] : pri)) if (k !== process.env.OFF && w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && !finaleWait(k) /* (2.86.0) kept for the form's end: it held up every other key till then */ && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100)) && !rotWait(w, k)) { castK(k); break; }
 }
 // (2.112.0) LIT=1: how soon and how often this path's other keys light up (sim/shieldwork.js comboOf), for a player who presses a lit key as soon as they see it: tools/lit.mjs
@@ -201,7 +201,7 @@ function single(cls, spec) {
   return Math.round(tot / FIGHT);
 }
 function mobs(cls, spec) {
-  const w = hero(cls, spec); const p = w.player; clear(w); w.map = Object.assign({}, w.map, { portals: [] }); // (2.63.0) an Assassin dashed through the map's gate in the third pack, and the ninety seconds he then stood on the other side were taken for how slowly he fights
+  const w = hero(cls, spec); const p = w.player; clear(w); w.map = Object.assign({}, w.map, { portals: [] }); w.troveStart = () => null; /* (2.112.0) a rare thing met in the middle of it: its two enemies stood at 1 health till they fell together, and the minute was taken for how slowly she fights */ // (2.63.0) an Assassin dashed through the map's gate in the third pack, and the ninety seconds he then stood on the other side were taken for how slowly he fights
   const ranged = w.basic.range > 5; let total = 0;
   for (let pack = 0; pack < 3; pack++) {
     const cx = p.x + (ranged ? 9 : 3), cz = p.z, list = [];

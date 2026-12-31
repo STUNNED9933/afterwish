@@ -57,7 +57,7 @@ export function* story(d) {
     yield d.goal('Now step back, and let Maud do it', { hint: "Don't touch him", do: ['ring', 'Walk away from him, and do not press anything'], until: (dt) => (t += dt) > 3.2 || d.struck(big) > n + (go ? 3 : 0) });
     if (d.struck(big) <= n + (go ? 3 : 0) || go >= 2) break;
     yield d.say([['lv_perrin', 'Not you, Champion! Her! Look, he has to get up again now, I have to write all of this down.', { do: 'show', turn: 'you', view: 'close' }]]);
-    d.raise(big, 0.4); yield d.goal('Wear him down again', { hint: 'And then hands off', until: () => d.down(big), bar: () => 1 - (big.hp / big.maxHp - 0.2) / 0.8 });
+    d.raise(big, 0.4); yield d.goal('Wear him down again', { hint: 'And then hands off', do: ['q', 'Q again, until he is nearly down'], until: () => d.down(big), bar: () => 1 - (big.hp / big.maxHp - 0.2) / 0.8 });
   }
   d.fall(big);
   yield d.say([

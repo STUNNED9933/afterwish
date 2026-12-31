@@ -178,7 +178,7 @@ export const PATH_COMBOS = {
 };
 export const comboworkMethods = {
   /** (world.js castAbility) A press while the key is lit: on the thickest of them, as its other self. True: dealt with. */
-  comboGo(slot, x, z) { const C = this.comboOf(slot), T = C && C.beats ? this.cwAim(slot, x, z) : null, ax = T ? T.x : x, az = T ? T.z : z; return this.comboCast(slot, () => (C && C.own ? this.castAbility(slot, x, z) : this.castAbility(slot, ax, az)), ax, az); },
+  comboGo(slot, x, z) { const C = this.comboOf(slot); if (C && C.of === 'Backstitch' && this.sewn && !this.sewn().length && !(this.player.castLock > 0.05)) for (const e of this.sigRingFoes(this.player.x, this.player.z, C.reach).sort((a, b) => dist(a.x, a.z, this.player.x, this.player.z) - dist(b.x, b.z, this.player.x, this.player.z) || a.id - b.id).slice(0, CW.sewn)) this.sew(e); /* (2.112.0) lit with nothing sewn, it sews the three nearest first: a key that glows must do something */ const T = C && C.beats ? this.cwAim(slot, x, z) : null, ax = T ? T.x : x, az = T ? T.z : z; return this.comboCast(slot, () => (C && C.own ? this.castAbility(slot, x, z) : this.castAbility(slot, ax, az)), ax, az); },
   /** Is a second press of this skill still to come (the pod burst, the wall shut, the shots at what the dragon threw up)? Then that is what the key is for. */
   cwAgain(slot) { const p = this.player; return !!((p.sigRe && p.sigRe.slot === slot) || (p.rk && p.rk.slot === slot) || (p.briar && p.briar.slot === slot) || (p.pod && p.pod.slot === slot)); },
   /** (comboOf) is it this path's moment? */

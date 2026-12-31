@@ -166,7 +166,7 @@ import { enlightMethods, ENL_SKILLS, ENLIGHTEN, enlightOf } from './enlight.js';
 import { awakenMethods, cleanAwaken } from './awaken.js'; // (1.76) Skill Awakenings
 import { codexMethods, cleanCodex } from './codex.js'; // (1.77) the Chain Codex
 import { techMethods, cleanTech, cleanRanks, hasTech } from './technique.js'; // (1.78) the parry made worth it, and Techniques
-import { twistMixin, twistDone } from './questtwist.js'; // (1.80) a twist on every kill quest
+import { twistMixin, twistOver } from './questtwist.js'; // (1.80) a twist on every kill quest
 import { inLandWater } from './landwater.js'; // (1.85) where the land's water lies
 import { kinMethods, cleanKin, KIN } from './kin.js'; // (1.82) the Wishkin fights beside you
 /** (1.83) Blows a foe held by a Guarding Wishkin aims at it (the rest stay on its hero: they are built round the hero). */
@@ -8079,7 +8079,7 @@ export class World {
         st.pre = (st.pre || 0) + take;
       }
     }
-    if (st.n >= this.questNeed(q) && twistDone(q, st)) st.s = 'ready'; // (1.80) a twist is done after taking it
+    if (st.n >= this.questNeed(q) && twistOver(q, st)) st.s = 'ready'; // (1.80) a twist is done after taking it
     this.questStamp++;
     this.emit('quest', { id, what: 'accepted', name: q.name, state: st.s, pre: st.pre || 0 });
   }
@@ -8200,7 +8200,7 @@ export class World {
       }
       if (!hit) continue;
       const need = this.questNeed(q);
-      if (st.n >= need && twistDone(q, st)) st.s = 'ready'; // (1.80) and its twist done
+      if (st.n >= need && twistOver(q, st)) st.s = 'ready'; // (1.80) and its twist done
       this.questStamp++;
       this.emit('quest', { id, what: st.s === 'ready' ? 'ready' : 'progress', name: q.name, n: st.n, need, giver: NPCS[this.questTaker(q.giver)].name });
     }
@@ -18390,7 +18390,7 @@ inTown() {
         }
         if (this.respawnT <= 0 && p.bossRevive && this.map && ((MAPS[this.map.id] && MAPS[this.map.id].bossOnly) || (this.delve && this.delve.realm))) { this.bossRise(p); continue; } // (2.16.0) a life spent: up in the boss's room, whoever else is down
         if (this.respawnT <= 0 && p.upHere) { this.fieldRise(p); continue; }
-        if (this.respawnT <= 0 && !teamDown(h)) {
+        if (this.respawnT <= 0 && !teamDown(h) && !(this.shared && this.travelHook && this.fieldMap()) /* (2.112.0) town, below, whoever else still stands */) {
           // Back on your feet at the map's entrance, next to the way you came in.
           p.dead = false;
           p.hp = p.stats.maxHp;
@@ -18448,7 +18448,7 @@ inTown() {
       const gone = new Set();
       for (const h of this.heroes.slice()) {
         if (gone.has(h) || !h.player.dead) continue;
-        const team = this.mates(h);
+        const team = this.fieldMap() ? [h] : this.mates(h); // (2.112.0)
         if (!team.every((x) => x.player.dead && (x === this.cur ? this.respawnT : x.respawnT) <= 0)) continue;
         for (const x of team) {
           gone.add(x);
@@ -18456,7 +18456,7 @@ inTown() {
           this.player.dead = false;
           this.player.hp = this.player.stats.maxHp;
           this.emit('respawn');
-          this.travelHook(x, MAPS_START, null, null);
+          this.travelHook(x, townOf(this.map.id) || MAPS_START, null, null); // (the region's own, as when you play alone)
         }
       }
       this.use(this.heroes.includes(lead) ? lead : this.heroes[0]);

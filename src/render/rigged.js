@@ -1257,6 +1257,7 @@ export function instantiate(tpl) {
   const gripQ = new THREE.Quaternion();
   const trailQ = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...(spec.trail || [0, -1, 0])).normalize());
   const carry = (v) => (v ? new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(...v).normalize()) : null);
+  const pointQ = spec.weaponLook === 'spear' ? new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0.04, 0.02).normalize()) : null; // (2.112.0) straight ahead
   const walkMainQ = spec.walkCarry ? carry(spec.walkCarry.main) : null, walkOffQ = spec.walkCarry ? carry(spec.walkCarry.off) : null;
   // (0.97) Put away while walking (spec.stow): each place as a bone and a pose in that bone's own space, read
   // from the bind pose, so it rides the hips or the back as they move.
@@ -2421,6 +2422,8 @@ export function instantiate(tpl) {
         const runW = actions.run && actions.run.isRunning() && !s.dead && !s.spinning && !move && attackLeft <= 0 ? actions.run.getEffectiveWeight() : 0;
         if (spec.trail && runW > 0.01) weapon.quaternion.slerp(trailQ, runW);
         if (walkMainQ && walkW > 0.01) weapon.quaternion.slerp(walkMainQ, walkW * spec.walkCarry.w);
+        // (2.112.0) a spear thrust goes in point first: the sword's lunge it is played on begins with the blade behind the shoulder, so the light went out ahead of her while the spear pointed back
+        if (pointQ && move && !move.winding && (move.def === moves.lunge || move.def === moves.dash)) { const u = Math.min(1, move.t / 0.07), v = Math.max(0, Math.min(1, (move.t - 0.36) / 0.2)); weapon.quaternion.slerp(pointQ, u * u * (3 - 2 * u) * (1 - v * v * (3 - 2 * v))); }
         // (1.16.11) never into the ground: a long weapon (the Reaper's scythe) swung low by a sword's moves is tilted
         // about the hand just enough that neither end goes under the feet
         if (!stowed) {
@@ -2880,7 +2883,7 @@ for (const c of Object.keys(YOUNG_RECRUIT)) {
   Object.defineProperty(RIGGED, `hero_young_${c}`, { get: () => ({ ...RIGGED[`hero_${c}`], ...(c === 'rogue' ? OLD_ROGUE_GAIT : null), url: `models/young_${c}.glb`, height: YOUNG_HEIGHT[c], gender: YOUNG_RECRUIT[c] }), enumerable: true, configurable: true });
 }
 // (sim/mender.js: until she and her paths have bodies of their own, the Mage's, her coat in another colour)
-for (const [k, hue, sat] of [['mender', -0.16, 0.8], ['spec_whalesinger', -0.09, 1.1], ['form_whalesinger', -0.05, 1.2], ['spec_soulstitcher', 0.36, 1], ['form_soulstitcher', 0.39, 1.15], ['spec_dawnwing', 0.55, 1.05], ['form_dawnwing', 0.53, 1.25]]) Object.defineProperty(RIGGED, `hero_${k}`, { get: () => (/dawnwing/.test(k) ? { ...RIGGED.hero_warrior, url: 'models/spec_bulwark_p.glb', height: 1.95, gender: 'f', weaponLook: 'spear', stow: { main: { bone: 'Spine02', at: [-0.26, -0.1, 0.02], dir: [-0.1, 0.84, 0.53], flat: [-1, 0, 0], reach: { bone: 'R_Upperarm', at: [-0.16, 0.2, -0.06] } }, time: 0.75 } /* (2.103.0) across her back, as a staff is: she rode with it in her fist */, hue: 0.001, sat: 0.16, lift: /form/.test(k) ? 2.9 : 2.3 } /* (2.77.5) a fighter in white and gold, on a fighter's moves: armour for a coat, until she has a body of her own */ : { ...RIGGED.hero_mage, hue, sat, ...(/soulstitcher/.test(k) ? { weaponLook: 'needle' } : null) }), enumerable: false, configurable: true });
+for (const [k, hue, sat] of [['mender', -0.16, 0.8], ['spec_whalesinger', -0.09, 1.1], ['form_whalesinger', -0.05, 1.2], ['spec_soulstitcher', 0.36, 1], ['form_soulstitcher', 0.39, 1.15], ['spec_dawnwing', 0.55, 1.05], ['form_dawnwing', 0.53, 1.25]]) Object.defineProperty(RIGGED, `hero_${k}`, { get: () => (/dawnwing/.test(k) ? { ...RIGGED.hero_warrior, url: 'models/spec_bulwark_p.glb', height: 1.95, gender: 'f', trail: [0.84, 0.5, 0.12], walkCarry: { main: [0.42, 0.9, 0.08], w: 0.85 }, /* (2.112.0) Ko Ko: "dawn wing's weapon is backwards": a sword trails behind a runner, point down, and hers was carried the same way. A spear goes first, its head up and ahead */ weaponLook: 'spear', stow: { main: { bone: 'Spine02', at: [-0.26, -0.1, 0.02], dir: [-0.1, 0.84, 0.53], flat: [-1, 0, 0], reach: { bone: 'R_Upperarm', at: [-0.16, 0.2, -0.06] } }, time: 0.75 } /* (2.103.0) across her back, as a staff is: she rode with it in her fist */, hue: 0.001, sat: 0.16, lift: /form/.test(k) ? 2.9 : 2.3 } /* (2.77.5) a fighter in white and gold, on a fighter's moves: armour for a coat, until she has a body of her own */ : { ...RIGGED.hero_mage, hue, sat, ...(/soulstitcher/.test(k) ? { weaponLook: 'needle' } : null) }), enumerable: false, configurable: true });
 export const troopLook = (cls, gender, rar = 0) => (YOUNG_RECRUIT[cls] === gender && !(rar > 0) ? `young_${cls}` : `keep_${cls}_${gender}`);
 
 export function heroLook(cls, spec, eternal = false, outfit = null, form = null) {

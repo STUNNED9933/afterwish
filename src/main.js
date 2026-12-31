@@ -13054,8 +13054,6 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
           hud.feedText(`${ev.name} is here (the gold dot on the minimap). Follow the arrows to it.`);
           // (1.85) say plainly what a thief is, the first time one comes: it runs because it is a thief, not a fault
           hintOnce('qthief', `${ev.name} is a thief! It runs from you for a few seconds, then turns and fights.`, 10);
-        } else if (ev.what === 'mercy') { // (2.61.1)
-          hud.feedText(`${ev.name}: near enough. You have fought plenty${ev.giver ? `, and ${ev.giver} will take it` : ''}.`);
         } else if (ev.what === 'escaped') {
           hud.feedText(`${ev.name} will be back in a moment.`);
         } else if (q && q.twist && (ev.what === 'progress' || ev.what === 'done')) {
@@ -15384,7 +15382,7 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     if (lv.dataset.k !== key) { lv.dataset.k = key; lv.innerHTML = key === '' ? '' : Array.from({ length: Math.max(LIVES.n, left) }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join(''); }
     const say = (sel, t) => { const el = downEl.querySelector(sel); if (el.textContent !== t) el.textContent = t; };
     say('h2', room && !life ? 'Out of lives' : 'Knocked out');
-    say('.ds-sub', raising ? 'A friend is raising you...' : life ? `${left === 1 ? 'This is your last life' : `${left} lives left`}. The boss keeps every wound you gave it.` : friends ? 'A friend who stands over you can raise you.' : here ? 'Get up at the way in, or go back to town.' : 'The boss is whole again next time. You keep all you earned.');
+    say('.ds-sub', raising ? 'A friend is raising you...' : life ? `${left === 1 ? 'This is your last life' : `${left} lives left`}. The boss keeps every wound you gave it.` : friends ? 'A friend who stands over you can raise you.' : room ? 'The boss is whole again next time. You keep all you earned.' : 'You wake up in the nearest town. You keep all you earned.');
     say('.ds-time', life ? `Back in the fight in ${secs}` : `Back in town in ${secs} s`);
     say('.ds-here', life ? 'Fight on' : 'Get up here'); say('.ds-town', life ? 'Give up and leave' : 'Return to town');
     downEl.querySelector('.ds-here').classList.toggle('hidden', !here);

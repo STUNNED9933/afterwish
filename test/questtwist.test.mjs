@@ -59,19 +59,19 @@ const fake = (twist, kill = 5) => ({ giver: 'pip', level: 1, name: 'Test ' + twi
 {
   const t = setup(), q = QUESTS.road, st = t.take('road');
   ok(q.goal.kill === 6 && q.twist.kind === 'parry' && q.twist.n === 2, 'The Road Out: six Husks and two parries');
-  for (let i = 0; i < 6; i++) t.kill(t.husk(3, 0));
-  ok(st.n === 6 && st.s === 'active', 'the kills alone do not finish it', `${st.n} ${st.s}`);
-  ok(/Parry their blows · 0\/2/.test(twistText(t.w, 'road', q, st)), 'and the tracker says what is left', twistText(t.w, 'road', q, st));
-  { const S = twistStep(t.w, 'road', q, st); ok(S.text === 'Parry their blows' && S.n === 0 && S.need === 2 && !S.done, '(1.104) as a step: what to do, then how far along, the way the goal reads', JSON.stringify(S)); }
+  // (2.112.0) the trick is a shortcut now (Ko Ko: "could remove or make much easier to finish the secondary condition"): each parry is worth two more, and the kills alone are enough
+  t.kill(t.husk(3, 0)); ok(/^Faster: parry their blows · 0\/2 \(each counts as 2 more\)$/.test(twistText(t.w, 'road', q, st)), 'the tracker says what it is worth', twistText(t.w, 'road', q, st));
+  { const S = twistStep(t.w, 'road', q, st); ok(S.bonus && S.n === 0 && S.need === 2 && !S.done, '(1.104) as a step of its own, marked as a shortcut', JSON.stringify(S)); }
   // a real parry of a Husk's blow
   const e = t.husk(1.5, 0);
   let r;
   for (let i = 0; i < 20 && r !== 'parried'; i++) { t.p.parryCd = 0; t.p.parryT = 0; t.w.tryParry(); t.p.parryAge = 0; r = t.w.hitPlayer(10, { parryable: true, src: e }); }
-  ok(r === 'parried' && st.t === 1, 'a parried blow counts', `${r} ${st.t}`);
+  ok(r === 'parried' && st.t === 1 && st.n === 3, 'a parried blow counts, and is worth two', `${r} ${st.t} ${st.n}`);
   t.w.twistParry(e);
-  ok(st.t === 2 && st.s === 'ready', 'the second makes it ready', `${st.t} ${st.s}`);
+  ok(st.t === 2 && st.n === 5 && st.s === 'active', 'the second as well', `${st.t} ${st.n} ${st.s}`); t.kill(t.husk(3, 0)); ok(st.s === 'ready', 'and one more is the sixth: done in two kills and two parries');
+  { const u = setup(), s2 = u.take('road'); for (let i = 0; i < 6; i++) u.kill(u.husk(3, 0)); ok(s2.s === 'ready' && !s2.t, 'six kills and no parry at all: done as well', `${s2.n} ${s2.s}`); }
   ok(t.w.events.concat(t.evs).some((v) => v.type === 'quest' && v.what === 'ready' && v.id === 'road'), 'and says so (the usual "Done. Return to..." banner)');
-  ok(st.n === 6, 'kills never count past the need while the twist is open');
+  ok(st.n === 6, 'never counted past the need');
 }
 // ---- a parry from somebody else's kind, or another map, does not count
 {
@@ -82,13 +82,12 @@ const fake = (twist, kill = 5) => ({ giver: 'pip', level: 1, name: 'Test ' + twi
 }
 // ---- the riposte
 {
-  const t = setup(), q = fake({ kind: 'riposte', n: 1 }, 1), st = t.take('__rip', q);
-  st.n = 1;
+  const t = setup(), q = fake({ kind: 'riposte', n: 1 }, 3), st = t.take('__rip', q);
   const e = t.husk(1.5, 0); e.hp = 1;
   let r;
   for (let i = 0; i < 20 && r !== 'parried'; i++) { t.p.parryCd = 0; t.p.parryT = 0; t.w.tryParry(); t.p.parryAge = 0; r = t.w.hitPlayer(10, { parryable: true, src: e }); }
-  ok(r === 'parried' && e.dead && st.t === 1 && st.s === 'ready', 'a Husk finished by the riposte counts', `${r} dead=${e.dead} t=${st.t}`);
-  const u = setup(), st2 = u.take('__rip', q); st2.n = 1;
+  ok(r === 'parried' && e.dead && st.t === 1 && st.n === 3 && st.s === 'ready', 'a Husk finished by the riposte counts as three', `${r} dead=${e.dead} t=${st.t}`);
+  const u = setup(), st2 = u.take('__rip', q);
   u.kill(u.husk(2, 0));
   ok(!(st2.t > 0), 'a plain kill is not a riposte');
   delete QUESTS.__rip;
@@ -125,19 +124,18 @@ const fake = (twist, kill = 5) => ({ giver: 'pip', level: 1, name: 'Test ' + twi
 // ---- a leader
 {
   const t = setup(), q = fake({ kind: 'leader', name: 'Old Thistle', affix: 'shielded' }, 5), st = t.take('__lead', q);
-  t.kill(t.husk(3, 0)); t.kill(t.husk(3, 0)); t.run(1.2);
-  ok(!t.w.enemies.some((e) => e.qLead === '__lead'), 'no leader before three of five');
+  t.kill(t.husk(3, 0)); t.run(1.2);
+  ok(!t.w.enemies.some((e) => e.qLead === '__lead'), 'no leader before two of five');
   t.kill(t.husk(3, 0)); t.run(1.2);
   const L = t.w.enemies.find((e) => !e.dead && e.qLead === '__lead');
-  ok(L && L.rare === 'Old Thistle' && L.elite && L.elite[0] === 'shielded' && L.aggro, 'after three, the leader comes: named, with its trick, coming for you', L ? `${L.rare} ${L.elite}` : 'none');
+  ok(L && L.rare === 'Old Thistle' && L.elite && L.elite[0] === 'shielded' && L.aggro, 'after two, the leader comes: named, with its trick, coming for you', L ? `${L.rare} ${L.elite}` : 'none');
   ok(L && L.maxHp >= TWIST.leaderHp * 0.9 * t.w.spawnEnemy('grunt', { x: 0, z: 0, level: L.level }).maxHp, 'with more health than the rest');
   t.run(1.2);
   ok(t.w.enemies.filter((e) => !e.dead && e.qLead === '__lead').length === 1, 'only one at a time');
   ok(t.evs.some((v) => v.type === 'questTwist' && v.what === 'leader' && v.name === 'Old Thistle'), 'its arrival is announced');
   ok(/Beat old Thistle \(Shielded\) · .*here now|Beat Old Thistle \(Shielded\).*here now/i.test(twistText(t.w, '__lead', q, st)), 'the tracker names it and its trick', twistText(t.w, '__lead', q, st));
   t.kill(L);
-  ok(st.t === 1 && st.n === 4, 'beating it counts (and as one of them)', `${st.t} ${st.n}`);
-  t.kill(t.husk(3, 0));
+  ok(st.t === 1 && st.n === 5, 'beating it finishes the quest', `${st.t} ${st.n}`);
   ok(st.s === 'ready', 'the last kill makes it ready');
   delete QUESTS.__lead;
 }
@@ -164,24 +162,17 @@ const fake = (twist, kill = 5) => ({ giver: 'pip', level: 1, name: 'Test ' + twi
 // ---- an old save: a quest taken before, with more kills than it needs now and no twist done
 {
   const t = setup(), st = t.take('spit');
-  st.n = 9;
-  t.w.questEvent('kill', t.husk(3, 0));
-  ok(st.s === 'active', 'an old quest with its old kills still waits for its twist');
+  st.n = 99; t.run(1.2);
+  ok(st.s === 'ready', 'an old quest with its old kills is done');
   t.p.quests.imps = { s: 'ready', n: 15 };
   t.run(1.2);
   ok(t.p.quests.imps.s === 'ready', 'and one already ready stays ready');
 }
-// ---- (2.61.1) the way out for someone who cannot do the trick: twice the kills again
+// ---- (2.112.0) only a job's trial has to be beaten; and one from before, stuck on its trick with every kill done, is let go
 {
-  const t = setup(), st = t.take('road'), need = QUESTS.road.goal.kill;
-  for (let i = 0; i < need; i++) t.w.questEvent('kill', t.husk(3, 0));
-  ok(st.s === 'active' && /or bring down 12 more/.test(twistText(t.w, 'road', QUESTS.road, st)), 'the kills done, the parries not: it waits, and says the other way', twistText(t.w, 'road', QUESTS.road, st));
-  for (let i = 0; i < need * 2 - 1; i++) t.w.questEvent('kill', t.husk(3, 0));
-  ok(st.s === 'active', 'not before twice as many again');
-  t.w.questEvent('kill', t.husk(3, 0));
-  ok(st.s === 'ready', 'then it is let go, and the story goes on', `${st.s} x ${st.x}`);
-  const l = t.take('l_wake'); l.n = 4; for (let i = 0; i < 30; i++) t.w.questEvent('kill', t.husk(3, 0));
-  ok(l.s === 'active', 'a leader is still to be beaten');
+  const t = setup(), st = t.take('road'); st.n = 6; t.run(1.2); ok(st.s === 'ready', 'an old quest waiting on its parries is done', st.s);
+  const l = t.take('l_wake'); l.n = QUESTS.l_wake.goal.kill; t.run(1.2); ok(l.s === 'ready', 'and one waiting on its leader');
+  const j = t.take('job2_warrior'); j.n = 8; t.run(1.2); ok(j.s === 'active', "but a job's trial is still to be beaten");
 }
 // ---- the words
 {

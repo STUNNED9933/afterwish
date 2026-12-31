@@ -507,12 +507,12 @@ export const bossingMethods = {
     p.bossRevive = true;
     return true;
   },
-  /** (28 Dec) May a hero who is down get up on this map? Out in the world, yes; in a boss's room, while a life is left; in a run with its own rules, those rules say. */
+  /** (2.112.0) Is this an ordinary field, where being knocked out always means town? (A friend may still raise you where you fell.) */
+  fieldMap() { const M = this.map && MAPS[this.map.id]; return !!M && this.mode === 'explore' && !this.trial && !M.bossOnly && !M.safe && !this.instanced() && !this.delve && !this.gRun; },
+  /** (28 Dec) May a hero who is down get up on this map? Out in the world, no (2.112.0); in a boss's room, while a life is left; in a run with its own rules, those rules say. */
   riseHere(p = this.player) {
     if (!p || !p.dead || this.mode !== 'explore' || this.trial || !this.map) return false;
-    if (p.bossRevive) return true;
-    const M = MAPS[this.map.id];
-    return !!M && !M.bossOnly && !M.safe && !this.instanced() && !this.delve && !this.gRun;
+    return !!p.bossRevive; // (2.112.0) out in the world it is always town: Ko Ko, "the option to respawn in the same mobbing map takes away the impact of dying"
   },
   /** Up again out in the world, at the way in. */
   fieldRise(p) {

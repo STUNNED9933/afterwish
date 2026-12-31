@@ -320,7 +320,7 @@ export function questSteps(world, id, q, st) {
 export function questStepsHtml(steps, esc = (x) => x) {
   if (!steps.length) return '';
   const one = steps.length === 1;
-  return `<ul class="qsteps${one ? ' one' : ''}">${steps.map((S) => `<li class="${S.done ? 'done' : ''}"><i class="qs-box" aria-hidden="true"></i><span class="qs-text">${esc(S.text)}${S.note ? `<small>${esc(S.note)}</small>` : ''}</span>${S.need > 1 ? `<span class="qs-n">${S.n} / ${S.need}</span>` : ''}<span class="sr-only">${S.done ? ' (done)' : ''}</span></li>`).join('')}</ul>`;
+  return `<ul class="qsteps${one ? ' one' : ''}">${steps.map((S) => `<li class="${S.done ? 'done' : ''}${S.bonus ? ' bonus' : ''}"><i class="qs-box" aria-hidden="true"></i><span class="qs-text">${esc(S.text)}${S.note ? `<small>${esc(S.note)}</small>` : ''}</span>${S.need > 1 && !S.bonus ? `<span class="qs-n">${S.n} / ${S.need}</span>` : ''}<span class="sr-only">${S.done ? ' (done)' : ''}</span></li>`).join('')}</ul>`;
 }
 /** ...and as one line of plain words, for a map's marks: "Defeat 6 Husks (3/6); Parry their blows (1/2)". */
 export const questStepsLine = (steps) => steps.map((S) => `${S.text}${S.need > 1 ? ` (${S.n}/${S.need})` : S.done ? ' (done)' : ''}`).join('; ');

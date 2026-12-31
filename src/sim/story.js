@@ -1663,7 +1663,7 @@ export const QUESTS = {
   // Keep: eight of what walks it, and then it comes. Passed, they show the three paths (A Path of Your Own).
   job2_warrior: {
     giver: 'm_warrior', cls: 'warrior', level: 30, minLevel: 30, second: true, name: 'The Second Job: Warrior', goal: { kill: 8, map: 'keep' },
-    twist: { kind: 'leader', trial: true, name: 'The Gate-Sergeant', type: 'knight', affix: 'shielded', level: 30, hp: 12, scale: 1.5, at: 1 },
+    twist: { kind: 'leader', trial: true, name: 'The Gate-Sergeant', type: 'knight', affix: 'shielded', level: 30, hp: 3.5, scale: 1.5, at: 1 },
     offer: "You look like somebody who's ready to choose a path, and I think you are too. But I need to know that you won't give way when it really matters.\n\nThere's a sergeant on the wall of the Keep. He trained all the soldiers up there and he's still training them, because nobody's ever told him that it's over. If you defeat eight of them, he'll come down to see who did it.\n\nHe's got the best guard of any soldier I ever commanded, so break it. Then come back here and we'll talk about your path.",
     waiting: "The sergeant's still up there. Defeat eight of his soldiers at the Warden's Keep and he'll come down to see who did it. If you turn one of his blows aside, his guard goes with it. He used to teach every new recruit that lesson, so it's a shame nobody ever told him.",
     done: "You broke his guard? By yourself? I never managed that, you know. Not in twenty years of trying.\n\nSo he can finally stop. Thank you. He was a good man, and I really ought to have gone up there myself.\n\nYou've earned your choice. There are three paths and there isn't a wrong one, so have a good look and take your time.",
@@ -1674,7 +1674,7 @@ export const QUESTS = {
     // (2.6.9) Ko Ko: "this guy is way too strong to beat for job advancements and not fun to fight". Every trial's leader
     // is now a test of the new job of about half a minute (test/trials-duel.mjs): health cut by half or more, its blows its
     // kind's own, and no Swift (it closed on an archer faster than she could step back, and wound up faster than she could read)
-    twist: { kind: 'leader', trial: true, name: 'Old Quickfoot', type: 'stalker', level: 30, hp: 14, scale: 1.5, at: 1 },
+    twist: { kind: 'leader', trial: true, name: 'Old Quickfoot', type: 'stalker', level: 30, hp: 9, scale: 1.5, at: 1 },
     offer: "You've come to choose your path, haven't you? Not just yet. There's something I'd like you to do first.\n\nThere's this creature that runs along the walls of the Keep, and the soldiers used to call it Old Quickfoot. I shot at it three times, years ago, and I missed it three times. Please don't tell anybody that.\n\nTake down eight of the others and it'll come along to see what's going on. And don't blink!",
     waiting: "It's still running, is it? Defeat eight at the Warden's Keep first, and then Old Quickfoot comes along to have a look at you. It's faster than anything you've met so far, so aim for where it's going and not for where it is. I missed it three times, if that makes you feel any better.",
     done: "You got it? In one go? My three arrows are still stuck in that wall somewhere, you know.\n\nWell, you've definitely earned your choice. There are three ways an archer can go from here, so have a look.",
@@ -1682,7 +1682,7 @@ export const QUESTS = {
   },
   job2_rogue: {
     giver: 'm_rogue', cls: 'rogue', level: 30, minLevel: 30, second: true, name: 'The Second Job: Rogue', goal: { kill: 8, map: 'keep' },
-    twist: { kind: 'leader', trial: true, name: 'The Bailiff', type: 'brute', affix: 'vampiric', level: 30, hp: 8, scale: 1.5, at: 1 },
+    twist: { kind: 'leader', trial: true, name: 'The Bailiff', type: 'brute', affix: 'vampiric', level: 30, hp: 4, scale: 1.5, at: 1 },
     offer: "So you'd like to choose your path. Everybody does, right about now.\n\nThere's one job to do first. There's a huge great thing in the Keep that the soldiers used to call the Bailiff, because it always caught people in the end. It even caught me once, when I was young, and nobody else has ever managed that.\n\nTake down eight of the others and it'll come looking for you. Every time it hits you it gets its strength back, so don't let it hit you.",
     waiting: "The Bailiff's still collecting, then. Defeat eight at the Warden's Keep and it'll come looking for you. It gets its strength back every time it hits you, so the trick is not to be hit. Yes, I know how that sounds. But that really is all there is to it.",
     done: "Then that's settled. I've been waiting twenty years to pay that one back, and you did it in an afternoon. I'm not sure if I should hug you or retire.\n\nYou've earned your choice. There are three paths, so pick whichever one makes you smile.",
@@ -1690,7 +1690,7 @@ export const QUESTS = {
   },
   job2_mage: {
     giver: 'm_mage', cls: 'mage', level: 30, minLevel: 30, second: true, name: 'The Second Job: Mage', goal: { kill: 8, map: 'keep' },
-    twist: { kind: 'leader', trial: true, name: 'The Glass Sentry', type: 'spitter', affix: 'reflective', level: 30, hp: 35, scale: 1.5, at: 1 },
+    twist: { kind: 'leader', trial: true, name: 'The Glass Sentry', type: 'spitter', affix: 'reflective', level: 30, hp: 28, scale: 1.5, at: 1 },
     offer: "You've come to ask me which path is yours, haven't you? Please, sit down. We'll get to that.\n\nA long time ago a student of mine put a guard on the wall of the Keep, and he was terribly clever about it and built a mirror into it. Most attacks bounce straight off and hit whoever made them. He's gone now, but the guard's still up there and it's still hurting people.\n\nDefeat eight of the creatures in the Keep and it'll notice you. Hit it with two spells and the mirror cracks, and after that it's really quite ordinary.",
     waiting: "The guard's still standing, and I still feel bad about it. Defeat eight at the Warden's Keep and it'll turn round and look at you. Don't throw anything small at it, because the mirror sends it straight back. Two spells will crack it, and I think I can guess which two you're going to use.",
     done: "It's gone? Already? I sent four very good mages up there, and every one of them came home being chased by their own fireball.\n\nI should've taken it down myself years ago, but he was so proud of it that I just didn't have the heart.\n\nYou've earned your choice. There are three paths and there isn't a wrong one among them, so have a look.",
@@ -1700,7 +1700,7 @@ export const QUESTS = {
   // Warden beaten), X and C come at once.
   job3: {
     giver: 'lr_hush', level: 60, minLevel: 60, third: true, name: 'The Third Job: Enlightenment', goal: { kill: 10, map: 'hollow' },
-    twist: { kind: 'leader', trial: true, name: 'The Dark Between Lamps', type: 'wraith', level: 60, hp: 20, scale: 1.6, at: 1 },
+    twist: { kind: 'leader', trial: true, name: 'The Dark Between Lamps', type: 'wraith', level: 60, hp: 12, scale: 1.6, at: 1 },
     offer: "...\n\nSorry. I was listening. You feel as if you're about to understand something, don't you? I remember that.\n\nThere's a thing that fighters only seem to learn down here, where it's darkest: two skills that answer each other. I can't explain it. You have to be somewhere you can't see your own hands.\n\nGo into the Hollow and defeat ten of the creatures there. After that, something will come that's never been near a lamp. Listen for it. Then come back.",
     waiting: "Not yet. ...Sorry, I was listening for it. Defeat ten in the Hollow, and then something comes that's quicker than your eyes want it to be. Look after your lamp. And listen, because you'll hear it first.",
     done: "You heard it before you saw it. That's it. That's all there is to learn.\n\nYou have two new skills now, and each one answers the other. I think they were always yours. Keep your lamp lit on the way home.",

@@ -20,16 +20,15 @@ import { MAPS } from './maps.js';
 import { dCos, dSin, dHypot } from './dmath.js';
 
 export const TWIST = {
-  leaderAt: 0.6, // the leader comes once this share of the kills is done
-  thiefAt: 0.5,
-  leaderHp: 4, // times one of them (a Storied enemy is 5, an elite 2.6)
-  leaderDmg: 1.25,
+  leaderAt: 0.3, // the leader comes once this share of the kills is done ((2.112.0) sooner: it is the quick way to finish)
+  thiefAt: 0.3,
+  leaderHp: 3, // times one of them (a Storied enemy is 5, an elite 2.6)
+  leaderDmg: 1.1,
   leaderScale: 1.3,
   leaderReward: 4, // EXP and gold
   thiefHp: 3, // so it takes more than one blow, and there is a chase
   back: 12, // seconds before a thief that got away (or a leader left behind) comes back
   gap: 6, // a streak's seconds between kills
-  mercy: 2, // (2.61.1) this many times the quest's kills again, past its count, and the twist is let go (parry, riposte, many, streak, breath)
   near: [9, 13], // how far away a leader turns up
   far: [14, 18], // ...and a thief hides
 };
@@ -44,6 +43,14 @@ export function twistNeed(q) {
 export function twistDone(q, st) {
   return !q.twist || (st.t || 0) >= twistNeed(q);
 }
+/**
+ * (2.112.0) A twist is a shortcut now, not a second wall. Ko Ko, 31 December 2026: "these types of quests are really bad, could remove or make much easier to finish the secondary condition". The kills alone finish
+ * a quest; doing its trick well finishes it sooner: each parry, riposte or burst is worth so many kills more, a run of kills its own length again, and a leader or a thief beaten is the whole of it. Only a job's
+ * trial must be beaten (`trial`), and that one comes to you.
+ */
+export const twistMust = (q) => !!(q && q.twist && q.twist.trial);
+export const twistOver = (q, st) => !twistMust(q) || twistDone(q, st);
+export const TWIST_WORTH = { parry: 2, riposte: 2, skill: 1, breath: 2, many: 3 };
 /** The kills after which the leader or thief comes. */
 export function twistAt(world, q) {
   const t = q.twist, need = world.questNeed(q);
@@ -65,24 +72,19 @@ export function twistStep(world, id, q, st) {
   const n = st.t || 0, need = twistNeed(q), done = twistDone(q, st);
   const trick = t.affix && AFFIXES[t.affix] ? ` (${AFFIXES[t.affix].name})` : '';
   const mid = (name) => name.replace(/^(The|A) /, (a) => a.toLowerCase()); // "Catch the Belled Hog", not "Catch The"
-  const times = (k) => (k === 1 ? 'once' : k === 2 ? 'twice' : `${k} times`);
-  const kills = q.goal && q.goal.kill ? q.goal.kill : 0, left = !done && kills && (st.n || 0) >= kills ? kills * TWIST.mercy + 1 - (st.x || 0) : 0;
   const comes = `it comes to you in ${q.goal && q.goal.map && MAPS[q.goal.map] ? MAPS[q.goal.map].name : homesOf(q.goal && q.goal.enemy)}`; // (2.111.4) "turns up once 3 are down", with six down
-  const or = left > 0 ? `or bring down ${left} more` : ''; // (2.61.1) the kills are done and the trick is not: the other way out
+  const W = TWIST_WORTH[t.kind], more = `each counts as ${W} more`, bonus = !t.trial; // (2.112.0) bonus: not asked for, only quicker
   switch (t.kind) {
-    case 'parry': return { text: 'Parry their blows', n, need, done, note: or };
-    case 'riposte': return { text: "Finish them with the parry's riposte", n, need, done, note: or };
-    case 'skill': { const d = world.kit && world.kit[t.slot]; return { text: `Bring them down with ${d ? d.name : 'your new skill'}`, n, need, done, note: or }; } // (2.73.0)
-    case 'breath': return { text: `Let their bursts bring down ${t.n} more`, n, need, done, note: done ? '' : or || 'a fallen one bursts and hurts those beside it' }; // (2.47.0)
-    case 'many': return { text: `Catch ${t.k} at once with one skill`, n, need, done, note: done ? '' : or || `${times(t.n)} in all` };
-    case 'streak': return { text: `Defeat ${t.k} in a row`, n: Math.min(n, need), need, done, note: done ? '' : or || `each within ${t.gap || TWIST.gap} s of the last; your best so far counts` };
-    case 'leader': {
-      const here = !done && world.enemies && world.enemies.some((e) => !e.dead && e.qLead === id);
-      return { text: `Beat ${mid(t.name)}${trick}`, n: done ? 1 : 0, need: 1, done, note: done ? '' : here ? 'here now: follow the arrows' : (st.n || 0) >= twistAt(world, q) ? comes : `${t.trial ? 'comes' : 'their leader comes'} once ${twistAt(world, q)} are down` };
-    }
-    case 'thief': {
-      const here = !done && world.enemies && world.enemies.some((e) => !e.dead && e.qThief === id);
-      return { text: `Catch ${mid(t.name)}`, n: done ? 1 : 0, need: 1, done, note: done ? '' : here ? 'here now: follow the arrows. It runs a little, then turns and fights' : (st.n || 0) >= twistAt(world, q) ? comes : `turns up once ${twistAt(world, q)} are down` };
+    case 'parry': return { text: 'Faster: parry their blows', n, need, done, bonus, note: done ? '' : more };
+    case 'riposte': return { text: "Faster: finish them with the parry's riposte", n, need, done, bonus, note: done ? '' : more };
+    case 'skill': { const d = world.kit && world.kit[t.slot]; return { text: `Faster: bring them down with ${d ? d.name : 'your new skill'}`, n, need, done, bonus, note: done ? '' : more }; } // (2.73.0)
+    case 'breath': return { text: 'Faster: let their bursts bring others down', n, need, done, bonus, note: done ? '' : more }; // (2.47.0)
+    case 'many': return { text: `Faster: catch ${t.k} at once with one skill`, n, need, done, bonus, note: done ? '' : more };
+    case 'streak': return { text: `Faster: defeat ${t.k} in a row`, n: Math.min(n, need), need, done, bonus, note: done ? '' : `each within ${t.gap || TWIST.gap} s of the last. It counts as ${t.k} more` };
+    case 'leader': case 'thief': {
+      const here = !done && world.enemies && world.enemies.some((e) => !e.dead && (e.qLead === id || e.qThief === id)), due = (st.n || 0) >= twistAt(world, q), thief = t.kind === 'thief';
+      const where = here ? (thief ? 'here now: it runs a little, then turns and fights' : 'here now: follow the arrows') : due ? comes : `${t.trial ? 'comes to you' : thief ? 'turns up' : 'their leader comes'} once ${twistAt(world, q)} are down`;
+      return { text: `${bonus ? 'Faster: ' : ''}${bonus ? (thief ? 'catch' : 'beat') : 'Beat'} ${mid(t.name)}${trick}`, n: done ? 1 : 0, need: 1, done, bonus, note: done ? '' : bonus ? `${where}. That finishes it` : where };
     }
   }
   return null;
@@ -122,6 +124,7 @@ export const twistMixin = {
     const was = st.t || 0;
     st.t = set != null ? Math.max(was, Math.min(need, set)) : Math.min(need, was + amount);
     if (st.t === was) return;
+    if (!twistMust(q)) { const all = this.questNeed(q), k = q.twist.kind, more = k === 'leader' || k === 'thief' ? all : k === 'streak' ? (twistDone(q, st) ? q.twist.k : 0) : (st.t - was) * (TWIST_WORTH[k] || 1); st.n = Math.min(all, (st.n || 0) + more); } // (2.112.0) what the trick is worth
     this.twistCheck(id, q, st, true);
   },
   /** Ready when the kills and the twist are both done. */
@@ -129,7 +132,7 @@ export const twistMixin = {
     const need = this.questNeed(q);
     const done = twistDone(q, st);
     const was = st.s;
-    if (st.n >= need && done) st.s = 'ready';
+    if (st.n >= need && twistOver(q, st)) st.s = 'ready';
     this.questStamp++;
     if (said) this.emit('questTwist', { id, what: done ? 'done' : 'progress', name: q.name, n: st.t || 0, need: twistNeed(q), kind: q.twist.kind, ready: st.s === 'ready' });
     if (was !== 'ready' && st.s === 'ready') { // the usual "Done. Return to..." banner
@@ -141,16 +144,6 @@ export const twistMixin = {
   twistKill(id, q, st, e) {
     const t = q.twist;
     if (!t || twistDone(q, st)) return;
-    // (2.61.1) someone who cannot do the trick is not shut out of the story by it: the very first quest asks for two parries, and a newcomer went from level 1 to 10 beside it
-    if (t.kind !== 'leader' && t.kind !== 'thief' && st.n >= this.questNeed(q)) {
-      st.x = (st.x || 0) + 1;
-      if (st.x > this.questNeed(q) * TWIST.mercy) {
-        st.t = twistNeed(q);
-        this.emit('questTwist', { id, what: 'mercy', name: q.name, giver: NPCS[this.questTaker(q.giver)] ? NPCS[this.questTaker(q.giver)].name : '' });
-        this.twistCheck(id, q, st, false);
-        return;
-      }
-    }
     if (t.kind === 'leader' && e.qLead === id) this.twistGain(id, q, st, 1);
     else if (t.kind === 'skill' && e.twSrc && e.twSrc[t.slot] > this.time - 3) this.twistGain(id, q, st, 1); // (2.73.0) struck by it in its last three seconds
     else if (t.kind === 'breath' && e.byBreath) this.twistGain(id, q, st, 1); // (2.47.0)
@@ -195,7 +188,9 @@ export const twistMixin = {
     let many = false, skill = null;
     for (const id in p.quests) {
       const st = p.quests[id], q = QUESTS[id];
-      if (!q || !q.twist || st.s !== 'active' || twistDone(q, st)) continue;
+      if (!q || !q.twist || st.s !== 'active') continue;
+      if (st.n >= this.questNeed(q) && twistOver(q, st)) { this.twistCheck(id, q, st, false); continue; } // (2.112.0) one from before, waiting on its trick with every kill done
+      if (twistDone(q, st)) continue;
       if (q.twist.kind === 'many') many = true;
       if (q.twist.kind === 'skill') skill = q.twist.slot; // (2.73.0)
       if (q.twist.kind === 'leader' || q.twist.kind === 'thief') this.twistBring(id, q, st);
@@ -227,14 +222,14 @@ export const twistMixin = {
     const type = this.twistWhere(q);
     if (!type || p.dead) return;
     const r = this.streamRng('twist', (this.twistN = (this.twistN || 0) + 1));
-    const [d0, d1] = t.kind === 'leader' ? TWIST.near : TWIST.far;
+    const [d0, d1] = t.trial ? [6, 8] : t.kind === 'leader' ? TWIST.near : TWIST.far; // (2.112.0) a trial's foe: right in front of you
     let x = p.x, z = p.z;
     for (let i = 0; i < 20; i++) {
       const a = r() * Math.PI * 2, d = d0 + r() * (d1 - d0);
       const c = this.clampToArena(p.x + dCos(a) * d, p.z + dSin(a) * d, 1);
       x = c.x;
       z = c.z;
-      if (!this.obstacles.some((o) => dHypot(o.x - x, o.z - z) < (o.r || 1) + 1.2)) break;
+      if (!this.obstacles.some((o) => dHypot(o.x - x, o.z - z) < (o.r || 1) + 1.2) && !(i < 16 && (this.map.portals || []).some((g) => dHypot(g.x - x, g.z - z) < (g.r || 2) + 6)) /* (2.112.0) never in a gateway: a fight there walked you out of the map */) break;
     }
     const level = Math.max(1, t.level || this.map.levelMax || this.map.level || p.level);
     const e = this.spawnEnemy(type, { x, z, level });

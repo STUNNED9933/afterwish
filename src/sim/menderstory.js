@@ -94,7 +94,7 @@ export const M_QUESTS = {
   },
   job2_mender: {
     giver: 'm_mender', cls: 'mender', level: 30, minLevel: 30, second: true, name: 'The Second Job: Mender', goal: { kill: 8, map: 'keep' },
-    twist: { kind: 'leader', trial: true, name: 'The Ward Sister', type: 'shaman', affix: 'frostbound', level: 30, hp: 35, scale: 1.5, at: 1 },
+    twist: { kind: 'leader', trial: true, name: 'The Ward Sister', type: 'shaman', affix: 'frostbound', level: 30, hp: 13, scale: 1.5, at: 1 },
     offer: "I had a student who was on nights at the Warden's Keep. She was the best I ever taught. When we were all told to leave, she stayed, because there were still people in the beds.\n\nShe's still doing her rounds.\n\nPut eight of the things in that Keep to rest, and she'll come to see who is making the noise. She'll be guarding herself, so turn her blow aside and her guard will drop. Then please tell her that her shift is over. Use those words. She'll want to hear them from one of us.",
     waiting: "She's still on. Eight in the Warden's Keep, and she'll come to see what the noise is. Turn her blow first. And say it properly: the shift's over.",
     done: "Did she put her lamp down?\n\nThank you. I asked her to, on the last night, and she wouldn't.\n\nThere are three ways to go on from here, and I'll show you all of them. Take your time. I'm going to sit down for a minute.",

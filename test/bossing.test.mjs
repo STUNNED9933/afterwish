@@ -156,11 +156,11 @@ for (const [map, kind] of [['sickroom', 'ward'], ['wardengate', 'channel'], ['cr
   b.x = b.home.x + 12; b.returning = true; for (let i = 0; i < 40; i++) { p.hp = p.stats.maxHp; p.x = p.px = b.home.x - 24; run(w, 0.1); }
   ok(b.hp <= hp + b.maxHp * 0.001, 'the boss walks home and does not heal on the way', `${(hp / b.maxHp).toFixed(3)} -> ${(b.hp / b.maxHp).toFixed(3)}`);
 }
-{ // out in the world: up at the way in, or town
+{ // out in the world: always town (2.112.0; it was the way in, or town)
   const w = hero(); w.loadMap('greenwood', 'town'); const p = w.player; p.arriveT = 0; run(w, 1.6);
-  p.hp = 1; w.takeDamage(p.stats.maxHp * 3, null); ok(p.dead && !p.bossRevive && w.riseHere(p), 'knocked out in a field: may get up there');
-  w.command({ type: 'wakeHere' }); run(w, 0.1); ok(!p.dead && w.map.id === 'greenwood' && p.hp === p.stats.maxHp, 'Get up here: whole, at the way in, the same map');
-  p.arriveT = 0; p.hp = 1; w.takeDamage(p.stats.maxHp * 3, null); w.command({ type: 'wakeTown' }); run(w, 0.1); ok(!p.dead && w.map.safe, 'Return to town: town');
+  p.hp = 1; w.takeDamage(p.stats.maxHp * 3, null); ok(p.dead && !p.bossRevive && !w.riseHere(p) && w.fieldMap(), 'knocked out in a field: no getting up there');
+  w.command({ type: 'wakeHere' }); run(w, 0.1); ok(p.dead && w.map.id === 'greenwood', 'and asking for it does nothing');
+  w.command({ type: 'wakeTown' }); run(w, 0.1); ok(!p.dead && w.map.safe, 'Return to town: town');
 }
 // ---- the result, the grade and the best
 {

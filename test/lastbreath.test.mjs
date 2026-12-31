@@ -72,7 +72,7 @@ const left = (e) => e.hp / e.maxHp;
   const { w, p, es, run, fell } = field(['spitter', 'spitter', 'spitter'], { quests: { fn_burst: { s: 'active', n: 0 } } });
   p.quests.fn_burst = { s: 'active', n: 0 }; es[1].hp = es[2].hp = es[1].maxHp * 0.2;
   fell(es[0]); run(1); void w;
-  ok(p.quests.fn_burst.t === 2 && p.quests.fn_burst.n === 3, 'two neighbours count for it, and all three for the kills', JSON.stringify(p.quests.fn_burst));
+  ok(p.quests.fn_burst.t === 2 && p.quests.fn_burst.n === 7, 'two neighbours count for it: the three of them, and two more for each burst (2.112.0)', JSON.stringify(p.quests.fn_burst));
 }
 console.log(`${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

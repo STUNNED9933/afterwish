@@ -12,7 +12,6 @@ import { MASTER_FOR } from '../src/sim/jobs.js';
 import { CLASS_IDS } from '../src/sim/classes.js';
 import { guideTarget } from '../src/ui/guide.js';
 import { geared } from './balance.mjs';
-import { twistNeed, twistDone } from '../src/sim/questtwist.js';
 CONFIG.NIGHTMARE_ON = true; CONFIG.ENLIGHTEN_ON = true; // (2.5.2) these checks are of Nightmare and Enlightenment themselves, kept behind their switches (off in play: test/goals.test.mjs, test/skilltree.test.mjs)
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
@@ -50,13 +49,7 @@ for (const cls of CLASS_IDS) {
   w.loadMap('greenwood', 'town');
   for (let i = 0; i < JOB1.kills - 1; i++) { const e = w.spawnEnemy('grunt', { x: p.x + 2, z: p.z, level: 10 }); p.hp = p.stats.maxHp; w.hitEnemy(e, e.hp * 1e6, {}); step(w); }
   {
-    // its twist is part of the test (a parry, a riposte, a streak, a skill that catches several: each class's own)
-    const st = p.quests[q1];
-    if (!twistDone(QUESTS[q1], st)) {
-      const e = w.spawnEnemy('grunt', { x: p.x + 2, z: p.z, level: 10 }); p.hp = p.stats.maxHp; w.hitEnemy(e, e.hp * 1e6, {}); step(w);
-      ok(w.questState(q1) === 'active', `${cls}: a dozen without the twist is not the test passed`);
-      st.t = twistNeed(QUESTS[q1]);
-    }
+    // (2.112.0) the twelfth: its twist only makes it quicker (sim/questtwist.js)
     const e = w.spawnEnemy('grunt', { x: p.x + 2, z: p.z, level: 10 }); p.hp = p.stats.maxHp; w.hitEnemy(e, e.hp * 1e6, {}); step(w);
   }
   ok(w.questState(q1) === 'ready' && !p.job1, `${cls}: a dozen on the Trail: the test is passed, and the Job is not yours until you go back`);

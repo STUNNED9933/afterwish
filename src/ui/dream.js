@@ -53,11 +53,12 @@ export function createDream({ world, say, hands, keyOf, sound, leave, ready = ()
   /** Where the way leads now: a person, a light, a circle, or whoever is to be beaten. { x, z, d, npc, name, foe } */
   function lead(p) {
     const w = world(); if (!cur || !w) return null; const spots = cur.spots ? cur.spots() : cur.at ? [cur.at] : []; if (cur.ring && Math.hypot(p.x - cur.ring[0], p.z - cur.ring[1]) > cur.ring[2] * 0.9) return { x: cur.ring[0], z: cur.ring[1], d: Math.hypot(p.x - cur.ring[0], p.z - cur.ring[1]) };
-    const S = nearest(spots.filter(Boolean).map(([x, z]) => ({ x, z })), p); if (S) { const n = w.obstacles.find((o) => o.kind === 'npc' && o.name && Math.hypot(o.x - S.x, o.z - S.z) < 0.6); return { x: S.x, z: S.z, d: S.d, npc: !!n, name: n ? n.name.replace(/^A /, 'a ') : '' }; }
+    const S = nearest(spots.filter(Boolean).map(([x, z]) => ({ x, z })), p); if (S) { const n = w.obstacles.find((o) => o.kind === 'npc' && o.name && Math.hypot(o.x - S.x, o.z - S.z) < 0.6); return { x: S.x, z: S.z, d: S.d, npc: !!n, name: n ? n.name.replace(/^(A|The) /, (s) => s.toLowerCase()) : '' }; }
     const F = nearest(foesOf(w), p); return F && F.d > 7 ? { x: F.x, z: F.z, d: F.d, foe: true } : null;
   }
   let said = '', idle = 0, was = '';
   function tell(dt) { // the line kept true; and lit up when nothing has happened for a while
+    document.body.classList.toggle('dream-bare', !!cur.bare || (!cur.key && !foesOf(world()).length)); // nobody to fight: the skill bar is out of the way of where you are going
     const n = el.querySelector('.dr-do'); if (!n) return; const D = doing(world()), h = D ? `<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[D[0]] || ICON.walk}</svg><span>${D[1]}</span>` : ''; if (h !== said || !n.innerHTML) { said = h; n.innerHTML = h; n.style.display = h ? '' : 'none'; }
     const c = cur.count ? String(cur.count()) : cur.goal; if (c !== was) { was = c; idle = 0; } else if ((idle += dt) > 9) { idle = 0; n.classList.remove('nudge'); void n.offsetWidth; n.classList.add('nudge'); }
   }

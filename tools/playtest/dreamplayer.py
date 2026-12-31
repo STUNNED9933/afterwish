@@ -45,11 +45,12 @@ with sync_playwright() as pw:
         since += 1
         if since in (4, 24) and tabs < 6: tabs += 1; J('() => __tab(true)'); pg.wait_for_timeout(300); J('() => __tab(false)'); step(0.2); s = J(S); shot(f'back{tabs}'); s['mode'] != 'play' and bad.append('back from another window: ' + s['mode'])
         if since % 40 == 20: shot('during_' + last)
-        if s.get('foe') and s['foe']['d'] < 9:
+        if 'just before each blow' in s['do']: pg.keyboard.press('Space'); step(0.45); continue_ = True
+        elif s.get('foe') and s['foe']['d'] < 9:
             a = s['foe']['at']; pg.mouse.move(min(1270, max(5, a['x'])), min(700, max(5, a['y']))); pg.keyboard.press('qwerasdf'[ki % 8]); ki += 1
             if ki % 3 == 0: pg.mouse.click(min(1270, max(5, a['x'])), min(700, max(5, a['y'])), button='right')
             step(0.35)
-        elif s.get('lead') and s['d'] > 1.2: a = s['lead']; pg.mouse.click(min(1250, max(20, a['x'])), min(690, max(40, a['y'])), button='right'); step(0.3)
+        elif s.get('lead') and s['d'] > 1.2: a = s['lead']; H = s['hero']; dx, dy = a['x'] - H['x'], a['y'] - H['y']; k = min(1, 230 / max(1, (dx * dx + dy * dy) ** 0.5)); pg.mouse.click(min(1250, max(20, H['x'] + dx * k)), min(700, max(20, H['y'] + dy * k)), button='right'); step(0.3) # along the arrows, never under a button
         else: step(0.4)
         if s['n'] != nn: nn = s['n']; stuck = 0
         stuck += 1

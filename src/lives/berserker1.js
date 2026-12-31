@@ -54,7 +54,7 @@ export function* story(d) {
   yield d.goal('Wear Big Halvar down', { hint: "Leave the last blow to Maud", until: () => d.down(big), at: null, bar: () => 1 - (big.hp / big.maxHp - 0.2) / 0.8 });
   for (let go = 0; ; go++) {
     d.hold(big, 9); const n = d.struck(big); let t = 0;
-    yield d.goal('Now step back, and let Maud do it', { hint: "Don't touch him", until: (dt) => (t += dt) > 3.2 || d.struck(big) > n + (go ? 3 : 0) });
+    yield d.goal('Now step back, and let Maud do it', { hint: "Don't touch him", do: ['ring', 'Walk away from him, and do not press anything'], until: (dt) => (t += dt) > 3.2 || d.struck(big) > n + (go ? 3 : 0) });
     if (d.struck(big) <= n + (go ? 3 : 0) || go >= 2) break;
     yield d.say([['lv_perrin', 'Not you, Champion! Her! Look, he has to get up again now, I have to write all of this down.', { do: 'show', turn: 'you', view: 'close' }]]);
     d.raise(big, 0.4); yield d.goal('Wear him down again', { hint: 'And then hands off', until: () => d.down(big), bar: () => 1 - (big.hp / big.maxHp - 0.2) / 0.8 });

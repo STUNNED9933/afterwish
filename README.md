@@ -164,7 +164,20 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
-### F does it (2.111.4)
+### Dreams that lead you (2.111.4)
+
+Ko Ko, in the Shadowdancer's second dream: "tutorials blocking, alt tabbing makes it weird ... i don't know what i am supposed to do here, nothing tells me what to do, no indicators seem to lead me to progress", and "could be more cinematic, with screen effects".
+
+- Every goal in every dream has a line of plain instruction under its name (`doing` in `ui/dream.js`, worked out from what the goal waits for), and the quests' own arrows, beacon and
+  edge arrow lead to it (`dreamLead`). It lights up after nine seconds in which nothing happened.
+- No lesson opens in a dream (`teach`); another window does not open the pause menu, and lines wait for you to come back; a click anywhere is the next line; a right-click on a person
+  walks to them (it opened a talk window with nothing in it).
+- `ui/dreamfx.js`: a clock that strikes, a light on the dancer that widens as the dance gets better, the colour gone when nobody moves, smoke at the edges, light shafts. The view goes
+  in slowly while somebody speaks, and never loses the hero.
+- Our own test players saw none of it, because the game puts its lessons away for an automated browser (`lessonsOn`). `newplayer.py` hides that now, and `tools/playtest/dreamplayer.py`
+  plays a dream with a real mouse, lessons on, going to another window and back.
+
+### F does it, and the light in a tutorial (2.111.4)
 
 - F is "the obvious thing" in every talk, and in two windows it closed them on you: your instructor's "Become an Assassin" (and
   "See the paths and choose"), and the Sleeping Blade's "Enter floor". It presses them now, and they say so.

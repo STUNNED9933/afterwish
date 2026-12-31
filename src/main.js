@@ -1250,6 +1250,7 @@ function start(hot = {}) {
   // Both helpers must be available before the tutorial UI is constructed.
   // (2.12.0) a Test Realm hero's account has its own (a new player's: every tutorial comes as it would)
   function tutSeenSet() { return new Set((realmOn ? (realmLoad() || {}).tutSeen : settings.tutSeen) || []); }
+  function tutUnmark(id) { const L = [...tutSeenSet()].filter((x) => x !== id); if (realmOn) realmKeep({ tutSeen: L }); else { settings.tutSeen = L; storeSettings(settings); } } // (2.112.0) put off, not seen
   function tutMark(ids) {
     const all = tutSeenSet(), n = all.size;
     for (const id of ids || []) if (typeof id === 'string' && /^[a-z0-9]{1,24}$/.test(id)) all.add(id);
@@ -1505,14 +1506,17 @@ fighting: () => inFight(), // (2.77.4)
   // (2.77.2) lessons that begin at a button on the screen: taken in a talk, they wait until it is over. The Sleeping Blade's came up over Elder Wren with its button behind her window
   const LESSON_OUTSIDE = new Set(['spirit', 'bosses', 'expedition', 'lastbreath']);
   const LESSON_HERE = { spirit: () => true, bosses: () => true, expedition: () => true, brush: (p) => !!p.hidden, starlit: () => !!(world.map && world.map.starlit), fishing: () => true };
+  /** (2.112.0) A boss awake, or the one a quest or a trial has sent for you: no lesson opens on that, and one that was open waits (Ko Ko's picture: one lay over his 3rd Job's trial). */
+  const bigFoe = () => bossOn() || !!(world && world.player && world.enemies.some((e) => !e.dead && typeof e.named === 'string' && e.named.startsWith('twist:') && Math.hypot(e.x - world.player.x, e.z - world.player.z) < 34));
   function lessonDueTick(now) {
+    if (tutor.active && !tutor.replaying && lessonsOn && mode === 'play' && now >= dueAt && lessonOfFight(tutor.active) && !world.practice && bigFoe()) { const id = tutor.active; tutor.drop(); tutUnmark(id); if (!lessonDue.some((l) => l.id === id)) lessonDue.push({ id, at: now }); dueAt = now + 250; }
     if (dream.on) { lessonDue.length = 0; return; } // (2.111.4)
     if (!lessonDue.length || now < dueAt) return;
     dueAt = now + 250;
     for (let i = lessonDue.length - 1; i >= 0; i--) if (now - lessonDue[i].at > 180000 || tutSeenSet().has(lessonDue[i].id)) lessonDue.splice(i, 1);
     const p = world && world.player;
     if (!p || p.dead || mode !== 'play' || autoWalk || (guideWalk && guideWalkOn()) || sceneOn || tutor.active || cardQ.length || (loading && loading.open) || p.moveTarget || p.targetId || p.casting || p.hold || p.dash || p.leap || now - pressedAt < 1300 || now - lastTutEnd < 6000) return;
-    const quiet = !world.enemies.some((e) => !e.dead && !e.ally && Math.hypot(e.x - p.x, e.z - p.z) < 9);
+    const quiet = !bigFoe() && !world.enemies.some((e) => !e.dead && !e.ally && Math.hypot(e.x - p.x, e.z - p.z) < 9);
     const i = lessonDue.findIndex((l) => { const H = LESSON_HERE[l.id]; return H ? H(p) : lessonOfFight(l.id) ? quiet && now - fightLessonAt > 60000 && !(world.map && world.map.safe && !world.practice) : quiet; }); // (2.77.4) one lesson of a fight a minute, out where the fighting is
     if (i < 0) return;
     const [l] = lessonDue.splice(i, 1); if (lessonOfFight(l.id)) fightLessonAt = now; holdNow = true; try { teach(l.id); } finally { holdNow = false; }
@@ -6204,7 +6208,7 @@ if (!open) covers.push(cover(at, true));
     list.appendChild(box);
   }
 
-  const READ_VIEW = { zoom: 0.42, low: 0.5, y: 0.4, dz: 1.6 };
+  const READ_VIEW = { zoom: 0.46, low: 0.5, y: 0.2, dz: 2.9 };
   function renderRead() {
     const sg = SIGNS[reading];
     if (!sg) return;
@@ -6478,7 +6482,7 @@ if (!open) covers.push(cover(at, true));
       for (const b of box.querySelectorAll('[data-dream]')) b.addEventListener('click', () => { setMode('play'); openDream(b.dataset.dream); });
     }
     $('journal-story').innerHTML = told.map((s) => `<div class="so-far"><h4>${esc(s.title)}</h4><p>${esc(s.text)}</p></div>`).join('') + (told.length < STORY_SO_FAR.length ? '<p class="setting-desc">More is written here as the story goes on.</p>' : '<p class="setting-desc">The page after this one is blank. Not empty: blank, the way a page is before someone writes on it.</p>'); // (1.12.1) the end of Chapter 2 leaves the book open
-    $('journal-lore').innerHTML = SIGN_IDS.map((id) => {
+    $('journal-lore').innerHTML = [...SIGN_IDS.filter((id) => p.signs.includes(id)).reverse(), ...SIGN_IDS.filter((id) => !p.signs.includes(id))].map((id) => { // (2.112.0) what you have, on top
       const sg = SIGNS[id];
       return p.signs.includes(id)
         ? `<div class="lore gl-row">${glimmerIcon(id)}<b>${esc(sg.title)}</b><small>${MAPS[sg.map].name}</small><p class="gl-line">${esc(glimmerShort(id))}</p><p>${esc(sg.text)}</p></div>`

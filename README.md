@@ -164,6 +164,27 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Follow-up skills for everybody (2.112.0)
+Ko Ko, 31 December 2026: "the way dawnwing triggers her follow up skills feels really bad compared to others as it takes so long. make sure all classes can use their follow up skill pretty easily"; "also it is just confusing for dawnwing".
+- One rule for the twelve paths of `src/sim/combowork.js`: the third Q lights the other keys. A path's own way (a roll, a Q in the back, three shadows, three casks, 24 burns, broken ice, five stars, beside the whale, three sewn, any three hits for the Dawnwing) lights them sooner.
+- Lit keys stay lit until one is pressed (10 seconds; it was 3), and a lit key goes off whatever its cooldown says (`litFree`, `comboReady` in `shieldwork.js`). The next light comes 3.5 seconds after one is used. They light in the Limit Break as well. The Samurai's the same, with 3 seconds between.
+- The Dawnwing's follow-ups no longer cost her Lift or wait for it.
+- A fault: the Samurai's and the Bulwark's light shared its clock with the kill streak (`p.comboT`), so every kill put it out. Theirs is `p.swT` now.
+- `node tools/lit.mjs`: how soon and how often each path gets one. At level 45 on a boss the first now comes within 4.2 seconds for all fifteen (it was up to 8.2), and the longest wait between two is about 8 (the Whalesinger's was 46).
+- The damage of every path was fitted again after it (`tools/ledger.mjs`, `tools/fieldfit.mjs`), to the same middle as before.
+
+### One new skill at a time (2.112.0)
+As MapleStory does it. A job's page opens one new key at a time, the hero's own choice (`src/sim/pace.js`): from level 10 every 3 levels, from 30 every 2, from 60 and from 100 every 3. Skill points are as they were, and what a hero has learnt already stays. A thought over the hero's head (`src/ui/jobbubble.js`) says when a job or a new skill is waiting; a click walks there, or opens Skills. No skill stands on the bar before its job is taken.
+
+### Glimmers in their own place (2.112.0)
+`src/ui/glimmer.js`, `src/ui/glimmerwords.js`. The camera leans in low on the glimmer, so the place it stands in is behind the words. A letter looks like paper, a sign like wood, a carving like stone, a flag like cloth; what the hero thinks stands apart from what is written. Each of the 271 has a picture of what it is and one plain line of what it tells you, and the people named in it have their faces. The Journal lists what was found first, with the same line. A new glimmer needs its entry in `GLIMMER_WORDS` (test/glimmers.test.mjs).
+
+### Quests, falls and faces (2.112.0)
+- A quest's trick is a shortcut: kills alone finish it, and the trick counts for several. Only a job trial's foe must be beaten; it has less health (11 to 13 seconds) and comes up to you.
+- Knocked out on a hunting map: the nearest town, always. A friend can still raise you first.
+- No lesson opens on a boss, or on the foe a quest or a trial sent for you; one that was open waits.
+- The Dawnwing's spear goes first; four Mender teachers have faces; Elder Wren says her part in four lines.
+
 ### Dreams that lead you (2.111.4)
 
 Ko Ko, in the Shadowdancer's second dream: "tutorials blocking, alt tabbing makes it weird ... i don't know what i am supposed to do here, nothing tells me what to do, no indicators seem to lead me to progress", and "could be more cinematic, with screen effects".

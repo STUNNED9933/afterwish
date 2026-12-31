@@ -71,7 +71,7 @@ export const GLIMMER_WORDS = {
 /** Who somebody named in a glimmer is, in a few words: [face, who]. Only what anybody would know by then. */
 export const GLIMMER_PEOPLE = {
   Wren: ['wren', ''], Odile: ['odile', ''], Bram: ['bram', 'Haven\'s smith'], Pip: ['pip', 'the boy who waits at Haven\'s gate'], Tomas: ['tomas', 'Pip\'s father'],
-  Tobin: ['', 'the Queen\'s doctor'], Aldric: ['', 'Captain of the Queen\'s Shield'], Edric: ['', 'a soldier of the Keep, Bram\'s brother'], 'Queen Maren': ['', 'Queen of Asterfell'], 'the Queen': ['', 'Queen Maren of Asterfell'], 'The Queen': ['', 'Queen Maren of Asterfell'], Treasurer: ['', 'he looked after the Queen\'s money'], TREASURER: ['', 'he looked after the Queen\'s money'],
+  Tobin: ['', 'the Queen\'s doctor'], Aldric: ['', 'Captain of the Queen\'s Shield'], Edric: ['', 'a soldier of the Keep, Bram\'s brother'], 'Queen Maren': ['', 'Queen of Asterfell'], 'the Queen': ['', 'Queen of Asterfell'], 'The Queen': ['', 'Queen of Asterfell'], Treasurer: ['', 'he looked after the Queen\'s money'], TREASURER: ['', 'he looked after the Queen\'s money'],
   BRISA: ['wb_brisa', 'warden of Windbreak'], Tilde: ['sw_tilde', ''], MAUD: ['bh_maud', 'she rings Bellhollow\'s bell'], Kesh: ['rc_kesh', ''], Tor: ['rc_tor', ''], Sabine: ['tn_sabine', ''], Wick: ['ls_wick', ''],
   Vesper: ['vesper', 'he watched the tear for a year'], Juni: ['juni', 'the Iron Hounds\' scout'], Rowan: ['rowan', 'leader of the Iron Hounds'], Sorrel: ['sorrel', 'the Iron Hounds\' mage'], Ilse: ['ilse', 'the Iron Hounds\' healer'], Maelis: ['', 'daughter of the last queen'],
 };

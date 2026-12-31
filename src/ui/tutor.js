@@ -310,6 +310,7 @@ export function createTutor(env) {
       return true;
     },
     get active() { return run ? run.id : null; },
+    get replaying() { return !!(run && run.replay); },
     get step() { return run ? run.i : -1; },
     /** End the one playing (as if skipped), and any waiting. */
     cancel() { queue.length = 0; held.length = 0; drawHeld(); if (run) finish(true); },

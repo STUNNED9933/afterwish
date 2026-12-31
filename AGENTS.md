@@ -82,7 +82,9 @@ python3 -I test/tutor.py dist   # a browser test (needs Playwright's Chromium); 
 
 - **A quest**: an entry in `QUESTS` in `src/sim/story.js` (`giver`, `level`, `name`, `goal`, `offer`, `done`,
   `reward`; optional `after`, `twist`, `give`). Goals: `kill` (+ `enemy`, `map`), `reach`, `find`, `fish`,
-  `gather`, `upgrade` and more (see `hud.js` goal text). Every kill quest has a twist.
+  `gather`, `upgrade` and more (see `hud.js` goal text). Every kill quest has a twist, and
+  the twist is a shortcut: kills alone finish it (2.112.0; only a job's trial must be beaten). A glimmer (`SIGNS`) also
+  needs its picture and plain line in `src/ui/glimmerwords.js`.
 - **An NPC**: an entry in `NPCS` (same file). In Haven with `at: [x, z]`; out on a road with `map`, `by`, `off`.
   `look` colours, and `greet` / `idle` / `after` lines. Natural speech, no spoilers.
 - **An enemy**: `ENEMIES` in `src/sim/defs.js`, and its attacks in `KITS`. Every attack shows its wind-up; set

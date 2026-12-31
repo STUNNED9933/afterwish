@@ -33,7 +33,7 @@ export const pureMethods = {
     if (!def || slot === 'q' || !PURE[def.name] || this.trial || p.dead || p.cd[slot] > 0 || !this.abilityUnlocked(slot) || p.hold || this.charging) return false; if (this.troveOn && this.troveOn.kind === 'kindle' && def.sig === 'volcano') return false; // (2.88.0) the cold brazier wants her Volcano, with nobody near
     if ((p.sigRe && p.sigRe.slot === slot) || p.sigDouble || this.projectiles.some((pr) => pr.kind === 'orb' && !pr.dead && pr.pid === this.cur.pid && def.type === 'orb')) return false; // (a second press of what is already out)
     if (NEEDS[def.name] === 'sewn' && this.sewn) { if (this.sewn().length) return false; if (!quiet) this.emit('noTarget', { slot, x: p.x, z: p.z, why: 'sewn' }); return true; }
-    const R = REACH[def.name] || Math.max(6, (def.range || 0) * (this.mods[slot + 'Range'] || 1) + (def.radius || 0)) + 3;
+    const C = this.comboOf ? this.comboOf(slot) : null, R = Math.max(C && C.reach ? C.reach + C.r : 0 /* (2.112.0) lit, it finds them itself, further off */, REACH[def.name] || Math.max(6, (def.range || 0) * (this.mods[slot + 'Range'] || 1) + (def.radius || 0)) + 3);
     if (this.enemies.some((e) => !e.dead && !e.ally && e.state !== 'spawn' && dist(e.x, e.z, p.x, p.z) - (e.radius || 0) <= R)) return false;
     if (!quiet) this.emit('noTarget', { slot, x: p.x, z: p.z });
     return true;

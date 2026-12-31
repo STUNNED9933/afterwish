@@ -83,13 +83,13 @@ ok(foe.dead && gained[0] > 0 && gained[2] > 0, 'the killer and their party membe
 ok(gained[1] > 0, 'the stranger who struck it is paid too: nobody\'s kill is stolen', gained.join(' '));
 ok(expD1 === expD0, 'a stranger who only stood by is not');
 
-// knocked out: a stranger alone wakes in Haven; a party member with a mate standing gets up at the entrance
+// (2.112.0) knocked out on a hunting map: the region's town, for everybody, a mate still standing or not (Ko Ko: "dying in mobbing map should always bring back to town"; it was Haven, and the map's entrance for a party member)
 W.as(hB, (p) => { p.dead = true; p.hp = 0; });
 W.as(hD, (p) => { p.dead = true; p.hp = 0; });
 W.as(hC, (p) => { p.dead = true; p.hp = 0; });
-for (let i = 0; i < 60 * 30 && (copyOf(b).world.map.id !== 'town' || heroOf(c).p.dead); i++) sw.tick();
-ok(copyOf(b).world.map.id === 'town' && copyOf(d).world.map.id === 'town', 'strangers on their own, knocked out, wake in Haven');
-ok(copyOf(c) === copyOf(a) && !heroOf(c).p.dead, 'a party member gets up on the map while their mate still stands');
+for (let i = 0; i < 60 * 30 && (copyOf(b).world.map.id !== 'lanternrest' || heroOf(c).p.dead); i++) sw.tick();
+ok(copyOf(b).world.map.id === 'lanternrest' && copyOf(d).world.map.id === 'lanternrest', 'strangers on their own, knocked out, wake in the region\'s town');
+ok(copyOf(c).world.map.id === 'lanternrest' && copyOf(a).world.map.id === 'hollow' && !heroOf(c).p.dead, 'and so does a party member, while their mate fights on');
 
 // channels: the fullest with room, up to the cap; then a second
 const crowd = [];

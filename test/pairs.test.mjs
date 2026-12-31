@@ -1,6 +1,7 @@
 // (2.15.2) Skill pairs (sim/pairs.js): in each of the twelve subclasses one skill marks what it strikes and another does
 // something new to a marked enemy. Each pair cast for real, in order: the mark is laid, the second skill spends it and
 // does what its entry says; the second skill alone, with no mark, does none of it.
+globalThis.__allNew = true; // (2.112.0) every skill of a job at once: how they come one at a time is test/pace.test.mjs's
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { geared } from './balance.mjs';

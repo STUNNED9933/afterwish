@@ -36,7 +36,7 @@ ok(QUEST_CATS.path && Math.max(...Object.values(QUESTS).filter((q) => q.cat === 
   const sv = geared('warrior', 46, 2); sv.spec = 'berserker'; const w = new World({ mode: 'explore', cls: 'warrior', seed: 3, save: sv }), p = w.player, id = 'pq_berserker_3', st = (p.quests[id] = { s: 'active', n: 0 });
   w.map = Object.assign({}, w.map, { id: 'keep' }); p.twSkill = 'x';
   w.questEvent('kill', { type: 'knight', def: {}, id: 901 }); ok(!(st.t > 0) && st.n === 1, 'felled any other way: a kill, not the trick');
-  const e = { type: 'knight', def: {}, id: 902 }; w.twistHit(e, { source: 'x' }); w.questEvent('kill', e); ok(st.t === 1 && st.n === 2, 'felled with the skill: both', JSON.stringify(st));
+  const e = { type: 'knight', def: {}, id: 902 }; w.twistHit(e, { source: 'x' }); w.questEvent('kill', e); ok(st.t === 1 && st.n === 3, 'felled with the skill: worth more than one (2.112.0: a trick is a shortcut)', JSON.stringify(st));
 }
 { // one taken on a path since left can still be handed in
   const sv = geared('warrior', 35, 1); sv.spec = 'samurai'; const w = new World({ mode: 'explore', cls: 'warrior', seed: 3, save: sv }), p = w.player; p.spec = 'samurai'; p.quests.pq_berserker_1 = { s: 'ready', n: 8 }; const L = w.storyObjects('town', w.map, w.heroes[0]).filter((o) => /^tr_/.test(o.id)).map((o) => o.id);

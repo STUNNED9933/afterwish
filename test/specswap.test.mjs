@@ -1,6 +1,7 @@
 // (2.15.0) Ko Ko: "the skills should only change when the relevant next job skill is upgraded (at least 1 skill point),
 // not when job advanced just like maple". A subclass's own skill on a class key waits for a point on the 2nd Job's tab;
 // once learnt it keeps the class skill's rule and strikes harder. A hero who had it before keeps it.
+globalThis.__allNew = true; // (2.112.0) every skill of a job at once: how they come one at a time is test/pace.test.mjs's
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SWAP_UP } from '../src/sim/classskills.js';

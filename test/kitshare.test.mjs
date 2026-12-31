@@ -10,7 +10,7 @@ for (const spec of Object.keys(SPECS)) {
   // (two fights, taken together: a skill pressed four times in a fight can miss its best shot in one of them)
   const by = {};
   for (const seed of ['40', '7']) {
-    const out = execFileSync('node', [repo + 'test/bench-dps.mjs', spec], { env: { ...process.env, JSON: '1', AVG: '1', MID: '1', PCT1: '1', LEVEL: '100', RARITY: '4', PLUS: '5', JOB: '1', ENL: '2', SEEDS: '1', SEED0: seed, SECS: '240' }, maxBuffer: 1 << 24 }).toString();
+    const out = execFileSync('node', [repo + 'test/bench-dps.mjs', spec], { env: { ...process.env, ALLNEW: '1', JSON: '1', AVG: '1', MID: '1', PCT1: '1', LEVEL: '100', RARITY: '4', PLUS: '5', JOB: '1', ENL: '2', SEEDS: '1', SEED0: seed, SECS: '240' }, maxBuffer: 1 << 24 }).toString();
     const J = JSON.parse(out.split('\n').find((l) => l.startsWith('JSON ')).slice(5));
     for (const m of J.by.matchAll(/(\S+) ([\d.]+)%/g)) by[m[1]] = (by[m[1]] || 0) + Number(m[2]) / 2;
   }

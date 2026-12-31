@@ -122,7 +122,7 @@ export const M_SPECS = {
     blurb: 'A spear, a pair of wings, and no patience for standing at the back. She fights at arm\'s length, climbs with every blow, and comes down where it is worst with everyone under her wing.',
     perk: {
       name: 'Lift',
-      desc: `Every skill you land up close carries you higher: one step of Lift, up to ${LIFT.most}. Coming down on them (Alight, Snatch, Noonfall) spends it all: ${pct(LIFT.more)} harder and ${LIFT.wide} m wider for each step, and a shield of ${pct(LIFT.halo)} of their health for each step to you and every friend within ${LIFT.reach} m, for ${LIFT.keep} seconds.`,
+      desc: `Every skill that hits up close opens your wings a little more, ${LIFT.most} times. The next time you come down on them (Alight, Snatch, Noonfall) it all goes into the blow: ${pct(LIFT.more)} harder and ${LIFT.wide} m wider for each, and you and every friend within ${LIFT.reach} m are shielded for ${pct(LIFT.halo)} of your health for each, for ${LIFT.keep} seconds.`,
       apply: (m) => { m.lift = 1; },
     },
     kit: {

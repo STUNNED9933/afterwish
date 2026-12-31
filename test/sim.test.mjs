@@ -884,8 +884,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.loadMap('greenwood', 'town'); step(w);
   check('quests (1.74.29): walking into the map is not the whole of "The Road Out": its Husks are', w.questState('road') === 'active');
   { let k0 = 0; for (let i = 0; i < 4000 && k0 < 6; i++) { const e = w.enemies.find((x) => x.type === 'grunt' && !x.dead); if (e) { w.hitEnemy(e, 1e9); k0++; } step(w); } }
-  // (1.80) six Husks and two of their blows parried (its twist: test/questtwist.test.mjs)
-  check('quests (1.80): six Husks alone do not finish "The Road Out": two parries are asked too', w.questState('road') === 'active' && p.quests.road.n === 6, `${p.quests.road.n} ${w.questState('road')}`);
+  // (2.112.0) six Husks are enough: the parry is a quicker way (it was asked too: 1.80; test/questtwist.test.mjs)
+  check('quests (1.80): six Husks finish "The Road Out", parried or not', w.questState('road') === 'ready' && p.quests.road.n === 6, `${p.quests.road.n} ${w.questState('road')}`);
   { const e = w.enemies.find((x) => x.type === 'grunt' && !x.dead); w.twistParry(e); w.twistParry(e); }
   check('quests: six Husks on the road and two parries complete "The Road Out"', w.questState('road') === 'ready' && w.npcMarker('wren') === 'ready', `${p.quests.road.n}`);
   w.loadMap('town', 'greenwood'); step(w);
@@ -1325,7 +1325,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     w.enemies = [];
     // (2.80.0) her A is a stomp now (5.5 m), and Dawnquake (11 m) just after Q: sim/shieldwork.js, test/shieldwork.test.mjs. It was a Whirlwind wound up while held
     const out = dummy(w, 0, 7.5);
-    p.cd.w = 0; p.castLock = 0; p.comboT = 0; let before = out.hp;
+    p.cd.w = 0; p.castLock = 0; p.swT = 0; let before = out.hp;
     w.command({ type: 'cast', slot: 'w', x: 0, z: 0 }); w.runCommands();
     for (let i = 0; i < 40; i++) w.step(CONFIG.TICK);
     const short = out.hp === before && p.cd.w > 0;
@@ -3713,7 +3713,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   const open = q.questOpen.bind(q); q.questOpen = () => true; // (just the bank here, not when the quest is offered)
   q.acceptQuest('wolves');
   // (1.80) Something Howling asks for six now, and its twist (the one that howls) is still to do
-  check('bank: a side quest taken later counts them (only what it needs), and waits only for its twist', q.questState('wolves') === 'active' && qp.quests.wolves.n === 6 && qp.quests.wolves.pre === 6 && qp.bank.q['wolf@frost'] === 7);
+  check('bank: a side quest taken later counts them (only what it needs), and is ready (2.112.0: its twist is a shortcut)', q.questState('wolves') === 'ready' && qp.quests.wolves.n === 6 && qp.quests.wolves.pre === 6 && qp.bank.q['wolf@frost'] === 7);
   q.acceptQuest('husks');
   check("bank: Elder Wren's story quests start from nothing", qp.quests.husks.n === 0 && qp.bank.q['grunt@frost'] === 15);
   q.questOpen = open;

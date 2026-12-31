@@ -11,7 +11,7 @@ const pick = (process.env.LV ? process.env.LV.split(',').map(Number) : L.FIELD_L
 const OFF = [0, 3, -2, 5, -4], CAP = { 100: [0.7, 1.8], 200: [0.8, 1.35] };
 const T = Object.fromEntries(L.LEDGER_SPECS.map((s) => [s, (L.FIELD[s] || L.FIELD_LEVELS.map(() => 1)).slice()]));
 const one = (spec, lv, seed) => new Promise((res) => { const [r, p, j] = GEAR[lv];
-  execFile('node', [repo + '/test/bench-dps.mjs', spec], { env: { ...process.env, JSON: '1', AVG: '1', MID: '1', PCT1: '1', MOBS: '1', LEVEL: String(lv + OFF[seed % OFF.length]), RARITY: String(r), PLUS: String(p), SEEDS: '1', SEED0: String(seed), SECS: '30', ...(j ? { JOB: '1' } : {}), ...(lv >= 100 ? { ENL: '2' } : {}) }, maxBuffer: 1 << 24 }, (e, out) => {
+  execFile('node', [repo + '/test/bench-dps.mjs', spec], { env: { ...process.env, ALLNEW: '1', JSON: '1', AVG: '1', MID: '1', PCT1: '1', MOBS: '1', LEVEL: String(lv + OFF[seed % OFF.length]), RARITY: String(r), PLUS: String(p), SEEDS: '1', SEED0: String(seed), SECS: '30', ...(j ? { JOB: '1' } : {}), ...(lv >= 100 ? { ENL: '2' } : {}) }, maxBuffer: 1 << 24 }, (e, out) => {
     const l = String(out).split('\n').find((x) => x.startsWith('JSON ')); res(l ? JSON.parse(l.slice(5)).packs : null); }); });
 const WHO = process.env.ONLY ? process.env.ONLY.split(',') : L.LEDGER_SPECS, TWELVE = L.LEDGER_SPECS.slice(0, 12); // ONLY: only these are fitted, to the middle the twelve have
 async function measure(list = L.LEDGER_SPECS) {

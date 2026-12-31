@@ -13,7 +13,7 @@ const SEEDS = process.env.SEEDS || '3', SECS = process.env.SECS || '120';
 const pick = process.env.RUNGS ? process.env.RUNGS.split(',').map(Number) : L.LEDGER_RUNGS.map((_, i) => i);
 const run = (rung, specs) => new Promise((res) => {
   const R = L.LEDGER_RUNGS[rung];
-  const env = { ...process.env, AVG: '1', MID: '1', LEVEL: String(R.level), RARITY: String(R.rarity), PLUS: String(R.plus), SEEDS, SECS, ...(R.job ? { JOB: '1' } : {}), ...(process.env.PACKS ? { MOBS: '1' } : {}) };
+  const env = { ...process.env, ALLNEW: '1' /* (2.112.0) with the job's page full: the levels it fills over are sim/pace.js NEW_FIT's */, AVG: '1', MID: '1', LEVEL: String(R.level), RARITY: String(R.rarity), PLUS: String(R.plus), SEEDS, SECS, ...(R.job ? { JOB: '1' } : {}), ...(process.env.PACKS ? { MOBS: '1' } : {}) };
   execFile('node', [repo + '/test/bench-dps.mjs', specs.join(',')], { env, maxBuffer: 1 << 24, timeout: 1800000 }, (err, out) => {
     const got = {};
     for (const line of String(out).split('\n')) {

@@ -1,5 +1,6 @@
 // (2.7.0) Kits 8 (docs/design/kits-8-strings-evolve.md): Q strings and the weight of a finisher.
 // Run with: node test/kits8.test.mjs
+globalThis.__allNew = true; // (2.112.0) every skill of a job at once: how they come one at a time is test/pace.test.mjs's
 import { World } from '../src/sim/world.js';
 import { Q_PACE } from '../src/sim/weave.js'; // (2.68.0) each kit's own pace between presses (it was QSTR.gap, 0.2 s, and Q_FREE, 0.35 s): the checks below wait it out
 import { CONFIG } from '../src/config.js';

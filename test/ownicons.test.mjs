@@ -27,13 +27,11 @@ for (const spec of Object.keys(SPECS)) {
     const S = w.player.stats;
     ok(a.dmg(S, 100) >= b.dmg(S, 100) * 0.99, `${spec}: ${a.name} strikes at least as hard as ${b.name}`, `${Math.round(a.dmg(S, 100))}, was ${Math.round(b.dmg(S, 100))}`);
   }
-  // the first point of a new 2nd Job goes to the skill that changes a key
+  // the points of a 2nd Job reach every skill that changes a key (2.112.0: one new skill every two levels, in the order of sim/pace.js; at 45 all of them)
   const n = hero(45), tree = n.tree(), swaps = tree.filter((t) => t.src === 'spec' && t.kind === 'active' && ['z', 'x', 'c'].includes(t.slot));
   for (const t of tree) if (t.tab === 'j2' && t.kind === 'active') n.player.sk[t.id] = 0;
-  const left = n.tabPoints.bind(n); let budget = swaps.length; n.tabPoints = (tab) => (tab === 'j2' ? Math.min(budget, left(tab)) : 0);
-  const learn = n.treeLearn.bind(n); n.treeLearn = (id, q) => { const r = learn(id, q); if (r) budget--; return r; };
   n.treeAuto('j2');
-  ok(swaps.every((t) => n.treeLevel(t) > 0), `${spec}: Auto Assign learns ${swaps.map((t) => t.name).join(', ')} first`);
+  ok(swaps.every((t) => n.treeLevel(t) > 0), `${spec}: Auto Assign learns ${swaps.map((t) => t.name).join(', ')}`);
 }
 console.log(`ownicons: ${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

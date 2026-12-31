@@ -164,6 +164,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### One key at a time, to try (2.111.1)
+
+- `src/sim/pace.js`: a slower opening of a hero's skills (R at 10, T 13, A 16, S 22, D 33, F 38; pairs from 36, keys that light up from 42). Only in the Test Realm, at `?try=onekey`, beside `?try=fourkeys` (the game as it is), until Ko Ko has said which he wants. It changes nobody's skills or points.
+
 ### A calmer start (2.111.0)
 
 - Ko Ko: "i am worried early game has too much clutter for players to truely enjoy and get into the game". A new hero's first second had nine buttons, three pop-ups, a dozen names and two rows of advice. Now it has three buttons, one quest, and names over the people who need you. `src/ui/calm.js` is the whole list of what comes when: a button or a note at a time, by the highest level on the account, so a second hero sees everything. Nothing is locked: every key works.

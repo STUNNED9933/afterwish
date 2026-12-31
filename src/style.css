@@ -7384,3 +7384,4 @@ body.on-floor #quest-track, body.on-floor #guide-switch, body.on-floor #wave-box
 #pause .ps-ic { background: linear-gradient(180deg, #4a3826, #261b12); }
 #graphics, #pause select { background-color: #201811; border-color: #5c4b38; }
 #festival .fest-buy:disabled :is(b, strong, span:first-child) { color: #c9bca6; }
+:is(.menu-card, #inventory, #players-panel) select:not(#journal select) { background-color: var(--slate-2) !important; border-color: var(--line) !important; } /* (2.109.1) the last night-blue lists */

@@ -1,5 +1,6 @@
 // (2.12.0) The Test Realm (sim/realm.js, sim/realmhero.js, ui/realm.js): test heroes built as a player of their level
 // has them, the realm's EXP rate and Level button, its power counts, and the set-ups in "Try what's new".
+import { LIVES } from '../src/sim/lives.js';
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { realmHero, storyChain, realmGear, seenDrops } from '../src/sim/realmhero.js';
@@ -53,6 +54,7 @@ for (const t of TRY_NEW.filter((x) => x.lands)) for (const as of [t.spec, 'bulwa
   if (t.lands === 'merchant') ok(w.merchant && w.merchant.stock.length >= 8 && w.player.tickets >= 200, `${t.id} as ${as}: the merchant is there, and money for him`);
   if (t.lands === 'rune') { const ev = w.happening; w.player.x = w.player.px = ev.x; w.player.z = w.player.pz = ev.z; run(w, 1); ok(w.player.rune && w.player.rune.k === 'lances' && w.player.runeLeft > 0, `${t.id} as ${as}: walked into, and taken`); }
   if (t.lands === 'plants' && as === t.spec) ok(w.enemies.filter((e) => !e.dead && e.realmBrought).length === 9 /* (the meadow has its own as well) */ && w.abilityUnlocked('w') && w.abilityUnlocked('x') && w.kit.x.sig === 'elder', `${t.id}: nine to try them on, and both keys open`);
+  if (t.lands === 'dream') ok(w.map.id === 'town' && LIVES[as] && LIVES[as].length > 0, `${t.id} as ${as}: in town, and there is a dream to have`);
   if (t.lands === 'windows') ok(w.map.id === 'town', `${t.id} as ${as}: in town`);
   if (t.lands === 'journal') ok(w.map.id === 'town', `${t.id} as ${as}: in town`, w.map.id);
   if (t.lands === 'mounts') { w.command({ type: 'mount' }); run(w, 2); ok(mountsOf(w.player).length === 5 && w.player.mnt && w.player.mnt.s === 'on', `${t.id} as ${as}: owns all five, and rides`, JSON.stringify(w.player.mnt)); }

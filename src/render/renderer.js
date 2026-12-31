@@ -98,7 +98,6 @@ import { landBlow, landLine } from './hitfx.js';
 import { bossBlow, bossGather, STUFF } from './bossfx.js'; // (2.39.0) the bosses' dances
 import { SOFT } from './vfx.js'; // (2.38.0)
 import { buildDungeon } from './dungeonfx.js'; // (2.107.0)
-import { RunView } from './runfx.js'; // (2.68.0)
 import { RKeyView } from './rkeyfx.js';
 import { caskBoom } from './powderfx.js'; // (2.83.0)
 import { ChainView } from './redfx.js'; // (2.81.0) the Berserker's chains
@@ -8121,7 +8120,6 @@ export class Renderer {
     this.syncLoot(world);
     this.syncChests(world);
     this.syncTelegraphs(world);
-    if (this.runView || (world.delve && world.delve.run)) (this.runView ||= new RunView(this.scene, this.vfx)).step(world, dt); // (2.68.0) the Echo Rift
     this.syncMarkers(world);
     this.syncAim(world, heroPos);
     this.syncSkillAim(); // (0.99.4)

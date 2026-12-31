@@ -15,7 +15,6 @@ import { dCos, dSin, dHypot } from './dmath.js';
 import { makeRng } from './rng.js';
 import { G_POOL, G_TUNE, gLowHp } from './gauntlet.js';
 import { FIELD_BOSSES, fieldKind } from './fieldboss.js';
-import { SPIRIT, spiritFoes } from './spirit.js';
 import { ELITE } from './endgame.js';
 import { MAPS, buildMap } from './maps.js';
 import { dayOf } from './bosshall.js';
@@ -27,9 +26,23 @@ export const FLOORS = {
   elite: 6, // a strong one is worth this many ordinary ones
   late: 0.07, lateDmg: 0.025, // past the sixtieth: each floor this much more health and bite again
   lives: 3, whisk: 2.4, // seconds between the gauge full and the boss's room
+  crowd: 0.6, // a pack comes all at once: each bites this much as hard as it would alone
+  packShare: 0.022, // each of a pack: never less health than this share of the floor's boss
+  exp: 0.33, // of a field enemy's experience and gold: the fields are where a hero levels
   daily: 3, thin: 1 / 3, // full pay this many clears a day
   wall: { parry: 2, broken: 1.9 }, // at a wall a parry fills the Break this many times as fast, and a Broken boss takes this much (1.3 elsewhere): hands are the other way through, beside strength
 };
+/** Whose enemies stand on a floor for a hero of this level: the field nearest below it (never the Lacuna's or Caelum's). */
+export function spiritFoes(level) {
+  let best = null;
+  for (const [id, m] of Object.entries(MAPS)) {
+    if (!m || m.safe || m.lacuna || m.caelum || !(m.spawns > 8) || !m.roster) continue;
+    const types = Object.keys(m.roster).filter((t) => ENEMIES[t] && !ENEMIES[t].boss);
+    if (types.length < 2 || (m.level || 1) > Math.max(1, level)) continue;
+    if (!best || (m.level || 1) > best.level || ((m.level || 1) === best.level && id < best.id)) best = { id, level: m.level || 1, types };
+  }
+  return best || { id: 'greenwood', level: 1, types: ['grunt', 'spitter'] };
+}
 export const floorLevel = (n) => (n >= FLOORS.rise ? FLOORS.to : FLOORS.from + Math.round(((n - 1) * (FLOORS.to - FLOORS.from)) / (FLOORS.rise - 1)));
 export const floorKind = (n) => (n % 10 === 0 ? 'big' : n % 5 === 0 ? 'small' : 'plain');
 export const floorStars = (n, secs) => (secs > FLOORS.limit ? 0 : secs <= FLOORS.stars[1] ? 3 : secs <= FLOORS.stars[0] ? 2 : 1);
@@ -222,7 +235,7 @@ export const floorMethods = {
   floorSee(i) { const D = this.delve, P = this.map.dun, S = D.seen.split(''); S[i] = '2'; for (const [a, b] of P.links) { if (a === i && S[b] === '0') S[b] = '1'; if (b === i && S[a] === '0') S[a] = '1'; } D.seen = S.join(''); },
   /** A room's next clumps, each round a spot of its own, a little way off from the hero. */
   floorClumps(i) {
-    const D = this.delve, P = this.map.dun, R = P.rooms[i], Q = D.plan[i], V = Q.waves[++Q.at], p = this.player, T = floorTwist(D.floor), at = [], fit = floorFit(D.floor), hp = Math.max(1, D.crowd0 * SPIRIT.packShare * fit[0] * (T && T.id === 'many' ? 0.55 : 1)), bite = SPIRIT.crowd * Math.min(1, 0.45 + 0.03 * D.floor) * (1 + FLOORS.lateDmg * Math.max(0, D.floor - FLOORS.rise));
+    const D = this.delve, P = this.map.dun, R = P.rooms[i], Q = D.plan[i], V = Q.waves[++Q.at], p = this.player, T = floorTwist(D.floor), at = [], fit = floorFit(D.floor), hp = Math.max(1, D.crowd0 * FLOORS.packShare * fit[0] * (T && T.id === 'many' ? 0.55 : 1)), bite = FLOORS.crowd * Math.min(1, 0.45 + 0.03 * D.floor) * (1 + FLOORS.lateDmg * Math.max(0, D.floor - FLOORS.rise));
     for (let c = 0; c < V.c; c++) {
       let best = null, bs = -1e9; // the best of a few throws: away from the hero, away from the other clumps
       for (let k = 0; k < 14; k++) { const x = R.x + (D.rng() - 0.5) * (R.w - 6), z = R.z + (D.rng() - 0.5) * (R.h - 6); if (!dunWalk(P, x, z)) continue; const d = dHypot(x - p.x, z - p.z), s = Math.min(9, d) * 2 - Math.abs(d - 9) * 0.4 + Math.min(9, ...at.map((o) => dHypot(o.x - x, o.z - z)), 9); if (s > bs) { bs = s; best = { x, z }; } }
@@ -232,7 +245,7 @@ export const floorMethods = {
         if (!e) continue; e.x = e.px = s.x; e.z = e.pz = s.z; e.maxHp = e.hp = Math.round(hp * (0.9 + D.rng() * 0.2)); e.dmgMult = (e.dmgMult || 1) * bite; e.worth = strong ? FLOORS.elite : 1; e.dunRoom = i; mine.push(e); (D.out ||= []).push({ id: e.id, worth: e.worth });
         if (strong) { this.makeElite(e, D.floor > 30 ? 2 : 1); e.maxHp = e.hp = Math.round(e.maxHp * 1.6); }
         else if (T && (T.id === 'swift' || T.id === 'volatile' || T.id === 'shielded')) { e.elite = [T.id]; e.swift = T.id === 'swift'; e.dmgMult *= ELITE.dmg; if (T.id === 'shielded') e.shield = e.maxShield = Math.round(e.maxHp * 0.4); } // (one trick, an ordinary body)
-        e.expValue = (e.expValue || 0) * SPIRIT.exp; e.goldValue = Math.round((e.goldValue || 0) * SPIRIT.exp); e.home = null; e.aggro = true; e.realm = true;
+        e.expValue = (e.expValue || 0) * FLOORS.exp; e.goldValue = Math.round((e.goldValue || 0) * FLOORS.exp); e.home = null; e.aggro = true; e.realm = true;
       }
       if (T && T.id === 'banner' && mine.length > 2) { const b = mine.find((e) => e.worth === 1); b.banner = true; b.maxHp = b.hp = Math.round(b.maxHp * 1.8); b.radius *= 1.15; for (const e of mine) if (e !== b) e.floorGuard = b.id; }
     }

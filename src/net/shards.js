@@ -1270,7 +1270,7 @@ export class ServerWorld {
       // (0.82.2) a friend's Wishkeep: into their copy of it, as a visitor (they keep it; you may fight its nights)
       return this.moves.push({ pid: pl.pid, copy: pl.copy, to, from: mapOf(pl.copy.world), extra: { joinKey: o.copy.key } });
     }
-    if (to === 'delve') return this.send(pl.conn, { t: 'chat', text: `${o.name} is in a ${o.copy && o.copy.world && o.copy.world.delve && o.copy.world.delve.run ? 'rift' : 'delve'}: it cannot be joined part-way.` });
+    if (to === 'delve') return this.send(pl.conn, { t: 'chat', text: `${o.name} is in a delve: it cannot be joined part-way.` });
     pl.copy.world.as(pl.copy.world.heroByPid(pl.pid), () => pl.copy.world.command({ type: 'travel', to, pid: pl.pid, friend: true })); // (1.92) to a party member: anywhere they are, not only a town
   }
 

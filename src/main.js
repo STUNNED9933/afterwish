@@ -6,7 +6,6 @@ import { RUNES } from './sim/runes.js'; // (2.77.4)
 import { watchBits } from './ui/bits.js'; // (2.62.0) facts in pieces, prices with pictures
 import './ui/toggle.js'; // (2.61.1) first: a class asked for with nothing is off
 import { PartyFrames, partyRows } from './ui/party.js'; // (2.58.0)
-import { RunUi, cardSaid } from './ui/echorun.js'; // (2.68.0) the Echo Rift
 import { starlightOf, starlitSteps } from './sim/starlit.js'; // (2.57.0)
 import { EVO_TIER_JOB } from './sim/evolve.js'; // (2.8.0) Evolutions; (2.12.3) job upgrades
 import { aimPreview, skillPreview, previewKind } from './ui/aim.js';
@@ -62,7 +61,6 @@ import { REGION_PRIZE, ALL_REGIONS_PRIZE, regionLog } from './sim/regionlog.js';
 import { renderRoad, renderBurnInfo } from './ui/emberroad.js'; // (2.38.0)
 import { roadReady, roadRes, EMBER_CHEST } from './sim/emberroad.js';
 import { stashBetter } from './sim/altgear.js'; // (2.67.0)
-import { GIFTS } from './sim/echorun.js'; // (2.68.0)
 import { CASH_SHOP } from './sim/cashshop.js'; // (2.6.5)
 import { petalHead, petalPrice, reportsHtml, newsText, deskHtml } from './ui/petals.js'; // (2.71.0) Moonpetals and bug reports
 import { petalItem } from './sim/petals.js';
@@ -1011,7 +1009,6 @@ function start(hot = {}) {
   }
   // (2.68.0) what a stretch opens with, after the first
   const RUN_LINES = ['It remembers less of itself', 'The dark is quicker here', 'Hardly any of it is left'];
-  let runUi = null, runBarAt = 0;
   /** (2.66.0) Whether a Burning is on (the dock's button), and once an event a tip that it is. Ko Ko: "could use a tip to let players know to use it and that it exists". */
   let burnAskAt = 0;
   function burnHello(now) {
@@ -10626,11 +10623,6 @@ if (!open) covers.push(cover(at, true));
     pidOf: (name) => { const pl = net && net.roster ? (net.roster.players || []).find((x) => x.name === name && x.pid !== net.pid) : null; return pl ? pl.pid : null; },
     inspect: (pid) => { if (net && net.room) net.room.send({ t: 'cmd', cmd: { type: 'inspect', pid } }); },
   });
-  // (2.68.0) the Echo Rift: its window, the line of the way, the cards (ui/echorun.js)
-  runUi = new RunUi({
-    now: () => world, send: (c) => applyNow(c), cell: (it) => itemCell(tooltip, it, {}), teach: () => teach('echorift'), taught: () => tutor.done('echorift'),
-    sound: { turn: (best) => { sfx.clip('bookFlip3', { vol: 0.3, rate: 1.1 }); if (best) { sfx.levelUp(); hud.screenFlash(0.3); } else sfx.note('bells', 76, { vol: 0.16 }); } },
-  });
   $('btn-ranks').addEventListener('click', () => { rankings.toggle(); if (rankings.open) teach('rankings'); });
   $('btn-map').addEventListener('click', () => actions.toggleMap()); // (1.102)
   $('minimap').addEventListener('click', () => actions.toggleMap()); // (2.15.2) the minimap opens the map
@@ -11083,6 +11075,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     if (tryIt && tryIt.lands === 'windows') { let n = 0; const go = () => { if (loading.open && n++ < 300) return setTimeout(go, 100); if (realmOn && mode === 'play') actions.toggleInventory(); }; later(1200, go); } // (2.109.0)
     if (tryIt && tryIt.lands === 'journal') { let n = 0; const go = () => { if (loading.open && n++ < 300) return setTimeout(go, 100); if (realmOn && mode === 'play') setMode('journal'); }; later(1200, go); } // (2.107.0)
     if (tryIt && tryIt.lands === 'merchant') { let n = 0; const go = () => { if (loading.open && n++ < 300) return setTimeout(go, 100); if (realmOn && mode === 'play' && world.merchant) { talkTo = 'merchant'; talkNote = ''; setMode('talk'); } }; later(1200, go); } // (2.108.0)
+    if (tryIt && tryIt.lands === 'dream') { let n = 0; const go = () => { if (loading.open && n++ < 300) return setTimeout(go, 100); const L = allLives().find((o) => o.spec === world.player.spec); if (realmOn && mode === 'play' && L) openDream(L.id); }; later(2600, go); } // (2.110.2) ?try=dream&as=corsair
     if (tryIt && tryIt.lands === 'bosses') later(1200, () => showBossHall('wardengate')); // (2.107.0)
     realmNoteShut = false;
     drawRealmBar();
@@ -12729,26 +12722,6 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'lootSwept':
         hud.feedText(`The rift's spoils came with you: ${ev.got} piece${ev.got === 1 ? '' : 's'}${ev.scrapped ? `, and ${ev.scrapped} scrapped for want of room` : ''}.`);
         break;
-      // (2.68.0) the Echo Rift (sim/echorun.js, ui/echorun.js)
-      case 'runNo': if (!net || ev.hero === net.pid) hud.hint(ev.why); break;
-      case 'runRoom':
-        if (ev.boss) hud.banner(ev.boss, 'The end of the way. The dark has stopped to watch'); else hud.banner(ev.n === 1 ? `An echo of ${ev.place}` : `Stretch ${ev.n}`, ev.n === 1 ? 'Clear each lane, and keep ahead of what follows' : RUN_LINES[ev.n - 2]);
-        sfx.wave(!!ev.boss);
-        break;
-      case 'runDark': sfx.killing(1.4); hud.float(renderer, ev.x, 3, ev.z, 'The dark sets out', 'word warn'); break;
-      case 'runBite': if ((ev.hero ?? 0) === (net ? net.pid : 0)) { sfx.impact(); renderer.shake = Math.max(renderer.shake || 0, 0.18); hintOnce('runbite', 'The dark has you. Run!', 6); } break;
-      case 'runGlint': sfx.note('bells', 72 + (ev.n % 12), { vol: 0.07 }); if (ev.up) { hud.float(renderer, ev.x, 2.4, ev.z, 'Faster', 'word'); sfx.dodge(); } break;
-      case 'runGate': sfx.shatter(); break;
-      case 'runBar': renderer.runView && renderer.runView.bar(ev); if (!(runBarAt > performance.now())) { runBarAt = performance.now() + 120; sfx.clip('s_ground1', { vol: 0.16, rate: 1.2 }); } break;
-      case 'runDoors': sfx.levelUp(); hud.hint('Go through a door: the gift over it is yours.', 5); break;
-      case 'runGift': hud.feedText(`${GIFTS[ev.g].name}: ${GIFTS[ev.g].line}`); break;
-      case 'runPaid': if (!net || ev.hero === net.pid) hud.feedText(`The vein gave ${ev.n} Ore`); break;
-      case 'runCard': if (!net || ev.hero === net.pid) runUi.cards(); break;
-      case 'runSettled': if ((!net || ev.hero === net.pid) && ev.got.length) hud.feedText(`Your last cards were turned for you: ${ev.got.map(cardSaid).join(', ')}`); break;
-      case 'runEnd':
-        if (ev.won && net && ev.hero !== undefined && ev.hero !== net.pid) break;
-        if (ev.won) { sfx.levelUp(); hud.screenFlash(0.5); setTimeout(() => runUi.finish(ev), 1400); if (!net) recordRift(ev.cls, ev.spec, ev.tier, ev.secs); } else { runUi.close(); hud.banner('The rift closed', `The run ended in stretch ${ev.room}`); }
-        break;
       case 'riftNoShard':
         hud.feedText('A rift costs a starglass shard. The things on the road carry them.');
         sfx.denied();
@@ -13279,20 +13252,6 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'floorEnd':
         if (net && ev.hero !== undefined && ev.hero !== net.pid) break;
         if (ev.won) { sfx.levelUp(); hud.screenFlash(0.4); } later(ev.won ? 700 : 300, () => floorCard(ev));
-        break;
-      case 'spiritRoom': // (2.21.0) the Spirit Realm (sim/spirit.js)
-        hud.banner(`${ev.name} · hall ${ev.n} of ${ev.of}`, ev.line);
-        sfx.wave(ev.n === ev.of);
-        break;
-      case 'spiritClear':
-        hud.hint('The hall falls quiet. The next one opens...', 2);
-        break;
-      case 'spiritEnd':
-        if (ev.won && net && ev.hero !== undefined && ev.hero !== net.pid) break; // (a clear: each hero's own result; a loss is everyone's)
-        if (ev.won) hud.banner(`Grade ${ev.grade}`, `${ev.sand} Recasting Sand, and a chest.`); // (2.107.0: the halls gave way to the floors; a run begun before that ends here)
-        else {
-          hud.banner(ev.left ? 'You left the Spirit Realm' : 'The blade sleeps', ev.left ? 'The run is lost. Draw it again when you are ready.' : `Out of time in hall ${ev.room} of ${ev.of}. The tear leads back: draw it again when you are ready.`);
-        }
         break;
       case 'delveRoom':
         hud.banner(`${ev.name} · room ${ev.n} of ${ev.of}`, ev.line);
@@ -15575,7 +15534,7 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     hud.update(world, renderer, dt);
     cancelFrame(dt); // (2.72.0)
     if (dmgLines) dmgLines.tick(dt, (x, y, z) => renderer.project(x, y, z)); // (2.72.0)
-    runUi.frame(renderer); floorHud.step(world);
+    floorHud.step(world);
     if (pings) pings.update(world, renderer, dt, net ? net.pid : 0); // (2.65.0)
     partyDraw();
     const tHud = performance.now();

@@ -30,7 +30,8 @@ import { SPEC_RATINGS } from '../src/ui/findmain.js';
 import { FIFTH } from '../src/sim/fifth.js';
 import { STARLIT, starlitSteps } from '../src/sim/starlit.js'; // (2.59.0)
 import { STARLIT_IDS, MAPS as GAME_MAPS } from '../src/sim/maps.js';
-import { SPIRIT, SPIRIT_ROOMS, spiritPay, spiritLevel } from '../src/sim/spirit.js'; // (2.21.0)
+import { FLOORS, PRIZES, floorLevel, floorPay, floorTwist } from '../src/sim/floors.js'; // (2.110.2)
+import { BOSS_DIFF, BOSS_DIFF_IDS, LAIR_PAY } from '../src/sim/bossdiff.js';
 import { BOSS_HALL } from '../src/sim/bosshall.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -347,9 +348,9 @@ ${notes.length ? `<h2>Newest changes</h2>\n<ul class="news">${notes.slice(0, 5).
   const clsNames = Object.fromEntries(D.classes.map((c) => [c.id, c.name])), specNames = Object.fromEntries(D.specs.map((s) => [s.id, s.name]));
   put('rankings/index.html', page({
     site, depth: 1, current: 'rankings', title: 'Rankings | Afterwish',
-    desc: 'Where every hero in Afterwish stands: Combat Power, Spirit Realm depth, boss clears and level.',
+    desc: 'Where every hero in Afterwish stands: Combat Power, highest floor, boss clears and level.',
     top: banner({ art: ART.rankings, pos: '40%', title: 'Rankings', lede: 'The first 50 heroes on the server world. Play online and your hero is listed as soon as it is saved.' }),
-    body: `<p id="rk-pick" role="group" aria-label="Order by"><button type="button" class="cta quiet" data-by="cp" aria-pressed="true">Combat Power</button><button type="button" class="cta quiet" data-by="realm" aria-pressed="false">Spirit Realm</button><button type="button" class="cta quiet" data-by="boss" aria-pressed="false">Boss clears</button><button type="button" class="cta quiet" data-by="level" aria-pressed="false">Level</button></p>
+    body: `<p id="rk-pick" role="group" aria-label="Order by"><button type="button" class="cta quiet" data-by="cp" aria-pressed="true">Combat Power</button><button type="button" class="cta quiet" data-by="realm" aria-pressed="false">Highest floor</button><button type="button" class="cta quiet" data-by="boss" aria-pressed="false">Boss clears</button><button type="button" class="cta quiet" data-by="level" aria-pressed="false">Level</button></p>
 <div id="rk-out" aria-live="polite"><p class="soft">Reading the Rankings…</p></div>
 <noscript><p>The Rankings need JavaScript, or open them inside the game.</p></noscript>
 <style>#rk-pick .cta { margin-top: 0; padding: 0.5rem 1.1rem; font-size: 1.02rem; cursor: pointer; font-family: inherit; } #rk-pick [aria-pressed="true"] { background: linear-gradient(#ffd067, #ea8d2c); color: #2b1a02; } #rk-out { max-width: 62rem; } #rk-out tr.top td { font-size: 1.12rem; } #rk-out tr.top td:first-child { color: var(--gold); font-weight: 700; }</style>
@@ -365,7 +366,7 @@ ${notes.length ? `<h2>Newest changes</h2>\n<ul class="news">${notes.slice(0, 5).
     try {
       const r = await fetch(SERVER + '/ladder?by=' + by), j = await r.json();
       if (!j.rows || !j.rows.length) { out.innerHTML = '<p>Nobody is listed yet. <a href="../">Be the first.</a></p>'; return; }
-      const extraH = by === 'realm' ? '<th>Depth</th><th>Best time</th>' : by === 'boss' ? '<th>Strongest boss beaten</th><th>Best time</th>' : '';
+      const extraH = by === 'realm' ? '<th>Floor</th><th>Best time</th>' : by === 'boss' ? '<th>Strongest boss beaten</th><th>Best time</th>' : '';
       const extra = (x) => (by === 'realm' ? '<td class="n">' + (x.realm ? x.realm[0] : '–') + '</td><td class="n">' + (x.realm && x.realm[1] > 0 ? clock(x.realm[1]) : '–') + '</td>' : by === 'boss' ? '<td>' + (x.boss ? esc((BOSS[x.boss[2]] || x.boss[2]) + (x.boss[3] ? ' (Hard)' : '')) : '–') + '</td><td class="n">' + (x.boss ? clock(x.boss[1]) : '–') + '</td>' : '');
       out.innerHTML = '<div class="tbl"><table><tr><th>#</th><th>Hero</th><th>Class</th>' + extraH + '<th>Level</th><th>Combat Power</th></tr>' + j.rows.map((x) => '<tr' + (x.place <= 3 ? ' class="top"' : '') + '><td class="n">' + x.place + '</td><td><b>' + esc(x.name) + '</b></td><td>' + esc(SPEC[x.spec] || CLS[x.cls] || '') + '</td>' + extra(x) + '<td class="n">' + x.level + '</td><td class="n">' + (x.cp ? big(x.cp) : '–') + '</td></tr>').join('') + '</table></div>';
     } catch (e) { out.innerHTML = '<p>The server world could not be reached just now. The Rankings are also inside the game.</p>'; }
@@ -377,7 +378,7 @@ ${notes.length ? `<h2>Newest changes</h2>\n<ul class="news">${notes.slice(0, 5).
   }));
 
   // ---- the wiki
-  const SECTIONS = [['index.html', 'Wiki home'], ['start.html', 'Start here'], ['classes.html', 'Classes'], ['stories.html', 'Class stories'], ['bosses.html', 'Bosses'], ['spirit.html', 'Spirit Realm'], ['starlit.html', 'Starlit maps'], ['world.html', 'World'], ['gear.html', 'Gear'], ['systems.html', 'Systems']];
+  const SECTIONS = [['index.html', 'Wiki home'], ['start.html', 'Start here'], ['classes.html', 'Classes'], ['stories.html', 'Class stories'], ['bosses.html', 'Bosses'], ['spirit.html', 'The Sleeping Blade'], ['starlit.html', 'Starlit maps'], ['world.html', 'World'], ['gear.html', 'Gear'], ['systems.html', 'Systems']];
   const sideNav = (path) => `<nav class="side" aria-label="Wiki">${SECTIONS.map(([href, label]) => `<a href="${href}"${href === path ? ' aria-current="page"' : ''}>${label}</a>${href === 'classes.html' && (path === 'classes.html' || D.specs.some((s) => `${s.id}.html` === path)) ? twelve.map((s) => `<a class="sub" href="${s.id}.html"${`${s.id}.html` === path ? ' aria-current="page"' : ''}>${esc(s.name)}</a>`).join('') : href === 'stories.html' && /^stor(ies|y-)/.test(path) ? D.classes.filter((c) => ORIGINS[c.id]).map((c) => `<a class="sub" href="story-${c.id}.html"${`story-${c.id}.html` === path ? ' aria-current="page"' : ''}>${esc(c.name)}: ${esc(ORIGINS[c.id].name)}</a>`).join('') : ''}`).join('')}</nav>`;
   const wiki = (path, title, desc, top, body) => put(`wiki/${path}`, page({ site, depth: 1, current: 'wiki', title: `${title} | Afterwish wiki`, desc, top, side: sideNav(path), body }));
   const tile = (href, art, title, line) => `<a class="pic" href="${href}"><img src="../art/${art}.webp" alt="" loading="lazy"><div><h3>${title}</h3><p>${line}</p></div></a>`;
@@ -388,7 +389,7 @@ ${notes.length ? `<h2>Newest changes</h2>\n<ul class="news">${notes.slice(0, 5).
   ${tile('classes.html', ART.classes, 'Classes', `${D.classes.length} classes, ${D.specs.length} subclasses, every skill.`)}
   ${tile('stories.html', 'keep_plaza', 'Class stories', 'A different first story for each class.')}
   ${tile('bosses.html', ART.bosses, 'Bosses', 'Lives, grades, and what each boss does.')}
-  ${tile('spirit.html', ART.spirit, 'Spirit Realm', 'Five timed halls, depths and grades.')}
+  ${tile('spirit.html', ART.spirit, 'The Sleeping Blade', `A dungeon of ${FLOORS.n} floors, alone against the clock.`)}
   ${tile('starlit.html', ART.starlit, 'Starlit maps', 'Thicker packs and half again the EXP, for gear that shines.')}
   ${tile('world.html', ART.world, 'World', `${D.regions.length} regions and their levels.`)}
   ${tile('gear.html', ART.gear, 'Gear', 'Sets, rarities, potential and how to upgrade.')}
@@ -481,6 +482,9 @@ ${O.quests.map((id, i) => { const q = QUESTS[id]; return `<li><h3>${esc(q.name)}
   <li><b>Its own mechanic.</b> Each boss has one thing only it does. The table says what.</li>
   <li><b>Grades.</b> ${GRADES.map((g) => g.g).join(', ')}. No lives lost and few heavy hits taken earns the best.</li>
 </ul>
+<h2>Four difficulties</h2>
+<p>Every boss with a room can be fought on four. Press <kbd>K</kbd> for the Bosses window, or walk up to the boss's door and choose there. The story counts a win on any of them.</p>
+${table(['Difficulty', 'Its health', 'Its damage', 'Opens', 'Gear for a win'], BOSS_DIFF_IDS.map((id) => { const B = BOSS_DIFF[id], P = LAIR_PAY[id]; return `<tr><td><b style="color: ${B.colour}">${esc(B.name)}</b></td><td class="n">×${B.hp}</td><td class="n">×${B.dmg}</td><td>${B.after ? `After a win on ${esc(BOSS_DIFF[B.after].name)}` : 'With the boss'}</td><td>${P.pieces[0] === P.pieces[1] ? P.pieces[0] : `${P.pieces[0]} or ${P.pieces[1]}`} ${P.pieces[1] > 1 ? 'pieces' : 'piece'}, once a ${P.every}</td></tr>`; }))}
 <h2>The World Boss</h2>
 <p>One boss a week that every player wears down together, at the Echo Ring in Haven from level ${WORLD.minLevel}. A strike lasts ${Math.floor(WORLD.secs / 60)}:${String(WORLD.secs % 60).padStart(2, '0')} at your own level. Every bar you break is 100 points, whatever your level, and ${WORLD.strikes} strikes a day count.</p>
 ${table(['Your points this week', 'Chest'], [...WORLD.tiers.map((t, i) => `<tr><td class="n">${t.toLocaleString('en-US')}</td><td>${WORLD.pay[i].shards} starglass shards${WORLD.pay[i].prism ? ', a Dull Prism' : ''}${WORLD.pay[i].glass ? ', a Wishglass (a Dull Prism below level 100)' : ''}</td></tr>`), `<tr><td>The pool is full</td><td>${WORLD.felled.shards} shards and ${WORLD.felled.prism} Dull Prisms, for everyone who gave ${WORLD.minShare} points</td></tr>`])}
@@ -492,23 +496,32 @@ ${table(['Boss', 'Region', 'Where'], D.fields.map((f) => `<tr><td><b>${esc(f.nam
 <details><summary>Later bosses (names are spoilers)</summary>
 ${table(['Boss', 'Level', 'Room'], later.map((r) => `<tr><td>${esc(r.boss)}</td><td class="n">${r.level}</td><td>${esc(r.room)}</td></tr>`))}
 </details>`);
-  // (2.21.0) the Spirit Realm (sim/spirit.js): every number below is read from the game's own rules
-  const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
-  wiki('spirit.html', 'The Spirit Realm', 'The Sleeping Blade and the Spirit Realm in Afterwish: five timed halls, depths, grades and what they pay.',
-    banner({ art: ART.spirit, pos: '40%', title: 'The Spirit Realm', lede: `Five halls, ${mmss(SPIRIT.time)} on the clock, from level ${SPIRIT.minLevel}. Alone or with your party.` }),
-    `<h2>How a run works</h2>
+  // (2.110.2) the Sleeping Blade, floor by floor (sim/floors.js); it told of the five halls it was before 2.107.0. Every number below is read from the game's own rules
+  const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`, twists = [2, 3, 4, 6, 7, 8].map((n) => floorTwist(n));
+  wiki('spirit.html', 'The Sleeping Blade', `The Sleeping Blade in Afterwish: a dungeon of ${FLOORS.n} floors, played alone against the clock.`,
+    banner({ art: ART.spirit, pos: '40%', title: 'The Sleeping Blade', lede: `A dungeon of ${FLOORS.n} floors, played alone. ${mmss(FLOORS.limit)} on the clock, from level ${FLOORS.minLevel}.` }),
+    `<h2>How a floor works</h2>
 <ul class="cards">
-  <li><b>The Sleeping Blade.</b> Every hero carries it from level ${SPIRIT.minLevel} (Elder Wren hands it over). It takes no gear slot. Open it with the <b>Blade</b> button and draw it in a town or out on the road, when you are not in a fight.</li>
-  <li><b>Five halls.</b> ${SPIRIT_ROOMS.map((r) => esc(r.name)).join(', ')}. Three halls of packs, a hall with three elite keepers, then one boss. The enemies are the depth's own level, whoever draws the blade.</li>
-  <li><b>The clock.</b> You have ${mmss(SPIRIT.time)} for all five. If it runs out, the run is lost.</li>
-  <li><b>Lives.</b> ${SPIRIT.lives} for the run. A fall costs a few seconds; the last one ends it. Leaving through the tear also ends it.</li>
-  <li><b>Your party.</b> Whoever is in your party and beside you goes in with you. Each of you is paid, and ${Math.round(SPIRIT.party * 100)}% more for each ally there.</li>
+  <li><b>The way in.</b> The black crack in the west of Haven, or the <b>Blade</b> button under More.</li>
+  <li><b>Rooms.</b> A room is empty until you walk in. Then its enemies come up in clumps. A floor is the same every time, so you can learn it.</li>
+  <li><b>The gauge.</b> Every enemy you beat fills it, and a strong one counts for ${FLOORS.elite}. There are more than you need, so you can leave a room or two out.</li>
+  <li><b>The boss.</b> At 100% the blade takes you to whoever waits at the end.</li>
+  <li><b>The clock.</b> It starts at the first room and stops when the boss falls. If it runs out, the floor is lost. You also have ${FLOORS.lives} lives.</li>
+  <li><b>Always alone.</b> The Rankings list every hero by their highest floor, then by their best time on it.</li>
 </ul>
-<h2>Depths</h2>
-<p>There are ${SPIRIT.maxTier} depths. The first is level ${spiritLevel(1)} and the last level ${spiritLevel(SPIRIT.maxTier)}. A depth never grows with you: come back stronger and it goes faster. Clearing your deepest open depth opens more: one for a clear, ${SPIRIT.opens.A} for an A, ${SPIRIT.opens.S} for an S. Your best time at every depth is kept, and the <a href="../rankings/">Rankings</a> list every hero by depth, then time.</p>
-<h2>Grades and pay</h2>
-${table(['Grade', 'Finish within', 'Recasting Sand at depth 1', 'at depth 5', 'at depth 10'], SPIRIT.grades.map(([g, k]) => `<tr><td><b>${g}</b></td><td class="n">${mmss(SPIRIT.time * k)}</td><td class="n">${spiritPay(1, g).sand}</td><td class="n">${spiritPay(5, g).sand}${spiritPay(5, g).starfire ? ` and ${spiritPay(5, g).starfire} Starfire` : ''}</td><td class="n">${spiritPay(10, g).sand}${spiritPay(10, g).starfire ? ` and ${spiritPay(10, g).starfire} Starfire` : ''}</td></tr>`))}
-<p>A chest stands where the boss fell, and the first clear of each depth gives an Anvil Ward. The first ${SPIRIT.daily} clears a day pay in full; after that a clear pays a third and still counts for your best times. The realm's enemies give a third of the usual experience: the fields are still where you level.</p>`);
+<h2>Stars</h2>
+${table(['Stars', 'Finish within'], [[3, FLOORS.stars[1]], [2, FLOORS.stars[0]], [1, FLOORS.limit]].map(([s, k]) => `<tr><td class="n">${'★'.repeat(s)}</td><td class="n">${mmss(k)}</td></tr>`))}
+<p>Stars from every floor add up to prizes, from ${PRIZES[0].at} stars to all ${FLOORS.n * 3}.</p>
+<h2>Floors and walls</h2>
+<p>Floor 1 is level ${floorLevel(1)} and floor ${FLOORS.rise} is level ${floorLevel(FLOORS.rise)}. The floors past it stay at ${FLOORS.to} and keep getting tougher. A floor never grows with you: come back stronger and it goes faster. Every fifth floor has a tougher boss, and every tenth a much tougher one. At those walls a parry fills the boss's Break twice as fast.</p>
+${table(['Floors', 'Level'], [1, 10, 20, 30, 40, 50, 60].map((n) => `<tr><td class="n">${n}</td><td class="n">${floorLevel(n)}</td></tr>`))}
+<h2>What you may find</h2>
+<ul class="cards">
+${twists.map((T) => `  <li><b>${esc(T.name)}.</b> ${esc(T.say)}</li>`).join('\n')}
+</ul>
+<h2>What it pays</h2>
+${table(['Floor', 'With ★', 'With ★★', 'With ★★★'], [1, 10, 20, 40, 60, 80].map((n) => `<tr><td class="n">${n}</td>${[1, 2, 3].map((s) => { const y = floorPay(n, s); return `<td>${y.sand} Recasting Sand${y.starfire ? `, ${y.starfire} Starfire` : ''}</td>`; }).join('')}</tr>`))}
+<p>The first ${FLOORS.daily} clears a day pay in full. After that a clear pays a third, and still counts for your stars and your best time.</p>`);
   wiki('world.html', 'World', `The ${D.regions.length} regions of Afterwish and the levels of each.`,
     banner({ art: ART.world, pos: '45%', title: 'World', lede: `${D.regions.length} regions. Each has a town, roads to level on, and a gear set of its own.` }),
     `<div class="pics tallish">${D.regions.map((r) => `<div class="pic"><img src="../art/${esc(r.art)}.webp" alt="" loading="lazy"><div>${r.band ? `<span class="lv">Levels ${r.band[0]} to ${r.band[1]}</span>` : ''}<h3>${esc(r.name)}</h3><p>${esc(r.land)}</p><p class="soft">${esc(r.maps.filter((m) => !m.boss).map((m) => m.name).join(', '))}</p></div></div>`).join('\n')}</div>`);

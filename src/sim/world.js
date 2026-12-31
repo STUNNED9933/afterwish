@@ -122,12 +122,12 @@ import { appearanceOf, changedAppearance, gearLook, shownAppearance } from './ap
 import { cashItem } from './cashshop.js'; // (2.6.5)
 import { redKept, softAtk } from './redrule.js'; // (2.6.7) red attacks for bosses only
 import { pingMethods } from './pings.js'; // (2.65.0)
-import { runMethods, buildRunRoom, cleanRun } from './echorun.js'; // (2.68.0) the Echo Rift
+import { cleanRun, cleanSpirit } from './oldruns.js'; // (2.110.2) the Echo Rift's and the Spirit Realm's records
 import { altMethods, ALT } from './altgear.js'; // (2.67.0)
 import { cleanOdds, oddmentMethods } from './oddments.js'; // (2.60.0)
 import { GLOWS, LEVEL_GLOWS, levelGlows, REMNANT_GLOW, specLookOk, outfitShown, SPEC_LOOKS } from './cosmetics.js';
 import { CLASSES } from './classes.js';
-import { buildMap, buildKeepMap, buildDelveRoom, buildSpiritRoom, delveRoute, DELVE_ROOMS, MAPS, MAP_IDS, mapTier, isTown, BRUSH } from './maps.js';
+import { buildMap, buildKeepMap, buildDelveRoom, delveRoute, DELVE_ROOMS, MAPS, MAP_IDS, mapTier, isTown, BRUSH } from './maps.js';
 import { townOf } from './regions.js'; // (1.92) a region's town
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from './augments.js';
 import { BORROW_SLOTS, borrowable, borrowedKit, OATH, BLOOD_PACT } from './borrowed.js';
@@ -220,7 +220,6 @@ import { danceMethods, dancesOf, SHARED } from './dance.js'; // (2.39.0) the bos
 import { kindledMethods } from './kindled.js'; // (2.16.8) Burning heroes' Kindled gear
 import { worldBossMethods, cleanWorldBoss } from './worldboss.js'; // (2.20.0) the World Boss
 import { floorMethods, buildFloorMap, dunClamp, cleanFloors, floorEven } from './floors.js'; // (30 Dec) the floors: not open yet
-import { spiritMethods, cleanSpirit, SPIRIT_ROOMS } from './spirit.js'; // (2.21.0) the Spirit Realm (the Sleeping Blade's timed halls)
 import { gauntletMethods, cleanGauntlet } from './gauntlet.js'; // (2.16.0) the Echo Gauntlet, in place of the Ring's waves // (2.16.0) Bossing 2.0: lives, the Break, signature mechanics, results
 import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
 import { dAtan2, dCos, dExp, dHypot, dSin , dLog2 } from './dmath.js';
@@ -1407,7 +1406,6 @@ export class World {
       if (form.ms) m.msPct += form.ms;
       this.slotLevels(); // (1.84) a form's skills open as the slots they stand in
     }
-    if (this.delve && this.delve.run && this.map && this.map.id === 'delve') this.runMods(m); // (2.68.0) a run's gifts
     if (spec) for (const t of spec.talents) if (this.player.talents[t.id] > 0) t.apply(m, this.player.talents[t.id]);
     // Sets (0.29): two pieces worn give the first bonus, four the second too. (gear rework) No more: Ko Ko, 14 December 2026,
     // "only giving stats rather than unique bonuses"; a tier's set effects are stats, in sumGearStats (sim/gear.js).
@@ -2367,7 +2365,7 @@ export class World {
         case 'unwish':
           this.unwish(c.choice);
           break;
-        case 'echoRun': if (c.do === 'enter') this.enterFloor(c.tier); /* (2.107.0) the Echo Rift is the Sleeping Blade's now */ else if (c.do === 'card') this.runTurn(c.i); else if (c.do === 'home') this.runHome(); break; // (2.68.0)
+        case 'echoRun': if (c.do === 'enter') this.enterFloor(c.tier); /* (2.107.0) the Echo Rift is the Sleeping Blade's now */ break; // (2.68.0)
         case 'mount': this.mountCmd(c); break; // (2.103.0) sim/mounts.js
         case 'asked': sayAsked(this, c.id); break; // (2.102.0) sim/asked.js
         case 'lifeDone': this.lifeDone(String(c.id || '')); break; // (2.94.0) sim/lives.js
@@ -5628,7 +5626,7 @@ export class World {
     if (p.woundT > 0) p.woundT -= dt; // (1.10.3)
     if (p.arriveT > 0) p.arriveT -= dt; // (1.45)
     if (p.shop && p.shop.owned && p.shop.owned.length !== p.shopSeen) { p.shopSeen = p.shop.owned.length; this.shopSync(p); } // (1.46) the account's prizes reach this hero
-    if (this.delve && this.map.id === 'delve' && this.cur === this.heroes[0]) { if (this.delve.run) this.runStep(dt); else if (this.delve.floor) this.floorStep(dt); else if (this.delve.realm) this.spiritStep(dt); else this.stepDelve(dt); } // (2.21.0) a Spirit Realm run is a delve with a clock (sim/spirit.js)
+    if (this.delve && this.map.id === 'delve' && this.cur === this.heroes[0]) { if (this.delve.floor) this.floorStep(dt); else this.stepDelve(dt); } // (2.21.0) a Spirit Realm run is a delve with a clock (sim/spirit.js)
     if (this.map && this.map.id === 'keep' && !this.edricHere && this.mode === 'explore' && (this.cur === this.heroes[0] || this.travelHook) && this.questState('edric') === 'active') this.spawnEdric(); // (0.58.1) on the server: anyone who has the quest
     if (p.barrage) {
       // Barrage: the next arrow when its moment comes, at the same target if it still stands, else the nearest.
@@ -9079,7 +9077,6 @@ export class World {
     if (lead && lead.worldTier === NIGHTMARE_TIER && (own || !(this.heroes && this.heroes.length > 1))) return NIGHTMARE_TIER;
     // the Deep (0.54) and Caelum (0.64) are built on 5
     if (this.depthNow() || (this.mode === 'explore' && this.map && CAELUM.maps[this.map.id])) return MAX_TIER;
-    if (this.delve && this.delve.run) return 1; // (2.68.0) the Echo Rift: its own levels, and nothing of a tier
     if (this.delve && this.delve.realm) return mapTier(this.delve.from) || 1; // (2.21.0) the Spirit Realm pays as the map the blade was drawn on (its depths are its own, not world tiers)
     if (this.delve) return Math.max(mapTier('asterfell'), this.delve.tier || 1); // (1.89) a palace delve pays as the strength it was entered at
     return this.mode === 'explore' && this.map ? mapTier(this.map.id) : 1;
@@ -12830,9 +12827,7 @@ export class World {
   /** Begin a delve on this World. On the server, in the delve's own copy. */
   startDelve(delve) {
     this.delve = delve;
-    if (delve.run) { this.loadMap('delve', delve.from); return this.runSpawn(); } // (2.68.0) the Echo Rift (sim/echorun.js)
     if (delve.floor) { this.loadMap('delve', delve.from); return this.floorSpawn(); } // (30 Dec) sim/floors.js
-    if (delve.realm) { this.loadMap('delve', delve.from); return this.spiritSpawn(); } // (2.21.0) the Spirit Realm (sim/spirit.js)
     this.loadMap('delve', 'asterfell');
     this.delveSpawn();
   }
@@ -17128,11 +17123,9 @@ inTown() {
     this.chestLooked = false;
     this.clearWishes(); // the Asker's wishes stay in the Starwell (0.40)
     if (this.map && this.mode === 'explore' && !this.trial && !this.instanced()) this.chestMaps[this.map.id] = { chests: this.chests, refill: this.chestRefill || [] };
-    if (id !== 'delve' && this.delve && this.delve.run) { if (this.delve.state !== 'done') this.emit('runEnd', { won: false, tier: this.delve.tier, room: this.delve.room + 1 }); for (const h of this.heroes) this.as(h, (q) => this.runSettle(q)); }
     if (id !== 'delve' && this.delve && this.delve.floor) { const D = this.delve; if (D.state !== 'done') this.emit('floorEnd', { won: false, n: D.floor, secs: Math.round(D.clock * 10) / 10, stars: 0, limit: D.limit, fell: !!(this.player && this.player.bossLives <= 0), left: true }); }
-    else if (id !== 'delve' && this.delve && this.delve.realm && this.delve.state !== 'done') this.emit('spiritEnd', { won: false, left: true, tier: this.delve.tier, secs: Math.round(this.delve.clock * 10) / 10, room: this.delve.room + 1, of: this.delve.rooms }); // (2.21.0) out of the Spirit Realm before its end: the run is lost
     if (id !== 'delve' && this.delve) this.delve = null; // leaving a delve ends it (0.46)
-    const map = (this.map = id === 'delve' && this.delve ? (this.delve.run ? buildRunRoom(this.delve) : this.delve.floor ? buildFloorMap(this.delve) /* (2.107.0) */ : this.delve.realm ? buildSpiritRoom(this.delve.route[this.delve.room], this.delve.seed + this.delve.room, this.delve.from, this.delve.lvl, 'The Spirit Realm · ' + SPIRIT_ROOMS[this.delve.route[this.delve.room]].name) : buildDelveRoom(this.delve.route[this.delve.room], this.delve.seed + this.delve.room)) : id === KEEP.map ? buildKeepMap(keepStage(this.player.keep)) : buildMap(id)); // (0.82.1) the keep, as grown
+    const map = (this.map = id === 'delve' && this.delve ? (this.delve.floor ? buildFloorMap(this.delve) /* (2.107.0) */ : buildDelveRoom(this.delve.route[this.delve.room], this.delve.seed + this.delve.room)) : id === KEEP.map ? buildKeepMap(keepStage(this.player.keep)) : buildMap(id)); // (0.82.1) the keep, as grown
     const actor = this.cur;
     const p = this.player;
     this.radius = map.radius;
@@ -18028,7 +18021,7 @@ inTown() {
     const p = this.player;
     if (p.dead) {
       this.respawnT -= dt;
-      if (this.respawnT <= 0 && p.bossRevive && this.map && ((MAPS[this.map.id] && MAPS[this.map.id].bossOnly) || (this.delve && (this.delve.realm || this.delve.run)))) { this.bossRise(p); return; } // (2.16.0) a life spent: up in the boss's room
+      if (this.respawnT <= 0 && p.bossRevive && this.map && ((MAPS[this.map.id] && MAPS[this.map.id].bossOnly) || (this.delve && this.delve.realm))) { this.bossRise(p); return; } // (2.16.0) a life spent: up in the boss's room
       if (this.respawnT <= 0 && p.upHere) { this.fieldRise(p); return; }
       if (this.respawnT <= 0) {
         p.dead = false;
@@ -18380,7 +18373,7 @@ inTown() {
           this.emit('revived', { by: this.heroes.indexOf(by), x: p.x, z: p.z });
           continue;
         }
-        if (this.respawnT <= 0 && p.bossRevive && this.map && ((MAPS[this.map.id] && MAPS[this.map.id].bossOnly) || (this.delve && (this.delve.realm || this.delve.run)))) { this.bossRise(p); continue; } // (2.16.0) a life spent: up in the boss's room, whoever else is down
+        if (this.respawnT <= 0 && p.bossRevive && this.map && ((MAPS[this.map.id] && MAPS[this.map.id].bossOnly) || (this.delve && this.delve.realm))) { this.bossRise(p); continue; } // (2.16.0) a life spent: up in the boss's room, whoever else is down
         if (this.respawnT <= 0 && p.upHere) { this.fieldRise(p); continue; }
         if (this.respawnT <= 0 && !teamDown(h)) {
           // Back on your feet at the map's entrance, next to the way you came in.
@@ -18467,7 +18460,6 @@ inTown() {
 }
 Object.assign(World.prototype, closeCallMethods);
 Object.assign(World.prototype, pingMethods); // (2.65.0) sim/pings.js
-Object.assign(World.prototype, runMethods); // (2.68.0) sim/echorun.js
 Object.assign(World.prototype, altMethods); // (2.67.0) sim/altgear.js
 Object.assign(World.prototype, oddmentMethods); // (2.60.0) sim/oddments.js: what Crake gives for shards and Wishdust
 Object.assign(World.prototype, formMethods); // (1.14) forms and the new skill types (sim/forms.js)
@@ -18497,7 +18489,6 @@ Object.assign(World.prototype, danceMethods); // (2.39.0) sim/dance.js
 Object.assign(World.prototype, kindledMethods); // (2.16.8) sim/kindled.js
 Object.assign(World.prototype, gauntletMethods); // (2.16.0) sim/gauntlet.js
 Object.assign(World.prototype, floorMethods); // (30 Dec) sim/floors.js
-Object.assign(World.prototype, spiritMethods); // (2.21.0) sim/spirit.js
 Object.assign(World.prototype, worldBossMethods); // (2.20.0) sim/worldboss.js
 Object.assign(World.prototype, followMethods); // (1.72) sim/follows.js
 Object.assign(World.prototype, pairMethods); // (2.15.2) sim/pairs.js

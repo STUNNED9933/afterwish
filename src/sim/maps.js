@@ -1293,20 +1293,3 @@ export function buildDelveRoom(roomIdx, seed) {
   return map;
 }
 
-/**
- * (2.21.0) A hall of the Spirit Realm (sim/spirit.js): a round island in the dark, its enemies placed by the world, one
- * tear back to where the Sleeping Blade was drawn. `names`: the halls' names (kept in spirit.js with their rules).
- */
-export function buildSpiritRoom(roomIdx, seed, from, level = 30, name = 'The Spirit Realm') {
-  const def = {
-    name, theme: 'astral', radius: 22, level, levelSpan: 0, song: 'starwell',
-    roster: {}, spawns: 0, trees: 0, rocks: 5, houses: 0, boss: null,
-    portals: [{ to: MAPS[from] ? from : 'town', angle: Math.PI }],
-  };
-  const map = buildMap('delve', { def, key: `spirit:${roomIdx}:${seed}` });
-  map.id = 'delve';
-  map.room = roomIdx;
-  map.realm = true;
-  return map;
-}
-

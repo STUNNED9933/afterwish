@@ -998,29 +998,6 @@ export function skillEvent(r, ev, world) {
     case 'enlFx':
       enlFx(r, ev); // (1.75) the X and C of Enlightenment (render/job3fx.js)
       return true;
-    case 'spiritRoom': { // (2.21.0) the Spirit Realm: a hall opens round the heroes (the tear they came by, closing)
-      const p = world && world.player;
-      if (p) {
-        V.decal({ x: p.x, z: p.z, kind: 'starring', size: 6, color: 0x8fe8ff, dur: 1.2, spin: -1.6, alpha: 0.6 });
-        V.ring({ x: p.x, z: p.z, r0: 9, r1: 0.6, color: 0x8fe8ff, dur: 0.5, thick: 0.1 });
-        V.emit({ x: p.x, y: 0.4, z: p.z, n: 18, frame: F.WISP, color: 0xdff8ff, color2: 0x5fb8ff, size: 0.5, life: 0.9, speed: 2.5, up: 3.5, drag: 1.5, spread: 1.2 });
-      }
-      return false;
-    }
-    case 'spiritClear': { // the hall falls quiet: its light goes up
-      const p = world && world.player;
-      if (p) V.emit({ x: p.x, y: 0.3, z: p.z, n: 26, frame: F.WISP, color: 0xdff8ff, color2: 0x5fb8ff, size: 0.5, life: 1.2, speed: 1.2, up: 5, drag: 1, spread: 7 });
-      return false;
-    }
-    case 'spiritEnd': {
-      const p = world && world.player;
-      if (p && ev.won) {
-        V.decal({ x: p.x, z: p.z, kind: 'sun', size: 9, color: 0xffe066, dur: 1.6, spin: 0.8, alpha: 0.7 });
-        V.ring({ x: p.x, z: p.z, r0: 0.6, r1: 14, color: 0xffe066, dur: 0.7, thick: 0.1 });
-        V.emit({ x: p.x, y: 1.2, z: p.z, n: 40, frame: F.STAR, color: 0xffffff, color2: 0xffe066, size: 0.4, life: 1.1, speed: 8, up: 8, drag: 2, grav: 6 });
-      }
-      return false;
-    }
     case 'openingBig': { // (2.50.0) through the fence: planks, dust and a jolt
       V.emit({ x: ev.x, y: 1.2, z: ev.z, n: 34, frame: F.SHARD, color: 0xd8a870, color2: 0x6a4424, size: 0.7, size1: 0.4, life: 1.1, speed: 9, up: 9, grav: 16, spin: 9, always: true });
       V.emit({ x: ev.x, y: 0.4, z: ev.z, n: 16, frame: F.SMOKE, smoke: true, color: 0xc8b088, alpha: 0.5, size: 1.4, size1: 3.6, life: 1.2, speed: 4, up: 1.4, drag: 2 });

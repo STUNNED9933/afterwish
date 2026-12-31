@@ -488,7 +488,7 @@ export const bossingMethods = {
   // ---- lives
   /** A hero knocked out in a boss's room with a life left: back up in a moment, by the way in. True if so. */
   bossDown(p) {
-    const realm = !!(this.delve && (this.delve.realm || this.delve.run /* (2.68.0) */) && this.delve.state !== 'done'); // (2.21.0) a Spirit Realm run: its own lives, for the whole run (sim/spirit.js)
+    const realm = !!(this.delve && this.delve.realm && this.delve.state !== 'done'); // (2.21.0) a Spirit Realm run: its own lives, for the whole run (sim/spirit.js)
     if (!realm) {
       if (!this.map || !bossRoom(this.map.id)) return false;
       if (!this.enemies.some((e) => e.def.boss && !e.dead) && !(this.gRun && this.gRun.phase !== 'done')) return false; // (no fight going on: home, as ever)
@@ -532,7 +532,6 @@ export const bossingMethods = {
     p.x = p.px = g ? g.x * k : 0;
     p.z = p.pz = g ? g.z * k : 0;
     p.moveTarget = null; p.targetId = null;
-    if (this.delve && this.delve.run) this.runRise(p); // (2.68.0) ahead of the dark
     if (this.map.dun) { const at = this.clampToArena(fx, fz, p.radius); p.x = p.px = at.x; p.z = p.pz = at.z; } // (2.107.0) a floor's rooms: where they fell
     if (this.pushOut) this.pushOut(p, p.radius);
     p.arriveT = 1.5; p.arriveAt = this.time;

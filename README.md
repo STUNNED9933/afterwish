@@ -164,8 +164,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
-### One key at a time, to try (2.111.1)
+### The 5th Job, evened out (2.111.1)
 
+- The 5th Job skill had drifted, as it had before 2.18.0: over two minutes at level 200 it was 31% of a Whalesinger's damage, 27% of a Dawnwing's, 23% of a Corsair's, and 1.5% of a Sharpshooter's. It is 14% of everybody's again (`node tools/fifthfit.mjs --fit`, new), and the ledger's level 200 was fitted after it.
+- Ianitor, the Arbiter, Desiderium and Fiat fell in 5 to 90 s to a hero in Immortal +10. They have a length of their own to be fitted to now (`BOSS_TARGET` gate, court, hall and zenith: 100, 120, 110 and 170 s), measured with all fifteen.
 - `src/sim/pace.js`: a slower opening of a hero's skills (R at 10, T 13, A 16, S 22, D 33, F 38; pairs from 36, keys that light up from 42). Only in the Test Realm, at `?try=onekey`, beside `?try=fourkeys` (the game as it is), until Ko Ko has said which he wants. It changes nobody's skills or points.
 - A new hero's one quest is on the screen once: the guide's own card waits until there is more than one.
 

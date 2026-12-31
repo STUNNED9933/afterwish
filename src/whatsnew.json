@@ -1,8 +1,10 @@
 [
  {
   "version": "2.111.1",
-  "title": "One quest, said once",
+  "title": "Level 200, evened out",
   "items": [
+   "The 5th Job skill is worth the same to every class now, about a seventh of your damage over two minutes.",
+   "The last four bosses of the story take 2 to 3 minutes again. Some heroes were ending them in seconds.",
    "A new hero's first quest shows once on the screen, not twice."
   ]
  },

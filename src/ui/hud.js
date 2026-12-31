@@ -2588,7 +2588,7 @@ export class Hud {
       if (auto.main && QUESTS[auto.main]) {
         const key = 'q:' + auto.main, q = QUESTS[auto.main];
         const giver = world.questTaker(q.giver), who = NPCS[giver] ? `${NPCS[giver].name} in ${townOf(giver)}` : 'its giver';
-        if (!trackPins.has(key) && !(p.quests && p.quests[auto.main])) { // (pinned, or in hand (2.6.2: a job advancement's): its own row says the same)
+        if (!trackPins.has(key) && !(p.quests && p.quests[auto.main]) && !(auto.at - p.level > CALM.soon && (this.top || p.level) < CALM.second) /* (2.111.2) ui/calm.js */) { // (pinned, or in hand (2.6.2: a job advancement's): its own row says the same)
           const why = auto.at ? `Opens at level ${auto.at} (you are ${p.level}) · then ${who}` : `New quest · talk to ${who} to take it`;
           const req = jobTrialLines(world, auto.main).map((l) => `<span class="qt-req">${escT(l)}</span>`).join(''); // (2.6.7)
           (byCat.main = byCat.main || []).push({ key, ahead: true, cat: 'main', waits: !!auto.at, html: `<div class="qt ahead auto-main${auto.at ? ' locked' : ''}">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${escT(why)}</span>${req}</div>` });
@@ -2770,7 +2770,7 @@ export class Hud {
       } }
     // (2.5.1) the job and the next goal live on the Guide page (H) now: one row here opens it
     const early = world && (this.top || world.player.level) < CALM.advice; // (2.111.0) ui/calm.js
-    const guideRow = !early && world && world.mode === 'explore' && !world.trial && !world.practice ? `<div class="qt job goal" data-guide role="button" tabindex="0" title="Click: the Guide (H): where to level, your next job, bosses to beat" style="--job:#ffd98a"><b>Guide <kbd>H</kbd> <small>${world.player.level >= CONFIG.MAX_LEVEL ? 'what to do at the top' : 'where to level, your next job'}</small></b></div>` : '';
+    const guideRow = !early && world && (this.top || world.player.level) >= CALM.second && world.mode === 'explore' && !world.trial && !world.practice ? `<div class="qt job goal" data-guide role="button" tabindex="0" title="Click: the Guide (H): where to level, your next job, bosses to beat" style="--job:#ffd98a"><b>Guide <kbd>H</kbd> <small>${world.player.level >= CONFIG.MAX_LEVEL ? 'what to do at the top' : 'where to level, your next job'}</small></b></div>` : '';
     // (2.78.1) at the top level, with nothing in Focus, the next goal stands in the list again: a hero of 200 saw "Nothing pinned" and a Guide to "where to level"
     const top200 = world && world.player && world.player.level >= CONFIG.MAX_LEVEL;
     jobRow = ''; if (!(top200 && !focus.length)) goalRow = '';

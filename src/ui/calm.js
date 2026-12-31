@@ -17,6 +17,8 @@ export const CALM = {
   near: 5,
   blade: 8, // and for the Sleeping Blade, which wakes at 10
   signs: 5, // below it, the same for glimmers
+  second: 30, // (2.111.2) below it: one counter while you fight (the kills that call an orb), not two; the next job, and not the Guide's row as well; and the story's next quest only when it is `soon` levels off
+  soon: 4,
   advice: 6, // the tracker's two rows of advice: the next job, and the Guide
   power: 10, // the Power number: it says nothing until there is something to compare it with
   voucher: 8, // the note about changing your look

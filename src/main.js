@@ -8941,7 +8941,7 @@ if (!open) covers.push(cover(at, true));
   let comboN = 0, comboKills = 0, comboUntil = 0, comboTimer = null, comboTier = 0;
   function comboHit(kill) {
     const el = $('combo');
-    if (!el) return;
+    if (!el || (hud.top || 99) < CALM.second) return; // (2.111.2) ui/calm.js
     const now = performance.now();
     if (now > comboUntil) { comboN = 0; comboKills = 0; comboTier = 0; }
     if (kill) comboKills++;

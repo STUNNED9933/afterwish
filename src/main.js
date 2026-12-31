@@ -799,6 +799,7 @@ function start(hot = {}) {
     if (!on) toward = null;
     // (2.68.0) not open, or not for this hero yet: Go says so and stays put. It led to another quest that would bring the level (2.61.1), and Ko Ko took that for "a random quest which is also very
     // wrong and confusing". What brings the level has a row of its own under it, with a Go of its own
+    if (world.player.dead) { hud.hint('Get up first, then press Go.', 4); return; } // (2.111.2) it said "Go does not lead out of here" to somebody lying down
     if (goBlock(world, id)) { reroute(id, true); return; }
     if (autoWalk) stopAutoWalk();
     placeSeek = null;

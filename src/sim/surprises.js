@@ -50,6 +50,7 @@ export const THIEF = {
   run: 3, // it runs this long...
   stumble: 0.8, // ...then stops to catch its breath this long (a window for aimed shots)
   tickets: 5, // shards when caught (2.60.0: it was one)
+  quest: { life: 9, speed: 0.68, run: 2.2, stumble: 1.1 }, // (2.111.4) a quest's thief: slower, sooner out of breath, and it never gets away (stepThief)
   corner: 0.5, // (1.85) a quest's thief with this share of its health left is cornered: it turns and fights
   coins: 0.06, // gold spilled for every tenth of its health, as a share of its gold value
   dust: 8,

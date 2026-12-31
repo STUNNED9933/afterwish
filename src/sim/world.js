@@ -9395,15 +9395,17 @@ export class World {
     if (!e.fleeing) {
       if (!h || (hd > THIEF.near && e.hp >= e.maxHp)) return;
       e.fleeing = true;
-      e.lifeT = THIEF.life;
+      e.lifeT = e.qThief ? THIEF.quest.life : THIEF.life;
       this.emit('thiefFlee', { id: e.id, x: e.x, z: e.z });
     }
     e.lifeT -= dt;
-    e.thiefK = Math.max(0, Math.round((e.lifeT / THIEF.life) * 100) / 100); // (1.85) how long it has left to get away, shown under it
+    e.thiefK = Math.max(0, Math.round((e.lifeT / (e.qThief ? THIEF.quest.life : THIEF.life)) * 100) / 100); // (1.85) how long it has left to get away, shown under it
     // (1.85) Ko Ko: "the wire-gut from the early side quest and some elites only runs away (a bit weird not sure if its a
     // bug)". A quest's thief runs, but once you have taken half its health it is cornered: it turns and fights you for
     // what it took (a Wishthief, which has no blows, keeps running and spilling gold)
-    if (e.qThief && e.hp <= e.maxHp * THIEF.corner && (e.def.attacks || []).some((a) => a.name !== 'none')) {
+    // (2.111.4) and it never gets away: out of breath, it turns and fights the same. Ko Ko: "quite annoying to do the 2nd part and is quite frustrating cos ive been stuck for a long time": it ran nearly as fast as he did for
+    // 25 seconds, was gone, and came back whole
+    if (e.qThief && (e.hp <= e.maxHp * THIEF.corner || e.lifeT <= 0)) {
       e.cornered = true;
       e.fleeing = false;
       e.panting = false;
@@ -9430,15 +9432,15 @@ export class World {
     }
     if (!h) return;
     // Runs, stumbles to catch its breath, runs again.
-    e.runT = (e.runT ?? THIEF.run) - dt;
+    const T = e.qThief ? THIEF.quest : THIEF; e.runT = (e.runT ?? T.run) - dt;
     if (e.runT < 0) {
-      if (e.runT > -THIEF.stumble) {
+      if (e.runT > -T.stumble) {
         if (!e.panting) this.emit('thiefStumble', { id: e.id, x: e.x, z: e.z });
         e.panting = true;
         e.moving = false;
         return;
       }
-      e.runT = THIEF.run;
+      e.runT = T.run;
     }
     e.panting = false;
     let a = dAtan2(e.z - h.z, e.x - h.x);
@@ -9448,7 +9450,7 @@ export class World {
       const t1 = out + Math.PI / 2, t2 = out - Math.PI / 2;
       a = Math.abs(angDiff(t1, a)) < Math.abs(angDiff(t2, a)) ? t1 : t2;
     }
-    const speed = THIEF.speed * h.stats.ms * (e.slowT > 0 ? 1 - (e.slow || 0) : 1);
+    const speed = (e.qThief ? THIEF.quest.speed : THIEF.speed) * h.stats.ms * (e.slowT > 0 ? 1 - (e.slow || 0) : 1);
     e.x += dCos(a) * speed * dt;
     e.z += dSin(a) * speed * dt;
     e.facing = a;

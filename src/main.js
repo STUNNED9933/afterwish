@@ -13043,13 +13043,13 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
           hud.float(renderer, ev.x, 3, ev.z, ev.name, 'word perfect');
         } else if (ev.what === 'thief') {
           sfx.pickup(3);
-          hud.feedText(`${ev.name} is here (the gold dot on the minimap). Catch it before it gets away.`);
+          hud.feedText(`${ev.name} is here (the gold dot on the minimap). Follow the arrows to it.`);
           // (1.85) say plainly what a thief is, the first time one comes: it runs because it is a thief, not a fault
-          hintOnce('qthief', `${ev.name} is a thief! It runs when you come near, and the ring under it is the time you have. Take half its health and it turns and fights.`, 10);
+          hintOnce('qthief', `${ev.name} is a thief! It runs from you for a few seconds, then turns and fights.`, 10);
         } else if (ev.what === 'mercy') { // (2.61.1)
           hud.feedText(`${ev.name}: near enough. You have fought plenty${ev.giver ? `, and ${ev.giver} will take it` : ''}.`);
         } else if (ev.what === 'escaped') {
-          hud.feedText(`${ev.name} got away. It will be back.`);
+          hud.feedText(`${ev.name} will be back in a moment.`);
         } else if (q && q.twist && (ev.what === 'progress' || ev.what === 'done')) {
           const word = { parry: 'Parried', riposte: 'Ripostes', many: 'Caught together', streak: 'In a row', leader: q.twist.name, thief: q.twist.name, breath: 'Caught in a burst', skill: ((world.kit && world.kit[q.twist.slot]) || {}).name }[q.twist.kind] || 'The other half'; // (2.78.0) skill and breath said "undefined"
           hud.progress('qt:' + ev.id, `${q.name} · ${word}`, ev.n, ev.need, ev.what === 'done');

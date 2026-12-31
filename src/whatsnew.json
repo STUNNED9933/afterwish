@@ -1,12 +1,12 @@
 [
  {
   "version": "2.111.4",
-  "title": "Dreams that lead you",
+  "title": "Thieves that stop, dreams that lead",
   "items": [
+   "Quest thieves, like the Ferryman's Hound, can't get away any more. They run a little, then turn and fight.",
    "Dreams now say what to do in plain words, with arrows on the ground to the next person or light.",
    "The Shadowdancer's second dream has a striking clock, a spotlight, and colour that drains when nobody moves.",
    "No tutorial opens inside a dream, and another window no longer pauses it. Click anywhere for the next line.",
-   "Right-clicking somebody in a dream walks to them. It opened an empty window.",
    "F now takes your new path, and enters a floor of the Sleeping Blade."
   ]
  },

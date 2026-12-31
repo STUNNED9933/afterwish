@@ -177,6 +177,12 @@ Ko Ko, in the Shadowdancer's second dream: "tutorials blocking, alt tabbing make
 - Our own test players saw none of it, because the game puts its lessons away for an automated browser (`lessonsOn`). `newplayer.py` hides that now, and `tools/playtest/dreamplayer.py`
   plays a dream with a real mouse, lessons on, going to another window and back.
 
+### A quest's thief never gets away (2.111.4)
+
+Ko Ko, on Bitter Roots: "its quite annoying to do the 2nd part and is quite frustrating cos ive been stuck for a long time". The Ferryman's Hound ran at nine tenths of his speed for 25 seconds, was gone, and
+came back with all its health; and the quest said "turns up once 3 are down" with six down. Ten quests have a thief. It runs at two thirds of your speed for nine seconds at most (`THIEF.quest`), stops for breath more,
+and then turns and fights: it cannot be lost. The quest says where it comes to you, and that the arrows lead to it. An average player of any class has it in three to seven seconds.
+
 ### F does it, and the light in a tutorial (2.111.4)
 
 - F is "the obvious thing" in every talk, and in two windows it closed them on you: your instructor's "Become an Assassin" (and

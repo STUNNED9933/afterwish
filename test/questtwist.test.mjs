@@ -150,15 +150,12 @@ const fake = (twist, kill = 5) => ({ giver: 'pip', level: 1, name: 'Test ' + twi
   ok(T1 && Math.hypot(T1.x - t.p.x, T1.z - t.p.z) > 12, 'some way off, so it can be chased');
   t.p.x = T1.x - 6; t.p.z = T1.z; t.run(0.2);
   ok(T1.fleeing, 'it bolts when you come near');
+  // (2.111.4) it never gets away now (Ko Ko: "ive been stuck for a long time"): out of breath, it turns and fights
   T1.lifeT = 0.05; t.run(0.2);
-  ok(T1.dead && T1.escaped && st.got && !(st.t > 0), 'and gets away if not caught in time');
-  ok(t.evs.some((v) => v.type === 'questTwist' && v.what === 'escaped') && !t.evs.some((v) => v.type === 'thiefEscape'), "it says it will be back (not the Wishthief's line)");
-  t.run(TWIST.back - 2);
-  ok(!t.w.enemies.some((e) => !e.dead && e.qThief === '__thief'), 'not straight back');
-  t.run(3.5);
-  const T2 = t.w.enemies.find((e) => !e.dead && e.qThief === '__thief');
-  ok(!!T2, 'but back after a while');
-  t.kill(T2);
+  ok(!T1.dead && T1.cornered && !T1.fleeing && !st.got, 'out of breath, it is cornered: it never gets away');
+  ok(!t.evs.some((v) => v.type === 'questTwist' && v.what === 'escaped'), 'and nothing is lost');
+  t.run(3); ok(!T1.dead && Math.hypot(T1.x - t.p.x, T1.z - t.p.z) < 12, 'it stands and fights', Math.hypot(T1.x - t.p.x, T1.z - t.p.z).toFixed(1));
+  t.kill(T1);
   ok(st.t === 1, 'caught');
   t.kill(t.husk(3, 0));
   ok(st.s === 'ready', 'and the kills done, ready', `${st.n} ${st.s}`);

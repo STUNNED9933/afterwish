@@ -50,6 +50,9 @@ export function twistAt(world, q) {
   return Math.max(1, Math.ceil(need * (t.at || (t.kind === 'thief' ? TWIST.thiefAt : TWIST.leaderAt))));
 }
 
+/** The first maps this kind of enemy lives on, by name (as the quest's goal says them). */
+const homes = {}; const homesOf = (type) => (homes[type] ||= Object.values(MAPS).filter((m) => !m.safe && !m.lairOf && !m.bossOnly && m.roster && m.roster[type]).sort((a, b) => (a.level || 0) - (b.level || 0)).slice(0, 2).map((m) => m.name).join(' or ') || 'the wild');
+
 /**
  * (1.104) The twist as a step of the quest, like its goal: `{ text, n, need, done, note }`. Ko Ko: "quests with
  * multiple conditions ... should list them clearly with good readability. Currently they are indexed different for each
@@ -64,6 +67,7 @@ export function twistStep(world, id, q, st) {
   const mid = (name) => name.replace(/^(The|A) /, (a) => a.toLowerCase()); // "Catch the Belled Hog", not "Catch The"
   const times = (k) => (k === 1 ? 'once' : k === 2 ? 'twice' : `${k} times`);
   const kills = q.goal && q.goal.kill ? q.goal.kill : 0, left = !done && kills && (st.n || 0) >= kills ? kills * TWIST.mercy + 1 - (st.x || 0) : 0;
+  const comes = `it comes to you in ${q.goal && q.goal.map && MAPS[q.goal.map] ? MAPS[q.goal.map].name : homesOf(q.goal && q.goal.enemy)}`; // (2.111.4) "turns up once 3 are down", with six down
   const or = left > 0 ? `or bring down ${left} more` : ''; // (2.61.1) the kills are done and the trick is not: the other way out
   switch (t.kind) {
     case 'parry': return { text: 'Parry their blows', n, need, done, note: or };
@@ -74,11 +78,11 @@ export function twistStep(world, id, q, st) {
     case 'streak': return { text: `Defeat ${t.k} in a row`, n: Math.min(n, need), need, done, note: done ? '' : or || `each within ${t.gap || TWIST.gap} s of the last; your best so far counts` };
     case 'leader': {
       const here = !done && world.enemies && world.enemies.some((e) => !e.dead && e.qLead === id);
-      return { text: `Beat ${mid(t.name)}${trick}`, n: done ? 1 : 0, need: 1, done, note: done ? '' : here ? 'here now' : `${t.trial ? 'comes' : 'their leader comes'} once ${twistAt(world, q)} are down` };
+      return { text: `Beat ${mid(t.name)}${trick}`, n: done ? 1 : 0, need: 1, done, note: done ? '' : here ? 'here now: follow the arrows' : (st.n || 0) >= twistAt(world, q) ? comes : `${t.trial ? 'comes' : 'their leader comes'} once ${twistAt(world, q)} are down` };
     }
     case 'thief': {
       const here = !done && world.enemies && world.enemies.some((e) => !e.dead && e.qThief === id);
-      return { text: `Catch ${mid(t.name)}`, n: done ? 1 : 0, need: 1, done, note: done ? '' : here ? 'here now: catch it before it gets away' : `turns up once ${twistAt(world, q)} are down${st.got ? ' (it got away; it will be back)' : ''}` };
+      return { text: `Catch ${mid(t.name)}`, n: done ? 1 : 0, need: 1, done, note: done ? '' : here ? 'here now: follow the arrows. It runs a little, then turns and fights' : (st.n || 0) >= twistAt(world, q) ? comes : `turns up once ${twistAt(world, q)} are down` };
     }
   }
   return null;

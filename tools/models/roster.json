@@ -4664,6 +4664,18 @@
    },
    "style": "",
    "prompt": "Creature design sheet of two attacking plants summoned by a forest archer, side by side, fully separate, nothing touching. They are plants only: no animal, no human, no face, no eyes, no body or arms. LEFT, small, about knee to waist high: a thorn-spitter. A squat knot of dark mossy roots gripping the ground, one thick curved green stem rising like a drawn bow, and at its top a single closed seed-pod blossom shaped like a crossbow head, four pointed petals of warm gold and leaf green peeled back around a tight cluster of long pale wooden thorns aimed forward, small serrated leaves down the stem. RIGHT, huge, three times as tall: the elder bloom. A massive twisted trunk of braided roots and vines thick as a tree, spreading root legs, two long whip vines ending in thorned leaf blades held up to strike, and at the top one enormous flower with two thick hinged lobes edged with long ivory thorn spikes, standing half open like a trap, deep emerald outside with golden veins, inside glowing warm amber with drifting golden pollen; smaller golden blossoms and moss along the trunk. Palette of emerald, moss, warm gold and ivory, a little amber glow; noble and dangerous, not horror, no slime. Three-quarter front view, whole plants visible with nothing cut off, plain flat light grey background, no ground, no text, no letters, no panels. Polished painterly semi-realistic illustration in the manner of East Asian online-game key art, crisp confident shapes, strong readable silhouette, soft even light from above. An original design."
+  },
+  "p_grove_spitter": {
+   "fromImage": "tools/models/concepts/grove_spitter.jpg",
+   "rig": false,
+   "faceLimit": 9000,
+   "note": "(31 Dec 2026) The Grovekeeper's Sentinels as thorn-spitting plants. Ko Ko on the picture: \"yes that is fine\"; on Tripo credits for the two: \"you may go ahead\""
+  },
+  "p_grove_elder": {
+   "fromImage": "tools/models/concepts/grove_elder.jpg",
+   "rig": false,
+   "faceLimit": 16000,
+   "note": "(31 Dec 2026) The Elder, the great snapping bloom"
   }
  }
 }

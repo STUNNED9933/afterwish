@@ -335,7 +335,7 @@ export function sigMarks(R, world) {
   if (!any) { if (V) V.group.visible = false; return; }
   if (!V) { V = R.sigMarkView = { group: new THREE.Group(), pool: { flake: [], link: [], wound: [], ice: [] } }; R.scene.add(V.group); }
   V.group.visible = true;
-  const used = { flake: 0, link: 0, wound: 0, ice: 0 };
+  const used = { flake: 0, link: 0, wound: 0, ice: 0 }; let hurt = 0; for (const e of foes) if (!e.dead && e.woundN > 0) hurt++;
   const take = (k) => {
     let m = V.pool[k][used[k]];
     if (!m) {
@@ -394,7 +394,8 @@ export function sigMarks(R, world) {
     if (e.dead) continue;
     const q = foePos(R, world, e.id) || e;
     if (e.brandT > 0) { const m = take('flake'); m.position.set(q.x, 0.1, q.z); m.rotation.y = R.time * 1.6; m.scale.setScalar((e.radius || 0.6) + 0.55 + 0.08 * Math.sin(R.time * 6)); }
-    if (e.woundN > 0) for (let i = 0; i < Math.min(5, e.woundN); i++) { const m = take('wound'); m.position.set(q.x + (i - (e.woundN - 1) / 2) * 0.34, 2.3 + (e.radius || 0.6) * 0.9, q.z); m.rotation.set(0, R.camera ? Math.atan2(R.camera.position.x - q.x, R.camera.position.z - q.z) : 0, 0.9); }
+    if (e.woundN > 0) { // (2.112.3) over a few, a cut for each wound; over a pack, one cut each that grows with them: five on each of a dozen were a fence of red bars with nobody to be seen behind it
+      const n = Math.min(5, e.woundN), one = hurt > 3; for (let i = 0; i < (one ? 1 : n); i++) { const m = take('wound'); m.scale.setScalar(one ? 0.5 + 0.17 * n : 1); m.position.set(q.x + (one ? 0 : (i - (n - 1) / 2) * 0.34), 2.3 + (e.radius || 0.6) * 0.9, q.z); m.rotation.set(0, R.camera ? Math.atan2(R.camera.position.x - q.x, R.camera.position.z - q.z) : 0, 0.9); } }
     if (e.iceT > 0) {
       const m = take('ice'), w = ((e.radius || 0.6) * 2 + 0.5); m.position.set(q.x, 0, q.z); m.scale.set(w, w * 0.95, w); m.rotation.y = 0.4;
       for (const c of m.children) if (c.userData.turn) c.rotation.y = R.time * 0.5;

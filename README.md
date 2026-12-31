@@ -164,6 +164,9 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Clearer wounds (2.112.3)
+The Samurai's Open Wounds hang over an enemy as a cut each, up to five. Over a pack they were a fence of red bars with nobody to be seen behind it: with more than three enemies wounded each has one cut, longer the more wounds it has (`src/render/sigfx.js`). Past five wounds the row also stood off to one side; it is centred.
+
 ### See who you are hitting (2.112.2)
 A big skill staggers and throws a whole pack in one instant, and each enemy gave off sixteen white sparks and a glow (`burst` in `renderer.js`): together, one white cloud with nobody in it to be seen, up to 14% of the whole picture. Past about two dozen sparks in a sixth of a second each burst is smaller now, the lines of a blow are fainter the more of them burn at once (`strikeLine`, `Vfx.dimmed`), and a pack struck together is lit less. A skill's own picture is as it was. `python3 tools/art/clips/white.py` measures it in the paths' films (the Whalesinger: 7.9% of the picture at its worst, now 1.1%).
 

@@ -1,5 +1,12 @@
 [
  {
+  "version": "2.112.3",
+  "title": "Clearer wounds",
+  "items": [
+   "Over a pack, the Samurai's Open Wounds are one cut on each enemy that grows with every wound. Over one to three enemies you still see each cut."
+  ]
+ },
+ {
   "version": "2.112.2",
   "title": "See who you are hitting",
   "items": [

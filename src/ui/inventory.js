@@ -1,4 +1,5 @@
 // The gear drawer: equipped items, stats, and the bag.
+import { an } from '../sim/an.js';
 import { starlightOf } from '../sim/starlit.js'; // (2.57.0)
 import { goodImg } from './goods.js'; // (2.52.0)
 import { useArt } from './emberroad.js'; // (2.38.0)
@@ -219,7 +220,7 @@ export function itemTooltip(item, compareTo, worked = null) {
   if (item.effect && EFFECTS[item.effect]) {
     const k = starPotency(item); // (0.65) the passive grows with the stars; (0.67) its numbers worked out, the grown ones in gold
     const fx = effectFor(item.effect, item.cls || gearClassNow(), gearSpecNow(), k, true);
-    const as = fx.spec && SPECS[fx.spec] ? `<div class="tt-as x-detail">As a ${SPECS[fx.spec].name}. An Immortal's effect follows the subclass you play.</div>` : !EFFECTS[item.effect].unique && !gearSpecNow() ? '<div class="tt-as x-detail">From level 15 its effect becomes your subclass\'s own.</div>' : '';
+    const as = fx.spec && SPECS[fx.spec] ? `<div class="tt-as x-detail">As ${an(SPECS[fx.spec].name)}. An Immortal's effect follows the subclass you play.</div>` : !EFFECTS[item.effect].unique && !gearSpecNow() ? '<div class="tt-as x-detail">From level 15 its effect becomes your subclass\'s own.</div>' : '';
     const pot = k > 1 ? `<div class="tt-as pot-note x-detail">${'★'.repeat(item.stars)} The numbers in gold have grown with its stars (${Math.round(k * 100)}% of the passive at one).</div>` : '';
     html += `<div class="tt-effect"><b>${fx.name}</b> ${fx.desc}${pot}${as}</div>`;
   }

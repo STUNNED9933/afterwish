@@ -3,6 +3,7 @@
 // players, which is to level and reach job advancements, and beat bosses to get rewarded for their efforts", and
 // "optimize the guide so players (especially returning players) are not overwhelmed". So: one next step at the top,
 // then the next job, three places to level, three bosses to beat, and the quests that fit the level. Nothing else.
+import { an } from '../sim/an.js';
 import { MAPS, STARLIT_IDS } from '../sim/maps.js';
 import { starlightOf } from '../sim/starlit.js'; // (2.57.0)
 import { GEAR_TIERS, tierFor } from '../sim/gear.js';
@@ -94,7 +95,7 @@ export function strongerSteps(world, n = 3) {
   const p = world.player, out = [], want = wallPlus(p.level || 1);
   if ((p.level || 1) < 20) return out;
   const worn = SLOTS.map((s) => [s, p.equipped && p.equipped[s]]), empty = worn.filter(([, it]) => !it).map(([s]) => SLOT_WORD[s]);
-  if (empty.length) out.push({ id: 'empty', name: `Wear a ${empty[0]}`, why: 'an empty slot is a lot of strength missing', go: 'bag' });
+  if (empty.length) out.push({ id: 'empty', name: `Wear ${an(empty[0])}`, why: 'an empty slot is a lot of strength missing', go: 'bag' });
   const top = tierFor(p.level), under = GEAR_TIERS[GEAR_TIERS.indexOf(top) - 1] || 0;
   const old = worn.filter(([, it]) => it && !it.keepsake && it.rarity < 7 && (it.tier || it.ilvl || 1) < under).sort((a, b) => (a[1].tier || a[1].ilvl || 1) - (b[1].tier || b[1].ilvl || 1));
   if (old.length) out.push({ id: 'tier', name: `A newer ${SLOT_WORD[old[0][0]]}`, why: `yours is level ${old[0][1].tier || old[0][1].ilvl || 1}; you can wear level ${top}. Bosses give it, and Bastian makes it`, go: 'bosses' });

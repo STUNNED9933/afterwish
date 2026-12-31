@@ -39,7 +39,7 @@ export const SPECS = {
   // ------------------------------------------------------------------ Warrior
   berserker: {
     cls: 'warrior', name: 'Berserker',
-    blurb: 'The longer he fights, the worse it gets for them. His Rage climbs with every blow he lands: stay on them, and do not let it go out.',
+    blurb: 'The longer the fight, the worse it gets for them. Your Rage climbs with every blow you land: stay on them, and do not let it go out.',
     perk: {
       name: 'Blood Rage',
       desc: 'The longer you fight, the stronger you are. While your blows keep landing your Rage climbs, from 0 to 10 in about 13 seconds, and at full it gives +15% damage, +20% attack speed and 15% less damage taken (a tenth of each for every step). It waits 5 seconds after your last blow before it starts to fade. From 5 Rage you are Enraged: once every 30 seconds a blow that would kill you leaves you at 1 health instead. Red Tempo: Whirlwind becomes a spin you can run with that keeps time with your hands, one beat for every basic attack you could make (from 2 to 10 beats a second), so attack speed makes it spin faster. Crimson Reach: while Enraged, every swing flies on as a red crescent up to 6 m, cutting everything in its path (within reach of your arm the swing lands as ever and the crescent cuts those behind for 60%), Cleave reaches 35% further and 20% wider, and Whirlwind spins 35% wider. Red Embrace: but up close is where it pays. While Enraged, your basic attacks, Cleave and Whirlwind deal 30% more to enemies within 3 m. Cleave becomes Bloodletter, which feeds Whirlwind: press it while you spin and the spin lasts longer, hits harder and throws crescents (or press it first, and the next spin starts that way). Skyfall becomes Crimson Oath, and the Oath wakes the Crimson Fiend: horns, embers, and three new skills (Hellcleave, Inferno, Demon Leap) for as long as it burns.',
@@ -138,7 +138,7 @@ key: 'R', name: 'Dragonsight', type: 'transform', icon: 'dragonsight', unlock: 6
   },
   windrunner: {
     cls: 'archer', name: 'Windrunner',
-    blurb: 'Never where the blow lands. Roll, and the wind is at your back: every arrow hits harder and brings the next roll sooner, and the faster he shoots, the harder every arrow lands. Hurricane, always with him, turns every shot into three.',
+    blurb: 'Never where the blow lands. Roll, and the wind is at your back: every arrow hits harder and brings the next roll sooner, and the faster you shoot, the harder every arrow lands. Hurricane, always with you, turns every shot into three.',
     perk: {
       name: 'Tailwind',
       desc: "Skirmisher: every basic attack is a gust, for 30% more: it blows through every enemy in its path and Reflective enemies cannot turn it back. After Evasive Roll, for as long as its attack speed bonus lasts, you have Tailwind: every basic attack (Four Winds' arrows aside) deals extra damage on hit equal to 30% attack damage plus 2 per level, and takes 0.3 seconds off Evasive Roll's cooldown. The faster you attack, the more it adds up. Crosswind: your basic attacks loose extra arrows at the same target for 65% damage, and more the faster you shoot: half an extra arrow per shot at 4 attacks a second, 2 at 8, 4 and a half at 12 (up to 6). Gale Force: every arrow she looses deals 6% more for each attack a second (up to 20 a second: +120%), so attack speed counts twice over, in more arrows and in harder ones. Piercing Shot becomes Skirmish Step and Arrow Storm becomes Hurricane. The Gale: every arrow that lands fills it; full, press R to become Stormborne for 12 seconds: Gale Hop, Tempest Volley, and Cyclone to end it.",
@@ -181,7 +181,7 @@ key: 'R', name: 'Dragonsight', type: 'transform', icon: 'dragonsight', unlock: 6
   // -------------------------------------------------------------------- Rogue
   assassin: {
     cls: 'rogue', name: 'Assassin',
-    blurb: 'Clears the road one throat at a time. His blows are slow to come back and land like an executioner\'s, and every kill brings Q, W and E straight back, so you jump from enemy to enemy faster than they can turn round.',
+    blurb: 'Clears the road one throat at a time. The blows are slow to come back and land like an executioner\'s, and every kill brings Q, W and E straight back, so you jump from enemy to enemy faster than they can turn round.',
     perk: {
       name: 'Clean Kill',
       desc: 'Killing an enemy resets Shadowstrike, Death Lotus and Ambush (not Last Rites). Culling Edge: every ability hit also deals a share of the enemy\'s maximum health: 10% on enemies 10 or more levels below you, 6% at your level, down to 2% on enemies 10 or more levels above (bosses, Storied enemies and Remnants: at most 3 times your attack damage a hit). Mercy Stroke becomes Shadowstrike, Fan of Knives becomes Death Lotus, Nightstep becomes Ambush, and Last Rites becomes Requiem: melt into the shadow, untouchable, and strike one enemy 5 times. Out of it comes the Reaper: 12 seconds with a scythe (Reaping Arc, Scythe Throw, Death\'s Stride, and Final Harvest to end it).',

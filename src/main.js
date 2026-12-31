@@ -1,5 +1,6 @@
 // Entry point: wires the simulation, renderer, HUD, input, audio and saving
 // together, and runs the main loop.
+import { an } from './sim/an.js';
 import { talkLook, dressTalk } from './ui/talkmood.js'; // (2.102.0)
 import { SPEC_CARDS, cardsHtml } from './ui/traitcards.js'; // (2.81.0)
 import { RUNES } from './sim/runes.js'; // (2.77.4)
@@ -1260,8 +1261,8 @@ function start(hot = {}) {
   function provStart(id, r) {
     if (!world || !world.player || opening.active || world.mode !== 'explore' || r.replay || (TUTORIALS[id] && TUTORIALS[id].guard)) return; // (2.15.4) in town too: held still to read (no light there)
     if ((world.player.tut || []).includes(id)) return;
-    provId = id;
-    world.command({ type: 'providence', id });
+    provId = id; { const S = r.steps && r.steps[r.i || 0]; provHoldNow = !(S && (S.until || S.click)); }
+    world.command({ type: 'providence', id, hold: provHoldNow });
     clearInterval(provTimer);
     provTimer = setInterval(() => { if (world && tutor.active === provId) world.command({ type: 'providence', id: provId, hold: provHoldNow }); else provStop(); }, 20000);
   }
@@ -4488,7 +4489,7 @@ if (!open) covers.push(cover(at, true));
         + '</div>';
     }
     const mine = cls === world.cls && p.nmBest;
-    html += `<p class="nm-mine">${cls === world.cls ? (mine ? `Your best as a ${esc(CLASSES[cls].name)}: <b>${fmtEss(Math.round(p.nmBest.ess * BOARD_SCORE))} points</b> (${p.nmBest.ess.toLocaleString(undefined, { maximumFractionDigits: 2 })} Essence) (${esc(p.nmBest.boss || 'a Nightmare boss')}).` : `You have not taken Essence from a Nightmare boss as a ${esc(CLASSES[cls].name)} yet.`) : ''}</p>`;
+    html += `<p class="nm-mine">${cls === world.cls ? (mine ? `Your best as ${an(esc(CLASSES[cls].name))}: <b>${fmtEss(Math.round(p.nmBest.ess * BOARD_SCORE))} points</b> (${p.nmBest.ess.toLocaleString(undefined, { maximumFractionDigits: 2 })} Essence) (${esc(p.nmBest.boss || 'a Nightmare boss')}).` : `You have not taken Essence from a Nightmare boss as ${an(esc(CLASSES[cls].name))} yet.`) : ''}</p>`;
     const champHere = net && net.champs && net.champs.get(net.pid);
     if (champHere) html += `<p class="nm-champ-you">You are a Nightmare Champion: place ${champHere} of the ${esc(CLASSES[world.cls].name)}s.</p>`;
     const body = document.createElement('div');
@@ -5682,7 +5683,7 @@ if (!open) covers.push(cover(at, true));
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'primary';
-      btn.textContent = ready ? `Become a ${S.name}` : `At level ${CONFIG.SPEC_LEVEL}`;
+      btn.innerHTML = ready ? `Become ${an(esc(S.name))}<kbd>F</kbd>` : `At level ${CONFIG.SPEC_LEVEL}`; if (ready) btn.classList.add('quick'); // (2.111.4) F is this button too: it shut the window on you
       btn.disabled = !ready;
       btn.addEventListener('click', () => { talkNote = ''; applyNow({ type: 'chooseSpec', id: p.path }); sfx.ui(); if (mode === 'talk') setMode('talents'); });
       list.appendChild(btn);
@@ -5698,7 +5699,7 @@ if (!open) covers.push(cover(at, true));
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'primary';
-      btn.textContent = ready ? 'See the paths and choose' : `At level ${CONFIG.SPEC_LEVEL}`;
+      btn.innerHTML = ready ? 'See the paths and choose<kbd>F</kbd>' : `At level ${CONFIG.SPEC_LEVEL}`; if (ready) btn.classList.add('quick');
       btn.disabled = !ready;
       btn.addEventListener('click', () => { talkNote = ''; openSpecPick(); }); // (14 Dec) the paths, here
       list.appendChild(btn);
@@ -6873,7 +6874,7 @@ if (!open) covers.push(cover(at, true));
       const L = LINKS[id], lv = av[id] || 0, sub = SPECS[id] ? SPECS[id].name : id;
       const next = LINK_LEVELS[lv];
       const fx = lv ? `<span class="ln-lv">Lv. ${lv}</span> ${linkText(id, lv)}` : `${linkText(id, 1)} <small>at level 1</small>`;
-      const why = lv ? (next ? `Level ${lv + 1} (${linkText(id, lv + 1)}) when a ${sub} of yours reaches ${next}` : 'At its top') : `Get a ${sub} of yours to level ${LINK_LEVELS[0]}`;
+      const why = lv ? (next ? `Level ${lv + 1} (${linkText(id, lv + 1)}) when ${an(sub)} of yours reaches ${next}` : 'At its top') : `Get ${an(sub)} of yours to level ${LINK_LEVELS[0]}`;
       return `<div class="ln-row${on.has(id) ? ' on' : ''}${lv ? '' : ' none'}" title="${esc(why)}"><span class="ln-name">${esc(L.name)}<small>${esc(sub)}</small></span><span class="ln-fx">${fx}</span><button type="button" class="ln-btn" data-link="${id}" ${lv ? '' : 'disabled'}>${on.has(id) ? 'Remove' : 'Link'}</button></div>`;
     }).join('');
     body.innerHTML = `<div class="ln-slots">Slots <b>${on.size}</b> / ${LINK_SLOTS}</div>
@@ -8662,7 +8663,7 @@ if (!open) covers.push(cover(at, true));
   renderer.rankFor = rankFor;
   renderer.trailFor = (pid) => (pid === 'me' ? !!world.player.rankTrail : !!(net && net.trails && net.trails.get(pid)));
   /** A rank badge for a list: its name in its colour (and the class it came from, when asked). */
-  const rankBadge = (ess, cls) => { const R = rankOf(ess); return `<span class="rank-badge r-${R.id}" style="--rc:${rankCss(R)}" title="${esc(R.name)}: ${fmtEss(ess)} Essence${cls && CLASSES[cls] ? ` as a ${esc(CLASSES[cls].name)}` : ''}">${esc(R.name)}${cls && CLASSES[cls] ? ` <i>${esc(CLASSES[cls].name)}</i>` : ''}</span>`; };
+  const rankBadge = (ess, cls) => { const R = rankOf(ess); return `<span class="rank-badge r-${R.id}" style="--rc:${rankCss(R)}" title="${esc(R.name)}: ${fmtEss(ess)} Essence${cls && CLASSES[cls] ? ` as ${an(esc(CLASSES[cls].name))}` : ''}">${esc(R.name)}${cls && CLASSES[cls] ? ` <i>${esc(CLASSES[cls].name)}</i>` : ''}</span>`; };
   function renderPlayers() {
     const r = net && net.roster;
     if (!r) {
@@ -9412,7 +9413,7 @@ if (!open) covers.push(cover(at, true));
     }
     const ready = btns.find((x) => x.closest('.quest').classList.contains('ready'));
     const b = ready || btns[0];
-    const job = !b && document.querySelector('#talk-quests > button.primary.quick:not([disabled])'); // (2.78.0) an instructor's test or trial
+    const job = !b && document.querySelector('#talk-quests > button.primary.quick:not([disabled]), #talk-quests .sp-draw.quick:not([disabled])'); // (2.111.4) and into the Sleeping Blade's floor; (2.78.0) an instructor's test or trial
     if (b || job) (b || job).click();
     else setMode('play');
     return true;
@@ -10141,7 +10142,7 @@ if (!open) covers.push(cover(at, true));
       $('login-sub').textContent = 'Pick a path and fight. Nothing to download. When the first chapter is over, sign in and your hero is kept.';
     } else if (kept) {
       $('login-h').textContent = 'Haven is through this gate';
-      $('login-sub').textContent = `Sign in to walk through it as a ${kept.name}, with what you were just given. You choose a look and a name next.`;
+      $('login-sub').textContent = `Sign in to walk through it as ${an(kept.name)}, with what you were just given. You choose a look and a name next.`;
     }
     if (TRYING) { // (2.73.0) the Mender's own door: no sign-in on it
       $('login-h').textContent = 'Try the Mender';
@@ -14008,7 +14009,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'keepRecruited':
         sfx.levelUp();
-        hud.feedText(`${ev.name}, a ${CLASSES[ev.cls].name.toLowerCase()}, joins the keep.`);
+        hud.feedText(`${ev.name}, ${an(CLASSES[ev.cls].name.toLowerCase())}, joins the keep.`);
         if (mode === 'talk') renderTalk();
         break;
       case 'keepAutoBless': // (0.99.4)
@@ -14258,7 +14259,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (!ev.ally) hud.feedText(`The ${GEAR_SETS[ev.tier] ? GEAR_SETS[ev.tier].name : ev.tier} gear can be made now, from its Ore: Bastian does it, in the Wishkeep.`);
         break;
       case 'craftRefused':
-        if (!ev.ally) hud.hint(ev.why === 'boss' ? `Beat that area's boss first: then its gear can be made.` : ev.why === 'fragments' ? `That takes ${ev.need} Immortal Fragments.` : ev.why === 'smith' ? 'Gear is made by Bastian, the smith in your Wishkeep.' : ev.why === 'glass' ? 'Prisms are made by Mira, at the glass bench in your Wishkeep.' : ev.why === 'trade' ? `That takes ${ev.craft === 'smith' ? 'Smithing' : 'Glasswork'} level ${ev.need}.` : ev.why === 'coins' ? `That takes ${ev.coins} Boss Coins (the Boss Hall).` : ev.why === 'level' ? `That set is for level ${ev.tier - 10} and up.` : ev.why === 'cube' ? `Not enough to make a ${CUBES[ev.cube] ? CUBES[ev.cube].name : 'cube'}: see what it takes on the Forge tab.` : `That takes ${ev.ore} Ore and ${Number(ev.gold).toLocaleString()} gold.`);
+        if (!ev.ally) hud.hint(ev.why === 'boss' ? `Beat that area's boss first: then its gear can be made.` : ev.why === 'fragments' ? `That takes ${ev.need} Immortal Fragments.` : ev.why === 'smith' ? 'Gear is made by Bastian, the smith in your Wishkeep.' : ev.why === 'glass' ? 'Prisms are made by Mira, at the glass bench in your Wishkeep.' : ev.why === 'trade' ? `That takes ${ev.craft === 'smith' ? 'Smithing' : 'Glasswork'} level ${ev.need}.` : ev.why === 'coins' ? `That takes ${ev.coins} Boss Coins (the Boss Hall).` : ev.why === 'level' ? `That set is for level ${ev.tier - 10} and up.` : ev.why === 'cube' ? `Not enough to make ${an(CUBES[ev.cube] ? CUBES[ev.cube].name : 'cube')}: see what it takes on the Forge tab.` : `That takes ${ev.ore} Ore and ${Number(ev.gold).toLocaleString()} gold.`);
         break;
       // (2.67.0) sim/altgear.js: a find for another of your characters, gone to the storage
       case 'altGear': {
@@ -14461,7 +14462,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'providence': // (2.15.0) a tutorial's light (drawn by the renderer): its sound, the screen lit, its name
         if (sfx.providence) sfx.providence(); else sfx.levelUp(); // (2.15.4) its own sound
         { const fl = $('lvl-flash'); fl.classList.remove('on'); void fl.offsetWidth; fl.classList.add('on'); }
-        hud.banner('Divine Providence', 'Read in peace: nothing reaches you, and you stand still until the tutorial ends.');
+        hud.banner('Divine Providence', provHoldNow ? 'Nothing reaches you while you read.' : 'Nothing reaches you while you try it.'); // (2.111.4) it said "you stand still until the tutorial ends" over a lesson that asks you to walk
         break;
       case 'levelBurst': // (15 Dec) the level-up burst: drawn by the renderer; here, its thump
         if ((ev.hero ?? 0) === (net ? net.pid : 0)) {
@@ -14513,7 +14514,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'useGot':
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         if (ev.n > 0) { sfx.pickup(2); hud.feedText(`Found: ${ev.n > 1 ? `${ev.n} ` : ''}${USE[ev.id].name}${ev.n > 1 ? 's' : ''} (you carry ${ev.total}).`); hintOnce('usetab', 'Potions go in the Use tab of your bag. Key 1 drinks a health potion and key 2 a mana potion.', 9); }
-        if (ev.lost > 0) hud.feedText(`No room in your Use tab for ${ev.lost > 1 ? `${ev.lost} ${USE[ev.id].name}s` : `a ${USE[ev.id].name}`}: it was left behind.`);
+        if (ev.lost > 0) hud.feedText(`No room in your Use tab for ${ev.lost > 1 ? `${ev.lost} ${USE[ev.id].name}s` : `${an(USE[ev.id].name)}`}: it was left behind.`);
         if (mode === 'gear') inventory.render(world);
         break;
       case 'shopSold': // (2.62.0) sim/shopkeep.js
@@ -14550,7 +14551,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'cashNo':
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
         sfx.denied();
-        hud.hint(ev.why === 'room' ? 'No room in your Use tab. Shift-click a stack there to throw it away, then try again.' : `You already have a ${USE[ev.id].name}. Use it first.`, 4);
+        hud.hint(ev.why === 'room' ? 'No room in your Use tab. Shift-click a stack there to throw it away, then try again.' : `You already have ${an(USE[ev.id].name)}. Use it first.`, 4);
         if (mode === 'cashshop') renderCashShop();
         break;
       case 'looksSet':
@@ -14886,8 +14887,8 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       case 'cantEquip':
         sfx.denied();
         if (ev.level) hud.feedText(`${ev.item.name} needs level ${ev.level}`); // (gear rework)
-        else if (ev.item.slot !== 'weapon') hud.feedText(`Only a ${CLASSES[ev.item.cls].name} can wear ${ev.item.name}`);
-        else hud.feedText(`Only a ${CLASSES[ev.item.cls].name} can use a ${WEAPONS[ev.item.cls].type.toLowerCase()}`);
+        else if (ev.item.slot !== 'weapon') hud.feedText(`Only ${an(CLASSES[ev.item.cls].name)} can wear ${ev.item.name}`);
+        else hud.feedText(`Only ${an(CLASSES[ev.item.cls].name)} can use a ${WEAPONS[ev.item.cls].type.toLowerCase()}`);
         break;
       case 'cantAfford':
         sfx.denied();

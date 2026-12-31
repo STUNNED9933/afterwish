@@ -870,7 +870,7 @@ button:disabled:hover { border-color: var(--line); }
 .spec-trait b { color: #ffd27a; margin-right: 4px; }
 .plabel .mark.progress { color: #b9bfcc; text-shadow: none; }
 .plabel .mark.ready svg { width: 18px; height: 18px; fill: rgba(127, 224, 160, 0.25); stroke: #7fe0a0; stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgba(127, 224, 160, 0.8)); }
-.quest .primary kbd, .quest .ghost kbd, #talk-quests > .quick kbd { margin-left: 6px; }
+.quest .primary kbd, .quest .ghost kbd, #talk-quests > .quick kbd, .sp-draw kbd { margin-left: 6px; }
 .talk-keys { font-size: 13px; color: var(--muted); }
 canvas.hover-talk { cursor: pointer; }
 #prompt {

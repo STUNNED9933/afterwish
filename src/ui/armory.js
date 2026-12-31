@@ -1,6 +1,7 @@
 // (0.82) The Armory: Hero gear for the Wishkeep's heroes, on its own tab of the gear window (as Eternal gear
 // is). Every hero has three slots (Weapon, Armour, Charm); pieces come from the nights the keep holds and
 // are kept here, apart from the player's own bag. Choose a hero, then a piece, then put it on.
+import { an } from '../sim/an.js';
 import { RARITIES } from '../sim/items.js';
 import { CLASSES } from '../sim/classes.js';
 import { HERO_SLOTS, HERO_SLOT_NAMES, HERO_GEAR, HERO_RARITY, ARMORY_MAX, heroGearScore, troopStats, heroWorn, heroGearUpgrade, heroSalvageable } from '../sim/wishkeep.js';
@@ -153,7 +154,7 @@ export function renderArmory(root, world, ui, send, tooltip, redraw) {
       b.className = 'arm-slot' + (g ? '' : ' empty');
       if (g) b.style.borderColor = RARITIES[g.r].color;
       b.innerHTML = `<i>${SLOT_ICON[sl]}</i><span>${g ? esc(g.name) : HERO_SLOT_NAMES[sl]}</span>`;
-      b.title = g ? 'Click: show it in the Armory' : `Nothing worn: choose a ${HERO_SLOT_NAMES[sl].toLowerCase()} below`;
+      b.title = g ? 'Click: show it in the Armory' : `Nothing worn: choose ${an(HERO_SLOT_NAMES[sl].toLowerCase())} below`;
       b.addEventListener('click', (e) => {
         e.stopPropagation();
         ui.hero = t.id;

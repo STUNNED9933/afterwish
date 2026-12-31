@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### F does it (2.111.4)
+
+- F is "the obvious thing" in every talk, and in two windows it closed them on you: your instructor's "Become an Assassin" (and
+  "See the paths and choose"), and the Sleeping Blade's "Enter floor". It presses them now, and they say so.
+- Divine Providence said "you stand still until the tutorial ends" over lessons that ask you to walk or fight (it has let you since 2.15.4).
+  It says what is true of the step it lights.
+- `sim/an.js`: "a Warrior", "an Archer". Three paths' lines spoke of the hero as "he"; they speak to you.
+- `tools/playtest/newplayer.py` finds its way round a floor (`FLOOR`), leaves one it lost, and takes its path at 30: runs go past 34.
+
 ### An easier start for the Rogue (2.111.3)
 
 - The five classes before their 2nd Job, measured in the first four fields (ten seeds, an average player): they clear at about the same pace, and the Rogue lost 1.8 to 1.9 times the health a Warrior did. Below 30 she has almost a Warrior's health and slips a quarter of each blow, less of both from 18 (`GREEN` in `sim/world.js`): 1.1 to 1.3 times in the first three fields now, and as she was from 30.

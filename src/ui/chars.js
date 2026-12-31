@@ -1,3 +1,4 @@
+import { an } from '../sim/an.js';
 import { flameStep } from './emberroad.js'; // (2.38.0)
 import { playEntry, warmEntry } from './pathentry.js';
 import { turntable } from './turntable.js';
@@ -156,7 +157,7 @@ export function renderMake(root, opts) {
       <p class="cm-blurb">${esc(S.blurb || '')}</p>
       <div class="cm-rates">${bars}</div>
       ${skills}
-      <p class="cm-note">${/^[aeiou]/i.test(CLASSES[S.cls].name) ? 'An' : 'A'} ${esc(CLASSES[S.cls].name)} until level 30, then your instructor's trial makes you a ${esc(S.name)}.</p>
+      <p class="cm-note">${/^[aeiou]/i.test(CLASSES[S.cls].name) ? 'An' : 'A'} ${esc(CLASSES[S.cls].name)} until level 30, then your instructor's trial makes you ${an(esc(S.name))}.</p>
       ${opts.have && opts.have[pick] && !opts.onGuest ? `<p class="cm-note"><b>You have ${taken ? 'two' : 'one'}:</b> ${esc(opts.have[pick])}.${taken ? '' : ' You can make one more. Its Shared Skill is the same one.'}</p>` : ''}
       ${opts.onGuest ? '<p class="cm-note">Nothing is final: you can pick again when you sign in.</p>' : ''}
       ${opts.burning && !opts.onGuest ? `<p class="cm-burn" title="${esc(opts.burning)}">${esc(opts.burnShort || opts.burning)}</p>` : ''}

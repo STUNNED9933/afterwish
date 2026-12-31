@@ -29,7 +29,7 @@ export function floorsHtml(S, env) {
       <div class="fl-who"><img class="fl-face" src="portraits/${boss.face}.webp" alt="" loading="lazy" draggable="false" onerror="this.remove()"><span class="fl-boss"><small>${k === 'plain' ? 'Waiting at the end' : k === 'big' ? 'A big wall' : 'A wall'}</small><b>${esc(boss.name)}</b></span><span class="fl-twist"><small>${T ? esc(T.name) : 'Nothing odd here'}</small><span>${T ? esc(T.say) : k === 'plain' ? 'Rooms, crowds, and a boss.' : 'Stronger than the floors round it. Parries break it twice as fast.'}</span></span></div>
       <div class="fl-pays">${[3, 2, 1].map(row).join('')}</div>
       ${rec.top < n && k !== 'plain' ? `<div class="sp-foot"><span class="sp-first">First clear ${img('ward')} an Anvil Ward</span></div>` : ''}
-      ${why ? `<p class="sp-why">${esc(why)}</p>` : ''}<div class="fl-go"><button type="button" class="ghost" data-board>Leaderboard</button><button type="button" class="primary sp-draw" ${why ? 'disabled' : ''}>Enter floor ${n}</button></div></div></div>`;
+      ${why ? `<p class="sp-why">${esc(why)}</p>` : ''}<div class="fl-go"><button type="button" class="ghost" data-board>Leaderboard</button><button type="button" class="primary sp-draw quick" ${why ? 'disabled' : ''}>Enter floor ${n}${why ? '' : ' <kbd>F</kbd>'}</button></div></div></div>`;
 }
 
 /** The clock and the gauge, on screen while the hero is on a floor. Call every frame; it writes only what changed. */

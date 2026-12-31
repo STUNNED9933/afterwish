@@ -1,0 +1,59 @@
+{
+  "id": "p_grove_elder",
+  "prompt": "undefined. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-31T01:44:03.122Z",
+  "creditsBefore": 165,
+  "steps": {
+    "views": {
+      "task": "946fba8c-1d11-40eb-8c5e-bb7e7b4b8834",
+      "result": {
+        "task_id": "946fba8c-1d11-40eb-8c5e-bb7e7b4b8834",
+        "type": "generate_multiview_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/p_grove_elder/0-views/tripo-out/tools-models-concepts-grove-elde-946fba8c",
+        "files": [
+          "generate_multiview_image.front_view.jpeg",
+          "generate_multiview_image.left_view.jpeg",
+          "generate_multiview_image.back_view.jpeg",
+          "generate_multiview_image.right_view.jpeg",
+          "preview.png"
+        ],
+        "preview": "out/models/p_grove_elder/0-views/tripo-out/tools-models-concepts-grove-elde-946fba8c/preview.png"
+      }
+    },
+    "model": {
+      "task": "202aeb90-6036-4dad-a2ab-c36b6a20b77e",
+      "result": {
+        "task_id": "202aeb90-6036-4dad-a2ab-c36b6a20b77e",
+        "type": "multiview_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/p_grove_elder/1-model/tripo-out/946fba8c-1d11-40eb-8c5e-bb7e7b4b-202aeb90",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/p_grove_elder/1-model/tripo-out/946fba8c-1d11-40eb-8c5e-bb7e7b4b-202aeb90/model.glb",
+        "preview": "out/models/p_grove_elder/1-model/tripo-out/946fba8c-1d11-40eb-8c5e-bb7e7b4b-202aeb90/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 125,
+  "creditsUsed": 40,
+  "finished": "2026-12-31T01:46:14.247Z",
+  "files": [
+    "0-views/tripo-out/tools-models-concepts-grove-elde-946fba8c/generate_multiview_image.back_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-grove-elde-946fba8c/generate_multiview_image.front_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-grove-elde-946fba8c/generate_multiview_image.left_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-grove-elde-946fba8c/generate_multiview_image.right_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-grove-elde-946fba8c/preview.png",
+    "0-views/tripo-out/tools-models-concepts-grove-elde-946fba8c/task.json",
+    "1-model/tripo-out/946fba8c-1d11-40eb-8c5e-bb7e7b4b-202aeb90/model.glb",
+    "1-model/tripo-out/946fba8c-1d11-40eb-8c5e-bb7e7b4b-202aeb90/preview.png",
+    "1-model/tripo-out/946fba8c-1d11-40eb-8c5e-bb7e7b4b-202aeb90/rendered_image.webp",
+    "1-model/tripo-out/946fba8c-1d11-40eb-8c5e-bb7e7b4b-202aeb90/task.json",
+    "manifest.json"
+  ]
+}

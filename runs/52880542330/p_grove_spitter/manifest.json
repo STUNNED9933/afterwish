@@ -1,0 +1,59 @@
+{
+  "id": "p_grove_spitter",
+  "prompt": "undefined. stylised-realistic fantasy game character, full body, clean readable silhouette, hand-painted PBR-style textures",
+  "started": "2026-12-31T01:42:20.862Z",
+  "creditsBefore": 205,
+  "steps": {
+    "views": {
+      "task": "ffe920c4-0a57-4260-aea1-f4fca28fb5aa",
+      "result": {
+        "task_id": "ffe920c4-0a57-4260-aea1-f4fca28fb5aa",
+        "type": "generate_multiview_image",
+        "status": "success",
+        "credits_consumed": 10,
+        "output_dir": "out/models/p_grove_spitter/0-views/tripo-out/tools-models-concepts-grove-spit-ffe920c4",
+        "files": [
+          "generate_multiview_image.front_view.jpeg",
+          "generate_multiview_image.left_view.jpeg",
+          "generate_multiview_image.back_view.jpeg",
+          "generate_multiview_image.right_view.jpeg",
+          "preview.png"
+        ],
+        "preview": "out/models/p_grove_spitter/0-views/tripo-out/tools-models-concepts-grove-spit-ffe920c4/preview.png"
+      }
+    },
+    "model": {
+      "task": "b232f39c-f305-4990-a607-c9218e21d8c3",
+      "result": {
+        "task_id": "b232f39c-f305-4990-a607-c9218e21d8c3",
+        "type": "multiview_to_model",
+        "status": "success",
+        "credits_consumed": 30,
+        "output_dir": "out/models/p_grove_spitter/1-model/tripo-out/ffe920c4-0a57-4260-aea1-f4fca28f-b232f39c",
+        "files": [
+          "model.glb",
+          "rendered_image.webp",
+          "preview.png"
+        ],
+        "model_file": "out/models/p_grove_spitter/1-model/tripo-out/ffe920c4-0a57-4260-aea1-f4fca28f-b232f39c/model.glb",
+        "preview": "out/models/p_grove_spitter/1-model/tripo-out/ffe920c4-0a57-4260-aea1-f4fca28f-b232f39c/preview.png"
+      }
+    }
+  },
+  "creditsAfter": 165,
+  "creditsUsed": 40,
+  "finished": "2026-12-31T01:44:03.121Z",
+  "files": [
+    "0-views/tripo-out/tools-models-concepts-grove-spit-ffe920c4/generate_multiview_image.back_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-grove-spit-ffe920c4/generate_multiview_image.front_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-grove-spit-ffe920c4/generate_multiview_image.left_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-grove-spit-ffe920c4/generate_multiview_image.right_view.jpeg",
+    "0-views/tripo-out/tools-models-concepts-grove-spit-ffe920c4/preview.png",
+    "0-views/tripo-out/tools-models-concepts-grove-spit-ffe920c4/task.json",
+    "1-model/tripo-out/ffe920c4-0a57-4260-aea1-f4fca28f-b232f39c/model.glb",
+    "1-model/tripo-out/ffe920c4-0a57-4260-aea1-f4fca28f-b232f39c/preview.png",
+    "1-model/tripo-out/ffe920c4-0a57-4260-aea1-f4fca28f-b232f39c/rendered_image.webp",
+    "1-model/tripo-out/ffe920c4-0a57-4260-aea1-f4fca28f-b232f39c/task.json",
+    "manifest.json"
+  ]
+}

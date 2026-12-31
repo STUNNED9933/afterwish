@@ -164,6 +164,9 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### New films of every path (2.112.2)
+All fifteen of `assets/art/clip_<path>.mp4` again, most of whose skills had been remade since 26 December: `bash tools/art/clips/all.sh "<paths>"` films Q three times, a follow-up while it is lit, the R key and the 3rd Job skill (6 s). The Learn buttons on the Skills page had come out of their boxes; L opens the Skills page, not Stats, while a new skill waits to be chosen.
+
 ### Glimmers look like what they are (2.112.1)
 Ko Ko, 31 December 2026: "the glimmer models is not accurate". Every glimmer stood as the same crystal, whatever its words said. `src/render/glimmerprops.js` gives each its thing: by what it is (`GLIMMER_WORDS`), or by name (`OWN`) where that says more. The star's shard is a small light over it. What cannot stand on the ground (the sky, a person, a reflection) is still the shard: 23 of 264. The models are joined from Quaternius's CC0 kits, with a few of our own, by `tools/models/glimmerprops.py`. A pond no longer forms over a glimmer (`src/sim/landwater.js`); five stood in one.
 

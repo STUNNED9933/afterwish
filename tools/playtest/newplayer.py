@@ -136,7 +136,7 @@ with sync_playwright() as pw:
                 step(0.4)
             say(at(), 'the Ember Road claimed'); pg.keyboard.press('Escape'); step(0.4); continue
         if s['pts'] > 5 and not s['walk'] and game_t - spent > 40: # points to spend: the Skills window, Auto Assign, and out again
-            spent = game_t; pg.keyboard.press('l'); step(0.5); J("() => { const v = (b) => b && b.offsetParent && !b.disabled, t = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Skills' && v(b)); if (t) t.click(); }"); step(0.4); say(at(), 'points', s['pts'], '->', J("() => { const b = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Auto Assign' && b.offsetParent && !b.disabled); if (b) b.click(); return !!b; }")); step(0.5)
+            spent = game_t; pg.keyboard.press('l'); step(0.5); J("() => { const v = (b) => b && b.offsetParent && !b.disabled, t = [...document.querySelectorAll('#talents-views .sk-view')].find((b) => b.textContent.trim() === 'Skills' && v(b)); if (t) t.click(); }"); step(0.4); say(at(), 'points', s['pts'], '->', J("() => { const b = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Auto Assign' && b.offsetParent && !b.disabled); if (b) b.click(); return !!b; }")); step(0.5)
             J("() => { const v = (b) => b && b.offsetParent && !b.disabled, t = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Stats' && v(b)); if (t) t.click(); }"); step(0.4)
             J("() => { const b = document.querySelector('.st-auto:not([disabled])'); if (b) b.click(); }"); step(0.3)
             if snapped < 3: snapped += 1; snap('skills')

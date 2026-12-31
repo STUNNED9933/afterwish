@@ -9540,7 +9540,7 @@ if (!open) covers.push(cover(at, true));
         hud.hint('Set your build on the Weekly Echo screen, before the run.', 4);
         return;
       }
-      if (mode === 'play') setMode('talents');
+      if (mode === 'play') { if (world.newSkillsWaiting && world.newSkillsWaiting()) talentsView = 'skills'; /* (2.112.2) a new skill to choose: that page, not the one left open last */ setMode('talents'); }
       else if (mode === 'talents') setMode('play');
       else return;
       sfx.ui();

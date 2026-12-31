@@ -61,7 +61,7 @@ const RKEY_TEACH = {
   Dragonline: '<b>Everything the arrow hits is on the chain.</b> Press again and your dragon hauls them to where you point.',
   Dragonback: '<b>Steer with the mouse.</b> Nothing can touch you up there. Press again to dive.',
   Windfall: '<b>Everything along the way is swept into one heap.</b> Press again and the wind takes you there too.',
-  'Wake the Elder': '<b>He fights whoever is near.</b> Press again and he charges where you point, carrying them with him.',
+  'Wake the Elder': '<b>It fights whoever is near.</b> Press again and it charges where you point, carrying them in its jaws.',
   'Whirl of Blades': '<b>Round once, then again somewhere else.</b> Press again and you are behind the enemy you point at.',
   'Curtain Call': '<b>Your shadows go with you.</b> Each cuts in from where it stands, so set them out first.',
   Skate: '<b>Skate a ring round them.</b> What is inside it freezes. Press again and your whole track shatters.',

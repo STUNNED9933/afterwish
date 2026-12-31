@@ -6929,7 +6929,7 @@ if (!open) covers.push(cover(at, true));
     samurai: 'Lightning draws: dash through foes from far off, cut, sheathe, and open every wound at once.',
     sharpshooter: 'One great shot at a time, from far away. Made for bosses.',
     windrunner: 'Always moving: roll, shoot, roll again. The faster you shoot, the harder you hit.',
-    grovekeeper: 'Fights with vines and great roots, beside two giant tree-archers, then becomes a Spirit of the Grove.',
+    grovekeeper: 'Fights with vines and great roots, beside two giant thorn-spitting plants, then becomes a Spirit of the Grove.',
     assassin: 'Slow, heavy blows that finish foes; every kill brings your skills straight back.',
     shadowdancer: 'Every step leaves a shadow that fights beside you. Best against one big enemy.',
     corsair: 'Cutlass, flintlock and dice: steady fighting, with lucky rolls that pay out big.',

@@ -2,8 +2,7 @@
 import * as THREE from 'three';
 import { F } from './vfx.js';
 import { gust, burstOfAir } from './windfx.js';
-import { loadCreature, makeCreature } from './creatures.js';
-import { RIGGED } from './rigged.js';
+import { growPlant, poseElder } from './groveplants.js'; // (2.110.0)
 const PALE = 0xf2fffb, MINT = 0xb6ffe6, TEAL = 0x4fe0c0, MOSS = 0xb8e060, BARK = 0x6a4a2a;
 const shake = (R, ev, k) => { if (ev.ally) k *= 0.35; R.shake = Math.max(R.shake || 0, k); };
 const swing = (R, ev, move, dur) => { const an = ev.ally ? R.allyAnim && R.allyAnim(ev.hero) : R.heroAnim; if (an && !ev.echo && !ev.auto) { an.move = move; an.swing = 0; an.swingDur = dur; } };
@@ -41,25 +40,25 @@ function elderFx(R, ev) {
   const V = R.vfx, { x, z, k } = ev, S = R.elderState || (R.elderState = new Map());
   if (k === 'cast') { swing(R, ev, 'nova', 0.34); earth(V, ev.tx, ev.tz, ev.radius, 26); leavesUp(V, ev.tx, ev.tz, ev.radius, 34, 11); shake(R, ev, 0.5); }
   else if (k === 'lift') S.set(ev.pid, { stomp: 0, secs: ev.secs });
-  else if (k === 'stomp') { earth(V, x, z, ev.radius, 14); leavesUp(V, x, z, ev.radius, 12, 5); shake(R, ev, 0.2); }
+  else if (k === 'stomp') { V.emit({ x, y: 1.4, z, n: 14, frame: F.WISP, color: 0xffe08a, color2: 0x9a5a10, size: 0.7, size1: 0.1, life: 0.3, speed: 11, stretch: 2 }); earth(V, x, z, ev.radius, 14); leavesUp(V, x, z, ev.radius, 12, 5); shake(R, ev, 0.2); }
   else if (k === 'charge') { swing(R, ev, 'heavyCut', 0.3); S.set(ev.pid, { charge: true }); leavesUp(V, x, z, 3, 20, 5); shake(R, ev, 0.3); }
-  else if (k === 'root') { if (ev.hard) { const c = Math.cos(ev.dir) * 1.4, s = Math.sin(ev.dir) * 1.4; earth(V, x + c, z + s, ev.radius, 34); leavesUp(V, x + c, z + s, ev.radius, 44, 12); shake(R, ev, 0.6); } else { earth(V, x, z, 2.4, 10); leavesUp(V, x, z, 2.5, 16, 5); } }
+  else if (k === 'root') { elderGone(R, x, z, ev.dir || 0); if (ev.hard) { const c = Math.cos(ev.dir) * 1.4, s = Math.sin(ev.dir) * 1.4; earth(V, x + c, z + s, ev.radius, 34); leavesUp(V, x + c, z + s, ev.radius, 44, 12); shake(R, ev, 0.6); } else { earth(V, x, z, 2.4, 10); leavesUp(V, x, z, 2.5, 16, 5); } }
 }
-RIGGED.e_elder_treant = { url: 'models/e_elder_treant.glb', height: 1, turn: -Math.PI / 2, recentre: '*', rootBones: ['Hip', 'Root', 'BoneRoot', 'Pelvis', 'Hips'] }; // (as every creature's: creatures.js)
-const SPEC = { model: 'e_elder_treant', height: 3.3, vary: 0x5f8f5a, varyK: 0.38 }, CLIP = { idle: 'idle', walk: 'gait_Walk', run: 'arc_run', jump: 'ual_Jump_Start', land: 'ual_Jump_Land' };
-/** The body of it: a holder that follows the projectile (sigfx.js sigShotView). */
+/** The body of it: a holder that follows the projectile (sigfx.js sigShotView). (2.110.0) The elder bloom (groveplants.js): it creeps, rears back, whips and snaps, and charges with its mouth wide (it was a tinted ogre of a tree). */
 export function elderView() {
-  const m = new THREE.Object3D(); m.userData.at = null;
-  loadCreature(SPEC).then((tpl) => {
-    if (!tpl || m.userData.gone) return; const c = makeCreature(tpl, SPEC), mixer = new THREE.AnimationMixer(c.group.children[0]), A = {}; for (const [n, id] of Object.entries(CLIP)) if (tpl.clips[id]) { A[n] = mixer.clipAction(tpl.clips[id]); if (n === 'jump' || n === 'land') { A[n].setLoop(THREE.LoopOnce, 1); A[n].clampWhenFinished = true; } }
-    c.group.traverse((o) => { if (o.isMesh) { o.castShadow = true; if (o.geometry) o.geometry.userData.keep = true; } }); m.add(c.group); Object.assign(m.userData, { rig: c, mixer, A, on: null, rise: 0 });
-  });
+  const m = new THREE.Object3D(); m.userData.at = null; growPlant('elder').then((P) => { if (!P || m.userData.gone) return; m.add(P.group); Object.assign(m.userData, { plant: P, rise: 0, t: 2, go: 0, run: 0 }); });
   return m;
 }
 export function elderStep(R, pr, m, x, z, dt) {
   const U = m.userData, S = R.elderState && R.elderState.get(pr.pid), was = U.at, sp = was && dt > 0 ? Math.hypot(x - was.x, z - was.z) / dt : 0; if (was && sp > 0.4) { const a = Math.atan2(z - was.z, x - was.x), d = Math.atan2(Math.sin(a - (U.a ?? a)), Math.cos(a - (U.a ?? a))); U.a = (U.a ?? a) + d * Math.min(1, dt * 10); } U.at = { x, z };
-  if (!U.rig) { m.position.set(x, 0, z); return; }
-  U.rise = Math.min(1, U.rise + dt / 0.38); let y = -3.4 * (1 - U.rise) ** 2, want = sp > 9 ? 'run' : sp > 0.5 ? 'walk' : 'idle', ts = sp > 9 ? 1.5 : sp > 0.5 ? 1.1 : 1; if (S && S.stomp != null) { S.stomp += dt; const q = S.stomp / S.secs; if (q < 1) { y += Math.sin(Math.PI * Math.min(1, q)) * 1.25; want = q < 0.7 ? 'jump' : 'land'; ts = 2.4; } else if (S.stomp < S.secs + 0.3) { want = 'land'; ts = 2; } else S.stomp = null; }
-  if (U.on !== want && U.A[want]) { const n = U.A[want].reset().play(); if (U.on && U.A[U.on]) n.crossFadeFrom(U.A[U.on], 0.12, false); U.on = want; } if (U.on) U.A[U.on].timeScale = ts; U.mixer.update(dt); m.position.set(x, y, z); m.rotation.y = -(U.a ?? pr.a ?? 0);
-  if (R.vfx && sp > 9) { R.vfx.emit({ x, y: 0.3, z, n: 3, frame: F.SMOKE, smoke: true, color: 0x9a8260, alpha: 0.45, size: 1, size1: 2.4, life: 0.6, speed: 2, spread: 1.2 }); R.vfx.emit({ x, y: 1.6, z, n: 2, frame: F.LEAF, color: MOSS, color2: 0x3f8a30, size: 0.4, life: 0.9, speed: 3, up: 1.5, grav: 4, spin: 7, spread: 1 }); }
+  if (!U.plant) { m.position.set(x, 0, z); return; }
+  U.t += dt; U.rise = Math.min(1, U.rise + dt / 0.45); U.go += (Math.min(1, sp / 5) - U.go) * Math.min(1, dt * 8); U.run += ((sp > 9 ? 1 : 0) - U.run) * Math.min(1, dt * 14); let wind = 0, hit = 9;
+  if (S && S.stomp != null) { S.stomp += dt; const q = S.stomp / S.secs; if (q < 1) wind = 1 - (1 - Math.min(1, q / 0.8)) ** 2; else hit = S.stomp - S.secs; if (hit < 9 && hit > 1.1) S.stomp = null; }
+  poseElder(U.plant, U.t, { go: U.go, wind, hit, run: U.run, up: U.rise }); m.position.set(x, -4.4 * (1 - Math.min(1, U.rise / 0.8)) ** 2 + Math.abs(Math.sin(U.t * 7)) * 0.1 * U.go, z); m.rotation.y = -(U.a ?? pr.a ?? 0);
+  if (!R.vfx) return; if (sp > 0.8 && Math.random() < dt * 16) R.vfx.emit({ x, y: 0.2, z, n: 2, frame: F.SMOKE, smoke: true, color: 0x7a6242, alpha: 0.4, size: 0.8, size1: 2, life: 0.6, speed: 2, spread: 1.6 }); if (Math.random() < dt * 7) R.vfx.emit({ x, y: 3.6, z, n: 1, frame: F.WISP, color: 0xffe08a, color2: 0xe08a1a, size: 0.2, life: 1.6, up: 1.1, speed: 0.7, spread: 0.6 }); // the pollen in its mouth
+  if (sp > 9) { R.vfx.emit({ x, y: 0.3, z, n: 3, frame: F.SMOKE, smoke: true, color: 0x9a8260, alpha: 0.45, size: 1, size1: 2.4, life: 0.6, speed: 2, spread: 1.2 }); R.vfx.emit({ x, y: 1.6, z, n: 2, frame: F.LEAF, color: MOSS, color2: 0x3f8a30, size: 0.4, life: 0.9, speed: 3, up: 1.5, grav: 4, spin: 7, spread: 1 }); }
+}
+/** Its last bite, and back into the ground. */
+function elderGone(R, x, z, dir) {
+  growPlant('elder').then((P) => { if (!P) return; let t = 0; P.group.position.set(x, 0, z); P.group.rotation.y = -dir; R.scene.add(P.group); R.vfx.items.push({ update: (dt) => { t += dt; poseElder(P, 2 + t, { hit: t }); P.group.position.y = -4.6 * Math.max(0, (t - 0.35) / 0.45) ** 2; if (t < 0.8) return true; R.scene.remove(P.group); P.free(); return false; } }); });
 }

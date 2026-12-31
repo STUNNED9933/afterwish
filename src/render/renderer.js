@@ -112,6 +112,7 @@ import { lootGlow, lootStep } from './lootfx.js'; // (2.87.0) what is round a dr
 import { Vfx, F as VF, skillIce, UP as VUP, windMat, wellMat, softBeam } from './vfx.js'; // (1.14) real skill effects
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'; // (2.45.0)
 import { syncSentinels } from './sentinels.js'; // (2.93.0)
+import { growPlant } from './groveplants.js';
 import { syncHands } from './handfx.js'; // (2.92.0)
 import { PhoenixBody, phoenixAct, syncFlock } from './phoenix.js'; // (1.16) the Phoenix form, a bird of fire
 import { skillFx, skillEvent, shotFx, formAura } from './skillfx.js';
@@ -2067,7 +2068,7 @@ export class Renderer {
     const ids = ['hero_warrior', 'hero_archer', 'hero_rogue', 'hero_mage'];
     if (spec) ids.unshift(`hero_spec_${spec}`, `hero_form_${spec}`, `hero_spec_${spec}_u`);
     void cls;
-    if (spec === 'grovekeeper') ids.push('e_elder_treant'); // (2.87.0) her Elder (galefx.js): there before she calls him
+    if (spec === 'grovekeeper') { growPlant('elder'); growPlant('spitter'); } // (2.110.0) her plants (groveplants.js): there before she calls them
     preload(ids.filter((id) => RIGGED[id]));
   }
 

@@ -79,7 +79,7 @@ export const NEW_SPECS = {
   },
   grovekeeper: {
     cls: 'archer', name: 'Grovekeeper',
-    blurb: 'She fights with the forest itself: vines, thorns, and roots as thick as a house. Two old Sentinels, tree-archers taller than any man, stand where she plants them and loose when she strikes. And when it is big enough, she becomes a Spirit of the Grove.',
+    blurb: 'She fights with the forest itself: vines, thorns, and roots as thick as a house. Two Sentinels, thorn-spitting plants taller than any man, grow where she plants them and spit when she strikes. And when it is big enough, she becomes a Spirit of the Grove.',
     perk: {
       name: 'Living Grove',
       desc: `Up to ${TURRET.max} Sylvan Sentinels stand for you at once (another sends the oldest home). Each looses one great thorn, through everything in its way, with every Great Root of yours, and one every ${WOOD.sentinel.own} seconds if you do nothing. Each has ${Math.round(TURRET.hp * 100)}% of your health and your armour; broken, it bursts into thorns.`,
@@ -91,7 +91,7 @@ export const NEW_SPECS = {
         desc: 'You strike with the wood itself. Two vines lash across everything within 8.5 m before you; then thorns break out of the ground in a row, 14 m; then one great root comes up under them where you point, up to 15 m off, 5.4 m round, more than three times as hard as the first, and stuns them for half a second. Your Sentinels loose with every great root.' },
       w: { key: 'W', name: 'Sylvan Sentinel', type: 'turret', icon: 'call_spirit', unlock: 2, cd: 12, range: 12,
         dmg: ad(2.4, 26, 9),
-        desc: `An old tree-archer, as tall as a house, comes up where you aim, up to 12 m off, and throws what stands there into the air. It looses one thorn as long as a spear, through everything in its way, each time you call up a great root (your third Q); left alone, one every ${WOOD.sentinel.own} seconds. Two stand at most. Calling another mends the one that stands by 40%.` },
+        desc: `A great thorn-spitting plant breaks out of the ground where you aim, up to 12 m off, and throws what stands there into the air. It spits one thorn as long as a spear, through everything in its way, each time you call up a great root (your third Q); left alone, one every ${WOOD.sentinel.own} seconds. Two stand at most. Calling another mends the one that stands by 40%.` },
       e: { key: 'E', name: 'Leaf on the Wind', type: 'dash', icon: 'leaf_wind', unlock: 3, cd: 8, range: 8, minRange: 3, duration: 0.2, turretBuff: { dur: 3, dmg: 0, as: 0.3 },
         dmg: () => 0,
         desc: 'Bound 8 m toward your cursor on a gust of leaves. For 3 seconds your Sentinels loose with every Q of yours, not only the third, and you attack 30% faster.' },

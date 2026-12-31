@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The Grovekeeper's plants (2.110.0)
+
+- Ko Ko on her summons: "the models for the summons with the large ogre is very ugly and needs new models", then "non-animal or human plants that attack". Her Sentinels are thorn-spitting plants now, and Wake the Elder calls the elder bloom: it creeps after its prey, rears back, whips and snaps shut, and charges with its mouth open. What they do is as it was.
+- `src/render/groveplants.js`: whole models with bones laid at load, moved by what the plant is doing and not by clips, so a thorn leaves the flower on the frame the sim looses it, and grows again. New icons from the same painting (`tools/art/plant_icons.py`). The old tree is in the archive.
+- `?try=plants`.
+
 ### Clearer stone, and the last of the blue (2.109.1)
 
 - The stone's bright cracks ran through words on the Anvil and the online page like strike-throughs: they are shallow and dark now. Settings, conversations' buttons, questions and Bonus Lines take their window's colours.

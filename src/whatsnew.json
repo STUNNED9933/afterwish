@@ -1,5 +1,13 @@
 [
  {
+  "version": "2.110.0",
+  "title": "The Grovekeeper's plants",
+  "items": [
+   "Her Sentinels are giant thorn-spitting plants now. They bend back, spit, and grow their thorns again.",
+   "Wake the Elder calls a huge snapping bloom. It creeps after enemies, whips them and bites, and charges with its mouth wide open."
+  ]
+ },
+ {
   "version": "2.109.1",
   "title": "Clearer windows",
   "items": [

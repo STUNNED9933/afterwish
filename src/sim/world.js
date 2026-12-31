@@ -166,7 +166,7 @@ import { enlightMethods, ENL_SKILLS, ENLIGHTEN, enlightOf } from './enlight.js';
 import { awakenMethods, cleanAwaken } from './awaken.js'; // (1.76) Skill Awakenings
 import { codexMethods, cleanCodex } from './codex.js'; // (1.77) the Chain Codex
 import { techMethods, cleanTech, cleanRanks, hasTech } from './technique.js'; // (1.78) the parry made worth it, and Techniques
-import { twistMixin, twistOver } from './questtwist.js'; // (1.80) a twist on every kill quest
+import { twistMixin, twistOver, twistDone } from './questtwist.js'; // (1.80) a twist on every kill quest
 import { inLandWater } from './landwater.js'; // (1.85) where the land's water lies
 import { kinMethods, cleanKin, KIN } from './kin.js'; // (1.82) the Wishkin fights beside you
 /** (1.83) Blows a foe held by a Guarding Wishkin aims at it (the rest stay on its hero: they are built round the hero). */
@@ -8328,7 +8328,7 @@ export class World {
     if (q.side) this.sideStoryCount();
     if (q.ch2) this.recalcStats(); // (1.8) a little more of your strength back, in Lacuna
     this.questStamp++;
-    this.emit('quest', { id, what: 'claimed', name: q.name, reward: r, item, alt: id === 'scarf2' && p.choices && p.choices.scarf === 'walk' });
+    this.emit('quest', { id, what: 'claimed', name: q.name, reward: r, item, trick: !q.twist || twistDone(q, was), alt: id === 'scarf2' && p.choices && p.choices.scarf === 'walk' });
     this.gainExp(r.exp);
   }
 

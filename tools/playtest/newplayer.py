@@ -8,7 +8,7 @@ import argparse, mimetypes, pathlib, re, sys, time, urllib.parse
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ap = argparse.ArgumentParser(); ap.add_argument('out', nargs='?', default='/tmp/newplayer'); ap.add_argument('--cls', default='warrior'); ap.add_argument('--spec', default=''); ap.add_argument('--minutes', type=float, default=60)
-ap.add_argument('--level', type=int, default=1); ap.add_argument('--dist', default=str(ROOT / 'dist')); ap.add_argument('--real', type=float, default=100, help='stop after so many real minutes'); a = ap.parse_args()
+ap.add_argument('--level', type=int, default=1); ap.add_argument('--every', type=float, default=0, help='a picture of the play itself every so many game seconds'); ap.add_argument('--dist', default=str(ROOT / 'dist')); ap.add_argument('--real', type=float, default=100, help='stop after so many real minutes'); a = ap.parse_args()
 OUT = pathlib.Path(a.out); OUT.mkdir(parents=True, exist_ok=True); DIST = pathlib.Path(a.dist)
 def handle(route):
     p = urllib.parse.urlparse(route.request.url).path.lstrip('/') or 'index.html'
@@ -63,6 +63,7 @@ with sync_playwright() as pw:
         for q, v in s['Q'].items():
             if q not in began: began[q] = game_t; say(at(), 'quest', q, v, 'level', s['lv'], 'on', s['map'])
         for q in [q for q in began if q not in s['Q']]: say(at(), 'DONE', q, 'in', round(game_t - began.pop(q)), 's, level', s['lv'])
+        if a.every and s['mode'] == 'play' and game_t - getattr(sys, '_s', -99) >= a.every: sys._s = game_t; snap(f"play lv{s['lv']} {int(game_t)}s {s['map']}")
         if int(game_t) // 60 != getattr(sys, '_m', -1): sys._m = int(game_t) // 60; say(at(), 'minute', s['map'], round(s['x']), round(s['z']), 'lv', s['lv'], round(s['xp'] or 0), s['mode'], 'near', s['near'] and (s['near']['type'], round(s['near']['d'])), 'walk', s['walk'], len(s['Q']), s['mem'], 'MB', s['gpu'], round(time.time() - T0), 's real')
         if game_t - fresh > 60: fresh = game_t; giveup = {k: v for k, v in giveup.items() if ' / ' in k}
         if s['lv'] != lv: say(at(), 'level', s['lv']); lv = s['lv']
@@ -136,7 +137,7 @@ with sync_playwright() as pw:
                 step(0.4)
             say(at(), 'the Ember Road claimed'); pg.keyboard.press('Escape'); step(0.4); continue
         if s['pts'] > 5 and not s['walk'] and game_t - spent > 40: # points to spend: the Skills window, Auto Assign, and out again
-            spent = game_t; pg.keyboard.press('l'); step(0.5); J("() => { const v = (b) => b && b.offsetParent && !b.disabled, t = [...document.querySelectorAll('#talents-views .sk-view')].find((b) => b.textContent.trim() === 'Skills' && v(b)); if (t) t.click(); }"); step(0.4); say(at(), 'points', s['pts'], '->', J("() => { const b = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Auto Assign' && b.offsetParent && !b.disabled); if (b) b.click(); return !!b; }")); step(0.5)
+            spent = game_t; pg.keyboard.press('l'); step(0.5); J("() => { const v = (b) => b && b.offsetParent && !b.disabled, t = [...document.querySelectorAll('#talents-views .sk-view')].find((b) => b.textContent.trim() === 'Skills' && v(b)); if (t) t.click(); }"); step(0.4); snap('skillpage'); [(J("() => { const b = [...document.querySelectorAll('.sk-plus')].find((b) => b.textContent === 'Learn' && b.offsetParent && !b.disabled); if (b) b.click(); return !!b; }"), step(0.3)) for _ in range(4)]; say(at(), 'seen', J("() => game.mode + ' ' + [...document.querySelectorAll('#talents-views button, .ms-auto, .sk-plus')].filter((b) => b.offsetParent).slice(0, 12).map((b) => b.textContent.trim() + (b.disabled ? '(off)' : '') + (b.classList.contains('on') || b.classList.contains('active') ? '*' : '')).join(' ')")); say(at(), 'points', s['pts'], '->', J("() => { const b = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Auto Assign' && b.offsetParent && !b.disabled); if (b) b.click(); return !!b; }")); step(0.5)
             J("() => { const v = (b) => b && b.offsetParent && !b.disabled, t = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Stats' && v(b)); if (t) t.click(); }"); step(0.4)
             J("() => { const b = document.querySelector('.st-auto:not([disabled])'); if (b) b.click(); }"); step(0.3)
             if snapped < 3: snapped += 1; snap('skills')

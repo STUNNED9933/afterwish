@@ -200,12 +200,20 @@ export function renderSkillPage(world, body, { send, tooltip, links }) {
 // window: a framed window, a tab for each job advancement along the top, the job's skills in two columns (an icon, the
 // name, "Lv. 3" and a + to the right of each), everything else in the tooltip; the job's own points left and its Auto
 // Assign along the bottom. 1st Job at 10, 2nd at 30, 3rd at 60, 4th at 100, 5th at 200; each job's points its own.
-let jtab = null;
+let jtab = null, jtabOf = '';
+/** (2.112.4) The page is being opened: on the tab with a new skill to choose, if one waits; else where it was left. */
+export function skillPageOpens(world) {
+  if (!world || !world.newSkills || !world.tabOpen || !world.newSkillsWaiting || !world.newSkillsWaiting()) return;
+  const t = JOB_TABS.map(([id]) => id).find((id) => world.tabOpen(id) && world.newSkills(id).left > 0 && world.tabPoints(id) > 0);
+  if (t) { jtab = t; jtabOf = heroOf(world); }
+}
+const heroOf = (world) => `${world.player.charName || ''}|${world.cls}|${world.player.spec || ''}`;
 const JOB_WORD = { j1: '1st Job', j2: '2nd Job', j3: '3rd Job', j4: '4th Job', j5: '5th Job' };
 const TAB_SHORT = { j1: '1st', j2: '2nd', j3: '3rd', j4: '4th', j5: '5th' };
 function renderTreePage(world, body, { send, tooltip, links }) {
   const p = world.player, sp = SPECS[p.spec], tree = world.tree();
   const opens = JOB_TABS.filter(([id]) => world.tabOpen(id)).map(([id]) => id);
+  if (jtabOf !== heroOf(world)) { jtabOf = heroOf(world); jtab = null; } // (2.112.4) another hero: a new one was shown the 3rd Job's tab, shut, because a stronger one had left it open
   // first open: the newest job with points to spend (else the newest job)
   if (!jtab || !JOB_TABS.some(([id]) => id === jtab)) jtab = opens.filter((id) => world.tabPoints(id) > 0).pop() || opens[opens.length - 1] || 'j1';
   const pts = world.tabPoints(jtab); // (14 Dec, 20:06) this job's own points

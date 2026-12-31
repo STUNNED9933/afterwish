@@ -2589,13 +2589,14 @@ export class Hud {
       // (1.29) the next main quest when none is in hand (open now, or the level it opens at); and while it waits on a
       // level, a side quest pinned for you (or a map to grow on), marked so it isn't taken for one of your own pins
       const auto = this.idleStep(world);
-      this.autoMain = this.autoPick = this.trainTo = null;
+      this.autoMain = this.autoPick = this.trainTo = null; this.jobAhead = false;
       if (auto.main && QUESTS[auto.main]) {
         const key = 'q:' + auto.main, q = QUESTS[auto.main];
         const giver = world.questTaker(q.giver), who = NPCS[giver] ? `${NPCS[giver].name} in ${townOf(giver)}` : 'its giver';
         if (!trackPins.has(key) && !(p.quests && p.quests[auto.main]) && !(auto.at - p.level > CALM.soon && (this.top || p.level) < CALM.second) /* (2.111.2) ui/calm.js */) { // (pinned, or in hand (2.6.2: a job advancement's): its own row says the same)
           const why = auto.at ? `Opens at level ${auto.at} (you are ${p.level}) · then ${who}` : `New quest · talk to ${who} to take it`;
-          const req = jobTrialLines(world, auto.main).map((l) => `<span class="qt-req">${escT(l)}</span>`).join(''); // (2.6.7)
+          if (auto.at && isJobQuest(q)) this.jobAhead = true;
+          const req = (auto.at && this.calm ? [] : jobTrialLines(world, auto.main)).map((l) => `<span class="qt-req">${escT(l)}</span>`).join(''); // (2.6.7)
           (byCat.main = byCat.main || []).push({ key, ahead: true, cat: 'main', waits: !!auto.at, html: `<div class="qt ahead auto-main${auto.at ? ' locked' : ''}">${pin(key)}<b>${qIcon(q)}${q.name}</b><span>${escT(why)}</span>${req}</div>` });
         }
         this.autoMain = key;
@@ -2702,7 +2703,8 @@ export class Hud {
     const trialRow = all.find((r) => r.key.startsWith('q:') && !r.ahead && QUESTS[r.key.slice(2)] && (QUESTS[r.key.slice(2)].first || QUESTS[r.key.slice(2)].second || QUESTS[r.key.slice(2)].third));
     if (trialRow) {
       const call = (r) => r.key.startsWith('q:') && QUESTS[r.key.slice(2)] && QUESTS[r.key.slice(2)].goal && (QUESTS[r.key.slice(2)].goal.job || QUESTS[r.key.slice(2)].goal.spec);
-      focus = [trialRow, ...focus.filter((r) => r !== trialRow && !(suggested && call(r)))]; // the call says only "see your instructor": the trial says what to do
+      focus = [trialRow, ...focus.filter((r) => r !== trialRow && !(call(r) && !r.ready))]; // the call says only "see your instructor": the trial says what to do ((2.112.4) and pinned too: the two stood side by side, and the arrows followed the call)
+      if (trailFollow && trailFollow !== trialRow.key) { const f = all.find((r) => r.key === trailFollow); if (f && call(f) && !f.ready) trailFollow = trialRow.key; }
     }
     if (collectRow && collectRow.pinned && !focus.includes(collectRow)) focus.splice(mainRow ? 1 : 0, 0, collectRow); // (1.74) a tracked collection thing, pinned like a quest
     // (2.96.0) the story's next quest that only waits for a level goes under what can be done now: on a small screen it was the one row that fitted, with a Go that goes nowhere, and the quest being tracked was "4 more below"
@@ -2783,7 +2785,7 @@ export class Hud {
     // quest in hand or open to take, the next job waits on levels: a row says which, at what level, and how far along
     // (a click opens the Guide). Once its quest opens, that quest's own row (with its trial) takes over.
     { const hp = world && world.player;
-      if (hp && !early && world.mode === 'explore' && !world.trial && !world.practice && !jobQuest(world)) {
+      if (hp && !early && !this.jobAhead && world.mode === 'explore' && !world.trial && !world.practice && !jobQuest(world)) { // (2.112.4) nor when the job's own quest stands above with its level
         const lv = hp.level || 1, next = JOB_TABS.find(([, , at]) => lv < at);
         if (next) {
           const [, name, at] = next, from = (JOB_TABS.filter(([, , a]) => a <= lv).pop() || [0, '', 1])[2];
@@ -2798,6 +2800,7 @@ export class Hud {
       // (0.80.1) only when something changed: it runs every frame while there is anything to show
       // (2.78.0) and looked at again now and then: the letters or the size of everything can come after it was measured, and the last card was cut in half
       const now = performance.now();
+      if (now - (this.feedFitAt || 0) > 250) { this.feedFitAt = now; this.feedFit(); } // (2.112.4) a row grows after it is drawn too (its Go button, the letters)
       if (fitKey !== this.trackFitKey || (now - (this.trackFitAt || 0) > 800 && ((this.trackFitAt = now), el.scrollHeight > el.clientHeight + 1))) this.fitQuestTracker(el, fitKey);
       return;
     }
@@ -2805,6 +2808,7 @@ export class Hud {
     el.classList.toggle('hidden', !html);
     el.innerHTML = html;
     this.fitQuestTracker(el, fitKey);
+    this.feedFit(); // (2.112.4)
     if (!el.dataset.wired) {
       el.dataset.wired = '1';
       el.addEventListener('click', (e) => {
@@ -2964,6 +2968,10 @@ export class Hud {
    * (1.9.48) A quest's progress as it happens, near the top of the screen ("Husks · 2/15"), so nobody has to open the
    * journal to see it. One line per quest, updated in place, gone a few seconds after it last moved.
    */
+  /** (2.112.4) The strip of a quest that has just been done goes: the banner says so. */
+  progressEnd(key) { const it = this.pops && this.pops.get(key); if (it) { clearTimeout(it.timer); it.el.remove(); this.pops.delete(key); } }
+  /** (2.112.4) Is this player new enough that nothing should be told twice? ui/calm.js */
+  get calm() { return (this.top || 99) < CALM.second; }
   progress(key, label, n, need, ready = false) {
     let box = $('progress-pops');
     if (!box) {
@@ -3036,6 +3044,13 @@ export class Hud {
       this.stacks.set(stack, { n, t: now });
       if (this.stacks.size > 200) this.stacks.clear();
       lift = n * 21;
+    }
+    if (stack == null && cls.includes('word') && !cls.includes('speech')) {
+      // (2.112.4) words over the same heads at the same moment stand one above the other ("Stunned", "Launched" and "Dodged" lay in one heap); the same word twice in one place is said once
+      const now = performance.now(), W = this.words = (this.words || []).filter((w) => now - w.t < 700), near = (y1) => W.find((w) => Math.abs(w.x - s.x) < 110 && Math.abs(w.y - y1) < 25);
+      if (W.some((w) => w.text === text && Math.abs(w.x - s.x) < 60 && Math.abs(w.y - s.y) < 40)) return;
+      for (let k = 0; k < 4 && near(s.y - lift); k++) lift += 27;
+      W.push({ x: s.x, y: s.y - lift, t: now, text });
     }
     const el = document.createElement('div');
     el.className = 'float ' + cls;
@@ -3295,10 +3310,14 @@ export class Hud {
     const feed = $('feed');
     feed.appendChild(el);
     while (feed.children.length > 5) feed.firstChild.remove();
-    // (2.61.1) and only as many as fit under the quest list: a good kill's lines climbed over it
+    this.feedFit();
+    el.addEventListener('animationend', () => el.remove());
+  }
+  /** (2.61.1) Only as many lines as fit under the quest list: a good kill's lines climbed over it. (2.112.4) Looked at when the list grows too: a new quest's row came down over them. */
+  feedFit() {
+    const feed = $('feed'); if (!feed.firstElementChild) return;
     const q = $('quest-track'), r = q && q.offsetParent !== null ? q.getBoundingClientRect() : null;
     if (r && r.height) while (feed.children.length > 1 && feed.getBoundingClientRect().top < r.bottom + 4) feed.firstChild.remove();
-    el.addEventListener('animationend', () => el.remove());
   }
 
   setGearBadge(n) {

@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Calmer first levels (2.112.4)
+A new hero played with a picture every few seconds (`tools/playtest/newplayer.py --every 15`) showed the same news told two to four times. For a player whose highest hero is under `CALM.second` (30, `hud.calm`): a done quest is one banner (`hud.progressEnd` takes its strip away) that waits for a Multi Kill to clear; "Quest accepted", a glimmer just read, a field boss's line, a find for a class never made, and a town's name on coming home are not said again; Ex Voto's lines wait until its button has come. For everyone: the news on the right is fitted under the quest list when the list grows too (`feedFit`), a job's call leaves Focus while its trial is in hand, "Next job" is not a second row beside the locked quest for it, and words over the same heads stand one above the other.
+The Skills page kept the job tab of the last hero looked at, so a new hero opened L on a 3rd Job that was shut and could not spend a point there (`heroOf`, `skillPageOpens` in `skillpage.js`). It now opens on the tab with a new skill to choose.
+Since 2.112.0 the kills alone finish a quest, but eighty people still said thank you for the trick ("that's her sash", "two blows blocked"). `src/ui/plaindone.js` has what they say without it (`trick` on the hand-in's event); `test/plaindone.test.mjs`.
+
 ### Clearer wounds (2.112.3)
 The Samurai's Open Wounds hang over an enemy as a cut each, up to five. Over a pack they were a fence of red bars with nobody to be seen behind it: with more than three enemies wounded each has one cut, longer the more wounds it has (`src/render/sigfx.js`). Past five wounds the row also stood off to one side; it is centred.
 

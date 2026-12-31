@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.112.4",
+  "title": "Calmer first levels",
+  "items": [
+   "New heroes see each piece of news once. A finished quest gets one banner, and it waits for the Multi Kill to clear.",
+   "The news on the right never covers your quests, and a quest that is still locked shows only its level.",
+   "Skills (L) opens on the right job for each hero. A new hero could find a locked page left open by a stronger one.",
+   "People thank you for what you did. If you skipped a quest's faster way, they no longer thank you for it.",
+   "Words over an enemy's head, such as Stunned and Launched, stand one above the other."
+  ]
+ },
+ {
   "version": "2.112.3",
   "title": "Clearer wounds",
   "items": [

@@ -48,7 +48,7 @@ import { aimsItself, handAimByDefault } from './sim/aim.js'; // (1.74.29) the pe
 import { Inventory, itemCell } from './ui/inventory.js';
 import { nudge, clearNudge, nudgeShowing, nudgeFollow } from './ui/nudge.js'; // (2.6.9) glowing borders where to click
 import { Town } from './ui/town.js';
-import { renderSkillPage } from './ui/skillpage.js'; // (skills rework) the MapleStory-style skill page
+import { renderSkillPage, skillPageOpens } from './ui/skillpage.js'; // (skills rework) the MapleStory-style skill page
 import { Input } from './input.js';
 import { Sfx } from './audio.js';
 import { Voice } from './voice.js'; // (0.99)
@@ -113,6 +113,7 @@ import { huntWeek as hallWeek, huntEnds as hallWeekEnds } from './sim/breach.js'
 import { HYPER, HYPER_IDS, HYPER_MAX, HYPER_BANDS, hyperPointsAt, hyperFree, hyperNextCost, hyperText, hyperResetCost, HYPER_FROM } from './sim/hyper.js'; // (level 200) // (1.24) Job Advancement
 import { SPECS, specsFor, ROW_NEED, talentPointsAt } from './sim/talents.js';
 import { TECH_TIERS, techPoints } from './sim/technique.js'; // (1.78) Techniques
+import { doneWords } from './ui/plaindone.js'; // (2.112.4) no thanks for a trick you never did
 import { twistText } from './sim/questtwist.js'; // (1.80) quest twists
 import { TITLE_BY_ID } from './sim/titles.js'; // (1.77)
 import { BORROWED, BORROW_SLOTS, OATH } from './sim/borrowed.js';
@@ -984,6 +985,7 @@ function start(hot = {}) {
     startGuidePoint(T.x, T.z, name); guideWalk.auto = true;
     if (autoWalk.last) autoWalk.endAt = { x: T.x, z: T.z, r: Math.max(1.5, (T.r || 2) - 0.5) };
   }
+  const beenTo = new Set(); // (2.112.4) the places whose name has stood across the screen since the game was opened
   let mkEl = null, mkT = 0; // (2.14.6) the Multi Kill line
   let comboT = 0; // (2.15.2) the kill streak's counter, hidden when the streak lapses
   // (2.14.14) Drink for me (Settings): a potion for you when health or mana runs low, sent as the 1 and 2 keys send them,
@@ -1959,6 +1961,7 @@ fighting: () => inFight(), // (2.77.4)
   function setMode(next) {
     if (next !== 'play' && $('emote-wheel') && !$('emote-wheel').classList.contains('hidden')) toggleEmoteWheel(false); // (2.78.2) one window at a time
     if (closeWardrobe && document.querySelector('.wardrobe')) closeWardrobe();
+    if (next === 'talents' && mode !== 'talents') skillPageOpens(world); // (2.112.4)
     if (next !== mode) rebirthSure = false; // (0.66) closing the panel takes the "Are you sure?" back
     if (next !== 'gear' && renderer && renderer.tryOn) {
       // (1.74.33) Ko Ko: "trails can't have a try on button as they need to exit to test the trail, which would be impossible
@@ -5141,7 +5144,7 @@ if (!open) covers.push(cover(at, true));
     if (!q || !world || !world.player) return;
     const giver = world.questTaker ? world.questTaker(q.giver) : q.giver;
     const who = NPCS[giver] ? `${NPCS[giver].name} in ${townOf(giver)}` : 'Haven';
-    setTimeout(() => hud.banner(`The story goes on: ${q.name}`, `Level ${world.player.level}: ${who} has it for you. The trail shows the way.`), 3000); // (after the level-up's own)
+    setTimeout(() => { if (world && world.player && !(world.player.quests && world.player.quests[id])) hud.banner(q.name, `The story goes on: ${who} has this for you`); }, 3000); // (2.112.4) not once it has been taken, and short enough for one line // (after the level-up's own)
   };
   hud.onGale = (q) => { if (q < 4) sfx.note('bells', 72 + [0, 4, 7, 11][q], { vol: 0.13, dur: 0.5 }); }; // (2.87.0) a quarter of the Gale: a note, each higher than the last
   hud.onTrail = () => trailFrame(performance.now(), true);
@@ -5540,7 +5543,7 @@ if (!open) covers.push(cover(at, true));
       void prog; // (1.104) the counts are the steps' own
       const offerSteps = questSteps(world, id, q, world.player.quests[id] || null);
       if (pre > 0 && offerSteps[0]) Object.assign(offerSteps[0], { n: pre, note: 'the ones you have read already count' });
-      el.innerHTML = `${catBadge(q)}<h4>${esc(q.name)}<small>level ${q.level}${outgrown ? ' · outgrown: little in it for you now' : ''}</small></h4><p>${esc(st === 'ready' ? (id === 'scarf2' && world.player.choices && world.player.choices.scarf === 'walk' ? q.doneAlt : q.done) : st === 'active' && q.waiting ? q.waiting : q.offer)}</p><div class="goal">${questStepsHtml(offerSteps, esc)}</div>${twist}<div class="rewards rw-line"><span>Reward</span>${rewardChips(id)}</div>`;
+      el.innerHTML = `${catBadge(q)}<h4>${esc(q.name)}<small>level ${q.level}${outgrown ? ' · outgrown: little in it for you now' : ''}</small></h4><p>${esc(st === 'ready' ? (id === 'scarf2' && world.player.choices && world.player.choices.scarf === 'walk' ? q.doneAlt : doneWords(id, q, world.player.quests[id])) : st === 'active' && q.waiting ? q.waiting : q.offer)}</p><div class="goal">${questStepsHtml(offerSteps, esc)}</div>${twist}<div class="rewards rw-line"><span>Reward</span>${rewardChips(id)}</div>`;
       const btn = document.createElement('button');
       btn.type = 'button';
       if (st === 'ready') {
@@ -6582,7 +6585,7 @@ if (!open) covers.push(cover(at, true));
     const line = Casebook.note(book(), kind, type, extra);
     saveBook();
     if (!line) return;
-    hud.feedText(`${line} (B)`);
+    if ((hud.top || 99) >= CALM.bar['btn-casebook'][0]) hud.feedText(`${line} (B)`); // (2.112.4) not before the book has been shown
     caseBadge();
     if (mode === 'casebook') renderCasebook();
   }
@@ -12993,17 +12996,17 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
           if (hid && HALL_PRE[hid] && ev.id === HALL_PRE[hid].quests[HALL_PRE[hid].quests.length - 1].id) later(1400, () => { sfx.rankUp(); hud.banner(`${HALL_PRE[hid].boss} awaits`, 'The road is walked. The Boss Hall (from any town) takes you to the fight: Normal first, Hard once you have won.'); });
         }
         // (1.9.48) every step a quest takes, near the top of the screen (no need to open the journal)
-        if (ev.what === 'progress' || ev.what === 'ready') hud.progress('q:' + ev.id, ev.name, ev.n, ev.need, ev.what === 'ready');
+        if (ev.what === 'progress') hud.progress('q:' + ev.id, ev.name, ev.n, ev.need); else if (ev.what === 'ready') hud.progressEnd('q:' + ev.id); // (2.112.4) done: the big banner says it, once (it was said by the strip above it too)
         if (ev.what === 'progress') sfx.questTick(); // (the ready chime plays below)
         if (ev.what === 'claimed' && ev.id === 'somebodyshog' && !tutSeenSet().has('mount') && !lessonDue.some((l) => l.id === 'mount')) lessonDue.push({ id: 'mount', at: performance.now() }); // (2.103.0) once the talk is over
         if (ev.what === 'accepted' && QUEST_TEACHES[ev.id]) later(500, () => { const id = QUEST_TEACHES[ev.id]; if (mode !== 'play' && LESSON_OUTSIDE.has(id)) { if (!tutSeenSet().has(id) && !lessonDue.some((l) => l.id === id)) lessonDue.push({ id, at: performance.now() }); } else teach(id, false, true); /* (2.84.2) at once: he asked for it. Waiting for a pause (2.77.2), it came a minute after the quest was taken, on another map */ }); // (2.4) a system's own quest: its guide
         if (ev.what === 'accepted') {
-          hud.feedText(`Quest accepted: ${ev.name}${ev.pre ? ` (${ev.pre} already done from before${ev.state === 'ready' ? ': ready to hand in' : ''})` : ''}`);
+          if (ev.pre || !hud.calm) hud.feedText(`Quest accepted: ${ev.name}${ev.pre ? ` (${ev.pre} already done from before${ev.state === 'ready' ? ': ready to hand in' : ''})` : ''}`);
           // (1.7) once the talk panel has closed; (1.11.5) a boss's own scene waits until you are in its room
           if (!AT_BOSS.has(ev.id) || bossHere(ev.id)) later(700, () => playMoment(`${ev.id}:start`));
         } else if (ev.what === 'ready') {
           const giverMap = QUESTS[ev.id] && NPCS[QUESTS[ev.id].giver] && NPCS[QUESTS[ev.id].giver].map; // (1.7) Chapter 2's people are in Sunmere
-          const done = () => { sfx.questReady(); hud.banner(ev.name, `Done. Return to ${ev.giver} in ${giverMap && MAPS[giverMap] ? MAPS[giverMap].name : 'Haven'}`); }; // (1.4.1)
+          const done = () => { sfx.questReady(); const say = () => hud.banner(ev.name, `Done. Return to ${ev.giver} in ${giverMap && MAPS[giverMap] ? MAPS[giverMap].name : 'Haven'}`); later(160, () => { if (mkEl && mkEl.classList.contains('on')) later(1500, say); else say(); }); }; // (1.4.1) (2.112.4) after a Multi Kill, not on top of it
           const key = `${ev.id}:ready`;
           if (MOMENTS[key] && !momentsSeen.has(key) && readyHere(ev.id)) {
             // (1.13.8) a scene first (after a boss: once its fall has been seen), and only when it has played out, "Done":
@@ -13012,7 +13015,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
           } else done(); // (14 Dec) any other quest's scene waits for its hand-in (talking to its giver: readyScene)
         } else if (ev.what === 'claimed') {
           sfx.questDone(); // (1.4.1) warm and low, not the old high ding
-          talkNote = QUESTS[ev.id].done;
+          talkNote = doneWords(ev.id, QUESTS[ev.id], null, ev.trick);
           hud.feedText(`Quest complete: ${ev.name}` + (ev.item ? ` · received ${itemName(ev.item)}` : ''));
         }
         persist();
@@ -13073,7 +13076,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       }
       case 'lore':
-        hud.feedText(`A glimmer remembers: "${ev.title}" (${ev.found} of ${SIGN_IDS.length})`);
+        if (!hud.calm || ev.ally) hud.feedText(`A glimmer remembers: "${ev.title}" (${ev.found} of ${SIGN_IDS.length})`);
         if (!account.signs.includes(ev.id)) {
           account.signs.push(ev.id); // (0.56.4) read once, for every class and every life
           saveBook();
@@ -14299,7 +14302,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       // (2.67.0) sim/altgear.js: a find for another of your characters, gone to the storage
       case 'altGear': {
         const c = CLASSES[ev.cls].name, an = /^[AEIOU]/.test(c) ? 'an' : 'a';
-        hud.feedText(`${ev.name}: for ${ev.level ? `your ${c}` : `${an} ${c}, if you make one`}. In Storage`);
+        if (!hud.calm || ev.level || ev.rarity >= 4) hud.feedText(`${ev.name}: for ${ev.level ? `your ${c}` : `${an} ${c}, if you make one`}. In Storage`);
         if (ev.rarity >= 5) hud.rare(ev.name, `A find for ${ev.level ? `your ${c}` : `${an} ${c}`}, sent to Storage`);
         altWaits = true;
         break;
@@ -14531,7 +14534,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (!F) break;
         const owed = fieldWait(p, ev.id) <= 0;
         hud.rare(F.name, owed ? `${F.elder ? 'An elder waits on this map' : 'A field boss walks this map'}, at its far end (level ${ev.level}). The gold ring on your map.` : 'Back on this map. You beat it too lately for its spoils.', 'rare');
-        hud.feedText(`${F.name} ${F.elder ? 'waits on' : 'walks'} ${world.map.name}: ${F.say}`);
+        if (!hud.calm || !owed) hud.feedText(`${F.name} ${F.elder ? 'waits on' : 'walks'} ${world.map.name}: ${F.say}`);
         break;
       }
       case 'fieldDown': {
@@ -15076,7 +15079,8 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         tune();
         hud.reset();
         if (flashbackNext && world.map && world.map.id === 'verge') hud.banner('A flashback', 'The Verge, the way it was the moment before you crossed. The crack hums at your back, the way it did then.');
-        else hud.banner(ev.name, world.zone().sub);
+        else if (!(hud.calm && world.map && world.map.safe && beenTo.has(ev.name))) hud.banner(ev.name, world.zone().sub); // (2.112.4) home again: the name is over the map already
+        beenTo.add(ev.name);
         flashbackNext = false;
         hud.screenFlash(0.5);
         sfx.cast('e');

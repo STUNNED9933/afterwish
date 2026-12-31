@@ -168,6 +168,7 @@ also keeps its own beat instead of the frame that noticed it.
 
 - Ko Ko: "i am worried early game has too much clutter for players to truely enjoy and get into the game". A new hero's first second had nine buttons, three pop-ups, a dozen names and two rows of advice. Now it has three buttons, one quest, and names over the people who need you. `src/ui/calm.js` is the whole list of what comes when: a button or a note at a time, by the highest level on the account, so a second hero sees everything. Nothing is locked: every key works.
 - `?try=start` is a new hero at level 1.
+- The Shadowdancer's dream, part two, at level 60 (`src/lives/shadowdancer2.js`, `?try=dream2`): the first second part of any path's. A dream can be a stage now: a ballroom's floor, a tall mirror, applause that stops, everybody still where they stand, a dance told by its marks and heard as it goes, and no skills on the screen while there is nothing to fight.
 
 ### When it breaks, it says so (2.110.2)
 

@@ -86,6 +86,33 @@ function hushSea(clock, { z, deep }) {
     fragmentShader: 'uniform float uT, uI; uniform sampler2D uN; varying vec2 vP; varying vec2 vU; void main() { vec2 q = vP * (0.022 + uI * 0.006) + vec2(uT * 0.008 * (1.0 + uI * 0.5), uT * 0.005); float a = texture2D(uN, q + 0.22 * texture2D(uN, q * 0.7 - uT * 0.006).r).r, k = smoothstep(0.34 + uI * 0.05, 0.66, a); gl_FragColor = vec4(mix(vec3(0.012, 0.012, 0.02), vec3(0.17, 0.18, 0.24), k * k * k * 0.8), (uI < 0.5 ? 0.94 : k * 0.6) * smoothstep(0.0, 0.16, vU.y)); }' }));
     m.position.set(0, 0.25 + i * 1.0, z); m.renderOrder = 3 + i; m.frustumCulled = false; g.add(m); } return g;
 }
+/** (2.111.0) A ballroom's floor over the paving: polished squares, a gold star let into the middle, and the lamps lying in it. */
+function ballFloor(clock, { size = 21, z = 0 }) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { uT: clock }, vertexShader: 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform float uT; varying vec3 vW; float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+      void main() { vec2 p = vW.xz, d = vec2(p.x + p.y, p.x - p.y) * 0.5, c = floor(d / 1.05), f = abs(fract(d / 1.05) - 0.5); float odd = mod(c.x + c.y, 2.0), v = n(p * 1.7 + 3.0 * n(p * 0.8)), vein = smoothstep(0.05, 0.0, abs(v - 0.5));
+      vec3 a = vec3(0.4, 0.31, 0.24), b = vec3(0.055, 0.035, 0.09), g = vec3(0.8, 0.5, 0.14); vec3 k = mix(a, b, odd) * (0.86 + 0.28 * n(p * 5.0)) * (0.9 + 0.2 * h(c)); k = mix(k, odd > 0.5 ? vec3(0.2, 0.14, 0.27) : vec3(0.26, 0.19, 0.14), vein * 0.5); k *= 1.0 - 0.35 * smoothstep(0.485, 0.5, max(f.x, f.y));
+      float r = length(p), t = atan(p.y, p.x), star = 2.1 + 1.7 * pow(abs(cos(t * 4.0)), 6.0), e = 0.035; float gold = max(smoothstep(e, 0.0, abs(r - star) - 0.05), max(smoothstep(e, 0.0, abs(r - 5.6) - 0.06), smoothstep(e, 0.0, abs(r - 5.95) - 0.03))); if (r < star) k = mix(k, vec3(0.1, 0.05, 0.19) * (0.8 + 0.4 * v), 0.75); k = mix(k, g, gold);
+      vec3 V = normalize(cameraPosition - vW); float s = 0.0; for (int i = 0; i < 7; i++) { float q = float(i) / 6.0 * 3.14159; vec2 L = vec2(-cos(q) * 6.4, -sin(q) * 6.6 + 0.4); vec2 to = p - L; s += exp(-dot(to, to) * vec2(0.16, 0.16).x) * (0.85 + 0.15 * sin(uT * 7.0 + float(i) * 2.0)); } k *= vec3(0.42, 0.4, 0.5) + vec3(1.0, 0.8, 0.55) * 0.75 * s; k += vec3(1.0, 0.56, 0.2) * s * 0.06; k += vec3(0.5, 0.42, 0.7) * pow(1.0 - max(V.y, 0.0), 3.0) * 0.12;
+      gl_FragColor = vec4(k, 1.0);
+#include <colorspace_fragment>
+
+      }` })); m.position.set(0, 0.045, z); m.renderOrder = 1; return m;
+}
+/** (2.111.0) A tall mirror in a gold frame: dark glass with the lamps going slowly across it. */
+function bigMirror(clock, { x, z, rot = 0, w = 3, h = 4.4 }) {
+  const g = new THREE.Group(), gold = new THREE.MeshStandardMaterial({ color: 0xc79a3c, metalness: 0.65, roughness: 0.38, emissive: 0x3a2406 }), bar = (a, b, c, px, py, pz = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(a, b, c), gold); m.position.set(px, py, pz); m.castShadow = true; g.add(m); };
+  bar(0.24, h, 0.3, -w / 2, h / 2 + 0.2); bar(0.24, h, 0.3, w / 2, h / 2 + 0.2); bar(w + 0.5, 0.3, 0.4, 0, 0.2); bar(w + 0.4, 0.3, 0.36, 0, h + 0.3); const top = new THREE.Mesh(new THREE.TorusGeometry(w * 0.3, 0.13, 8, 20, Math.PI), gold); top.position.y = h + 0.4; g.add(top); for (const s of [-1, 1]) { bar(0.3, 0.16, 1.5, s * w * 0.42, 0.08); const k = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 9), gold); k.position.set(s * w / 2, h + 0.6, 0); g.add(k); }
+  const glass = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.1, h), new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uT: clock }, vertexShader: 'varying vec2 vU; void main() { vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: 'uniform float uT; varying vec2 vU; void main() { vec3 c = mix(vec3(0.05, 0.06, 0.13), vec3(0.2, 0.19, 0.34), vU.y); float d = vU.x * 0.8 + vU.y * 0.6; c += vec3(0.5, 0.46, 0.62) * (smoothstep(0.05, 0.0, abs(fract(d - uT * 0.03) - 0.5) - 0.03) * 0.35 + smoothstep(0.02, 0.0, abs(fract(d - uT * 0.03) - 0.62)) * 0.25); for (int i = 0; i < 5; i++) { vec2 p = vec2(0.15 + 0.18 * float(i), 0.62 + 0.09 * sin(float(i) * 2.1 + uT * 0.2)); c += vec3(1.0, 0.72, 0.34) * 0.006 / (0.004 + dot(vU - p, vU - p)) * 0.25; } gl_FragColor = vec4(c, 1.0); }' })); glass.position.y = h / 2 + 0.25; g.add(glass);
+  g.position.set(x, heightAt(x, z), z); g.rotation.y = rot; return g;
+}
+/** A lady's glove, off a balcony: it turns over as it comes down, lies there, and is gone. */
+export function dropGlove(R, x, z) {
+  const g = R.exploreGroup; if (!g) return; if (!G.glove) { const s = new THREE.Shape(); s.moveTo(-0.13, -0.3); s.lineTo(0.13, -0.3); s.lineTo(0.15, 0.06); for (const [a, t] of [[0.13, 0.36], [0.05, 0.42], [-0.03, 0.4], [-0.11, 0.33]]) { s.lineTo(a, t); s.lineTo(a - 0.06, t); s.lineTo(a - 0.065, 0.1); } s.lineTo(-0.27, 0.12); s.lineTo(-0.24, 0.02); s.lineTo(-0.13, -0.06); G.glove = new THREE.ShapeGeometry(s); G.gloveM = new THREE.MeshStandardMaterial({ color: 0xf6efe2, side: THREE.DoubleSide, roughness: 0.8, emissive: 0x4a4438 }); }
+  const m = new THREE.Mesh(G.glove, G.gloveM); m.scale.setScalar(0.75); m.castShadow = true; m.frustumCulled = false; g.add(m); let t0 = null; const y0 = heightAt(x, z);
+  m.onBeforeRender = () => { const t = R.time; if (t0 === null) t0 = t; const k = (t - t0) / 2.6; if (k > 2.2) { m.visible = false; return; } const f = Math.min(1, k); m.position.set(x + Math.sin(f * 9) * 0.5 * (1 - f), y0 + 0.05 + 6.4 * (1 - f), z + Math.cos(f * 7) * 0.3 * (1 - f)); m.rotation.set(-Math.PI / 2 + (1 - f) * Math.sin(f * 8) * 1.1, 0, f * 5); };
+}
 /** Called once the map is up; what it adds goes with the map. `ribs`: [x, z, height, how far over]. `lines`: pairs of [x, y, z]. */
 export function dressDream(R, D) {
   const g = R.exploreGroup; if (!g || !D) return; const set = new THREE.Group(); set.name = 'dream-set'; if (!G.bone) { const S = boneSkin(); G.bone = new THREE.MeshStandardMaterial({ vertexColors: true, map: S.map, bumpMap: S.bump, bumpScale: 3, roughness: 0.86 }); }
@@ -95,6 +122,8 @@ export function dressDream(R, D) {
     for (const s of [-1, 1]) { const x0 = s * (W.gap + 4.4 * k * 0.5); towers.push({ x: x0 / k, z: W.z / k, rot: 0, len: 4.4 }); for (let x = x0 + s * (2.2 + seg / 2) * k; x > W.from && x < W.to; x += s * seg * k) walls.push({ x: x / k, z: W.z / k, rot: 0, len: seg * 1.04 }); }
     put('wall_straight', walls); put('wall_tower', towers); }
   for (const [x, z, y, k] of D.fires || []) R.dreamFire(x, y, z, k);
+  if (D.ball) set.add(ballFloor(R.windClock, D.ball));
+  if (D.mirror) set.add(bigMirror(R.windClock, D.mirror));
   if (D.baby) set.add(bundle(R.windClock, D.baby));
   if (D.ley) set.add(leyLines(R.windClock, D.ley));
   if (D.gate) set.add(gateDoors(...D.gate)); if (D.hush) set.add(hushSea(R.windClock, D.hush));

@@ -23,7 +23,7 @@ import { buildHero, buildEnemy, buildNpc, buildSign, buildGlimmer, buildBoard, b
 import { makeActor } from './acting.js'; // (2.77.2)
 import { Mounts, MOUNT_LOOKS } from './mounts.js'; // (2.103.0)
 import { RIDE, mountOf } from '../sim/mounts.js';
-import { dressDream } from './dreamset.js'; // (2.94.0)
+import { dressDream, dropGlove } from './dreamset.js'; // (2.94.0)
 import { creatureSpec, reflect, loadCreature, loadPerson, makeCreature, attackKind, PEOPLE, modelsFor, VILLAGER_PEOPLE } from './creatures.js';
 import { MAPS, OPENING_PLACES, BRUSH } from '../sim/maps.js';
 import { SIG, BIND as SIG_BIND } from '../sim/signature.js'; // (1.36); (2.34.0) and Undertow's growth, for the ring that shows its reach
@@ -6992,7 +6992,8 @@ export class Renderer {
   preloadBodies(types) { preload(modelsFor(types)); }
   dreamShow(name, on) { const m = this.exploreGroup && this.exploreGroup.getObjectByName('dream-' + name); if (m) m.visible = on; }
   dreamFire(x, y, z, k = 1) { (this.townFires = this.townFires || []).push({ x, y, z, k, t: Math.random() * 0.1 }); }
-  dressDream(D) { dressDream(this, D); } // (2.94.0)
+  dressDream(D) { this.dreamStill = false; dressDream(this, D); } // (2.94.0)
+  dreamGlove(x, z) { dropGlove(this, x, z); } // (2.111.0)
   /** (2.103.0) The Hip bone of a hero's model, looked up once. */
   hipOf(v) { const g = v && v.group; if (!g) return null; if (v.hipB && v.hipB.parent && v.hipOf === (v.rig || v.lookId)) return v.hipB; let H = null; g.traverse((o) => { if (!H && o.name === 'Hip') H = o; }); v.hipB = H; v.hipOf = v.rig || v.lookId; return H; }
   movePerson(id, x, z) { const g = this.npcGroups && this.npcGroups.get(id), n = (this.people || []).find((q) => q.id === id); if (g) g.position.set(x, 0, z); if (n) { n.x = x; n.z = z; } }
@@ -7007,7 +7008,7 @@ export class Renderer {
       if (A) this.people.filter((n) => n.rig && Math.hypot(p.x - n.x, p.z - n.z) < 6.5).sort((a, b) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(p.x - b.x, p.z - b.z)).slice(0, 3).forEach((n, i) => { n.answer = { in: 0.6 + i * 0.35, how: A[0] }; });
     }
     for (const n of this.people) {
-      if (!n.rig) continue;
+      if (!n.rig || (this.dreamStill && String(n.id || '').startsWith('lx_'))) continue; // (2.111.0) a dream may stop everybody where they are
       let gesture = null;
       if (n.scene) { // (2.77.2) in a scene (render/acting.js): turned where it says, doing what it says
         const T = n.scene.turn, want = T === 'away' ? Math.atan2(n.x - p.x, n.z - p.z) + 0.5 : T === 'rest' ? n.rest : typeof T === 'number' ? T : Math.atan2(p.x - n.x, p.z - n.z), d = Math.atan2(Math.sin(want - n.npc.rotation.y), Math.cos(want - n.npc.rotation.y));

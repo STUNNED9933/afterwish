@@ -10,7 +10,7 @@ export const PEOPLE = {
   lv_oriel: { name: 'Madame Oriel', role: 'Runs the company', face: 'sg_dalia', look: plain, body: { model: 'n_sg_dalia', height: 1.76 }, at: [-0.4, 3.2] },
   lv_lisbet: { name: 'Lisbet', role: 'Your understudy', face: 'hs_ingrid', look: plain, body: { model: 'n_hs_ingrid', height: 1.68 }, at: [8.6, 2.6] },
   lv_fitch: { name: 'Fitch', role: 'Does the lamps', look: plain, body: { model: 'v_miner_m', height: 1.82, vary: 0x4a4a6a, varyK: 0.4 }, at: [5.6, -4] },
-  lv_poet: { name: 'A poet', role: 'Has written you another one', look: plain, body: { model: 'v_farmer_m', height: 1.8, vary: 0x6a3a5a, varyK: 0.45 }, at: [-7.6, -3] },
+  lv_poet: { name: 'A poet', role: 'Has written you another one', look: plain, body: { model: 'n_la_corin', height: 1.8, vary: 0x6a3a7a, varyK: 0.45 }, at: [-7.6, -3] },
   lv_dresser: { name: 'Mrs Pym', role: 'Sews everything', look: plain, body: { model: 'v_elder_f', height: 1.58 }, at: [-9.4, 4.4] },
 };
 export const BODIES = {};
@@ -38,7 +38,7 @@ export function* story(d) {
     ['lv_oriel', 'The last dance, please, from the top. Eight marks. And could we all watch, because one day somebody else may have to do it.', { do: 'show', turn: 'you', view: 'two' }],
     ['', "You tell her that nobody else will ever have to do it.", { view: 'two' }],
   ]);
-  const marks = [[2.6, -1.8], [-1.6, -3.6], [-4.4, -0.8], [-1.8, 2.6], [2.8, 3], [4.4, 0], [1.4, -3.8], [0, 0]]; let step = 0; const says = { 2: ['lv_lisbet', "It's left foot, and then it turns..."], 4: ['lv_fitch', 'Look at that. Just look at it.'], 6: ['lv_lisbet', '...and then she lets go. I see.'] };
+  const marks = [[2.6, -1.8], [-1.6, -3.6], [-4.4, -0.8], [-1.8, 2.6], [2.8, 3], [4.4, 0], [1.4, -3.8], [0, 0]]; let step = 0; const says = { 2: ['lv_lisbet', "It's left foot, and then it turns..."], 4: ['lv_fitch', 'Look at that. Just look at it.'], 6: ['lv_lisbet', '...and then it lets go. I see.'] };
   yield d.goal('Dance the last dance', { hint: 'From mark to mark, and do not look down', spots: () => (step < marks.length ? [marks[step]] : []), count: () => [step, marks.length], until: () => { const m = marks[step]; if (m && d.near(m[0], m[1], 1.7)) { step++; if (says[step]) d.shout(...says[step]); } return step >= marks.length; } });
   d.move('lv_lisbet', 2.6, 2.8); d.move('lv_oriel', -2.6, 2.6); d.place(0, 0.4);
   yield d.say([

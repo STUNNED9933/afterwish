@@ -1,10 +1,11 @@
 [
  {
   "version": "2.111.0",
-  "title": "A calmer start",
+  "title": "A calmer start, and a second dream",
   "items": [
    "A new hero starts with three buttons and one quest. The rest come one at a time as you level. Every key still works from the start.",
    "Below level 10, people in town show their names when they need you or you're close.",
+   "Shadowdancer: the dream you keep having goes on at level 60. It's in your Journal, under The story so far.",
    "If the game breaks, it now tells us what broke so we can fix it. No name and nothing you typed. You can turn it off in Settings.",
    "The wiki's page on the Sleeping Blade covers all 100 floors now."
   ]

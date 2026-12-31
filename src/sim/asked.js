@@ -37,10 +37,9 @@ export const WAKES = {
   dawnwing: 'You wake up on the floor with your arms out. You were so sure that they were going to hold you.',
 };
 /** Elder Wren, when she hears that it talked. */
-export const WREN_HEARS = {
-  start: [['', 'You tell her that this time, it talked to you.'], ['wren', 'It what?'], ['', "She sits down very slowly. She asks you what it wanted, and you tell her that it wanted to know what you want."], ['wren', 'And what did you say to it? Tell me exactly, please, love, this matters.']],
-  live: [['', 'You tell her that you said you want to live.'], ['wren', "Oh, good. Good! That's a perfectly sensible thing to want. I was so frightened that you were going to say something kind."]],
-  them: [['', "You tell her that you asked it not to let anybody else die."], ['wren', "No. Oh, no, my love, don't ever ask it for that. I know that you meant it kindly. That's what's so horrible about it."]],
-  nothing: [['', "You tell her that you said you don't want anything from it."], ['', 'She laughs, and then she has to wipe her eyes.'], ['wren', 'You were rude to it? Good! You go on being rude to it.']],
-  end: [['', "Her hands are shaking. She sees you looking, and she puts them in her lap."], ['wren', "If it ever asks you again, you come and get me, and I don't care what time it is. And please don't tell the others yet. Not even Bram."], ['wren', "Now then. Sit here with me for a minute. I think it's about time that you saw what's out on that road."]],
+export const WREN_HEARS = { // (2.112.0) eleven lines before the first step was taken; four now. Ko Ko: "there's a little too much dialog at the start with elder wern after creating a new character and opening"
+  live: [['', 'You tell her that this time it asked you what you want, and that you said you want to live. She sits down very slowly.'], ['wren', "Oh, good. That's a perfectly sensible thing to want. I was so frightened that you were going to say something kind."]],
+  them: [['', 'You tell her that this time it asked you what you want, and that you asked it not to let anybody else die. She sits down very slowly.'], ['wren', "No. Oh, no, my love, don't ever ask it for that. I know that you meant it kindly. That's what's so horrible about it."]],
+  nothing: [['', "You tell her that this time it asked you what you want, and that you said you don't want anything from it. She laughs, and then she has to wipe her eyes."], ['wren', 'You were rude to it? Good! You go on being rude to it.']],
+  end: [['wren', "If it ever asks you again, you come and get me, and I don't care what time it is. Now then. I think it's about time that you saw what's out on that road."]],
 };

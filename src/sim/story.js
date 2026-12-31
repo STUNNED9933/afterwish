@@ -1288,7 +1288,7 @@ export const QUESTS = {
   // but is never offered again (retired).
   road: {
     giver: 'wren', level: 1, name: 'The Road Out', goal: { kill: 6, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "parry", "n": 2},
-    offer: "Every year you ask me where you came from, and every year I say \"the mountain\" and go and find something to wash up. Well, you're old enough to go and see for yourself now.\n\nGo up the Greenwood road and put down six Husks, and then just wait a minute and watch what they do. Block two of their swings while you're there as well. One could be luck, but two means you've got it.",
+    offer: "Every year you ask me where you came from, and every year I say \"the mountain\" and go and find something to wash up. Well, you're old enough to go and see for yourself now.\n\nGo up the Greenwood road and put down six Husks, and then wait a minute and watch what they do.",
     done: "They got straight back up again, didn't they? Nobody who was on that mountain can die, love. It sounds wonderful until you've had to watch it for nineteen years.\n\nPlease don't hate them for it. They were people, and they don't know what they're doing.",
     reward: { exp: 1.3, gold: 90, item: 1, slot: 'boots' },
   },

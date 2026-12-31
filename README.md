@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Clearer stone, and the last of the blue (2.109.1)
+
+- The stone's bright cracks ran through words on the Anvil and the online page like strike-throughs: they are shallow and dark now. Settings, conversations' buttons, questions and Bonus Lines take their window's colours.
+- Bonus Lines was squeezed into the left third of the Inventory with the rest empty; it has the whole width.
+
 ### What the windows are made of (2.109.0)
 
 - Ko Ko, 31 December: "i keep seeing this purple background, i feel it is too bland and boring, could we change all of them to fit". Every window was the same night blue. Each is made of something that suits it now: leather for what you carry, planks for shops and the festival's stall, stone by the forge for the Anvil, a night sky over old stone for Skills, paper for the Map, the bestiary and reports, linen for the Guide, Expedition, Mounts and Controls, velvet for the Auction House, Cash Shop and Rankings. A strip of one of the game's own paintings runs along the head, dimmed for the words on it.

@@ -1,5 +1,13 @@
 [
  {
+  "version": "2.109.1",
+  "title": "Clearer windows",
+  "items": [
+   "Nothing runs through the words on the Anvil any more: its stone is smoother.",
+   "Bonus Lines uses the whole Inventory page instead of a narrow strip."
+  ]
+ },
+ {
   "version": "2.109.0",
   "title": "Windows with a look of their own",
   "items": [

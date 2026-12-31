@@ -31,7 +31,7 @@ for b in range(5):
 save('planks', v * 0.85, (46, 31, 21))
 # stone: worn slabs with chipped edges
 e, i = cells(16, 11); e = e + noise(1.7) * 2.6; tone = np.random.default_rng(5).uniform(-0.08, 0.06, 16)[i]; h = np.clip(e / 7, 0, 1); r = noise(1.5)
-save('stone', tone + light(wrap(h, 1.2), 0.9) + (h < 0.18) * -0.3 + light(wrap(r, 0.8), 0.11) + r * 0.03, (37, 38, 41))
+save('stone', tone + light(wrap(h, 2.2), 0.26) + np.clip(1 - h * 4, 0, 1) * -0.2 + light(wrap(r, 0.8), 0.11) + r * 0.03, (37, 38, 41))
 # paper: fibres and old stains
 f = noise(0.9, 0.5, 1.0); st = noise(2.3); ring = np.clip(1 - np.abs(st - 0.7) * 9, 0, 1)
 save('paper', f * 0.035 + st * 0.05 - ring * 0.07 + (noise(0.4) > 2.9) * -0.14, (52, 41, 29))

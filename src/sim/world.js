@@ -530,9 +530,9 @@ export const SLIP = 0.45;
 
 /**
  * (2.111.3) A Rogue before the 2nd Job: thin, up close, and with nothing yet that keeps her standing, she lost twice the health a Warrior did in the first fields. From the first level she has a Warrior's health and slips a part of every
- * blow; less of both each level, and none by 30, when her path has its own.
+ * blow; less of both each level from 18, and none by 30, when her path has its own.
  */
-const GREEN = { until: 30, hp: 0.28, slip: 0.25 }, green = (cls, level) => (cls === 'rogue' && level < GREEN.until ? 1 - (level - 1) / (GREEN.until - 1) : 0);
+const GREEN = { until: 30, over: 12, hp: 0.22, slip: 0.25 }, green = (cls, level) => (cls === 'rogue' && level < GREEN.until ? Math.min(1, (GREEN.until - level) / GREEN.over) : 0);
 export class World {
   /**
    * @param {object} opts

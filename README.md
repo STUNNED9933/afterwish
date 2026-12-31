@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Four paths longer on their feet (2.110.1)
+
+- Measured with an average hero in each region at its own level, the Corsair, Sharpshooter, Shadowdancer and Soulstitcher lost 1.5 to 2.6 whole health bars a minute from 40 to 70, where others of their reach lose 0.3 to 1. Each has a passive of its own now, given with the 2nd Job for no point (`GRIT` in `sim/skilltree.js`): 20 to 28% less from every blow. No more damage.
+- A side quest onto the next gear level's ground waits for that level (Shiny Backs sent heroes of 48, in level 30 gear, into the Dunes): seven quests open a level or two later. The main story is as it was.
+
 ### The Grovekeeper's plants (2.110.0)
 
 - Ko Ko on her summons: "the models for the summons with the large ogre is very ugly and needs new models", then "non-animal or human plants that attack". Her Sentinels are thorn-spitting plants now, and Wake the Elder calls the elder bloom: it creeps after its prey, rears back, whips and snaps shut, and charges with its mouth open. What they do is as it was.

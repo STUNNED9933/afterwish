@@ -1343,7 +1343,7 @@ export class World {
     if (spec && spec.cls === this.cls && BOOK[this.player.spec]) for (const k of PASSIVE_SLOTS) { const d = BOOK[this.player.spec][k], tmax = tree ? (tree.find((t) => t.id === k) || { max: PASSIVE_MAX }).max : PASSIVE_MAX, lv = Math.min(tmax, this.player.talents[k] || 0); if (d && lv > 0 && (tree || this.player.level >= d.unlock)) d.apply(m, lv / tmax); }
     m.treeComp = tree ? treeComp(this.player.level, !!(spec && spec.cls === this.cls)) : 1; // (skills rework) the tree keeps the balance where it was (sim/skilltree.js TREE_COMP)
     // (skills rework) the tree's own passives (masteries and the like), each by its level
-    if (tree) for (const t of tree) if (t.kind === 'passive' && t.apply && (this.player.talents[t.id] || 0) > 0) t.apply(m, Math.min(t.max, this.player.talents[t.id]) / t.max);
+    if (tree) for (const t of tree) if (t.kind === 'passive' && t.apply && (t.free ? this.treeLevel(t) : this.player.talents[t.id] || 0) > 0) t.apply(m, Math.min(t.max, t.free ? this.treeLevel(t) : this.player.talents[t.id]) / t.max);
     // A subclass can swap out an ability (the Shadowdancer's Starglass Kunai).
     const base = CLASSES[this.cls].abilities;
     this.kit = Object.assign({}, base, spec && spec.cls === this.cls && SPEC_CLASS_SKILLS[this.player.spec] ? SPEC_CLASS_SKILLS[this.player.spec] : {} /* (1.51) class skills in the subclass's element */, spec && spec.kit && spec.cls === this.cls ? spec.kit : {}, spec && spec.cls === this.cls && BOOK[this.player.spec] ? BOOK[this.player.spec] : {}); // (1.34) and its book (sim/skillbook.js)
@@ -8456,7 +8456,7 @@ export class World {
   treeLevel(t) {
     const p = this.player;
     if (t.gate && !this.tabOpen(t.tab)) return 0; // (the 5th Job's skill: with the job, not before)
-    return t.kind === 'active' ? Math.max(t.free || 0, p.sk[t.id] || 0) : t.kind === 'talent' ? p.talents[t.id] || 0 : p.talents[t.id] || 0;
+    return t.kind === 'active' ? Math.max(t.free || 0, p.sk[t.id] || 0) : Math.max(t.free || 0, p.talents[t.id] || 0);
   }
   treeMax(t) {
     if (t.kind === 'talent') { const T = SPECS[this.player.spec] && SPECS[this.player.spec].talents.find((x) => x.id === t.id); return T ? T.max : 1; }

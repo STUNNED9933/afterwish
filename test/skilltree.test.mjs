@@ -7,7 +7,7 @@ import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
 import { SPECS, SPEC_IDS } from '../src/sim/talents.js';
 import { CLASS_IDS } from '../src/sim/classes.js';
-import { treeFor, treePointsAt, tabPointsAt, TAB_SP, TABS, TAB_LEVEL, TREE_V } from '../src/sim/skilltree.js';
+import { treeFor, treePointsAt, tabPointsAt, TAB_SP, TABS, TAB_LEVEL, TREE_V, GRIT } from '../src/sim/skilltree.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const hero = (cls, level, spec, more = {}) => {
@@ -178,6 +178,14 @@ ok(TAB_LEVEL.j1 === 10 && TAB_LEVEL.j5 === 200, 'the 1st Job at 10, the 5th at 2
   const low = new World({ seed: 6, mode: 'explore', cls: 'archer', save: { level: 80, spec: 'sharpshooter', treeV: TREE_V, gold: 1e6 } });
   low.buyBook('sharpshooter_q3');
   ok(!low.player.books.sharpshooter_q3, 'not before its job (the 4th Job\'s from 100)');
+}
+
+{ // (2.110.1) four paths take less from every blow, from the 2nd Job, for no point
+  for (const s of Object.keys(GRIT)) {
+    const at = (level, spec) => new World({ seed: 6, mode: 'explore', cls: SPECS[s].cls, save: { level, spec, treeV: TREE_V } }), w = at(40, s), t = w.tree().find((x) => x.id === `${s}_grit`), none = at(20, null);
+    ok(t && w.treeLevel(t) === 1 && Math.abs(w.mods.dmgTaken - GRIT[s][1]) < 0.06 && w.mods.dmgTaken >= GRIT[s][1], `${s}: ${GRIT[s][0]} comes with the job`, String(w.mods.dmgTaken));
+    ok(!none.tree().some((x) => x.id === `${s}_grit`) && none.mods.dmgTaken < 0.06, `${s}: and not before it`);
+  }
 }
 
 console.log(`skill tree: ${pass} passed, ${fail} failed`);

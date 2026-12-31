@@ -69,6 +69,7 @@ const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log(
   ok(CONFIG.QUEST_LEAD === 2, 'a quest is offered two levels before its own (it was four)');
   ok(questOpensAt(QUESTS.gardener) === QUESTS.gardener.level - 2 && questOpensAt(QUESTS.knights) === QUESTS.knights.level - 2, 'the main story and a side quest alike');
   ok(questOpensAt(QUESTS.scarf) === QUESTS.scarf.level - 1 && questOpensAt(QUESTS.spit) === QUESTS.spit.level - 1 && questOpensAt(QUESTS.road) <= 1, "the first ten levels' side quests: one level before (1.74.29), as they were; Wren's road from the start");
+  ok(questOpensAt(QUESTS.r_scarabs) === 50 && questOpensAt(QUESTS.stone) === 50, 'and a side quest onto the next gear level\'s ground waits for that gear (2.110.1)', `${questOpensAt(QUESTS.r_scarabs)}`);
   const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 29, 2), { quests: { road: { s: 'done', n: 1 }, stones: { s: 'done', n: 1 }, gate: { s: 'done', n: 1 }, path: { s: 'done', n: 1 } }, spec: 'berserker' }) });
   const p = w.player;
   p.level = QUESTS.knights.level - 3;

@@ -131,6 +131,14 @@ const UPGRADE = {
     { over: { pierce: 3, mark: 0.1 }, more: 'It passes through two enemies, and each it strikes is Marked: 10% more from you and your friends for a while.' },
   ],
 };
+/**
+ * (2.110.1) Four paths fell two to three times as often as the rest from level 40 to 70 (an average hero in each region at its own level: 1.5 to 2.6 whole health bars lost a minute, where the others of their reach lose
+ * 0.3 to 1), and three different tests in a row lost the Sharpshooter there. Each has something of its own that takes part of every blow, learnt with the 2nd Job. No more damage: only longer on their feet.
+ */
+export const GRIT = {
+  sharpshooter: ['Dragon\'s Shelter', 0.28, 'Your dragon puts its wing between you and every blow'], corsair: ['Sea Legs', 0.28, 'You roll with every blow, as you would with a wave'],
+  shadowdancer: ['Half a Shadow', 0.22, 'Part of every blow lands on your shadow'], soulstitcher: ['Stitched Shut', 0.2, 'Your threads close a wound as it opens'],
+};
 /** (2.15.0) The class keys a subclass may put a skill of its own on, learnt on the 2nd Job's tab. */
 export const SWAP_SLOTS = ['z', 'x', 'c'];
 function specTree(spec) {
@@ -156,6 +164,7 @@ function specTree(spec) {
       .map((k) => ({ id: `${spec}_${k}`, tab: 'j2', kind: 'active', slot: k, src: 'spec', max: 1, /* one point learns it, at its full strength (the table's j2 bonus grew by three for them) */ name: SPEC_CLASS_SKILLS[spec][k].name, icon: SPEC_CLASS_SKILLS[spec][k].icon || (CLASS_ABILITIES[S.cls][k] || {}).icon || '' })),
     act('b1', 'j2', 20), act('b2', 'j2', 20),
     { id: 'p1', tab: 'j2', kind: 'rule', max: 10 },
+    ...(GRIT[spec] ? [{ ...stat(`${spec}_grit`, 'j2', GRIT[spec][0], 1, { dmgTaken: GRIT[spec][1] }, () => `${GRIT[spec][2]}: ${pc(GRIT[spec][1])} less damage taken.`), passive: true, icon: 'hs_guard', free: 1, gate: true }] : []), // (comes with the job, for no point)
     ...tal('minor'),
     { ...ver(2, 'j3', 20, [0.92, 1]), book: true },
     act('b3', 'j3', 10, { book: true }), act('en1', 'j3', 20, { needEnl: 1, book: true }), // (2.5.2) book: a Mastery Book raises its top

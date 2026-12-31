@@ -40,6 +40,7 @@ import { onS, M_NPCS, M_QUESTS, M_SIGNS, M_ORIGIN, M_WAITING } from './mendersto
 import { pathQuests } from './pathquests.js'; // (2.73.0)
 import { SETTLERS } from './wishkeep.js';
 import { CONFIG } from '../config.js';
+import { tierFor } from './gear.js';
 import { JOBS, TRIAL } from './jobs.js'; // (1.24)
 import { farStory, farBossLoot } from './farlands.js'; // (level 200) the Far Lands' people, quests and writing
 import { hallStory } from './hallquests.js'; // (2.14.0) the roads to the Boss Hall's bosses
@@ -2832,7 +2833,10 @@ export function questOpensAt(q) {
   if (!q) return 0;
   if (q.act3) return Math.max(q.level || 0, q.minLevel || 0);
   const lead = q.giver !== 'wren' && q.level <= 10 ? 1 : CONFIG.QUEST_LEAD;
-  return Math.max((q.level || 0) - lead, q.minLevel || 0);
+  // (2.110.1) a side quest that leads onto the ground of the next gear level waits for that level. Shiny Backs sent a hero of 48, in level 30 gear, into the Dunes (50 to 59): the test Sharpshooter was knocked out seven times in
+  // eleven minutes there, and measured, a level 48 hero takes more than twice what one of 52 does. (The main story keeps its two levels: its next step is on ground the hero knows.)
+  const tier = q.giver !== 'wren' && !q.path && !q.cls && !q.job && q.level > 12 && q.level < 100 ? tierFor(q.level) : 0;
+  return Math.max((q.level || 0) - lead, tier, q.minLevel || 0);
 }
 
 // (2.17.0) Lacuna and the Deep are on the climb to 200 (levels200.js): their quests pay EXP as every quest below them

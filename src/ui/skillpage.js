@@ -326,7 +326,7 @@ function treeRow(world, t, { send, tooltip, book }) {
     line = esc(lv > 0 ? T.desc(lv) : T.desc(1));
     tip = () => `<div class="tt-name">${esc(name)}</div><div class="tt-meta">Passive · Lv. ${lv} of ${max}</div><div>${esc(lv > 0 ? T.desc(lv) : T.desc(1))}</div>${lv > 0 && lv < max ? `<div class="tt-desc">Next level: ${esc(T.desc(lv + 1))}</div>` : ''}`;
   } else {
-    name = t.name; icon = 'passive_keen'; passive = true;
+    name = t.name; icon = t.icon || 'passive_keen'; passive = true;
     line = lv > 0 ? esc(t.desc(lv)) : `Not learnt yet. At level 1: ${esc(t.desc(1))}`;
     tip = () => `<div class="tt-name">${esc(name)}</div><div class="tt-meta">Passive · Lv. ${lv} of ${max}</div><div>${esc(lv > 0 ? t.desc(lv) : t.desc(1))}</div>${lv < max ? `<div class="tt-desc">Next level: ${esc(t.desc(lv + 1))}</div>` : ''}`;
   }

@@ -4,6 +4,7 @@
 //   HP=0.45: fight at that share of health (0.61.5: a Bloodied Berserker; the default is full health)
 const repo = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 if (process.env.LEGACY) globalThis.__afterwishLegacySkills = true; // (skills rework) LEGACY=1: skills as before the skill page by job (test/helpers/legacy-skills.mjs), to compare
+if (process.env.ALLNEW) globalThis.__allNew = true; // (2.112.0) ALLNEW=1: every new skill of a job at once, as it was before sim/pace.js (tools/newskillfit.py)
 const { World } = await import(repo + '/src/sim/world.js');
 const { CONFIG } = await import(repo + '/src/config.js');
 const { MAPS } = await import(repo + '/src/sim/maps.js');

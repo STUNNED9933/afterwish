@@ -11,7 +11,7 @@
 // In the realm a few switches stay at hand (the EXP rate, a level up, gear for the level, a heal) and the power panel
 // keeps count of how the hero is doing: kills a minute, damage a second, damage taken, falls, EXP an hour, and the time
 // to the next level at this rate. The world keeps the counts (realmNote, from its own events); realmStats reads them.
-import { learnAt } from './pace.js';
+import { isNewSkill } from './pace.js';
 import { EVENTS } from './surprises.js';
 import { RUNE_IDS } from './runes.js';
 import { dCos, dSin } from './dmath.js'; // (2.84.4)
@@ -103,7 +103,7 @@ export const realmMethods = {
         this.emit('realm', { what: 'level', level: p.level });
         break;
       }
-      case 'paced': R.paced = c.on !== false; for (const q of (R.paced && this.tree()) || []) if (q.kind === 'active' && p.level < learnAt(q)) delete p.sk[q.id]; this.recalcStats(); this.treeAuto(); break; // (2.111.1) sim/pace.js: one key at a time, to try
+      case 'jobfresh': for (const q of this.tree() || []) if (isNewSkill(q)) delete p.sk[q.id]; this.recalcStats(); break; // (2.112.0) ?try=job: the job just taken, and nothing learnt from it yet
       case 'floor': this.enterFloor(c.n); break; // (30 Dec) to try the floors before they open (sim/floors.js)
       case 'clearLog': R.log.length = 0; for (const k of Object.keys(R.tot)) R.tot[k] = 0; R.tot.since = this.time; this.emit('realm', { what: 'clearLog' }); break;
       case 'res': R.res = c.n === null || c.n === 'own' ? null : Math.max(0, Math.min(999, Math.floor(Number(c.n) || 0))); p.resSure = 0; this.recalcStats(); this.emit('realm', { what: 'res', n: R.res }); break; // (28 Dec) Ko Ko: "Can you let me select how much resonance i will get in the test realm"

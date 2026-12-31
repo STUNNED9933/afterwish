@@ -8,6 +8,7 @@
 //   Job          level 100: what the Job Advancement adds
 // Each row: the icon (its tooltip is the bar's), the name and key, its level of its most, where it sits in the rotation,
 // and a + that spends a point. A level that cannot be bought says why.
+import { isNewSkill } from '../sim/pace.js'; // (2.112.0)
 import { CONFIG } from '../config.js';
 import { SPECS, ROW_NEED } from '../sim/talents.js';
 import { BOOK, PASSIVE_SLOTS } from '../sim/skillbook.js';
@@ -267,6 +268,9 @@ function renderTreePage(world, body, { send, tooltip, links }) {
   const order = (t) => (t.kind === 'active' ? 0 : t.kind === 'passive' || t.kind === 'rule' ? 1 : 2);
   const book = (sp && BOOK[p.spec]) || {};
   for (const t of entries.slice().sort((a, b) => order(a) - order(b))) list.appendChild(treeRow(world, t, { send, tooltip, book }));
+  // (2.112.0) one new skill at a time (sim/pace.js): how many may be chosen now, and when the next comes
+  if (open && world.newSkills && entries.length) { const N = world.newSkills(jtab), pick = Math.min(N.left, pts); if (N.left > 0 || N.next) { const b = document.createElement('div'); b.className = `ms-new${pick > 0 ? '' : ' wait'}`; b.setAttribute('role', 'status');
+    b.innerHTML = pick > 0 ? `<span>Choose ${pick === 1 ? 'a new skill' : `${pick} new skills`}<small>Pick the one you want to play with. ${N.next ? `The next comes at level ${N.next}, and you can have them all in time.` : ''}</small></span>` : N.next ? `Your next new skill comes at level ${N.next}. Until then your points make the ones you have stronger.` : 'A new skill waits for a point.'; list.before(b); } }
   // the foot: points left, and Auto Assign
   const foot = document.createElement('div');
   foot.className = 'ms-foot sk-pool';
@@ -343,7 +347,9 @@ function treeRow(world, t, { send, tooltip, book }) {
     target.addEventListener('mouseenter', () => tooltip && tooltip.show(tip, el));
     target.addEventListener('mouseleave', () => tooltip && tooltip.hide());
   }
+  const fresh = lv <= 0 && !why && isNewSkill(t); if (fresh) el.classList.add('pick'); // (2.112.0)
   const btn = plus(why === 'no points' ? 'No skill points' : why.startsWith('opens with') ? 'Locked' : why, (n) => send({ type: 'talent', id: t.id, n }));
+  if (fresh) { btn.textContent = 'Learn'; btn.title = `Learn ${name}`; }
   if (why && why !== 'max') btn.title = why;
   btn.setAttribute('aria-label', `Level up ${name}`);
   el.append(ic, text, btn);

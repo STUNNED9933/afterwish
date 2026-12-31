@@ -193,6 +193,7 @@ import { FB_FILES, shrinkImage, recordClip, uploadFile, sizeText } from './ui/fe
 import { goalsFor, nextGoal, GOAL_GROUPS, GOAL_FROM } from './ui/goals.js'; // (1.74.25) every chase in one place
 import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld, TRAINERS } from './sim/opening.js';
+import { isNewSkill } from './sim/pace.js'; import { makeJobBubble } from './ui/jobbubble.js'; // (2.112.0)
 import { createDream, dreamPlace, dreamHands } from './ui/dream.js'; import { makeDreamFx } from './ui/dreamfx.js'; // (2.94.0) a dream of the life before this one
 import { lifeNext, lifeOf, allLives } from './sim/lives.js';
 import * as LIFE_WHALESINGER1 from './lives/whalesinger1.js';
@@ -1348,6 +1349,7 @@ fighting: () => inFight(), // (2.77.4)
     if (!T || !world || !world.player) return false;
     // (2.77.4) Ko Ko: "so many tutorials popped up 1 by 1, while i am in town ... if they're not used in combat i think players may not even remember the tutorial". A skill tried in a town teaches nothing: its
     // lesson comes the first time it is used in a fight.
+    if (!force && realmOn && !(realmTryNow ? realmTryNow.id === 'start' : world.player.level < 5)) return false; // (2.112.0) in the Test Realm something is being tried, and a lesson lay over it (Ko Ko: "tutorials blocking")
     if (!force && lessonOfFight(id) && world.map && world.map.safe && !world.practice) return false;
     if (!force && !lessonMine(T)) return false; // (2.77.4) a path's own lesson, and this hero is not on it (now)
     // (2.50.0) Ko Ko: "divine providence triggers during tutorial which makes the player stuck and can't move": stepping into a bush in the Physic Garden
@@ -1551,9 +1553,9 @@ fighting: () => inFight(), // (2.77.4)
     if (playing && p.hp < p.stats.maxHp * 0.35 && p.potionCd <= 0 && HP_SIZES.some((id) => useCount(p, id) > 0) && may('potion')) want = ['potion', document.querySelector('#ability-bar .slot[data-slot="potion"], .slot[data-slot="potion"]'), 'Low on health: press <kbd>1</kbd> to drink a potion'];
     else if (mode === 'gear' && ups > 0 && may('equipnow')) want = ['equipnow', $('btn-equip-all'), 'Put on every better piece in one click (or click a piece with a green arrow)'];
     else if (mode === 'talents' && p.ap && p.ap.free > 0 && may('apauto') && document.querySelector('.st-auto:not([disabled])')) want = ['apauto', document.querySelector('.st-auto:not([disabled])'), '<b>Auto Assign</b> places your stat points where your class needs them'];
-    else if (mode === 'talents' && pts > 0 && may('autoassign') && document.querySelector('.ms-auto:not([disabled])')) want = ['autoassign', document.querySelector('.ms-auto:not([disabled])'), '<b>Auto Assign</b> spends your skill points for you'];
+    else if (mode === 'talents' && pts > 0 && !world.newSkillsWaiting() /* (2.112.0) a choice of your own first */ && may('autoassign') && document.querySelector('.ms-auto:not([disabled])')) want = ['autoassign', document.querySelector('.ms-auto:not([disabled])'), '<b>Auto Assign</b> spends your skill points for you'];
     else if (playing && ups > 0 && may('upgrade') && calm()) want = ['upgrade', $('btn-gear'), 'Better gear in your bag: open Inventory <kbd>Tab</kbd>'];
-    else if (playing && pts > 0 && (p.job1 || p.level >= 10) && may('skills') && calm()) want = ['skills', $('btn-talents'), 'Skill points to spend: open Skills <kbd>L</kbd>'];
+    else if (playing && pts > 0 && (p.job1 || p.level >= 10) && !world.newSkillsWaiting() /* (the thought over their head says it) */ && may('skills') && calm()) want = ['skills', $('btn-talents'), 'Skill points to spend: open Skills <kbd>L</kbd>'];
     else if (playing && p.ap && p.ap.free >= 5 && may('stats') && calm()) want = ['stats', $('btn-talents'), `${p.ap.free} stat points to place: open Skills <kbd>L</kbd>`]; // (a level's worth or more)
     if (!want || !want[1] || !want[1].offsetParent) { if (showing) { clearNudge(); nudgeQuiet = now + 20000; } return; }
     const [id, el, text] = want;
@@ -5640,11 +5642,11 @@ if (!open) covers.push(cover(at, true));
       $('talk-line').textContent = talkNote || (s1 === 'ready' ? Q1.done : s1 === 'active' ? (st1 && st1.n >= need && JOB1_HALF[npc.masterCls]) || JOB1_WAITING[npc.masterCls] : Q1.offer);
       const skills = JOB1.slots.map((k) => world.kit[k] ? perkRow({ name: world.kit[k].name, icon: world.kit[k].icon, key: (slotKey(k) || k).toUpperCase(), short: SKILL_SHORT[world.kit[k].name], text: world.kit[k].desc }) : '').join('');
       const list = $('talk-quests');
-      const state = s1 === 'ready' ? '<p class="job-state ready">You passed. All four are yours at once.</p>'
+      const state = s1 === 'ready' ? '<p class="job-state ready">You passed. Take the job, then choose your first new skill.</p>'
         : s1 === 'active' ? `<div class="job-state"><p>The test, on the Greenwood Trail:</p>${questStepsHtml(questSteps(world, q1, Q1, st1), esc)}</div>` // (1.104) each condition its own line
         : p.level >= JOB1.level ? '<p class="job-state">The test: a dozen enemies on the Greenwood Trail.</p>'
         : `<p class="job-state">Come back at level ${JOB1.level} (you are ${p.level}).</p>`;
-      list.innerHTML = `<div class="job-card" style="--job:#e0b040"><div class="job-head"><small>First Job</small><h4>${esc(CLASSES[npc.masterCls].name)}</h4><em>Four new skills. Click one to read more.</em></div>${state}<div class="job-perks">${skills}</div></div>`;
+      list.innerHTML = `<div class="job-card" style="--job:#e0b040"><div class="job-head"><small>First Job</small><h4>${esc(CLASSES[npc.masterCls].name)}</h4><em>Four new skills, learnt one at a time in the order you like. Click one to read more.</em></div>${state}<div class="job-perks">${skills}</div></div>`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'primary';
@@ -5665,7 +5667,7 @@ if (!open) covers.push(cover(at, true));
       const state = s2 === 'ready' ? '<p class="job-state ready">The trial is passed. The three paths are open to you.</p>'
         : s2 === 'active' ? `<div class="job-state"><p>The trial, on the Warden's Keep:</p>${questStepsHtml(questSteps(world, q2, Q2, st2), esc)}${trick ? `<p>${trick}</p>` : ''}</div>` // (1.104)
         : `<p class="job-state">The trial: ${need} enemies on the Warden's Keep, and then <b>${esc(T.name)}</b>. Pass it, and you choose your path.</p>`;
-      list.innerHTML = `<div class="job-card" style="--job:#e0b040"><div class="job-head"><small>Second Job</small><h4>The trial</h4><em>Then a subclass: its remade skills and its three new ones, all at once.</em></div>${state}<div class="job-perks">${paths}</div></div>`;
+      list.innerHTML = `<div class="job-card" style="--job:#e0b040"><div class="job-head"><small>Second Job</small><h4>The trial</h4><em>Then a subclass, and its skills one at a time, in the order you like.</em></div>${state}<div class="job-perks">${paths}</div></div>`;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'primary';
@@ -11973,6 +11975,12 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     if (!T || T.d < 1.6) { renderer.setTrail(null); renderer.setBeacon(T && T.npc ? { x: T.x, z: T.z, npc: true, close: true, label: T.name || '', icon: 'talk', col: GUIDE_COL } : null); return; }
     renderer.setTrail(null, null, 1); renderer.setTrail(guidePath(world, { x: T.x, z: T.z, r: 1 }), GUIDE_COL); renderer.setBeacon({ x: T.x, z: T.z, npc: !!T.npc, close: false, label: T.name || '', icon: T.foe ? 'fight' : T.npc ? 'talk' : 'go', col: GUIDE_COL });
   }
+  // (2.112.0) ui/jobbubble.js: the thought over your head when a job, or a new skill, waits
+  const jobBubble = makeJobBubble({
+    where: (w) => renderer.project(w.player.x, 2.5, w.player.z), sound: () => sfx.note('bells', 76, { vol: 0.12, dur: 0.8 }),
+    go: (M) => { sfx.ui(); if (M.quest) goQuest(M.quest, true); else { talentsView = 'skills'; setMode('talents'); } },
+    free: (w) => mode === 'play' && !opening.active && !dream.on && !sceneOn && !tutor.active && !autoWalk && !(guideWalk && guideWalkOn()) && !(loading && loading.open) && !cardQ.length && !(w.instanced && w.instanced()) && (!$('job-card-pop') || $('job-card-pop').classList.contains('hidden')) && !w.enemies.some((e) => !e.dead && !e.ally && Math.hypot(e.x - w.player.x, e.z - w.player.z) < 8),
+  });
   let dreamGlow = 0, dreamCallT = 0, dreamClap = false, dreamClapT = 0;
   /** In Haven, with a dream not dreamed yet: told where it is, once for each. */
   function dreamCall(dt) {
@@ -12880,7 +12888,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
           break;
         }
         const C = CLASSES[ev.cls] ? CLASSES[ev.cls].name : 'your class';
-        { const cp0 = hud.cpShown, slots = ev.slots.slice(); later(900, () => jobCard('1st Job', C, 'Your class is yours now: four new skills, all at once, and a skill page to grow them.', 'j1', cp0, slots)); } // (2.6.3) the card says it (the banner, the same words, went)
+        { const cp0 = hud.cpShown, slots = ev.slots.slice(); later(900, () => jobCard('1st Job', C, 'Your class is yours now. Choose your first new skill, and another every three levels.', 'j1', cp0, slots)); } // (2.6.3) the card says it (the banner, the same words, went)
         hud.screenFlash(0.5);
         sfx.levelUp();
         if (hud.flashSlot) for (const k of ev.slots) hud.flashSlot(k);
@@ -12889,7 +12897,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       }
       case 'trialPassed': { // (1.98) the Second or Third Job's trial
         if ((ev.hero ?? 0) !== (net ? net.pid : 0)) break;
-        if (ev.n === 2) { hud.rare('Second Job · the trial is passed', 'Your instructor will show you the three paths. Choose one, and its skills are yours at once.'); later(600, () => { if (talkTo && NPCS[talkTo] && NPCS[talkTo].masterCls) renderTalk(); }); }
+        if (ev.n === 2) { hud.rare('Second Job · the trial is passed', 'Your instructor will show you the three paths. Choose one, then choose its skills one at a time.'); later(600, () => { if (talkTo && NPCS[talkTo] && NPCS[talkTo].masterCls) renderTalk(); }); }
         else if (!nextEnlighten(p)) { /* X and C came with it: their own banners say so */ }
         else hud.rare('Third Job · the trial is passed', enlightWhy(p, enlightOf(p) + 1));
         sfx.questDone && sfx.questDone();
@@ -13073,6 +13081,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'talent':
         sfx.ui();
+        if (ev.tree && ev.rank === 1 && (ev.hero === undefined || !net || ev.hero === net.pid)) { const t = world.tree && world.tree() && world.tree().find((x) => x.id === ev.id); if (t && isNewSkill(t)) { sfx.rankUp && sfx.rankUp(); if (hud.flashSlot) hud.flashSlot(t.slot); const k = slotKey(t.slot); hud.hint(`Learnt ${(world.kit[t.slot] || {}).name || t.name}.${k ? ` Press ${k.toUpperCase()} to try it.` : ''}`, 7); } } // (2.112.0) one new thing, to go and try
         break;
       case 'talentsAuto':
         sfx.ui();
@@ -14502,9 +14511,9 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         if (p.skillPoints > 0) hud.hint(`You have ${p.skillPoints} unused skill point${p.skillPoints === 1 ? '' : 's'}. Open Skills (L) to learn or level a skill, or press Auto Assign to spend them all.`, 6); // (2.5.3) Ko Ko: remind players about unused skill points (it was a once-only tip about holding Shift)
         if (ev.level === TAB_LEVEL_UI.j4 && p.spec && world.tree && world.tree()) later(2600, () => jobCard('4th Job', `${SPECS[p.spec] ? SPECS[p.spec].name : ''}`.trim() || 'The 4th Job', 'Level 100: the 4th Job\'s skills open on your skill page. Learn them with your points.', 'j4')); // (2.6.3) it came with no word at all
         if ((ev.level === JOB1.level && !p.job1) || (ev.level === CONFIG.SPEC_LEVEL && !p.spec)) later(4200, () => teach('jobadv')); // (15 Dec) the first job advancement waiting: guided, once
-        if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) later(1800, () => hud.rare('Your Second Job is waiting', world.specNeedsTrial() ? 'Your instructor in Haven sets a trial. Pass it and you choose a subclass: its skills all at once. Elder Wren has something to tell you about it.' : 'You can choose a subclass now, with your instructor by the well in Haven, and its skills come with it.')); // (1.98) it was a hint
+        if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) later(1800, () => hud.rare('Your Second Job is waiting', world.specNeedsTrial() ? 'Your instructor in Haven sets a trial. Pass it and you choose a subclass, then its skills one at a time. Elder Wren has something to tell you about it.' : 'You can choose a subclass now, with your instructor by the well in Haven, and its skills come with it.')); // (1.98) it was a hint
         else if (ev.level === ENLIGHTEN[0].level && job3Owed(p)) later(1800, () => hud.rare('Your Third Job is waiting', "X and C, the pair that chains, both at once. Hush sets the trial, in Lanternrest: Gloomcap's town.")); // (1.98)
-        else if (ev.level === JOB1.level && !p.job1) later(1800, () => hud.rare('Your First Job is waiting', `Four skills at once: ${JOB1.slots.map((k) => slotKey(k) || k).join(', ').toUpperCase()}. Elder Wren knows who to see, by the well in Haven.`)); // (1.91)
+        else if (ev.level === JOB1.level && !p.job1) later(1800, () => hud.rare('Your First Job is waiting', 'Four new skills to choose from, one at a time. Elder Wren knows who to see, by the well in Haven.')); // (1.91)
         else if (p.spec && world.talentPoints() > 0 && talentPointsAt(ev.level) > talentPointsAt(ev.level - 1)) hud.feedText('Skill point earned · press L');
         talentBadge();
         break;
@@ -15436,6 +15445,7 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     if (sceneOn) sceneTick(dt); // (14 Dec) a story scene's walk to the speaker
     wrenCallTick(dt); // (14 Dec) after the opening, Wren's call
     dreamCall(dt); // (2.94.0)
+    jobBubble.tick(world, dt); // (2.112.0)
     lessonTick(); // (2.6.3) the first minutes' lessons
     nudgeTick(); // (2.6.9) and the nudges: a glow where to click, to get stronger
     troveFrame(performance.now()); // (1.74) the collection button and prompt

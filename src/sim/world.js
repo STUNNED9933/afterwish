@@ -122,7 +122,7 @@ import { appearanceOf, changedAppearance, gearLook, shownAppearance } from './ap
 import { cashItem } from './cashshop.js'; // (2.6.5)
 import { redKept, softAtk } from './redrule.js'; // (2.6.7) red attacks for bosses only
 import { pingMethods } from './pings.js'; // (2.65.0)
-import { PACE, learnAt, paceMethods } from './pace.js'; // (2.111.1)
+import { isNewSkill, newSkillOrder, paceMethods } from './pace.js'; // (2.112.0) a job's new skills, one at a time
 import { cleanRun, cleanSpirit } from './oldruns.js'; // (2.110.2) the Echo Rift's and the Spirit Realm's records
 import { altMethods, ALT } from './altgear.js'; // (2.67.0)
 import { cleanOdds, oddmentMethods } from './oddments.js'; // (2.60.0)
@@ -1346,7 +1346,7 @@ export class World {
     // (skills rework) each as far as it has been levelled (the subclass points spent on it), from 0: nothing passive is free
     const tree = this.tree();
     if (spec && spec.cls === this.cls && BOOK[this.player.spec]) for (const k of PASSIVE_SLOTS) { const d = BOOK[this.player.spec][k], tmax = tree ? (tree.find((t) => t.id === k) || { max: PASSIVE_MAX }).max : PASSIVE_MAX, lv = Math.min(tmax, this.player.talents[k] || 0); if (d && lv > 0 && (tree || this.player.level >= d.unlock)) d.apply(m, lv / tmax); }
-    m.treeComp = tree ? treeComp(this.player.level, !!(spec && spec.cls === this.cls)) : 1; // (skills rework) the tree keeps the balance where it was (sim/skilltree.js TREE_COMP)
+    m.treeComp = tree ? treeComp(this.player.level, !!(spec && spec.cls === this.cls)) * this.newSkillFit() : 1; // (skills rework) the tree keeps the balance where it was (sim/skilltree.js TREE_COMP)
     // (skills rework) the tree's own passives (masteries and the like), each by its level
     if (tree) for (const t of tree) if (t.kind === 'passive' && t.apply && (t.free ? this.treeLevel(t) : this.player.talents[t.id] || 0) > 0) t.apply(m, Math.min(t.max, t.free ? this.treeLevel(t) : this.player.talents[t.id]) / t.max);
     // A subclass can swap out an ability (the Shadowdancer's Starglass Kunai).
@@ -2626,7 +2626,7 @@ export class World {
   slotLevels() {
     for (const k in SLOT_LEVELS) {
       const d = this.kit[k];
-      const at = this.paced() ? Math.max(SLOT_LEVELS[k], PACE.learn.j1[k] || PACE.learn.j2[k] || 0) : SLOT_LEVELS[k]; // (2.111.1)
+      const at = SLOT_LEVELS[k];
       if (d && d.unlock !== at) this.kit[k] = Object.assign({}, d, { unlock: at });
     }
   }
@@ -8542,7 +8542,7 @@ export class World {
     if (lv >= this.treeMax(t)) return 'max';
     if (!this.tabOpen(t.tab)) return `opens with the ${t.tab === 'j1' ? '1st' : t.tab === 'j2' ? '2nd' : t.tab === 'j3' ? '3rd' : t.tab === 'j4' ? '4th' : '5th'} Job (level ${TAB_LEVEL[t.tab]})`;
     if (t.needEnl && enlightOf(this.player) < t.needEnl) return t.needEnl === 1 ? 'needs the First Enlightenment' : 'needs the Second Enlightenment';
-    if (lv <= 0 && this.paced() && this.player.level < learnAt(t)) return `opens at level ${learnAt(t)}`; // (2.111.1) sim/pace.js
+    if (lv <= 0 && isNewSkill(t) && this.newSkills(t.tab).left <= 0) return `next new skill at level ${this.newSkills(t.tab).next}`; // (2.112.0) one at a time: sim/pace.js
     if (this.tabPoints(t.tab) <= 0) return 'no points';
     return '';
   }
@@ -8566,7 +8566,7 @@ export class World {
     if (!tree) return;
     // (2.37.0) a subclass's own skill on a class's key comes first: one point changes the key (Ko Ko, 24 Dec: "auto assign
     // does not put point into twin fang"; it came last, and the few points of a new 2nd Job never reached it)
-    const first = (t) => (t.src === 'spec' && t.kind === 'active' && SWAP_SLOTS.includes(t.slot) && !(this.treeLevel(t) > 0) ? 0 : 1);
+    const first = (t) => (isNewSkill(t) && !(this.treeLevel(t) > 0) ? newSkillOrder(t) : 100); // (2.112.0) a new skill as soon as one may be chosen, in the order of sim/pace.js
     const pick = (list) => list.sort((a, b) => first(a) - first(b) || this.treeLevel(a) / this.treeMax(a) - this.treeLevel(b) / this.treeMax(b))[0];
     let n = 0;
     for (const [tab] of TABS) {

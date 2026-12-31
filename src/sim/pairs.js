@@ -13,7 +13,6 @@
 // of your health;  refund: [slot, share of its cooldown];  mana: share of the `to` skill's mana back. Once a cast, round
 // the first marked enemy: burst: { share, radius };  leap: { share, most, reach };  echo: { share, delay } (struck again).
 // Bosses, heavy enemies and dummies are never stunned, thrown or lifted: they take the damage only (P2: no % health).
-import { PACE } from './pace.js';
 import { on, M_PAIRS } from './menderpaths.js';
 import { dHypot } from './dmath.js';
 import { unliftable } from './juggle.js';
@@ -103,7 +102,7 @@ export const pairMethods = {
       this.emit('pair', { spec, name: P.name, id: e.id, x: e.x, z: e.z, colour: P.colour, boss: boss || undefined });
       return;
     }
-    if (pairRole(spec, opts.source, this.kit) === 'from' && !e.dead && !(p.level < PACE.pairs && this.paced && this.paced()) /* (2.111.1) */) {
+    if (pairRole(spec, opts.source, this.kit) === 'from' && !e.dead) {
       const fresh = !(e.pairT > 0 && e.pairPid === pid);
       e.pairT = MARK; e.pairPid = pid; e.pairK = PAIR_SPECS.indexOf(spec);
       if (fresh) this.emit('pairMark', { spec, mark: P.mark, id: e.id, x: e.x, z: e.z });

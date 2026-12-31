@@ -12,7 +12,6 @@
 // In the Aegis (her Limit Break) every one of them comes out so by itself. Q is three different blows now: a wide cut, a shield thrust that carries her in, a leap to where she points.
 //
 // How: the skill's combination is a definition laid over it for one cast (comboCast), so everything that reads a skill (mods, ranks, follow-ups, chains, the cooldown) reads it as the same skill.
-import { PACE } from './pace.js';
 import { PATH_COMBOS, MOMENTS } from './combowork.js'; // (2.104.0) every other path's
 import { SPIN_COMBOS, MOON_COMBOS, WAR } from './warwork.js'; // (2.92.0)
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
@@ -89,7 +88,7 @@ export const shieldworkMethods = {
   /** The combination this slot would come out as just now, or null. */
   comboOf(slot) {
     const p = this.player, C = p && COMBO_SETS[p.spec] ? COMBO_SETS[p.spec][slot] : null;
-    if (!C || !this.kit || !this.kit[slot] || p.dead || (p.level < PACE.combo && this.paced && this.paced()) || !isIt(C, this.kit[slot])) return null; // (the class's own still on the key: not learnt)
+    if (!C || !this.kit || !this.kit[slot] || p.dead || !isIt(C, this.kit[slot])) return null; // (the class's own still on the key: not learnt)
     if (MOMENTS[p.spec]) return this.cwAgain(slot) || !this.cwMoment() ? null : C; // (2.104.0) sim/combowork.js
     if (p.spec !== 'bulwark') return (p.sigRe && p.sigRe.slot === slot) || (p.rk && p.rk.slot === slot) || (p.rend && p.rend.slot === slot && this.time <= p.rend.until) ? null : this.warMoment() ? C : null; // (2.92.0) sim/warwork.js; a second press still to come is that, not this
     if (p.form && p.form.id === 'bulwark') return C;

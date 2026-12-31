@@ -44,7 +44,7 @@ for (const [cls, L, spec] of [['archer', 1], ['warrior', 15], ['rogue', 40, 'sha
 // --- every "Try what's new" set-up makes a hero who has the thing to try, open
 // (2.103.2) an entry that says where it lands lands there, with every path it may be opened as (?try=<id>&as=<path>)
 for (const t of TRY_NEW.filter((x) => x.lands)) for (const as of [t.spec, 'bulwark', 'windrunner', 'corsair', 'frostbinder', 'dawnwing']) {
-  const cls = SPECS[as].cls, h = realmHero({ cls, spec: as, level: t.level, gear: 'typical', story: true, seed: 5 }); for (const q of t.quests || []) h.quests[q] = { s: 'done', n: 1 };
+  const cls = as ? SPECS[as].cls : t.cls, h = realmHero({ cls, spec: as, level: t.level, gear: 'typical', story: true, seed: 5 }); for (const q of t.quests || []) h.quests[q] = { s: 'done', n: 1 };
   const w = new World({ seed: 2, mode: 'explore', cls, save: Object.assign({}, h, { testHero: true, realm: true }, t.savePatch || {}), realm: {} }); w.step(CONFIG.TICK); if (t.map) w.goMap(t.map, null); if (t.cmd) { w.command(t.cmd); } run(w, 1);
   ok(Array.isArray(t.points) && t.points.length > 0 && t.points.every((x) => x.length < 170), `${t.id}: says what to try`);
   if (t.lands === 'floor') ok(w.delve && w.delve.floor === t.cmd.n && w.delve.state === 'fight' && !w.delve.clock, `${t.id} as ${as}: on the floor, its clock waiting for the first room` /* (2.107.0: a floor's rooms are empty until they are walked into; test/floors.test.mjs walks them) */, w.map.id);
@@ -54,6 +54,7 @@ for (const t of TRY_NEW.filter((x) => x.lands)) for (const as of [t.spec, 'bulwa
   if (t.lands === 'merchant') ok(w.merchant && w.merchant.stock.length >= 8 && w.player.tickets >= 200, `${t.id} as ${as}: the merchant is there, and money for him`);
   if (t.lands === 'rune') { const ev = w.happening; w.player.x = w.player.px = ev.x; w.player.z = w.player.pz = ev.z; run(w, 1); ok(w.player.rune && w.player.rune.k === 'lances' && w.player.runeLeft > 0, `${t.id} as ${as}: walked into, and taken`); }
   if (t.lands === 'plants' && as === t.spec) ok(w.enemies.filter((e) => !e.dead && e.realmBrought).length === 9 /* (the meadow has its own as well) */ && w.abilityUnlocked('w') && w.abilityUnlocked('x') && w.kit.x.sig === 'elder', `${t.id}: nine to try them on, and both keys open`);
+  if (t.lands === 'start') ok(w.map.id === 'town' && w.player.level === 1, `${t.id} as ${as}: in town at level 1`, w.player.level);
   if (t.lands === 'dream') ok(w.map.id === 'town' && LIVES[as] && LIVES[as].length > 0, `${t.id} as ${as}: in town, and there is a dream to have`);
   if (t.lands === 'windows') ok(w.map.id === 'town', `${t.id} as ${as}: in town`);
   if (t.lands === 'journal') ok(w.map.id === 'town', `${t.id} as ${as}: in town`, w.map.id);

@@ -159,6 +159,7 @@ import { dressSettings } from './ui/settingslook.js'; // (2.77.4)
 import { realmHero, realmGear } from './sim/realmhero.js'; // (2.12.0) the Test Realm
 import { SPEC_RATINGS as MAIN_RATINGS, MAIN_QUESTIONS, findMain } from './ui/findmain.js'; // (2.16.8) Find your main
 import { resBarHtml } from './ui/resbar.js'; // (28 Dec)
+import { CALM } from './ui/calm.js'; // (2.111.0)
 import { makeOops } from './oops.js'; // (2.110.2) what broke, sent without a name
 import { TRY_NEW, realmSetupHtml, realmPowerHtml, markRealmTried } from './ui/realm.js';
 import { troveArrive } from './render/spawnfx.js'; // (2.15.2) collection arrivals
@@ -2818,27 +2819,24 @@ fighting: () => inFight(), // (2.77.4)
       let top = L;
       // (2.17.0) the account's highest hero, for every button below (it was read only for the Expedition): what one hero
       // has opened, a second hero of the same player is not made to wait for
-      if (L < EXPEDITION.from) { try { top = Math.max(L, ...(net ? (onlineChars() || []).map((c) => c.level || 1) : expedLocalLevels())); } catch (e) { top = L; } } // (any hero of the account at 100 opens it for all)
+      if (L < EXPEDITION.from && !realmOn /* (2.111.0) a test hero is a new player's */) { try { top = Math.max(L, ...(net ? (onlineChars() || []).map((c) => c.level || 1) : expedLocalLevels())); } catch (e) { top = L; } } // (any hero of the account at 100 opens it for all)
       const show = (id, from, why) => {
         const el = $(id), was = el.classList.contains('hidden'), hide = top < from;
         el.classList.toggle('hidden', hide);
         // the first time a button appears in play, say so once and let it glow a while (a new thing, one at a time)
-        if (was && !hide && hudShown.ready && L === from && mode === 'play') { el.classList.add('hud-new'); later(12000, () => el.classList.remove('hud-new')); if (why) hud.feedText(why); }
+        if (was && !hide && hudShown.ready && L >= from && L - from < 6 /* (2.111.0) a Burning hero passes three levels at a time */ && mode === 'play') { el.classList.add('hud-new'); later(12000, () => el.classList.remove('hud-new')); if (why) hud.feedText(why); }
       };
       $('btn-exped').classList.toggle('hidden', top < EXPEDITION.from && !world.questState('expedition'));
       // Ko Ko, 22 December 2026: "slowly building players' knowledge of the game and its progression systems". A new hero's
       // bar: Inventory, Skills, Guide, Journal, Map, Help, Menu. Then one at a time: the bestiary at 5 (a few kinds met),
       // emotes and the Cash Shop at the First Job (10: other people, and looks), the Auction House at the Second (30:
       // something worth selling; it was 10).
-      show('btn-casebook', 5, 'New: Ex Voto (B), a page for every kind of enemy you have met.');
-      show('btn-emotes', 10, 'New: emotes and stickers (Shift+X, or under More).');
-      show('btn-cashshop', 10, null); // (2.6.5) looks, never power
-      show('btn-auction', 30, 'New: the Auction House, to buy and sell with other players (under More).');
-      show('btn-bosses', 25, 'New: Bosses (K), every boss you can fight, and the way to each.'); // (2.107.0)
+      for (const [id, [from, why]] of Object.entries(CALM.bar)) if (id !== 'btn-festival') show(id, from, why); // (2.111.0) ui/calm.js: when each is of use
+      hud.top = top; for (const id of ['btn-journal', 'btn-guide']) $(id).classList.toggle('hidden', top < 2 && !Object.keys(world.player.quests || {}).length); /* with the first quest */ $('btn-mounts').classList.toggle('hidden', top < 30 && !mountOf(world.player));
       show('btn-spirit', FLOORS.minLevel, 'New: the Sleeping Blade (More, then Blade). A dungeon of floors, to be climbed alone.'); // (2.107.0)
       hudShown.ready = true;
     }
-    const open = stallOpen(Date.now(), festForce) && world && world.mode === 'explore' && !(world.player && world.player.level < FESTIVAL.from); // (2.17.0) from the First Job (it was 5)
+    const open = stallOpen(Date.now(), festForce) && world && world.mode === 'explore' && !(world.player && (world.player.level < FESTIVAL.from || (hud.top || 0) < CALM.bar['btn-festival'][0])); // (2.17.0) from the First Job (it was 5)
     $('btn-festival').classList.toggle('hidden', !open);
     if (!open) return;
     const f = world.player.festival;
@@ -15048,7 +15046,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
 if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonance')); // (2.78.0) a lesson with this Depth's numbers, where a line of small print was
           }
         }
-        if (world.map.safe && world.player.level < 12 && useCount(world.player, 'appearanceVoucher')) hintOnce('lookGift', 'An Appearance Voucher is in your bag, under Use. Double-click it to change your look, whenever you like.', 10); // (2.69.0)
+        if (world.map.safe && world.player.level >= CALM.voucher && world.player.level < 40 && useCount(world.player, 'appearanceVoucher')) hintOnce('lookGift', 'An Appearance Voucher is in your bag, under Use. Double-click it to change your look, whenever you like.', 10); // (2.69.0)
         if (ev.from === 'town' && !world.map.safe && world.map.id !== 'wishkeep') hintOnce('maps', 'Stand in a blue portal to travel on. Enemies grow stronger the farther you go from Haven.', 9);
         else if (world.chests && world.chests.length) hintOnce('chests', 'A treasure chest is near. They are the gold dots on the minimap: walk over one for gold, potions and Ore for the smith in your Wishkeep.', 9);
         persist();

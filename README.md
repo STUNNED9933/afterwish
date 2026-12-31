@@ -164,6 +164,11 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A calmer start (2.111.0)
+
+- Ko Ko: "i am worried early game has too much clutter for players to truely enjoy and get into the game". A new hero's first second had nine buttons, three pop-ups, a dozen names and two rows of advice. Now it has three buttons, one quest, and names over the people who need you. `src/ui/calm.js` is the whole list of what comes when: a button or a note at a time, by the highest level on the account, so a second hero sees everything. Nothing is locked: every key works.
+- `?try=start` is a new hero at level 1.
+
 ### When it breaks, it says so (2.110.2)
 
 - Error reports: when the game breaks for a player it sends what broke and where in its code, with the version, class, level, map and kind of browser. Nothing of who (`src/net/oopsnote.js`, cleaned in the game and again on the server); each fault once a visit; a switch in Settings; the privacy page says so. The server counts them (`game-server/oops.mjs`, `GET /oops`), its own faults too. `node tools/oops.mjs` lists them, worst first, with the lines in the source (`dist/game.js.map` is built for it).

@@ -1,4 +1,5 @@
 import { BOSS_DIFF } from '../sim/bossdiff.js'; // (2.107.0)
+import { CALM, nameShown } from './calm.js'; // (2.111.0)
 import { drawRooms } from './floors.js'; // (2.107.0)
 import { RUNES } from '../sim/runes.js'; // (2.77.4)
 import { MENDER } from '../sim/mender.js';
@@ -1194,6 +1195,7 @@ export class Hud {
       this.lastGold = p.gold;
       this.lastTickets = p.tickets;
       $('hud-gold').textContent = Math.floor(p.gold || 0).toLocaleString('en-US');
+      { const T = $('hud-tickets').parentElement; if (p.tickets > 0) T.classList.remove('hidden'); else if ((p.level || 1) < CALM.advice) T.classList.add('hidden'); } // (2.111.0) shards show with the first one
       $('hud-tickets').textContent = Math.floor(p.tickets || 0).toLocaleString('en-US');
     }
     if ((p.streak || 0) !== this.lastStreak) {
@@ -2076,6 +2078,7 @@ export class Hud {
   /** Exploration only: a small map of where you are, with enemies and portals. */
   /** Combat Power in the purse line, with a little "+123" when it goes up. */
   updatePower(world) {
+    { const P = $('hud-cp').parentElement, no = (this.top || world.player.level) < CALM.power; if (P.classList.contains('hidden') !== no) P.classList.toggle('hidden', no); } // (2.111.0)
     this.cpFrame = (this.cpFrame || 0) + 1;
     if (this.cpFrame % 20 !== 1 && this.cpWorld === world) return;
     const r = steadyRatings(world);
@@ -2331,7 +2334,7 @@ export class Hud {
         for (const ob of world.map.obstacles) {
           if (ob.id === 'echorift') { // (2.68.0)
             const el = document.createElement('div'); el.className = 'plabel way ring rift'; el.textContent = 'The Sleeping Blade'; // (2.107.0)
-            this.worldUi.appendChild(el); this.portalLabels.push({ el, gate: ob, h: 4.6 });
+            this.worldUi.appendChild(el); this.portalLabels.push({ el, gate: ob, h: 4.6, calm: 'blade' });
           }
           if (ob.kind !== 'ring') continue;
           // (0.61) the Echo Ring's stones: say what they are and how to wake them
@@ -2392,13 +2395,13 @@ export class Hud {
         }
         if (l.story === 'npc') {
           const N = NPCS[l.gate.id], shop = N && (N.storage || N.provisioner || N.bookseller || N.trader) ? N.role.split(' · ').pop() : ''; // (2.77.2) what they keep, under their name: nobody could find the storage
-          l.el.innerHTML = (MARKS[world.npcMarker(l.gate.id)] || '') + l.gate.name + (shop ? `<small>${shop}</small>` : '');
+          l.marked = !!MARKS[world.npcMarker(l.gate.id)]; l.el.innerHTML = (MARKS[world.npcMarker(l.gate.id)] || '') + l.gate.name + (shop ? `<small>${shop}</small>` : '');
         } else if (l.story === 'sign') {
           const unread = !world.player.signs.includes(l.gate.id);
           const want = unread && (() => { const S = this.soughtSigns(world); return S.has(l.gate.id) || S.has('@' + world.map.id) || S.has('@*'); })();
           const rb = SIGNS[l.gate.id] && SIGNS[l.gate.id].rabbit; // (2.42.0) a snow rabbit is only named for whoever is looking for it
           l.el.textContent = !unread ? '' : rb ? (want ? '◆ A snow rabbit' : '') : want ? '◆ A glimmer' : 'A glimmer'; // (1.13.8) the one a quest wants, marked
-          l.el.classList.toggle('quest', !!want);
+          l.el.classList.toggle('quest', !!want); l.marked = !!want;
           l.el.classList.toggle('hidden', !unread);
         }
       }
@@ -2416,7 +2419,8 @@ export class Hud {
     for (const l of this.portalLabels || []) {
       const s = renderer.project(l.gate.x, l.h ?? (l.story ? 2.5 : l.gate === world.map.waygate || l.stone ? 2.8 : 4.4), l.gate.z);
       // (0.85) not behind the camera; and in the keep's night its people are indoors, their marks with them
-      l.el.style.visibility = s.visible && !(night && l.el.classList.contains('npc')) ? '' : 'hidden';
+      const calm = !(l.story || l.calm) || !world.player || nameShown(this.top || world.player.level, l.story || l.calm, l.marked, (l.gate.x - world.player.x) ** 2 + (l.gate.z - world.player.z) ** 2); // (2.111.0) ui/calm.js
+      l.el.style.visibility = s.visible && calm && !(night && l.el.classList.contains('npc')) ? '' : 'hidden';
       l.el.style.transform = `translate(${Math.round(s.x)}px, ${Math.round(s.y)}px) translate(-50%, -50%)`;
     }
   }
@@ -2715,7 +2719,7 @@ export class Hud {
       const no = goBlock(world, qid(r)), first = no && unlockFirst(world, qid(r)), go = first ? `<button type="button" class="qt-go first" data-go-quest="${escT(qid(r))}" title="${escT(`Not yet. ${no}. This takes you to "${QUESTS[first.id].name}", which comes first.`)}">Unlock</button>` : `<button type="button" class="qt-go${no ? ' no' : ''}" data-go-quest="${escT(qid(r))}"${no ? ' aria-disabled="true"' : ''} title="${no ? escT(`Not yet. ${no}`) : 'Take me there: walks the whole way, Waygates and all. Esc stops it.'}">Go</button>`; // (2.68.0) grey while its place is not for you yet
       return r.html.replace('<b>', `${go}<b>`).replace('<div class="qt', `<div data-follow="${escT(r.key)}" title="${trailFollow === r.key ? 'Click: stop following this' : 'Click: follow this quest\'s trail'}" class="qt follow${on ? ' trail' : ''}`);
     };
-    const tabs = `<div class="qt-tabs"><button type="button" data-tab="focus" class="${trackTab === 'focus' ? 'on' : ''}" title="What you've pinned (☆), or before you pin anything, what is suggested">Focus <i>${focus.length}</i></button><button type="button" data-tab="all" class="${trackTab === 'all' ? 'on' : ''}" title="Everything, by kind">All <i>${all.length}</i></button></div>`;
+    const tabs = (this.top || (world && world.player && world.player.level) || 99) < CALM.advice && all.length < 3 ? '' : `<div class="qt-tabs"><button type="button" data-tab="focus" class="${trackTab === 'focus' ? 'on' : ''}" title="What you've pinned (☆), or before you pin anything, what is suggested">Focus <i>${focus.length}</i></button><button type="button" data-tab="all" class="${trackTab === 'all' ? 'on' : ''}" title="Everything, by kind">All <i>${all.length}</i></button></div>`;
     let body;
     if (trackTab === 'focus') {
       body = focus.slice(0, 5).map(mark).join('') + (focus.length > 5 ? `<div class="qt more">and ${focus.length - 5} more · <kbd>J</kbd></div>` : ''); // (2.5.1) five at most
@@ -2764,7 +2768,8 @@ export class Hud {
         huntRow = `<div class="qt job hunt" data-roost role="button" tabindex="0" style="--job:${WYRM_COLOR[H.W.rarity]}"><b>Wyrm hunt: ${escT(H.W.name)}</b><span>Sign ${pct}% · ${escT(note)}</span><i style="width:${pct}%"></i></div>`;
       } }
     // (2.5.1) the job and the next goal live on the Guide page (H) now: one row here opens it
-    const guideRow = world && world.mode === 'explore' && !world.trial && !world.practice ? `<div class="qt job goal" data-guide role="button" tabindex="0" title="Click: the Guide (H): where to level, your next job, bosses to beat" style="--job:#ffd98a"><b>Guide <kbd>H</kbd> <small>${world.player.level >= CONFIG.MAX_LEVEL ? 'what to do at the top' : 'where to level, your next job'}</small></b></div>` : '';
+    const early = world && (this.top || world.player.level) < CALM.advice; // (2.111.0) ui/calm.js
+    const guideRow = !early && world && world.mode === 'explore' && !world.trial && !world.practice ? `<div class="qt job goal" data-guide role="button" tabindex="0" title="Click: the Guide (H): where to level, your next job, bosses to beat" style="--job:#ffd98a"><b>Guide <kbd>H</kbd> <small>${world.player.level >= CONFIG.MAX_LEVEL ? 'what to do at the top' : 'where to level, your next job'}</small></b></div>` : '';
     // (2.78.1) at the top level, with nothing in Focus, the next goal stands in the list again: a hero of 200 saw "Nothing pinned" and a Guide to "where to level"
     const top200 = world && world.player && world.player.level >= CONFIG.MAX_LEVEL;
     jobRow = ''; if (!(top200 && !focus.length)) goalRow = '';
@@ -2772,7 +2777,7 @@ export class Hud {
     // quest in hand or open to take, the next job waits on levels: a row says which, at what level, and how far along
     // (a click opens the Guide). Once its quest opens, that quest's own row (with its trial) takes over.
     { const hp = world && world.player;
-      if (hp && world.mode === 'explore' && !world.trial && !world.practice && !jobQuest(world)) {
+      if (hp && !early && world.mode === 'explore' && !world.trial && !world.practice && !jobQuest(world)) {
         const lv = hp.level || 1, next = JOB_TABS.find(([, , at]) => lv < at);
         if (next) {
           const [, name, at] = next, from = (JOB_TABS.filter(([, , a]) => a <= lv).pop() || [0, '', 1])[2];
@@ -3000,6 +3005,7 @@ export class Hud {
     if (this.emberKey === key) return;
     this.emberKey = key;
     // (2.78.2) said when a stop with gear is reached, not only shown as a number: a rogue who passed three of them fell twelve times by level 34, one who claimed them twice
+    if (on && (p.level || 1) < CALM.chest) return void (this.emberKey = '', b.classList.add('hidden')); // (2.111.0) the first chest is told of once the first steps are taken
     if (on && n > this.emberN && roadReady(p).some((R) => R.gives.some(([id]) => EMBER_CHEST[id]))) this.feedText('The Ember Road has a chest of gear for you: click Burning.');
     this.emberN = n;
     b.classList.toggle('hidden', !on && !ev);

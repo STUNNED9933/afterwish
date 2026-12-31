@@ -167,6 +167,7 @@ also keeps its own beat instead of the frame that noticed it.
 ### The climb from 160 to 200 (2.113.0)
 `tools/blowshare.mjs` (new) says what part of a typical hero's health one ordinary blow takes on every map: 10 to 20% from 100 to 155, then 2 to 8% in the Deep, 19 to 41% where Lacuna begins, and 2 to 7% in Caelum. `FIELD_DMG` (levels200.js) brings 160 to 200 to 10 to 15% (the Seam and the Loosening, already gentle in play, are left at about 20%); bosses keep their own numbers. Played out by `tools/threat.mjs` with five paths: about one bar of health lost a minute on every map, a fall about every seventeen minutes, where the Glade had one every two. `test/blowshare.test.mjs` holds the line.
 Packs stopped at 180 (`CONFIG.PACK.maxLevel`): from 181 a hero met one enemy at a time, 41 kills a minute after 140, and a level that had taken about 5 minutes took 14 to 29. Packs go to 200 now; `PACK.high` is what one of them pays there (EXP 0.45, loot 0.3), so a level takes about 7 to 20 minutes and gear is found as often as it was. Caelum's own four maps have their own camps and are as they were.
+What turns up on a map took level 100 for everything past it (`ENDGAME_LEVEL`): the merchant's goods, an event's chest, the Wishthief, a twist's burst, and the map's own title ("enemy level 100" at 183). All read the map's level now.
 Found, and left for Ko Ko: from 100 the climb's EXP is set after the pack's 0.45 and wipes it out, so a pack pays in full there and a level from 100 to 160 takes 2 to 8 minutes.
 
 ### Calmer first levels (2.112.4)

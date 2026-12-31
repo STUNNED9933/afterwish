@@ -9369,7 +9369,7 @@ export class World {
       z = c.z;
       if (!this.obstacles.some((o) => dist(o.x, o.z, x, z) < (o.r || 1) + 1)) break;
     }
-    const level = tier >= 2 ? CONFIG.ENDGAME_LEVEL : Math.max(1, (this.map.level || 1) + Math.round((this.map.levelSpan || 0) * 0.5));
+    const level = tier >= 2 ? Math.max(CONFIG.ENDGAME_LEVEL, this.map.level || 1) /* (2.113.0) */ : Math.max(1, (this.map.level || 1) + Math.round((this.map.levelSpan || 0) * 0.5));
     const e = this.spawnEnemy('wishthief', { x, z, level });
     e.x = e.px = x;
     e.z = e.pz = z;
@@ -9820,7 +9820,7 @@ export class World {
     const rng = this.streamRng('chest', ++this.chestCount);
     const map = this.map;
     const depth = map.portals && map.portals[0] ? Math.min(1, dist(x, z, map.portals[0].x, map.portals[0].z) / (2 * this.radius - 12)) : 0.5;
-    const level = this.worldTier() >= 2 ? CONFIG.ENDGAME_LEVEL : Math.max(1, (map.level || 1) + Math.round((map.levelSpan || 0) * depth));
+    const level = this.worldTier() >= 2 ? Math.max(CONFIG.ENDGAME_LEVEL, map.level || 1) : Math.max(1, (map.level || 1) + Math.round((map.levelSpan || 0) * depth));
     const chest = { id: this.nextId++, x, z, tier, level, seed: Math.floor(rng() * 1e9) };
     this.chests.push(chest);
     return chest;
@@ -10159,7 +10159,7 @@ export class World {
       delete ev.pos[id];
       if (!at) continue;
       if (tw.includes('volatile') && !(ev.calm && ev.calm[id])) {
-        const level = Math.max(1, this.worldTier() >= 2 ? CONFIG.ENDGAME_LEVEL : this.map.level || 1);
+        const level = Math.max(1, this.worldTier() >= 2 ? Math.max(CONFIG.ENDGAME_LEVEL, this.map.level || 1) : this.map.level || 1);
         const dmg = TWIST.burstDmg * enemyScale(level).dmg * TIERS[this.worldTier()].dmg * breachScale(ev.lv).dmg;
         this.falls.push({ x: at[0], z: at[1], r: TWIST.burstR, t: 0, dur: TWIST.burstWarn, dmg, level, srcId: null, tele: null, fx: 'ember' });
       }
@@ -10301,7 +10301,7 @@ export class World {
     const rng = this.streamRng('merchant', this.surpriseN++);
     const c = this.spotAway(rng, 9, 14);
     if (!c) return null;
-    const L = this.worldTier() >= 2 ? CONFIG.ENDGAME_LEVEL : Math.max(1, (this.map.level || 1) + Math.round((this.map.levelSpan || 0) * 0.5));
+    const L = this.worldTier() >= 2 ? Math.max(CONFIG.ENDGAME_LEVEL, this.map.level || 1) : Math.max(1, (this.map.level || 1) + Math.round((this.map.levelSpan || 0) * 0.5));
     const stock = merchantStock(rng, L), seed = Math.floor(rng() * 1e6) + 1; // (2.108.0) sim/merchant.js
     const id = this.nextId++;
     this.merchant = { id, x: c.x, z: c.z, left: MERCHANT.stay, level: L, seed, stock };
@@ -17124,7 +17124,7 @@ inTown() {
       // (1.16.20) on Nightmare, how hard its foes are now, as a boss's crest says it: the rank of their health over
       // their tier V selves (they rise to match the strongest hero here), boss or no boss
       const nm = tier === NIGHTMARE_TIER ? this.nightmareMobRank() : null;
-      return { name: m.name, sub: `${tierLabel(tier)}${nm ? ` · ${nm.band.name} ${nm.rank} (×${Math.round(nm.mult).toLocaleString('en-US')} Peril V health)` : ''} · enemy level ${CONFIG.ENDGAME_LEVEL}` };
+      return { name: m.name, sub: `${tierLabel(tier)}${nm ? ` · ${nm.band.name} ${nm.rank} (×${Math.round(nm.mult).toLocaleString('en-US')} Peril V health)` : ''} · ${m.level > CONFIG.ENDGAME_LEVEL && m.levelMax > m.level ? `enemy levels ${m.level} to ${m.levelMax}` : `enemy level ${Math.max(CONFIG.ENDGAME_LEVEL, m.level || 0)}`}` }; // (2.113.0) it said 100 on every map up to 200
     }
     if (this.portalOn && this.portalArmed) return { name: m.name, sub: `travelling to ${this.portalOn.name}…` };
     if (m.safe) return { name: m.name, sub: 'safe · you heal here' };

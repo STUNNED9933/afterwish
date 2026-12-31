@@ -167,6 +167,7 @@ also keeps its own beat instead of the frame that noticed it.
 ### One key at a time, to try (2.111.1)
 
 - `src/sim/pace.js`: a slower opening of a hero's skills (R at 10, T 13, A 16, S 22, D 33, F 38; pairs from 36, keys that light up from 42). Only in the Test Realm, at `?try=onekey`, beside `?try=fourkeys` (the game as it is), until Ko Ko has said which he wants. It changes nobody's skills or points.
+- A new hero's one quest is on the screen once: the guide's own card waits until there is more than one.
 
 ### A calmer start (2.111.0)
 

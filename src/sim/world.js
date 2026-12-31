@@ -528,6 +528,11 @@ const QUEST_LEADS = new Set(Object.values(QUESTS).map((q) => q.after).filter(Boo
 /** (2.16.8) The Assassin's Slip: seconds untouchable after a blink (Ambush, There and Back, Shadow Swap's swap). */
 export const SLIP = 0.45;
 
+/**
+ * (2.111.3) A Rogue before the 2nd Job: thin, up close, and with nothing yet that keeps her standing, she lost twice the health a Warrior did in the first fields. From the first level she has a Warrior's health and slips a part of every
+ * blow; less of both each level, and none by 30, when her path has its own.
+ */
+const GREEN = { until: 30, hp: 0.28, slip: 0.25 }, green = (cls, level) => (cls === 'rogue' && level < GREEN.until ? 1 - (level - 1) / (GREEN.until - 1) : 0);
 export class World {
   /**
    * @param {object} opts
@@ -1531,12 +1536,13 @@ export class World {
       { const jp = journalPower(p.fish); p.fishPower = jp; m.adPct += jp.ad; m.crit += jp.crit; m.critMult += jp.critDmg; m.hpPct += jp.hp; m.asPct += jp.as; m.haste += jp.haste; } // (1.66) and every kind of fish in the journal
       const own = p.ownPower; m.adPct += own.ad; m.crit += own.crit; m.critMult += own.critDmg; m.hpPct += own.hp; m.asPct += own.as; m.haste += own.haste;
     }
+    if (green(this.cls, p.level) > 0) m.dmgTaken += GREEN.slip * green(this.cls, p.level); // (2.111.3)
     const L = p.level - 1;
     const prevMax = p.stats.maxHp || 0;
     const slip = p.slipT > 0;
     const c = CLASSES[this.cls].stats; // class multipliers on the base numbers
     p.stats = {
-      maxHp: Math.round(((220 + 30 * L) * c.hp + g.hp) * (1 + m.hpPct + (g.hpPct || 0) / 100)), // (gear rework) a set's Health %
+      maxHp: Math.round(((220 + 30 * L) * (c.hp + GREEN.hp * green(this.cls, p.level)) + g.hp) * (1 + m.hpPct + (g.hpPct || 0) / 100)), // (gear rework) a set's Health %
       // `ad` is the hero's power for every damage formula. Spell Power (staves) feeds it for the Mage.
       ad: Math.round(((18 + 3.2 * L) * c.ad + g.ad + (atkKey(this.cls) === 'sp' ? g.sp : 0)) * (1 + m.adPct)),
       armor: Math.round(((8 + 2 * L) * c.armor + g.armor) * (1 + m.armorPct)),

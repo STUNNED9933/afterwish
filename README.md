@@ -164,6 +164,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### An easier start for the Rogue (2.111.3)
+
+- The five classes before their 2nd Job, measured in the first four fields (ten seeds, an average player): they clear at about the same pace, and the Rogue lost 1.8 to 1.9 times the health a Warrior did. Below 30 she has a Warrior's health and slips up to a quarter of each blow, less each level (`GREEN` in `sim/world.js`): 1.3 to 1.4 times now, and as she was from 30.
+
 ### Still standing (2.111.2)
 
 - Who falls to a boss, and to what (`tools/downs.mjs`, new; all fifteen, an average player, five bosses from 160 to 176): a Samurai 2.7 times a fight, an Assassin 1.9, a Bulwark 1.6, a Soulstitcher and a Dawnwing 1.5; the middle of them 0.5. It is the great blow that takes nine tenths of anybody's health: at a bow's length one in six catches you, in reach of the boss six in ten. The Berserker and the Shadowdancer had an answer to it.

@@ -232,6 +232,7 @@ const options = {
   target: 'es2020',
   outfile: 'dist/game.js',
   legalComments: 'eof',
+  sourcemap: 'external', sourcesContent: false, // (2.110.2) dist/game.js.map: no page points to it, tools/oops.mjs reads it to find the line a report means
   // Where the Weekly Echo server lives (set by the Pages workflow from the TRIAL_API_URL variable).
   define: { __MENDER__: process.env.AW_MENDER === '1' ? 'true' : 'false', __TRIAL_API__: JSON.stringify(process.env.TRIAL_API_URL || ''), __VERSION__: JSON.stringify(JSON.parse(readFileSync('package.json', 'utf8')).version), __GAME_SERVER__: JSON.stringify(process.env.GAME_SERVER_URL || '') },
   logLevel: 'info',

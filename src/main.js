@@ -159,6 +159,7 @@ import { dressSettings } from './ui/settingslook.js'; // (2.77.4)
 import { realmHero, realmGear } from './sim/realmhero.js'; // (2.12.0) the Test Realm
 import { SPEC_RATINGS as MAIN_RATINGS, MAIN_QUESTIONS, findMain } from './ui/findmain.js'; // (2.16.8) Find your main
 import { resBarHtml } from './ui/resbar.js'; // (28 Dec)
+import { makeOops } from './oops.js'; // (2.110.2) what broke, sent without a name
 import { TRY_NEW, realmSetupHtml, realmPowerHtml, markRealmTried } from './ui/realm.js';
 import { troveArrive } from './render/spawnfx.js'; // (2.15.2) collection arrivals
 import { hallMute } from './hall.js';
@@ -11702,6 +11703,13 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     settings.handAim[n] = !e.target.checked; // (2.15.0) kept either way: a skill aimed by hand by default can be ticked on
     storeSettings(settings);
   });
+  { // (2.110.2) error reports: from the live game only, and only while the switch is on
+    const box = $('send-oops'); box.checked = settings.oops !== false; box.addEventListener('change', () => { settings.oops = box.checked; storeSettings(settings); });
+    const oops = makeOops({ ua: navigator.userAgent, on: () => LIVE_SITE && settings.oops !== false, about: () => ({ v: BUILT, spec: world && world.player ? world.player.spec || world.cls : '', lv: world && world.player ? world.player.level : 0, map: world && world.map ? world.map.id : '', mode, gfx: settings.graphics }),
+      send: (o) => { fetch(DEFAULT_SERVER.replace(/^ws/, 'http').replace(/\/$/, '') + '/oops', { method: 'POST', body: JSON.stringify(o), keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer' }).catch(() => {}); } });
+    window.addEventListener('error', (e) => oops(e.error || e.message, `@${e.filename}:${e.lineno}:${e.colno}`)); window.addEventListener('unhandledrejection', (e) => oops(e.reason));
+    const said = console.error; console.error = (...a) => { said.apply(console, a); const err = a.find((x) => x instanceof Error); if (err) oops(err); }; // what the game caught itself is worth knowing too
+  }
   $('show-pings').checked = settings.pings !== false; // (2.65.0)
   $('show-pings').addEventListener('change', (e) => { settings.pings = e.target.checked; storeSettings(settings); if (!settings.pings) pings.clear(); });
   $('auto-attack').checked = settings.autoAttack !== false;

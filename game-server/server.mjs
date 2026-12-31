@@ -37,6 +37,7 @@ import { NET_VERSION } from '../src/net/sync.js'; // (1.54) reported at /health
 import { AccountStore } from './accounts.mjs';
 import { AuctionStore } from '../src/net/auction.js'; // (2.5.3)
 import { createApi } from './api.mjs';
+import { createOops } from './oops.mjs'; // (2.110.2) the game's error reports
 import { createUploads } from './uploads.mjs'; // (1.103) pictures and clips with feedback
 import { LandRoom } from '../src/lacuna/room.js'; // (0.99.12) Lacuna's test land, at /lacuna
 import { linkFrom } from '../src/lacuna/sim.js';
@@ -176,7 +177,9 @@ const stats = { stepMs: 0, worst: 0, started: Date.now() };
 const BUSY_MS = process.env.BUSY_MS === '0' ? 0 : Number(process.env.BUSY_MS) || 14, BUSY_MIN = Number(process.env.BUSY_MIN) || 4;
 function isBusy() { return BUSY_MS > 0 && world.size >= BUSY_MIN && stats.stepMs > BUSY_MS; }
 let api = null; // (made below, once originOk exists)
+const oops = createOops({ dir: STATE_DIR, originOk, version: JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version, log: (...a) => console.error(...a) }); setInterval(() => oops.flush(), 60 * 1000).unref(); // (2.110.2)
 const httpServer = http.createServer(async (req, res) => {
+  if (oops && (await oops.handle(req, res, ipOf(req)))) return; // (2.110.2)
   if (api && (await api(req, res, ipOf(req)))) return;
   if (uploads && (await uploads.handle(req, res))) return; // (1.103) POST /feedback/file
   if (req.url === '/health') {
@@ -273,7 +276,7 @@ wss.on('connection', (ws, req) => {
       if (ws.readyState !== WebSocket.OPEN) return;
       room.message(ws, msg);
     } catch (err) {
-      console.error('message failed', err && err.stack);
+      console.error('message failed', err && err.stack); oops.own('message failed', err);
     }
   });
   ws.on('close', () => {
@@ -313,7 +316,7 @@ setInterval(() => {
     try {
       world.tick();
     } catch (err) {
-      console.error('step failed', err && err.stack);
+      console.error('step failed', err && err.stack); oops.own('step failed', err);
     }
     const ms = performance.now() - a;
     stats.stepMs = stats.stepMs * 0.98 + ms * 0.02;
@@ -331,7 +334,7 @@ setInterval(() => {
   try {
     land.tick(dt);
   } catch (err) {
-    console.error('land step failed', err && err.stack);
+    console.error('land step failed', err && err.stack); oops.own('land step failed', err);
   }
 }, 16);
 
@@ -339,6 +342,7 @@ setInterval(() => {
 const stop = () => {
   world.payRings(); // (0.62) a Ring run in progress comes home before the saves are written
   for (const pl of world.players.values()) world.sendSave(pl, true);
+  oops.flush();
   if (accounts) accounts.flush(); // (0.57) every online character written before stopping
   // 1012 = "service restart": the game shows a pop-up saying it is an update and the hero is saved (0.56.4)
   for (const ws of wss.clients) ws.close(1012, 'The server world is restarting for an update. Your progress is saved.');

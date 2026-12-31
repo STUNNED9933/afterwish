@@ -1,5 +1,13 @@
 [
  {
+  "version": "2.110.2",
+  "title": "When something breaks",
+  "items": [
+   "If the game breaks, it now tells us what broke so we can fix it. No name and nothing you typed. You can turn it off in Settings.",
+   "The wiki's page on the Sleeping Blade covers all 100 floors now."
+  ]
+ },
+ {
   "version": "2.110.1",
   "title": "Harder to knock out",
   "items": [

@@ -85,7 +85,7 @@ export function landPools(map) {
       if ((map.portals || []).some((g) => dHypot(g.x - x, g.z - z) < r + 6)) continue;
       if ((map.spawns || []).some((sp) => sp.r >= 10 && dHypot(sp.x - x, sp.z - z) < r + 8)) continue;
       // and out from under the trees and rocks (only the land's own; never what the story stands there for a while)
-      if ((map.obstacles || []).some((o) => o.shape === 'circle' && !o.soft && o.kind !== 'npc' && o.kind !== 'sign' && dHypot(o.x - x, o.z - z) < r * 1.15 + (o.r || 1))) continue;
+      if ((map.obstacles || []).some((o) => o.shape === 'circle' && !o.soft && o.kind !== 'npc' && dHypot(o.x - x, o.z - z) < r * 1.15 + (o.r || 1))) continue;
       if (story.some(([sx, sz]) => dHypot(sx - x, sz - z) < r + 4)) continue;
       if ((map.obstacles || []).some((o) => o.kind === 'house' && dHypot(o.x - x, o.z - z) < r + 6)) continue;
       pools.push({ x, z, r, turn: b * 6.28, wob: [a * 7, b * 5] });

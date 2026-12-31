@@ -82,6 +82,7 @@ const slainCol = (hex, k = 1.05) => { const c = new THREE.Color(hex); return { h
 const SLAIN_COL = Object.fromEntries(Object.entries({ berserker: 0xff5a38, bulwark: 0xffcf6a, samurai: 0xb4ccff, sharpshooter: 0xffb84a, windrunner: 0x86ffd8, grovekeeper: 0x9cf070, assassin: 0xc07aff, shadowdancer: 0xb070ff, corsair: 0x5ae0c0, pyromancer: 0xff8a30, frostbinder: 0x9adcff, whalesinger: 0x6ad8f0, soulstitcher: 0xff8aa4, dawnwing: 0xffd070, leymage: 0xa890ff }).map(([k, h]) => [k, slainCol(h)]));
 const WHITE_C = new THREE.Color(0xffffff);
 import { propInstances, PROPS, loadProp } from './props.js';
+import { glimmerStand } from './glimmerprops.js'; // (2.113.0)
 import { loadProps, SNOW, LITE } from './buildings.js'; // (1.67) the barrel, for the Corsair's casks
 import { buildChampion, buildCrown } from './champion.js'; // (1.9.35; 1.9.36 the Royal Mantle)
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
@@ -1466,7 +1467,10 @@ export class Renderer {
         const gl = buildGlimmer();
         gl.position.set(o.x, 0, o.z);
         g.add(gl);
-        this.glimmers.push({ id: o.id, x: o.x, z: o.z, group: gl, parts: gl.userData.glimmer, phase: (o.x * 7.3 + o.z * 3.1) % 6.28, lit: 1 });
+        const entry = { id: o.id, x: o.x, z: o.z, group: gl, parts: gl.userData.glimmer, phase: (o.x * 7.3 + o.z * 3.1) % 6.28, lit: 1, top: 1.35 };
+        this.glimmers.push(entry);
+        const S = glimmerStand(o.id); // (2.113.0) it stands as what it says it is, and the star's shard is a small light over it
+        if (S) this.placeProp(S.p, gl, { h: S.h || 0, w: S.w || 0, rot: S.name === 'prints' ? (o.x * 1.7) % 6.28 : ((o.x * 0.37 + o.z * 0.61) % 0.7) - 0.35, tint: S.tint ?? null, tintBy: S.tintBy ?? 0.5, glow: S.glow || 0, glowColor: S.glowColor ?? null }).then((m) => { if (!m) return; entry.top = (S.h || 0.1) + 0.6; const P = entry.parts; P.shard.scale.setScalar(0.34); P.glow.scale.setScalar(0.5); });
       } else if (o.kind === 'well' && townStyle(map) && townStyle(map).well === 'fountain') {
         const f = fountain(o.x, o.z, o.r); // (1.8) Sunmere's fountain
         g.add(f);
@@ -6956,7 +6960,7 @@ export class Renderer {
       const t = this.time + gl.phase;
       const P = gl.parts;
       P.shard.rotation.y += dt * (0.4 + 0.8 * gl.lit);
-      P.shard.position.y = 1.35 + Math.sin(t * 1.6) * 0.12;
+      P.shard.position.y = gl.top + Math.sin(t * 1.6) * 0.12;
       P.glow.position.y = P.shard.position.y;
       P.shardMat.emissiveIntensity = 0.35 + 1.4 * gl.lit + 0.25 * gl.lit * Math.sin(t * 3);
       P.shardMat.opacity = 0.5 + 0.45 * gl.lit;

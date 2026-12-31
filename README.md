@@ -164,6 +164,9 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Glimmers look like what they are (2.112.1)
+Ko Ko, 31 December 2026: "the glimmer models is not accurate". Every glimmer stood as the same crystal, whatever its words said. `src/render/glimmerprops.js` gives each its thing: by what it is (`GLIMMER_WORDS`), or by name (`OWN`) where that says more. The star's shard is a small light over it. What cannot stand on the ground (the sky, a person, a reflection) is still the shard: 23 of 264. The models are joined from Quaternius's CC0 kits, with a few of our own, by `tools/models/glimmerprops.py`. A pond no longer forms over a glimmer (`src/sim/landwater.js`); five stood in one.
+
 ### Follow-up skills for everybody (2.112.0)
 Ko Ko, 31 December 2026: "the way dawnwing triggers her follow up skills feels really bad compared to others as it takes so long. make sure all classes can use their follow up skill pretty easily"; "also it is just confusing for dawnwing".
 - One rule for the twelve paths of `src/sim/combowork.js`: the third Q lights the other keys. A path's own way (a roll, a Q in the back, three shadows, three casks, 24 burns, broken ice, five stars, beside the whale, three sewn, any three hits for the Dawnwing) lights them sooner.

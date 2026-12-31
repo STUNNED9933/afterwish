@@ -137,16 +137,16 @@ export function bossLevels() {
  * BOSS_TUNE's health and damage, fitted to these (node tools/bossttk.mjs --fit). The Caelum and Chapter 2 bosses are
  * left as they are (built for Eternal gear).
  */
-export const BOSS_TARGET = { road: 120, far: 150, deep: 180, daily: 150, weekly: 360 };
+// (2.111.1) the four Granted, at the end of the story, have a length of their own again (levels200.js set 90 s, 2 min, 1.5 and 2 to 3): heroes had grown past them, and a Whalesinger ended the first in two seconds with one press of the 5th Job
+export const BOSS_TARGET = { road: 120, far: 150, deep: 180, daily: 150, weekly: 360, gate: 100, court: 120, hall: 110, zenith: 170 };
 export const BOSS_GROUP = {
   boss: 'road', boss2: 'road', boss3: 'road', herald: 'road',
   far_lampcalls: 'far', far_heartwood: 'far', far_namecaller: 'far', far_stareater: 'far', far_otherself: 'far', far_aurel: 'far', far_stairwarden: 'far', far_oldwant: 'far',
   cinder: 'deep', undertow: 'deep', rootmother: 'deep', choir: 'deep', stillness: 'deep',
+  ianitor: 'gate', arbiter: 'court', desiderium: 'hall', fiat: 'zenith',
   bh_lantern: 'daily', bh_grindstone: 'daily', bh_hollowmaw: 'daily', bh_sablewing: 'daily', bh_vaelmor: 'weekly', bh_hollowcrown: 'weekly',
 };
 // @boss-tune (tools/bossttk.mjs --fit rewrites from here to the end marker): type -> [health, damage]
-// (2.101.0) 30 December 2026, all twelve paths this time and not four: the road's bosses had slipped to 68 to 91 s of their 120 as the paths grew stronger, and four of Lacuna's to 39 to 71
-// (What Looks Back fell to a Ley Mage in six seconds). The road is at its 120 again and those four at about 110; the other eight of Lacuna's take 105 to 210 and stay as they were.
 export const BOSS_TUNE = {
   boss: [3.574, 0.968],
   boss2: [4.1, 1],
@@ -156,7 +156,7 @@ export const BOSS_TUNE = {
   undertow: [8.284, 0.64],
   rootmother: [5.115, 0.512],
   choir: [5.614, 0.512],
-  stillness: [3.9, 0.262], // (2.16.8 by hand: phase bars shortened it, 139 s of 180)
+  stillness: [3.9, 0.262],
   far_lampcalls: [8.822, 1],
   far_heartwood: [7.451, 1],
   far_namecaller: [9.043, 1],
@@ -171,17 +171,21 @@ export const BOSS_TUNE = {
   bh_sablewing: [127.597, 1],
   bh_vaelmor: [29.688, 1],
   bh_hollowcrown: [11.454, 1],
-  cairnlord: [1.3, 0.8], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
-  circlekeeper: [1, 0.64], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
-  ashmother: [1, 0.8], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
-  seneschal: [1, 0.6], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
-  regent: [1, 0.538], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
-  ondra: [1, 0.6], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
-  clockless: [1, 0.6], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
-  threadbearer: [1, 0.384], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
-  orison: [1.4, 0.6], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
-  weight: [1.4, 0.23], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
-  lookback: [1.45, 0.48], // (2.17.0) Lacuna on the climb: its blows for a hero in the gear of its level (tools: reorder/lfit.mjs)
+  cairnlord: [1.3, 0.8],
+  circlekeeper: [1, 0.64],
+  ashmother: [1, 0.8],
+  seneschal: [1, 0.6],
+  regent: [1, 0.538],
+  ondra: [1, 0.6],
+  clockless: [1, 0.6],
+  threadbearer: [1, 0.384],
+  orison: [1.4, 0.6],
+  weight: [1.4, 0.23],
+  lookback: [1.45, 0.48],
+  ianitor: [1.6, 0.8],
+  arbiter: [1.991, 1],
+  desiderium: [1.548, 1],
+  fiat: [1.671, 0.8],
 };
 // @boss-tune-end
 

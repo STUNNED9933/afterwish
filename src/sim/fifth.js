@@ -43,8 +43,8 @@ export const FIFTH_SHARE = {
   // their burst beside it, the Frostbinder and the Corsair ended each of the Granted in four to seven seconds. And as
   // the ledger's level-200 factor counts the 5th Job, a subclass with a large one was weak from 151 to 199, before it
   // has the skill (the Sharpshooter on Lacuna's bosses), and one with a small one strong.
-  berserker: 2.62, bulwark: 0.52, sharpshooter: 1.35, windrunner: 9.91, assassin: 7.39, shadowdancer: 3.35,
-  pyromancer: 3.53, frostbinder: 2.72, samurai: 2.24, grovekeeper: 9.04, leymage: 2.18, corsair: 6.33,
+  berserker: 5.45, bulwark: 1.52, sharpshooter: 14.14, windrunner: 11.85, assassin: 20.24, shadowdancer: 21.01,
+  pyromancer: 6.32, frostbinder: 7.64, samurai: 3.39, grovekeeper: 18.2, leymage: 7.82, corsair: 3.39,
   ...on(M_FIFTH_K), // (the Mender: menderpaths.js, only while it is open)
 };
 

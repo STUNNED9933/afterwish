@@ -267,7 +267,7 @@ export const M_FIFTH = {
   soulstitcher: { name: 'Loose Ends', icon: 'md_loose_ends', color: 0xe05a7a, waves: 4, gap: 0.35, status: null, text: 'Every thread in the world is in your hand, and you pull: four times, through every enemy on the map.' },
   dawnwing: { name: 'A Thousand Mornings', icon: 'md_thousand_mornings', color: 0xffd070, waves: 4, gap: 0.35, status: null, text: 'Every morning there has ever been comes up at once: four dawns break over every enemy on the map.' },
 };
-export const M_FIFTH_K = { whalesinger: 4, soulstitcher: 4, dawnwing: 4 };
+export const M_FIFTH_K = { whalesinger: 1.42, soulstitcher: 3.54, dawnwing: 1.79 };
 
 // ------------------------------------------------------------------ jobs (jobs.js, jobs3.js)
 export const M_JOBS = {

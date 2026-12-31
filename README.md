@@ -164,6 +164,9 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### See who you are hitting (2.112.2)
+A big skill staggers and throws a whole pack in one instant, and each enemy gave off sixteen white sparks and a glow (`burst` in `renderer.js`): together, one white cloud with nobody in it to be seen, up to 14% of the whole picture. Past about two dozen sparks in a sixth of a second each burst is smaller now, the lines of a blow are fainter the more of them burn at once (`strikeLine`, `Vfx.dimmed`), and a pack struck together is lit less. A skill's own picture is as it was. `python3 tools/art/clips/white.py` measures it in the paths' films (the Whalesinger: 7.9% of the picture at its worst, now 1.1%).
+
 ### New films of every path (2.112.2)
 All fifteen of `assets/art/clip_<path>.mp4` again, most of whose skills had been remade since 26 December: `bash tools/art/clips/all.sh "<paths>"` films Q three times, a follow-up while it is lit, the R key and the 3rd Job skill (6 s). The Learn buttons on the Skills page had come out of their boxes; L opens the Skills page, not Stats, while a new skill waits to be chosen.
 

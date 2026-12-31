@@ -10,7 +10,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 // turn: radians about y to put the long side along x and the front toward -z.
 import { GLIMMER_PROPS } from './glimmerprops.js';
 export const PROPS = {
-  ...Object.fromEntries(GLIMMER_PROPS.map((k) => ['g_' + k, { url: `models/g_${k}.glb`, turn: 0 }])), cairn: { url: 'models/t_cairn.glb', turn: 0 }, stump: { url: 'models/t_stump.glb', turn: 0 }, log: { url: 'models/t_log.glb', turn: 0 }, tombstone: { url: 'models/t_tombstone.glb', turn: 0 }, pillar: { url: 'models/t_pillar.glb', turn: 0 }, mushroom: { url: 'models/t_mushroom.glb', turn: 0 }, statue: { url: 'models/k_statue.glb', turn: 0 }, hogstand: { url: 'models/e_thornhog.glb', turn: 0, merge: true }, // (2.113.0) what the glimmers stand as (glimmerprops.js)
+  ...Object.fromEntries(GLIMMER_PROPS.map((k) => ['g_' + k, { url: `models/g_${k}.glb`, turn: 0 }])), cairn: { url: 'models/t_cairn.glb', turn: 0 }, stump: { url: 'models/t_stump.glb', turn: 0 }, log: { url: 'models/t_log.glb', turn: 0 }, tombstone: { url: 'models/t_tombstone.glb', turn: 0 }, pillar: { url: 'models/t_pillar.glb', turn: 0 }, mushroom: { url: 'models/t_mushroom.glb', turn: 0 }, statue: { url: 'models/k_statue.glb', turn: 0 }, hogstand: { url: 'models/e_thornhog.glb', turn: 0, merge: true }, // (2.112.1) what the glimmers stand as (glimmerprops.js)
   // (1.68) what a dropped piece of gear looks like, by its slot (made with Tripo: ASSETS.md)
   // (1.71) the last things the game still drew in code (Ko Ko, 10 December 2026: "remove all the drawn objects remaining")
   tpcircle: { url: 'models/t_tpcircle.glb', turn: 0 }, mine: { url: 'models/t_mine.glb', turn: 0 }, wheat: { url: 'models/t_wheat.glb', turn: 0 },

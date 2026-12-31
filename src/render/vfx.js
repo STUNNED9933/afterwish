@@ -779,6 +779,12 @@ export class Vfx {
   h() { return 0; }
 
   /** Particles. o: x y z, n, frame, color (color2: what it turns into), size (size1 at the end), life, speed, up, ... */
+  /** (2.112.2) This, with everything it throws fainter and a little smaller by `k` (1: itself): for blows landing on a crowd (renderer.js strikeLine). */
+  dimmed(k) {
+    if (k >= 0.99) return this; const V = this, s = 0.55 + 0.45 * k, D = this.dimView || (this.dimView = Object.create(this)); D.dimView = null;
+    D.emit = (o) => V.emit(o.smoke ? o : { ...o, alpha: (o.alpha == null ? 1 : o.alpha) * k, size: (o.size || 0.4) * s, size1: o.size1 == null ? undefined : o.size1 * s });
+    D.ring = (o) => V.ring({ ...o, color: new THREE.Color(o.color == null ? 0xffffff : o.color).multiplyScalar(k) }); return D;
+  }
   emit(o) {
     const n = Math.max(1, Math.round((o.n || 1) * (o.always ? 1 : this.quality)));
     const sys = o.smoke ? this.smoke : this.glow;

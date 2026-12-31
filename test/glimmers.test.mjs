@@ -17,7 +17,7 @@ ok(Object.keys(GLIMMER_WORDS).every((k) => SIGNS[k]), 'no line for one that is g
 for (const [n, [f]] of Object.entries(GLIMMER_PEOPLE)) ok(!f || (NPCS[f] || f === 'vesper') && fs.existsSync(new URL(`../assets/portraits/${f}.webp`, import.meta.url)), `${n}: has the face it says`);
 { const P = glimmerParts(SIGNS.green2.text); ok(P[0].on && P[0].text.length === 3 && !P[1].on, 'the letter, whole and signed, and then what you think'); ok(glimmerPeople('green2', SIGNS.green2.text).map((x) => x.name).sort().join() === 'Pip,Tomas', 'who is in it'); ok(glimmerOn('green2') === 'paper' && glimmerOn('well') === 'air', 'on paper'); }
 ok(!glimmerPeople('sm_t1', SIGNS.sm_t1.text).some((p) => p.name === 'Tobin'), 'a harbour man called Tobin is not the doctor');
-{ // (2.113.0) what each stands as in the world: Ko Ko, "the glimmer models is not accurate"
+{ // (2.112.1) what each stands as in the world: Ko Ko, "the glimmer models is not accurate"
   const { glimmerStand, GLIMMER_OWN, STANDS } = await import('../src/render/glimmerprops.js'), src = fs.readFileSync(new URL('../src/render/props.js', import.meta.url), 'utf8'); let shard = 0;
   for (const id of SIGN_IDS) { if (SIGNS[id].rabbit) continue; const S = glimmerStand(id); if (!S) { shard++; continue; } ok(S.h > 0 || S.w > 0, `${id}: has a size`); ok(S.p.startsWith('g_') ? fs.existsSync(new URL(`../assets/models/${S.p}.glb`, import.meta.url)) : new RegExp(`\\b${S.p}: \\{ url`).test(src), `${id}: ${S.p} is there`); }
   ok(shard <= 30, `only what cannot stand on the ground keeps the shard (${shard})`); ok(Object.entries(GLIMMER_OWN).every(([k, v]) => SIGNS[k] && v in STANDS), 'every one named is there');

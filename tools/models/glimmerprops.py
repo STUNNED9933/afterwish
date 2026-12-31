@@ -1,4 +1,4 @@
-# (2.113.0) What a glimmer stands as: the thing its words describe. Ko Ko, 31 December 2026: "the glimmer models is not accurate" (every one of them was the same crystal, whatever it said it was).
+# (2.112.1) What a glimmer stands as: the thing its words describe. Ko Ko, 31 December 2026: "the glimmer models is not accurate" (every one of them was the same crystal, whatever it said it was).
 # Most are joined from Quaternius's CC0 kits (Fantasy Props, Medieval Village) by tools/assets/compose.py; the few those kits have not (a sheet of paper, a bell, an oar, footprints, a rib) are shaped here.
 #   python3 -I tools/models/glimmerprops.py <folder with fantasy-props/ and village-kit/, names stripped> [name,name]     writes assets/models/g_*.glb
 import json, math, pathlib, subprocess, sys

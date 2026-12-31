@@ -1,4 +1,4 @@
-// (2.113.0) What each glimmer stands as: the thing its words describe, with a small light over it. Ko Ko, 31 December 2026: "the glimmer models is not accurate": the page said "a note nailed to a tree", "a cairn", "a barred gate", and every one of them stood as the same crystal.
+// (2.112.1) What each glimmer stands as: the thing its words describe, with a small light over it. Ko Ko, 31 December 2026: "the glimmer models is not accurate": the page said "a note nailed to a tree", "a cairn", "a barred gate", and every one of them stood as the same crystal.
 // A model by what the glimmer is (GLIMMER_WORDS), and by its own name where that says more. `crystal`: what cannot stand on the ground (the sky, a reflection, a person) keeps the star's own shard. The models: tools/models/glimmerprops.py, and the lands' own stones.
 import { GLIMMER_WORDS } from '../ui/glimmerwords.js';
 /** name: { p: the prop, h: how tall (metres), or w: how wide, tint } */

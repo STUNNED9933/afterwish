@@ -82,7 +82,7 @@ const slainCol = (hex, k = 1.05) => { const c = new THREE.Color(hex); return { h
 const SLAIN_COL = Object.fromEntries(Object.entries({ berserker: 0xff5a38, bulwark: 0xffcf6a, samurai: 0xb4ccff, sharpshooter: 0xffb84a, windrunner: 0x86ffd8, grovekeeper: 0x9cf070, assassin: 0xc07aff, shadowdancer: 0xb070ff, corsair: 0x5ae0c0, pyromancer: 0xff8a30, frostbinder: 0x9adcff, whalesinger: 0x6ad8f0, soulstitcher: 0xff8aa4, dawnwing: 0xffd070, leymage: 0xa890ff }).map(([k, h]) => [k, slainCol(h)]));
 const WHITE_C = new THREE.Color(0xffffff);
 import { propInstances, PROPS, loadProp } from './props.js';
-import { glimmerStand } from './glimmerprops.js'; // (2.113.0)
+import { glimmerStand } from './glimmerprops.js'; // (2.112.1)
 import { loadProps, SNOW, LITE } from './buildings.js'; // (1.67) the barrel, for the Corsair's casks
 import { buildChampion, buildCrown } from './champion.js'; // (1.9.35; 1.9.36 the Royal Mantle)
 import { buildBeacon, animBeacon, buildWayDown, buildWayUp, buildCrack } from './gates.js'; // (1.0)
@@ -1469,7 +1469,7 @@ export class Renderer {
         g.add(gl);
         const entry = { id: o.id, x: o.x, z: o.z, group: gl, parts: gl.userData.glimmer, phase: (o.x * 7.3 + o.z * 3.1) % 6.28, lit: 1, top: 1.35 };
         this.glimmers.push(entry);
-        const S = glimmerStand(o.id); // (2.113.0) it stands as what it says it is, and the star's shard is a small light over it
+        const S = glimmerStand(o.id); // (2.112.1) it stands as what it says it is, and the star's shard is a small light over it
         if (S) this.placeProp(S.p, gl, { h: S.h || 0, w: S.w || 0, rot: S.name === 'prints' ? (o.x * 1.7) % 6.28 : ((o.x * 0.37 + o.z * 0.61) % 0.7) - 0.35, tint: S.tint ?? null, tintBy: S.tintBy ?? 0.5, glow: S.glow || 0, glowColor: S.glowColor ?? null }).then((m) => { if (!m) return; entry.top = (S.h || 0.1) + 0.6; const P = entry.parts; P.shard.scale.setScalar(0.34); P.glow.scale.setScalar(0.5); });
       } else if (o.kind === 'well' && townStyle(map) && townStyle(map).well === 'fountain') {
         const f = fountain(o.x, o.z, o.r); // (1.8) Sunmere's fountain
@@ -2579,6 +2579,8 @@ export class Renderer {
   burst(x, y, z, { count = 12, color = 0xffffff, speed = 6, up = 3, size = 1, life = 0.5, gravity = 14, spread = 1 } = {}) {
     // (1.74) Ko Ko: "upgrade them all to have good effects": a burst was a spray of little drawn diamonds. It is painted
     // sparks now, stretched along their flight and fading from white into the colour, with a soft glow or two among them
+    // (2.112.2) and only so many in one moment: a big skill staggers and throws a whole pack at once, each with sixteen white sparks and a glow, and together they were one white cloud with nobody in it to be seen. Past forty sparks in a sixth of a second each burst is smaller.
+    { const L = this.burstLoad || (this.burstLoad = { at: 0, n: 0 }), dt = Math.max(0, this.time - L.at); L.n = L.n * Math.exp(-dt / 0.16); L.at = this.time; const k = 1 / (1 + Math.max(0, L.n - 24) / 24); L.n += count; if (k < 1) { count = Math.max(1, Math.round(count * k)); size *= 0.6 + 0.4 * k; } }
     if (this.vfx && this.quality !== 'lowest') {
       try {
         this.vfx.emit({ x, y, z, n: count, frame: 1, color: 0xffffff, color2: color, size: 0.3 * size, size1: 0.05 * size, life, speed: speed * spread, up, grav: gravity * 0.8, stretch: 1.3, drag: 1.2 });
@@ -2696,7 +2698,9 @@ export class Renderer {
     const L = this.lineLog || (this.lineLog = []), now = this.time; while (L.length && now - L[0] > 0.1) L.shift();
     if (L.length >= 7) return;
     const p = this.lastHero || { x: ev.x - 1, z: ev.z }, dir = Math.atan2(ev.z - p.z, ev.x - p.x); L.push(now);
-    landLine(this.vfx, this.heroPath, this.heroClass, style, { x: ev.x, y: 1.15, z: ev.z, dir, crit: !!ev.crit, heavy: !!ev.heavy, basic: !!ev.basic, room: L.length < 4 }, i, n);
+    // (2.112.2) light adds up: a dozen struck together were one white cloud with nobody in it to be seen (up to 14% of the whole picture, tools/art/clips/white.py). The more lines of the last quarter second are still burning, the fainter and smaller each is.
+    const B = this.lineBurn || (this.lineBurn = []); while (B.length && now - B[0] > 0.25) B.shift(); B.push(now);
+    landLine(this.vfx.dimmed(1 / (1 + 0.2 * Math.max(0, B.length - 2))), this.heroPath, this.heroClass, style, { x: ev.x, y: 1.15, z: ev.z, dir, crit: !!ev.crit, heavy: !!ev.heavy, basic: !!ev.basic, room: L.length < 4 }, i, n);
   }
   /** (2.72.0) The marks over enemies looking for somebody a hidewish has hidden. */
   lostMarks(dt) {
@@ -6731,7 +6735,7 @@ export class Renderer {
       v.whiteT = struck ? Math.min(1, (v.whiteT || 0) + dt) : 0;
       const telling = e.state === 'windup' || e.cue || e.state === 'dance';
       let red = false; if (e.state === 'dance') for (const t of world.telegraphs) if (t.dance && t.owner === e.id && !t.parryable && t.dur - t.t < 0.55) red = true; // (2.39.0) the next to land cannot be turned
-      if (struck && !telling && (v.whiteT < 0.1 || (this.time * 3 + e.id * 0.37) % 1 < 0.2)) { const w = e.def.boss ? 0.15 : (e.radius || 0.7) > 1.1 ? 0.32 : 0.5; this.setEmissive(mats, w * 1.06, w, w * 0.92); } // (2.45.0) lit by the blow, not painted over: at 0.8 a boss was a blank white shape in two frames of five (tools: a film of each ultimate)
+      if (struck && !telling && (v.whiteT < 0.1 || (this.time * 3 + e.id * 0.37) % 1 < 0.2)) { const w = (e.def.boss ? 0.15 : (e.radius || 0.7) > 1.1 ? 0.32 : 0.5) * (this.lineBurn && this.lineBurn.length > 5 && this.time - this.lineBurn[this.lineBurn.length - 1] < 0.3 ? 0.45 : 1) /* (2.112.2) a whole pack struck: each lit less, so you see who they are */; this.setEmissive(mats, w * 1.06, w, w * 0.92); } // (2.45.0) lit by the blow, not painted over: at 0.8 a boss was a blank white shape in two frames of five (tools: a film of each ultimate)
       else if (e.state === 'windup' && !e.atk.parryable) {
         const pulse = 0.35 + 0.25 * Math.sin(this.time * 22);
         this.setEmissive(mats, pulse * 1.6, 0.02, 0.05);

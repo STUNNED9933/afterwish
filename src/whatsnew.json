@@ -1,8 +1,9 @@
 [
  {
   "version": "2.112.2",
-  "title": "New films of every path",
+  "title": "See who you are hitting",
   "items": [
+   "Hitting a big pack no longer fills the screen with white. You can see yourself and every enemy in it.",
    "Every path's film on the class pages is new, and shows how it plays now: Q three times, then a glowing key.",
    "The Learn buttons on the Skills page stay inside their boxes, and L opens there when a new skill is waiting."
   ]

@@ -1,4 +1,5 @@
 // (2.81.0) Traits as cards, and what keeps each hero standing (ui/traitcards.js, ui/traits.js). node test/traitcards.test.mjs
+import { STAND } from '../src/sim/skilltree.js';
 import fs from 'node:fs';
 import { World } from '../src/sim/world.js';
 import { CONFIG } from '../src/config.js';
@@ -18,7 +19,7 @@ for (const [spec, S] of Object.entries(SPECS)) {
     const w = new World({ seed: 3, mode: 'explore', cls: S.cls, save: realmHero({ cls: S.cls, spec, level, gear: 'typical', story: 'done' }) }); w.step(CONFIG.TICK);
     const T = traitsOf(w), html = traitsHtml(w, false, true); ok(T.length && T.every((G) => G.cards.every((c) => c[0] && c[1] && c[2])), `${spec} ${level}: every trait has a picture, a name and a line`);
     ok(!/undefined|NaN|\{\w+\}/.test(html), `${spec} ${level}: nothing missing in what is written: ${(html.match(/.{30}(undefined|NaN|\{\w+\}).{10}/) || [''])[0]}`);
-    const s = saveOf(w), card = [...SPEC_CARDS[spec], ...CLASS_CARDS[S.cls]].find((c) => c[4] === 'save'); ok(!!s === !!card, `${spec}: what keeps them standing is by the health bar`); if (s) ok(Number.isFinite(s.left) && s.total > 0 && typeof s.ready === 'boolean', `${spec}: and knows how it stands`);
+    const s = saveOf(w), card = [...SPEC_CARDS[spec], ...CLASS_CARDS[S.cls]].find((c) => c[4] === 'save'); ok(!!s === !!(card || (STAND[spec] && level >= 100)) /* (2.111.2) or what the 4th Job gave them */, `${spec}: what keeps them standing is by the health bar`); if (s) ok(Number.isFinite(s.left) && s.total > 0 && typeof s.ready === 'boolean', `${spec}: and knows how it stands`);
   }
 }
 { // a Berserker's last breath: ready, spent, counting

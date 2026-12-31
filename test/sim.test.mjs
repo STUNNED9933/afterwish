@@ -1618,7 +1618,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const expect = 1 + Math.min(0.4, (10 - far.radius - 2) * 0.04);
     const k = POWER_OF(w); // class power (0.51, balance.js) scales every hit
     check('Long Watch: point-blank shots get no bonus', Math.abs(c.amount - 1000 * k) <= 1 && !c.far, String(c.amount));
-    check('Long Watch: +4% per metre past 2 m (about 30% at 10 m), shown in gold', Math.abs(f.amount / (1000 * k) - expect) < 0.002 && f.far, `${f.amount} (x${expect.toFixed(2)})`);
+    check('Long Watch: +4% per metre past 2 m (about 30% at 10 m), shown in gold', Math.abs(f.amount / (1000 * k) - expect) < 0.002 + 0.5 / (1000 * k) /* (a whole number of damage) */ && f.far, `${f.amount} (x${expect.toFixed(2)})`);
     const veryFar = dummy(w, 30);
     check('Long Watch: capped at +40%', Math.abs(hit(veryFar).amount - 1400 * k) <= 1);
     const { w: w2 } = setup('archer', 'windrunner');

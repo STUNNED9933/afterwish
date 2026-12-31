@@ -549,3 +549,6 @@ keys (`id_ed25519`, `afterwish_deploy`).
 | Id | Name | Address | IP | Region | Plan | Since |
 |---|---|---|---|---|---|---|
 | sg1 | Haven | play.stunnedgames.net | 45.77.41.185 | Singapore (Vultr) | vhp-1c-1gb, $6 + backups $1.20/mo | 2026-11-18 |
+
+## The site is new and the server is not
+`version.json`'s `net` on the site and `/health` on the server must be the same. The server updates only when a push touches the rules (`src/sim`, `src/net`, ...). If that push failed its tests and the fix touched only a test, start it by hand: `gh workflow run game-server.yml --ref main`.

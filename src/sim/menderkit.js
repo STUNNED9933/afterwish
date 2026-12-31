@@ -463,6 +463,7 @@ export const menderKitMethods = {
   liftUp(slot, n = 1) {
     const p = this.player, at = p.liftAt || (p.liftAt = {}); if (slot && (slot === 'b1' ? at.b1 > this.time : at[slot] === this.castSeq)) return; if (slot) at[slot] = slot === 'b1' ? this.time + 1 : this.castSeq;
     const was = p.lift || 0; p.lift = Math.min(LIFT.most, was + n); p.liftT = this.time + LIFT.secs;
+    p.cwHits = (p.cwHits || 0) + 1; if (p.cwHits >= 3) { p.cwHits = 0; this.cwLight('up'); } // (2.112.0) every third of them lights her other keys (sim/combowork.js), whatever became of the Lift
     if (p.lift > was) this.emit('mender', { k: 'climb', n: p.lift, full: p.lift >= LIFT.most ? 1 : 0, x: r2(p.x), z: r2(p.z), pid: this.cur.pid });
   },
   liftStep() {

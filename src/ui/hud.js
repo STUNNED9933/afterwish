@@ -1089,12 +1089,17 @@ export class Hud {
    * skills unlocked". A skill is on the bar once it can be pressed (or learnt, with a point in hand), and its row's tray is as long as what lies in it. What comes next, and
    * at what level, is in the Skills window. Each row closes up: with no C yet, V lies beside X.
    */
+  /** (2.112.0) Could this skill be learnt this moment: its job taken, a point of that job's in hand, and its turn come (world.js treeBlock)? Looked up twice a second. */
+  canLearn(world, d) {
+    if (!d.treeLocked || !d.treeId || !(world.player.skillPoints > 0)) return false; const now = performance.now(), M = this.learnMemo && this.learnMemo.of === world && now - this.learnMemo.at < 500 ? this.learnMemo : (this.learnMemo = { of: world, at: now, k: {} });
+    if (!(d.treeId in M.k)) { const t = (world.tree() || []).find((x) => x.id === d.treeId); M.k[d.treeId] = !!t && !world.treeBlock(t); } return M.k[d.treeId];
+  }
   barRows(world, p) {
     const has = (s) => {
       if (s === 'step') return !this.stepCell.classList.contains('secret');
       if (ENL_SLOTS.includes(s) && !(enlightOf(p) >= (s === 'en1' ? 1 : 2) || world.practice)) return false;
       const d = world.kit[s];
-      return !!d && (world.abilityUnlocked(s) || !!(d.treeLocked && p.skillPoints > 0 && p.level >= (d.unlock || 0)));
+      return !!d && (world.abilityUnlocked(s) || this.canLearn(world, d)); // (2.112.0) it asked only for a level and a point of any job: Z and X stood on the bar with a plus before the 3rd Job (Ko Ko, 31 Dec), and nothing could be learnt there
     };
     if (p.form && this.barKey) return; // (a form lends its own keys for a few seconds: nothing moves under the fingers in a fight)
     const on = BAR_ALL.filter((s) => this.slots[s] && has(s)), key = on.join();
@@ -1327,8 +1332,8 @@ export class Hud {
       if (!ENL_SLOTS.includes(s)) slot.el.classList.toggle('combo', comboNow === s); // (1.74.38) the combo's next key
       const locked = !world.abilityUnlocked(s);
       slot.el.classList.toggle('locked', locked);
-      { const can = !!(locked && def.treeLocked && p.skillPoints > 0); slot.el.classList.toggle('unlearnt', locked && !!def.treeLocked); slot.el.classList.toggle('can-learn', can); } // (2.57.1) "LEARN LEARN LEARN" ran together along the bar: a gold plus while there is a point for it, else its picture, dimmed
-      if (locked) slot.lock.textContent = def.treeLocked ? (p.level < (def.unlock || 0) ? 'Lv ' + def.unlock : p.skillPoints > 0 ? '+' : '') : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
+      { const can = locked && this.canLearn(world, def); slot.el.classList.toggle('unlearnt', locked && !!def.treeLocked); slot.el.classList.toggle('can-learn', can); } // (2.57.1) "LEARN LEARN LEARN" ran together along the bar: a gold plus while there is a point for it, else its picture, dimmed
+      if (locked) slot.lock.textContent = def.treeLocked ? (p.level < (def.unlock || 0) ? 'Lv ' + def.unlock : this.canLearn(world, def) ? '+' : '') : JOB1.slots.includes(s) && !p.job1 && p.level >= JOB1.level ? 'Job' : 'Lv ' + def.unlock; // (1.91) at the level, it waits on the First Job
       this.setCooldown(slot, locked ? 0 : p.cd[s] || 0, world.abilityCooldown(s));
     }
     for (const sk of ['fifth', 'lib']) { // (skills rework) the 5th Job's skill; (stage 7) the Eternal weapon's
@@ -1343,13 +1348,13 @@ export class Hud {
     // (2.80.0) the Bulwark, just after Q: the key wears what it would come out as, its name over it, and a bar that runs down with the moment (sim/shieldwork.js). Nothing to remember: press what is lit
     if (world.comboOf) for (const s of COMBO_SLOTS) {
       const slot = this.slots[s]; if (!slot) continue;
-      const C = world.kit[s] && world.abilityUnlocked(s) && !(p.cd[s] > 0) ? world.comboOf(s) : null;
+      const free = world.litFree(), C = world.kit[s] && world.abilityUnlocked(s) && (free || !(p.cd[s] > 0)) ? world.comboOf(s) : null; if (C && free && p.cd[s] > 0) this.setCooldown(slot, 0, 1); // (2.112.0) lit is ready
       if (C !== (slot.sw || null) || (C && slot.swKit !== world.kit)) { // (the kit made again, as a Limit Break does, puts the plain picture back)
         slot.sw = C; slot.swKit = world.kit; setIcon(slot.el, C ? C.icon : world.kit[s] ? world.kit[s].icon || 'hero' : 'hero'); slot.el.classList.toggle('swk', !!C);
         if (C) slot.el.dataset.sw = C.name; else delete slot.el.dataset.sw;
         if (C && C.beats && this.onLit) this.onLit(p.spec, s); // (2.104.0) the first time, its lesson (main.js)
       }
-      if (C) slot.el.style.setProperty('--sw', (p.spec === 'berserker' && p.spin ? Math.min(1, (p.spin.left * p.spin.tick) / COMBO_RULE.berserker.win) : C.beats ? Math.max(0, Math.min(1, ((p.cwT || 0) - world.time) / COMBO_RULE[p.spec].win)) : p.spec !== 'berserker' && p.comboT > world.time ? Math.min(1, (p.comboT - world.time) / COMBO_RULE[p.spec].win) : 1).toFixed(2));
+      if (C) slot.el.style.setProperty('--sw', (p.spec === 'berserker' && p.spin ? Math.min(1, (p.spin.left * p.spin.tick) / COMBO_RULE.berserker.win) : C.beats ? Math.max(0, Math.min(1, ((p.cwT || 0) - world.time) / COMBO_RULE[p.spec].win)) : p.spec !== 'berserker' && p.swT > world.time ? Math.min(1, (p.swT - world.time) / COMBO_RULE[p.spec].win) : 1).toFixed(2));
     }
     // (2.80.0) Ko Ko: "in limit break the skills that are changed should have a glow on the skill icons": for every path, the keys its Limit Break has changed
     if (this.keptFor !== p.spec) { this.keptFor = p.spec; const K = p.spec && FORMS[p.spec] && FORMS[p.spec].kit; for (const k in K || {}) if (K[k] && K[k].icon) keepIcon(K[k].icon); } // (2.106.0) the Limit Break's own keys, ready before it is

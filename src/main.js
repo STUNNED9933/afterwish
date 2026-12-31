@@ -193,7 +193,8 @@ import { FB_FILES, shrinkImage, recordClip, uploadFile, sizeText } from './ui/fe
 import { goalsFor, nextGoal, GOAL_GROUPS, GOAL_FROM } from './ui/goals.js'; // (1.74.25) every chase in one place
 import { TROVES, TROVE_COLOR } from './sim/troves.js'; // (1.74)
 import { openingWorld, TRAINERS } from './sim/opening.js';
-import { isNewSkill } from './sim/pace.js'; import { makeJobBubble } from './ui/jobbubble.js'; // (2.112.0)
+import { isNewSkill } from './sim/pace.js'; import { glimmerHtml, glimmerIcon, glimmerOn, glimmerShort } from './ui/glimmer.js'; // (2.112.0) reading a glimmer
+import { makeJobBubble } from './ui/jobbubble.js'; // (2.112.0)
 import { createDream, dreamPlace, dreamHands } from './ui/dream.js'; import { makeDreamFx } from './ui/dreamfx.js'; // (2.94.0) a dream of the life before this one
 import { lifeNext, lifeOf, allLives } from './sim/lives.js';
 import * as LIFE_WHALESINGER1 from './lives/whalesinger1.js';
@@ -2007,7 +2008,7 @@ fighting: () => inFight(), // (2.77.4)
     if (mode === 'play' && net && net.server && !net.alone && !settings.knowsPlayers) hintOnce('players', 'You are not alone here. Press O to see who is on: look at their gear, invite them, go to them. Enter chats.', 10); // (0.75.4)
     if (mode === 'travel') renderTravel();
     if (mode === 'talk') renderTalk();
-    if (mode === 'read') renderRead();
+    if (mode === 'read') renderRead(); else if (was === 'read' && renderer) renderer.sceneView = null;
     if (mode === 'journal') renderJournal();
     if (mode === 'guide') renderGuide(); // (2.5.1)
     if (mode === 'anvil') renderAnvil(); // (2.5.2)
@@ -6203,13 +6204,18 @@ if (!open) covers.push(cover(at, true));
     list.appendChild(box);
   }
 
+  const READ_VIEW = { zoom: 0.42, low: 0.5, y: 0.4, dz: 1.6 };
   function renderRead() {
     const sg = SIGNS[reading];
     if (!sg) return;
+    const text = sg.after && world.afterWish() ? sg.after : sg.text, H = glimmerHtml(reading, text, { face: (id) => (PORTRAITS.has(id) ? `portraits/${id}.webp` : '') });
+    $('read-card').dataset.on = glimmerOn(reading); $('read-ico').innerHTML = glimmerIcon(reading);
     $('read-where').textContent = `A glimmer · ${MAPS[sg.map].name}`;
     $('read-title').textContent = sg.title;
-    $('read-text').textContent = sg.after && world.afterWish() ? sg.after : sg.text;
-    $('read-note').textContent = `A sliver of the fallen star, and it remembers what it saw. Kept in your journal for every class and every life (${world.player.signs.length} of ${SIGN_IDS.length} found). Press J to see them again.`;
+    $('read-text').innerHTML = H.body; $('read-short').innerHTML = H.short; $('read-who').innerHTML = H.who; $('read-who').classList.toggle('hidden', !H.who);
+    $('read-note').textContent = `${world.player.signs.length} of ${SIGN_IDS.length} found, kept in your journal (J).`;
+    const o = renderer && (renderer.glimmers || []).find((g) => g.id === reading); // (2.112.0) the camera goes in low on it: the place it remembers is the picture behind the words
+    if (o && settings.bossCine !== 'calm') renderer.sceneView = { ...READ_VIEW, x: o.x, z: o.z + READ_VIEW.dz };
   }
 
   /** (1.0) A quest's kind, as a small coloured tag (Main Story, New Content, Side Story, Side Quest, Repeatable). */
@@ -6475,7 +6481,7 @@ if (!open) covers.push(cover(at, true));
     $('journal-lore').innerHTML = SIGN_IDS.map((id) => {
       const sg = SIGNS[id];
       return p.signs.includes(id)
-        ? `<div class="lore"><b>${esc(sg.title)}</b><small>${MAPS[sg.map].name}</small><p>${esc(sg.text)}</p></div>`
+        ? `<div class="lore gl-row">${glimmerIcon(id)}<b>${esc(sg.title)}</b><small>${MAPS[sg.map].name}</small><p class="gl-line">${esc(glimmerShort(id))}</p><p>${esc(sg.text)}</p></div>`
         : `<div class="lore missing"><b>A glimmer not yet found</b><small>${p.visited.includes(sg.map) ? MAPS[sg.map].name : 'Somewhere further up the road'}</small></div>`;
     }).join('');
   }
@@ -12483,7 +12489,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'qStep': // (2.7.0) Q's string (sim/qstring.js): taught the first time it is pressed
         if (!ev.ally && ev.n === 1 && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play') later(600, () => { if (mode === 'play') teach('qstring'); });
         if (!ev.ally && ev.n > 1 && p.spec === 'bulwark' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.comboOf('z')) teach('shieldwork'); // (2.80.0)
-        if (!ev.ally && ev.n === 3 && p.spec === 'samurai' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.comboOf && ['z', 'w', 'x', 'c'].some((s) => world.abilityUnlocked(s) && !(p.cd[s] > 0) && world.comboOf(s))) { teach('moonwork'); break; } // (2.92.0)
+        if (!ev.ally && ev.n === 3 && p.spec === 'samurai' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.comboOf && ['z', 'w', 'x', 'c'].some((s) => world.abilityUnlocked(s) && world.comboOf(s))) { teach('moonwork'); break; } // (2.92.0)
         if (!ev.ally && ev.n === 3 && p.spec !== 'bulwark' && CONFIG.SYSTEM_TUTORIALS && lessonsOn && mode === 'play' && tutSeenSet().has('qstring') && world.abilityUnlocked('e')) { if (p.level >= 20 && !world.practice) teach('cancel'); } // (2.75.0) Ko Ko: it opened by itself, in Haven, and held people still. It is asked for now
         break;
       case 'swing': case 'castStart': case 'blow': case 'cancel': // (2.72.0) sim/cancel.js

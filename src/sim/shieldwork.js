@@ -70,7 +70,7 @@ export const COMBO_RULE = {
   ...MOMENTS,
   bulwark: { src: 'q', line: 'Right after Q', head: 'The moment Q lands, press', win: COMBO.window },
   berserker: { src: 'w', line: 'While you spin', head: 'While you spin, press', win: 3, say: 'While you spin your other skills light up: press one and you come out of the spin with it, far harder, with all that was left of the spin in it. Whirlwind is ready again at once.' },
-  samurai: { src: 'q', line: 'After your third draw', head: 'After the third draw, press', win: WAR.bare, say: 'After the third draw the blade stays bare for 3 seconds and your other skills light up: press one and it comes out as something more. Nothing can touch you for a moment, and this is ready again at once.' },
+  samurai: { src: 'q', line: 'After your third draw', head: 'After the third draw, press', win: WAR.bare, say: 'After the third draw the blade is bare and your other skills light up, and stay lit until you press one: press one and it comes out as something more. Nothing can touch you for a moment, and this is ready again at once.' },
 };
 const isIt = (C, d) => !!C && !!d && (!C.of || String(d.name || '').startsWith(C.of));
 export const SW_SIGS = new Set(['sw_wheel', 'sw_orbit', 'sw_grip']);
@@ -92,17 +92,19 @@ export const shieldworkMethods = {
     if (MOMENTS[p.spec]) return this.cwAgain(slot) || !this.cwMoment() ? null : C; // (2.104.0) sim/combowork.js
     if (p.spec !== 'bulwark') return (p.sigRe && p.sigRe.slot === slot) || (p.rk && p.rk.slot === slot) || (p.rend && p.rend.slot === slot && this.time <= p.rend.until) ? null : this.warMoment() ? C : null; // (2.92.0) sim/warwork.js; a second press still to come is that, not this
     if (p.form && p.form.id === 'bulwark') return C;
-    return p.comboT > this.time && !(p.leap && p.leap.slot === 'q') ? C : null;
+    return p.swT > this.time && !(p.leap && p.leap.slot === 'q') ? C : null;
   },
   /** (a press of this skill has come) it is one: what is left of the Q's own swing, or its step in, is cut away. */
   comboReady(slot) {
-    const p = this.player; if (!this.comboOf(slot) || p.cd[slot] > 0 || p.leap || p.casting || p.heldT > 0) return;
+    const p = this.player; const C = this.comboOf(slot); if (!C) return; if (p.cd[slot] > 0 && this.litFree()) p.cd[slot] = 0; /* (2.112.0) what is lit can be pressed: they lit up while their keys were on cooldown, and went out again */ if (p.cd[slot] > 0 || p.leap || p.casting || p.heldT > 0) return;
     p.castLock = 0; if (p.dash && p.dash.slot === 'recoil') p.dash = null;
   },
+  /** (2.112.0) Do this path's lit keys go off whatever their cooldown says? All but the two whose light comes with every Q or every spin, a dozen times a minute as it is. */
+  litFree() { const p = this.player; return !!MOMENTS[p.spec] || (p.spec === 'samurai' && !p.form); },
   /** (castAbility, once Q went off) the moment opens as the blow lands: a leap's, when she comes down. */
   comboOpen(n = 0) {
-    const p = this.player; if (MOMENTS[p.spec]) return this.cwOpen('q', n); if (p.spec === 'samurai') { p.comboT = n === 3 ? this.time + WAR.bare + Math.min(0.15, (this.cur && this.cur.lag) || 0) : 0; return; } if (p.spec !== 'bulwark') return;
-    p.comboT = this.time + COMBO.window + (p.leap ? p.leap.dur : 0) + Math.min(0.15, (this.cur && this.cur.lag) || 0);
+    const p = this.player; if (MOMENTS[p.spec]) return this.cwOpen('q', n); if (p.spec === 'samurai') { if (n === 3 && !(this.time < (p.swWait || 0))) p.swT = this.time + WAR.bare; return; /* (2.112.0) and it stays: a first draw put it out */ } if (p.spec !== 'bulwark') return;
+    p.swT = this.time + COMBO.window + (p.leap ? p.leap.dur : 0) + Math.min(0.15, (this.cur && this.cur.lag) || 0);
     if (p.orbit) this.orbitWide();
   },
   /** (castAbility) this press is a combination: the skill goes off as its other self, with nothing left of the Q before it. True: it was dealt with. */
@@ -123,7 +125,7 @@ export const shieldworkMethods = {
     if (reck > 0) { this.emit('reckoning', { x: p.x, z: p.z, stacks: reck }); p.reck = 0; p.reckAcc = 0; }
     if (C.beats) { this.cwAfter(slot, C, x ?? p.x, z ?? p.z, this.abilityDamage(slot)); this.emit('shieldwork', { slot, name: C.name, x: p.x, z: p.z, hero: this.cur ? this.cur.pid : 0 }); return true; } // (2.104.0)
     if (p.spec !== 'bulwark') { this.warAfter(slot); this.emit('shieldwork', { slot, name: C.name, x: p.x, z: p.z, hero: this.cur ? this.cur.pid : 0 }); return true; } // (2.92.0)
-    p.comboT = 0; p.combos = (p.combos || 0) + 1;
+    p.swT = 0; p.combos = (p.combos || 0) + 1;
     p.cd.q = Math.min(p.cd.q || 0, COMBO.q); p.qAt = -9; // straight back to the sword
     this.guardUp(COMBO.guard, COMBO.guardMost, COMBO.guardSecs);
     this.emit('shieldwork', { slot, name: C.name, x: p.x, z: p.z, hero: this.cur ? this.cur.pid : 0 });

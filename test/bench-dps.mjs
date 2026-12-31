@@ -154,8 +154,13 @@ function bot(w, near, nd, ranged) {
   // (1.74.38) advanced: the combo's next key first (an average player plays the combo it learned)
   const combo = w.jobOn() && JOB3[w.jobOn()] ? JOB3[w.jobOn()].rot.seq : null, nextK = combo ? combo[p.j3rot && w.time - p.j3rot.at <= 3 ? p.j3rot.i : 0] : null;
   const pri = process.env.BOOK === '0' ? ['w', 'q', 'r', 'e'] : process.env.SLOTS ? process.env.SLOTS.split(',') : (process.env.NOFIFTH ? [] : ['fifth']).concat(w.kit.en2 && w.kit.en2.burstBuff ? ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3', 'e'] : ['w', 'q', 'r', 'en2', 'en1', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e']); // (skills rework) the 5th Job first, when it is there (NOFIFTH=1: without it) // (1.75) X and C when open (en2 first while X's work stands: an average player plays them as a pair)
+  if (LIT && near && nd < (ranged ? 12 : 6)) { const k = litKeys(w).find((s) => (w.litFree && w.litFree() ? w.time - (w._lit || (w._lit = w.time)) > 0.2 : p.cd[s] <= 0 && ok(s))); if (k) { w._lit = 0; return castK(k); } }
   if (near && nd < (ranged ? 12 : 6)) for (const k of (nextK && !process.env.SLOTS ? [nextK, ...pri.filter((s) => s !== nextK)] : pri)) if (k !== process.env.OFF && w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && !finaleWait(k) /* (2.86.0) kept for the form's end: it held up every other key till then */ && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100)) && !rotWait(w, k)) { castK(k); break; }
 }
+// (2.112.0) LIT=1: how soon and how often this path's other keys light up (sim/shieldwork.js comboOf), for a player who presses a lit key as soon as they see it: tools/lit.mjs
+const LIT = process.env.LIT === '1' ? { boss: null, pack: null } : null; const litKeys = (w) => ['z', 'w', 'x', 'c', 'e', 'b1', 'b2', 'b3'].filter((k) => w.kit[k] && w.abilityUnlocked(k) && w.comboOf(k));
+function litTick(w, kind, near) { if (!LIT) return; const L = LIT[kind] || (LIT[kind] = { first: null, on: 0, t: 0, used: 0, last: 0, gap: 0 }), free = w.litFree && w.litFree(), k = litKeys(w).filter((s) => free || !(w.player.cd[s] > 0)); L.t += 1 / 60; if (k.length) { L.on += 1 / 60; if (L.first == null) L.first = L.t; }
+  for (const ev of w.events) if (ev.type === 'shieldwork') { L.used++; L.gap = Math.max(L.gap, L.t - L.last); L.last = L.t; } }
 function clear(w) { w.loadMap('spire', MAPS.spire.portals[0].to); for (const e of w.enemies) e.dead = true; w.enemies = []; }
 let CASTS = {};
 function single(cls, spec) {
@@ -180,6 +185,7 @@ function single(cls, spec) {
     p.hp = p.stats.maxHp * HPF;
     const hb = e.hp;
     w.step(CONFIG.TICK);
+    litTick(w, 'boss');
     if (p.burstT > w.time) burstDealt += hb - e.hp;
     if (process.env.TRACE) for (const ev of w.events) if ((ev.type === 'cast' && ev.slot && !ev.echo) || ev.type === 'empowered' || ev.type === 'wyrmmark' || ev.type === 'form' || ev.type === 'formEnd') console.log(`  ${(t / 60).toFixed(2)} ${ev.type} ${ev.slot || ev.id || ''} ${ev.fx || ''}${p.form ? ' [in form]' : ''} marks ${e.wyrm ? e.wyrm.n : '-'}`); // TRACE=1: what was pressed, when
     w.events.length = 0;
@@ -210,7 +216,7 @@ function mobs(cls, spec) {
       let near = null, nd = 1e9;
       for (const e of list) { if (e.dead) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < nd) { nd = d; near = e; } }
       if (t % 10 === 0) bot(w, near, nd, ranged);
-      p.hp = p.stats.maxHp; w.step(CONFIG.TICK); w.events.length = 0;
+      p.hp = p.stats.maxHp; w.step(CONFIG.TICK); litTick(w, 'pack'); w.events.length = 0;
     }
     total += t / 60; w.enemies = w.enemies.filter((e) => !e.dead);
   }
@@ -225,7 +231,7 @@ for (const [cls, spec] of pick) {
   for (RUN = 0; RUN < SEEDS; RUN++) runs.push(single(cls, spec));
   if (process.env.CURVE) console.log('CURVE ' + spec + ' ' + JSON.stringify(Object.fromEntries(Object.entries(single.curve).map(([k, v]) => [k, Math.round(v)]))));
   RUN = 0;
-  if (process.env.JSON) { const casts = { ...CASTS }; const packs = process.env.MOBS === '1' ? parseFloat(mobs(cls, spec)) : null; runs.sort((a, b) => a - b); console.log('JSON ' + JSON.stringify({ spec, dps: runs[runs.length >> 1], by: single.last, foot: single.foot, casts, packs })); continue; }
+  if (process.env.JSON) { const casts = { ...CASTS }; const packs = process.env.MOBS === '1' ? parseFloat(mobs(cls, spec)) : null; runs.sort((a, b) => a - b); console.log('JSON ' + JSON.stringify({ spec, dps: runs[runs.length >> 1], by: single.last, foot: single.foot, casts, packs, ...(LIT ? { lit: LIT } : {}) })); continue; }
   runs.sort((a, b) => a - b);
   const d = SEEDS > 1 ? Math.round((runs[(runs.length - 1) >> 1] + runs[runs.length >> 1]) / 2) : runs[0];
   console.log(`${(spec || cls + ' (base)').padEnd(15)} ad ${Math.round(st.ad)} as ${st.as.toFixed(2)} crit ${Math.round(st.crit)} haste ${Math.round(st.haste)} | boss dps ${String(d).padStart(9)} (last 30 s ${String(single.late).padStart(9)}, qshare ${single.q.toFixed(4)}${single.mp != null ? `, mana left ${single.mp}%` : ""}${single.burst != null ? `, ${single.burst}% in the bursts` : ""})${process.env.MOBS ? ' | 3 packs ' + mobs(cls, spec) : ''} | ${single.last}`);

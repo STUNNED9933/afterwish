@@ -23,7 +23,7 @@ import { RKEY } from './rkeys.js';
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz), r2 = (v) => Math.round(v * 100) / 100;
 const heavy = (e) => !!(e.def.boss || e.def.heavy || e.def.dummy);
 export const WAR = {
-  bare: 3, // (s) how long the third draw leaves the blade bare (and the player's delay online, up to 0.15)
+  bare: 10, wait: 3, // (s) how long the third draw leaves the blade bare; and after a moon, how long till the next (2.112.0: it was 3 seconds, and every kill put it out)
   left: 0.55, leftMost: 12, // of each beat the spin still had in it, this much goes into the blow (at most so many beats)
   mend: 0.04, // the Berserker: a share of his health, when one of them finds somebody
   free: 0.3, // (s) the Samurai cannot be touched as one goes off
@@ -60,13 +60,13 @@ const ring = (w, x, z, r, fn) => { let n = 0; for (const e of w.sigRingFoes(x, z
 export const warworkMethods = {
   // ---- the moment
   /** (comboOf) is it his moment? */
-  warMoment() { const p = this.player; if (p.form && p.form.id === p.spec) return true; return p.spec === 'berserker' ? !!p.spin : p.spec === 'samurai' ? p.comboT > this.time && !(p.leap && p.leap.slot === 'q') : false; },
+  warMoment() { const p = this.player; if (p.form && p.form.id === p.spec) return true; return p.spec === 'berserker' ? !!p.spin : p.spec === 'samurai' ? p.swT > this.time && !(p.leap && p.leap.slot === 'q') : false; },
   /** (comboCast) what was left of the spin, as damage; and the spin is over, its key ready. */
   spinSpend() { const p = this.player, S = p.spin; if (!S) return 0; const k = Math.min(WAR.leftMost, Math.max(0, S.left)) * S.dmg * WAR.left; p.spin = null; if (p.cd.w > 0.25) p.cd.w = 0.25; return k; },
   /** (comboCast, once it went off) */
   warAfter(slot) {
-    const p = this.player; p.comboT = 0; p.combos = (p.combos || 0) + 1;
-    if (p.spec === 'samurai') { p.cd.q = Math.min(p.cd.q || 0, 0.1); p.qAt = -9; p.hideT = Math.max(p.hideT || 0, WAR.free); }
+    const p = this.player; p.swT = 0; p.combos = (p.combos || 0) + 1;
+    if (p.spec === 'samurai') { p.swWait = this.time + WAR.wait; p.cd.q = Math.min(p.cd.q || 0, 0.1); p.qAt = -9; p.hideT = Math.max(p.hideT || 0, WAR.free); }
     else if (this.sigRingFoes(p.x, p.z, 14).length) this.healPlayer(p.stats.maxHp * WAR.mend, true);
     if (slot === 'b1' && p.leap && p.spec === 'berserker') p.leap.meteor = true;
     if (slot === 'b2' && p.sigTrance && p.spec === 'berserker') { const V = p.sigTrance, S = WAR.roar; V.stacks = Math.min(SIG2.trance.max, S.stacks); ring(this, p.x, p.z, S.r, (e) => { if (dist(e.x, e.z, p.x, p.z) - e.radius > SIG2.trance.roar) this.hitEnemy(e, V.dmg * S.share, { source: slot }); }); this.emit('sig', { k: 'roar', slot, sig: 'ww', x: p.x, z: p.z, radius: S.r }); this.emit('sig', { k: 'beat', slot, sig: 'trance', x: p.x, z: p.z, n: V.stacks, max: SIG2.trance.max }); }

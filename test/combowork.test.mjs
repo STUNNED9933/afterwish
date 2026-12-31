@@ -18,14 +18,14 @@ const open = (w, x, z) => {
     case 'windrunner': press(w, 'e', x, z); run(w, 0.45); break;
     case 'grovekeeper': q3(w, x, z); break;
     case 'assassin': for (const e of near()) { e.state = 'stunned'; e.stunT = 9; } p.cd.q = 0; if (near().length) { press(w, 'q', x, z); run(w, 0.4); } else w.cwLight('back'); break;
-    case 'shadowdancer': for (const [i, a] of [[0, 2], [1, -2], [2, 0]]) w.stepShadow(-2, a, 0, true); break;
+    case 'shadowdancer': for (const [i, a] of [[0, 2], [1, -2], [2, 0]]) w.stepShadow(-2, a, 0, true); run(w, 0.15); break;
     case 'corsair': for (let i = 0; i < 3; i++) w.caskPlant({ id: 9000 + i, x: x - 2 + i, z }, 10), p.caskAt = 0; for (const c of w.casks) c.fuseAt = w.time; run(w, 0.3); break;
     case 'pyromancer': if (near().length) for (let i = 0; i < 40 && !(p.cwT > w.time); i++) w.addBurn(near()[0], 1); else w.cwLight('heat'); break;
     case 'frostbinder': if (near().length) w.addFrost(near()[0], 99); else w.cwLight('shatter'); break;
-    case 'leymage': w.addStar(5); break;
+    case 'leymage': w.addStar(5); run(w, 0.15); break;
     case 'whalesinger': w.whaleOf(); p.whale.x = p.x + 2; p.whale.z = p.z; p.whale.hold = 0; run(w, 0.05); break;
-    case 'soulstitcher': for (const e of near()) w.sew(e); if (!near().length) p.cwTest = 1; break;
-    case 'dawnwing': w.liftAdd ? w.liftAdd(9) : 0; p.lift = 3; p.liftT = w.time + 5; break;
+    case 'soulstitcher': for (const e of near()) w.sew(e); run(w, 0.15); break;
+    case 'dawnwing': for (let i = 0; i < 3; i++) w.liftUp(null); break;
   }
 };
 for (const [spec, set] of Object.entries(PATH_COMBOS)) for (const slot of Object.keys(set)) {
@@ -42,8 +42,14 @@ for (const [spec, set] of Object.entries(PATH_COMBOS)) for (const slot of Object
   ok(w.kit[slot].name.startsWith(C.of), `${id}: and the skill is itself again`); ok(C.text.length < 200 && !/[\u2013\u2014]/.test(C.text), `${id}: its text is short`);
 }
 { // the moments: the third Q and not the second; the roll, for 2.5 seconds
-  let w = make('sharpshooter'); foe(w, 8, 0); for (let i = 0; i < 2; i++) { w.player.cd.q = 0; press(w, 'q', 8, 0); run(w, 0.55); } ok(!w.comboOf('z'), 'after two of three, nothing is lit'); w.player.cd.q = 0; press(w, 'q', 8, 0); run(w, 0.1); ok(w.comboOf('z'), 'after the third, it is'); run(w, MOMENTS.sharpshooter.win + 0.2); ok(!w.comboOf('z'), 'and three seconds on it is gone');
+  let w = make('sharpshooter'); foe(w, 8, 0); for (let i = 0; i < 2; i++) { w.player.cd.q = 0; press(w, 'q', 8, 0); run(w, 0.55); } ok(!w.comboOf('z'), 'after two of three, nothing is lit'); w.player.cd.q = 0; press(w, 'q', 8, 0); run(w, 0.1); ok(w.comboOf('z'), 'after the third, it is'); run(w, MOMENTS.sharpshooter.win + 0.2); ok(!w.comboOf('z'), 'and ten seconds on it is gone');
   w = make('windrunner'); foe(w, 8, 0); press(w, 'e', 4, 0); run(w, 0.2); ok(w.comboOf('c'), 'the roll opens hers'); const cd = w.player.cd.e; w.player.castLock = 0; press(w, 'c', 8, 0); run(w, 0.15); ok(w.player.cd.e < cd - 1.9, `and the next roll is 2 seconds nearer (${cd} to ${w.player.cd.e})`);
+}
+{ // (2.112.0) Ko Ko: "make sure all classes can use their follow up skill pretty easily": the third Q lights every path's, they stay lit, a key on cooldown goes off, a kill does not put them out, and there is a wait before the next
+  for (const spec of [...Object.keys(PATH_COMBOS), 'samurai']) { CLS.samurai = 'warrior'; const w = make(spec), p = w.player; const f = foe(w, 3, 0); foe(w, 3.5, 1); if (p.whale) { p.whale.x = 40; p.whale.hold = 1e9; } const keys = Object.keys(PATH_COMBOS[spec] || { z: 1, c: 1, b1: 1 }).filter((k) => w.kit[k]);
+    for (let i = 0; i < 3; i++) { p.cd.q = 0; p.x = p.px = 0; p.z = p.pz = 0; press(w, 'q', 3, 0); run(w, 0.5); } run(w, 0.4); for (const k of keys) p.cd[k] = 9; const lit = keys.filter((k) => w.comboOf(k)); ok(lit.length === keys.length, `${spec}: Q, Q, Q lights all of them (${lit} of ${keys})`);
+    w.killEnemy ? (f.hp = 1, w.hitEnemy(f, 1e9, { source: 'q' })) : 0; run(w, 4); ok(keys.some((k) => w.comboOf(k)), `${spec}: four seconds and a kill later they are still lit`); const n = p.combos || 0; p.castLock = 0; press(w, keys[0], 3, 0); run(w, 0.4); ok((p.combos || 0) === n + 1, `${spec}: pressed on cooldown, it goes off`); }
+  const w = make('dawnwing'), p = w.player; foe(w, 2, 0); for (let i = 0; i < 3; i++) w.liftUp(null); p.lift = 0; ok(w.comboOf('z'), 'three hits light hers, and what becomes of her Lift is nothing to it');
 }
 { // the thickest of them: three together before one near; a boss counts for three; not a group struck already
   const w = make('sharpshooter'); foe(w, 4, 0); for (const z of [-1, 0, 1]) foe(w, 11, z); let T = w.thickest(0, 0, 14, 4, 4, 0); ok(T.x === 11 && T.n === 3, `three together before the one beside you: ${JSON.stringify(T)}`); T = w.thickest(0, 0, 14, 4, 4, 0, [{ x: 11, z: 0 }]); ok(T.x === 4, 'then the other place'); ok(!w.thickest(0, 0, 2, 1, 4, 0), 'nobody within reach: nobody'); w.enemies.length = 0; ok(!w.thickest(0, 0, 14, 4, 4, 0), 'nobody at all');

@@ -5,41 +5,36 @@
 //   - each path opens them its own way (MOMENTS), out of what it already does, so that no two are played alike;
 //   - the skill goes off as it always does, on the thickest of them within reach (nobody aims), and what is new follows it as BEATS: blows on a clock, each looking for its own place.
 //
-//   Sharpshooter  after the third Q: the dragon has their scent      Windrunner    just after a roll: the wind is still moving
-//   Grovekeeper   after the third Q: the ground is still open        Assassin      after a Q in the back
-//   Shadowdancer  while three shadows stand                          Corsair       after three casks go off together
-//   Pyromancer    every so many burns set                            Frostbinder   after her ice shatters
-//   Leymage       while five stars circle her                        Whalesinger   beside her whale
-//   Soulstitcher  while three are sewn                               Dawnwing      with all her Lift
+//   every path: the third Q. And: a roll (Windrunner), a Q in the back (Assassin), three shadows, three casks, enough burns, broken ice, five stars, beside the whale, three sewn, any three hits (Dawnwing).
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
 import { unliftable } from './juggle.js';
-import { LIFT } from './menderpaths.js';
 const dist = (ax, az, bx, bz) => dHypot(ax - bx, az - bz), r2 = (v) => Math.round(v * 100) / 100;
-export const CW = { win: 3, roll: 2.5, wait: 5, casks: 3, chain: 2, heat: 36, sewn: 3, beside: 6 };
+// (2.112.0) Ko Ko, 31 December 2026: "the way dawnwing triggers her follow up skills feels really bad compared to others as it takes so long. make sure all classes can use their follow up skill pretty easily"; "also it is just confusing for dawnwing". Measured (tools/lit.mjs): a
+// Warrior's first came after a second and a half, everybody else's after 16 to 38, and on a pack of eight mostly never: the light stood for 3 seconds, and the keys it lit were on cooldown for all of them. Now one rule for all twelve: the third Q always lights them, a path's own
+// way in is a quicker one, and once lit they STAY lit till one is pressed (10 seconds without, and it goes). A lit key goes off whatever its cooldown says (shieldwork.js comboReady), and the Limit Break no longer puts them out. Then it is `wait` seconds before the next.
+export const CW = { win: 10, wait: 3.5, casks: 3, chain: 2, heat: 24, sewn: 3, beside: 6 };
 /** What each path's lesson says (ui/tutorials.js): its name, how to light the keys, and what to press. */
 export const LESSONS = {
-  sharpshooter: ['The dragon has their scent', 'Press Q three times, and the other keys light up for three seconds.', 'Q, Q, Q, then a glowing key'], windrunner: ['While the wind moves', 'Roll, and the other keys light up for a moment.', 'E, then a glowing key'], grovekeeper: ['The ground is open', 'Press Q three times, and the other keys light up for three seconds.', 'Q, Q, Q, then a glowing key'],
-  assassin: ['In the back', 'Strike a back with Q, and the other keys light up for three seconds. Your third Q always finds it.', 'Q in the back, then a glowing key'], shadowdancer: ['Three shadows on the stage', 'With three shadows standing, the other keys light up. E leaves one each time.', 'three shadows, then a glowing key'], corsair: ['Powder in the air', 'Set off three casks together, and the other keys light up for three seconds. Your third Q lights them.', 'three casks, then a glowing key'],
-  pyromancer: ['White hot', 'Set enough burns, and the other keys light up. More enemies, sooner.', 'burn them, then a glowing key'], frostbinder: ['When ice breaks', 'Shatter any ice of yours, and the other keys light up for three seconds.', 'shatter ice, then a glowing key'], leymage: ['Five stars', 'With five stars round you, the other keys light up. It costs no star.', 'five stars, then a glowing key'],
-  whalesinger: ['Beside your whale', 'Stand close to your whale, and the other keys light up. E toward it takes you there.', 'go to your whale, then a glowing key'], soulstitcher: ['Three on one thread', 'With three enemies sewn, or a boss, the other keys light up.', 'sew three, then a glowing key'], dawnwing: ['All the way up', 'When your Lift is full, the other keys light up.', 'fill your Lift, then a glowing key'],
+  sharpshooter: ['The dragon has their scent', ''], grovekeeper: ['The ground is open', ''], windrunner: ['While the wind moves', 'A roll does it too.'], assassin: ['In the back', 'So does one Q in the back.'], shadowdancer: ['Three shadows on the stage', 'So do three shadows standing at once.'],
+  corsair: ['Powder in the air', 'So do three casks going off together.'], pyromancer: ['White hot', 'So does setting enough burns.'], frostbinder: ['When ice breaks', 'So does shattering any ice of yours.'], leymage: ['Five stars', 'So do five stars round you.'],
+  whalesinger: ['Beside your whale', 'So does standing close to your whale.'], soulstitcher: ['Three on one thread', 'So does having three enemies sewn, or a boss.'], dawnwing: ['Up on your wings', 'Every third hit does it, with any skill.'],
 };
-const LIT = 'your other skills light up: press one and it comes out as something more, on the thickest of them.', AGAIN = ' Q is ready again at once.';
+const own = (o, line, more, src = 'q') => ({ src, win: CW.win, wait: CW.wait, line: `After your third Q${line ? `, or ${line}` : ''}`, head: `Q, Q, Q${line ? `, or ${line}` : ''}, then press`, say: `Press Q three times and your other skills light up${more ? `. ${more}` : ''}. They stay lit until you press one, cooldown or not: it comes out as something more, on the thickest of them, and ${src === 'e' ? 'your next roll comes 2 seconds sooner' : 'Q is ready again at once'}.`, ...o });
 /**
- * What opens each path's. `src`: the key it is told on; `on`: what does it (an event that calls cwLight, or `state`: as long as it is so); `win`: seconds; `wait`: seconds after one before the next can light. The words are for its card and its lesson.
+ * What opens each path's: the third Q for every one of them, and a way of its own. `src`: the key it is told on; `on`: what else does it (an event that calls cwLight, or `state`: when it is so); `win`: how long they stay lit; `wait`: seconds after one before the next can light. The words are for its card and its lesson.
  */
 export const MOMENTS = {
-  sharpshooter: { src: 'q', on: 'q3', win: CW.win, line: 'After your third Q', head: 'After the third Q, press', say: `Your third Q gives your dragon their scent for ${CW.win} seconds, and ${LIT}${AGAIN}` },
-  windrunner: { src: 'e', on: 'e', win: CW.roll, line: 'Just after a roll', head: 'Just after you roll, press', say: `For ${CW.roll} seconds after a roll the wind is still moving, and ${LIT} Your next roll comes 2 seconds sooner.` },
-  grovekeeper: { src: 'q', on: 'q3', win: CW.win, line: 'After your third Q', head: 'After the third Q, press', say: `The great root of your third Q leaves the ground open for ${CW.win} seconds, and ${LIT}${AGAIN}` }, // (2.105.0) it was pressing what she had growing a second time. Ko Ko: "way too complicated and i didn't understand it"
-  assassin: { src: 'q', on: 'back', win: CW.win, wait: 4, line: 'After a Q in the back', head: 'Strike a back with Q, then', say: `Strike with Q from behind, or an Exposed or stunned enemy, and for ${CW.win} seconds ${LIT}${AGAIN}` },
-  shadowdancer: { src: 'q', state: true, wait: CW.wait, line: 'With three shadows standing', head: 'With three shadows standing, press', say: `While three of your shadows stand, ${LIT}${AGAIN}` },
-  corsair: { src: 'q', on: 'casks', win: CW.win, wait: 3, line: 'After three casks go off', head: 'Set off three casks, then', say: `When three of your casks go off together, the powder hangs in the air for ${CW.win} seconds, and ${LIT}${AGAIN}` },
-  pyromancer: { src: 'q', on: 'heat', win: 6, wait: 4, line: `After every ${CW.heat} burns you set`, head: 'White hot, press', say: `Every ${CW.heat} burns you set, you are white hot for 6 seconds, and ${LIT}${AGAIN}` },
-  frostbinder: { src: 'q', on: 'shatter', win: CW.win, wait: 4, line: 'After your ice shatters', head: 'Shatter your ice, then', say: `When ice of yours shatters (a frozen enemy, the stone, the icicle, the orb), for ${CW.win} seconds ${LIT}${AGAIN}` },
-  leymage: { src: 'q', state: true, wait: CW.wait, line: 'With five stars round you', head: 'With five stars round you, press', say: `While five stars or more circle you, ${LIT} It costs no star.${AGAIN}` },
-  whalesinger: { src: 'q', state: true, wait: CW.wait, line: 'Beside your whale', head: 'Beside your whale, press', say: `Within ${CW.beside} m of your whale, ${LIT} Slipstream takes you to it.${AGAIN}` },
-  soulstitcher: { src: 'q', state: true, wait: CW.wait, line: 'With three enemies sewn', head: 'With three sewn, press', say: `While three enemies are sewn, or a boss, ${LIT}${AGAIN}` },
-  dawnwing: { src: 'q', state: true, wait: CW.wait, line: 'With all your Lift', head: 'With all your Lift, press', say: `When your Lift is full, ${LIT} It spends the Lift.${AGAIN}` },
+  sharpshooter: own({ on: 'q3' }), grovekeeper: own({ on: 'q3' }),
+  windrunner: own({ on: 'e' }, 'a roll', 'A roll does it too', 'e'),
+  assassin: own({ on: 'back' }, 'a Q in the back', 'So does one Q from behind, or on an Exposed or stunned enemy'),
+  shadowdancer: own({ state: true }, 'three shadows', 'So do three of your shadows standing at once'),
+  corsair: own({ on: 'casks' }, 'three casks', 'So do three of your casks going off together'),
+  pyromancer: own({ on: 'heat' }, `${CW.heat} burns`, `So does every ${CW.heat} burns you set`),
+  frostbinder: own({ on: 'shatter' }, 'broken ice', 'So does any ice of yours that shatters (a frozen enemy, the stone, the icicle, the orb)'),
+  leymage: own({ state: true }, 'five stars', 'So do five stars circling you, and it costs none'),
+  whalesinger: own({ state: true }, 'beside your whale', `So does being within ${CW.beside} m of your whale (Slipstream takes you to it)`),
+  soulstitcher: own({ state: true }, 'three sewn', 'So does having three enemies sewn, or a boss'),
+  dawnwing: own({ on: 'up' }, 'any three hits', 'So do any three skills that hit'),
 };
 /** Each path's share: what its beats are worth, of its Q (tools/bossttk.mjs and tools/floorfit.mjs: no path is to pull ahead by this). */
 export const CW_K = { sharpshooter: 2, windrunner: 1.5, grovekeeper: 2, assassin: 1.2, shadowdancer: 1.4, corsair: 1.1, pyromancer: 1.4, frostbinder: 1.8, leymage: 1.7, whalesinger: 1.1, soulstitcher: 1.4, dawnwing: 1.4 };
@@ -188,28 +183,27 @@ export const comboworkMethods = {
   cwAgain(slot) { const p = this.player; return !!((p.sigRe && p.sigRe.slot === slot) || (p.rk && p.rk.slot === slot) || (p.briar && p.briar.slot === slot) || (p.pod && p.pod.slot === slot)); },
   /** (comboOf) is it this path's moment? */
   cwMoment() {
-    const p = this.player, M = MOMENTS[p.spec]; if (!M || p.form || p.dead) return false; if (!M.state) return p.cwT > this.time; return !(this.time < (p.cwWait || 0)) && (!!p.cwLit || this.cwState());
+    const p = this.player, M = MOMENTS[p.spec]; if (!M || p.dead) return false; return p.cwT > this.time;
   },
-  /** (each step) What a state's moment stands at, kept on the hero: online the enemies' threads are not sent, and her own screen lit nothing. */
-  cwStep() { const p = this.player, M = MOMENTS[p.spec]; if (!M || !M.state) { if (p.cwLit) p.cwLit = 0; return; } if (this.time < (p.cwLitAt || 0) && this.time > (p.cwLitAt || 0) - 1) return; p.cwLitAt = this.time + 0.1; p.cwLit = !p.form && !p.dead && this.cwState() ? 1 : 0; },
+  /** (each step) A state (three shadows standing, beside the whale) lights them as soon as it is so, and they stay lit after it. */
+  cwStep() { const p = this.player, M = MOMENTS[p.spec]; if (!M || !M.state || p.cwT > this.time || this.time < (p.cwWait || 0)) return; if (this.time < (p.cwLitAt || 0) && this.time > (p.cwLitAt || 0) - 1) return; p.cwLitAt = this.time + 0.1; if (!p.dead && this.cwState()) p.cwT = this.time + M.win; },
   cwState() {
     const p = this.player; switch (p.spec) {
       case 'shadowdancer': return this.myShadows().length >= 3;
       case 'leymage': return (p.reso || 0) >= 5;
       case 'whalesinger': return !!p.whale && !(p.whale.under > this.time) && dist(p.whale.x, p.whale.z, p.x, p.z) <= CW.beside;
       case 'soulstitcher': { let n = 0; for (const e of this.enemies) if (!e.dead && this.isSewn(e)) n += e.def.boss ? CW.sewn : 1; return n >= CW.sewn; }
-      case 'dawnwing': return (p.lift || 0) >= LIFT.most;
       default: return false;
     }
   },
   /** Something happened that opens it (`why`: MOMENTS[spec].on). True always: it can stand in a chain of conditions. */
-  cwLight(why) { const p = this.player, M = MOMENTS[p.spec]; if (M && M.on === why && !p.form && !this.recasting && !(this.time < (p.cwWait || 0))) p.cwT = this.time + M.win + Math.min(0.15, (this.cur && this.cur.lag) || 0); return true; },
+  cwLight(why) { const p = this.player, M = MOMENTS[p.spec]; if (M && (why === 'q3' || M.on === why) && !this.recasting && !(this.time < (p.cwWait || 0))) p.cwT = this.time + M.win + Math.min(0.15, (this.cur && this.cur.lag) || 0); return true; },
   /** The key it starts from went off. `n`: which Q of the three. */
-  cwOpen(slot, n = 0) { if (slot === 'e') this.cwLight('e'); else if (slot === 'q' && n === 3) this.cwLight('q3'); },
+  cwOpen(slot, n = 0) { if (slot === 'e') this.cwLight('e'); else if (slot === 'q') { const p = this.player; if (n) { p.cwQ = 0; if (n === 3) this.cwLight('q3'); } else if ((p.cwQ = (p.cwQ || 0) + 1) >= 3) { p.cwQ = 0; this.cwLight('q3'); } } },
   /** (caskTick) a cask went off: three of them within two seconds open the Corsair's. */
   cwCask() { const p = this.player; if (p.spec !== 'corsair') return; if (!(p.cwCaskT > this.time)) p.cwCaskN = 0; p.cwCaskT = this.time + CW.chain; p.cwCaskN = (p.cwCaskN || 0) + 1; if (p.cwCaskN >= CW.casks) { p.cwCaskN = 0; this.cwLight('casks'); } },
   /** (addBurn) burns were set: every so many of them, and the Pyromancer is white hot. */
-  cwHeat(n) { const p = this.player; if (p.spec !== 'pyromancer' || p.form || p.cwT > this.time || this.time < (p.cwWait || 0) || !(n > 0)) return; p.cwHot = (p.cwHot || 0) + n; if (p.cwHot >= CW.heat) { p.cwHot = 0; this.cwLight('heat'); } },
+  cwHeat(n) { const p = this.player; if (p.spec !== 'pyromancer' || p.cwT > this.time || this.time < (p.cwWait || 0) || !(n > 0)) return; p.cwHot = (p.cwHot || 0) + n; if (p.cwHot >= CW.heat) { p.cwHot = 0; this.cwLight('heat'); } },
   /** (castAbility) Where it goes: the thickest of them within reach, or where the player points when there is nobody. */
   cwAim(slot, x, z) { const C = this.comboOf(slot), p = this.player; if (!C || !C.beats) return null; return this.thickest(p.x, p.z, C.reach, C.r, x, z); },
   /**
@@ -226,7 +220,7 @@ export const comboworkMethods = {
   },
   /** (comboCast) it went off: the source is ready again, and the beats are set going. */
   cwAfter(slot, C, x, z, dmg) {
-    const p = this.player, pid = this.cur.pid, M = MOMENTS[p.spec]; p.cwT = 0; if (M.wait) p.cwWait = this.time + M.wait; if (p.spec === 'dawnwing' && p.lift && this.liftTake) this.liftTake(slot); dmg = this.abilityDamage('q') * (CW_K[p.spec] || 1); p.combos = (p.combos || 0) + 1;
+    const p = this.player, pid = this.cur.pid, M = MOMENTS[p.spec]; p.cwT = 0; if (M.wait) p.cwWait = this.time + M.wait; dmg = this.abilityDamage('q') * (CW_K[p.spec] || 1); p.combos = (p.combos || 0) + 1;
     if (M.src === 'q') { p.cd.q = Math.min(p.cd.q || 0, 0.1); p.qAt = -9; } else p.cd[M.src] = Math.max(0, (p.cd[M.src] || 0) - 2);
     const at = { x: r2(x), z: r2(z) }, a = dAtan2(z - p.z, x - p.x) || 0, D = { slot, name: C.name, spec: p.spec, key: slot, dmg, at, taken: [at], ox: r2(p.x), oz: r2(p.z), a: r2(a) };
     C.beats.forEach((B, i) => this.delayed.push({ t: B.t, kind: 'cw', pid, i, D }));

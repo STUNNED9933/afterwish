@@ -1260,12 +1260,13 @@ window.awPickArt();
 </section>
 
 <section id="read" class="screen hidden">
-  <div class="menu-card story-card sign-card">
-    <p class="eyebrow" id="read-where"></p>
-    <h2 id="read-title"></h2>
-    <p id="read-text" class="story-text"></p>
-    <p id="read-note" class="setting-desc"></p>
-    <button type="button" id="btn-read-close" class="ghost">Let it go <kbd>Esc</kbd></button>
+  <!-- (2.112.0) the place itself behind it, and a page that looks like what it is written on (ui/glimmer.js) -->
+  <div class="menu-card story-card sign-card" id="read-card">
+    <header class="gl-head"><span id="read-ico"></span><div><p class="eyebrow" id="read-where"></p><h2 id="read-title"></h2></div></header>
+    <div id="read-text" class="story-text"></div>
+    <p id="read-short" class="gl-short"></p>
+    <div id="read-who" class="gl-who"></div>
+    <footer class="gl-foot"><p id="read-note" class="setting-desc"></p><button type="button" id="btn-read-close" class="ghost">Close <kbd>Esc</kbd></button></footer>
   </div>
 </section>
 

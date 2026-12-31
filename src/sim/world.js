@@ -72,7 +72,7 @@ import { ABILITIES, OLD_SELVES, ENEMIES, buildWave, enemyScale, expToNext, level
 import { rebirthTopUp, rebirthGlows } from './rebirth.js'; // (1.81)
 import { convertSave } from './convert200.js';
 import { BOSS_HALL, DIFFS, PAY, BOSS_TIME, cleanHall, hallNow, hallWhy, dayOf } from './bosshall.js';
-import { EMBER_BY_LEVEL, climbExp, animusByLevel, placed as placed200, areaExp, farBite, BOSS_FIT, bossDmgFix, climbPower, ZENITH_UNIT } from './levels200.js'; // (level 200) the endgame placed on the climb (sets map and quest levels) // (level 200) the Boss Hall (adds its bosses and rooms)
+import { EMBER_BY_LEVEL, climbExp, animusByLevel, placed as placed200, areaExp, farBite, BOSS_FIT, bossDmgFix, climbPower, FIELD_DMG, ZENITH_UNIT } from './levels200.js'; // (level 200) the endgame placed on the climb (sets map and quest levels) // (level 200) the Boss Hall (adds its bosses and rooms)
 /**
  * (level 200) Immortals come only from the daily bosses (and from Immortal Fragments, which only they give). Ko Ko, 13
  * December 2026: "Maybe we should make immortal gear only dropped by daily bosses rather than letting players farm
@@ -7464,7 +7464,7 @@ export class World {
     if (n > 0) this.giveOre(ore, n);
     if (def.thief || e.rare) this.altDrop('rare', lv, { field: true }); else if (e.elite) this.altDrop('elite', lv, { field: true }); // (2.67.0) altgear.js
     // (2.4) now and then a piece of its area's gear (field gear: gearsources.js FIELD_GEAR)
-    const chance = (def.thief ? FIELD_GEAR.thief : e.rare ? FIELD_GEAR.rare : e.elite ? FIELD_GEAR.elite : FIELD_GEAR.chance) * this.treasureSense() * this.starLuck() * (e.pack && !e.rare && !e.elite ? CONFIG.PACK.loot : 1); // (2.14.5) a pack's
+    const chance = (def.thief ? FIELD_GEAR.thief : e.rare ? FIELD_GEAR.rare : e.elite ? FIELD_GEAR.elite : FIELD_GEAR.chance) * this.treasureSense() * this.starLuck() * (e.pack && !e.rare && !e.elite ? this.packPay('loot') : 1); // (2.14.5) a pack's
     if (!this.practice && this.rng() < chance) {
       const tier = tierFor(Math.max(GEAR_TIERS[0], lv));
       const item = makePiece(this.rng, { slot: this.slotBehind(tier), tier, cls: this.cls, field: true });
@@ -9185,7 +9185,7 @@ export class World {
     let hp = 1, dmg = 1, exp = 1;
     if (slot.pack) { hp *= CONFIG.PACK.hp; exp *= CONFIG.PACK.exp; e.pack = true; if (slot.lead) e.packLead = true; else { dmg *= CONFIG.PACK.dmg; this.setPace(e, 1, CONFIG.PACK.rest, 1); } } // (2.14.0) one of a pack: a little lighter, worth a little less; (2.14.19) the lead's two strike softer and rest longer between blows
     if (onClimb) {
-      exp = climbExp(e.level) * areaExp(this.map.id); // (level 200) its level makes it strong; this keeps a level a fair number of kills
+      exp = climbExp(e.level) * areaExp(this.map.id) * (slot.pack && MAPS[this.map.id].level >= CONFIG.PACK.high.from ? CONFIG.PACK.high.exp : 1); // (level 200) its level makes it strong; this keeps a level a fair number of kills
       if (MAPS[this.map.id] && MAPS[this.map.id].far && !e.def.boss) dmg *= farBite(e.level); // (2.51.1)
     } else if (tier >= 2 || nmOn) {
       const tt = nmOn ? MAX_TIER : tier;
@@ -9243,6 +9243,7 @@ export class World {
       }
     }
     if (onClimb) { const P = climbPower(this.map.id); hp *= P.hp; dmg *= P.dmg; } // (level 200) the Far Lands' and Lacuna's acts' own strength
+    if (!e.def.boss && FIELD_DMG[this.map.id]) dmg *= FIELD_DMG[this.map.id]; // (2.113.0) one line from 100 to 200
     if (onClimb && e.def.boss) { hp *= BOSS_FIT[e.type] || 1; dmg *= bossDmgFix(this.map.id); } // (level 200) each boss on the climb asks for the hero expected there
     e.maxHp = e.hp = Math.round(e.maxHp * hp);
     if (e.roadBoss) {
@@ -9296,7 +9297,7 @@ export class World {
     }
     e.expValue *= exp;
     e.goldValue = Math.round(e.goldValue * exp * (e.bars ? CAELUM.bossLoot.gold : 1)); // (0.71.1) a Granted pays for its hundred bars
-    if (slot.pack) e.lootMult = (e.lootMult || 1) * CONFIG.PACK.loot; // (2.14.5) one of a pack drops less too, as it pays less EXP and gold
+    if (slot.pack) e.lootMult = (e.lootMult || 1) * this.packPay('loot'); // (2.14.5) one of a pack drops less too, as it pays less EXP and gold
     if (e.elite && e.elite.includes('shielded')) e.shield = e.maxShield = Math.round(e.maxHp * 0.4);
     else if (e.def.shield) e.shield = e.maxShield = Math.round(e.maxHp * e.def.shield); // Court Guards (0.39)
     return e;
@@ -9338,6 +9339,8 @@ export class World {
     this.emit('rareSpawn', { id: e.id, name: e.rare, map: this.map.name, x: e.x, z: e.z });
   }
 
+  /** (2.113.0) What one of a pack drops (`loot`), against one that stands alone: less from level 181 (CONFIG.PACK.high). Its EXP is set where the climb's is (from 100 a pack's each pay in full: how long a level takes there is Ko Ko's to say). */
+  packPay(k) { const H = CONFIG.PACK.high; return H && this.map && MAPS[this.map.id] && (MAPS[this.map.id].level || 0) >= H.from ? H[k] : CONFIG.PACK[k]; }
   /** A Remnant: the boss again, tougher, with one new attack (stepDoom) and a set piece to drop. */
   makeRemnant(e) {
     e.remnant = true;

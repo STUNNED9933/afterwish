@@ -302,7 +302,7 @@ export const CONFIG = {
   // (2.14.19) dmg, rest: the lead's two strike for 70% and wait half as long again between blows: a player who never parries was knocked out on the Fen and the Ridge
   // with packs (warrior 1, rogue 3 in three minutes each) and never without; three at once is the point, not a wall
   HEARD: { range: 26, hold: 9, from: 10, idle: 3, hp: 0.4 }, // (2.51.1) the next pack hears a fight end and comes (world.js heardOf)
-  PACK: { n: 3, spread: 2.4, hp: 0.75, exp: 0.45, loot: 0.5, dmg: 0.7, rest: 1.5, respawn: 14, maxLevel: 180, same: 0.5, gentle: 20 },
+  PACK: { n: 3, spread: 2.4, hp: 0.75, exp: 0.45, loot: 0.5, dmg: 0.7, rest: 1.5, respawn: 14, maxLevel: 200, same: 0.5, gentle: 20, high: { from: 181, exp: 0.45, loot: 0.3 } }, // (2.113.0) maxLevel was 180: from 181 enemies stood alone, 41 kills a minute after 140, and a level that had taken 5 minutes took 25. `high`: what one of a pack pays up there, so a level is 10 to 20 minutes and the gear found is as it was
   PORTAL_TIME: 0.9, // seconds you must stand in a portal before it takes you
   WANDER_RANGE: 4, // idle enemies drift this far from their spot
   EXPLORE_RESPAWN_DELAY: 60, // seconds knocked out before you wake up in town (level 200: a minute, as in MapleStory; Return sooner)

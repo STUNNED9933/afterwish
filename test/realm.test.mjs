@@ -58,6 +58,9 @@ for (const t of TRY_NEW.filter((x) => x.lands)) for (const as of [t.spec, 'bulwa
   if (t.lands === 'job' && as === t.spec) { const have = () => ['x', 'r', 'w', 'c'].filter((k) => w.abilityUnlocked(k)).length, at = [have(), w.newSkillsWaiting()]; w.treeAuto(); at.push(have()); for (let i = 0; i < 3; i++) { w.command({ type: 'realm', do: 'level', n: 1 }); run(w, 0.1); } at.push(w.newSkillsWaiting()); ok(at.join() === '0,1,1,1', `${t.id}: nothing learnt, one to choose, and another three levels on`, at.join()); } // (2.112.0) sim/pace.js
   if (t.lands === 'job2' && as === t.spec) ok(!w.player.spec && w.player.level === 30 && !!onMind(w) && !!onMind(w).quest, `${t.id}: the 2nd Job is on their mind`, JSON.stringify(onMind(w)));
   if (t.lands === 'glimmer') { ok(w.map.id === 'greenwood' && w.interactables().some((o) => o.id === 'green2' && Math.hypot(o.x - w.player.x, o.z - w.player.z) < 1.8), `${t.id} as ${as}: beside the glimmer`, w.map.id); }
+  if (t.lands === 'top') ok(w.map.id === 'skyroad' && w.player.level === 200, `${t.id} as ${as}: on the Sky Road at 200`, w.map.id);
+  if (t.lands === 'packs') ok(w.map.id === 'palekeep' && w.enemies.filter((e) => !e.dead && e.pack).length > 20, `${t.id} as ${as}: packs in the Pale Keep`, w.enemies.length);
+  if (t.lands === 'lacuna') ok(w.map.id === 'glade' && w.player.level === 176, `${t.id} as ${as}: in the glade at 176`, w.map.id);
   if (t.lands === 'start') ok(w.map.id === 'town' && w.player.level === 1, `${t.id} as ${as}: in town at level 1`, w.player.level);
   if (t.lands === 'dream') ok(w.map.id === 'town' && LIVES[as] && LIVES[as].length > 0, `${t.id} as ${as}: in town, and there is a dream to have`);
   if (t.lands === 'windows') ok(w.map.id === 'town', `${t.id} as ${as}: in town`);

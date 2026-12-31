@@ -197,6 +197,11 @@ export function farBite(level) {
   return BITE[BITE.length - 1][1];
 }
 export const areaExp = (id) => (MAPS[id] && MAPS[id].power ? AREA_TUNE.lacuna.exp : MAPS[id] && MAPS[id].far ? AREA_TUNE.far.exp * (1 + (MAPS[id].level - 100) * AREA_TUNE.far.expRise) : 1);
+/**
+ * (2.113.0) What an ordinary enemy's blow takes, map by map, from 160 up. Measured on a hero of the map's level in the gear people have by then (tools/blowshare.mjs): from 100 to 155 a blow was 10 to 20% of their health, in the Deep 2 to 8%,
+ * where Lacuna begins 19 to 41% (the farming bot fell there every other minute), and in Caelum, the highest place there is, 2 to 7%. These bring them to one line, about 12 to 16%. Bosses keep their own numbers (BOSS_DMG).
+ */
+export const FIELD_DMG = { deep6: 2.4, deep7: 3, deep8: 1.4, deep9: 2.6, deep10: 1.3, glade: 0.5, brightwater: 0.52, cairnfold: 0.52, watchtower: 1.1, palekeep: 0.7, archive: 0.7, skyroad: 4, answers: 3.4, wants: 3, zenith: 2.8 };
 /** An area's own strength on top of its level, for every enemy there: the Far Lands' (AREA_TUNE.far) and Lacuna's acts. */
 export function climbPower(id) {
   const M = MAPS[id];

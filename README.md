@@ -166,7 +166,7 @@ also keeps its own beat instead of the frame that noticed it.
 
 ### An easier start for the Rogue (2.111.3)
 
-- The five classes before their 2nd Job, measured in the first four fields (ten seeds, an average player): they clear at about the same pace, and the Rogue lost 1.8 to 1.9 times the health a Warrior did. Below 30 she has a Warrior's health and slips a quarter of each blow, less of both from 18 (`GREEN` in `sim/world.js`): 1.1 to 1.3 times in the first three fields now, and as she was from 30.
+- The five classes before their 2nd Job, measured in the first four fields (ten seeds, an average player): they clear at about the same pace, and the Rogue lost 1.8 to 1.9 times the health a Warrior did. Below 30 she has almost a Warrior's health and slips a quarter of each blow, less of both from 18 (`GREEN` in `sim/world.js`): 1.1 to 1.3 times in the first three fields now, and as she was from 30.
 
 ### Still standing (2.111.2)
 

@@ -192,7 +192,7 @@ ok(TAB_LEVEL.j1 === 10 && TAB_LEVEL.j5 === 200, 'the 1st Job at 10, the 5th at 2
   for (const s of Object.keys(GRIT)) {
     const at = (level, spec) => new World({ seed: 6, mode: 'explore', cls: SPECS[s].cls, save: { level, spec, treeV: TREE_V } }), w = at(40, s), t = w.tree().find((x) => x.id === `${s}_grit`), none = at(20, null);
     ok(t && w.treeLevel(t) === 1 && Math.abs(w.mods.dmgTaken - GRIT[s][1]) < 0.06 && w.mods.dmgTaken >= GRIT[s][1], `${s}: ${GRIT[s][0]} comes with the job`, String(w.mods.dmgTaken));
-    ok(!none.tree().some((x) => x.id === `${s}_grit`) && none.mods.dmgTaken < 0.06, `${s}: and not before it`);
+    ok(!none.tree().some((x) => x.id === `${s}_grit`) && none.mods.dmgTaken < (SPECS[s].cls === 'rogue' ? 0.27 : 0.06) /* (2.111.3) a Rogue slips part of every blow before her 2nd Job */, `${s}: and not before it`);
   }
 }
 

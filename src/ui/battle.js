@@ -49,7 +49,7 @@ export function makeBattleUi({ world, hud, sfx, renderer, send, later, lines, se
       if (see) { const V = D.view || B.watch[0].view; renderer.sceneView = calm() ? { x: 0, z: 2, zoom: 0.72, low: 0, y: 0 } : { x: V[0], z: V[1], zoom: V[2], low: V[3], y: V[3] > 0.25 ? 0.7 : 0 }; }
       if (subT > 0 && (subT -= dt) <= 0) q('.bt-sub').classList.remove('in');
       put('name', D.state === 'big' || D.state === 'done' ? '' : B.sub, (v) => { q('.bt-name').textContent = v; }); put('mine', D.mine || 0, (v) => { const b = q('.bt-you b'); b.textContent = v; b.classList.remove('hop'); void b.offsetWidth; if (v) b.classList.add('hop'); }); put('they', D.theirs || 0, (v) => { q('.bt-they b').textContent = v; });
-      const left = Math.max(0, (D.total || 0) - (D.mine || 0) - (D.theirs || 0) + (D.base || 0)); // (what they felled while you watched is theirs, and not of what is left put('left', D.state === 'big' ? 'the leader' : D.state === 'done' ? '' : `${left} left`, (v) => { q('.bt-left').textContent = v; }); put('bar', Math.round((1000 * left) / Math.max(1, D.total || 1)), (v) => { q('.bt-bar i').style.transform = `scaleX(${v / 1000})`; });
+      const left = Math.max(0, (D.total || 0) - (D.mine || 0) - (D.theirs || 0) + (D.base || 0)) /* (what they felled while you watched is theirs, and not of what is left) */ put('left', D.state === 'big' ? 'the leader' : D.state === 'done' ? '' : `${left} left`, (v) => { q('.bt-left').textContent = v; }); put('bar', Math.round((1000 * left) / Math.max(1, D.total || 1)), (v) => { q('.bt-bar i').style.transform = `scaleX(${v / 1000})`; });
     },
     event(ev) {
       switch (ev.type) {

@@ -8,7 +8,7 @@ import argparse, mimetypes, pathlib, re, sys, time, urllib.parse
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 ap = argparse.ArgumentParser(); ap.add_argument('out', nargs='?', default='/tmp/newplayer'); ap.add_argument('--cls', default='warrior'); ap.add_argument('--spec', default=''); ap.add_argument('--minutes', type=float, default=60)
-ap.add_argument('--level', type=int, default=1); ap.add_argument('--every', type=float, default=0, help='a picture of the play itself every so many game seconds'); ap.add_argument('--dist', default=str(ROOT / 'dist')); ap.add_argument('--real', type=float, default=100, help='stop after so many real minutes'); a = ap.parse_args()
+ap.add_argument('--level', type=int, default=1); ap.add_argument('--path', default=''); ap.add_argument('--every', type=float, default=0, help='a picture of the play itself every so many game seconds'); ap.add_argument('--dist', default=str(ROOT / 'dist')); ap.add_argument('--real', type=float, default=100, help='stop after so many real minutes'); a = ap.parse_args()
 OUT = pathlib.Path(a.out); OUT.mkdir(parents=True, exist_ok=True); DIST = pathlib.Path(a.dist)
 def handle(route):
     p = urllib.parse.urlparse(route.request.url).path.lstrip('/') or 'index.html'
@@ -26,7 +26,7 @@ STATE = """() => { const g = game, w = g.world, p = w && w.player; if (!p) retur
  const Q = Object.fromEntries(Object.entries(p.quests || {}).filter(([, v]) => v && v.s !== 'done').map(([k, v]) => [k, v.s + ':' + (v.n || 0) + (v.i != null ? '/' + v.i : '')]));
  let near = null; for (const e of w.enemies) { if (e.dead || e.state === 'spawn') continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (!near || d < near.d) near = { d, x: e.x, z: e.z, id: e.id, type: e.type, hurt: e.hp < e.maxHp }; }
  const sc = g.scene && g.scene.state ? g.scene.state() : {}; const go = [...document.querySelectorAll('#quest-track .qt')].map((e) => ({ t: e.innerText.replace(/\\s+/g, ' ').slice(0, 110), go: vis(e.querySelector('.qt-go')) && !e.querySelector('.qt-go').classList.contains('no') }));
- const gw = document.getElementById('guide-walk'); return { mode: g.mode, map: w.map && w.map.id, x: p.x, z: p.z, hp: p.hp / p.stats.maxHp, lv: p.level, xp: p.xp, dead: !!p.dead, job: [!!p.job1, p.spec || '', p.talentPoints || 0], pts: +((document.querySelector('#sp-note:not(.hidden)') || {}).innerText || '').replace(/\\D+/g, ' ').trim().split(' ')[0] || 0, gold: p.gold, Q, near, load: !!sc.load, moment: !!document.querySelector('#moment.on'), go, walk: (!!gw && !gw.classList.contains('hidden')) || /Stop/.test((document.getElementById('walk-there') || {}).textContent || ''), time: w.time, safe: !!(w.map && w.map.safe),
+ const gw = document.getElementById('guide-walk'); return { mode: g.mode, map: w.map && w.map.id, x: p.x, z: p.z, hp: p.hp / p.stats.maxHp, lv: p.level, xp: p.xp, dead: !!p.dead, job: [!!p.job1, p.spec || '', p.talentPoints || 0], pts: p.skillPoints || 0, gold: p.gold, Q, near, load: !!sc.load, moment: !!document.querySelector('#moment.on'), go, walk: (!!gw && !gw.classList.contains('hidden')) || /Stop/.test((document.getElementById('walk-there') || {}).textContent || ''), time: w.time, safe: !!(w.map && w.map.safe),
   pop: [...document.querySelectorAll('.modal, [data-esc]')].filter(vis).map((e) => (e.id || e.className) + '').slice(0, 4), tut: g.tutor && g.tutor.active, tw: (document.querySelector('#tutor .tu-title') || {}).innerText || '', gpu: (() => { try { const i = g.renderer.renderer.info; return [i.memory.geometries, i.memory.textures, i.programs.length, g.renderer.scene ? (() => { let n = 0; g.renderer.scene.traverse(() => n++); return n; })() : 0, document.getElementsByTagName('*').length]; } catch { return 0; } })(), mem: performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : 0, holes: /undefined|NaN|\\[object/.test(document.body.innerText) }; }"""
 FLOOR = """() => { const w = game.world, D = w.delve, P = w.map && w.map.dun, p = w.player; if (!D || !P || !D.seen) return false; const W = P.walk[0].length, H = P.walk.length, C1 = (P.cell || 2);
   const cx = Math.max(0, Math.min(W - 1, Math.floor((p.x - P.x0) / C1 + 0.5))), cz = Math.max(0, Math.min(H - 1, Math.floor((p.z - P.z0) / C1 + 0.5))), goal = new Set(); P.rooms.forEach((r, i) => { if (D.seen[i] !== '2') goal.add(Math.round((r.z - P.z0) / C1) * W + Math.round((r.x - P.x0) / C1)); });
@@ -72,6 +72,13 @@ with sync_playwright() as pw:
         if fs and s['mode'] == 'play':
             if fs in ('none', 'bite', 'fight'): pg.keyboard.press('f')
             step(0.6); continue
+        # a path to choose: the one asked for with --path, else the first; picked, then confirmed
+        if J("() => !!document.querySelector('#spec-pop:not(.hidden) button[data-spec]:not([disabled])')"):
+            snap('choose_path')
+            for _ in range(2):
+                b = pg.query_selector(f"#spec-pop button[data-spec='{a.path}']") if a.path else None; b = b or pg.query_selector('#spec-pop button[data-spec]')
+                if b: r = b.bounding_box(); pg.mouse.click(r['x'] + r['width'] / 2, min(r['y'] + r['height'] / 2, 718)); step(0.5)
+            say(at(), 'path', J('() => game.world.player.spec')); continue
         g = (s['Q'], s['lv'], s['map'], s['job'])
         if repr(g) != sig: sig = repr(g); moved = game_t; giveup = {k: v for k, v in giveup.items() if ' / ' in k}
         if game_t - moved > 180:

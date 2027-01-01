@@ -1,5 +1,14 @@
 [
  {
+  "version": "2.113.2",
+  "title": "Nothing in the way",
+  "items": [
+   "Choosing your path: each path's button is always in sight. On a small screen all three were under the edge.",
+   "A collection hunt shows its steps for a few seconds, then only what to do now, in one line. The card used to cover the fight.",
+   "A boss's words stand under its health, its break bar and the clock, and no longer cover them."
+  ]
+ },
+ {
   "version": "2.113.1",
   "title": "A fairer first floor",
   "items": [

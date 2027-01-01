@@ -985,6 +985,7 @@ function start(hot = {}) {
     startGuidePoint(T.x, T.z, name); guideWalk.auto = true;
     if (autoWalk.last) autoWalk.endAt = { x: T.x, z: T.z, r: Math.max(1.5, (T.r || 2) - 0.5) };
   }
+  const troveSeen = { name: '', at: 0 };
   const beenTo = new Set(); // (2.112.4) the places whose name has stood across the screen since the game was opened
   const oreSaid = new Set();
   let mkEl = null, mkT = 0; // (2.14.6) the Multi Kill line
@@ -11403,6 +11404,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     let el = $('trove-prompt');
     const P = world && mode === 'play' ? trovePrompt(world, (s) => (s === 'Space' ? 'Space' : slotKey(s) || s)) : null;
     const pk = P ? P.html + P.color + !!P.urgent + (P.steps ? P.at + '|' + P.done.join('') + '|' + (P.secs == null ? '' : Math.ceil(P.secs)) : '') : '';
+    // (2.113.2) the whole list while there is time to read it, then only what to do now and the clock, in one line: the card lay over the hero and the fight it was about
+    { const name = P && P.steps ? P.title : ''; if (name !== troveSeen.name) { troveSeen.name = name; troveSeen.at = performance.now(); } if (el) el.classList.toggle('slim', !!name && performance.now() - troveSeen.at > 7000); }
     if (pk === trovePromptKey) return;
     trovePromptKey = pk;
     if (!el) { el = document.createElement('div'); el.id = 'trove-prompt'; el.setAttribute('role', 'status'); document.body.appendChild(el); }

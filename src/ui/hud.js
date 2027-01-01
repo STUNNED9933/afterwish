@@ -2519,11 +2519,18 @@ export class Hud {
     }
     if (ev.title) this.danceNow = { id: ev.id, title: ev.title, do: ev.do, until: performance.now() + 12000, n: (this.danceN = (this.danceN || 0) + 1) };
   }
+  /** (2.113.2) A boss's words stand under its bar, its break and its clock: in a window 720 high they lay over all three. */
+  placeSay(dialog) {
+    const el = $('boss-say'), B = $('boss-box'); if (!el) return;
+    const r = !dialog && B && !B.classList.contains('hidden') ? B.getBoundingClientRect() : null, z = parseFloat(getComputedStyle(el).zoom) || 1;
+    el.style.top = r && r.height > 20 && r.bottom + 8 > window.innerHeight * 0.23 ? `${Math.round((r.bottom + 8) / z)}px` : '';
+  }
   bossSay(name, text, secs = 4.5, dialog = false) {
     const el = document.getElementById('boss-say');
     if (!el) return this.hint(name ? `${name}: "${text}"` : text, secs);
     this.saidAt = performance.now();
     el.innerHTML = name ? `<b>${escT(name)}</b><span>\u201c${escT(text)}\u201d</span>` : `<span class="told">${escT(text)}</span>`;
+    this.placeSay(dialog); clearInterval(this.sayAgain); { let n = 0; this.sayAgain = setInterval(() => { this.placeSay(dialog); if (++n > 9) clearInterval(this.sayAgain); }, 300); } // (the bar may come in with the words)
     el.classList.toggle('dialog', !!dialog); // (2.16.8) between phases: larger, low on the screen, the letters coming in
     clearInterval(this.typeT);
     if (dialog && !matchMedia('(prefers-reduced-motion: reduce)').matches) {

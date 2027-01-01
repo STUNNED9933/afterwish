@@ -4200,6 +4200,8 @@ body:not([data-mode="play"]) #playtest-pill { display: none; }
 #trove-prompt .tp-steps li.now b.ok { color: #8ff0a4; } #trove-prompt .tp-steps li.now b.warn { color: #ff9a8a; }
 #trove-prompt .tp-steps li.done { color: #7fae8a; }
 #trove-prompt .tp-steps li.done i { border-color: #4f9a66; color: #8ff0a4; }
+#trove-prompt.steps.slim { width: auto; max-width: min(620px, 92vw); padding: 5px 14px 5px 8px; border-radius: 999px; display: flex; flex-direction: row-reverse; align-items: center; gap: 14px; background: rgba(9, 12, 20, 0.8); } /* (2.113.2) */
+#trove-prompt.slim .tp-head { margin: 0; } #trove-prompt.slim .tp-head b { display: none; } #trove-prompt.slim .tp-steps li:not(.now) { display: none; } #trove-prompt.slim .tp-steps li.now { font-size: 14.5px; align-items: center; }
 #trove-prompt.steps.urgent { font-size: inherit; padding: 12px 18px 14px; }
 #trove-prompt.steps.urgent .tp-steps li.now { font-size: 24px; }
 #trove-prompt.steps.urgent .tp-steps li.now b.now { font: italic 800 32px/1 var(--display); color: #fff; text-shadow: 0 0 14px var(--c, #ffd98a); }
@@ -4617,6 +4619,9 @@ body.is-down #world-ui { filter: grayscale(1); }
 #ap-panel .sg-res { font: 700 15px var(--body); color: #ffd877; text-align: right; }
 /* (14 Dec) the paths, at the instructor */
 #spec-pop .mp-card { width: min(980px, calc(100vw - 32px)); }
+/* (2.113.2) each path's own button stays in sight, whatever the height of the window: at 1280 by 720 all three were under the edge, and nothing said to scroll */
+#spec-pop .spec-card { overflow: visible; }
+#spec-pop .spec-card > button[data-spec] { position: sticky; bottom: 0; z-index: 3; align-self: stretch; box-shadow: 0 -14px 18px 4px rgba(14, 17, 26, 0.92), 0 8px 0 10px rgba(14, 17, 26, 0.92); }
 
 /* (15 Dec) Character select and creation (ui/chars.js), as MapleStory's: the characters standing, breathing */
 #chars, #charmake { position: fixed; inset: 0; z-index: 30; overflow: hidden; color: #f2f4f8; background: #0a0e18; } /* (2.6.2) opaque from the first frame: before its painting loaded, the game and its HUD showed through */

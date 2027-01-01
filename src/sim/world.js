@@ -220,6 +220,7 @@ import { emberMethods, cleanEmber, burnExtra, DRAUGHT, roadRes } from './emberro
 import { danceMethods, dancesOf, SHARED } from './dance.js'; // (2.39.0) the bosses' own dances
 import { kindledMethods } from './kindled.js'; // (2.16.8) Burning heroes' Kindled gear
 import { worldBossMethods, cleanWorldBoss } from './worldboss.js'; // (2.20.0) the World Boss
+import { battleMethods, buildBattleMap } from './battles.js'; // (2.114.0) the locals' own battles
 import { floorMethods, buildFloorMap, dunClamp, cleanFloors, floorEven } from './floors.js'; // (30 Dec) the floors: not open yet
 import { gauntletMethods, cleanGauntlet } from './gauntlet.js'; // (2.16.0) the Echo Gauntlet, in place of the Ring's waves // (2.16.0) Bossing 2.0: lives, the Break, signature mechanics, results
 import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
@@ -2376,6 +2377,7 @@ export class World {
         case 'mount': this.mountCmd(c); break; // (2.103.0) sim/mounts.js
         case 'asked': sayAsked(this, c.id); break; // (2.102.0) sim/asked.js
         case 'lifeDone': this.lifeDone(String(c.id || '')); break; // (2.94.0) sim/lives.js
+        case 'battle': if (c.do === 'enter') this.enterBattle(String(c.id || '')); else if (c.do === 'leave') this.battleLeave(); else if (c.do === 'again') this.battleAgain(); else if (c.do === 'skip') this.battleSkip(); else if (c.do === 'ready' && this.delve && this.delve.battle && this.delve.state === 'hold') this.delve.clock = 1e6; break; // (2.114.0) sim/battles.js
         case 'floor': if (c.do === 'enter') this.enterFloor(c.n); else if (c.do === 'leave') this.floorLeave(); else if (c.do === 'taught') this.floorRec(this.player).taught = true; break; // (2.107.0) sim/floors.js
         case 'spirit': if (c.do === 'enter') this.enterFloor(c.tier); break; // (2.107.0: it was the halls) (2.21.0) draw the Sleeping Blade (sim/spirit.js)
         case 'enterDelve':
@@ -5634,7 +5636,7 @@ export class World {
     if (p.woundT > 0) p.woundT -= dt; // (1.10.3)
     if (p.arriveT > 0) p.arriveT -= dt; // (1.45)
     if (p.shop && p.shop.owned && p.shop.owned.length !== p.shopSeen) { p.shopSeen = p.shop.owned.length; this.shopSync(p); } // (1.46) the account's prizes reach this hero
-    if (this.delve && this.map.id === 'delve' && this.cur === this.heroes[0]) { if (this.delve.floor) this.floorStep(dt); else this.stepDelve(dt); } // (2.21.0) a Spirit Realm run is a delve with a clock (sim/spirit.js)
+    if (this.delve && this.map.id === 'delve' && this.cur === this.heroes[0]) { if (this.delve.battle) this.battleStep(dt); else if (this.delve.floor) this.floorStep(dt); else this.stepDelve(dt); } // (2.21.0) a Spirit Realm run is a delve with a clock (sim/spirit.js)
     if (this.map && this.map.id === 'keep' && !this.edricHere && this.mode === 'explore' && (this.cur === this.heroes[0] || this.travelHook) && this.questState('edric') === 'active') this.spawnEdric(); // (0.58.1) on the server: anyone who has the quest
     if (p.barrage) {
       // Barrage: the next arrow when its moment comes, at the same target if it still stands, else the nearest.
@@ -8151,6 +8153,10 @@ export class World {
           used = true;
           if (q.twist) this.twistKill(id, q, st, data); // (1.80) the leader or thief down; the streak
         }
+      } else if (kind === 'battle' && g.battle) { // (2.114.0) a battle beside the locals won (sim/battles.js)
+        if (g.battle !== data.id) continue;
+        hit = true;
+        st.n = 1;
       } else if (kind === 'spirit' && g.spirit) { // (2.21.0) a Spirit Realm run cleared
         hit = true;
         st.n = 1;
@@ -8799,7 +8805,7 @@ export class World {
     const p = this.player;
     if (!on) { p.sceneT = 0; return; }
     p.sceneT = SCENE.max;
-    if (this.mode !== 'explore' || this.trial || !this.map || this.map.safe) return;
+    if (this.mode !== 'explore' || this.trial || !this.map || this.map.safe || (this.delve && this.delve.battle)) return;
     let n = 0;
     for (const e of this.enemies) {
       if (e.dead || e.ally || e.def.boss || e.def.dummy || e.remnant || dist(e.x, e.z, p.x, p.z) > SCENE.clear) continue;
@@ -12845,6 +12851,7 @@ export class World {
   /** Begin a delve on this World. On the server, in the delve's own copy. */
   startDelve(delve) {
     this.delve = delve;
+    if (delve.battle) { this.loadMap('delve', delve.from); return this.battleSpawn(); } // (2.114.0) sim/battles.js
     if (delve.floor) { this.loadMap('delve', delve.from); return this.floorSpawn(); } // (30 Dec) sim/floors.js
     this.loadMap('delve', 'asterfell');
     this.delveSpawn();
@@ -16531,6 +16538,7 @@ export class World {
         e.kz *= f;
         if (Math.abs(e.kx) + Math.abs(e.kz) < 0.2) e.kx = e.kz = 0;
       }
+      if (e.war && this.warStep(e, dt)) continue; // (2.114.0) at the locals (sim/battles.js)
       if ((e.def.thief || e.qThief) && !e.cornered) {
         this.stepThief(e, dt); // (1.80) a quest's thief runs the same way; (1.85) until it is cornered
         continue;
@@ -17143,7 +17151,7 @@ inTown() {
     if (this.map && this.mode === 'explore' && !this.trial && !this.instanced()) this.chestMaps[this.map.id] = { chests: this.chests, refill: this.chestRefill || [] };
     if (id !== 'delve' && this.delve && this.delve.floor) { const D = this.delve; if (D.state !== 'done') this.emit('floorEnd', { won: false, n: D.floor, secs: Math.round(D.clock * 10) / 10, stars: 0, limit: D.limit, fell: !!(this.player && this.player.bossLives <= 0), left: true }); }
     if (id !== 'delve' && this.delve) this.delve = null; // leaving a delve ends it (0.46)
-    const map = (this.map = id === 'delve' && this.delve ? (this.delve.floor ? buildFloorMap(this.delve) /* (2.107.0) */ : buildDelveRoom(this.delve.route[this.delve.room], this.delve.seed + this.delve.room)) : id === KEEP.map ? buildKeepMap(keepStage(this.player.keep)) : buildMap(id)); // (0.82.1) the keep, as grown
+    const map = (this.map = id === 'delve' && this.delve ? (this.delve.battle ? buildBattleMap(this.delve) : this.delve.floor ? buildFloorMap(this.delve) /* (2.107.0) */ : buildDelveRoom(this.delve.route[this.delve.room], this.delve.seed + this.delve.room)) : id === KEEP.map ? buildKeepMap(keepStage(this.player.keep)) : buildMap(id)); // (0.82.1) the keep, as grown
     const actor = this.cur;
     const p = this.player;
     this.radius = map.radius;
@@ -18507,6 +18515,7 @@ Object.assign(World.prototype, emberMethods); // (2.38.0) sim/emberroad.js
 Object.assign(World.prototype, danceMethods); // (2.39.0) sim/dance.js
 Object.assign(World.prototype, kindledMethods); // (2.16.8) sim/kindled.js
 Object.assign(World.prototype, gauntletMethods); // (2.16.0) sim/gauntlet.js
+Object.assign(World.prototype, battleMethods); // (2.114.0) sim/battles.js
 Object.assign(World.prototype, floorMethods); // (30 Dec) sim/floors.js
 Object.assign(World.prototype, worldBossMethods); // (2.20.0) sim/worldboss.js
 Object.assign(World.prototype, followMethods); // (1.72) sim/follows.js

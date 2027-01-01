@@ -39,3 +39,18 @@ export function reHue(material, hue = 0, sat = 1, lift = 1) {
   material.customProgramCacheKey = () => prevKey + '|aw-rehue';
   return material;
 }
+
+/** (2.114.0) Only the strong reds (a keep's crimson cloth) in another colour: skin, hair and leather are paler or browner than that, and stay. */
+export function reCloth(material, hue = 0.6) {
+  if (material.userData.cloth) return material; material.userData.cloth = true; const prev = material.onBeforeCompile, prevKey = material.customProgramCacheKey ? material.customProgramCacheKey() : '';
+  material.onBeforeCompile = (sh, r) => {
+    if (prev) prev(sh, r); sh.uniforms.uCloth = { value: hue };
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uCloth;').replace('#include <map_fragment>', `#include <map_fragment>
+  {
+    vec3 c = diffuseColor.rgb; float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b)), d = mx - mn, s = mx > 0.0001 ? d / mx : 0.0, h = d > 0.0001 && mx == c.r ? (c.g - c.b) / d / 6.0 : 1.0;
+    float k = smoothstep(0.66, 0.8, s) * (h > 0.0 ? 1.0 - smoothstep(0.014, 0.034, h) : 1.0 - smoothstep(0.07, 0.1, -h)); vec3 p = abs(fract(vec3(uCloth) + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
+    diffuseColor.rgb = mix(c, mx * 0.95 * mix(vec3(1.0), clamp(p - 1.0, 0.0, 1.0), s * 0.74), k);
+  }`);
+  };
+  material.customProgramCacheKey = () => prevKey + '|aw-cloth'; return material;
+}

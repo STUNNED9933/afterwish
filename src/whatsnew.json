@@ -1,5 +1,15 @@
 [
  {
+  "version": "2.114.0",
+  "title": "The bell at the Dusk Gate",
+  "items": [
+   "From level 8, Elder Wren hears the bell at the Dusk Gate. Captain Oda and her watch are fighting there, and for the first time you see them do it.",
+   "They win, and then far more come than they can hold. Then it is your turn, with the whole crowd in front of you.",
+   "They fight on beside you, and their blows count. Two tallies at the top show what you felled and what all five of them did together.",
+   "At the end comes the one who leads them. Press Esc to skip the scene, and try again at once if you fall."
+  ]
+ },
+ {
   "version": "2.113.3",
   "title": "Go finds Edric",
   "items": [

@@ -1310,6 +1310,13 @@ export const QUESTS = {
     done: "So now you know. There was a queen and a sick child and a star. Her name was Maren, and this was the last nice corner of her kingdom.\n\nShe had a nurse to look after the baby, and that was me. I'm sorry, love, I really can't do any more of this today.",
     reward: { exp: 0.7, gold: 80, tickets: 1 },
   },
+  duskbell: {
+    // (2.114.0) Ko Ko, 1 January 2027: players "never once saw how strong the locals in this world of afterwish are". The watch, at its best and losing, and then the hero beside it (sim/battles.js)
+    giver: 'wren', level: 8, minLevel: 8, after: 'stones', name: 'The Bell at the Dusk Gate', goal: { battle: 'dusk' },
+    offer: "Can you hear that? That's the bell at the Dusk Gate, and it's only meant to ring the once, when the watch goes on. That's four times now.\n\nCaptain Oda's been on that gate for nineteen years and she's never asked anybody for help, not even when the roof came down on her. So if she's ringing it then something's really wrong. Go, love. Please, go now!",
+    done: "Oda came by before you did. She sat in that chair with her helmet on her knees and she didn't say anything for the longest time, and then she said \"I've never seen anybody fight like that,\" and she's stood in a line with the Queen's own guard.\n\nA banner from the Keep, though, and all of them walking in step. Somebody up there's started giving orders again. I don't like that at all.",
+    reward: { exp: 1, gold: 220, item: 2 },
+  },
   calling: {
     // (1.91) the First Job, as a step of the story: at level 10 Wren sends you to your class's instructor by the well,
     // who sets a short test and then hands over R, A, S and T together. Not offered to a hero who has it already.

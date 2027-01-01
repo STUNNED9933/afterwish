@@ -61,6 +61,7 @@ for (const t of TRY_NEW.filter((x) => x.lands)) for (const as of [t.spec, 'bulwa
   if (t.lands === 'top') ok(w.map.id === 'skyroad' && w.player.level === 200, `${t.id} as ${as}: on the Sky Road at 200`, w.map.id);
   if (t.lands === 'packs') ok(w.map.id === 'palekeep' && w.enemies.filter((e) => !e.dead && e.pack).length > 20, `${t.id} as ${as}: packs in the Pale Keep`, w.enemies.length);
   if (t.lands === 'lacuna') ok(w.map.id === 'glade' && w.player.level === 176, `${t.id} as ${as}: in the glade at 176`, w.map.id);
+  if (t.lands === 'battle') ok(w.delve && w.delve.battle && w.delve.band.length === 5, `${t.id}: at the gate, with the watch`, w.map.id); // (2.114.0)
   if (t.lands === 'path' && as === t.spec) ok(w.map.id === 'town' && !w.player.spec && !w.specNeedsTrial() && w.player.level === 30, `${t.id}: a path to choose, and nothing in the way`, `${w.player.level} ${w.player.spec}`);
   if (t.lands === 'start') ok(w.map.id === 'town' && w.player.level === 1, `${t.id} as ${as}: in town at level 1`, w.player.level);
   if (t.lands === 'dream') ok(w.map.id === 'town' && LIVES[as] && LIVES[as].length > 0, `${t.id} as ${as}: in town, and there is a dream to have`);

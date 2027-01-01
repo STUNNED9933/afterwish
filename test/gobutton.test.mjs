@@ -10,7 +10,7 @@ import { GATES } from '../src/sim/gates.js';
 import { realmHero } from '../src/sim/realmhero.js';
 import { storiesStep, guideTo, guideTarget, questWants, notReadyWhy } from '../src/ui/guide.js';
 const main = fs.readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'), from = main.indexOf('function questWindow('), body = main.slice(from, main.indexOf('let goFor', from));
-const WINDOWS = ['expedition', 'spirit', 'weave', 'pattern', 'mend', 'stories'];
+const WINDOWS = ['expedition', 'battle' /* (2.114.0) Go takes you there */, 'spirit', 'weave', 'pattern', 'mend', 'stories'];
 let good = 0; const bad = [], ok = (c, w) => { if (c) good++; else bad.push(w); };
 for (const k of WINDOWS) ok(body.includes(`g.${k}`), `a quest to ${k} opens its window`);
 const LACUNA_AT = GATES.lacuna.level; // (nobody is in Lacuna below its gate's level)

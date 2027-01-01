@@ -359,6 +359,7 @@ function goalWords(q) {
   if (g.job) return "Take your First Job: see your instructor by the well in Haven, and pass their test"; // (1.91)
   if (g.upgrade) return "Upgrade a piece of gear at Bram's anvil (in Haven)"; // (1.28)
   if (g.expedition) return 'Open the Expedition (the HUD button) and collect its Seals'; // (2.6.2)
+  if (g.battle) return 'Press Go: it takes you there. Hold it beside the locals'; // (2.114.0)
   if (g.spirit) return 'Draw the Sleeping Blade (More, then Blade) and clear a floor'; // (2.21.0)
   if (g.fish) return g.fish > 1 ? `Catch ${g.fish} fish (any pool)` : 'Catch a fish (any pool)'; // (2.4.2) the angler's
   if (g.gather) return `Bring ${g.gather} ${g.item ? (g.gather > 1 && !/(s|glass)$/.test(g.item) ? g.item.replace(/^(\S+)( of .*)$|^(.*)$/, (_, a, b, c) => (a ? `${a}s${b}` : `${c}s`)) : g.item).toLowerCase() : 'of them'}, from ${g.enemy ? plural(ENEMIES[g.enemy].name) : 'enemies'}${g.map ? ' in ' + MAPS[g.map].name : ''}`; // (2.4.2) a road quest's "bring me these"
@@ -3362,6 +3363,7 @@ export class Hud {
     document.body.classList.toggle('tags-fighting', fighting);
     // (0.81) the Wishkeep's heroes, and (when hurt or in a Tide) its buildings, with the same plates
     for (const tr of world.troops || []) list.push({ pid: 'troop:' + tr.id, name: tr.name, level: `level ${tr.lvl}`, dead: !!tr.dead, hp: tr.hp, maxHp: tr.maxHp, x: tr.x, z: tr.z, troop: true, color: tr.rar ? RARITIES[tr.rar].color : null }); // (0.82) in their rarity's colour
+    for (const f of (world.delve && world.delve.band) || []) list.push({ pid: 'troop:b_' + f.id, name: f.name, level: '', dead: !!f.down, hp: f.hp, maxHp: f.maxHp, x: f.x, z: f.z, troop: true, color: null }); // (2.114.0)
     const night = world.tide && world.tide.state === 'on';
     for (const b of world.keepBuilds || []) {
       if (!night && b.hp >= b.max) continue;
@@ -3391,7 +3393,7 @@ export class Hud {
         t.lfg.textContent = L ? `Looking for a party${L.why && L.why !== 'any' ? `: ${({ level: 'levelling', quests: 'quests', breach: 'a Breach', wyrm: 'a wild dragon', boss: 'a boss' })[L.why] || ''}` : ''}` : '';
         t.lfg.style.display = L ? '' : 'none';
       }
-      const key = `${a.name} · ${a.level}${a.dead && !a.build ? ' · down' : ''}`;
+      const key = `${a.name}${a.level ? ` · ${a.level}` : ''}${a.dead && !a.build ? ' · down' : ''}`;
       // (1.21) a player's rank: their account's best, in its colour, their name in it too; and on a class weaker than
       // their best, that class's rank beside it (so no one is carried on a rank that isn't theirs here)
       const rk = !a.troop && !a.build && !a.echo && this.rankFor ? this.rankFor(a.pid) : null;

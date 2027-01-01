@@ -164,6 +164,9 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The bell at the Dusk Gate (2.114.0)
+Ko Ko: players "never once saw how strong the locals in this world of afterwish are", so they have "nothing to compare their strength with". In the whole road from 1 to 200 nobody but the player ever lifted a weapon in front of them. Now somebody does: `src/sim/battles.js`, a battle in three parts, all of it really fought by the same rules on the same ground. You watch the locals win and then lose (34 s, Esc skips); then it is yours, with those still standing beside you and both tallies on screen; then whoever leads the enemy, whom their captain has been hitting to no great effect. Nobody is killed. A local needs about 18 s for an ordinary enemy there, their captain a third of that; an average player's hands fell about 68 to all five locals' 16, in about 40 s (`node tools/battlefit.mjs`). It is a delve with `battle` set, so it is a copy of its own on the server world. A new battle is one entry in `BATTLES` and its words in `src/ui/battle.js`. The watch wears blue (`reCloth`, render/rehue.js). `?try=battle`. `test/battle.test.mjs`.
+
 ### Go finds Edric (2.113.3)
 A Frostbinder of 48 played by `newplayer.py` stood nine minutes in the Warden's Keep with *Edric's Colours*. Edric was there, 30 m off, but Go looked for a kind of enemy called "edric" and he is a knight with that name (`isNamed` in `ui/guide.js`). Of 274 quests with something to fight he was the only one lost this way; `test/gobutton.test.mjs` had let him off, and does not now. The path cards say physical or magic, melee or ranged (`WAY` in `pathcard.js`; the Dawnwing is the one magic melee, the Corsair both), where they said "up close".
 

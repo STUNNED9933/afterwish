@@ -1,0 +1,68 @@
+// (2.114.0) A battle beside the locals, on screen (sim/battles.js): the scene you watch, with its words under the picture; then the two tallies, yours and theirs; and the card at the end.
+import { BATTLES } from '../sim/battles.js';
+import { NPCS } from '../sim/story.js';
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+/** Said once it is over: [who, what, how]. {mine} and {theirs} are the night's real numbers. */
+export const AFTER = {
+  dusk: (n) => [
+    ['', 'It goes quiet. One after another they get up, the way they always do, and they turn round and walk back up the road. Not one of them looks at the gate.'],
+    ['bt_ned', `I was counting. All five of us together, Captain, we got ${n.theirs}. And then ${n.mine} for the one who just walked out of the gate. ${n.mine}!`, { view: 'close' }],
+    ['bt_merrit', "I've been on this gate since I was sixteen, and I thought I was getting pretty good at it.", { view: 'close' }],
+    ['bt_oda', "You are good at it, and that's what frightens me, because I was about to lose this gate. Nineteen years, and it was going to be tonight.", { view: 'close' }],
+    ['bt_oda', "So thank you. I don't get to say that very often, and I've never once had to say it to somebody fighting next to me.", { view: 'close' }],
+    ['bt_oda', "That was the Keep's banner, and they were walking in step. Somebody up there is giving them orders. Please go and tell Elder Wren, I need to get these two home.", { view: 'close' }],
+  ],
+};
+/** The locals as people who can speak. */
+export const FOLK = Object.fromEntries(Object.values(BATTLES).flatMap((B) => B.band.map((b) => ['bt_' + b.id, { name: b.name, role: b.lead ? 'Captain of the watch' : 'Of the watch' }])));
+
+export function makeBattleUi({ world, hud, sfx, renderer, send, later, lines, setAfter, portraits, calm, up, canLeave, img, go }) {
+  for (const k in FOLK) { if (!NPCS[k]) NPCS[k] = { ...FOLK[k], look: {} }; portraits.add(k); }
+  const el = document.createElement('div'); el.id = 'battle'; el.className = 'hidden'; document.body.appendChild(el);
+  el.innerHTML = `<div class="bt-top"></div><div class="bt-low"></div><p class="bt-sub" role="status" aria-live="polite"></p><button type="button" class="ghost bt-skip">Skip <kbd>Esc</kbd></button>
+    <div class="bt-hud" role="group" aria-label="The battle"><b class="bt-name"></b><div class="bt-bar"><i></i></div><div class="bt-tally"><span class="bt-you"><small>You</small><b>0</b></span><span class="bt-left"></span><span class="bt-they"><b>0</b><small>The watch, all five</small></span></div></div>
+    <div class="bt-card hidden" role="dialog" aria-label="The battle is over" data-esc></div>`;
+  const q = (s) => el.querySelector(s), was = {}, put = (k, v, f) => { if (was[k] !== v) { was[k] = v; f(v); } }; let told = null, upFor = 0, subT = 0, end = null;
+  const now = () => { const w = world(), D = w && w.delve; return D && D.battle && w.map && w.map.id === 'delve' ? D : null; };
+  const words = (who, text) => { const s = q('.bt-sub'); s.innerHTML = `${who ? `<b>${esc(who)}</b>` : ''}<span>${esc(text)}</span>`; s.classList.toggle('told', !who); s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); subT = 2.2 + text.length * 0.055; };
+  const skip = () => { const D = now(); if (D && (D.state === 'watch' || D.state === 'hold')) { sfx.ui(); send({ type: 'battle', do: 'skip' }); } };
+  q('.bt-skip').addEventListener('click', skip);
+  addEventListener('keydown', (e) => { const D = now(); if (!D || el.classList.contains('hidden') || (D.state !== 'watch' && D.state !== 'hold') || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) skip(); } else if (!/^F\d+$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); } }, true);
+  const ring = (n) => { if (sfx.note) for (let i = 0; i < n; i++) { sfx.note('bells', 50, { vol: 0.3, delay: i * 0.85, dur: 2.6, wet: 0.5 }); sfx.note('bells', 57, { vol: 0.12, delay: i * 0.85, dur: 2, wet: 0.5 }); } }; // the gate's bell
+  const leave = () => { q('.bt-card').classList.add('hidden'); end = null; send({ type: 'battle', do: 'leave' }); };
+  addEventListener('keydown', (e) => { if (q('.bt-card').classList.contains('hidden') || e.repeat) return; if (e.key === 'Escape' || e.key === 'f' || e.key === 'F' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); sfx.ui(); if (end && !end.won && e.key !== 'Escape') again(); else leave(); } }, true);
+  const again = () => { const id = end && end.id; q('.bt-card').classList.add('hidden'); end = null; send({ type: 'battle', do: 'again', id }); };
+  function card(ev) {
+    end = ev; const B = BATTLES[ev.id], c = q('.bt-card'), all = B.band.length, each = ev.theirs > 0 ? Math.round((ev.mine * all) / ev.theirs) : 0, w = (n) => `${Math.max(4, Math.round((100 * n) / Math.max(1, ev.mine, ev.theirs)))}%`;
+    c.innerHTML = ev.won ? `<h3>${esc(B.name)} is held</h3><div class="bt-rows"><div class="mine"><span>You</span><i style="width:${w(ev.mine)}"></i><b>${ev.mine}</b></div><div><span>All ${all} of the watch</span><i style="width:${w(ev.theirs)}"></i><b>${ev.theirs}</b></div></div>${each >= 3 ? `<p>You did the work of <b>${each}</b> of them, and they are good at this.</p>` : ''}<button type="button" class="primary" data-go="leave">Back to Haven <kbd>F</kbd></button>`
+      : `<h3>The gate is lost</h3><p>They carried you home. The bell is still ringing.</p><div class="bt-two"><button type="button" class="ghost" data-go="leave">Back to Haven <kbd>Esc</kbd></button><button type="button" class="primary" data-go="again">Try again <kbd>F</kbd></button></div>`;
+    c.classList.remove('hidden');
+    for (const b of c.querySelectorAll('[data-go]')) b.addEventListener('click', () => { sfx.ui(); if (b.dataset.go === 'again') again(); else leave(); });
+  }
+  return {
+    get on() { return !!now(); }, now, get watching() { const D = now(); return !!D && (D.state === 'watch' || D.state === 'hold'); },
+    spot(id) { const D = now(), f = D && id && id.startsWith('bt_') ? (D.band || []).find((x) => 'bt_' + x.id === id) : null; return f ? { x: f.x, y: 2.5, z: f.z } : null; },
+    frame(dt) {
+      const D = now(); put('on', !!D, (v) => { el.classList.toggle('hidden', !v); document.body.classList.toggle('in-battle', v); if (!v) { told = null; upFor = 0; q('.bt-card').classList.add('hidden'); q('.bt-sub').innerHTML = ''; renderer.sceneView = null; } });
+      const see = !!D && (D.state === 'watch' || D.state === 'hold'); put('see', see, (v) => { document.body.classList.toggle('battle-scene', v); if (!v) { renderer.sceneView = null; q('.bt-sub').classList.remove('in'); } }); if (!D) return; const B = BATTLES[D.battle]; if (!B) return;
+      if (D.state === 'hold' && up()) { upFor += dt; if (upFor > 0.5 && told !== 'up') { told = 'up'; send({ type: 'battle', do: 'ready' }); } }
+      if (see) { const V = D.view || B.watch[0].view; renderer.sceneView = calm() ? { x: 0, z: 2, zoom: 0.72, low: 0, y: 0 } : { x: V[0], z: V[1], zoom: V[2], low: V[3], y: V[3] > 0.25 ? 0.7 : 0 }; }
+      if (subT > 0 && (subT -= dt) <= 0) q('.bt-sub').classList.remove('in');
+      put('name', D.state === 'big' || D.state === 'done' ? '' : B.sub, (v) => { q('.bt-name').textContent = v; }); put('mine', D.mine || 0, (v) => { const b = q('.bt-you b'); b.textContent = v; b.classList.remove('hop'); void b.offsetWidth; if (v) b.classList.add('hop'); }); put('they', D.theirs || 0, (v) => { q('.bt-they b').textContent = v; });
+      const left = Math.max(0, (D.total || 0) - (D.mine || 0) - (D.theirs || 0) + (D.base || 0)); // (what they felled while you watched is theirs, and not of what is left put('left', D.state === 'big' ? 'the leader' : D.state === 'done' ? '' : `${left} left`, (v) => { q('.bt-left').textContent = v; }); put('bar', Math.round((1000 * left) / Math.max(1, D.total || 1)), (v) => { q('.bt-bar i').style.transform = `scaleX(${v / 1000})`; });
+    },
+    event(ev) {
+      switch (ev.type) {
+        case 'battleStart': ring(3); end = null; q('.bt-card').classList.add('hidden'); break;
+        case 'battleSay': { if (/\bbell\b/.test(ev.text)) ring(2); if (ev.scene) { words(ev.name, ev.text); sfx.ui(); break; } const s = this.spot('bt_' + ev.who); words(ev.name, ev.text); void s; break; }
+        case 'battleYours': hud.banner(ev.sub, 'They need you up there. Go!'); sfx.wave(true); hud.screenFlash(0.25); break;
+        case 'battleLot': if (ev.n > 1) { words('', 'More of them, from all three sides.'); sfx.wave(false); } break;
+        case 'battleBig': hud.banner(ev.name, 'He leads them'); sfx.wave(true); renderer.shake = Math.max(renderer.shake || 0, 0.3); break;
+        case 'bandDown': renderer.keepFx({ type: 'troopFall', x: ev.x, z: ev.z }); sfx.hurt ? sfx.hurt() : sfx.ui(); break;
+        case 'bandHit': renderer.keepFx({ ...ev, type: 'troopHit', id: 'b_' + ev.id }); break;
+        case 'battleNo': hud.hint(ev.why, 4); sfx.ui(); break;
+        case 'battleEnd': { if (ev.won) { sfx.levelUp(); hud.screenFlash(0.35); } const A = ev.won && AFTER[ev.id]; later(ev.won ? 1900 : 900, () => { if (!now()) return; if (A) { setAfter(() => card(ev)); lines(A(ev)); } else card(ev); }); break; }
+      }
+    },
+  };
+}

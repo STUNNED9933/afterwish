@@ -106,6 +106,7 @@ import { bossesHtml, doorHtml } from './ui/bosses.js'; // (2.107.0)
 import { BOSS_DIFF, diffShut } from './sim/bossdiff.js'; // (2.107.0)
 import { GAUNTLET, gauntletLevel, weekPlan, G_MODS, BOONS, DEPTH, depthMods, cleanGauntlet } from './sim/gauntlet.js'; // (2.16.0) the Echo Gauntlet
 import { FLOORS, floorLevel, floorSays } from './sim/floors.js'; // (30 Dec)
+import { makeBattleUi } from './ui/battle.js'; // (2.114.0) a battle beside the locals
 import { FloorHud, floorsHtml, floorCardHtml, clock as floorClock } from './ui/floors.js'; // (2.107.0) the Sleeping Blade's floors
 import { WORLD, worldBossName, worldBossKind, wbNow, worldTier, worldPool } from './sim/worldboss.js'; // (2.20.0) the World Boss
 import { LIVES, BOSS_MECH, BOUNTY as BOSS_BOUNTY, bountyFor, bossLevels } from './sim/bossing.js'; // (2.16.0)
@@ -845,6 +846,7 @@ function start(hot = {}) {
     const st = world.player.quests[id], g = (QUESTS[id] && QUESTS[id].goal) || {};
     if (!st || st.s !== 'active') return null;
     if (g.expedition) return () => setMode('expedition');
+    if (g.battle) return () => { const why = net && net.server ? null : world.battleWhy(g.battle); if (why) { hud.hint(why, 4); return; } if (mode !== 'play') setMode('play'); applyNow({ type: 'battle', do: 'enter', id: g.battle }); }; // (2.114.0)
     if (g.spirit) return () => $('btn-spirit').click();
     if (g.weave || g.pattern || g.mend) return () => { openBag('loom'); };
     if (g.stories) { const next = storiesStep(world, g.story); return next ? () => goQuest(next.id) : null; }
@@ -4729,6 +4731,7 @@ if (!open) covers.push(cover(at, true));
   // (0.99) Voices: the people of Haven and the keep greet you, chat as you pass, and call out in the night.
   // ---------------------------------------------------------------------------------------------------------
   const npcSpot = (id) => {
+    if (battleUi && id && id.startsWith('bt_')) return battleUi.spot(id); // (2.114.0) the locals in a battle
     const ob = world && world.map && world.map.obstacles && world.map.obstacles.find((o) => o.kind === 'npc' && o.id === id);
     if (!ob) return null;
     const look = (NPCS[id] && NPCS[id].look) || {};
@@ -4975,6 +4978,7 @@ if (!open) covers.push(cover(at, true));
   const bossOn = () => !!world && !!world.player && world.enemies.some((e) => !e.dead && e.def && e.def.boss && !e.def.dummy && e.aggro && !e.lairHold && Math.hypot(e.x - world.player.x, e.z - world.player.z) < 26);
   function trailFrame(now, force) {
     if (dream.on) return; // (2.111.4) a dream leads you itself (dreamLead)
+    if (battleUi && battleUi.on) { renderer.setTrail(null); renderer.setBeacon(null); trailAim = trailNow = null; return; } // (2.114.0) in a battle they come to you
     const mid = world && world.map ? world.map.id : null;
     if (mid !== trailMap) { trailMap = mid; force = true; } // a new map: the old way means nothing here
     if (!force && now < trailAt) return;
@@ -5253,6 +5257,7 @@ if (!open) covers.push(cover(at, true));
   // another; the game carries on behind them. Each line stays long enough to read, or a click moves on.
   const momentQ = [];
   let momentT = null;
+  let battleUi = null; // (2.114.0) ui/battle.js
   const momentsSeen = new Set();
   /** (1.11.5) Quests whose ':start' scene happens in the boss's room (played on arrival there, not on accepting). */
   const AT_BOSS = new Set(['l2_seneschal', 'l2_regent', 'l3_clockless', 'l3_maelis', 'l4_first', 'l4_kept']);
@@ -11168,6 +11173,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   const floorGo = (n) => { floorCard(null); if (!n) return; floorSel.pick = n; floorSel.page = -1; if (realmOn) { $('realm-floor').value = String(n); applyNow({ type: 'realm', do: 'floor', n }); } else applyNow({ type: 'floor', do: 'enter', n }); };
   setInterval(() => { if ($('floor-pill') && !(world && world.delve && world.delve.floor && world.delve.state === 'done') && !(world && world.map && world.map.id !== 'delve' && $('floor-card') && !$('floor-card').classList.contains('hidden'))) floorPill(null); }, 1000); // (gone with the floor)
   /** (30 Dec) A floor's result: its stars, its time, and on to the next or again (sim/floors.js). null puts it away. */
+  battleUi = makeBattleUi({ world: () => world, hud, sfx, renderer, send: (c) => applyNow(c), later, lines: (L) => playLines(L), setAfter: (f) => { afterMoments = f; }, portraits: PORTRAITS, calm: () => settings.bossCine === 'calm', up: () => mode === 'play' && !(loading && loading.open) }); // (2.114.0) ui/battle.js
   function floorCard(ev) {
     let el = $('floor-card'); if (!ev) { if (el) el.classList.add('hidden'); return floorPill(null); }
     floorPill(ev);
@@ -13297,6 +13303,8 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         renderer.setMap(world.map);
         hud.banner(ev.choice === 'rest' ? 'He lies down' : 'He keeps walking', ev.choice === 'rest' ? 'You have the red scarf. Take it to Pip.' : 'Tell Pip.');
         break;
+      case 'battleStart': case 'battleYours': case 'battleSay': case 'battleLot': case 'battleBig': case 'battleEnd': case 'battleNo': case 'bandHit': case 'bandDown': // (2.114.0) ui/battle.js
+        if (net && ev.hero !== undefined && ev.hero !== net.pid) break; battleUi.event(ev); break;
       case 'floorStart': // (30 Dec) the floors (sim/floors.js)
         floorCard(null); hud.banner(`Floor ${ev.n}${ev.wall === 'big' ? ': a big wall' : ev.wall ? ': a wall' : ev.twist ? `: ${ev.twist}` : ''}`, ev.say || (ev.wall ? `${ev.boss} waits at the end of this one.` : 'Fill the gauge, and the blade takes you to its boss.')); sfx.wave(!!ev.wall); if (!realmOn || realmTryNow) teach('spiritfloor');
         break;
@@ -15601,7 +15609,7 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     hud.update(world, renderer, dt);
     cancelFrame(dt); // (2.72.0)
     if (dmgLines) dmgLines.tick(dt, (x, y, z) => renderer.project(x, y, z)); // (2.72.0)
-    floorHud.step(world);
+    floorHud.step(world); battleUi.frame(dt); // (2.114.0)
     if (pings) pings.update(world, renderer, dt, net ? net.pid : 0); // (2.65.0)
     partyDraw();
     const tHud = performance.now();

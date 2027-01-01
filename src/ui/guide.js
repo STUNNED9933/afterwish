@@ -250,7 +250,7 @@ export function notReadyWhy(world, questId) {
 export function goBlock(world, id) {
   const p = world && world.player, q = QUESTS[id], st = p && p.quests && p.quests[id];
   if (!p || !q || (st && st.s === 'ready')) return null;
-  if (st && st.s === 'active') { const g = q.goal || {}; return g.expedition || g.spirit || g.weave || g.pattern || g.mend || g.stories ? null : notReadyWhy(world, id); }
+  if (st && st.s === 'active') { const g = q.goal || {}; return g.expedition || g.battle || g.spirit || g.weave || g.pattern || g.mend || g.stories ? null : notReadyWhy(world, id); }
   if (world.questOpen(id)) return null;
   if (q.after && world.questState(q.after) !== 'done') return `Opens after "${QUESTS[q.after] ? QUESTS[q.after].name : q.after}"`;
   if (p.level < questOpensAt(q)) return `Opens at level ${questOpensAt(q)} (you are ${p.level})`;

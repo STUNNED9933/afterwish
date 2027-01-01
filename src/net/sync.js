@@ -8,6 +8,7 @@
 
 import { ENEMIES, OLD_SELVES } from '../sim/defs.js';
 import { buildDelveRoom } from '../sim/maps.js';
+import { battleSnap, buildBattleMap } from '../sim/battles.js'; // (2.114.0)
 import { floorSnap, buildFloorMap } from '../sim/floors.js'; // (2.107.0)
 
 import { SIM_VERSION } from '../sim/version.js';
@@ -291,7 +292,7 @@ export function makeSnapshot(world, pid, memo) {
         builds: (world.keepBuilds || []).map((b) => ({ id: b.id, x: b.x, z: b.z, r: b.r, hp: Math.round(b.hp), max: b.max, wardT: b.wardT > 0 ? r2(b.wardT) : undefined })),
         statue: keepStatueOf(world), // (0.92) the keeper's Seraph, for the plinth
       } : undefined,
-      delve: world.delve ? Object.assign({ tier: world.delve.tier, rooms: world.delve.rooms, room: world.delve.room, route: world.delve.route, seed: world.delve.seed, state: world.delve.state }, world.delve.floor ? floorSnap(world.delve) /* (2.107.0) */ : null) : null,
+      delve: world.delve ? Object.assign({ tier: world.delve.tier, rooms: world.delve.rooms, room: world.delve.room, route: world.delve.route, seed: world.delve.seed, state: world.delve.state }, world.delve.battle ? battleSnap(world.delve) /* (2.114.0) */ : world.delve.floor ? floorSnap(world.delve) /* (2.107.0) */ : null) : null,
     };
     // The heavy parts one by one, so picking up an item resends the bag and nothing else.
     memo.heavy = memo.heavy && typeof memo.heavy === 'object' ? memo.heavy : {};
@@ -318,6 +319,7 @@ export function applySnapshot(world, snap, alpha = 1) {
   const at = (o, k) => (o['p' + k] === undefined ? o[k] : o['p' + k] + (o[k] - o['p' + k]) * alpha);
   let mapChanged = false;
   const riftKey = snap.delve ? `delve:${snap.delve.seed}:${snap.delve.room}` : '';
+  { const was = world.delve && world.delve.band, now = snap.delve && snap.delve.band; if (now) for (const f of now) { const o = was && was.find((x) => x.id === f.id), near = o && !!o.down === !!f.down && Math.abs(o.x - f.x) + Math.abs(o.z - f.z) < 6; f.px = near ? o.x : f.x; f.pz = near ? o.z : f.z; } } // (2.114.0) the locals glide between pictures, as everybody does
   world.delve = snap.delve || null;
   world.troveOn = snap.trove || null; world.troveDigT = snap.troveDig || 0; // (1.74)
   world.tide = snap.keep ? snap.keep.tide : null; // (0.81)
@@ -357,7 +359,7 @@ export function applySnapshot(world, snap, alpha = 1) {
     world.loadMapMirror(snap.map);
     if (snap.map === 'delve' && snap.delve) {
       // A delve room (0.46): built from its place in the route and the delve's seed, as on the host.
-      const m = snap.delve.floor ? buildFloorMap(snap.delve) /* (2.107.0) */ : buildDelveRoom(snap.delve.route[snap.delve.room], snap.delve.seed + snap.delve.room); // (2.21.0) a hall of the Spirit Realm
+      const m = snap.delve.battle ? buildBattleMap(snap.delve) /* (2.114.0) */ : snap.delve.floor ? buildFloorMap(snap.delve) /* (2.107.0) */ : buildDelveRoom(snap.delve.route[snap.delve.room], snap.delve.seed + snap.delve.room); // (2.21.0) a hall of the Spirit Realm
       world.map = m;
       world.radius = m.radius;
       world.obstacles = m.obstacles;

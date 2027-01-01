@@ -66,6 +66,7 @@ import { readyGhost, ghostLook } from './ghost.js'; // (2.72.0)
 import { hideEye, hideRing, lostMark } from './hidemark.js'; // (2.72.0)
 keepFirstShaders(THREE); // (2.51.3)
 import { dressHero } from './appearance.js';
+import { reCloth } from './rehue.js'; // (2.114.0)
 import { upgradeHero, lookReady, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, SIG_BEAT, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, whalesinger: 0x6ad8f0, soulstitcher: 0xe05a7a, dawnwing: 0xffd070, leymage: 0xa890ff, corsair: 0x5ad8b0 };
@@ -1806,6 +1807,7 @@ export class Renderer {
     this.lightning = look === 'storm' ? { t: 4, flash: 0 } : null;
     this.setEnvironment('explore');
     this.keepShaders(); // (1.50) nothing compiles in the middle of a fight
+    if (map.dress) this.dressDream(map.dress); // (2.114.0) a battle's gate and wall (sim/battles.js)
   }
 
   /**
@@ -2114,7 +2116,7 @@ export class Renderer {
     if (this.villageCtx && this.villageCtx.benches) for (const b of this.villageCtx.benches) if (b && b.visible !== undefined) b.visible = explore;
     this.skyT = null; // (2.49.0) the new land's light, not the old one's put back
     const theme = this.mapRef && this.look;
-    const M = explore ? MOODS[THEME_MOOD[theme] || 'day'] : null;
+    const M = explore ? MOODS[(this.mapRef && this.mapRef.mood) || THEME_MOOD[theme] || 'day'] : null;
     const sky = explore ? new THREE.Color(this.mapTheme.sky).lerp(new THREE.Color(M.haze), M.hazeMix).getHex() : 0x0a0d16;
     this.scene.background.set(sky);
     this.scene.fog.color.set(sky);
@@ -6763,7 +6765,7 @@ export class Renderer {
       else if (e.bleedT > 0) this.setEmissive(mats, 0.28 * lit, 0.02 * lit, 0.04 * lit); // bleeding: dark red
       else if (e.slowT > 0 || world.slowT > 0) this.setEmissive(mats, 0.02 * lit, 0.08 * lit, 0.17 * lit); // slowed: cold blue
       else if (e.enraged) this.setEmissive(mats, 0.22, 0.03, 0.02);
-      else if (world.map && world.map.realm) this.setEmissive(mats, 0.05, 0.13 + 0.03 * Math.sin(this.time * 2 + e.id), 0.24); // (2.21.0) in the Spirit Realm: what the blade has cut, lit a faint cold blue from inside
+      else if (world.map && world.map.realm && !world.map.battle) this.setEmissive(mats, 0.05, 0.13 + 0.03 * Math.sin(this.time * 2 + e.id), 0.24); // (2.21.0) in the Spirit Realm: what the blade has cut, lit a faint cold blue from inside
       else this.setEmissive(mats, 0, 0, 0);
 
       if (v.blazeRing && (v.blazeOn -= dt) <= 0) v.blazeRing.visible = false; // (1.23) the burn's ring, gone with the burn
@@ -8744,6 +8746,7 @@ export class Renderer {
       }
       list.push(it);
     }
+    for (const f of (world.delve && world.delve.band) || []) list.push({ pid: 'troop:b_' + f.id, cls: f.cls, x: f.x, z: f.z, px: f.px, pz: f.pz, facing: f.facing, moving: !!f.moving, dead: !!f.down, as: TROOP_AS[f.cls] || 1, troop: 'b_' + f.id, rar: f.rar || 0, hp: f.hp, maxHp: f.maxHp, gender: f.gender || 'm', band: f.lead ? 2 : 1 }); // (2.114.0) the locals in a battle (sim/battles.js)
     const seen = new Set();
     for (const a of list) {
       let v = this.allyViews.get(a.pid);
@@ -8758,7 +8761,7 @@ export class Renderer {
         // of their class in the keep's colours, animated like the party (the hand-built one only until it loads)
         const model = buildHero(a.cls);
         upgradeHero(model, a.cls, troopLook(a.cls, a.gender, a.rar)); // (1.33) a Common recruit may be a young adventurer
-        if (a.rar >= 3) {
+        if (a.rar >= 3 && !a.band) {
           // (0.82) Epic and rarer: a ring of their rarity's colour at their feet
           const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: RARITIES[a.rar].color, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
           ring.position.y = 0.05;
@@ -8781,6 +8784,7 @@ export class Renderer {
       seen.add(a.pid);
       if (!a.troop) this.syncChampion(a.pid, v.model, world.champs && !a.champOff ? world.champs.get(a.pid) || 0 : 0, dt, !!a.moving, a.x, a.z, v.look === 'statue'); // (1.9.35)
       if (!a.troop) this.syncMantle(v.model, !!a.regalia && v.look !== 'statue', dt, !!a.moving); // (1.9.36)
+      if (a.band && v.model.rig && !v.blue) { v.blue = true; v.model.rig.group.traverse((o) => { if (o.isMesh && o.material && o.material.map && !o.material.userData.cloth) { o.material = o.material.clone(); reCloth(o.material, 0.6); } }); } // (2.114.0) the watch wears blue (Bram: "that's his blue")
       const g = v.model.group;
       g.visible = true;
       g.rotation.order = 'YXZ';

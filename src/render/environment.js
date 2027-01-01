@@ -78,6 +78,7 @@ export const MOODS = {
   rift: { sky: 1.05, skyTint: 0xc8b4ff, bounce: 0x2a2030, sun: 2.4, sunColor: 0xffe2d0, hero: 30, haze: 0x4a3a66, hazeMix: 0.45, near: 44, far: 120, vignette: 0.24, bloom: 0.5 },
   // Warden's Keep (0.41): cold moonlight over the ruins, so the stones read.
   moon: { sky: 1.35, skyTint: 0xa8bcff, bounce: 0x22222c, sun: 2.4, sunColor: 0xc8d8ff, hero: 30, haze: 0x3a4258, hazeMix: 0.5, near: 40, far: 112, vignette: 0.26, bloom: 0.4 },
+  eventide: { sky: 1.5, skyTint: 0xc4c8f4, bounce: 0x4a3a34, sun: 2.9, sunColor: 0xffbe86, hero: 26, haze: 0xb07a62, hazeMix: 0.72, near: 34, far: 112, vignette: 0.26, bloom: 0.5 }, // (2.114.0) the sun going down behind the road to the Keep
   night: { sky: 1.35, skyTint: 0xa8baff, bounce: 0x241e2a, sun: 2.5, sunColor: 0xffe0c0, hero: 70, haze: 0x000000, hazeMix: 0, near: 34, far: 92, vignette: 0.32, bloom: 0.55 },
   // (1.22) Lacuna's own skies
   dawn: { sky: 1.5, skyTint: 0xffd8d0, bounce: 0x6a4a3a, sun: 3.0, sunColor: 0xffc8a0, hero: 10, haze: 0xe8c0b8, hazeMix: 0.7, near: 36, far: 120, vignette: 0.16, bloom: 0.45 },
@@ -405,7 +406,7 @@ export function groundMask(map, { pools = [], field = null, poolRadius = null, p
   const px = (v) => ((v / ext) * 0.5 + 0.5) * N;
   const sc = N / (2 * ext);
   g.globalCompositeOperation = 'lighter';
-  if (paths && map.portals && map.portals.length) {
+  if (paths && map.portals && (map.portals.length || map.road)) {
     const rnd = makeRnd(map.id.length * 59 + 7);
     const stroke = (pts, w) => {
       for (const [k, a] of [[1.5, 0.25], [1.0, 0.45], [0.6, 0.6]]) {

@@ -5,6 +5,12 @@ His own requests first. Then: 1 play it as a player (most important), 2 readable
 5 behind the scenes, 6 feel and balance. Release what is fixed, note below where the round stopped, start again.
 
 
+## 1 January, noon: the locals fight
+Ko Ko, 12:01 to 12:03: players never see how strong the locals are, so they have nothing to measure themselves by; cutscenes of NPC armies struggling, then the player; the NPCs must do real damage. And "melee", not "up close".
+- 2.113.3: melee/ranged, physical/magic on the path cards; Go finds Edric.
+- 2.114.0: `src/sim/battles.js`, the first battle (the Dusk Gate, level 8, quest `duskbell`). `?try=battle`. `node tools/battlefit.mjs`. `/tmp/work/battle.py` films it.
+- Next: his word on the first; then the others (the plan is in the private repo, `notes/story/battles-review.md`); then locals fighting on the ordinary maps with the same code (`bandStep`), as a constant measure.
+
 ## 30 December 2026, evening: 2.104.0
 
 Follow-up moves for the twelve other paths (`src/sim/combowork.js`; README has the table). Samurai's cross aims itself, the floor pill, Play as in the Test Realm, mounts on Shift+Y and on every walk of 14 m or more, Walk there in the guide's panel, follow-ups as cards. Next: his answer on the floors (grow out of the Sleeping Blade, or separate); class balance at 200 with several seeds; `film/REQUESTS.md`.

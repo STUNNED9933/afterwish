@@ -104,6 +104,7 @@ export const realmMethods = {
         break;
       }
       case 'glimmer': { const o = this.interactables().find((q) => q.kind === 'sign' && q.id === c.id); if (o) { p.x = p.px = o.x + 1.1; p.z = p.pz = o.z + 0.9; } break; } // (2.112.0) ?try=glimmer
+      case 'pathready': p.level = Math.max(30, p.level || 1); p.job1 = p.job2 = true; p.quests[`job2_${this.cls}`] = { s: 'done', n: 1 }; this.recalcStats(); p.hp = p.stats.maxHp; break; // (2.113.2) ?try=path: the trial beaten, and a path to choose
       case 'jobfresh': for (const q of this.tree() || []) if (isNewSkill(q)) delete p.sk[q.id]; this.recalcStats(); break; // (2.112.0) ?try=job: the job just taken, and nothing learnt from it yet
       case 'floor': this.enterFloor(c.n); break; // (30 Dec) to try the floors before they open (sim/floors.js)
       case 'clearLog': R.log.length = 0; for (const k of Object.keys(R.tot)) R.tot[k] = 0; R.tot.since = this.time; this.emit('realm', { what: 'clearLog' }); break;

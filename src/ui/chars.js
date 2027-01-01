@@ -1,3 +1,4 @@
+import { ratingsHtml, roleHtml } from './pathcard.js'; // (2.113.2) a picture for each rating
 import { an } from '../sim/an.js';
 import { flameStep } from './emberroad.js'; // (2.38.0)
 import { playEntry, warmEntry } from './pathentry.js';
@@ -130,8 +131,6 @@ export function renderMake(root, opts) {
   // hard-edged rectangle), the card says what the path is in a ribbon, a name, five ratings as pips and its first three
   // skills, the twelve stand along the whole foot of the page, and everything is sized from the window (on a wide
   // monitor the page was a small card in a corner). The left and right keys step through the twelve.
-  const RATES = [['dmg', 'Damage'], ['area', 'Area'], ['def', 'Defence'], ['mob', 'Mobility'], ['diff', 'Difficulty']];
-  const bars = R ? RATES.filter(([k]) => R[k] != null).map(([k, l]) => `<div class="cm-rate"><span>${l}</span><i style="--v:${R[k]}" role="img" aria-label="${R[k]} of 5"></i></div>`).join('') : '';
   const kit = S.kit ? ['q', 'w', 'r'].map((k) => S.kit[k]).filter((a) => a && a.name && a.icon) : [];
   const skills = kit.length ? `<div class="cm-skills"><h3>First skills</h3><div>${kit.map((a) => `<figure title="${esc(a.desc || '')}"><img src="icons/${esc(a.icon)}.webp" alt="" draggable="false"><figcaption>${esc(a.name)}</figcaption></figure>`).join('')}</div></div>` : '';
   const strip = CLASS_ORDER.map((c) => `<div class="cm-group${S.cls === c ? ' on' : ''}"><small>${esc(CLASSES[c].name)}</small>${SPEC_ORDER.filter((s) => SPECS[s].cls === c).map((s) => `<button type="button" class="cm-thumb${s === pick ? ' on' : ''}${opts.taken.has(s) ? ' made' : ''}" data-spec="${s}" data-sfx="none" aria-pressed="${s === pick}" style="--sc:${opts.accents[s] || '#e0b040'}"><img src="portraits/class/${s}.webp" alt="" draggable="false"><b>${esc(SPECS[s].name)}</b>${opts.have && opts.have[s] ? `<em class="${opts.taken.has(s) ? 'full' : 'one'}" title="${opts.taken.has(s) ? 'You have two of these' : 'You have one of these'}">${opts.taken.has(s) ? '2 of 2' : 'Yours'}</em>` : ''}</button>`).join('')}</div>`).join('');
@@ -153,9 +152,9 @@ export function renderMake(root, opts) {
     <article class="cm-card">
       <span class="cm-cls">${esc(CLASSES[S.cls].name)}</span>
       <h2>${esc(S.name)}</h2>
-      <p class="cm-role">${esc(pick === 'dawnwing' ? 'Melee · mends as it fights' : CLASSES[S.cls].role || '')}</p>
+      ${roleHtml(pick)}
       <p class="cm-blurb">${esc(S.blurb || '')}</p>
-      <div class="cm-rates">${bars}</div>
+      ${R ? ratingsHtml(R) : ''}
       ${skills}
       <p class="cm-note">${/^[aeiou]/i.test(CLASSES[S.cls].name) ? 'An' : 'A'} ${esc(CLASSES[S.cls].name)} until level 30, then your instructor's trial makes you ${an(esc(S.name))}.</p>
       ${opts.have && opts.have[pick] && !opts.onGuest ? `<p class="cm-note"><b>You have ${taken ? 'two' : 'one'}:</b> ${esc(opts.have[pick])}.${taken ? '' : ' You can make one more. Its Shared Skill is the same one.'}</p>` : ''}

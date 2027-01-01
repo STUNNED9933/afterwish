@@ -3,6 +3,7 @@
 import { an } from './sim/an.js';
 import { talkLook, dressTalk } from './ui/talkmood.js'; // (2.102.0)
 import { SPEC_CARDS, cardsHtml } from './ui/traitcards.js'; // (2.81.0)
+import { ratingsHtml, roleHtml, emblemHtml, skillsHtml, traitOf, FACE } from './ui/pathcard.js'; // (2.113.2)
 import { RUNES } from './sim/runes.js'; // (2.77.4)
 import { watchBits } from './ui/bits.js'; // (2.62.0) facts in pieces, prices with pictures
 import './ui/toggle.js'; // (2.61.1) first: a class asked for with nothing is off
@@ -6966,7 +6967,6 @@ if (!open) covers.push(cover(at, true));
   // ratings like damage, defence, mobility, difficulty etc". Six ratings out of five, the same six on every card, in
   // halves. Damage is against one strong enemy (a boss), Area against crowds, Control is slowing, holding, pulling and
   // shielding others; more Difficulty stars, more to master.
-  const RATING_KEYS = [['dmg', 'Damage'], ['area', 'Area'], ['def', 'Defence'], ['mob', 'Mobility'], ['ctl', 'Control'], ['diff', 'Difficulty']];
   const SPEC_RATINGS = MAIN_RATINGS; // (2.16.8) moved to ui/findmain.js (Find your main uses them too)
 
   let specFull = false; // (1.74.29) the details shown on every card
@@ -7026,11 +7026,10 @@ if (!open) covers.push(cover(at, true));
     const title = mode === 'charmake'; // (on the creation page: the match can be chosen there and then)
     const card = (id, label) => {
       const sp = SPECS[id], R = SPEC_RATINGS[id], c = CLASSES[sp.cls];
-      const facts = RATING_KEYS.map(([k, l]) => `<div class="sr-row"><span>${l}</span><i class="sr-stars" style="--v:${R[k]}" role="img" aria-label="${l} ${R[k]} out of 5">★★★★★</i><b>${R[k]}</b></div>`).join('');
       return `<div class="fm-card${label ? '' : ' runner'}" style="--sc:${SPEC_ACCENT[id] || '#ffd870'}">
         <div class="fm-art">${label ? `<video src="art/clip_${id}.mp4" poster="portraits/class/large/${id}.webp" autoplay muted loop playsinline aria-label="${esc(sp.name)}, played"></video>` : `<img src="portraits/class/${id}.webp" alt="" draggable="false">`}</div>
         <div class="fm-info"><small>${label ? 'Your match' : 'Also worth a try'}</small><h4>${esc(sp.name)} <span>a ${esc(c.name)}'s path</span></h4>
-        <p>${esc(SPEC_SHORT[id] || sp.blurb || '')}</p><div class="spec-rates">${facts}</div>
+        <p>${esc(SPEC_SHORT[id] || sp.blurb || '')}</p>${roleHtml(id)}${ratingsHtml(R)}
         <div class="fm-go">${title ? `<button type="button" class="${label ? 'primary' : 'ghost'}" data-fmake="${id}">Choose ${esc(sp.name)}</button>` : ''}</div></div></div>`;
     };
     const [m, r] = findMain(mainAns);
@@ -7039,8 +7038,16 @@ if (!open) covers.push(cover(at, true));
   }
   function openSpecPick() {
     const box = miniPop('spec-pop', 'Choose your path', (b) => fillSpecPick(b));
+    { const h = box.querySelector('.mp-head h3'); if (h) h.innerHTML = `Choose your path<small>${world.player.spec ? 'Another path, for a Job Change Token' : 'Your 2nd Job: how you fight from here on'}</small>`; }
     if (!box.dataset.wired) {
       box.dataset.wired = '1';
+      const skTip = (e) => { // (2.113.2) a skill's icon says what it does
+        const t = e.target.closest && e.target.closest('.pc-sk'); if (!t) { tooltip.hide(); return; }
+        const sp = SPECS[t.closest('[data-path]').dataset.path], T = traitOf(sp, SPEC_CARDS[sp.id]), d = t.dataset.sk === 'trait' ? { name: T[1], desc: T[2] } : sp.kit[t.dataset.sk];
+        const text = String(d.desc || '').replace(/\{(\w+)\}/g, (m, k) => (sp.kit[k] ? sp.kit[k].name : k.toUpperCase())), cut = text.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ');
+        tooltip.show(`<div class="tt-name">${esc(d.name)}</div><div class="tt-meta">${t.dataset.sk === 'trait' ? 'Trait, from the start' : t.dataset.sk === 'r' ? 'Limit Break' : 'Skill'}</div><div>${keyed(esc(cut))}</div>`, t);
+      };
+      box.addEventListener('mouseover', skTip); box.addEventListener('mouseleave', () => tooltip.hide());
       box.addEventListener('pointerdown', (e) => {
         const b = e.target.closest && e.target.closest('button[data-spec]');
         if (!b || b.disabled || e.button !== 0) return;
@@ -7070,8 +7077,8 @@ if (!open) covers.push(cover(at, true));
         if (SPEC_ACCENT[id]) card.style.setProperty('--sc', SPEC_ACCENT[id]); // (1.85) each path its own colour: the frame, the name's glow, its ratings
         const trait = sp.perk ? `<div class="spec-trait"><div><b>Trait · ${sp.perk.name}</b> <small>from the start</small></div>${SPEC_CARDS[id] ? cardsHtml(SPEC_CARDS[id]) : traitParts(sp.perk.desc)}</div>` : '';
         const R = SPEC_RATINGS[id];
-        const facts = R ? RATING_KEYS.map(([k, label]) => `<div class="sr-row"><span>${label}</span><i class="sr-stars" style="--v:${R[k]}" role="img" aria-label="${label} ${R[k]} out of 5">★★★★★</i><b>${R[k]}</b></div>`).join('') : '';
-        card.innerHTML = keyed(`<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false" style="object-position:${PORTRAIT_FOCUS_X[id] ?? 50}% ${PORTRAIT_FOCUS[id] ?? 8}%"></div><h3>${sp.name}</h3>${SPEC_SHORT[id] ? `<p class="spec-short">${esc(SPEC_SHORT[id])}</p>` : ''}${facts ? `<div class="spec-rates">${facts}</div>` : ''}<div class="x-detail spec-more"><p>${sp.blurb}</p>${trait}<h4>Talents</h4><ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul></div>`); // (1.32) and its portrait
+        card.dataset.path = id;
+        card.innerHTML = keyed(`<div class="spec-art"><img src="portraits/class/${id}.webp" alt="" draggable="false" style="--face:${(FACE[id] || 0.22) * 100}%"></div><div class="pc-head">${emblemHtml(sp)}<div><h3>${sp.name}</h3>${roleHtml(id)}</div></div>${SPEC_SHORT[id] ? `<p class="spec-short">${esc(SPEC_SHORT[id])}</p>` : ''}${R ? ratingsHtml(R) : ''}${skillsHtml(sp, SPEC_CARDS[id], (q) => slotKey(q) || q.toUpperCase())}<div class="x-detail spec-more"><p>${sp.blurb}</p>${trait}<h4>Talents</h4><ul>${sp.talents.map((t) => `<li><b>${t.name}</b>: ${t.desc(t.max)}</li>`).join('')}</ul></div>`); // (1.32) and its portrait
         // (1.16.3) two steps: pick a path (it lights up, a click), then Confirm (the subclass's own sound). Handled on
         // pointerdown, from the panel itself, so a refresh of the panel between press and release cannot eat it.
         const armed = specArmed === id;
@@ -11099,6 +11106,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
     if (tryIt && tryIt.lands === 'journal') { let n = 0; const go = () => { if (loading.open && n++ < 300) return setTimeout(go, 100); if (realmOn && mode === 'play') setMode('journal'); }; later(1200, go); } // (2.107.0)
     if (tryIt && tryIt.lands === 'merchant') { let n = 0; const go = () => { if (loading.open && n++ < 300) return setTimeout(go, 100); if (realmOn && mode === 'play' && world.merchant) { talkTo = 'merchant'; talkNote = ''; setMode('talk'); } }; later(1200, go); } // (2.108.0)
     if (tryIt && tryIt.lands === 'dream') { let n = 0; const go = () => { if (loading.open && n++ < 300) return setTimeout(go, 100); const L = allLives().filter((o) => o.spec === world.player.spec)[(tryIt.part || 1) - 1]; if (realmOn && mode === 'play' && L) openDream(L.id); }; later(2600, go); } // (2.110.2) ?try=dream&as=corsair
+    if (tryIt && tryIt.lands === 'path') { let n = 0; const go = () => { if (loading.open && n++ < 300) return setTimeout(go, 100); if (realmOn && mode === 'play' && !world.player.spec) openSpecPick(); }; later(1600, go); } // (2.113.2)
     if (tryIt && tryIt.lands === 'bosses') later(1200, () => showBossHall('wardengate')); // (2.107.0)
     realmNoteShut = false;
     drawRealmBar();

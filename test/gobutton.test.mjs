@@ -28,7 +28,7 @@ for (const early of [false, true]) for (const id of Object.keys(QUESTS)) { // (2
     const seen = [w.map.id]; let end = 'walked forty maps';
     for (let k = 0; k < 40; k++) {
       const t = guideTarget(w, id);
-      if (!t) { const why = notReadyWhy(w, id); end = why ? '' : state === 'active' && WINDOWS.some((g) => q.goal[g]) ? '' : id === 'edric' && w.map.id === 'keep' ? '' : `nothing to follow on ${w.map.id}`; break; } // (Edric comes to the keep when the hero does)
+      if (!t) { const why = notReadyWhy(w, id); end = why ? '' : state === 'active' && WINDOWS.some((g) => q.goal[g]) ? '' : `nothing to follow on ${w.map.id}`; break; } // (2.113.3: Edric was let off here, and Go led nowhere on his map)
       const to = t.portal || t.gate || (t.stone === true ? 'town' : t.stone);
       if (!to) { end = (questWants(w, id) || []).some((x) => x.map === w.map.id) ? '' : `it ends on ${w.map.id}, where nothing of it is`; break; }
       if (seen.includes(to)) { end = `round in a circle: ${seen.join(' > ')} > ${to}`; break; }

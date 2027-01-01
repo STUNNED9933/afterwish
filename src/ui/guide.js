@@ -98,6 +98,8 @@ export function questWants(world, id) {
 
 const near2 = (p, o) => (o.x - p.x) ** 2 + (o.z - p.z) ** 2;
 
+/** (2.113.3) One enemy with a name of its own (Edric, in Edric's Colours): by the name it was given, or, in the server's world, by the name over its head. Go looked for a kind of enemy called "edric" and led nowhere. */
+const isNamed = (e, who) => e.named === who || (typeof e.rare === 'string' && e.rare.toLowerCase().split(' ')[0] === who);
 /** The thing a want points at on this map (or null: not here, or not standing now). */
 function pointHere(world, w) {
   const p = world.player, M = world.map, obs = (M && M.obstacles) || [];
@@ -114,7 +116,7 @@ function pointHere(world, w) {
     // (1.80) a quest's leader or thief, when it is here: the trail leads to it first
     const tw = w.qid && (world.enemies || []).find((e) => !e.dead && (e.qLead === w.qid || e.qThief === w.qid));
     if (tw) return { x: tw.x, z: tw.z, r: (tw.radius || 1) + 7, foe: true };
-    const alive = (world.enemies || []).filter((e) => !e.dead && !e.ally && (w.any ? !e.def.summon : e.type === w.enemy)).sort((a, b) => near2(p, a) - near2(p, b))[0];
+    const alive = (world.enemies || []).filter((e) => !e.dead && !e.ally && (w.any ? !e.def.summon : e.type === w.enemy || isNamed(e, w.enemy))).sort((a, b) => near2(p, a) - near2(p, b))[0];
     if (alive) return { x: alive.x, z: alive.z, r: (alive.radius || 1) + 7, foe: true }; // (close enough: the fight is yours to see)
     const sp = ((M && M.spawns) || []).filter((s) => w.any || s.type === w.enemy).sort((a, b) => near2(p, a) - near2(p, b))[0]; // its camp, while it's away
     return sp ? { x: sp.x, z: sp.z, r: 4 } : null;

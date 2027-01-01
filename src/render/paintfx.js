@@ -2,6 +2,7 @@
 // 28 December 2026: "no more drawn effects"; "dawnwing has the same ugly drawn effects that i really wants to avoid". The pictures are ours (assets/fx/dw_*.webp, painted for the game: ASSETS.md).
 import * as THREE from 'three';
 import { heightAt } from './terrain.js';
+import { SOFT } from './vfx.js';
 const TEX = new Map(), LOADER = new THREE.TextureLoader();
 export function paint(name) {
   if (!TEX.has(name)) { const t = LOADER.load(`fx/${name}.webp`, (q) => { q.userData.ready = true; }); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.userData = { keep: true }; TEX.set(name, t); }
@@ -33,11 +34,11 @@ function lay(m, g, o, s) {
  *   dir (a flat one: which way its +x looks), spin (rad/s), flip (mirrored across its length), grow: [from, to], move: [dx, dz], rise: [y0, y1] (metres it travels in `draw`), follow: () => ({x, z}), stand: true (faces the camera), feet: true (h goes up from y), tip: true (upside down), lean }
  */
 export function sprite(V, name, o) {
-  const m = new THREE.Mesh(o.drape ? new THREE.PlaneGeometry(1, 1, 20, 20) : unit(), paintMat(name, o)), g = new THREE.Group(), U = m.material.uniforms, dur = o.dur ?? 0.4, draw = o.draw ?? 0.08, out = o.out ?? 0.45, A = o.alpha ?? 1, y = o.y ?? 1, [g0, g1] = o.grow || [1, 1]; let t = -(o.wait || 0), spin = 0;
+  const m = new THREE.Mesh(o.drape ? new THREE.PlaneGeometry(1, 1, 20, 20) : unit(), paintMat(name, o)), g = new THREE.Group(), U = m.material.uniforms, dur = o.dur ?? 0.4, draw = o.draw ?? 0.08, out = o.out ?? 0.45, A = o.alpha ?? 1, y = o.y ?? 1, [g0, g1] = o.grow || [1, 1], boss = SOFT.boss; let t = -(o.wait || 0), spin = 0;
   g.add(m); m.renderOrder = o.order ?? 7; m.frustumCulled = false; g.visible = false; V.scene.add(g);
   if (o.stand) { if (o.feet) m.position.y = 0.5; if (o.tip) m.rotation.z = Math.PI; else if (o.lean) m.rotation.z = o.lean; } else { m.rotation.x = -Math.PI / 2; if (o.flip) m.scale.y = -1; }
   const step = (dt) => {
-    t += dt; if (o.stop && o.stop()) t = Math.max(t, dur); /* (2.82.0) called off */ if (t < 0) return true; if (t >= dur) { V.scene.remove(g); m.material.dispose(); if (o.drape) m.geometry.dispose(); return false; }
+    t += SOFT.brief && !boss && t > draw + 0.12 ? dt * (1 + SOFT.brief * 0.8) : dt; if (o.stop && o.stop()) t = Math.max(t, dur); /* (2.82.0) called off */ if (t < 0) return true; if (t >= dur) { V.scene.remove(g); m.material.dispose(); if (o.drape) m.geometry.dispose(); return false; }
     const a = Math.min(1, t / draw), k = t / dur, e = ease(a), f = o.follow ? o.follow() : null, s = g0 + (g1 - g0) * ease(k); g.visible = true; U.uIn.value = U.uWay.value ? e : 1; U.uOut.value = k < out ? 0 : (k - out) / (1 - out); U.uA.value = A * (U.uWay.value ? 1 : Math.min(1, a * 1.4));
     const mv = o.move ? ease(k) : 0, r = o.rise ? o.rise[0] + (o.rise[1] - o.rise[0]) * (o.fall ? a * a : e) : 0; g.position.set((f ? f.x : o.x) + (o.move ? o.move[0] * mv : 0), y + r, (f ? f.z : o.z) + (o.move ? o.move[1] * mv : 0)); if (o.land) g.position.y += heightAt(g.position.x, g.position.z); // (2.83.0) these pictures have a shader of their own: nothing else lifts them over the hills
     if (o.stand) { const C = V.camera; if (C) g.rotation.y = Math.atan2(C.position.x - g.position.x, C.position.z - g.position.z); g.scale.set(o.w * s, o.h * s, 1); } else { spin += (o.spin || 0) * dt; g.rotation.y = -(o.dir || 0) + spin; g.scale.set(o.w * s, 1, o.h * s); if (o.drape && (o.spin || o.move || o.grow || !m.userData.laid)) lay(m, g, o, s); }

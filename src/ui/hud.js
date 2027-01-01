@@ -804,7 +804,7 @@ export function abilityTooltip(world, slot, detail = Tooltip.shift) {
   }
   html = keyed(html); // (1.33) a skill named by its old letter reads as the key it is on now
   // (1.74.36) a form's R is its finale: say so, and what it does
-  { const fp = world.player; if (slot === 'r' && fp && fp.form && a && (a.finale || fp.form.id === 'windrunner')) html += `<div class="tt-job on" style="--job:#ffd27a"><b>Finale</b>Ends the form: it strikes ${a.finaleMult ? `${a.finaleMult} times` : 'harder than'} as hard (up to half as much again by the form's last moment), and every enemy it strikes (not a boss) loses ${Math.round(FINALE.missing * 100)}% of the health it is missing besides. If the form runs out first, it goes off by itself at the nearest enemy.</div>`; }
+  { const fp = world.player; if (slot === 'r' && fp && fp.form && a && (a.finale || fp.form.id === 'windrunner')) html += `<div class="tt-job on" style="--job:#ffd27a"><b>Finale</b>Ends the form: it strikes ${a.finaleMult ? `${a.finaleMult} times` : 'harder than'} as hard (up to half as much again by the form's last moment), and every enemy it strikes (not a boss) loses ${Math.round(FINALE.missing * 100)}% of the health it is missing besides. It goes off by itself at the nearest enemy when the form runs out. Hold the key to let it go sooner.</div>`; }
   { // (2.31.0) what its jobs have made of it: every word under Shift; in Simple, their names on one line
     const jobs = keyed(jobPerkTip(world, slot) + jobUpgradeTip(world, slot));
     if (detail) html += jobs;
@@ -3057,7 +3057,7 @@ export class Hud {
     if (stack == null && cls.includes('word') && !cls.includes('speech')) {
       // (2.112.4) words over the same heads at the same moment stand one above the other ("Stunned", "Launched" and "Dodged" lay in one heap); the same word twice in one place is said once
       const now = performance.now(), W = this.words = (this.words || []).filter((w) => now - w.t < 700), near = (y1) => W.find((w) => Math.abs(w.x - s.x) < 110 && Math.abs(w.y - y1) < 25);
-      if (W.some((w) => w.text === text && Math.abs(w.x - s.x) < 60 && Math.abs(w.y - s.y) < 40)) return;
+      if (W.some((w) => w.text === text && Math.abs(w.x - s.x) < 60 && Math.abs(w.y - s.y) < 40) || W.filter((w) => w.text === text).length >= 2) return; // (2.121.0) and no word more than twice at once: "Launched" over ten heads says it no better
       for (let k = 0; k < 4 && near(s.y - lift); k++) lift += 27;
       W.push({ x: s.x, y: s.y - lift, t: now, text });
     }

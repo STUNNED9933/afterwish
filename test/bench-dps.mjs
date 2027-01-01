@@ -83,6 +83,9 @@ function hero(cls, spec) {
 // the Perfect moment. The classes are balanced on this (the default, every skill the instant it is back and every
 // timing perfect, is the ceiling).
 const AVG = process.env.AVG === '1';
+// (2.122.0) FLOOR=1 (with AVG=1): somebody in their first week with the class. Sees a key come back nearly a second late, misses one aimed skill in three, spends half as long again getting out of the way, presses whatever is lit first in the order of
+// the bar, knows no combination, and lets a Limit Break's finisher go as soon as it is there. Ko Ko, 1 January 2027: "More difficult classes should be balanced from the skill floor, rather than the skill ceiling, thus rewarding advanced players."
+const FLOOR = process.env.FLOOR === '1', NOT = (process.env.FLOOR_NOT || '').split(','), F = (k) => FLOOR && !NOT.includes(k); // FLOOR_NOT=late,miss,dodge,order,combo,finale,second: a floor player without that one failing (what a path's floor hangs on)
 // (skills rework) SECS=240: a longer fight, for kits built on a 120-second rotation (two of them); 60 by default
 const FIGHT = Math.max(30, Number(process.env.SECS) || 60);
 function avgState(w, ranged) {
@@ -102,7 +105,7 @@ function bot(w, near, nd, ranged) {
   if (AVG) {
     const A = avgState(w, ranged);
     // dodging: every 8 seconds, a moment spent moving instead of fighting (1.2 s melee, 0.7 s ranged)
-    const ph = w.time % 8, off = ranged ? 0.7 : 1.2;
+    const ph = w.time % 8, off = (ranged ? 0.7 : 1.2) * (F('dodge') ? 1.5 : 1);
     if (ph < off) { if (!A.dodging) { A.dodging = true; w.command({ type: 'stop' }); if (p.hold) w.command({ type: 'castUp', slot: p.hold.slot }); } return; }
     A.dodging = false;
   }
@@ -114,17 +117,18 @@ function bot(w, near, nd, ranged) {
     // the reaction: a skill that has just come back is pressed a moment later
     const A = w._avg;
     if (p.cd[k] > 0) { A.ready[k] = null; return false; }
-    if (A.ready[k] == null) A.ready[k] = w.time + Math.min(1, -Math.log(1 - A.rnd() * 0.999) * 0.3);
+    if (A.ready[k] == null) A.ready[k] = w.time + (F('late') ? 0.25 + Math.min(2, -Math.log(1 - A.rnd() * 0.999) * 0.6) : Math.min(1, -Math.log(1 - A.rnd() * 0.999) * 0.3));
     return w.time >= A.ready[k];
   };
   const aimAt = (k) => {
     // one aimed skill in five goes wide (an auto-aimed one still finds its mark, as it would)
-    if (AVG && w._avg.rnd() < 0.2) { const a = Math.atan2(near.z - p.z, near.x - p.x) + Math.PI / 2; return { x: near.x + Math.cos(a) * 6, z: near.z + Math.sin(a) * 6 }; }
+    if (AVG && w._avg.rnd() < (F('miss') ? 0.33 : 0.2)) { const a = Math.atan2(near.z - p.z, near.x - p.x) + Math.PI / 2; return { x: near.x + Math.cos(a) * 6, z: near.z + Math.sin(a) * 6 }; }
     return { x: near.x, z: near.z };
   };
   // (1.74.36) a form's R is its finale and ends the form: a player keeps it for the form's last moment (or lets it go
   // off by itself when the form runs out)
-  const finaleWait = (k) => k === 'r' && p.form && w.kit.r && w.kit.r.finale && w.kit.r.type !== 'wyrmshot' && p.form.t > 1.2;
+  const galeShort = (k) => k === 'r' && p.spec === 'windrunner' && !p.form && (p.gale || 0) < 150; // (2.122.0) the storm only comes with the Gale full: pressed at once and for nothing, it held up every key after it (the best hands dealt less than a first week's)
+  const finaleWait = (k) => galeShort(k) || k === 'r' && p.form && w.kit.r && (w.kit.r.finale || p.form.id === 'windrunner') && w.kit.r.type !== 'wyrmshot' && p.form.t > 1.2 && !(F('finale') && !(p.finAt > w.time - 4)); // (a floor player tries it, sees it waits, and tries again)
   const castK = (k, hold = false) => { if (finaleWait(k) || k === process.env.OFF) return; /* (2.37.0) OFF=e: that key never pressed (tools/kitaudit.mjs) */ if (RUN === 0) CASTS[k] = (CASTS[k] || 0) + 1; const at = aimAt(k); w.command({ type: 'cast', slot: k, x: at.x, z: at.z, ...(hold ? { hold: true } : {}) }); if (AVG) w._avg.ready[k] = null; };
   if (p.spec === 'windrunner' && !p.form && (p.gale || 0) >= 150 && ok('r')) castK('r'); // (1.14) the storm when the Gale is full
   // (1.16.18) Dragonsight's Wyrmshot: drawn in full, let go in the Perfect moment; (1.16.24) an average player picks a
@@ -147,13 +151,13 @@ function bot(w, near, nd, ranged) {
     // keeps it up, and her fight runs 2.5 times as long (146 s to 377 s on the Undertow, tools/dmgaudit.mjs)
     return;
   }
-  { const k = secondPress && near ? secondPress(w, p) : null; if (k && k !== process.env.OFF) w.command({ type: 'cast', slot: k, x: near.x, z: near.z, free: true }); } // (2.86.0)
+  { const k = secondPress && near ? secondPress(w, p) : null; if (k && (!F('second') || w._avg.rnd() < 0.06) && /* (a floor player's second press comes late, and now and then not at all) */ k !== process.env.OFF) w.command({ type: 'cast', slot: k, x: near.x, z: near.z, free: true }); } // (2.86.0)
   if (p.rk && near && process.env.OFF !== 'x' && !(rkWait ? rkWait(w, p) : true)) w.command({ type: 'cast', slot: p.rk.slot, x: near.x, z: near.z, free: true }); // (2.68.0) the R key's second press (sim/rkeys.js)
   if (p.quickShots > 0 || p.barrage || p.channelT > 0) return;
   // (1.35) the whole bar: the class skills (z x c) and the subclass's book (b1 b2 b3) too. BOOK=0: Q W E R only, as before.
   // (1.74.38) advanced: the combo's next key first (an average player plays the combo it learned)
-  const combo = w.jobOn() && JOB3[w.jobOn()] ? JOB3[w.jobOn()].rot.seq : null, nextK = combo ? combo[p.j3rot && w.time - p.j3rot.at <= 3 ? p.j3rot.i : 0] : null;
-  const pri = process.env.BOOK === '0' ? ['w', 'q', 'r', 'e'] : process.env.SLOTS ? process.env.SLOTS.split(',') : (process.env.NOFIFTH ? [] : ['fifth']).concat(w.kit.en2 && w.kit.en2.burstBuff ? ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3', 'e'] : ['w', 'q', 'r', 'en2', 'en1', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e']); // (skills rework) the 5th Job first, when it is there (NOFIFTH=1: without it) // (1.75) X and C when open (en2 first while X's work stands: an average player plays them as a pair)
+  const combo = !F('combo') && w.jobOn() && JOB3[w.jobOn()] ? JOB3[w.jobOn()].rot.seq : null, nextK = combo ? combo[p.j3rot && w.time - p.j3rot.at <= 3 ? p.j3rot.i : 0] : null;
+  const pri = F('order') && process.env.BOOK !== '0' && !process.env.SLOTS ? ['q', 'w', 'e', 'r', 'z', 'x', 'c', 'b1', 'b2', 'b3', 'en1', 'en2', 'fifth'] : process.env.BOOK === '0' ? ['w', 'q', 'r', 'e'] : process.env.SLOTS ? process.env.SLOTS.split(',') : (process.env.NOFIFTH ? [] : ['fifth']).concat(w.kit.en2 && w.kit.en2.burstBuff ? ['en2', 'w', 'en1', 'r', 'b1', 'x', 'b2', 'c', 'z', 'q', 'b3', 'e'] : ['w', 'q', 'r', 'en2', 'en1', 'b3', 'b2', 'b1', 'c', 'x', 'z', 'e']); // (skills rework) the 5th Job first, when it is there (NOFIFTH=1: without it) // (1.75) X and C when open (en2 first while X's work stands: an average player plays them as a pair)
   /* (2.112.0) a lit key first: it is what a player sees and presses, and it goes off whatever its cooldown says */ if (p.form && near && w.kit.r && w.kit.r.finale && w.kit.r.type !== 'wyrmshot' && p.cd.r <= 0 && !finaleWait('r')) return castK('r'); /* (the Limit Break's last moment is its finale's) */ if (!process.env.NOLIT && near && nd < (ranged ? 12 : 6)) { const k = litKeys(w).find((s) => (w.litFree && w.litFree() ? w.time - (w._lit || (w._lit = w.time)) > 0.2 : p.cd[s] <= 0 && ok(s))); if (k) { w._lit = 0; return castK(k); } }
   if (near && nd < (ranged ? 12 : 6)) for (const k of (nextK && !process.env.SLOTS ? [nextK, ...pri.filter((s) => s !== nextK)] : pri)) if (k !== process.env.OFF && w.kit[k] && !w.kit[k].passive && p.cd[k] <= 0 && !finaleWait(k) /* (2.86.0) kept for the form's end: it held up every other key till then */ && w.abilityUnlocked(k) && ok(k) && !(w.kit[k] && w.kit[k].type === 'whiteout' && !(p.form && p.form.meter >= 100)) && !rotWait(w, k)) { castK(k); break; }
 }

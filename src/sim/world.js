@@ -298,7 +298,7 @@ import { shopkeepMethods, cleanSold } from './shopkeep.js'; // (2.62.0) selling 
 import { craftMethods, LUCK } from './crafts.js'; // (2.53.0) the Wishkeep's trades, and Lucky Stars
 import { hallFree } from './wishkeep.js';
 import { bossQ } from './bossq.js'; // (2.106.0)
-import { fieldFactor } from './ledger.js'; // (2.54.0)
+import { fieldFactor, crowdFactor } from './ledger.js'; // (2.54.0)
 import { footMethods } from './footpath.js'; // (2.55.0)
 import { TRAINING } from './wishkeep.js'; // (1.71.1)
 import { keepFavour, tributeOf, isKingdom, heroCapOf, KINGDOM, nightOmen2, STATUE, statueCap, statueLight, STATUE_TIERS } from './wishkeep.js'; // (0.92; 0.98 tiers and the trial)
@@ -2183,6 +2183,7 @@ export class World {
           p.attackMove = null;
           break;
         case 'cast':
+          if (c.slot === 'r' && !c.sure && this.finaleHeld()) break; // (2.122.0) sim/forms.js
           if (p.mnt && this.mountPress(c.slot)) break; // (2.103.0) in the saddle E is a gallop; anything else is off it, and cast
           if (!Number.isFinite(c.x) || !Number.isFinite(c.z)) { c.x = p.x + dCos(p.facing || 0) * 3; c.z = p.z + dSin(p.facing || 0) * 3; } // (2.72.0) aimed nowhere: ahead (the soak: a cast with no spot put the hero nowhere at all)
           if (this.cancelFit(c.slot) && !this.pureIdle(c.slot, true)) this.cancelTry(c.slot); // (2.72.0) on the beat: the wind-down of what just landed is cut (sim/cancel.js)
@@ -15729,7 +15730,7 @@ export class World {
     }
     let dmg = base;
     if (e.realm && this.delve && this.delve.floor && !opts.raw && !opts.fielded && p.spec) dmg *= floorEven(p.spec, p.level, !!e.realmBoss); // (2.107.0) sim/floors.js: a floor is by the clock
-    if (!e.def.boss && !e.def.dummy && !e.tide && !opts.raw && !this.trial && !opts.fielded /* (2.91.0) a copy of a blow that has had it */) dmg *= fieldFactor(p.spec, p.level); // (2.54.0) sim/ledger.js: the twelve clear a field as fast as each other
+    if (!e.def.boss && !e.def.dummy && !e.tide && !opts.raw && !this.trial && !opts.fielded /* (2.91.0) a copy of a blow that has had it */) dmg *= crowdFactor(fieldFactor(p.spec, p.level), e.warBig || e.drum || e.rare || e.elite || e.qLead ? 0 : this.companyOf(e)); // (2.54.0) sim/ledger.js: the twelve clear a field as fast as each other
     else if ((e.def.boss || e.def.dummy) && base > 0 && !opts.raw && !opts.fielded && p.spec) dmg *= bossQ(p.spec, p.level, opts.source); // (2.106.0) sim/bossq.js: her Q is a good part of what she does to a boss (a dummy stands for one)
     // (1.74.36) a form's finale (sim/forms.js FINALE): its blows hit harder, and each enemy it strikes first loses a share
     // of the health it is missing
@@ -16185,6 +16186,8 @@ export class World {
     if (e.hp <= 0) this.killEnemy(e, opts.source);
   }
 
+  /** (2.121.0) How many others stand with an enemy (looked at four times a second). */
+  companyOf(e) { if (!(e.coT > this.time)) { e.coT = this.time + 0.25; let n = 0; for (const o of this.enemies) if (o !== e && !o.dead && !o.ally && Math.abs(o.x - e.x) < 6 && Math.abs(o.z - e.z) < 6) n++; e.co = n; } return e.co; }
   killEnemy(e, source) {
     if (e.def.dummy) { e.hp = e.maxHp; return; } // (1.15) the training dummy never falls
     const p = this.player;
@@ -16618,7 +16621,7 @@ export class World {
             if (d > max) {
               mx = dx / d;
               mz = dz / d;
-            } else if (d < min) {
+            } else if (d < min && !e.warBig) { // (2.121.0: whoever leads the enemy in a battle stands their ground: a warrior took twice as long as an archer, running after them)
               mx = -dx / d;
               mz = -dz / d;
               sp *= 0.8;

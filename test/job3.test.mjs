@@ -1,4 +1,5 @@
 // (1.74.38) Job Advancement, version 3 (sim/jobs3.js): every subclass's combo, its awakened ultimate, its chain and its
+// (2.122.0) inside a form R waits for the end unless it is meant (sim/forms.js finaleHeld): here it is meant, so the command says sure
 // new key perks, each checked to do what its text says, and to do nothing before advancing.
 //   node test/job3.test.mjs
 import './helpers/legacy-skills.mjs'; // (skills rework) the old way of opening skills, for checks written before the tree
@@ -237,7 +238,7 @@ u.run(9.5); // (2.88.0) it was a Line of Fire that rose again further on
 {
   const t = setup('assassin');
   t.p.talents.as_cap = 1; t.w.recalcStats(); for (const e of t.es) e.hp = 1; // (whichever it takes falls at the first strike)
-  t.fresh(); t.w.command({ type: 'cast', slot: 'r', x: t.e.x, z: t.e.z, free: true }); t.run(1.2);
+  t.fresh(); t.w.command({ type: 'cast', slot: 'r', x: t.e.x, z: t.e.z, free: true, sure: true }); t.run(1.2);
   ok(t.evs.some((v) => v.type === 'chain' && v.name === 'Chain Kill'), 'Chain Kill: Requiem goes on to the next enemy when its target falls', `${t.e.dead} ${t.evs.filter((v) => v.type === 'requiemCut').length} ${t.w.mods.requiemChain}`);
 }
 {

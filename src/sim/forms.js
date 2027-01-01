@@ -231,6 +231,15 @@ export const formMethods = {
     if (this.awakenForm) this.awakenForm(spec); // (1.76) its Awakening, as the form begins
     return true;
   },
+  /**
+   * (2.122.0) A Limit Break's finisher ends it, and R is the key that began it: pressed again in the middle, as anybody's first week with a class has it, it threw the rest of the form away. Measured (tools/hands.mjs): a Corsair who did
+   * dealt half of what one who waited did, a Tidecaller two thirds. So a tap says "at the end", and it goes off by itself there, as it always has when nobody pressed; held for a third of a second it goes now (input.js), for whoever means it.
+   */
+  finaleHeld() {
+    const p = this.player, f = p && p.form, F = f && FORMS[f.id], def = F && F.kit && F.kit.r; if (!f || f.finaleFired || f.ending || !(f.t > 1.2) || f.t === Infinity || p.dead) return false;
+    if (!(def && def.finale && def.type !== 'wyrmshot') && f.id !== 'windrunner') return false; if (p.cd.r > 0) return false;
+    if (!(p.finAt > this.time - 1)) this.emit('finaleHeld', { hero: this.cur ? this.cur.pid : 0, left: Math.round(f.t * 10) / 10 }); p.finAt = this.time; return true;
+  },
   /** (1.74.36) The form's time is up: its finale goes off by itself at the nearest enemy (if it has not yet), else it ends. */
   formRunsOut() {
     const p = this.player, F = p.form && FORMS[p.form.id];

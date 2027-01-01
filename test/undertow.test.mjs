@@ -1,4 +1,5 @@
 // (2.34.0) Undertow, the Ley Mage's sink (it was Ley Walk), held. Ko Ko, 24 December 2026: "she should sink into another
+// (2.122.0) inside a form R waits for the end unless it is meant (sim/forms.js finaleHeld): here it is meant, so the command says sure
 // dimension while the skill is held, and come out dealing massive damage". The rules checked here: nothing touches her
 // under; the key coming up surfaces her (but not in the first quarter second, so a tap still sinks for the whole time);
 // the Breach is harder and wider the longer she stayed under, six times as hard after the whole three seconds; she casts nothing from under; nobody
@@ -43,7 +44,7 @@ function breach(under) {
   ok(!T.p.sigWalk && T.took(T.foes[0]) > 0 && T.p.cd.b3 > 0, '...and comes up by herself when the time runs out, with the Breach');
 }
 {
-  const tap = (() => { const T = setup([[3, 0]]); T.sink(); T.run(0.02); T.w.command({ type: 'cast', slot: 'b3', x: T.p.x, z: T.p.z }); T.run(0.1); return T.took(T.foes[0]); })();
+  const tap = (() => { const T = setup([[3, 0], [6.4, 0], [8.4, 0]]); T.sink(); T.run(0.02); T.w.command({ type: 'cast', slot: 'b3', x: T.p.x, z: T.p.z }); T.run(0.1); return T.took(T.foes[0]); })(); // (2.121.0) in the same company as the others: a kit made for packs hits a lone enemy harder (ledger.js crowdFactor)
   const a = breach(0.5), b = breach(1.5), c = breach(2.9);
   ok(tap > 0 && a.ev && b.ev && c.ev && !a.p.sigWalk, 'letting go of the key surfaces her, once she has been under a quarter second');
   ok(a.d > tap * 1.5 && b.d > a.d * 1.5 && c.d > b.d * 1.5, 'the longer under, the harder the Breach', [tap, a.d, b.d, c.d].map((x) => (x / tap).toFixed(2)).join(' < '));
@@ -59,7 +60,7 @@ function breach(under) {
 { // follow-ups count from the Breach: after a whole three seconds under, the skill that follows it still gets its twist
   const T = setup([[3, 0]]);
   T.sink(); T.run(S.dur + 0.1);
-  T.p.cd.r = 0; T.p.castLock = 0; T.w.command({ type: 'cast', slot: 'r', x: T.foes[0].x, z: T.foes[0].z, free: true }); const evs = T.run(0.3);
+  T.p.cd.r = 0; T.p.castLock = 0; T.w.command({ type: 'cast', slot: 'r', x: T.foes[0].x, z: T.foes[0].z, free: true, sure: true }); const evs = T.run(0.3);
   ok(evs.some((e) => e.type === 'chain' && e.follow && e.slot === 'r'), 'what follows the Breach (her R after it) gets its follow-up even after the whole time under');
 }
 console.log(`undertow: ${pass} passed, ${fail} failed`);

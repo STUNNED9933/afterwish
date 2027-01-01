@@ -11691,7 +11691,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       if (vs) { vs.value = String(Number.isFinite(+settings.viewSouth) ? +settings.viewSouth : 2.5); vs.addEventListener('input', () => { settings.viewSouth = +vs.value; storeSettings(settings); set(); }); }
       set();
       { // (2.39.0) Ko Ko: "in maple there is a skill effect opacity setting ... i found it annoying to have to always set it up manually before a boss fight": by itself, and this is how far
-        const bf = $('boss-fade'), q = () => (Number.isFinite(+settings.bossEffects) && settings.bossEffects != null ? Math.max(10, Math.min(100, +settings.bossEffects)) : 45), put = () => { renderer.bossFade = 1 - q() / 100; };
+        const bf = $('boss-fade'), q = () => (Number.isFinite(+settings.bossEffects) && settings.bossEffects != null ? Math.max(10, Math.min(100, +settings.bossEffects)) : 45), put = () => { renderer.bossFade = 1 - q() / 100; renderer.crowdFade = renderer.bossFade * 0.7; }; // (2.121.0) a crowd's share of it
         if (bf) { bf.value = String(q()); bf.addEventListener('input', () => { settings.bossEffects = +bf.value; storeSettings(settings); put(); }); }
         put();
       }
@@ -11940,13 +11940,14 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   // (2.72.0) A blow of yours in lines (hitstyle.js, ui/dmglines.js): the numbers one after another over what you struck, and with each its sound and its mark on the body.
   let dmgLines = null;
   const lineShare = new LineShare();
+  const linesUp = () => dmgLines || (dmgLines = createDmgLines(hud.worldUi || document.body, { tidy: () => (settings.dmgNumbers || 'fewer') !== 'all', lead: () => (world && world.player ? world.player.targetId : 0) }));
   function strikeShown(ev) {
-    if (!dmgLines) dmgLines = createDmgLines(hud.worldUi || document.body);
+    linesUp();
     const p = world.player, src = ev.src || 'basic', known = HIT_KEYS.includes(src) || src === 'q', style = hitStyle(p.form && p.form.id === 'shadowdancer' ? 'samurai' : p.spec, world.cls, known ? src : 'basic', ev.qn);
     const n = ev.basic || !known ? 1 : lineShare.take(src, ev.id, linesOf(src, world.kit && world.kit[src], ev.qn)), show = showNumber(ev);
     const parts = splitLines(ev.amount, n), foe = world.enemies.find((x) => x.id === ev.id), struck = foe ? deathVoice(foe.type, foe.def).set : null, tall = foe && foe.def ? Math.min(3.4, (foe.def.height || 2) * 0.85 + 1.1) : 2.7;
     const at = { x: ev.x, z: ev.z }, where = () => { if (foe && !foe.dead) { at.x = foe.x; at.z = foe.z; } return at; };
-    dmgLines.add({ id: ev.id, x: ev.x, y: tall, z: ev.z, texts: parts.map((v) => (show ? shortNum(v) : '')), gap: n > 1 ? Math.max(0.034, Math.min(0.07, 0.42 / n)) : 0, px: (ev.crit ? 56 : 46) * (ev.amount >= 1e5 ? 1.08 : 1) * (n > 7 ? 0.92 : 1), skin: p.dmgSkin || 'classic', kind: ev.school || 'phys', crit: !!ev.crit, at: where,
+    dmgLines.add({ id: ev.id, amount: ev.amount, fmt: shortNum, x: ev.x, y: tall, z: ev.z, texts: parts.map((v) => (show ? shortNum(v) : '')), gap: n > 1 ? Math.max(0.034, Math.min(0.07, 0.42 / n)) : 0, px: (ev.crit ? 56 : 46) * (ev.amount >= 1e5 ? 1.08 : 1) * (n > 7 ? 0.92 : 1), skin: p.dmgSkin || 'classic', kind: ev.school || 'phys', crit: !!ev.crit, at: where,
       onLine: (i, of) => { sfx.strike(style, { crit: !!ev.crit, i, n: of, struck }); renderer.strikeLine({ ...ev, x: where().x, z: where().z }, style, i, of); } });
     return true;
   }
@@ -12125,6 +12126,9 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         persist();
         break;
       }
+      case 'finaleHeld': // (2.122.0) sim/forms.js
+        if (net && ev.hero !== undefined && ev.hero !== net.pid) break;
+        sfx.ui(); hud.hint(`It goes off by itself when the form ends, in ${Math.ceil(ev.left)} s. Hold R to let it go now.`, 4); break;
       case 'noTarget':
         sfx.denied();
         hud.float(renderer, ev.x, 3.0, ev.z, ev.why === 'wounds' ? 'No wounded enemy in reach' : ev.why === 'sewn' ? 'Nobody is sewn yet' : 'No enemy in reach', 'word warn'); // (1.74.26) Quiet Sheath
@@ -12324,7 +12328,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
           const burnCls = ev.burn != null ? ` burn burn${1 + Math.min(3, Math.floor(ev.burn * 4))}${ev.burn >= 0.999 ? ' blaze' : ''}` : '';
           // (2.12.4) your own hits in your damage skin (sim/dmgskins.js), stacked per enemy; a friend's in the default
           const skin = ev.ally || ev.troop ? 'classic' : (world.player && world.player.dmgSkin) || 'classic';
-          if (!mineHit && showNumber(ev)) hud.float(renderer, ev.x, 2.3 + (ev.burn || 0) * 0.8, ev.z, (ev.burn != null ? '🔥' : '') + shortNum(ev.amount), (ev.crit ? 'crit' : ev.dot && !burnCls ? 'dot' : '') + burnCls + (ev.far ? ' far' : '') + (ev.amount >= 1e5 ? ' huge' : '') + (burnCls || ev.dot ? '' : ` dmg skin-${skin} k-${ev.school || 'phys'}`) + (ev.heavy ? ' heavy' : ''), ev.dot || burnCls ? null : ev.id);
+          if (ev.troop && linesUp() && showNumber(ev)) { const foe = world.enemies.find((x) => x.id === ev.id), at = { x: ev.x, z: ev.z }; if (!(battleUi && battleUi.on && !battleUi.watching && !(foe && foe.rare))) dmgLines.add({ id: 't' + ev.id, sum: true, sumPx: 30, amount: ev.amount, fmt: shortNum, x: ev.x, y: foe && foe.def ? Math.min(3.4, (foe.def.height || 2) * 0.85 + 1.1) : 2.7, z: ev.z, texts: ['x'], gap: 0, px: 30, skin: 'classic', kind: 'phys', crit: false, at: () => { if (foe && !foe.dead) { at.x = foe.x; at.z = foe.z; } return at; } }); } /* (2.121.0) what the locals do: one small running number each while you watch, and none once it is your fight (their bars show it) */
+          else if (!mineHit && showNumber(ev)) hud.float(renderer, ev.x, 2.3 + (ev.burn || 0) * 0.8, ev.z, (ev.burn != null ? '🔥' : '') + shortNum(ev.amount), (ev.crit ? 'crit' : ev.dot && !burnCls ? 'dot' : '') + burnCls + (ev.far ? ' far' : '') + (ev.amount >= 1e5 ? ' huge' : '') + (burnCls || ev.dot ? '' : ` dmg skin-${skin} k-${ev.school || 'phys'}`) + (ev.heavy ? ' heavy' : ''), ev.dot || burnCls ? null : ev.id);
         } else {
           if (autoWalk && !ev.ally) { autoWalk.struck = (autoWalk.struck || 0) + 1; const P = world.player; if (P && P.hp < P.stats.maxHp * 0.4) stopAutoWalk('The walk stopped: you are under attack.'); } // (2.14.6; 2.14.18: a graze on the way does not stop it, a fight does)
           sfx.hurt();

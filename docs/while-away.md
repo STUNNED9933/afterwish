@@ -5,6 +5,13 @@ His own requests first. Then: 1 play it as a player (most important), 2 readable
 5 behind the scenes, 6 feel and balance. Release what is fixed, note below where the round stopped, start again.
 
 
+## 1 January, 22:39: six things, and then the loop
+Asked what else could be worked on, I gave him six; he said "you can work on all 6, and i will test them", "please make it easy to test witch a link or video to review", and at 23:13: "if you think you have managed to complete all 6 tasks, i want you to keep this loop of checking what could be improved and work on the improvements again continuously. I think the classes' kit can be finalized (if you think they are ready), and thus we can finally begin our balancing. More difficult classes should be balanced from the skill floor, rather than the skill ceiling, thus rewarding advanced players. Please make sure all overall the classes together with their follow up skills do not fall too far behind others."
+1. Fights you can see (2.121.0): one running number each in a crowd (`ui/dmglines.js`), effects fainter in a crowd (`SOFT`, `brief`), measured by `battlefilm.mjs` `"cover":true` and `tools/playtest/veil.mjs`.
+2. Crowd balance: the field's factor held warriors down on one tough enemy (`crowdFactor`); `carry.js`; then the ledger from the skill floor.
+3. A slower first ten levels (his yes: "all 6").  4. Battles with friends.  5. Haven remembers.  6. One reason to come back tomorrow.
+Asleep from about 23:15; the PC may be on (ComfyUI only then).
+
 ## 1 January, noon: the locals fight
 Ko Ko, 12:01 to 12:03: players never see how strong the locals are, so they have nothing to measure themselves by; cutscenes of NPC armies struggling, then the player; the NPCs must do real damage. And "melee", not "up close".
 - 2.113.3: melee/ranged, physical/magic on the path cards; Go finds Edric.

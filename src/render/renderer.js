@@ -8168,7 +8168,9 @@ export class Renderer {
     this.updateFlashes(dt);
     { // (2.39.0) a boss near you is showing a blow: your own effects stand back until it has landed (vfx.js SOFT; the setting Effects in boss fights)
       const me = world.player, near = me && world.enemies.some((e) => e.def.boss && !e.dead && (e.state === 'dance' || e.state === 'windup') && Math.hypot(e.x - me.x, e.z - me.z) < 20);
-      const to = near ? 1 - Math.max(0, Math.min(0.9, this.bossFade ?? 0.55)) : 1;
+      // (2.121.0) and in a crowd, a little, the thicker it is: what you are hitting has to be seen. All there as it lands; what hangs about after goes sooner (SOFT.brief)
+      let n = 0; if (me && this.crowdFade !== 0) for (const e of world.enemies) if (!e.dead && Math.abs(e.x - me.x) < 13 && Math.abs(e.z - me.z) < 11) n++; const thick = Math.max(0, Math.min(1, (n - 4) / 9)); SOFT.brief += (thick - SOFT.brief) * Math.min(1, dt * 3);
+      const to = near ? 1 - Math.max(0, Math.min(0.9, this.bossFade ?? 0.55)) : 1 - (this.crowdFade ?? 0.38) * thick;
       SOFT.u.value += (to - SOFT.u.value) * Math.min(1, dt * (near ? 9 : 3));
     }
     if (this.vfx) { formAura(this, world, dt); this.vfx.update(dt * (this.fxSlow || 1)); } // (1.14) (fxSlow: slowed to look at, in tests)

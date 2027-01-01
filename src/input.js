@@ -116,6 +116,7 @@ export class Input {
       if (this.holdCast && kk === (this.holdCast.key || this.holdCast.slot)) this.letGoHold();
       // (2.34.0) Undertow: held, it stays under until the key comes up (the game ignores a release in the first quarter
       // second, so a quick tap still sinks for the whole time and a second press surfaces, as before)
+      if (this.rDown && kk === this.rDown.key) this.rDown = null;
       if (this.sinkHold && kk === this.sinkHold.key) { const h = this.sinkHold; this.sinkHold = null; if (this.isPlaying()) this.getWorld().command({ type: 'castUp', slot: h.slot }); }
     });
     window.addEventListener('blur', () => {
@@ -136,6 +137,8 @@ export class Input {
   }
 
   /** (1.14) Let go of a held skill: it stops (Dragonfire) or burns (Line of Fire). */
+  /** (2.122.0) R held for more than a tap: the finisher is meant now. */
+  longR(slot) { return slot === 'r' && this.rDown && performance.now() - this.rDown.at > 350 ? { sure: true } : {}; }
   letGoHold() {
     const h = this.holdCast;
     if (!h) return;
@@ -172,11 +175,11 @@ export class Input {
     const world = this.getWorld();
     const g = this.ground() || { x: world.player.x, z: world.player.z };
     if (h.mouse) { // (2.77.2) picked on the bar and aimed by hand: it goes where the click was. One that is held burns for as long as the button is
-      world.command({ type: 'cast', slot: h.slot, x: g.x, z: g.z, free: true, ...(h.hold ? { hold: true } : {}) });
+      world.command({ type: 'cast', slot: h.slot, x: g.x, z: g.z, free: true, ...(h.hold ? { hold: true } : {}), ...this.longR(h.slot) });
       if (h.hold) this.holdCast = { slot: h.slot, key: 'mouse', next: 0 };
       return;
     }
-    world.command({ type: 'cast', slot: h.slot, x: g.x, z: g.z, free: !h.preview || this.freeAim(h.slot) || undefined }); // (1.73) a shot aimed while held goes where it was aimed
+    world.command({ type: 'cast', slot: h.slot, x: g.x, z: g.z, free: !h.preview || this.freeAim(h.slot) || undefined, ...this.longR(h.slot) }); // (1.73) a shot aimed while held goes where it was aimed
   }
   /** (1.73) Does the player aim every skill by hand (Settings: "Aim skill-shots for me" off)? */
   freeAim(slot) {
@@ -418,6 +421,7 @@ export class Input {
       // (0.70) D and F are the borrowed skills (passives have nothing to press)
       e.preventDefault();
       if (e.repeat) return;
+      if (sk === 'r') this.rDown = { at: performance.now(), key }; // (2.122.0) a Limit Break's finisher: a tap waits for the end of it, held it goes now (sim/forms.js finaleHeld)
       if (this.held && this.held.mouse && this.held.slot === sk) { this.held.mouse = false; this.held.key = key; return; } // (2.77.2) picked with the mouse, then its key pressed: the key has it now
       if (this.held && this.held.mouse) this.release(false);
       if (this.held && this.held.slot === sk) return; // other abilities still work while aiming (roll, then loose)
@@ -447,6 +451,7 @@ export class Input {
       }
       const g = this.ground() || { x: world.player.x, z: world.player.z };
       world.command({ type: 'cast', slot: sk, x: g.x, z: g.z, free: this.freeAim(sk) || undefined }); // (1.73) else it aims itself (sim/aim.js)
+      if (sk === 'r' && world.player && world.player.form) { const D = this.rDown; setTimeout(() => { if (this.rDown === D && this.isPlaying()) { const a = this.ground() || world.player; this.getWorld().command({ type: 'cast', slot: 'r', x: a.x, z: a.z, free: this.freeAim('r') || undefined, sure: true }); } }, 380); }
     } else if (key === 'v' && e.shiftKey) { // (2.62.0) Dimension Step: its other mode
       if (!e.repeat) world.command({ type: 'stepMode' });
     } else if (key === 'v') {

@@ -960,9 +960,9 @@ window.awPickArt();
       <span class="setting-desc">Cinematic: the view leans toward a boss and pulls back for its big blows; bars, its name and music come in on its entrance, its turns and its fall. You keep playing through all of it. Calm: only its name and the music; the view stays put.</span>
     </div>
     <div class="setting row">
-      <label class="setting-label" for="boss-fade">Your effects in boss fights</label>
+      <label class="setting-label" for="boss-fade">Your effects in big fights</label>
       <input type="range" id="boss-fade" min="10" max="100" step="5" value="45">
-      <span class="setting-desc">How strongly your skills are drawn while a boss is about to strike. It fades by itself as the blow is shown and comes back after, so nothing hides what is coming. All the way right: never faded.</span>
+      <span class="setting-desc">How strongly your skills are drawn while a boss is about to strike, and a little of the same in a crowd. It fades by itself and comes back after, so nothing hides what you are fighting. All the way right: never faded.</span>
     </div>
     <h3 class="ps-head">Sound</h3>
     <div class="setting">
@@ -1015,12 +1015,12 @@ window.awPickArt();
     <div class="setting row">
       <label class="setting-label" for="dmg-numbers">Damage numbers</label>
       <select id="dmg-numbers">
-        <option value="fewer">Fewer in boss fights</option>
-        <option value="all">All</option>
+        <option value="fewer">Tidy</option>
+        <option value="all">Every number</option>
         <option value="crits">Critical hits only</option>
         <option value="off">Off</option>
       </select>
-      <span class="setting-desc">Fewer in boss fights leaves out burns and other damage over time, and small hits, while a boss is fighting you, so you can see what it is doing.</span>
+      <span class="setting-desc">Tidy gives every enemy in a crowd one number that adds up, and only your target keeps its column. While a boss is fighting you it also leaves out small hits and damage over time.</span>
     </div>
     <div class="setting row">
       <label class="setting-label" for="cursor-style">Cursor</label>

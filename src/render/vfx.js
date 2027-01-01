@@ -270,7 +270,7 @@ class Sprites {
     for (let i = 0; i < ps.length; i++) {
       const p = ps[i];
       // (2.45.0) a glow made anew every frame (a shot in flight) lives a twentieth of a second: under 30 frames a second it was over before it was drawn
-      if (p.seen || p.life > dt * 2.2) p.t += dt;
+      if (p.seen || p.life > dt * 2.2) p.t += SOFT.brief && !p.boss && p.t > 0.22 ? dt * (1 + SOFT.brief * 0.9) : dt;
       p.seen = true;
       if (p.t >= p.life) continue;
       const k = p.t / p.life;
@@ -311,7 +311,12 @@ class Sprites {
  * effect that is not the boss's own is drawn fainter, and comes back after (renderer.js bossHush, the setting `bossFade`). SOFT is how strongly yours are
  * drawn now; what is made while `SOFT.boss` is set (render/bossfx.js) is never touched.
  */
-export const SOFT = { u: { value: 1 }, full: { value: 1 }, boss: false };
+export const SOFT = { u: { value: 1 }, full: { value: 1 }, boss: false, brief: 0 }; // brief (2.121.0): 0 to 1, how thick the crowd round you is: what has had its moment goes sooner (renderer.js)
+/** (2.121.0) The effects with a shader of their own (painted pictures, fire, ice) never heard of SOFT. Their colours come weighed by their alpha, so the whole of them is drawn fainter by one number. */
+function softly(o) {
+  const m = o.isMesh && o.material; if (!m || !m.isShaderMaterial || m.uniforms.uSoft || m.userData.soft || m.blending !== THREE.CustomBlending || m.blendSrc !== THREE.OneFactor) return; m.userData.soft = true;
+  const fs = m.fragmentShader, i = fs.lastIndexOf('}'); m.uniforms.uSoft = SOFT.boss ? SOFT.full : SOFT.u; m.fragmentShader = `uniform float uSoft;\n${fs.slice(0, i)} gl_FragColor *= uSoft; ${fs.slice(i)}`; m.needsUpdate = true;
+}
 /**
  * (2.46.0) Light that keeps its colour. Every glow was plainly added to what lay behind it: violet on sand came out peach, teal came out cream, and on a
  * bright map every class was the same pale gold. A glow now also takes away some of the ground under it, as much as it is bright, so its own colour is what
@@ -723,6 +728,7 @@ export class Vfx {
     // (1.14.2) every effect mesh lives under one group, so a map change can sweep them all away
     this.root = new THREE.Group();
     this.root.name = 'vfx';
+    const put = this.root.add.bind(this.root); this.root.add = (...l) => { for (const o of l) if (o && o.traverse) o.traverse(softly); return put(...l); }; // (2.121.0) every painted thing stands back with the rest
     scene.add(this.root);
     this.scene = this.root;
     this.camera = camera;

@@ -79,7 +79,7 @@ export function ledgerFactor(spec, level) {
 // Ko Ko, 1 January 2027: "Please make sure all overall the classes together with their follow up skills do not fall too far behind others"; and of the follow-ups, the day before: "i like the follow up skills". Measured (tools/followfit.mjs: the same fights with no
 // follow-up moves at all): they added 17% to a Bulwark and nothing to half the others, and a Berserker did better without them: a lit key pressed was worth no more than the key he would have pressed anyway. So what a follow-up deals, and the blows that
 // come after it for FOLLOW_SECS, is multiplied, path by path, until they add FOLLOW_WORTH to an average player's fight. The ledger is fitted after it, so nobody is stronger for it as a whole: more of it is in the key that lights.
-export const FOLLOW_SECS = 2.6, FOLLOW_WORTH = 1.2, FOLLOW_MOST = 3.2, FOLLOW_FORM = 0.35; // (in a Limit Break, where they come at every press for some, about a third of it: a Berserker felled Vesper in under half a minute, test/vesper)
+export const FOLLOW_SECS = 2.6, FOLLOW_WORTH = 1.2, FOLLOW_MOST = 4, FOLLOW_FORM = 0; // (in a Limit Break, where they come at every press for some, they are as they were: a Berserker felled Vesper in under half a minute, test/vesper)
 export const FOLLOW_SET = { k: 0 }; // (the fit's own: every path's at once)
 // @follow-table (tools/followfit.mjs rewrites from here to the end marker)
 export const FOLLOW = {
@@ -87,7 +87,7 @@ export const FOLLOW = {
   bulwark: [1.06, 1.17, 1.27, 1.33, 1.3, 1.23],
   samurai: [1.09, 1.2, 1.18, 1.14, 1.32, 1.6],
   sharpshooter: [1.71, 2.07, 2.04, 1.88, 2.08, 2.35],
-  windrunner: [2.3, 2.9, 3.2, 3.2, 3.2, 3.2],
+  windrunner: [3.23, 4, 4, 4, 4, 4],
   grovekeeper: [1.95, 2.26, 2.42, 2.51, 2.59, 2.78],
   assassin: [1.64, 2, 2.14, 2.38, 2.77, 3.02],
   shadowdancer: [1.5, 1.77, 1.93, 2.26, 2.81, 3.12],
@@ -95,7 +95,7 @@ export const FOLLOW = {
   pyromancer: [2.05, 2.19, 2.08, 2.1, 2.23, 2.23],
   frostbinder: [1.96, 2.73, 3.02, 2.84, 2.77, 2.69],
   leymage: [1.77, 2.21, 2.51, 2.5, 2.67, 3.04],
-  whalesinger: [1.85, 2.36, 2.97, 3.2, 3.2, 3.2],
+  whalesinger: [2.83, 4, 4, 4, 4, 4],
   soulstitcher: [1.18, 1.56, 1.89, 2.14, 2.39, 2.54],
   dawnwing: [1.47, 1.9, 2.29, 2.7, 3.06, 3.15],
 };

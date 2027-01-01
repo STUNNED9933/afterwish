@@ -2,26 +2,27 @@
 //
 // Measured (tools/bossq.mjs, an average player's two minutes on a boss, as the ledger's are): from level 100 on Q was 3 to 13% of what a hero did to a boss, so nobody lost much by leaving it alone. Each path's share is written below, at each of the
 // ledger's rungs; against a boss its Q is made to be `target` of the whole (and never more than `most` times what it was), and the rest of it gives way by as much, so that nobody hits a boss harder or softer over a fight than before (the ledger stays as it is). In the field nothing changes.
+// (2.122.0) measured again with the follow-ups worth more; level 30 is as it was (a hero there has two or three keys, and the early fits stand on it).
 // Written by `node tools/bossq.mjs --fit`, never by hand; test/bossq.test.mjs measures again.
 import { LEDGER_RUNGS } from './ledger.js';
 export const BOSS_Q = { on: true, target: 0.22, most: 9 };
 // @bossq-table
 export const Q_SHARE = {
-  berserker: [0.235, 0.193, 0.16, 0.112, 0.119, 0.101],
-  bulwark: [0.173, 0.243, 0.277, 0.269, 0.255, 0.199],
-  samurai: [0.248, 0.251, 0.227, 0.194, 0.184, 0.152],
-  sharpshooter: [0.265, 0.129, 0.155, 0.117, 0.11, 0.088],
-  windrunner: [0.214, 0.04, 0.031, 0.028, 0.028, 0.02],
-  grovekeeper: [0.207, 0.107, 0.091, 0.081, 0.08, 0.063],
-  assassin: [0.178, 0.103, 0.078, 0.085, 0.08, 0.078],
-  shadowdancer: [0.099, 0.121, 0.15, 0.133, 0.138, 0.111],
-  corsair: [0.425, 0.308, 0.244, 0.337, 0.37, 0.277],
-  pyromancer: [0.139, 0.089, 0.099, 0.074, 0.074, 0.063],
-  frostbinder: [0.15, 0.084, 0.076, 0.074, 0.066, 0.053],
-  leymage: [0.148, 0.126, 0.09, 0.089, 0.079, 0.076],
-  whalesinger: [0.41, 0.38, 0.363, 0.407, 0.362, 0.205],
-  soulstitcher: [0.242, 0.221, 0.204, 0.22, 0.204, 0.14],
-  dawnwing: [0.185, 0.201, 0.174, 0.179, 0.16, 0.108],
+  berserker: [0.235, 0.143, 0.121, 0.109, 0.095, 0.068],
+  bulwark: [0.173, 0.288, 0.265, 0.234, 0.199, 0.164],
+  samurai: [0.248, 0.274, 0.191, 0.186, 0.166, 0.125],
+  sharpshooter: [0.265, 0.115, 0.121, 0.099, 0.092, 0.073],
+  windrunner: [0.214, 0.035, 0.027, 0.024, 0.025, 0.02],
+  grovekeeper: [0.207, 0.108, 0.069, 0.072, 0.062, 0.052],
+  assassin: [0.178, 0.111, 0.066, 0.063, 0.063, 0.049],
+  shadowdancer: [0.099, 0.115, 0.114, 0.08, 0.083, 0.068],
+  corsair: [0.425, 0.238, 0.229, 0.219, 0.244, 0.208],
+  pyromancer: [0.139, 0.079, 0.076, 0.065, 0.052, 0.042],
+  frostbinder: [0.15, 0.091, 0.055, 0.054, 0.05, 0.041],
+  leymage: [0.148, 0.112, 0.082, 0.09, 0.076, 0.055],
+  whalesinger: [0.41, 0.332, 0.307, 0.326, 0.303, 0.243],
+  soulstitcher: [0.242, 0.211, 0.178, 0.176, 0.158, 0.12],
+  dawnwing: [0.185, 0.179, 0.154, 0.146, 0.13, 0.111],
 };
 // @bossq-end
 /** A path's Q, of all it does to a boss, before any of this: the line between two rungs. */

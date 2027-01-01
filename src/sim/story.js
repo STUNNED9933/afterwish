@@ -1767,7 +1767,7 @@ export const QUESTS = {
   laststair: {
     // (2.120.0) the five masters, and the Queen's own guard (sim/battles.js `stair`)
     giver: 'wren', level: 95, minLevel: 95, after: 'stair', name: 'Five Landings', goal: { battle: 'stair' },
-    offer: "I've told them who you are. I hope you don't mind, love. I told the five by the well, because they found me crying and they wouldn't go away until I'd said why.\n\nYour mother's guard are on the last stair. She told them that nobody was to wake her, and they've been standing there ever since, and they're the best there ever were. Dame Ysolde trained them herself.\n\nThe five of them want to take you up. All of them, together. They've gone on ahead to the foot of the stair, and I don't think you could stop them if you tried.",
+    offer: "I've told them who you are. I hope you don't mind, love. I told the five by the well, because they found me crying and they wouldn't go away until they'd heard why.\n\nYour mother's guard are on the last stair. She told them that nobody was to wake her, and they've been standing there ever since, and they're the best there ever were. Dame Ysolde trained them herself.\n\nThe five of them want to take you up. All of them, together. They've gone on ahead to the foot of the stair, and I don't think you could stop them if you tried.",
     done: "He said that? You've got so tall?\n\nThat was Captain Rourke. He used to carry you round the walls on his shoulders, so that you could say good night to all the guards. You had to say it to every single one or you wouldn't go to sleep.\n\n...I'm all right. I'm all right, love. It's only that I didn't think there was anybody left who remembered you but me.",
     reward: { exp: 1, gold: 5000, item: 5, slot: 'weapon' },
   },

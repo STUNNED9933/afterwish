@@ -7,7 +7,7 @@ let good = 0; const bad = [], ok = (c, w) => { if (c) good++; else bad.push(w); 
 const make = (level = 100) => { const w = new World({ seed: 5, mode: 'explore', cls: 'warrior', save: realmHero({ cls: 'warrior', spec: 'samurai', level, gear: 'typical', story: 'done' }) }), p = w.player; w.loadMap('greenwood', 'town'); w.enemies.length = 0; w.camps = []; p.x = p.px = 0; p.z = p.pz = 0; p.mp = 1e9; w.manaCost = () => 0; w.step(CONFIG.TICK); return w; };
 const run = (w, s) => { for (let i = 0; i < Math.round(s / CONFIG.TICK); i++) { w.player.hp = Math.max(1, w.player.hp); w.step(CONFIG.TICK); } };
 const foe = (w, dx, dz, kind = 'grunt') => { const p = w.player, e = w.spawnEnemy(kind, { x: p.x + dx, z: p.z + dz, level: 100 }); e.maxHp = e.hp = 1e15; e.noAcquire = true; run(w, 1.2); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.state = 'recover'; e.t = 1e9; return e; };
-const press = (w, slot, x, z) => w.command({ type: 'cast', slot, x, z, free: true });
+const press = (w, slot, x, z) => w.command({ type: 'cast', sure: true, slot, x, z, free: true });
 const seen = (w) => { const out = [], was = w.emit.bind(w); w.emit = (t, o) => { out.push({ type: t, ...(o || {}) }); return was(t, o); }; return out; };
 { const w = make(), p = w.player, f = foe(w, 6, 0), got = []; for (let i = 0; i < 3; i++) { const K = w.kit.q, h = f.hp, x0 = p.x; got.push([K.type, K.name, K.width]); press(w, 'q', f.x, f.z); run(w, 0.5); p.cd.q = 0; ok(f.hp < h, `${K.name} strikes`); if (i < 2) ok(Math.abs(p.x - x0) > 4, `${K.name} goes through`); else ok(Math.abs(p.x - x0) < 1, 'One Line is cut from where he stands'); }
   ok(got[0][0] === 'iaidash' && got[1][2] > got[0][2] * 1.5 && got[2][0] === 'line', JSON.stringify(got)); }

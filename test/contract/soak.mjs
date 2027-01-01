@@ -83,7 +83,7 @@ export function soak({ seed = 1, map = null, seconds = 60, hostile = false, cls 
         const a = r();
         if (a < 0.22 && near) send({ type: 'attack', id: near.id });
         else if (a < 0.40) send({ type: 'move', x: at.x, z: at.z });
-        else if (a < 0.74) send({ type: 'cast', slot: pick(r, ['q', 'w', 'e', 'r', 'q', 'w', 'r', 'd', 'f']), x: at.x, z: at.z, ...(r() < 0.3 ? { hold: true } : {}) });
+        else if (a < 0.74) send({ type: 'cast', sure: true, slot: pick(r, ['q', 'w', 'e', 'r', 'q', 'w', 'r', 'd', 'f']), x: at.x, z: at.z, ...(r() < 0.3 ? { hold: true } : {}) });
         else if (a < 0.80) send({ type: 'castUp' });
         else if (a < 0.86) send({ type: 'parry' });
         else if (a < 0.90) send({ type: 'dodge', x: at.x, z: at.z });

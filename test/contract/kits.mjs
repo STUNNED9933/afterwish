@@ -49,7 +49,7 @@ export function trySkill(build, { slot, from }, { cast = true, dist, seed = 3, p
     w.command({ type: 'attack', id: e.id });
     for (let i = 0; i < n; i++) {
       // (a skill that works on something another skill makes gets that first, in both worlds: known.json "pre")
-      if (i < warm && i % 20 === 5 && pre[(i - 5) / 20]) w.command({ type: 'cast', slot: pre[(i - 5) / 20], x: e.x, z: e.z });
+      if (i < warm && i % 20 === 5 && pre[(i - 5) / 20]) w.command({ type: 'cast', sure: true, slot: pre[(i - 5) / 20], x: e.x, z: e.z });
       if (i === warm) {
         w.command({ type: 'stop' });
         // a skill that waits on a meter gets its meter (the Windrunner's storm)
@@ -57,7 +57,7 @@ export function trySkill(build, { slot, from }, { cast = true, dist, seed = 3, p
         if (p.spec === 'windrunner' && !p.form) p.gale = 150;
         p.cd[slot] = 0; p.castLock = 0;
         hpCast = e.hp; x0 = p.x; z0 = p.z; form0 = p.form ? p.form.id : null; w.events.length = 0;
-        if (cast) w.command({ type: 'cast', slot, x: e.x, z: e.z, hold: !!def.charge });
+        if (cast) w.command({ type: 'cast', sure: true, slot, x: e.x, z: e.z, hold: !!def.charge });
       }
       if (cast && i > warm && p.hold && p.hold.slot === slot) {
         const full = (def.charge && def.charge.maxT) || 1.2;

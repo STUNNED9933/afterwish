@@ -40,22 +40,22 @@ const hero = (level = 20, spec = null) => {
 // Skyfall, Falling Slam, Lunge
 {
   const { w, p, live } = hero(); const [a, b] = live; a.x = p.x + 6; a.z = p.z; b.x = p.x + 6.5; b.z = p.z + 1;
-  p.cd.r = 0; w.command({ type: 'cast', slot: 'r', x: p.x + 6, z: p.z }); steps(w, 40);
+  p.cd.r = 0; w.command({ type: 'cast', sure: true, slot: 'r', x: p.x + 6, z: p.z }); steps(w, 40);
   ok(a.airT > 0 && b.airT > 0, 'Skyfall: what it lands on goes up');
 }
 {
   const { w, p, live } = hero(); const a = live[0]; a.x = p.x + 2; a.z = p.z;
-  for (let i = 0; i < 3; i++) { p.cd.q = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'q', x: a.x, z: a.z }); steps(w, 22); }
+  for (let i = 0; i < 3; i++) { p.cd.q = 0; p.castLock = 0; w.command({ type: 'cast', sure: true, slot: 'q', x: a.x, z: a.z }); steps(w, 22); }
   ok(a.airT > 0 || a.state === 'stunned', "Falling Slam (Q's third): it goes up", `${a.airT} ${a.state}`);
 }
 {
   const { w, p, live } = hero(); const a = live[0]; a.x = p.x + 2; a.z = p.z; const x0 = a.x;
-  p.cd.z = 0; w.command({ type: 'cast', slot: 'z', x: p.x + 6.5, z: p.z, free: true }); steps(w, 20);
+  p.cd.z = 0; w.command({ type: 'cast', sure: true, slot: 'z', x: p.x + 6.5, z: p.z, free: true }); steps(w, 20);
   ok(a.x > x0 + 2.5 && a.airT > 0 && p.x > x0, 'Lunge: you go with it; the first it meets is carried to the end and thrown up', `${(a.x - x0).toFixed(1)} ${a.airT}`);
 }
 // the job upgrades
 // (2.68.0) it was Earthsplitter's eruption; now whatever a Warrior's R ends on (here the Berserker's third leap)
-const three = (w, p, a) => { p.cd.x = 0; for (let i = 0; i < 3; i++) { w.command({ type: 'cast', slot: 'x', x: a.x, z: a.z }); steps(w, 19); } };
+const three = (w, p, a) => { p.cd.x = 0; for (let i = 0; i < 3; i++) { w.command({ type: 'cast', sure: true, slot: 'x', x: a.x, z: a.z }); steps(w, 19); } };
 {
   const { w, p, live } = hero(40, 'berserker'); const a = live[0]; a.x = p.x + 2; a.z = p.z;
   ok(w.evoOn('x', 'aftershock') && !w.evoOn('x', 'upheaval'), 'the 2nd Job: Aftershock');
@@ -69,13 +69,13 @@ const three = (w, p, a) => { p.cd.x = 0; for (let i = 0; i < 3; i++) { w.command
 {
   const { w, p, live } = hero(40, 'berserker'); const [a, b] = live; a.x = p.x + 2; a.z = p.z; b.x = p.x + 6; b.z = p.z + 1;
   const d0 = Math.hypot(b.x - p.x, b.z - p.z);
-  p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: a.x, z: a.z }); steps(w, 20);
+  p.cd.c = 0; w.command({ type: 'cast', sure: true, slot: 'c', x: a.x, z: a.z }); steps(w, 20);
   ok(Math.hypot(b.x - p.x, b.z - p.z) < d0 - 1, 'Gathering Swing (2nd Job): the pack is drawn in');
 }
 {
   const { w, p, live } = hero(70, 'berserker'); const [a, b] = live; a.x = p.x + 2; a.z = p.z;
-  p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: a.x, z: a.z }); steps(w, 5);
-  w.command({ type: 'cast', slot: 'c', x: p.x + 10, z: p.z }); steps(w, 2);
+  p.cd.c = 0; w.command({ type: 'cast', sure: true, slot: 'c', x: a.x, z: a.z }); steps(w, 5);
+  w.command({ type: 'cast', sure: true, slot: 'c', x: p.x + 10, z: p.z }); steps(w, 2);
   b.x = p.x + 11.4; b.z = p.z; b.state = 'idle'; b.stunT = 0;
   let crashed = false; const em = w.emit.bind(w); w.emit = (t, d) => { if (t === 'sig' && d.k === 'crashland') crashed = true; return em(t, d); };
   for (let i = 0; i < 90 && !crashed; i++) w.step(CONFIG.TICK);

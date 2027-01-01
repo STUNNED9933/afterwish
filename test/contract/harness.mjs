@@ -46,7 +46,7 @@ export function hero({ cls, spec, form }, seed = 3, { preForm = [] } = {}) {
   for (const e of w.enemies) e.dead = true;
   w.enemies = [];
   // (what she sets down before changing: the Grovekeeper's spirits, which her form's skills work on)
-  for (const k of form ? preForm : []) { p.cd[k] = 0; p.castLock = 0; w.command({ type: 'cast', slot: k, x: p.x + 3, z: p.z }); for (let i = 0; i < 20; i++) w.step(TICK); }
+  for (const k of form ? preForm : []) { p.cd[k] = 0; p.castLock = 0; w.command({ type: 'cast', sure: true, slot: k, x: p.x + 3, z: p.z }); for (let i = 0; i < 20; i++) w.step(TICK); }
   if (form) { if (!p.form) w.enterForm(spec); if (p.form) { p.form.t = 1e6; p.form.dur = 1e6; } }
   for (const k of Object.keys(p.cd)) p.cd[k] = 0;
   p.castLock = 0;

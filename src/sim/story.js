@@ -2137,7 +2137,7 @@ export const QUESTS = {
     reward: { exp: 0.4, gold: 400 },
   },
   anvil: {
-    giver: 'bram', level: 10, minLevel: 10, name: 'The Anvil', goal: { upgrade: 1 }, give: { scrap: 30, gold: 100 },
+    giver: 'bram', level: 11, minLevel: 11 /* (2.122.0) not in the same minute as the First Job */, name: 'The Anvil', goal: { upgrade: 1 }, give: { scrap: 30, gold: 100 },
     offer: "That thing's been up and down the road a bit, hasn't it? Bring it over to my anvil and I can make it hit a lot harder.\n\nHere's some scrap and some coin to get you going. Find your weapon down below and press Upgrade.",
     done: "See, you can feel the difference, can't you? Anything you do to a piece stays on that piece. It's cheap on gear like yours, but it does get pricier as the steel gets better.\n\nEverything's got a limit as well, and I'll tell you when we've hit it. If you're not wearing something then scrap it, and bring me what's left.",
     reward: { exp: 0.6, gold: 80, scrap: 40 },

@@ -40,7 +40,7 @@ function runBot({ seed, parrySkill, maxSeconds = 900, preset = 'relaxed', save =
         if (remain < 0.2) w.command({ type: 'parry' });
       }
       if (e.state === 'windup' && !e.atk.parryable && e.dur - e.t < 0.25 && p.level >= 3 && p.cd.e <= 0) {
-        w.command({ type: 'cast', slot: 'e', x: p.x - (e.x - p.x) + 3, z: p.z - (e.z - p.z) + 3 });
+        w.command({ type: 'cast', sure: true, slot: 'e', x: p.x - (e.x - p.x) + 3, z: p.z - (e.z - p.z) + 3 });
       }
     }
     // (2.39.0) and a boss's strings (sim/dance.js): its pale blows turned the same way, its red ones rolled out of
@@ -48,17 +48,17 @@ function runBot({ seed, parrySkill, maxSeconds = 900, preset = 'relaxed', save =
       if (g.done || g.moving || g.follows || g.dur - g.t > 0.2 || !w.inBlow(g, p)) continue;
       if (g.B.parry ? p.parryT <= 0 && !g.asked && rnd() < parrySkill : false) w.command({ type: 'parry' });
       g.asked = true;
-      if (!g.B.parry && p.level >= 3 && p.cd.e <= 0) { const a = Math.atan2(p.z - g.z, p.x - g.x) || 0; w.command({ type: 'cast', slot: 'e', x: p.x + Math.cos(a) * 8, z: p.z + Math.sin(a) * 8 }); }
+      if (!g.B.parry && p.level >= 3 && p.cd.e <= 0) { const a = Math.atan2(p.z - g.z, p.x - g.x) || 0; w.command({ type: 'cast', sure: true, slot: 'e', x: p.x + Math.cos(a) * 8, z: p.z + Math.sin(a) * 8 }); }
     }
     for (const pr of w.projectiles) {
       if (pr.owner === 'enemy' && Math.hypot(pr.x - p.x, pr.z - p.z) < 2.2 && p.parryT <= 0 && rnd() < parrySkill) w.command({ type: 'parry' });
     }
     // (gear rework) a ranged hero casts from its skill's reach, not only up close (an archer that kills at range never got to cast)
     if (near && nd < Math.max(4, Math.min(9, (w.kit.q && w.kit.q.range) || 0))) {
-      if (p.cd.q <= 0) w.command({ type: 'cast', slot: 'q', x: near.x, z: near.z });
-      if (p.cd.w <= 0 && w.abilityUnlocked('w') && w.enemies.length > 2) w.command({ type: 'cast', slot: 'w', x: near.x, z: near.z });
+      if (p.cd.q <= 0) w.command({ type: 'cast', sure: true, slot: 'q', x: near.x, z: near.z });
+      if (p.cd.w <= 0 && w.abilityUnlocked('w') && w.enemies.length > 2) w.command({ type: 'cast', sure: true, slot: 'w', x: near.x, z: near.z });
     }
-    if (near && p.level >= 6 && p.cd.r <= 0) w.command({ type: 'cast', slot: 'r', x: near.x, z: near.z });
+    if (near && p.level >= 6 && p.cd.r <= 0) w.command({ type: 'cast', sure: true, slot: 'r', x: near.x, z: near.z });
     if (p.hp < p.stats.maxHp * 0.4) w.command({ type: 'potion' });
     // equip upgrades between waves
     if (w.wave.phase === 'intermission' && tick % 30 === 0) {
@@ -192,7 +192,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
 {
   const w = new World({ seed: 3 }); const p = w.player;
   p.level = 3; w.recalcStats();
-  w.command({ type: 'cast', slot: 'e', x: 5, z: 0 }); w.step(CONFIG.TICK);
+  w.command({ type: 'cast', sure: true, slot: 'e', x: 5, z: 0 }); w.step(CONFIG.TICK);
   const full = p.cd.e;
   const res = w.hitPlayer(50, { parryable: false });
   check('dash dodges and refunds Breakthrough', res === 'dodged' && p.cd.e <= CONFIG.DODGE_REFUND_CD && full > 8 * CONFIG.CD_BASE_MOVE, /* (gear rework) a 9 s dash is back in 2.7 s */ `cd ${full.toFixed(1)} -> ${p.cd.e.toFixed(1)}`);
@@ -210,7 +210,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.augments.push('q_reset'); w.recalcStats();
   for (let i = 0; i < 60 * 5; i++) w.step(CONFIG.TICK);
   const e = w.enemies[0]; e.x = p.x + 2; e.z = p.z; e.hp = 1;
-  p.cd.q = 0; w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); w.step(CONFIG.TICK);
+  p.cd.q = 0; w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }); w.step(CONFIG.TICK);
   check('Executioner resets Cleave on kill', e.dead && p.cd.q === 0);
   const m = defaultMods(); let okAll = true;
   for (const id of AUGMENT_IDS) { try { AUGMENTS[id].apply(m); } catch (err) { okAll = false; } }
@@ -332,7 +332,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('collision: you walk around a house to a spot behind it', !hit && Math.hypot(p.x - tx, p.z - tz) < 0.5, `ended ${Math.hypot(p.x - tx, p.z - tz).toFixed(1)} from the spot`); }
   // A dash aimed through the house does not end inside it either.
   p.level = 6; w.recalcStats();
-  w.command({ type: 'cast', slot: 'e', x: house.x * 2, z: house.z * 2 }); run(w, 0.6);
+  w.command({ type: 'cast', sure: true, slot: 'e', x: house.x * 2, z: house.z * 2 }); run(w, 0.6);
   check('collision: a dash does not end inside a house', !inside(w, p, p.radius));
   // Walk to the portal: it takes you to the Greenwood Trail.
   const gate = w.map.portals[0];
@@ -411,7 +411,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
         let near = null, nd = 1e9;
         for (const e of w.enemies) { const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < nd) { nd = d; near = e; } }
         if (near && p.targetId !== near.id) w.command({ type: 'attack', id: near.id });
-        if (near && nd < 4 && p.cd.q <= 0) w.command({ type: 'cast', slot: 'q', x: near.x, z: near.z });
+        if (near && nd < 4 && p.cd.q <= 0) w.command({ type: 'cast', sure: true, slot: 'q', x: near.x, z: near.z });
         if (p.hp < p.stats.maxHp * 0.4) w.command({ type: 'potion' });
         if (p.skillPoints > 0) w.command({ type: 'rankUp', slot: 'q' });
       }
@@ -469,10 +469,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   }
   {
     const { w, p, e } = duel('archer', 8);
-    w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); run(w, 0.1);
+    w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }); run(w, 0.1);
     check('archer: Piercing Shot hits down the line', damageOf(w) > 0);
     run(w, 0.1); w.events.length = 0;
-    w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z }); run(w, 0.5);
+    w.command({ type: 'cast', sure: true, slot: 'r', x: e.x, z: e.z }); run(w, 0.5);
     check('archer: Arrow Storm is drawn for a second first, slowed, nothing loosed yet (0.51)', !!p.channel && p.channel.slow > 0 && damageOf(w) === 0 && w.zones.length === 0);
     run(w, 0.6);
     check('archer: Skyfall: the first arrows land together and pin', damageOf(w) > 0 && e.slow >= 0.9 && e.slowT > 0 && !p.channel);
@@ -485,12 +485,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       const b = duel('archer', 8, 15); // (1.84) A opens at 15 now
       b.e.maxHp = b.e.hp = 1e9;
       b.p.swingCount = 0;
-      b.w.command({ type: 'cast', slot: 'w', x: b.e.x, z: b.e.z }); run(b.w, 1.2);
+      b.w.command({ type: 'cast', sure: true, slot: 'w', x: b.e.x, z: b.e.z }); run(b.w, 1.2);
       const hits = b.w.events.filter((ev) => ev.type === 'damage' && ev.who === 'enemy' && ev.basic);
       check('archer: Barrage looses five arrows that count as basic attacks', b.p.swingCount >= 5 && hits.length >= 5 && hits.some((h) => h.crit), `${hits.length} arrow hits, ${hits.filter((h) => h.crit).length} crits`);
       const c = duel('archer', 8, 15);
       c.e.x = 40; c.e.z = 0;
-      c.w.command({ type: 'cast', slot: 'w', x: 40, z: 0 }); run(c.w, 0.1);
+      c.w.command({ type: 'cast', sure: true, slot: 'w', x: 40, z: 0 }); run(c.w, 0.1);
       check('archer: Barrage needs a target in range', c.p.cd.w === 0);
     }
     {
@@ -505,28 +505,28 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     }
     const x0 = p.x; w.events.length = 0;
     const as0 = p.stats.as;
-    w.command({ type: 'cast', slot: 'e', x: -10, z: 0 }); run(w, 0.4);
+    w.command({ type: 'cast', sure: true, slot: 'e', x: -10, z: 0 }); run(w, 0.4);
     check('archer: Evasive Roll moves, then attacks 50% faster for a while', p.x < x0 - 2 && p.rushT > 3 && Math.abs(p.stats.as / as0 - (1 + 0.015 * (p.level - 1) + 0.5) / (1 + 0.015 * (p.level - 1))) < 0.05, `${as0.toFixed(2)} -> ${p.stats.as.toFixed(2)} attacks per second`);
     run(w, 4.5);
     check('archer: ...and the bonus wears off', p.rushT === 0 && Math.abs(p.stats.as - as0) < 1e-9);
   }
   // Rogue: Mercy Stroke is far stronger on an exposed enemy; Death Mark closes the gap.
   {
-    const a = duel('rogue', 2.5); a.w.command({ type: 'cast', slot: 'q', x: a.e.x, z: a.e.z }); run(a.w, 0.1);
+    const a = duel('rogue', 2.5); a.w.command({ type: 'cast', sure: true, slot: 'q', x: a.e.x, z: a.e.z }); run(a.w, 0.1);
     const front = damageOf(a.w);
     const b = duel('rogue', 2.5); b.e.facing = 0; // its back is to the hero
-    b.w.command({ type: 'cast', slot: 'q', x: b.e.x, z: b.e.z }); run(b.w, 0.1);
+    b.w.command({ type: 'cast', sure: true, slot: 'q', x: b.e.x, z: b.e.z }); run(b.w, 0.1);
     const behind = damageOf(b.w);
     check('rogue: Mercy Stroke hits harder from behind', front > 0 && behind > front * 1.3, `${front} from the front, ${behind} from behind`);
-    const c = duel('rogue', 30); c.w.command({ type: 'cast', slot: 'q', x: 30, z: 0 }); run(c.w, 0.1);
+    const c = duel('rogue', 30); c.w.command({ type: 'cast', sure: true, slot: 'q', x: 30, z: 0 }); run(c.w, 0.1);
     check('rogue: Mercy Stroke with nobody in reach does not go on cooldown', c.p.cd.q === 0);
-    const d = duel('rogue', 8); d.w.command({ type: 'cast', slot: 'r', x: d.e.x, z: d.e.z }); run(d.w, 0.4);
+    const d = duel('rogue', 8); d.w.command({ type: 'cast', sure: true, slot: 'r', x: d.e.x, z: d.e.z }); run(d.w, 0.4);
     check('rogue: Death Mark jumps to the target and strikes', Math.hypot(d.p.x - d.e.x, d.p.z - d.e.z) < 3.2 && damageOf(d.w) > 0);
   }
   // Mage: weak basics, strong spells.
   {
     const { w, p, e } = duel('mage', 8);
-    w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); run(w, 0.05);
+    w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }); run(w, 0.05);
     check('mage: Fire Bolt is a projectile', w.projectiles.some((pr) => pr.kind === 'bolt'));
     run(w, 0.6);
     const bolt = damageOf(w); w.events.length = 0;
@@ -534,11 +534,11 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const basics = w.events.filter((ev) => ev.type === 'damage' && ev.basic);
     check('mage: one Fire Bolt beats a basic attack by a lot', bolt > 0 && basics.length > 0 && bolt > basics[0].amount * 2.5, `bolt ${bolt}, basic ${basics[0] && basics[0].amount}`);
     w.events.length = 0;
-    w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z }); run(w, 0.5);
+    w.command({ type: 'cast', sure: true, slot: 'r', x: e.x, z: e.z }); run(w, 0.5);
     check('mage: Meteor has not landed yet', damageOf(w) === 0 && w.telegraphs.length === 1);
     run(w, 0.6);
     check('mage: Meteor lands', damageOf(w) > 0 && w.telegraphs.length === 0);
-    const x0 = p.x; w.command({ type: 'cast', slot: 'e', x: -10, z: 0 }); run(w, 0.3);
+    const x0 = p.x; w.command({ type: 'cast', sure: true, slot: 'e', x: -10, z: 0 }); run(w, 0.3);
     check('mage: Blink teleports', p.x < x0 - 4);
   }
   // Augment offers only ever contain the class's own augments.
@@ -603,30 +603,30 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check(`${cls}: has hand-written augments`, own.length >= 15 && own.some((a) => a.tier === 2), own.length + ' augments');
   }
   {
-    const a = withAug('mage', 'mage_q_twin'); a.w.command({ type: 'cast', slot: 'q', x: 6, z: 0 }); run(a.w, 0.05);
+    const a = withAug('mage', 'mage_q_twin'); a.w.command({ type: 'cast', sure: true, slot: 'q', x: 6, z: 0 }); run(a.w, 0.05);
     check('mage Twin Bolt: two bolts', a.w.projectiles.filter((pr) => pr.kind === 'bolt').length === 2);
-    const b = withAug('mage', 'mage_w_freeze', 3); b.p.level = 15; b.w.recalcStats(); b.e.state = 'chase'; b.w.command({ type: 'cast', slot: 'w', x: 3, z: 0 }); run(b.w, 0.5); // (1.84) A opens at 15 now
+    const b = withAug('mage', 'mage_w_freeze', 3); b.p.level = 15; b.w.recalcStats(); b.e.state = 'chase'; b.w.command({ type: 'cast', sure: true, slot: 'w', x: 3, z: 0 }); run(b.w, 0.5); // (1.84) A opens at 15 now
     check("mage Deep Freeze: Frozen Orb's shatter stuns", b.e.state === 'stunned');
-    const c = withAug('mage', 'mage_r_twin'); c.w.kit.r = Object.assign({}, c.w.kit.r, { frags: false }); c.w.command({ type: 'cast', slot: 'r', x: 6, z: 0 }); run(c.w, 2.3); // (2.13.3) the landings alone (not Meteor's fragments)
+    const c = withAug('mage', 'mage_r_twin'); c.w.kit.r = Object.assign({}, c.w.kit.r, { frags: false }); c.w.command({ type: 'cast', sure: true, slot: 'r', x: 6, z: 0 }); run(c.w, 2.3); // (2.13.3) the landings alone (not Meteor's fragments)
     const spell = hits(c.w).filter((h) => !h.basic);
     check('mage Second Impact: Meteor hits twice', spell.length === 2 && c.w.telegraphs.length === 0, spell.length + ' hits');
-    const d = withAug('mage', 'mage_e_rift', 2); d.w.command({ type: 'cast', slot: 'e', x: -8, z: 0 }); run(d.w, 0.05);
+    const d = withAug('mage', 'mage_e_rift', 2); d.w.command({ type: 'cast', sure: true, slot: 'e', x: -8, z: 0 }); run(d.w, 0.05);
     check('mage Rift: Blink blasts where you stood', hits(d.w).length === 1);
   }
   {
-    const a = withAug('rogue', 'rogue_r_chain', 6); a.e.hp = 1; a.w.command({ type: 'cast', slot: 'r', x: 6, z: 0 }); run(a.w, 0.4);
+    const a = withAug('rogue', 'rogue_r_chain', 6); a.e.hp = 1; a.w.command({ type: 'cast', sure: true, slot: 'r', x: 6, z: 0 }); run(a.w, 0.4);
     check('rogue Chain Kill: a Death Mark kill resets it', a.e.dead && a.p.cd.r === 0, 'cd ' + a.p.cd.r);
-    const b = withAug('rogue', 'rogue_q_bleed', 2.5); b.w.command({ type: 'cast', slot: 'q', x: 2.5, z: 0 }); run(b.w, 2);
+    const b = withAug('rogue', 'rogue_q_bleed', 2.5); b.w.command({ type: 'cast', sure: true, slot: 'q', x: 2.5, z: 0 }); run(b.w, 2);
     check('rogue Serrated Blade: Mercy Stroke bleeds', hits(b.w).some((h) => h.dot));
-    const c = withAug('rogue', 'rogue_r_daze', 6); c.e.state = 'chase'; c.w.command({ type: 'cast', slot: 'r', x: 6, z: 0 }); run(c.w, 0.4);
+    const c = withAug('rogue', 'rogue_r_daze', 6); c.e.state = 'chase'; c.w.command({ type: 'cast', sure: true, slot: 'r', x: 6, z: 0 }); run(c.w, 0.4);
     check('rogue Dazing Mark: Death Mark stuns', c.e.state === 'stunned');
   }
   {
     const a = withAug('archer', 'archer_rapid', 8); a.w.command({ type: 'attack', id: a.e.id }); run(a.w, 4);
     const basics = hits(a.w).filter((h) => h.basic).slice(0, 6);
     check('archer Rapid Aim: every second shot crits', basics.filter((h) => h.crit).length >= 3, basics.map((h) => (h.crit ? 'C' : '-')).join(''));
-    const plain = withAug('archer', 'h_giant', 8); plain.w.command({ type: 'cast', slot: 'r', x: 8, z: 0 }); run(plain.w, 6);
-    const more = withAug('archer', 'archer_r_star', 8); more.w.command({ type: 'cast', slot: 'r', x: 8, z: 0 }); run(more.w, 6);
+    const plain = withAug('archer', 'h_giant', 8); plain.w.command({ type: 'cast', sure: true, slot: 'r', x: 8, z: 0 }); run(plain.w, 6);
+    const more = withAug('archer', 'archer_r_star', 8); more.w.command({ type: 'cast', sure: true, slot: 'r', x: 8, z: 0 }); run(more.w, 6);
     check('archer Starcalled Arrow Storm (1.27.1): a falling star as well', hits(more.w).length > hits(plain.w).length, `${hits(plain.w).length} -> ${hits(more.w).length}`);
   }
 
@@ -1098,7 +1098,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   // Projectiles and damage are owned.
   w.projectiles = [];
   w.heroByPid(1).player.cd.q = 0;
-  w.command({ type: 'cast', slot: 'q', x: mia.x + 5, z: mia.z, pid: 1 });
+  w.command({ type: 'cast', sure: true, slot: 'q', x: mia.x + 5, z: mia.z, pid: 1 });
   w.runCommands();
   const mine = w.projectiles.filter((pr) => pr.owner !== 'enemy');
   check('party: a friend\'s spell is marked as theirs', mine.length > 0 && mine.every((pr) => pr.pid === 1), mine.length + ' shots');
@@ -1179,7 +1179,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       const t1 = sw.ticks;
       const red = sw.hitPlayer(100, { parryable: false });
       stepS(8);
-      sw.command({ type: 'cast', slot: 'e', x: mp.x + 6, z: mp.z, pid, seen: t1 - 3 }); stepS(1);
+      sw.command({ type: 'cast', sure: true, slot: 'e', x: mp.x + 6, z: mp.z, pid, seen: t1 - 3 }); stepS(1);
       const rolled = !!(mp.dash || mp.leap);
       const rollTicks = Math.round(((mp.dash || mp.leap || {}).dur || 0) / CONFIG.TICK);
       stepS(40);
@@ -1206,7 +1206,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       const p = h.player;
       const near = w2.enemies.reduce((b, x) => (!b || Math.hypot(x.x - p.x, x.z - p.z) < Math.hypot(b.x - p.x, b.z - p.z) ? x : b), null);
       if (near && i % 30 === h.pid) w2.command({ type: 'attack', id: near.id, pid: h.pid });
-      if (near && i % 120 === h.pid * 5) w2.command({ type: 'cast', slot: ['q', 'w', 'e', 'r'][(i / 120) % 4 | 0], x: near.x, z: near.z, pid: h.pid });
+      if (near && i % 120 === h.pid * 5) w2.command({ type: 'cast', sure: true, slot: ['q', 'w', 'e', 'r'][(i / 120) % 4 | 0], x: near.x, z: near.z, pid: h.pid });
     }
     w2.step(CONFIG.TICK);
     w2.events.length = 0;
@@ -1263,7 +1263,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   {
     const { w, p } = setup('mage');
     const mid = dummy(w, 4, 0.5), end = dummy(w, 8.4), off = dummy(w, 4, 6);
-    w.command({ type: 'cast', slot: 'w', x: 8, z: 0 }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'w', x: 8, z: 0 }); w.runCommands();
     const orb = w.projectiles.find((pr) => pr.kind === 'orb');
     check('Frozen Orb: casting sends out an orb (1.14: faster than a bolt is not its job)', !!orb && orb.speed < 20);
     run(w, 0.3); // (1.14: it flies faster now)
@@ -1274,8 +1274,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const big = 1e9 - end.hp, small = (1e9 - mid.hp);
     check('Frozen Orb: the shatter is the big hit', big > w.abilityDamage('w') * 0.5, `${Math.round(big)} vs shards ${Math.round(small)}`);
     p.cd.w = 0; w.events.length = 0;
-    w.command({ type: 'cast', slot: 'w', x: 12, z: 0 }); w.runCommands(); run(w, 0.2);
-    w.command({ type: 'cast', slot: 'w', x: 12, z: 0 }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'w', x: 12, z: 0 }); w.runCommands(); run(w, 0.2);
+    w.command({ type: 'cast', sure: true, slot: 'w', x: 12, z: 0 }); w.runCommands();
     const early = w.events.find((ev) => ev.type === 'shatter');
     check('Frozen Orb: casting again shatters it early, where it is', !!early && early.x < 4 && p.cd.w > 2, early ? early.x.toFixed(1) : 'no shatter');
   }
@@ -1284,13 +1284,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const { w, p } = setup('warrior');
     for (let i = 0; i < 6; i++) dummy(w, 2, -1 + i * 0.4);
     p.cd.r = 30; p.cd.e = 5;
-    w.command({ type: 'cast', slot: 'q', x: 3, z: 0 }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'q', x: 3, z: 0 }); w.runCommands();
     // (1.74.35) a give-back is a share of the skill's cooldown as it stands (world.js cdShave): what 1.5 s is of its own
     const shave = (ww, k, secs) => Math.min(1, secs / ww.kit[k].cd) * ww.abilityCooldown(k);
     check('Battle Rhythm: a Cleave into a crowd takes the share 1.5 s is off the other cooldowns', Math.abs(p.cd.r - (30 - shave(w, 'r', 1.5))) < 0.01 && Math.abs(p.cd.e - (5 - shave(w, 'e', 1.5))) < 0.01, `${p.cd.r} ${p.cd.e}`);
     const { w: w1, p: p1 } = setup('warrior');
     dummy(w1, 2); p1.cd.r = 30;
-    w1.command({ type: 'cast', slot: 'q', x: 3, z: 0 }); w1.runCommands();
+    w1.command({ type: 'cast', sure: true, slot: 'q', x: 3, z: 0 }); w1.runCommands();
     check('Battle Rhythm: one enemy, the share 0.3 s is', Math.abs(p1.cd.r - (30 - shave(w1, 'r', 0.3))) < 0.01, String(p1.cd.r));
   }
   // Berserker: Blood Rage
@@ -1298,7 +1298,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const { w, p } = setup('warrior', 'berserker');
     dummy(w, 2);
     const max = p.stats.maxHp;
-    w.command({ type: 'cast', slot: 'q', x: 3, z: 0 }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'q', x: 3, z: 0 }); w.runCommands();
     // (2.85.0) the rule changed: his Rage gives what being under half health gave, and nothing costs him health (sim/bloodrage.js)
     check('Berserker: no skill costs health', p.hp === max && !w.events.some((ev) => ev.type === 'bloodCost'));
     p.rage = 0; w.step(CONFIG.TICK); w.recalcStats();
@@ -1312,7 +1312,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     check('Berserker: with no Rage he is not Enraged', !p.bloodied && Math.abs(p.stats.as - as0) < 1e-9);
     const { w: w2, p: p2 } = setup('warrior', 'bulwark');
     dummy(w2, 2); const hp2 = p2.hp;
-    w2.command({ type: 'cast', slot: 'q', x: 3, z: 0 }); w2.runCommands();
+    w2.command({ type: 'cast', sure: true, slot: 'q', x: 3, z: 0 }); w2.runCommands();
     check('Bulwark pays nothing for Cleave', p2.hp === hp2);
   }
   // (1.16) Bulwark: Cleave reaches 9 m; Whirlwind winds up while held; the Aegis: Dawnbreaker, instant full Whirlwind, Aegis Charge stuns bosses
@@ -1320,27 +1320,27 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const { w, p } = setup('warrior', 'bulwark');
     p.autoAttack = false;
     const far = dummy(w, 8);
-    w.command({ type: 'cast', slot: 'q', x: 8, z: 0 }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'q', x: 8, z: 0 }); w.runCommands();
     check('Bulwark (1.16): Cleave reaches 9 m', far.hp < far.maxHp);
     w.enemies = [];
     // (2.80.0) her A is a stomp now (5.5 m), and Dawnquake (11 m) just after Q: sim/shieldwork.js, test/shieldwork.test.mjs. It was a Whirlwind wound up while held
     const out = dummy(w, 0, 7.5);
     p.cd.w = 0; p.castLock = 0; p.swT = 0; let before = out.hp;
-    w.command({ type: 'cast', slot: 'w', x: 0, z: 0 }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'w', x: 0, z: 0 }); w.runCommands();
     for (let i = 0; i < 40; i++) w.step(CONFIG.TICK);
     const short = out.hp === before && p.cd.w > 0;
-    p.cd.w = 0; p.cd.q = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'q', x: 8, z: 0 }); w.runCommands(); before = out.hp;
-    w.command({ type: 'cast', slot: 'w', x: 0, z: 0 }); w.runCommands();
+    p.cd.w = 0; p.cd.q = 0; p.castLock = 0; w.command({ type: 'cast', sure: true, slot: 'q', x: 8, z: 0 }); w.runCommands(); before = out.hp;
+    w.command({ type: 'cast', sure: true, slot: 'w', x: 0, z: 0 }); w.runCommands();
     check('Bulwark (2.80): Shield Stomp reaches 5.5 m, and just after Q it is Dawnquake, twice as far', short && out.hp < before && p.cd.w > 0, `${short} ${before - out.hp}`);
     w.enterForm('bulwark');
     p.cd.w = 0; p.castLock = 0; const o2 = out.hp;
-    w.command({ type: 'cast', slot: 'w', x: 0, z: 0, hold: true }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'w', x: 0, z: 0, hold: true }); w.runCommands();
     check('Bulwark (1.16, 2.80): in the Aegis the stomp is Dawnquake by itself', !p.hold && out.hp < o2 && p.cd.w > 0);
     check('...Q is Dawnbreaker (a three-blow combo) and Aegis Charge stuns bosses on a 1 s cooldown', w.kit.q.type === 'combo' && w.kit.q.steps.length === 3 && w.kit.e.stunAll === 1 && w.kit.e.cd === 1);
     w.enemies = [];
     const near = dummy(w, 2.5), tip = dummy(w, 9.5, 0.3);
     p.x = p.px = 0; p.z = p.pz = 0; p.cd.q = 0; p.castLock = 0; p.combo = null; p.stats.crit = 0;
-    w.command({ type: 'cast', slot: 'q', x: 6, z: 0 }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'q', x: 6, z: 0 }); w.runCommands();
     check('...and a Dawnbreaker blow hits harder at the end of its reach (the sweet spot)', (tip.maxHp - tip.hp) > (near.maxHp - near.hp) * 1.4, `${Math.round(near.maxHp - near.hp)} vs ${Math.round(tip.maxHp - tip.hp)}`);
     {
       // (1.74.21) Ko Ko: "register as hitting sweet spot as long as the enemy sits in that range for even a little bit":
@@ -1349,7 +1349,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       const r0 = w.kit.q.steps[0].range * (w.mods.qRange || 1), band = r0 * w.kit.q.sweet.from;
       const edge = dummy(w, 0, 0); const at = band - edge.radius * 0.8; edge.x = edge.px = at; edge.z = edge.pz = 0;
       p.x = p.px = 0; p.z = p.pz = 0; p.cd.q = 0; p.castLock = 0; p.combo = null; w.events.length = 0;
-      w.command({ type: 'cast', slot: 'q', x: 6, z: 0 }); w.runCommands();
+      w.command({ type: 'cast', sure: true, slot: 'q', x: 6, z: 0 }); w.runCommands();
       check('...and an enemy only partly in the sweet band counts as in the sweet spot', w.events.some((e) => e.type === 'sweetSpot' && e.id === edge.id), `${at.toFixed(2)} m, band from ${band.toFixed(2)}`);
       w.events.length = 0;
     }
@@ -1357,19 +1357,19 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       // (1.16.2) the cooldown runs from the first blow; each next blow a third of it later
       p.combo = null; p.cd.q = 0; p.castLock = 0;
       const full = w.abilityCooldown('q');
-      w.command({ type: 'cast', slot: 'q', x: 6, z: 0 }); w.runCommands();
+      w.command({ type: 'cast', sure: true, slot: 'q', x: 6, z: 0 }); w.runCommands();
       const c1 = p.cd.q;
       for (let t = 0; t < full / 3 + 0.02; t += CONFIG.TICK) w.step(CONFIG.TICK);
-      p.castLock = 0; w.command({ type: 'cast', slot: 'q', x: 6, z: 0 }); w.runCommands();
+      p.castLock = 0; w.command({ type: 'cast', sure: true, slot: 'q', x: 6, z: 0 }); w.runCommands();
       const c2 = p.cd.q;
       for (let t = 0; t < full / 3 + 0.02; t += CONFIG.TICK) w.step(CONFIG.TICK);
-      p.castLock = 0; w.command({ type: 'cast', slot: 'q', x: 6, z: 0 }); w.runCommands();
+      p.castLock = 0; w.command({ type: 'cast', sure: true, slot: 'q', x: 6, z: 0 }); w.runCommands();
       const c3 = p.cd.q;
       check('Dawnbreaker (1.16.2): each next blow a third of the cooldown later, the whole counted from the first', Math.abs(c1 - Math.min(full / 3, w.qPace())) < 0.02 /* (2.68.0) or Q's own pace, if that is sooner */ && Math.abs(c2 - Math.min(full / 3, w.qPace())) < 0.02 && c3 > 0 && c3 < full / 3 + 0.1 && !p.combo, `${full.toFixed(2)}: ${c1.toFixed(2)} ${c2.toFixed(2)} ${c3.toFixed(2)}`);
     }
     const boss = w.spawnEnemy('boss', { x: 5, z: 0, level: p.level }); boss.x = boss.px = 5; boss.z = boss.pz = 0; boss.hp = boss.maxHp = 1e12; boss.state = 'recover'; boss.t = 999;
     p.cd.e = 0; p.castLock = 0; p.dash = null;
-    w.command({ type: 'cast', slot: 'e', x: 9, z: 0 }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'e', x: 9, z: 0 }); w.runCommands();
     for (let i = 0; i < 20; i++) w.step(CONFIG.TICK);
     check('...Aegis Charge stuns a boss it runs through', boss.state === 'stunned' || boss.stunT > 0, boss.state);
   }
@@ -1377,14 +1377,14 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   {
     const { w, p } = setup('warrior', 'bulwark');
     const e = dummy(w, 4), brute = dummy(w, -3.9, 0, 'brute');
-    w.command({ type: 'cast', slot: 'w', x: 0, z: 0 }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'w', x: 0, z: 0 }); w.runCommands();
     check('Bulwark: Whirlwind stuns normal enemies and taunts what it hits', e.state === 'stunned' && e.tauntT > 2 && brute.tauntT > 2 && brute.state !== 'stunned');
     run(w, 0.4);
     check('Bulwark: ...and drags them to you instead of pushing them away', e.x < 2.4 && e.x > 0.5, e.x.toFixed(2));
     check('Bulwark: heavy enemies stay put without Gravity Well', Math.abs(brute.x + 3.9) < 0.3, brute.x.toFixed(2));
     const { w: w2 } = setup('warrior', 'bulwark', { bw_armor: 5, bw_tide: 1 });
     const b2 = dummy(w2, -4.2, 0, 'brute');
-    w2.command({ type: 'cast', slot: 'w', x: 0, z: 0 }); w2.runCommands();
+    w2.command({ type: 'cast', sure: true, slot: 'w', x: 0, z: 0 }); w2.runCommands();
     run(w2, 0.4);
     check('Bulwark Gravity Well: drags and stuns heavy enemies too', b2.x > -3.4 && b2.stunT > 0, b2.x.toFixed(2));
     const old = new World({ seed: 2, cls: 'warrior', save: Object.assign(geared('warrior', 40, 1), { spec: 'bulwark', talents: { bw_riposte: 2, bw_mirror: 1 } }) });
@@ -1428,7 +1428,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     return { w, p };
   };
   const dummy = (w, x, z = 0) => { const e = w.spawnEnemy('grunt', { x, z, level: w.player.level }); e.state = 'recover'; e.t = 999; e.hp = e.maxHp = 1e9; e.x = e.px = x; e.z = e.pz = z; e.facing = Math.PI; return e; };
-  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
+  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', sure: true, slot, x, z }); w.runCommands(); };
 
   const { w, p } = setup();
   check('Shadowdancer (1.14): Q is Starglass Kunai, W Cast Shadow, R Night\'s Verdict', w.kit.q.name === 'Starglass Kunai' && w.kit.w.name === 'Cast Shadow' && w.kit.r.name === "Night's Verdict" && CLASSES.rogue.abilities.w.name === 'Fan of Knives');
@@ -1542,7 +1542,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     return { w, p };
   };
   const dummy = (w, x, z = 0, type = 'grunt') => { const e = w.spawnEnemy(type, { x, z, level: w.player.level }); e.state = 'recover'; e.t = 999; e.hp = e.maxHp = 1e9; e.x = e.px = x; e.z = e.pz = z; e.facing = 0; return e; };
-  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
+  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', sure: true, slot, x, z }); w.runCommands(); };
   const dealt = (w, id, src) => w.events.filter((ev) => ev.type === 'damage' && ev.who === 'enemy' && ev.id === id && !ev.basic).map((ev) => ev.amount);
 
   // Nightstep: the next ability, not the next basic attack.
@@ -1640,7 +1640,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     return { w, p };
   };
   const dummy = (w, x, z = 0, type = 'grunt') => { const e = w.spawnEnemy(type, { x, z, level: w.player.level }); e.state = 'recover'; e.t = 999; e.hp = e.maxHp = 1e9; e.x = e.px = x; e.z = e.pz = z; return e; };
-  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
+  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', sure: true, slot, x, z }); w.runCommands(); };
   const hitsOn = (w, e, src) => w.events.filter((ev) => ev.type === 'damage' && ev.who === 'enemy' && ev.id === e.id);
 
   // Starwake
@@ -1906,7 +1906,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     return { w, p };
   };
   const dummy = (w, x, z = 0, type = 'grunt') => { const e = w.spawnEnemy(type, { x, z, level: w.player.level }); e.state = 'recover'; e.t = 999; e.hp = e.maxHp = 1e9; e.x = e.px = x; e.z = e.pz = z; return e; };
-  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
+  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', sure: true, slot, x, z }); w.runCommands(); };
 
   // Windrunner: Tailwind
   {
@@ -2001,8 +2001,8 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const far = dummy(w, 20);
     const hits = () => w.events.filter((ev) => ev.type === 'damage' && ev.who === 'enemy' && ev.id === far.id).map((ev) => ev.amount);
     // (2.86.0) Deadeye is Dragonsight's finisher now (test/wyrmwork.test.mjs); Steady Breath's 60% is measured on Skyfall
-    const shot = () => { p.cd.x = 0; p.castLock = 0; p.dline = null; p.sigRe = null; p.tempoUntil = 0; p.sigLink = null; w.events.length = 0; w.command({ type: 'cast', slot: 'x', x: 40, z: 0, free: true }); w.runCommands(); run(w, 0.05); return hits()[0]; };
-    far.x = far.px = 12; const plain = shot(); run(w, 3.5); p.cd.w = 0; w.command({ type: 'cast', slot: 'w', x: 0, z: -15, free: true }); w.runCommands();
+    const shot = () => { p.cd.x = 0; p.castLock = 0; p.dline = null; p.sigRe = null; p.tempoUntil = 0; p.sigLink = null; w.events.length = 0; w.command({ type: 'cast', sure: true, slot: 'x', x: 40, z: 0, free: true }); w.runCommands(); run(w, 0.05); return hits()[0]; };
+    far.x = far.px = 12; const plain = shot(); run(w, 3.5); p.cd.w = 0; w.command({ type: 'cast', sure: true, slot: 'w', x: 0, z: -15, free: true }); w.runCommands();
     check('Steady Breath: a buff, and the next basic attack is a Steady Aim crit', p.empowerT > 0 && p.empowerCrit && (p.swingCount + 1) % w.mods.critEvery === 0);
     run(w, 0.2); const more = shot(); const crit = w.events.find((ev) => ev.type === 'damage' && ev.id === far.id);
     check('Steady Breath: the next ability deals 60% more', !!crit && more / plain > 1.5 && !(p.empowerT > 0), `${plain} -> ${more}`);
@@ -2021,7 +2021,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       const foe = w2.spawnEnemy('grunt'); foe.x = foe.px = p2.x + 4; foe.z = foe.pz = p2.z; foe.hp = foe.maxHp = 1e9; foe.state = 'recover'; foe.t = 999;
       const x0 = p2.x, f0 = foe.x;
       // (2.37.0) Ko Ko, 24 Dec: "not every q should knock him back as it gets annoying, maybe only 3rd q": two quick shots move nobody
-      const press = () => { w2.command({ type: 'cast', slot: 'q', x: p2.x + 8, z: p2.z }); w2.runCommands(); run(w2, 0.5); };
+      const press = () => { w2.command({ type: 'cast', sure: true, slot: 'q', x: p2.x + 8, z: p2.z }); w2.runCommands(); run(w2, 0.5); };
       press(); press();
       check('Headwind (2.37): its first two shots strike and move nobody', foe.hp < 1e9 && Math.abs(foe.x - f0) < 0.3 && Math.abs(p2.x - x0) < 0.3, `${(foe.x - f0).toFixed(2)} / ${(p2.x - x0).toFixed(2)}`);
       press();
@@ -2038,11 +2038,11 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const { w, p } = setup('archer', 'windrunner');
     w.enterForm('windrunner');
     const was = !!p.form;
-    w.command({ type: 'cast', slot: 'r', x: 0, z: 0 }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'r', x: 0, z: 0 }); w.runCommands();
     { const w2 = setup('archer', 'windrunner').w; w2.player.gale = 0; w2.restoreToggles({ gale: 120 }); check('Windrunner (1.16.19): the Gale comes along to a new map online (restoreToggles)', w2.player.gale === 120, w2.player.gale); }
     check('Windrunner (1.16.13): R again in the first 3 seconds does nothing (a double press)', was && p.form && p.form.id === 'windrunner');
     for (let i = 0; i < 60 * 3.1; i++) w.step(CONFIG.TICK);
-    w.command({ type: 'cast', slot: 'r', x: 0, z: 0 }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'r', x: 0, z: 0 }); w.runCommands();
     check('Windrunner (1.16.3): R again (after that) steps out of the wind', was && !p.form);
   }
   // Reflective (0.42): crack the mirror
@@ -2543,7 +2543,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     return { w, p };
   };
   const dummy = (w, x, z = 0, hp = 1e9) => { const e = w.spawnEnemy('grunt', { x, z, level: w.player.level }); e.state = 'recover'; e.t = 999; e.hp = e.maxHp = hp; e.x = e.px = x; e.z = e.pz = z; e.facing = Math.PI; return e; };
-  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
+  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', sure: true, slot, x, z }); w.runCommands(); };
   const dist = (ax, az, bx, bz) => Math.hypot(ax - bx, az - bz);
   const angDiff = (a, b) => { let d = (a - b) % (2 * Math.PI); if (d > Math.PI) d -= 2 * Math.PI; if (d < -Math.PI) d += 2 * Math.PI; return d; };
   // Shadowdancer: Starglass Kunai reach much further and seek the enemy nearest the cursor.
@@ -2624,7 +2624,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     return { w, p };
   };
   const dummy = (w, x, z = 0) => { const e = w.spawnEnemy('grunt', { x, z, level: w.player.level }); e.state = 'recover'; e.t = 999; e.hp = e.maxHp = 1e9; e.x = e.px = x; e.z = e.pz = z; e.facing = Math.PI; return e; };
-  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', slot, x, z }); w.runCommands(); };
+  const cast = (w, slot, x, z) => { w.player.tempoUntil = 0; w.player.sigLink = null; /* (1.51) these checks measure one skill at a time: no Tempo, no chain (test/flow.test.mjs has those) */ w.command({ type: 'cast', sure: true, slot, x, z }); w.runCommands(); };
   const noCrit = (w) => { w.player.stats.crit = -1000; };
   // Momentum
   {
@@ -2683,7 +2683,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     a.p.stats.haste = 4000;
     check('Overflow: every class has it since 0.50 (archers too)', Math.abs(a.w.abilityCooldown('q') - a.w.cooldownFloor('q')) < 1e-9 && a.w.cooldownFloor('q') >= 1 && a.w.overflowMult('q') > 1);
     // A skill with no damage gets a stronger effect: Evasive Roll's attack speed
-    const roll = (haste) => { const r = setup('archer'); r.p.stats.haste = haste; r.p.level = 10; r.w.recalcStats(); r.p.stats.haste = haste; r.p.cd.e = 0; r.w.command({ type: 'cast', slot: 'e', x: r.p.x + 5, z: r.p.z }); for (let i = 0; i < 20; i++) r.w.step(CONFIG.TICK); return r.p.rushAs; };
+    const roll = (haste) => { const r = setup('archer'); r.p.stats.haste = haste; r.p.level = 10; r.w.recalcStats(); r.p.stats.haste = haste; r.p.cd.e = 0; r.w.command({ type: 'cast', sure: true, slot: 'e', x: r.p.x + 5, z: r.p.z }); for (let i = 0; i < 20; i++) r.w.step(CONFIG.TICK); return r.p.rushAs; };
     const plain = roll(0), hasted = roll(4000);
     check('Overflow: a buff skill past the floor buffs harder (Evasive Roll attack speed)', plain > 0 && hasted > plain * 3, `${plain} -> ${hasted?.toFixed(2)}`);
   }
@@ -3386,20 +3386,20 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       a.hp = 1;
       w.killEnemy(a, 'q');
       const t = dummy(w, 4);
-      w.command({ type: 'cast', slot: 'q', x: 4, z: 0 }); w.runCommands();
+      w.command({ type: 'cast', sure: true, slot: 'q', x: 4, z: 0 }); w.runCommands();
       run(w, 0.3);
       retired('Nightcut: after a Clean Kill, Shadowstrike also cuts everything close to its target', c.hp < 1e9 && t.hp < 1e9);
     }
     {
       const { w, p } = four('rogue', 'shadowdancer', 'veilweave');
-      w.command({ type: 'cast', slot: 'w', x: 6, z: 0 }); w.runCommands();
+      w.command({ type: 'cast', sure: true, slot: 'w', x: 6, z: 0 }); w.runCommands();
       run(w, 0.3);
-      w.command({ type: 'cast', slot: 'w', x: 6, z: 0 }); w.runCommands();
+      w.command({ type: 'cast', sure: true, slot: 'w', x: 6, z: 0 }); w.runCommands();
       retired('Veilweave (1.14): trading places with your shadow brings Cast Shadow straight back', Math.abs(p.x - 6) < 0.5 && p.cd.w === 0);
     }
     {
       const { w, p } = four('warrior', 'berserker', 'bloodbound');
-      w.command({ type: 'cast', slot: 'w', x: 0, z: 0 }); w.runCommands();
+      w.command({ type: 'cast', sure: true, slot: 'w', x: 0, z: 0 }); w.runCommands();
       w.step(CONFIG.TICK);
       w.takeDamage(p.hp + 1000, null, false);
       retired('Bloodbound: nothing drops you below 1 health while you spin', !p.dead && p.hp === 1);
@@ -3408,7 +3408,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       const { w, p } = four('warrior', 'bulwark', 'wardstone');
       const e = dummy(w, 2);
       p.reck = 6;
-      w.command({ type: 'cast', slot: 'w', x: 0, z: 0 }); w.runCommands();
+      w.command({ type: 'cast', sure: true, slot: 'w', x: 0, z: 0 }); w.runCommands();
       retired('Wardstone: a Whirlwind with 5 or more Reckoning Breaks what it hits', e.state === 'stunned' && e.vulnT > 3);
     }
     {
@@ -3777,10 +3777,10 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.augments.push('q_twin'); w.recalcStats();
   w.delayed = [];
   w.player.cd.q = 0; w.player.castLock = 0;
-  w.command({ type: 'cast', slot: 'q', x: w.player.x + 3, z: w.player.z }); w.runCommands();
+  w.command({ type: 'cast', sure: true, slot: 'q', x: w.player.x + 3, z: w.player.z }); w.runCommands();
   check('Twin Cleave: one more strike (60%)', w.delayed.filter((d) => d.kind === 'cleave').length === 1);
   w.mods.qEcho = 0.4; w.delayed = []; w.player.cd.q = 0; w.player.castLock = 0;
-  w.command({ type: 'cast', slot: 'q', x: w.player.x + 3, z: w.player.z }); w.runCommands();
+  w.command({ type: 'cast', sure: true, slot: 'q', x: w.player.x + 3, z: w.player.z }); w.runCommands();
   check("...on top of Executioner's Rhythm's second strike: two more", w.delayed.filter((d) => d.kind === 'cleave').length === 2);
 }
 
@@ -3933,12 +3933,12 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   check("Act III (0.62): the Cinder counts for 'What Ends' even under-Embered, when you face it yourself", p.quests.deep2 && shortN === 1 && w.questState('deep2') === 'ready', `${shortN} then ${w.questState('deep2')}`);
   // a seal
   const a = hero(1); const ap = a.player; a.loadMap('ridge', 'fen');
-  ap.cd.q = 0; a.command({ type: 'cast', slot: 'q', x: ap.x + 3, z: ap.z }); a.step(CONFIG.TICK);
+  ap.cd.q = 0; a.command({ type: 'cast', sure: true, slot: 'q', x: ap.x + 3, z: ap.z }); a.step(CONFIG.TICK);
   const asker = a.spawnEnemy('asker', { x: ap.x + 2, z: ap.z, level: 100 });
   const unasked = asker.def.attackByName.unasked;
   check('the Asker: far stronger, with Unasked, Every Wish at Once and the Answer', asker.def.hp >= 5600 && unasked && asker.def.attackByName.everywish && asker.def.attackByName.answer);
   ap.sealSlot = ap.lastSlot; ap.sealT = 6; ap.cd.q = 0; ap.castLock = 0;
-  const before = ap.cd.q; a.command({ type: 'cast', slot: 'q', x: ap.x + 3, z: ap.z }); a.step(CONFIG.TICK);
+  const before = ap.cd.q; a.command({ type: 'cast', sure: true, slot: 'q', x: ap.x + 3, z: ap.z }); a.step(CONFIG.TICK);
   check('a seal: the last skill you used cannot be cast until it wears off', ap.lastSlot === 'q' && ap.cd.q === before);
 }
 
@@ -4315,7 +4315,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const p = w.player;
     p.cd.q = 0; p.castLock = 0;
     w.events.length = 0;
-    w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }); w.runCommands();
     for (let i = 0; i < 40; i++) w.step(CONFIG.TICK);
     const copies = w.events.filter((ev) => ev.type === 'cast' && ev.echo && ev.fx === 'sunwave').length;
     check('Mastery (1.14): a borrowed shade copies form skills too (Echo Caster, the Phoenix\'s Sunwave)', p.form && w.kit.d.passive && copies >= 1, `${copies}`);
@@ -4343,7 +4343,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const e = near(w); e.hp = e.maxHp = 1e12;
     const p = w.player; p.cd.r = 0; p.castLock = 0; p.level = Math.max(p.level, 10);
     w.events.length = 0;
-    w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'r', x: e.x, z: e.z }); w.runCommands();
     check('Blood Pact: a Sharpshooter\'s Deadeye fires at once (no draw)', w.kit.r.type !== 'deadeye' || (!p.channel && e.hp < e.maxHp), `${w.kit.r.type} ${!!p.channel}`);
   }
   {
@@ -4407,7 +4407,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const e = near(w);
     e.hp = e.maxHp = 1e7;
     w.player.cd.d = 0;
-    w.command({ type: 'cast', slot: 'd', x: e.x, z: e.z });
+    w.command({ type: 'cast', sure: true, slot: 'd', x: e.x, z: e.z });
     for (let i = 0; i < 60 && !(e.vulnT > 0); i++) w.step(CONFIG.TICK);
     check('Long Kunai: what it hits is Marked (20% more from everyone)', e.vulnT > 0 && e.vuln >= 0.2);
   }
@@ -4423,7 +4423,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const line = [1, 2, 3].map((k) => { const o = w.spawnEnemy(e.type, { x: e.x + dx * 2.5 * k, z: e.z + dz * 2.5 * k, level: e.level }); o.x = o.px = e.x + dx * 2.5 * k; o.z = o.pz = e.z + dz * 2.5 * k; o.hp = o.maxHp = 1e7; o.state = 'recover'; o.t = 1e9; return o; });
     e.state = 'recover'; e.t = 1e9;
     w.player.cd.q = 0;
-    w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z });
+    w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z });
     for (let i = 0; i < 60; i++) w.step(CONFIG.TICK);
     check('...and it flies on through: the enemies behind are hit too (up to 4 in all)', line.filter((o) => o.hp < o.maxHp).length >= 2, line.map((o) => Math.round(o.maxHp - o.hp)).join());
     // (1.14.2) in the Umbral form, Kunai Storm becomes a fan of Long Kunai
@@ -4443,7 +4443,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       w.command({ type: 'chooseSpec', id: spec }); w.step(CONFIG.TICK);
       for (const o of w.enemies) o.dead = true;
       const mk = (dx, dz = 0, boss = false) => { const o = w.spawnEnemy(boss ? 'boss' : 'grunt', { x: p.x + dx, z: p.z + dz, level: p.level }); o.x = o.px = p.x + dx; o.z = o.pz = p.z + dz; o.hp = o.maxHp = 1e12; o.state = 'recover'; o.t = 1e9; return o; };
-      const cast = (k, x, z) => { p.castLock = 0; p.cd[k] = 0; w.command({ type: 'cast', slot: k, x, z }); w.runCommands(); };
+      const cast = (k, x, z) => { p.castLock = 0; p.cd[k] = 0; w.command({ type: 'cast', sure: true, slot: k, x, z }); w.runCommands(); };
       return { w, p, mk, cast };
     };
     const hurt = (o) => o.maxHp - o.hp;
@@ -4466,7 +4466,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       cast('q', a.x, a.z); stepFor(w, 0.5);
       check('...after Crescent Moon the next Iai Slash cuts twice, crossing on its target', (ev('iaidash') || {}).cuts === 2 && !(p.iaiPrime > 0));
       p.cd.q = 5;
-      p.cd.e = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'e', x: p.x + 8, z: p.z }); w.runCommands();
+      p.cd.e = 0; p.castLock = 0; w.command({ type: 'cast', sure: true, slot: 'e', x: p.x + 8, z: p.z }); w.runCommands();
       check('...Swift Step draws the sword again (Iai Slash ready) and sharpens the eye (+30% crit for a while)', p.cd.q === 0 && p.critBuffT > 0 && p.critBuffPct === 30);
       stepFor(w, 1);
       cast('r', a.x, a.z); stepFor(w, 1.3);
@@ -4514,7 +4514,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
       check('...and every skill she lands puts a star round her (up to 5)', p.reso === 5);
       cast('r', a.x, a.z); stepFor(w, 1);
       check('...Cataclysm wakes the Ley Ascendant', p.form && p.form.id === 'leymage');
-      w.leaveForm('time'); const lx = p.x; cast('e', p.x + 5, p.z); stepFor(w, 0.1); const ax = p.x; w.command({ type: 'cast', slot: 'e', x: 0, z: 0 }); stepFor(w, 0.1);
+      w.leaveForm('time'); const lx = p.x; cast('e', p.x + 5, p.z); stepFor(w, 0.1); const ax = p.x; w.command({ type: 'cast', sure: true, slot: 'e', x: 0, z: 0 }); stepFor(w, 0.1);
       check('...Ley Step goes, and pressed again comes back', ax > lx + 3 && Math.abs(p.x - lx) < 0.6);
     }
     {
@@ -4546,13 +4546,13 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const mk = (dx, dz = 0) => { const o = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: p.level }); o.x = o.px = p.x + dx; o.z = o.pz = p.z + dz; o.hp = o.maxHp = 1e12; o.state = 'recover'; o.t = 1e9; return o; };
     const pack = [mk(6), mk(9, 2), mk(12, -2), mk(15, 1)];
     p.cd.q = 0; p.castLock = 0;
-    w.command({ type: 'cast', slot: 'q', x: pack[0].x, z: pack[0].z }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'q', x: pack[0].x, z: pack[0].z }); w.runCommands();
     stepFor(w, 1);
     check('Wyrmfire (2.86.0; it was Fire Across the Field): a dragon of flame through what stands on the line', w.kit.q.sig === 'wyrmfire' && pack[0].hp < pack[0].maxHp, pack.map((o) => o.maxHp - o.hp).join());
     for (const o of w.enemies) o.dead = true;
     const t = mk(10);
     p.cd.w = 0; p.castLock = 0;
-    w.command({ type: 'cast', slot: 'w', x: t.x, z: t.z }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'w', x: t.x, z: t.z }); w.runCommands();
     stepFor(w, 1);
     check("Dragon's Gaze (1.30): three dragonlings strike as the eye lands, and it starts with a stack", t.hp < t.maxHp && t.gazeT > 0 && t.gazeN === 1, `${t.maxHp - t.hp} ${t.gazeN}`);
   }
@@ -4568,18 +4568,18 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
     const hp = (o) => o.maxHp - o.hp;
     p.cd.q = 0; p.castLock = 0;
     const r0 = [hp(a), hp(b)];
-    w.command({ type: 'cast', slot: 'q', x: a.x, z: a.z }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'q', x: a.x, z: a.z }); w.runCommands();
     let by = 0; const orig = w.hitEnemy.bind(w); w.hitEnemy = (e, d, o = {}) => { if (o.source === 'q') by += d; return orig(e, d, o); };
     stepFor(w, 0.6);
     check('...Downburst slams the spot a moment later', by > 0);
     w.hitEnemy = orig;
     p.cd.w = 0; p.castLock = 0;
-    w.command({ type: 'cast', slot: 'w', x: a.x, z: a.z }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'w', x: a.x, z: a.z }); w.runCommands();
     check('...Eye of the Storm opens where you aim, and the rain falls there first', p.form && p.form.eye && Math.hypot(p.form.eye.x - a.x, p.form.eye.z - a.z) < 1 && w.zones.some((z) => z.storm));
     const c = mk(-20);
     p.cd.e = 0; p.castLock = 0;
     const x0 = p.x;
-    w.command({ type: 'cast', slot: 'e', x: p.x - 30, z: p.z }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'e', x: p.x - 30, z: p.z }); w.runCommands();
     stepFor(w, 0.4);
     check('...Gale Rush carries her 10 m as a gust', Math.abs(p.x - x0 + 10) < 1.5 && p.form, `${(p.x - x0).toFixed(2)}`);
   }
@@ -4663,7 +4663,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.player.x = w.player.px = e.x + 6; w.player.z = w.player.pz = e.z;
   w.player.cd.d = 0;
   w.events = [];
-  w.command({ type: 'cast', slot: 'd', x: e.x, z: e.z });
+  w.command({ type: 'cast', sure: true, slot: 'd', x: e.x, z: e.z });
   let strikes = 0;
   for (let i = 0; i < 60 * 5; i++) { w.player.hp = w.player.stats.maxHp; w.step(CONFIG.TICK); strikes += w.events.filter((v) => v.type === 'cloneStrike').length; w.events = []; }
   check('...the clones fly out, strike (every strike leaps on, or back to the one there is) and burn, then go', strikes >= 6 && e.burnStacks > 0 && e.hp < e.maxHp && !(w.player.fireClones || []).length, `${strikes} strikes`);
@@ -4671,7 +4671,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   w.player.borrowed = { d: 'frostbinder' }; w.recalcStats(); w.player.cd.d = 0;
   const hp0 = e.hp;
   e.x = w.player.x + 2; e.z = w.player.z;
-  w.command({ type: 'cast', slot: 'd', x: w.player.x, z: w.player.z }); w.runCommands();
+  w.command({ type: 'cast', sure: true, slot: 'd', x: w.player.x, z: w.player.z }); w.runCommands();
   for (let i = 0; i < 70; i++) { w.player.hp = w.player.stats.maxHp; e.x = w.player.x + 2; e.z = w.player.z; w.step(CONFIG.TICK); }
   check('...Rime Halo: a ring round you that cuts and gives Hoarfrost to what is inside it', w.player.rimeT > 0 && e.hp < hp0 && (e.frostStacks > 0 || e.frozenT > 0 || e.state === 'stunned'), `${hp0 - e.hp} ${e.frostStacks}`);
   const shot = { id: w.nextId++, owner: 'enemy', x: w.player.x - 8, z: w.player.z, px: w.player.x - 8, pz: w.player.z, vx: 14, vz: 0, speed: 14, radius: 0.3, dmg: 50, parryable: true, reflected: false, life: 3, dead: false };
@@ -4803,11 +4803,11 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   for (let i = 0; i < 150; i++) w.step(CONFIG.TICK);
   const p = w.player;
   p.hp = p.stats.maxHp; p.cd.r = 0;
-  w.command({ type: 'cast', slot: 'r', x: p.x + 1, z: p.z }); w.runCommands();
+  w.command({ type: 'cast', sure: true, slot: 'r', x: p.x + 1, z: p.z }); w.runCommands();
   for (let i = 0; i < 600; i++) { p.hp = p.stats.maxHp; w.step(CONFIG.TICK); }
   check('Crimson Oath (0.71.2): a toggle, on until you turn it off (10 s later, still on, and (2.85.0) at full health)', p.frenzyOn && w.frenzyActive() && p.hp > p.stats.maxHp * 0.99 && w.bloodReach() === 2);
   check('...(2.81.0) no switch: thirty seconds every two minutes, like every Limit Break', p.cd.r > 60 && p.form && p.form.t < 100, `${p.cd.r}`); p.form.t = 1e6; // (held, for what follows)
-  w.command({ type: 'cast', slot: 'r', x: p.x + 1, z: p.z }); w.runCommands();
+  w.command({ type: 'cast', sure: true, slot: 'r', x: p.x + 1, z: p.z }); w.runCommands();
   p.hp = p.stats.maxHp; w.step(CONFIG.TICK);
   check('...pressed again it goes off, at full health', !p.frenzyOn && p.hp > p.stats.maxHp * 0.9 && p.cd.r > 0);
 }
@@ -4835,7 +4835,7 @@ CONFIG.FIRST_LIFE_EXP = 1; // (1.32) these tests count levels at the pace they w
   for (let i = 0; i < 150; i++) w.step(CONFIG.TICK);
   const p = w.player;
   p.cd.r = 0;
-  w.command({ type: 'cast', slot: 'r', x: p.x + 1, z: p.z }); w.runCommands(); w.step(CONFIG.TICK);
+  w.command({ type: 'cast', sure: true, slot: 'r', x: p.x + 1, z: p.z }); w.runCommands(); w.step(CONFIG.TICK);
   p.hp = 1;
   w.step(CONFIG.TICK);
   if (p.form) p.form.t = 1e6; // (2.81.0) it is timed now: held, for what follows
@@ -4873,7 +4873,7 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
   e.hp = e.maxHp = 1e8;
   q.x = q.px = e.x + 2; q.z = q.pz = e.z;
   q.cd.w = 0;
-  g.command({ type: 'cast', slot: 'w', x: e.x, z: e.z }); g.runCommands(); g.step(CONFIG.TICK);
+  g.command({ type: 'cast', sure: true, slot: 'w', x: e.x, z: e.z }); g.runCommands(); g.step(CONFIG.TICK);
   check('Glacier Spin (0.71.4): Whirlwind hits give Hoarfrost', (e.frostStacks || 0) >= 2 && q.frostSpinT > 0, `${e.frostStacks} ${q.frostSpinT}`);
   const shot = { id: g.nextId++, owner: 'enemy', kind: 'bolt', x: q.x + 2.5, z: q.z, px: q.x + 3, pz: q.z, vx: -10, vz: 0, speed: 10, radius: 0.4, dmg: 50, parryable: false, reflected: false, life: 3, dead: false, srcId: e.id };
   g.projectiles.push(shot);
@@ -4901,7 +4901,7 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
   w.enemies.push(boss);
   const b0 = dist(boss.x, boss.z, p.x, p.z);
   p.cd.r = 0;
-  w.command({ type: 'cast', slot: 'r', x: p.x, z: p.z }); w.runCommands();
+  w.command({ type: 'cast', sure: true, slot: 'r', x: p.x, z: p.z }); w.runCommands();
   for (let i = 0; i < 40; i++) { p.hp = p.stats.maxHp; w.step(CONFIG.TICK); }
   const ed = dist(e.x, e.z, p.x, p.z) - e.radius - p.radius;
   const bd = dist(boss.x, boss.z, p.x, p.z);
@@ -5285,9 +5285,9 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
     if (i % 10 === 0 && live.length && !mir) { p3.x = live[0].x + 1; p3.z = live[0].z; w3.command({ type: 'attack', id: live[0].id }); }
     if (i === 60 * 20 && live.length) {
       const f0 = k3.faith, e0 = live[0], h0 = e0.hp;
-      w3.command({ type: 'cast', slot: 'q', x: e0.x, z: e0.z }); w3.runCommands();
+      w3.command({ type: 'cast', sure: true, slot: 'q', x: e0.x, z: e0.z }); w3.runCommands();
       const f1 = k3.faith;
-      w3.command({ type: 'cast', slot: 'q', x: e0.x, z: e0.z }); w3.runCommands();
+      w3.command({ type: 'cast', sure: true, slot: 'q', x: e0.x, z: e0.z }); w3.runCommands();
       mir = { paid: f0 - f1, again: f1 - k3.faith, dmg: e0.dead || e0.hp < h0, marked: e0.judgedT > 0 };
     }
     w3.step(CONFIG.TICK);
@@ -5302,7 +5302,7 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
   // and playing the Seraph (0.92 to 0.98) are gone, and so are their checks: in their place, nothing the keeper does can touch the night
   {
     const f = w3.enemies.find((e) => e.tide && !e.dead && e.state !== 'spawn'), f0 = k3.faith;
-    for (const c of [{ type: 'cast', slot: 'r' }, { type: 'keepPossess', on: true }, { type: 'keepWalk', on: true }, { type: 'swing' }, { type: 'dodge' }, { type: 'keepTrial' }]) w3.command({ ...c, x: f ? f.x : 0, z: f ? f.z : 0 });
+    for (const c of [{ type: 'cast', sure: true, slot: 'r' }, { type: 'keepPossess', on: true }, { type: 'keepWalk', on: true }, { type: 'swing' }, { type: 'dodge' }, { type: 'keepTrial' }]) w3.command({ ...c, x: f ? f.x : 0, z: f ? f.z : 0 });
     w3.runCommands();
     const h0 = f ? f.hp : 0;
     if (f) w3.hitEnemy(f, 1e9, { source: 'q' });
@@ -5410,7 +5410,7 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
   p.x = p.px = e.x + 10; p.z = p.pz = e.z;
   for (let i = 0; i < 30; i++) w.step(CONFIG.TICK);
   w.enterForm('sharpshooter'); for (let i = 0; i < 60; i++) w.step(CONFIG.TICK); /* (2.86.0) it ends Dragonsight */ p.castLock = 0; p.cd.r = 0; w.events = [];
-  w.command({ type: 'cast', slot: 'r', x: e.x, z: e.z });
+  w.command({ type: 'cast', sure: true, slot: 'r', x: e.x, z: e.z });
   const eyes = [];
   for (let i = 0; i < 90; i++) { p.hp = p.stats.maxHp; w.step(CONFIG.TICK); for (const v of w.events) if (v.type === 'cast' && v.fx === 'deadeye') eyes.push(v); w.events = []; }
   check('...a Sharpshooter\'s shadow looses its own Deadeye a breath after yours, from where it stands', eyes.length === 2 && !eyes[0].echo && eyes[1].echo && (eyes[0].x !== eyes[1].x || eyes[0].z !== eyes[1].z), JSON.stringify(eyes.map((v) => [v.x, v.z, v.echo])));
@@ -5945,7 +5945,7 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
   [a.x, a.z, b.x, b.z, v.x, v.z] = [10, 10, -10, -10, 11, 10];
   w.stepTideOmen(CONFIG.TICK);
   const f0 = k.faith, h0 = a.hp;
-  w.command({ type: 'cast', slot: 'q', x: 10, z: 10 }); w.runCommands();
+  w.command({ type: 'cast', sure: true, slot: 'q', x: 10, z: 10 }); w.runCommands();
   check('Words (0.87): That One costs Faith and points out the Unmade where you aim ((2.41.0) and strikes nothing)', f0 - k.faith === K.MIRACLES.judge.faith && a.hp === h0 && a.judgedT > 0 && !(b.judgedT > 0));
   a.hp = a.maxHp = b.hp = b.maxHp = 1e4;
   const ha = a.hp, hb = b.hp;
@@ -5955,11 +5955,11 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
   const [t0, t1] = w.troops;
   [t0.x, t0.z, t1.x, t1.z] = [-5, -5, -6, -5];
   t0.hp = t0.maxHp * 0.2; t1.dead = true; t1.hp = 0;
-  w.command({ type: 'cast', slot: 'w', x: -5, z: -5 }); w.runCommands();
+  w.command({ type: 'cast', sure: true, slot: 'w', x: -5, z: -5 }); w.runCommands();
   check('...Benediction heals, raises the fallen, and Blesses them (faster)', t0.hp > t0.maxHp * 0.5 && !t1.dead && t1.hp > 0 && t0.benT > 0 && t1.benT > 0);
   // Hallowed Ground
   const hall = w.keepBuilds.find((x) => x.id !== 'hearth');
-  w.command({ type: 'cast', slot: 'e', x: hall.x, z: hall.z }); w.runCommands();
+  w.command({ type: 'cast', sure: true, slot: 'e', x: hall.x, z: hall.z }); w.runCommands();
   const zone = w.tide.zones[0];
   const br = w.spawnTideFoe('gatebreaker', { x: 0, z: 0 }, rng);
   br.state = 'chase';
@@ -6113,7 +6113,7 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
     const src = [];
     const orig = w.hitEnemy.bind(w);
     w.hitEnemy = (en, d, o = {}) => { src.push(o.source); return orig(en, d, o); };
-    w.command({ type: 'cast', slot: 'w', x: e.x, z: e.z }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'w', x: e.x, z: e.z }); w.runCommands();
     for (let i = 0; i < 40; i++) w.step(CONFIG.TICK);
     const ws = src.filter((x) => x === 'w').length;
     check('Mastery (0.93): Mirror Blade copies every skill, not only Cleave (Whirlwind lands twice)', ws >= 2);
@@ -6121,7 +6121,7 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
   {
     const { w, p, e } = mk('warrior', 'windrunner');
     w.events = [];
-    w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); w.runCommands();
+    w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }); w.runCommands();
     const arrows = () => w.delayed.filter((d) => d.kind === 'galeHit').length;
     check('...Gale Steps: every skill brings arrows of wind down (0.96: falling, not flying)', arrows() === 3);
     w.basicAttack(e);
@@ -6167,7 +6167,7 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
   const orig = w.hitEnemy.bind(w);
   w.hitEnemy = (en, d, o = {}) => { if (o.source === 'w') mine++; return orig(en, d, o); };
   p.hp = p.stats.maxHp;
-  w.command({ type: 'cast', slot: 'w', x: b.x, z: b.z }); w.runCommands();
+  w.command({ type: 'cast', sure: true, slot: 'w', x: b.x, z: b.z }); w.runCommands();
   for (let i = 0; i < 240; i++) { w.step(CONFIG.TICK); b.state = 'recover'; b.t = 1e9; }
   w.hitEnemy = orig;
   check('...the shade spins its own Whirlwind with yours, beat for beat (twice the hits)', mine >= 2 * 10);
@@ -6211,7 +6211,7 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
   const e = w.spawnEnemy('boss3', { x: p.x + 6, z: p.z, level: 100 });
   e.hp = e.maxHp = 1e11; e.state = 'recover'; e.t = 1e9;
   const s0 = { x: p.shadeAt.x, z: p.shadeAt.z };
-  w.command({ type: 'cast', slot: 'e', x: e.x, z: e.z }); w.runCommands();
+  w.command({ type: 'cast', sure: true, slot: 'e', x: e.x, z: e.z }); w.runCommands();
   let far = 0, motes = 0, rain = 0;
   for (let i = 0; i < 40; i++) { w.step(CONFIG.TICK); far = Math.max(far, Math.hypot(p.shadeAt.x - s0.x, p.shadeAt.z - s0.z)); motes = Math.max(motes, w.projectiles.filter((pr) => pr.kind === 'mote').length); rain += w.events.filter((ev) => ev.type === 'galeRain').length; w.events = []; e.state = 'recover'; e.t = 1e9; }
   check('Shade (0.96): it dashes itself, from where it stands (a 1:1 copy, not a burst)', far > 3);
@@ -6600,7 +6600,7 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
   check('...the Loom: Still stays 20 seconds, 35 at level 100; Echo answers every 4, then 2.5; both reach further from 20 and 50', stepSecs(0) === 20 && stepSecs(100) === 35 && echoSecs(0) === 4 && echoSecs(100) === 2.5 && stillReach(0, false).r === 8 && stillReach(20, false).r === 10 && stillReach(50, true).r === 15 && stillReach(50, true).n === 22);
   { p.limit = 100; w.command({ type: 'limit' }); w.runCommands(); const had = !!p.still; w.loadMap(w.map.id, null); check('...a still point stays on the map it was set on', had && !p.still); }
   // the same, twice, to the bit
-  const run = () => { const v = mk(); v.player.limit = 100; v.enemies.slice(0, 3).forEach((e, i) => { e.x = v.player.x + 3 + i; e.z = v.player.z; }); v.command({ type: 'cast', slot: 'q', x: v.player.x + 3, z: v.player.z }); for (let i = 0; i < 100; i++) v.step(CONFIG.TICK); v.command({ type: 'stepMode' }); v.command({ type: 'limit' }); for (let i = 0; i < 200; i++) v.step(CONFIG.TICK); return JSON.stringify([v.player.hp, v.player.limit, v.enemies.map((e) => [e.hp, e.x])]); };
+  const run = () => { const v = mk(); v.player.limit = 100; v.enemies.slice(0, 3).forEach((e, i) => { e.x = v.player.x + 3 + i; e.z = v.player.z; }); v.command({ type: 'cast', sure: true, slot: 'q', x: v.player.x + 3, z: v.player.z }); for (let i = 0; i < 100; i++) v.step(CONFIG.TICK); v.command({ type: 'stepMode' }); v.command({ type: 'limit' }); for (let i = 0; i < 200; i++) v.step(CONFIG.TICK); return JSON.stringify([v.player.hp, v.player.limit, v.enemies.map((e) => [e.hp, e.x])]); };
   check('Dimension Step (1.8): deterministic', run() === run());
 }
 {
@@ -8261,7 +8261,7 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
       const foes = [];
       for (let i = 0; i < 5; i++) { const e = w.spawnEnemy('grunt', { x: 0, z: 0, level: 60 }); e.x = e.px = p.x + 5 + (i % 2) * 1.5; e.z = e.pz = p.z + (i - 2) * 1.6; e.hp = e.maxHp = 1e9; e.state = 'recover'; e.t = 1e9; foes.push(e); }
       let dealt = 0;
-      w.command({ type: 'cast', slot, x: p.x + 6, z: p.z });
+      w.command({ type: 'cast', sure: true, slot, x: p.x + 6, z: p.z });
       for (let t = 0; t < 4; t += CONFIG.TICK) {
         w.step(CONFIG.TICK);
         for (const ev of w.events) if (ev.type === 'damage' && ev.who === 'enemy') dealt += ev.amount || 0;
@@ -8353,7 +8353,7 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
     {
       const { w, p } = adv('warrior', 'bulwark');
       dummy(w, 3, 0); dummy(w, 2, 1);
-      p.cd.q = 0; w.command({ type: 'cast', slot: 'q', x: 3, z: 0 }); w.runCommands(); run(w, 0.5);
+      p.cd.q = 0; w.command({ type: 'cast', sure: true, slot: 'q', x: 3, z: 0 }); w.runCommands(); run(w, 0.5);
       const got = fx(w);
       check('Dawnwarden (1.24): Cleave rolls a Sunder Wave after it', got.has('sunderWave'), [...got].join());
     }
@@ -8376,13 +8376,13 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
     {
       const { w, p } = adv('rogue', 'shadowdancer');
       dummy(w, 6, 0); dummy(w, 7, 1);
-      p.cd.q = 0; w.command({ type: 'cast', slot: 'q', x: 6, z: 0 }); w.runCommands(); run(w, 1);
+      p.cd.q = 0; w.command({ type: 'cast', sure: true, slot: 'q', x: 6, z: 0 }); w.runCommands(); run(w, 1);
       check('Eclipse Dancer (2.5.0): Starfall is its Afterstrike now: a Starglass Kunai calls it like any blow', fx(w).has('afterstrike'));
     }
     {
       const { w, p } = adv('warrior', 'berserker');
       dummy(w, 3, 0);
-      p.cd.w = 0; w.command({ type: 'cast', slot: 'w', x: 3, z: 0 }); w.runCommands();
+      p.cd.w = 0; w.command({ type: 'cast', sure: true, slot: 'w', x: 3, z: 0 }); w.runCommands();
       let cres = 0;
       for (let i = 0; i < 60; i++) { w.step(CONFIG.TICK); cres += w.projectiles.filter((pr) => pr.fx === 'crescent' && pr.owner === 'player').length > 0 ? 1 : 0; }
       check('Bloodsworn (1.24): Whirlwind throws crescents, fed or not', cres > 0);

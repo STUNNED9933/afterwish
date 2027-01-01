@@ -26,7 +26,7 @@ for (const id of SPEC_IDS) {
   w.loadMap('spire', 'x'); w.map.safe = false; for (const e of w.enemies) e.dead = true;
   const foe = w.spawnEnemy('grunt', { level: 200 }); foe.x = foe.px = p.x + 3; foe.z = foe.pz = p.z; foe.maxHp = foe.hp = 1e15; foe.state = 'recover'; foe.t = 1e9;
   p.stats.cdReset = 1; p.cd.en1 = 0; p.castLock = 0;
-  w.command({ type: 'cast', slot: 'en1', x: foe.x, z: foe.z }); for (let i = 0; i < 40 && !(p.cd.en1 > 0); i++) w.step(CONFIG.TICK);
+  w.command({ type: 'cast', sure: true, slot: 'en1', x: foe.x, z: foe.z }); for (let i = 0; i < 40 && !(p.cd.en1 > 0); i++) w.step(CONFIG.TICK);
   ok(p.cd.en1 > 55, `${id}: a minute skill always waits its minute`, `${p.cd.en1}`);
 }
 console.log(`rotation: ${pass} passed, ${fail} failed`);

@@ -32,8 +32,8 @@ function setup(spec, on = true, at = [[3.5, 0], [5, 1.6], [5, -1.6], [7, 0]]) {
   const cast = (k, tx = es[0].x, tz = es[0].z, secs = 1) => {
     fresh();
     const def = w.kit[k];
-    if (def && (def.type === 'draw' || def.type === 'deadeye' || def.charge)) { w.command({ type: 'cast', slot: k, x: tx, z: tz, hold: true, free: true }); run(0.3); w.command({ type: 'aim', x: tx, z: tz }); run(0.1); w.command({ type: 'castUp', slot: k, x: tx, z: tz }); }
-    else w.command({ type: 'cast', slot: k, x: tx, z: tz, free: true });
+    if (def && (def.type === 'draw' || def.type === 'deadeye' || def.charge)) { w.command({ type: 'cast', sure: true, slot: k, x: tx, z: tz, hold: true, free: true }); run(0.3); w.command({ type: 'aim', x: tx, z: tz }); run(0.1); w.command({ type: 'castUp', slot: k, x: tx, z: tz }); }
+    else w.command({ type: 'cast', sure: true, slot: k, x: tx, z: tz, free: true });
     run(secs);
   };
   const fx = (kind) => evs.filter((v) => v.type === 'awFx' && v.kind === kind);

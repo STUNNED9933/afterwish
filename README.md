@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Tonight, with the watch (2.121.0)
+Six things at once, from Ko Ko's list of 1 January.
+- **Fights you can see.** In a crowd only the enemy you aim at keeps its column of numbers; every other has one running number, seven at most, never two in one place (`src/ui/dmglines.js`). Effects with shaders of their own hear of `SOFT` now, and in a crowd what has had its moment goes sooner (`src/render/vfx.js`, `renderer.js`; the setting is under Effects in big fights).
+- **Balance from the floor up.** `test/bench-dps.mjs` plays three pairs of hands (`FLOOR=1` is somebody's first week: late, one aimed skill in three wide, the bar in order, no combination). The ledger evens that one, and good play adds what the path's own kit adds, between `LEDGER_LOW` and `LEDGER_HIGH` of the best hands' middle (`src/sim/ledger.js`, `tools/ledger.mjs`, `tools/hands.mjs`). Most of what hard paths lost in new hands was one key: the finisher pressed in the middle of a Limit Break ended it. A press there now says when it goes off by itself; held, it goes at once (`finaleHeld`, sim/forms.js). On ordinary enemies a factor that holds a pack kit down comes in with the pack (`crowdFactor`).
+- **A calmer first hour.** An account's first hero carries its Burning unlit to level 30 (`CONFIG.BURNING.first`, `burnFrom`): without that it gained three levels at every other quest. A class's own first story is pointed at now (it never was: a Warrior of 4 was told to grow stronger until 8), and the anvil waits a level after the First Job.
+- **Battles with your party.** Whoever in the party stands in the same town and has the level comes too (`src/net/shards.js move`); everything has 65% more health for each friend (`BATTLE.friend`), each has three lives, and a battle is lost when nobody has one left. Until now losing one was never said at all: you woke up in the town.
+- **Haven remembers** (`src/render/havenfolk.js`): each battle won leaves something in the town, drawn by each player's own game from their own quests. `?try=haven`, `?try=haven1`, `?try=haven2`.
+- **A night on the watch** (`src/sim/nightwatch.js`, `src/ui/watchboard.js`): once a day one of the battles you have won, at your own level, with something different about it. Nights are counted and never lost. `?try=watch`.
+
 ### The last stair (2.120.0)
 The fifth battle (`BATTLES.stair`), at level 95, with the five masters of Haven in their own bodies (`f_*.glb`, by tools/models/copy-clips.mjs), each with a round of blows of their own (`kit`); Matron Bellamy's blows mend whoever needs it most (`heal`). A fight in four landings (`stages`, `stageStep`): beat whoever keeps one and one of the five stays to hold it, with enemies of their own coming round behind (`rear`: in nobody's tally), and the rest go on, until the hero is alone at the top. `raise`: the fallen are got up again once the hero has felled so many.
 

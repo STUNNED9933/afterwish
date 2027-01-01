@@ -29,7 +29,7 @@ function setup(spec, enlight = 2, at = [[4, 0], [6, 2], [6, -2], [9, 0]]) {
   const evs = [];
   const run = (secs) => { for (let i = 0; i < Math.round(secs * 60); i++) { for (const e of es) { e.x = e.px = x0 + e.hx; e.z = e.pz = z0 + e.hz; if (e.state !== 'stunned') e.state = 'recover'; e.t = 1e9; } w.step(CONFIG.TICK); evs.push(...w.events); w.events.length = 0; } };
   const fresh = () => { for (const k in p.cd) p.cd[k] = 0; p.castLock = 0; p.dash = null; p.leap = null; };
-  const cast = (k, tx, tz, secs = 0.8) => { fresh(); w.command({ type: 'cast', slot: k, x: tx, z: tz, free: true }); run(secs); };
+  const cast = (k, tx, tz, secs = 0.8) => { fresh(); w.command({ type: 'cast', sure: true, slot: k, x: tx, z: tz, free: true }); run(secs); };
   const fx = (kind) => evs.filter((v) => v.type === 'enlFx' && v.kind === kind);
   const named = (n) => evs.filter((v) => v.type === 'chain' && String(v.name).startsWith(n));
   const hp = () => es.reduce((a, e) => a + e.hp, 0);
@@ -87,7 +87,7 @@ for (const spec of Object.keys(ENL_SKILLS)) {
   {
     const t = setup(spec, 2, spec === 'grovekeeper' ? [[12, 0], [13, 3], [13, -3], [16, 0]] : undefined);
     const tx = spec === 'grovekeeper' ? t.x0 + 8 : t.e.x, tz = spec === 'grovekeeper' ? t.z0 + 0 : t.e.z;
-    if (spec === 'samurai') { t.fresh(); t.w.command({ type: 'cast', slot: 'en1', x: t.e.x, z: t.e.z, free: true }); t.run(0.4); } // (2.63.0) it was a second's counter stance; C is lit all through it now
+    if (spec === 'samurai') { t.fresh(); t.w.command({ type: 'cast', sure: true, slot: 'en1', x: t.e.x, z: t.e.z, free: true }); t.run(0.4); } // (2.63.0) it was a second's counter stance; C is lit all through it now
     else if (spec === 'frostbinder') { t.cast('en1', t.x0 + 1, t.z0, 0.3); }
     else t.cast('en1', tx, tz, spec === 'sharpshooter' ? 0.5 : 0.4);
     if (spec === 'sharpshooter') { const snare = (t.w.enlZones || []).find((z) => z.kind === 'snare'); if (snare) { snare.x = t.e.x; snare.z = t.e.z; } t.run(0.3); }
@@ -126,7 +126,7 @@ for (const spec of Object.keys(ENL_SKILLS)) {
   t.cast('en1', t.e.x, t.e.z, 0.4);
   const K = (t.w.enlZones || []).find((z) => z.kind === 'keg');
   ok(!!K, 'Powder Keg: the keg lies where it stopped');
-  t.fresh(); t.w.command({ type: 'cast', slot: 'q', x: t.e.x, z: t.e.z, free: true }); t.run(0.6);
+  t.fresh(); t.w.command({ type: 'cast', sure: true, slot: 'q', x: t.e.x, z: t.e.z, free: true }); t.run(0.6);
   ok(t.named('Powder Keg').length === 1, 'and a Flintlock Shot near it sets it off');
 }
 {
@@ -147,7 +147,7 @@ for (const spec of Object.keys(ENL_SKILLS)) {
 for (const spec of Object.keys(ENL_SKILLS)) {
   const t = setup(spec), want = guardSecs(spec);
   const h0 = t.es.map((e) => e.hp);
-  t.fresh(); t.w.command({ type: 'cast', slot: 'en1', x: t.e.x, z: t.e.z, free: true }); t.run(0.1);
+  t.fresh(); t.w.command({ type: 'cast', sure: true, slot: 'en1', x: t.e.x, z: t.e.z, free: true }); t.run(0.1);
   t.p.invuln = 0; t.p.dash = null;
   const hp0 = t.p.hp = t.p.stats.maxHp;
   const r = [t.w.hitPlayer(1e6, { src: t.e }), t.w.hitPlayer(1e6, { src: t.e, parryable: false }), t.w.hitPlayer(10, { src: t.e, parryable: false, doom: 0.9 }), t.w.hitPlayer(1e6, { src: t.e, dominion: true }), t.w.takeDamage(1e6, t.e, false)];

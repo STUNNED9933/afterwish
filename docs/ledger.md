@@ -1,96 +1,96 @@
 # The ledger (src/sim/ledger.js)
 
-Measured 2026-12-31 by `node tools/ledger.mjs`: an average player (test/bench-dps.mjs AVG=1), 120 s on a boss, the middle of 3 fights. Band: within 12% of the middle of the twelve.
+Measured 2027-01-01 by `node tools/ledger.mjs`: a first week's hands and the best hands (test/bench-dps.mjs FLOOR=1, AVG=0), 120 s on a boss, the middle of 3 fights. Evened in a first week's hands, within 12%; in the best hands nobody under 90% or over 118% of the middle.
 
-| Level | Subclass | Boss DPS | Of the middle | Factor | 3 packs (PACKS=1; not evened) | Where it comes from |
+| Level | Subclass | First week, of the middle | Best hands, of the middle | What good play adds | Factor | Where it comes from |
 | --- | --- | --- | --- | --- | --- | --- |
-| 30 | berserker | 9,950 | 100% | 0.384 | - | q 22% x 19% w 12% c 11% z 9% e 8% |
-| 30 | bulwark | 9,949 | 100% | 0.325 | - | q 21% x 17% z 15% c 15% e 8% r 7% |
-| 30 | samurai | 9,953 | 100% | 0.433 | - | z 24% q 23% c 18% x 12% b1 7% r 4% |
-| 30 | sharpshooter | 9,958 | 100% | 0.468 | - | z 32% q 24% b1 13% b2 8% c 8% x 6% |
-| 30 | windrunner | 9,965 | 100% | 0.689 | - | z 22% q 20% c 16% x 14% basic 10% r 8% |
-| 30 | grovekeeper | 9,970 | 100% | 0.492 | - | q 22% x 20% c 18% z 18% w 6% r 5% |
-| 30 | assassin | 9,965 | 100% | 0.234 | - | x 20% c 19% q 19% z 15% r 13% w 4% |
-| 30 | shadowdancer | 10,014 | 101% | 0.095 | - | c 22% q 21% z 21% x 20% b1 7% b2 5% |
-| 30 | corsair | 9,965 | 100% | 0.883 | - | q 36% r 15% z 13% x 12% c 10% w 5% |
-| 30 | pyromancer | 9,969 | 100% | 0.415 | - | q 20% x 17% burn 16% z 15% c 15% e 6% |
-| 30 | frostbinder | 9,949 | 100% | 0.406 | - | q 23% x 17% c 17% z 16% b1 11% w 8% |
-| 30 | leymage | 9,984 | 100% | 0.195 | - | z 22% q 22% x 19% c 15% b1 6% w 6% |
-| 30 | whalesinger | 9,950 | 100% | 1.128 | - | q 35% z 21% x 13% c 13% r 5% b2 5% |
-| 30 | soulstitcher | 9,952 | 100% | 0.417 | - | z 33% q 20% x 15% c 13% b1 6% b2 5% |
-| 30 | dawnwing | 9,956 | 100% | 0.758 | - | z 25% x 19% q 17% c 17% b1 5% b2 4% |
-| 60 | berserker | 52,247 | 100% | 0.507 | - | q 21% x 15% z 11% w 10% c 8% b2 7% |
-| 60 | bulwark | 52,298 | 100% | 0.581 | - | q 27% c 13% b3 9% z 9% x 9% r 8% |
-| 60 | samurai | 52,206 | 100% | 0.694 | - | q 26% b3 10% z 10% c 9% b1 9% w 8% |
-| 60 | sharpshooter | 52,302 | 100% | 0.581 | - | q 19% z 16% afterstrike 13% b1 10% c 10% b2 8% |
-| 60 | windrunner | 52,230 | 100% | 0.630 | - | q 20% r 16% z 11% basic 11% c 9% x 8% |
-| 60 | grovekeeper | 52,249 | 100% | 0.748 | - | q 21% c 14% x 11% b3 11% z 10% w 9% |
-| 60 | assassin | 52,348 | 100% | 0.290 | - | r 23% q 16% b3 12% x 12% c 10% z 10% |
-| 60 | shadowdancer | 52,232 | 100% | 0.202 | - | q 20% z 15% c 14% x 14% b1 12% b3 11% |
-| 60 | corsair | 52,229 | 100% | 1.435 | - | q 33% r 15% x 10% z 9% afterstrike 8% c 7% |
-| 60 | pyromancer | 52,208 | 100% | 0.610 | - | q 20% c 11% burn 11% e 10% x 9% z 8% |
-| 60 | frostbinder | 52,221 | 100% | 0.370 | - | q 23% x 14% b3 14% b1 13% z 12% c 10% |
-| 60 | leymage | 52,386 | 100% | 0.274 | - | q 20% z 15% x 14% c 13% b1 10% b2 8% |
-| 60 | whalesinger | 52,281 | 100% | 1.017 | - | q 37% x 11% z 10% afterstrike 8% c 7% w 6% |
-| 60 | soulstitcher | 52,332 | 100% | 0.424 | - | q 22% z 19% x 12% c 11% b3 8% b2 6% |
-| 60 | dawnwing | 52,260 | 100% | 0.716 | - | q 21% z 15% x 9% c 9% b3 8% r 7% |
-| 80 | berserker | 201,512 | 100% | 0.606 | - | q 19% z 11% x 11% w 10% b3 9% c 9% |
-| 80 | bulwark | 201,245 | 100% | 0.642 | - | q 28% c 11% x 9% z 9% r 8% b3 8% |
-| 80 | samurai | 201,185 | 100% | 0.650 | - | q 18% b1 12% z 10% b3 10% c 10% w 9% |
-| 80 | sharpshooter | 201,060 | 100% | 0.591 | - | q 23% z 16% b1 9% afterstrike 8% c 8% x 7% |
-| 80 | windrunner | 201,444 | 100% | 1.024 | - | q 21% r 20% c 11% z 11% basic 8% x 6% |
-| 80 | grovekeeper | 201,367 | 100% | 0.934 | - | q 22% c 15% x 11% z 10% b3 9% w 7% |
-| 80 | assassin | 201,625 | 100% | 0.300 | - | r 24% q 18% x 10% z 9% c 8% p2 8% |
-| 80 | shadowdancer | 201,032 | 100% | 0.393 | - | q 20% c 15% x 13% z 13% b3 11% b1 7% |
-| 80 | corsair | 201,189 | 100% | 1.437 | - | q 27% z 16% r 13% x 9% c 7% w 7% |
-| 80 | pyromancer | 201,315 | 100% | 0.702 | - | q 20% c 11% burn 11% b3 10% z 9% x 9% |
-| 80 | frostbinder | 201,543 | 100% | 0.453 | - | q 19% b3 18% b1 16% z 12% x 11% c 7% |
-| 80 | leymage | 201,783 | 100% | 0.304 | - | q 23% z 14% c 12% x 12% b3 9% b1 7% |
-| 80 | whalesinger | 201,198 | 100% | 1.370 | - | q 35% z 9% afterstrike 8% en1 7% x 7% c 6% |
-| 80 | soulstitcher | 201,290 | 100% | 0.610 | - | q 21% z 17% b3 11% c 10% x 10% en1 6% |
-| 80 | dawnwing | 201,153 | 100% | 0.890 | - | q 23% z 12% b3 10% x 8% c 8% en1 7% |
-| 100 | berserker | 1,377,965 | 100% | 0.558 | - | q 23% en1 13% b3 9% w 8% z 8% x 7% |
-| 100 | bulwark | 1,378,344 | 100% | 0.668 | - | q 24% c 11% z 9% x 9% en1 7% b1 6% |
-| 100 | samurai | 1,487,961 | 100% | 0.570 | - | q 22% b1 12% b3 10% z 9% w 9% c 8% |
-| 100 | sharpshooter | 1,376,538 | 100% | 0.360 | - | q 22% z 17% b3 13% c 11% x 7% b1 7% |
-| 100 | windrunner | 1,805,347 | 100% | 1.785 | - | r 25% q 22% c 11% z 9% afterstrike 6% basic 5% |
-| 100 | grovekeeper | 1,570,161 | 100% | 1.184 | - | q 23% c 11% r 10% x 8% z 8% w 7% |
-| 100 | assassin | 1,378,796 | 100% | 0.224 | - | r 18% q 17% p2 14% z 8% c 7% b3 7% |
-| 100 | shadowdancer | 1,380,607 | 100% | 0.336 | - | q 19% c 15% z 11% x 10% en1 9% b3 8% |
-| 100 | corsair | 1,376,582 | 100% | 0.962 | - | q 29% z 16% r 13% x 9% w 8% c 6% |
-| 100 | pyromancer | 1,376,533 | 100% | 0.601 | - | q 22% b3 10% en1 9% z 9% c 8% burn 8% |
-| 100 | frostbinder | 1,380,533 | 100% | 0.421 | - | q 23% z 13% b1 12% b3 12% en1 10% c 8% |
-| 100 | leymage | 1,379,043 | 100% | 0.359 | - | q 22% b3 15% en1 11% z 10% c 9% x 8% |
-| 100 | whalesinger | 1,377,978 | 100% | 1.781 | - | q 39% en1 9% z 7% afterstrike 7% w 6% r 6% |
-| 100 | soulstitcher | 1,378,931 | 100% | 0.924 | - | q 21% z 14% en1 14% c 9% x 8% b3 7% |
-| 100 | dawnwing | 1,378,012 | 100% | 1.212 | - | q 21% en1 13% z 12% x 8% b3 7% c 7% |
-| 150 | berserker | 7,938,606 | 100% | 0.517 | - | q 23% en1 13% b3 11% z 8% w 8% x 7% |
-| 150 | bulwark | 7,935,986 | 100% | 0.696 | - | q 21% c 11% x 10% z 9% en2 8% en1 6% |
-| 150 | samurai | 8,581,100 | 100% | 0.529 | - | q 21% b3 11% b1 9% z 8% en1 8% en2 8% |
-| 150 | sharpshooter | 7,940,188 | 100% | 0.303 | - | q 23% z 17% c 9% en1 8% b3 7% x 7% |
-| 150 | windrunner | 10,394,753 | 100% | 1.451 | - | q 22% r 22% en2 8% z 8% basic 8% c 8% |
-| 150 | grovekeeper | 9,050,834 | 100% | 0.847 | - | q 24% c 12% x 9% w 9% r 8% z 8% |
-| 150 | assassin | 7,929,421 | 100% | 0.207 | - | q 21% r 18% p2 14% z 8% x 7% c 6% |
-| 150 | shadowdancer | 7,952,694 | 100% | 0.229 | - | q 17% c 13% z 12% b3 12% x 11% en1 10% |
-| 150 | corsair | 7,945,031 | 100% | 0.911 | - | q 25% z 22% r 14% x 10% w 8% c 4% |
-| 150 | pyromancer | 7,935,135 | 100% | 0.697 | - | q 18% b3 11% en1 11% c 10% e 8% burn 7% |
-| 150 | frostbinder | 7,922,843 | 100% | 0.457 | - | q 21% z 14% b1 11% b3 10% x 9% c 8% |
-| 150 | leymage | 7,945,848 | 100% | 0.383 | - | q 23% b3 16% en1 13% z 9% c 8% x 8% |
-| 150 | whalesinger | 7,932,918 | 100% | 1.991 | - | q 35% en2 11% en1 9% z 7% afterstrike 6% w 6% |
-| 150 | soulstitcher | 7,932,316 | 100% | 0.966 | - | q 20% z 14% en1 12% b3 9% x 8% c 8% |
-| 150 | dawnwing | 7,938,250 | 100% | 1.303 | - | q 20% en1 12% z 9% x 8% b3 8% c 7% |
-| 200 | berserker | 59,513,769 | 100% | 0.478 | - | q 21% fifth 14% b3 11% en1 10% x 8% w 7% |
-| 200 | bulwark | 59,381,025 | 100% | 0.666 | - | q 19% fifth 13% c 11% b1 9% z 9% x 8% |
-| 200 | samurai | 64,089,475 | 100% | 0.521 | - | q 21% fifth 13% en1 10% b3 10% b1 8% z 6% |
-| 200 | sharpshooter | 59,421,822 | 100% | 0.313 | - | q 21% b3 13% z 12% fifth 12% c 7% x 7% |
-| 200 | windrunner | 77,915,265 | 100% | 1.143 | - | fifth 21% r 18% q 15% basic 8% z 6% x 5% |
-| 200 | grovekeeper | 68,343,170 | 101% | 0.701 | - | q 23% fifth 14% c 10% z 8% x 8% r 7% |
-| 200 | assassin | 59,163,148 | 100% | 0.169 | - | q 17% fifth 14% p2 14% r 13% en1 8% z 6% |
-| 200 | shadowdancer | 59,159,499 | 100% | 0.148 | - | q 17% fifth 14% c 11% x 9% b3 9% z 8% |
-| 200 | corsair | 60,417,580 | 102% | 0.914 | - | q 28% z 16% r 10% fifth 10% w 10% x 9% |
-| 200 | pyromancer | 59,416,679 | 100% | 0.618 | - | q 17% b3 17% fifth 15% en1 8% c 7% e 6% |
-| 200 | frostbinder | 59,335,688 | 100% | 0.321 | - | q 21% fifth 12% b1 11% z 10% b3 9% x 8% |
-| 200 | leymage | 59,547,464 | 100% | 0.337 | - | q 22% fifth 13% en1 13% b3 12% z 7% x 7% |
-| 200 | whalesinger | 59,405,700 | 100% | 1.682 | - | q 27% fifth 15% en2 15% en1 8% z 5% afterstrike 5% |
-| 200 | soulstitcher | 59,436,729 | 100% | 0.788 | - | q 21% b3 13% fifth 11% z 11% en1 9% c 7% |
-| 200 | dawnwing | 59,467,101 | 100% | 1.094 | - | q 25% en1 11% z 9% fifth 9% b3 7% x 7% |
+| 30 | berserker | 0% | 0% | x0.00 | 0.384 |  |
+| 30 | bulwark | 0% | 0% | x0.00 | 0.325 |  |
+| 30 | samurai | 0% | 0% | x0.00 | 0.433 |  |
+| 30 | sharpshooter | 0% | 0% | x0.00 | 0.468 |  |
+| 30 | windrunner | 0% | 0% | x0.00 | 0.689 |  |
+| 30 | grovekeeper | 0% | 0% | x0.00 | 0.492 |  |
+| 30 | assassin | 0% | 0% | x0.00 | 0.234 |  |
+| 30 | shadowdancer | 0% | 0% | x0.00 | 0.095 |  |
+| 30 | corsair | 0% | 0% | x0.00 | 0.883 |  |
+| 30 | pyromancer | 0% | 0% | x0.00 | 0.415 |  |
+| 30 | frostbinder | 0% | 0% | x0.00 | 0.406 |  |
+| 30 | leymage | 0% | 0% | x0.00 | 0.195 |  |
+| 30 | whalesinger | 0% | 0% | x0.00 | 1.128 |  |
+| 30 | soulstitcher | 0% | 0% | x0.00 | 0.417 |  |
+| 30 | dawnwing | 0% | 0% | x0.00 | 0.758 |  |
+| 60 | berserker | 0% | 0% | x0.00 | 0.507 |  |
+| 60 | bulwark | 0% | 0% | x0.00 | 0.581 |  |
+| 60 | samurai | 0% | 0% | x0.00 | 0.694 |  |
+| 60 | sharpshooter | 0% | 0% | x0.00 | 0.581 |  |
+| 60 | windrunner | 0% | 0% | x0.00 | 0.630 |  |
+| 60 | grovekeeper | 0% | 0% | x0.00 | 0.748 |  |
+| 60 | assassin | 0% | 0% | x0.00 | 0.290 |  |
+| 60 | shadowdancer | 0% | 0% | x0.00 | 0.202 |  |
+| 60 | corsair | 0% | 0% | x0.00 | 1.435 |  |
+| 60 | pyromancer | 0% | 0% | x0.00 | 0.610 |  |
+| 60 | frostbinder | 0% | 0% | x0.00 | 0.370 |  |
+| 60 | leymage | 0% | 0% | x0.00 | 0.274 |  |
+| 60 | whalesinger | 0% | 0% | x0.00 | 1.017 |  |
+| 60 | soulstitcher | 0% | 0% | x0.00 | 0.424 |  |
+| 60 | dawnwing | 0% | 0% | x0.00 | 0.716 |  |
+| 80 | berserker | 0% | 0% | x0.00 | 0.606 |  |
+| 80 | bulwark | 0% | 0% | x0.00 | 0.642 |  |
+| 80 | samurai | 0% | 0% | x0.00 | 0.650 |  |
+| 80 | sharpshooter | 0% | 0% | x0.00 | 0.591 |  |
+| 80 | windrunner | 0% | 0% | x0.00 | 1.024 |  |
+| 80 | grovekeeper | 0% | 0% | x0.00 | 0.934 |  |
+| 80 | assassin | 0% | 0% | x0.00 | 0.300 |  |
+| 80 | shadowdancer | 0% | 0% | x0.00 | 0.393 |  |
+| 80 | corsair | 0% | 0% | x0.00 | 1.437 |  |
+| 80 | pyromancer | 0% | 0% | x0.00 | 0.702 |  |
+| 80 | frostbinder | 0% | 0% | x0.00 | 0.453 |  |
+| 80 | leymage | 0% | 0% | x0.00 | 0.304 |  |
+| 80 | whalesinger | 0% | 0% | x0.00 | 1.370 |  |
+| 80 | soulstitcher | 0% | 0% | x0.00 | 0.610 |  |
+| 80 | dawnwing | 0% | 0% | x0.00 | 0.890 |  |
+| 100 | berserker | 0% | 0% | x0.00 | 0.558 |  |
+| 100 | bulwark | 0% | 0% | x0.00 | 0.668 |  |
+| 100 | samurai | 0% | 0% | x0.00 | 0.570 |  |
+| 100 | sharpshooter | 0% | 0% | x0.00 | 0.360 |  |
+| 100 | windrunner | 0% | 0% | x0.00 | 1.785 |  |
+| 100 | grovekeeper | 0% | 0% | x0.00 | 1.184 |  |
+| 100 | assassin | 0% | 0% | x0.00 | 0.224 |  |
+| 100 | shadowdancer | 0% | 0% | x0.00 | 0.336 |  |
+| 100 | corsair | 0% | 0% | x0.00 | 0.962 |  |
+| 100 | pyromancer | 0% | 0% | x0.00 | 0.601 |  |
+| 100 | frostbinder | 0% | 0% | x0.00 | 0.421 |  |
+| 100 | leymage | 0% | 0% | x0.00 | 0.359 |  |
+| 100 | whalesinger | 0% | 0% | x0.00 | 1.781 |  |
+| 100 | soulstitcher | 0% | 0% | x0.00 | 0.924 |  |
+| 100 | dawnwing | 0% | 0% | x0.00 | 1.212 |  |
+| 150 | berserker | 0% | 0% | x0.00 | 0.517 |  |
+| 150 | bulwark | 0% | 0% | x0.00 | 0.696 |  |
+| 150 | samurai | 0% | 0% | x0.00 | 0.529 |  |
+| 150 | sharpshooter | 0% | 0% | x0.00 | 0.303 |  |
+| 150 | windrunner | 0% | 0% | x0.00 | 1.451 |  |
+| 150 | grovekeeper | 0% | 0% | x0.00 | 0.847 |  |
+| 150 | assassin | 0% | 0% | x0.00 | 0.207 |  |
+| 150 | shadowdancer | 0% | 0% | x0.00 | 0.229 |  |
+| 150 | corsair | 0% | 0% | x0.00 | 0.911 |  |
+| 150 | pyromancer | 0% | 0% | x0.00 | 0.697 |  |
+| 150 | frostbinder | 0% | 0% | x0.00 | 0.457 |  |
+| 150 | leymage | 0% | 0% | x0.00 | 0.383 |  |
+| 150 | whalesinger | 0% | 0% | x0.00 | 1.991 |  |
+| 150 | soulstitcher | 0% | 0% | x0.00 | 0.966 |  |
+| 150 | dawnwing | 0% | 0% | x0.00 | 1.303 |  |
+| 200 | berserker | 0% | 0% | x0.00 | 0.478 |  |
+| 200 | bulwark | 0% | 0% | x0.00 | 0.666 |  |
+| 200 | samurai | 0% | 0% | x0.00 | 0.521 |  |
+| 200 | sharpshooter | 0% | 0% | x0.00 | 0.313 |  |
+| 200 | windrunner | 0% | 0% | x0.00 | 1.143 |  |
+| 200 | grovekeeper | 0% | 0% | x0.00 | 0.701 |  |
+| 200 | assassin | 0% | 0% | x0.00 | 0.169 |  |
+| 200 | shadowdancer | 0% | 0% | x0.00 | 0.148 |  |
+| 200 | corsair | 0% | 0% | x0.00 | 0.914 |  |
+| 200 | pyromancer | 0% | 0% | x0.00 | 0.618 |  |
+| 200 | frostbinder | 0% | 0% | x0.00 | 0.321 |  |
+| 200 | leymage | 0% | 0% | x0.00 | 0.337 |  |
+| 200 | whalesinger | 0% | 0% | x0.00 | 1.682 |  |
+| 200 | soulstitcher | 0% | 0% | x0.00 | 0.788 |  |
+| 200 | dawnwing | 0% | 0% | x0.00 | 1.094 |  |

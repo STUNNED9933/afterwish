@@ -2,7 +2,7 @@
 import './helpers/legacy-skills.mjs';
 import { CONFIG } from '../src/config.js';
 import { World } from '../src/sim/world.js';
-import { newCharSave, burningNow, burnAllowance } from '../src/sim/chars.js';
+import { newCharSave, burningNow, burnAllowance, lightFlame } from '../src/sim/chars.js';
 import { expToNext } from '../src/sim/defs.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra !== '' ? '  ' + extra : '')); } };
@@ -30,5 +30,12 @@ top.gainExp(expToNext(top.player.level));
 ok(top.player.level === B.until, `never past level ${B.until}`, top.player.level);
 top.gainExp(expToNext(top.player.level));
 ok(top.player.level === B.until + 1, 'and from there, one at a time');
+{ // (2.122.0) an account's first hero: one level at a time to CONFIG.BURNING.first, so that each new thing has room; then it catches, and says so. One who has been there before burns from the start
+  const now = Date.parse('2026-12-20T12:00:00Z'), F = lightFlame(true, {}, now), again = lightFlame(true, { a: { level: B.first, burning: 'Another' } }, now), low = lightFlame(true, { a: { level: 12 } }, now);
+  ok(F.burning && F.burnFrom === B.first && again.burning && !again.burnFrom && low.burnFrom === B.first, 'the first hero of an account carries its flame unlit; once a hero has been to that level the next burns at once');
+  const f = hero(newCharSave('sharpshooter', 'First', F.burning, null, 0, 'sharpshooter', F.burnFrom)); for (let i = 0; i < 5; i++) f.gainExp(expToNext(f.player.level)); ok(f.player.level === 6, 'unlit: one at a time', f.player.level);
+  ok(hero(JSON.parse(JSON.stringify(f.toSave()))).player.burnFrom === B.first, 'kept in the save'); const g = hero(Object.assign(newCharSave('sharpshooter', 'Near', F.burning, null, 0, 'sharpshooter', F.burnFrom), { level: B.first - 1 }));
+  g.events.length = 0; g.gainExp(expToNext(g.player.level)); ok(g.player.level === B.first && g.events.some((e) => e.type === 'burnLit'), 'at that level it catches', g.player.level); g.gainExp(expToNext(g.player.level)); ok(g.player.level === B.first + 1 + B.extra, 'and from there three at a time', g.player.level);
+}
 console.log(`burning: ${pass} passed, ${fail} failed`);
 if (fail) process.exit(1);

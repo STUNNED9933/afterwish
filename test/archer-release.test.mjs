@@ -13,7 +13,7 @@ const p = w.player, slot = Object.keys(w.kit).find((k) => w.kit[k]?.type === 'de
 assert.ok(slot, 'Sharpshooter has Deadeye');
 assert.ok(w.abilityUnlocked(slot), 'Deadeye is unlocked');
 p.cd[slot] = 0; p.castLock = 0;
-w.command({ type: 'cast', slot, x: p.x + 10, z: p.z, free: true });
+w.command({ type: 'cast', sure: true, slot, x: p.x + 10, z: p.z, free: true });
 let firedAt = null, startedAt = null; const t0 = w.time;
 for (let i = 0; i < 120; i++) {
   w.events.length = 0; w.step(CONFIG.TICK);

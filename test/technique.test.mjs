@@ -103,7 +103,7 @@ function setup(tech = {}, ranks = 8, cls = 'warrior', spec = 'berserker') {
   { const t = setup(T('execute')), u = setup({}); t.es[0].hp = u.es[0].hp = t.es[0].maxHp * 0.2; const a = t.es[0].hp, b = u.es[0].hp; t.parry(t.es[0], false); u.parry(u.es[0], false); ok((a - t.es[0].hp) / (b - u.es[0].hp) > 1.8, 'Executioner: twice on one below 30%'); }
   { const t = setup(T('secondwind')); t.p.hp = t.p.stats.maxHp * 0.5; const h = t.p.hp; t.parry(t.es[0], true); ok(t.p.hp - h >= t.p.stats.maxHp * 0.09, 'Second Wind: a perfect parry heals more', ((t.p.hp - h) / t.p.stats.maxHp).toFixed(3)); }
   { const t = setup(T('release')); for (let i = 0; i < 2; i++) t.parry(t.es[0], true); ok(t.p.momentum === 3, 'Release: full Momentum');
-    for (const k in t.p.cd) t.p.cd[k] = 0; t.p.castLock = 0; t.w.command({ type: 'cast', slot: 'q', x: t.es[0].x, z: t.es[0].z, free: true }); t.run(0.3);
+    for (const k in t.p.cd) t.p.cd[k] = 0; t.p.castLock = 0; t.w.command({ type: 'cast', sure: true, slot: 'q', x: t.es[0].x, z: t.es[0].z, free: true }); t.run(0.3);
     ok(!t.p.momentum && t.evs.some((v) => v.type === 'momentum' && v.release), 'and the next skill spends it all'); }
   { const t = setup(T('shadow')); t.p.dash = { t: 0, dur: 0.3, sx: t.p.x, sz: t.p.z, ex: t.p.x - 3, ez: t.p.z, hit: new Set(), dmg: 0, refunded: false, slot: 'e', width: 0 }; t.w.hitPlayer(100, { parryable: true, src: t.es[0] }); ok(t.p.momentum === 1, 'Shadow Step: rolling through a blow gives Momentum'); }
 }

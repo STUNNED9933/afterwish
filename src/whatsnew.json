@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.121.0",
+  "title": "Tonight, with the watch",
+  "items": [
+   "New: a board by Haven's gate. Once a day, stand with the locals in a battle you have won, alone or with your party.",
+   "Haven remembers. Walk to the gate after you win a battle beside the watch.",
+   "Big fights are easier to see: one number on each enemy in a crowd, and effects that fade sooner.",
+   "Every class is balanced again for somebody new to it. A Limit Break's last blow waits for the end now: hold the key to let it go sooner.",
+   "The first 30 levels of your first character now come one at a time."
+  ]
+ },
+ {
   "version": "2.120.0",
   "title": "The last stair",
   "items": [

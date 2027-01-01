@@ -16,7 +16,7 @@ function setup(spec, spots = [], o = {}) {
   const foes = spots.map(([dx, dz]) => { const e = w.spawnEnemy(o.type || 'grunt', { x: dx, z: dz, level: p.level }); e.x = e.px = dx; e.z = e.pz = dz; e.maxHp = e.hp = HP; e.state = 'recover'; e.t = 1e9; e.atkCds = {}; return e; });
   const all = [];
   const run = (secs) => { for (let i = 0; i < Math.round(secs / T); i++) { w.step(T); all.push(...w.events); w.events.length = 0; for (const e of foes) if (!e.dead && e.state !== 'stunned') { e.state = 'recover'; e.t = 1e9; } } };
-  const press = (slot, x, z, free = true) => { p.cd[slot] = 0; p.mp = p.stats.maxMp; w.command({ type: 'cast', slot, x, z, free }); run(T); };
+  const press = (slot, x, z, free = true) => { p.cd[slot] = 0; p.mp = p.stats.maxMp; w.command({ type: 'cast', sure: true, slot, x, z, free }); run(T); };
   run(0.05);
   return { w, p, foes, run, press, all, took: (e) => HP - e.hp, sig: (s, k) => all.filter((e) => e.type === 'sig' && e.sig === s && (!k || e.k === k)), m: (k) => all.filter((e) => e.type === 'mender' && e.k === k), as: (f) => w.as(w.cur, f) };
 }

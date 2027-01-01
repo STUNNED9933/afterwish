@@ -8,7 +8,7 @@ const CLS = { sharpshooter: 'archer', windrunner: 'archer', grovekeeper: 'archer
 const make = (spec) => { const w = new World({ seed: 5, mode: 'explore', cls: CLS[spec], save: realmHero({ cls: CLS[spec], spec, level: 200, gear: 'typical', story: 'done' }) }), p = w.player; w.loadMap('greenwood', 'town'); w.enemies.length = 0; w.camps = []; w.obstacles = []; p.x = p.px = 0; p.z = p.pz = 0; w.manaCost = () => 0; return w; };
 const run = (w, s) => { for (let i = 0; i < Math.round(s / CONFIG.TICK); i++) { w.player.hp = w.player.stats.maxHp; w.step(CONFIG.TICK); } };
 const foe = (w, x, z) => { const e = w.spawnEnemy('grunt', { x, z, level: 200 }); e.maxHp = e.hp = 1e15; e.noAcquire = true; e.def = { ...e.def, speed: 0 }; e.state = 'recover'; e.t = 1e9; e.x = e.px = x; e.z = e.pz = z; return e; };
-const press = (w, slot, x, z) => w.command({ type: 'cast', slot, x, z, free: true });
+const press = (w, slot, x, z) => w.command({ type: 'cast', sure: true, slot, x, z, free: true });
 const seen = (w) => { const out = [], was = w.emit.bind(w); w.emit = (t, o) => { out.push({ type: t, ...(o || {}) }); return was(t, o); }; return out; };
 /** Each path's own way in, played as a player would. */
 const q3 = (w, x, z) => { for (let i = 0; i < 3; i++) { w.player.cd.q = 0; press(w, 'q', x, z); run(w, 0.55); } };

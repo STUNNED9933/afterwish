@@ -17,8 +17,8 @@ for (const [spec, S] of Object.entries(SPECS)) {
   const w = new World({ seed: 4, mode: 'explore', cls: S.cls, save: geared(S.cls, 120, 5) });
   for (const c of [{ type: 'chooseSpec', id: spec }, { type: 'autoTalents' }]) { w.command(c); w.step(1 / 60); }
   w.loadMap('spire', null); const had = new Set();
-  for (let i = 0; i < 60 * 12; i++) { const p = w.player; p.hp = p.stats.maxHp; p.mp = 9999; if (i % 11 === 0) { const e = w.enemies.find((q) => !q.dead); w.command({ type: 'cast', slot: KEYS[(i / 11) % KEYS.length], x: p.x + 4, z: p.z + ((i / 11) % 3) * 2 }); for (const k in p.cd) p.cd[k] = 0; } w.step(1 / 60); w.events.length = 0; for (const k of placed(p)) had.add(k); }
-  for (const slot of KEYS) { w.command({ type: 'cast', slot, x: w.player.x + 3, z: w.player.z }); w.step(1 / 60); }
+  for (let i = 0; i < 60 * 12; i++) { const p = w.player; p.hp = p.stats.maxHp; p.mp = 9999; if (i % 11 === 0) { const e = w.enemies.find((q) => !q.dead); w.command({ type: 'cast', sure: true, slot: KEYS[(i / 11) % KEYS.length], x: p.x + 4, z: p.z + ((i / 11) % 3) * 2 }); for (const k in p.cd) p.cd[k] = 0; } w.step(1 / 60); w.events.length = 0; for (const k of placed(p)) had.add(k); }
+  for (const slot of KEYS) { w.command({ type: 'cast', sure: true, slot, x: w.player.x + 3, z: w.player.z }); w.step(1 / 60); }
   w.loadMap('town', null); w.step(1 / 60); const left = placed(w.player).filter((k) => k !== 'whale' || Math.hypot(w.player.whale.x - w.player.x, w.player.whale.z - w.player.z) > 4); // (2.102.0) her whale comes with her, and is beside her there
   ok(!left.length, `${spec}: nothing of theirs is carried to the next map`, `${left.join(', ')} (seen while fighting: ${[...had].join(', ')})`);
 }

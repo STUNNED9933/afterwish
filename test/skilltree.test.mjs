@@ -121,7 +121,7 @@ for (const cls of CLASS_IDS) {
   w.map.safe = false;
   const far = [[4, 0], [70, 0], [-60, 50]].map(([dx, dz]) => { const e = w.spawnEnemy('grunt', { level: 200 }); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.maxHp = e.hp = 1e15; e.state = 'recover'; e.t = 1e9; return e; });
   for (const e of w.enemies) if (!far.includes(e)) e.dead = true;
-  w.command({ type: 'cast', slot: 'fifth', x: p.x + 3, z: p.z });
+  w.command({ type: 'cast', sure: true, slot: 'fifth', x: p.x + 3, z: p.z });
   const evs = [];
   for (let i = 0; i < 180; i++) { w.step(CONFIG.TICK); evs.push(...w.events); w.events.length = 0; }
   ok(far.every((e) => e.hp < 1e15), 'it reaches every enemy on the map, however far', far.map((e) => Math.round(1e15 - e.hp)).join(' '));

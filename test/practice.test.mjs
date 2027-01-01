@@ -24,7 +24,7 @@ ok(!p.dead && w.player === p && !w.gameOver, 'with damage on, a fallen hero is u
 w.command({ type: 'practice', do: 'clear' }); run(w, 0.1);
 ok(w.enemies.length === 0, 'Clear empties the yard');
 w.command({ type: 'practice', do: 'noCd', on: true }); p.cd.q = 0; p.castLock = 0;
-w.command({ type: 'cast', slot: 'q', x: p.x + 3, z: p.z }); run(w, 0.8); // (2.105.0: half a second between two Qs, in the yard too)
+w.command({ type: 'cast', sure: true, slot: 'q', x: p.x + 3, z: p.z }); run(w, 0.8); // (2.105.0: half a second between two Qs, in the yard too)
 ok(Object.values(p.cd).every((v) => v === 0), 'no cooldowns: every skill is ready again at once');
 w.command({ type: 'practice', do: 'spec', id: 'samurai' }); run(w, 0.1);
 ok(p.spec === 'samurai' && w.kit.b2 && w.kit.b2.name === 'Quiet Sheath', 'any subclass of the class at a click, free', p.spec); // (2.15.4) Quiet Sheath is on F (b2) now

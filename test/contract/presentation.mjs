@@ -19,7 +19,7 @@ export function casts() {
     if (p.form) p.form.meter = 100;
     if (p.spec === 'windrunner' && !p.form) p.gale = 150;
     w.events.length = 0;
-    w.command({ type: 'cast', slot: s.slot, x: e.x, z: e.z, hold: !!def.charge });
+    w.command({ type: 'cast', sure: true, slot: s.slot, x: e.x, z: e.z, hold: !!def.charge });
     const seen = new Set();
     for (let i = 0; i < 150; i++) {
       w.step(TICK);

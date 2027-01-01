@@ -57,9 +57,9 @@ export function keyForNew(spec, taken) {
  * A fresh character's save: level 1, its class, its path and its fixed name. (2.69.0) `lookGift`: an Appearance Voucher in its bag, once, as it is first loaded (world.js).
  * Ko Ko, 26 Dec 2026: "perhaps they can get a free character customization token if they are new and just made a new character".
  */
-export const newCharSave = (spec, name, burning = null, choices = null, burnTo = 0, key = spec) => {
+export const newCharSave = (spec, name, burning = null, choices = null, burnTo = 0, key = spec, burnFrom = 0) => {
   const appearance = appearanceOf(choices);
-  return Object.assign({ v: 2, level: 1, cls: SPECS[spec].cls, path: spec, name: String(name).trim(), key, made: 1, lookGift: 1 }, burning ? { burning, ...(burnTo > 1 ? { burnTo } : {}) } : {}, appearance ? { appearance } : {});
+  return Object.assign({ v: 2, level: 1, cls: SPECS[spec].cls, path: spec, name: String(name).trim(), key, made: 1, lookGift: 1 }, burning ? { burning, ...(burnTo > 1 ? { burnTo } : {}), ...(burnFrom > 1 ? { burnFrom } : {}) } : {}, appearance ? { appearance } : {});
 };
 
 /** (2.6.0) The Burning window open at `ms` (a time; never read inside the sim), or null. A hero made in it burns. */
@@ -104,8 +104,11 @@ export function burnAllowance(saves, ms) {
 /** (2.38.0) A new hero's Burning, as its maker chose on the last step of creation: false, no; anything else, yes, while the account has one left (2.62.0). `saves`: its heroes by key. */
 export function lightFlame(choice, saves, ms) {
   const A = burnAllowance(saves, ms);
-  return { burning: A && choice !== false && A.left > 0 ? A.name : null };
+  const on = A && choice !== false && A.left > 0;
+  return { burning: on ? A.name : null, ...(on && !knowsTheWay(saves) ? { burnFrom: CONFIG.BURNING.first } : {}) };
 }
+/** (2.122.0) Has this account taken a hero to where a first one starts to burn (CONFIG.BURNING.first)? */
+export const knowsTheWay = (saves) => Object.values(saves || {}).some((s) => s && ((Number(s.level) || 1) >= CONFIG.BURNING.first || !!(s.rebirth && s.rebirth.n > 0) || Object.values(s.lives || {}).some((L) => L && (Number(L.level) || 0) >= CONFIG.BURNING.first)));
 
 /** (2.103.2) Whether deleting this hero counts against the day's few (game-server/accounts.mjs DELETED): one that has ever been level 30, in any class it has been. The page and the server both ask this. */
 export const DELETE_FROM = 30;

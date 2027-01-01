@@ -27,7 +27,7 @@ for (const lv of long ? [12, 31, 45, 75, 100, 200] : [45, 200]) for (const [spec
     const p = w.player; p.hp = p.stats.maxHp; p.mp = 9999;
     if (i % 9 === 0) {
       let e = null, d = 1e9; for (const q of w.enemies) { const k = (q.x - p.x) ** 2 + (q.z - p.z) ** 2; if (!q.dead && k < d) { d = k; e = q; } }
-      const k = r(); if (k < 0.15 && e) w.command({ type: 'attack', id: e.id }); else if (k < 0.22) w.command({ type: 'parry' }); else if (k < 0.28) w.command({ type: 'castUp' }); else w.command({ type: 'cast', slot: pick(KEYS), x: e ? e.x : p.x + 2, z: e ? e.z : p.z });
+      const k = r(); if (k < 0.15 && e) w.command({ type: 'attack', id: e.id }); else if (k < 0.22) w.command({ type: 'parry' }); else if (k < 0.28) w.command({ type: 'castUp' }); else w.command({ type: 'cast', sure: true, slot: pick(KEYS), x: e ? e.x : p.x + 2, z: e ? e.z : p.z });
       for (const q in p.cd) if (r() < 0.3) p.cd[q] = 0;
     }
     w.step(TICK); w.events.length = 0;

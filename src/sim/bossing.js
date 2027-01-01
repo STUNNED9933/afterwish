@@ -503,6 +503,7 @@ export const bossingMethods = {
     p.gFell = true; // (the Gauntlet's Momentum)
     p.bossLives = Math.max(0, (p.bossLives || 0) - 1);
     this.emit('bossLife', { left: p.bossLives, of: LIVES.n, recap: this.bossRecap(p) });
+    if (p.bossLives <= 0 && realm && this.delve.battle) { p.bossRevive = true; this.battleSpent(); return true; } // (2.121.0) sim/battles.js
     if (p.bossLives <= 0) return false;
     p.bossRevive = true;
     return true;

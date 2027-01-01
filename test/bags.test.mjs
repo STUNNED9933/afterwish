@@ -278,7 +278,7 @@ for (const cls of ['warrior', 'archer', 'rogue', 'mage']) {
   w.loadMap('greenwood', 'town'); for (const e of w.enemies) e.dead = true; w.enemies.length = 0;
   const foe = w.spawnEnemy('grunt', { x: p.x + 1.5, z: p.z, level: 60 }); foe.hp = foe.maxHp = 1e9; foe.state = 'recover'; foe.t = 1e9;
   p.cd.q = 0; p.mp = p.stats.maxMp; w.events.length = 0;
-  w.command({ type: 'cast', slot: 'q', x: foe.x, z: foe.z }); ev = run();
+  w.command({ type: 'cast', sure: true, slot: 'q', x: foe.x, z: foe.z }); ev = run();
   ok(ev.some((e) => e.type === 'noWeapon') && !(p.cd.q > 0) && foe.hp === 1e9, '(1.105.2) no weapon: a skill is not cast, and it says why');
   w.command({ type: 'attack', id: foe.id }); for (let i = 0; i < 90; i++) w.step(CONFIG.TICK);
   ok(foe.hp < 1e9, '(1.105.2) no weapon: basic attacks still land (bare hands)');

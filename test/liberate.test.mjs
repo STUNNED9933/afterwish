@@ -25,7 +25,7 @@ p.misc.eternalFragment = LIB.fragments;
 w.command({ type: 'libFree' }); evs = run(w, 0.05);
 ok(p.lib.step === 3 && p.misc.eternalFragment === 0 && w.kit.lib && w.kit.lib.cd === LIB.cd && w.abilityUnlocked('lib') && evs.some((e) => e.type === 'libStep' && e.step === 3), 'step three: the forge paid, it wakes: a skill of its own, every 2 minutes', w.kit.lib && w.kit.lib.name);
 const foe = w.spawnEnemy('grunt', { x: p.x + 3, z: p.z, level: 200 }); foe.maxHp = foe.hp = 1e15; foe.state = 'recover'; foe.t = 1e9;
-w.command({ type: 'cast', slot: 'lib', x: foe.x, z: foe.z }); run(w, 0.5);
+w.command({ type: 'cast', sure: true, slot: 'lib', x: foe.x, z: foe.z }); run(w, 0.5);
 ok(foe.hp < 1e15 && p.cd.lib > LIB.cd - 2, 'it strikes, and waits its two minutes');
 const again = new World({ seed: 1, mode: 'explore', cls: 'warrior', save: JSON.parse(JSON.stringify(w.toSave())) });
 ok(again.player.lib.step === 3 && again.kit.lib, 'woken for good (saved)');

@@ -12,7 +12,7 @@ const make = (spec = 'bulwark', cls = 'warrior') => {
 };
 const foe = (w, dx, dz) => { const p = w.player, e = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: 200 }); e.maxHp = e.hp = 1e15; e.noAcquire = true; run(w, 1.2); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; return e; };
 const run = (w, s) => { for (let i = 0; i < Math.round(s / CONFIG.TICK); i++) { w.player.hp = w.player.stats.maxHp; w.step(CONFIG.TICK); } };
-const press = (w, slot, x, z) => w.command({ type: 'cast', slot, x, z, free: true });
+const press = (w, slot, x, z) => w.command({ type: 'cast', sure: true, slot, x, z, free: true });
 const seen = (w) => { const out = []; const was = w.emit.bind(w); w.emit = (t, o) => { out.push({ type: t, ...(o || {}) }); return was(t, o); }; return out; };
 for (const slot of Object.keys(COMBOS)) {
   const w = make(), p = w.player, f = foe(w, 4, 0), ev = seen(w), hp = f.hp;

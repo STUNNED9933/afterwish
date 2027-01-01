@@ -13,10 +13,10 @@ const check = (name, ok, detail = '') => { if (ok) pass++; else { fail++; consol
 const long = process.env.SOAK === 'long';
 
 // --- the door
-check('door: an ordinary command passes', cleanCommand({ type: 'cast', slot: 'q', x: 1.5, z: -3, hold: true }) && cleanCommand({ type: 'tradeSet', items: ['sw1'], gold: 50 }) && cleanCommand({ type: 'borrow', slot: 'd', spec: null }));
+check('door: an ordinary command passes', cleanCommand({ type: 'cast', sure: true, slot: 'q', x: 1.5, z: -3, hold: true }) && cleanCommand({ type: 'tradeSet', items: ['sw1'], gold: 50 }) && cleanCommand({ type: 'borrow', slot: 'd', spec: null }));
 check('door: a broken number is turned away', !cleanCommand({ type: 'move', x: NaN, z: 1 }) && !cleanCommand({ type: 'move', x: 1, z: Infinity }) && !cleanCommand({ type: 'rankUp', slot: 'q', n: NaN }));
 check('door: a word that names part of the language is turned away, wherever it hides', !cleanCommand({ type: 'upgrade', slot: '__proto__' }) && !cleanCommand({ type: 'equip', index: 0, extra: { constructor: 1 } }) && !cleanCommand({ type: 'tradeSet', items: ['toString'] }));
-check('door: a walk needs a place, and a place is both numbers', !cleanCommand({ type: 'move' }) && !cleanCommand({ type: 'cast', slot: 'r', x: 3 }) && cleanCommand({ type: 'cast', slot: 'r' }));
+check('door: a walk needs a place, and a place is both numbers', !cleanCommand({ type: 'move' }) && !cleanCommand({ type: 'cast', sure: true, slot: 'r', x: 3 }) && cleanCommand({ type: 'cast', sure: true, slot: 'r' }));
 check('door: a word where a number belongs is turned away', !cleanCommand({ type: 'equip', index: 'x' }) && !cleanCommand({ type: 'buyMerchant', i: {} }));
 check('door: oversized or shapeless things are turned away', !cleanCommand({ type: 'x'.repeat(300) }) && !cleanCommand({ type: 'equip', a: { b: { c: { d: { e: 1 } } } } }) && !cleanCommand(null) && !cleanCommand('move') && !cleanCommand({ type: 5 }));
 {

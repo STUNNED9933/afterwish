@@ -1,7 +1,7 @@
 // (2.38.0) The Ember Road's page (sim/emberroad.js), and the last step of making a character while a Burning is on: whether it burns.
 // Ko Ko, 24 Dec 2026: "it should have a road map with rewards to help boost leveling"; "choose to make the character burning or not
 // during character creation last step (should include an explanation, and recommending new players to hit yes)".
-import { ROAD, roadGoods, roadReady, EMBER_CHEST } from '../sim/emberroad.js';
+import { burnLit, ROAD, roadGoods, roadReady, EMBER_CHEST } from '../sim/emberroad.js';
 import { USE } from '../sim/consumables.js';
 import { CONFIG } from '../config.js';
 
@@ -54,7 +54,7 @@ export function renderRoad(root, o) {
     + (pick.keep ? `<li title="It is yours: it does not fade.">${CHEST('#ff5a5a')}<span><b>A Mythic weapon to keep</b><i>and the title Emberborn</i></span></li>` : '');
   const is = got.has(pick.at) ? 'got' : ready.has(pick.at) ? 'ready' : 'far';
   root.innerHTML = `<div class="er-card" role="dialog" aria-label="The Ember Road">
-    <header><h2>The Ember Road</h2><p>${burning ? `Every level you earn brings ${step - 1} more with it, until level ${p.burnTo > p.level + 1 ? p.burnTo : CONFIG.BURNING.until}.` : 'This hero no longer burns. Stops you passed can still be claimed.'}</p><button type="button" class="ghost er-close">Close <kbd>Esc</kbd></button></header>
+    <header><h2>The Ember Road</h2><p>${burning && !burnLit(p) ? `Your flame catches at level ${p.burnFrom}. From there every level you earn counts as ${CONFIG.BURNING.extra + 1}, until level ${CONFIG.BURNING.until}.` : burning ? `Every level you earn brings ${step - 1} more with it, until level ${p.burnTo > p.level + 1 ? p.burnTo : CONFIG.BURNING.until}.` : 'This hero no longer burns. Stops you passed can still be claimed.'}</p><button type="button" class="ghost er-close">Close <kbd>Esc</kbd></button></header>
     <div class="er-plate">${plateSvg(u)}${nodes}</div>
     <section class="er-pick"><div class="er-what"><h3>Level ${pick.at}</h3><p>${esc(pick.says)}</p></div><ul>${goods}</ul>
       <button type="button" class="${is === 'ready' ? 'primary' : ''} er-claim"${is === 'ready' ? '' : ' disabled'}>${is === 'got' ? 'Claimed' : is === 'ready' ? 'Claim' : `${pick.at - p.level} level${pick.at - p.level === 1 ? '' : 's'} to go`}</button>${ready.size > 1 ? `<button type="button" class="primary er-all">Claim all ${ready.size}</button>` : ''}</section>
@@ -68,14 +68,14 @@ export function renderRoad(root, o) {
 }
 
 /** The last step of making a character. host: what the name form stood in; F: sim/chars.js burnAllowance; then(choice) or back(). */
-export function flameStep(host, F, name, then, back) {
+export function flameStep(host, F, name, then, back, first = false) {
   const el = document.createElement('section'), N = CONFIG.BURNING.extra + 1, U = CONFIG.BURNING.until, day = (ms) => new Date(ms).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' }), none = F.left < 1;
   const more = F.next ? ` One more comes on ${day(F.next)}.` : '';
   el.className = 'cm-flame';
   el.setAttribute('aria-label', 'Burning or not');
   el.innerHTML = `<div class="cf-in"><header><p>${esc(F.name)}, until ${day(Date.parse(`${F.to}T12:00:00Z`))}</p><h2>Should ${esc(name)} burn?</h2></header>
     <div class="cf-cards">
-      <button type="button" class="cf-yes" data-burn="yes"${none ? ' disabled' : ''}><em>${none ? 'None left for now' : `${F.left} of ${F.given} left`}</em><h3>Burning</h3><p>Every level you earn counts as ${N}, up to level ${U}. Along the way the Ember Road hands you gear that levels with you, draughts of EXP, and a Mythic weapon to keep at the end.</p>
+      <button type="button" class="cf-yes" data-burn="yes"${none ? ' disabled' : ''}><em>${none ? 'None left for now' : `${F.left} of ${F.given} left`}</em><h3>Burning</h3><p>${first ? `From level ${CONFIG.BURNING.first}, every` : 'Every'} level you earn counts as ${N}, up to level ${U}. ${first ? 'Until then you climb one at a time, with room to learn each new skill. ' : ''}Along the way the Ember Road hands you gear that levels with you, draughts of EXP, and a Mythic weapon to keep at the end.</p>
         <span class="cf-road" aria-hidden="true">${[1, 30, 60, 100, 150].map((l, i) => `<i>${useArt(['ember1', 'ember4', 'ember5', 'ember6', 'wishing'][i])}<b>${l}</b></i>`).join('')}</span></button>
       <button type="button" class="cf-no" data-burn="no"><h3>The usual pace</h3><p>One level at a time, in gear you find yourself. For a second visit, or if you would rather linger in each region.</p></button>
     </div>

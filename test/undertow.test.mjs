@@ -20,7 +20,7 @@ function setup(spots) {
   w.map.safe = false; w.enemies.length = 0; p.autoAttack = false;
   const foes = spots.map(([dx, dz]) => { const e = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: p.level }); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.maxHp = e.hp = HP; e.state = 'recover'; e.t = 1e9; e.atkCds = {}; return e; });
   const run = (secs) => { const evs = []; for (let i = 0; i < Math.round(secs * 60); i++) { w.step(CONFIG.TICK); for (const ev of w.events) evs.push(ev); w.events.length = 0; for (const e of foes) if (!e.dead && e.state !== 'stunned') { e.state = 'recover'; e.t = 1e9; } } return evs; };
-  const sink = () => { p.cd.b3 = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'b3', x: p.x, z: p.z, free: true }); };
+  const sink = () => { p.cd.b3 = 0; p.castLock = 0; w.command({ type: 'cast', sure: true, slot: 'b3', x: p.x, z: p.z, free: true }); };
   return { w, p, foes, run, sink, took: (e) => (e.dead ? HP : HP - e.hp) };
 }
 // a Breach after `under` seconds, by letting the key go: what the enemy at 3 m took, and how far out it reached
@@ -38,13 +38,13 @@ function breach(under) {
   ok(T.p.sigWalk && T.w.takeDamage(99999, null, false) === 'none', 'under, nothing touches her');
   T.w.command({ type: 'castUp', slot: 'b3' }); T.run(0.05);
   ok(!!T.p.sigWalk, 'the key let go at once (a tap) does not surface her: she stays under');
-  { const hp0 = T.foes[0].hp; for (const sl of ['q', 'z', 'x']) { T.p.cd[sl] = 0; T.w.command({ type: 'cast', slot: sl, x: T.foes[0].x, z: T.foes[0].z, free: true }); T.run(0.3); }
+  { const hp0 = T.foes[0].hp; for (const sl of ['q', 'z', 'x']) { T.p.cd[sl] = 0; T.w.command({ type: 'cast', sure: true, slot: sl, x: T.foes[0].x, z: T.foes[0].z, free: true }); T.run(0.3); }
     ok(!!T.p.sigWalk && T.foes[0].hp === hp0, 'from under she casts nothing (Q, her lance and her fan do not go)'); }
   T.run(S.dur);
   ok(!T.p.sigWalk && T.took(T.foes[0]) > 0 && T.p.cd.b3 > 0, '...and comes up by herself when the time runs out, with the Breach');
 }
 {
-  const tap = (() => { const T = setup([[3, 0], [6.4, 0], [8.4, 0]]); T.sink(); T.run(0.02); T.w.command({ type: 'cast', slot: 'b3', x: T.p.x, z: T.p.z }); T.run(0.1); return T.took(T.foes[0]); })(); // (2.121.0) in the same company as the others: a kit made for packs hits a lone enemy harder (ledger.js crowdFactor)
+  const tap = (() => { const T = setup([[3, 0], [6.4, 0], [8.4, 0]]); T.sink(); T.run(0.02); T.w.command({ type: 'cast', sure: true, slot: 'b3', x: T.p.x, z: T.p.z }); T.run(0.1); return T.took(T.foes[0]); })(); // (2.121.0) in the same company as the others: a kit made for packs hits a lone enemy harder (ledger.js crowdFactor)
   const a = breach(0.5), b = breach(1.5), c = breach(2.9);
   ok(tap > 0 && a.ev && b.ev && c.ev && !a.p.sigWalk, 'letting go of the key surfaces her, once she has been under a quarter second');
   ok(a.d > tap * 1.5 && b.d > a.d * 1.5 && c.d > b.d * 1.5, 'the longer under, the harder the Breach', [tap, a.d, b.d, c.d].map((x) => (x / tap).toFixed(2)).join(' < '));
@@ -60,7 +60,7 @@ function breach(under) {
 { // follow-ups count from the Breach: after a whole three seconds under, the skill that follows it still gets its twist
   const T = setup([[3, 0]]);
   T.sink(); T.run(S.dur + 0.1);
-  T.p.cd.r = 0; T.p.castLock = 0; T.w.command({ type: 'cast', slot: 'r', x: T.foes[0].x, z: T.foes[0].z, free: true, sure: true }); const evs = T.run(0.3);
+  T.p.cd.r = 0; T.p.castLock = 0; T.w.command({ type: 'cast', sure: true, slot: 'r', x: T.foes[0].x, z: T.foes[0].z, free: true }); const evs = T.run(0.3);
   ok(evs.some((e) => e.type === 'chain' && e.follow && e.slot === 'r'), 'what follows the Breach (her R after it) gets its follow-up even after the whole time under');
 }
 console.log(`undertow: ${pass} passed, ${fail} failed`);

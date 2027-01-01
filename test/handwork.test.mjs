@@ -8,7 +8,7 @@ const CLS = { frostbinder: 'mage', pyromancer: 'mage', leymage: 'mage', berserke
 const make = (spec, at, kind = 'grunt') => { const cls = CLS[spec], w = new World({ seed: 5, mode: 'explore', cls, save: realmHero({ cls, spec, level: 100, gear: 'typical', story: 'done' }) }), p = w.player; w.loadMap('greenwood', 'town'); w.enemies.length = 0; w.obstacles = []; p.x = p.px = 0; p.z = p.pz = 0; p.autoAttack = false;
   const foes = at.map(([x, z]) => { const e = w.spawnEnemy(kind, { x, z, level: 60 }); e.maxHp = e.hp = 1e15; e.def = { ...e.def, speed: 0 }; return e; }); for (let i = 0; i < 60; i++) w.step(1 / 60); foes.forEach((e, i) => { e.state = 'recover'; e.t = 1e9; e.x = e.px = at[i][0]; e.z = e.pz = at[i][1]; }); p.x = p.px = 0; p.z = p.pz = 0; w.enterForm(spec); w.events.length = 0; return { w, p, foes }; };
 const run = (w, s) => { const L = []; for (let i = 0; i < Math.round(s * 60); i++) { w.step(1 / 60); L.push(...w.events); w.events.length = 0; } return L; };
-const cast = (w, slot, x, z) => { const p = w.player; p.cd[slot] = 0; p.mp = 1e9; p.castLock = 0; w.command({ type: 'cast', slot, x, z, free: true }); };
+const cast = (w, slot, x, z) => { const p = w.player; p.cd[slot] = 0; p.mp = 1e9; p.castLock = 0; w.command({ type: 'cast', sure: true, slot, x, z, free: true }); };
 const lost = (e) => 1e15 - e.hp;
 { // Q
   const { w, p, foes: [e] } = make('frostbinder', [[6, 0]]); w.projectiles.push({ id: 991, owner: 'enemy', x: 5, z: 0, px: 5, pz: 0, vx: -4, vz: 0, speed: 4, radius: 0.4, dmg: 50, parryable: true, reflected: false, life: 3, dead: false, srcId: e.id });
@@ -17,7 +17,7 @@ const lost = (e) => 1e15 - e.hp;
 }
 { // W: caught, thrown, picks up, bursts
   const { w, p, foes } = make('frostbinder', [[6, 0], [8, 2], [7, -2], [18, 0.5]]); cast(w, 'w', 7, 0); let ev = run(w, 0.4); const n = ev.find((v) => v.k === 'held'); check('Cold Grasp holds the three it closed on', n && n.n === 3, n && n.n); check('and they are in one place', foes.slice(0, 3).every((e) => Math.hypot(e.x - p.iceBall.x, e.z - p.iceBall.z) < 1.2)); check('the one farther off is not', foes[3].x > 15);
-  const h = foes.map(lost); w.command({ type: 'cast', slot: 'w', x: 25, z: 0, free: true }); ev = run(w, 1.4); check('again: thrown, and it picks up the fourth', ev.some((v) => v.k === 'caught')); const b = ev.find((v) => v.k === 'burst'); check('and bursts at the end of its run', b && Math.abs(b.x - 7 - HANDS.ball.len) < 2.5, b && b.x); check('everybody in it is hurt by the burst', foes.every((e, i) => lost(e) > h[i])); check('nothing is left holding them', !p.iceBall && !p.sigRe);
+  const h = foes.map(lost); w.command({ type: 'cast', sure: true, slot: 'w', x: 25, z: 0, free: true }); ev = run(w, 1.4); check('again: thrown, and it picks up the fourth', ev.some((v) => v.k === 'caught')); const b = ev.find((v) => v.k === 'burst'); check('and bursts at the end of its run', b && Math.abs(b.x - 7 - HANDS.ball.len) < 2.5, b && b.x); check('everybody in it is hurt by the burst', foes.every((e, i) => lost(e) > h[i])); check('nothing is left holding them', !p.iceBall && !p.sigRe);
 }
 { // left alone it bursts; the form ending lets go
   const { w, p } = make('frostbinder', [[6, 0]]); cast(w, 'w', 6, 0); const ev = run(w, HANDS.grasp.hold + 0.5); check('left alone, it bursts where it is', ev.some((v) => v.k === 'burst') && !p.iceBall);

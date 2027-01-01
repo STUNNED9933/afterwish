@@ -457,7 +457,7 @@ export class ServerWorld {
         const spec = charKey.split('~')[0];
         // (15 Dec) every character's name its own: one taken since the creation page asked is refused here
         const free = this.accounts.nameFree ? this.accounts.nameFree(hello.made.name, acct.id, charKey) : { ok: true, name: hello.made.name }; // (checked before joining, below the channel)
-        if (free.ok && Object.keys(mine).length < CHAR_SLOTS && !pathTaken(spec, Object.values(mine))) { save = newCharSave(spec, free.name, lightFlame(hello.made.burn, mine, Date.now()).burning, hello.made.appearance, 0, charKey); /* (2.6.0) made in a Burning window: it burns, if its maker said so and (2.62.0) the account has one left */ if (this.accounts.claimName) this.accounts.claimName(acct.id, charKey, free.name); }
+        if (free.ok && Object.keys(mine).length < CHAR_SLOTS && !pathTaken(spec, Object.values(mine))) { const F0 = lightFlame(hello.made.burn, mine, Date.now()); save = newCharSave(spec, free.name, F0.burning, hello.made.appearance, 0, charKey, F0.burnFrom); /* (2.6.0) made in a Burning window: it burns, if its maker said so and (2.62.0) the account has one left */ if (this.accounts.claimName) this.accounts.claimName(acct.id, charKey, free.name); }
       }
       // a key this account has no character under, and may not make: its class's own hero instead (never a fresh one
       // saved over that hero)
@@ -754,7 +754,7 @@ export class ServerWorld {
     }
     if (to === KEEP.map) return `${KEEP.map}:${pl.pid}`; // (0.80) the Wishkeep: always a copy of your own (it is your account's)
     if (extra && extra.ring) return `ring:${pl.pid}:${this.ticks}`; // (0.59) an Echo Ring run: always a copy of your own
-    if (extra && extra.delve && extra.delve.solo) return `delve:solo${pl.pid}:${extra.delve.seed}.${(this.runNo = (this.runNo || 0) + 1)}`; // (2.107.3) a copy of its own each time: two of a party on one floor met there, and Again led back into the floor just finished
+    if (extra && extra.delve && (extra.delve.solo || extra.delve.battle)) return `delve:solo${pl.pid}:${extra.delve.seed}.${(this.runNo = (this.runNo || 0) + 1)}`; // (2.107.3) a copy of its own each time: two of a party on one floor met there, and Again led back into the floor just finished
     if (extra && extra.delve) return `delve:${this.partyKey(pl)}:${extra.delve.seed}`;
     if (to === 'delve' || to === 'ring') return null; // (only ever entered with a run to start)
     return `${to}:${this.partyKey(pl)}`;
@@ -877,8 +877,11 @@ export class ServerWorld {
     if (extra && extra.delve && !extra.delve.solo /* (2.107.0) a floor is walked alone */ && pl.party) {
       for (const pid of this.parties.get(pl.party).members) {
         const m = this.players.get(pid);
-        if (m && m !== pl && m.copy === src) going.push(m);
+        if (!m || m === pl || m.copy !== src) continue;
+        if (extra.delve.battle) { const h = src.world.heroByPid(pid), q = h && h.player; if (!q || q.dead || q.level < (extra.delve.need || 1)) continue; } // (2.121.0) a battle beside the locals: whoever in the party is here, and of its level
+        going.push(m);
       }
+      if (extra.delve.battle) extra.delve.team = going.length;
     }
     const carried = going.map((m) => [m, this.carry(src, m.pid)]);
     for (const [m] of carried) this.removeFrom(src, m.pid);

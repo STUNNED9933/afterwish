@@ -34,7 +34,7 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
   w.hitEnemy(e, e.maxHp * 50, { source: 'r' }); run(w, 0.2);
   ok(!e.dead && e.hp > 0, 'and nothing more harms it');
   ok(!w.wyrmState(p).caught.includes('emberling'), 'not hers yet');
-  p.cd.b1 = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'b1', x: e.x, z: e.z }); const ev2 = run(w, 0.3);
+  p.cd.b1 = 0; p.castLock = 0; w.command({ type: 'cast', sure: true, slot: 'b1', x: e.x, z: e.z }); const ev2 = run(w, 0.3);
   ok(w.wyrmState(p).caught.includes('emberling') && e.dead && ev2.some((x) => x.type === 'wyrmCaught'), 'Strafing Fire aimed at a spent wyrm: caught');
 }
 { // spent and not caught: it flies off
@@ -96,7 +96,7 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
   const w = make(), p = w.player, S = w.wyrmState(p);
   for (const id of IMMORTAL_WYRMS.slice(0, 4)) { S.caught.push(id); S.lv[id] = 1; }
   const e = w.wyrmAppear(IMMORTAL_WYRMS[4], p.x + 5, p.z); w.hitEnemy(e, e.maxHp * 50, { source: 'q' }); run(w, 0.1);
-  p.cd.b1 = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'b1', x: e.x, z: e.z }); const evs = run(w, 0.3);
+  p.cd.b1 = 0; p.castLock = 0; w.command({ type: 'cast', sure: true, slot: 'b1', x: e.x, z: e.z }); const evs = run(w, 0.3);
   ok(S.caught.includes('evenstar') && evs.some((x) => x.type === 'wyrmCaught' && x.eternal), 'all five Immortal wyrms caught: The Evenstar Drake comes');
 }
 { // only a Sharpshooter meets them; (1.65) a warning first, then it lands
@@ -119,11 +119,11 @@ const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs *
   const e0 = run(w, WYRM.warn + 0.3), e = w.enemies.find((o) => o.wyrmId); void e0;
   w.hitEnemy(e, e.maxHp * 50, { source: 'q' }); run(w, 0.1);
   p.cd.b1 = 0; p.castLock = 0; const chests = w.chests.length, food = S.food || 0;
-  w.command({ type: 'cast', slot: 'b1', x: e.x, z: e.z }); const ev = run(w, 0.3);
+  w.command({ type: 'cast', sure: true, slot: 'b1', x: e.x, z: e.z }); const ev = run(w, 0.3);
   ok(S.caught.includes(T.id) && S.sign === 0 && w.chests.length === chests + 1 && S.food === food + wyrmGift(T.rarity) && ev.some((x) => x.type === 'wyrmCaught' && x.plums === wyrmGift(T.rarity) && !x.owned), 'caught: the meter empties, and it leaves a chest and Ember Plums', `${S.sign} ${w.chests.length - chests} ${S.food - food}`);
   // one already hers comes back: calmed, the same pay, nothing new
   const n = S.caught.length, e2 = w.wyrmAppear(T.id, p.x + 5, p.z); w.hitEnemy(e2, e2.maxHp * 50, { source: 'q' }); run(w, 0.1);
-  p.cd.b1 = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'b1', x: e2.x, z: e2.z }); const ev3 = run(w, 0.3);
+  p.cd.b1 = 0; p.castLock = 0; w.command({ type: 'cast', sure: true, slot: 'b1', x: e2.x, z: e2.z }); const ev3 = run(w, 0.3);
   ok(S.caught.length === n && ev3.some((x) => x.type === 'wyrmCaught' && x.owned) && S.food === food + 2 * wyrmGift(T.rarity), 'one already hers is calmed: plums again, no second copy');
   // a sign-bearer: ten kills' worth, and a plum
   const T2 = w.wyrmTracked(p), s0 = S.sign, f0 = S.food;

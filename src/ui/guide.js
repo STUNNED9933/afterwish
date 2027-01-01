@@ -421,7 +421,7 @@ export function nextMain(world) {
   return wait;
 }
 
-const IDLE_CATS = new Set(['path', 'side', 'story', 'feature', 'special']);
+const IDLE_CATS = new Set(['path', 'origin', 'side', 'story', 'feature', 'special']); // (2.122.0) origin: a class's own first story was never pointed at. Played without the Burning, a Warrior of 4 was told "Grow stronger" until level 8 while the registrar had waited for them since level 1
 
 /**
  * (1.29) Something to do while the main story waits on a level: the side quest nearest the hero's level (one in hand
@@ -441,7 +441,7 @@ export function idlePick(world, skip = []) {
     if ((q.level || 1) > p.level + 2) continue;
     const wants = questWants(world, id);
     if (!wants || !wants.length || notReadyWhy(world, id)) continue;
-    const score = -Math.abs(p.level - (q.level || 1)) + (have ? 10.5 : 0) + (q.cat === 'path' ? 10.2 : 0); // one already started counts for ten levels; (2.73.0) and a Path Quest nearly as much: it pays the most EXP
+    const score = -Math.abs(p.level - (q.level || 1)) + (have ? 10.5 : 0) + (q.cat === 'path' ? 10.2 : q.cat === 'origin' ? 3 : 0); // one already started counts for ten levels; (2.73.0) and a Path Quest nearly as much: it pays the most EXP
     if (score > bestScore) { best = id; bestScore = score; }
   }
   return best;

@@ -20,40 +20,40 @@ function setup(cls, spec, d, opts = {}) {
 }
 {
   const A = setup('warrior', 'berserker', 6.5);
-  A.w.command({ type: 'cast', slot: 'q', x: A.e.x, z: A.e.z }); A.run(1);
+  A.w.command({ type: 'cast', sure: true, slot: 'q', x: A.e.x, z: A.e.z }); A.run(1);
   ok(A.p.dash && A.p.dash.thenQ && A.ev.some((v) => v.type === 'cast' && v.lunge), 'a Berserker\'s Q at a foe 6.5 m off (reach 4) lunges in', JSON.stringify(A.p.dash));
   A.run(30);
   ok(A.p.x > 3 && A.e.hp < A.e.maxHp, 'it lands near the foe and the Q strikes it', `x ${A.p.x.toFixed(2)} lost ${A.e.maxHp - A.e.hp}`);
 }
 {
   const A = setup('warrior', null, 3.5);
-  A.w.command({ type: 'cast', slot: 'q', x: A.e.x, z: A.e.z }); A.run(1);
+  A.w.command({ type: 'cast', sure: true, slot: 'q', x: A.e.x, z: A.e.z }); A.run(1);
   ok(!A.ev.some((v) => v.type === 'cast' && v.lunge) && Math.abs(A.p.x) < 0.3, 'in reach: no lunge, the Q at once');
 }
 {
   const A = setup('warrior', 'berserker', 4 + LUNGE.max + 3);
-  A.w.command({ type: 'cast', slot: 'q', x: A.e.x, z: A.e.z }); A.run(20);
+  A.w.command({ type: 'cast', sure: true, slot: 'q', x: A.e.x, z: A.e.z }); A.run(20);
   ok(!A.ev.some((v) => v.type === 'cast' && v.lunge) && Math.abs(A.p.x) < 0.5, `too far (more than ${LUNGE.max} m past the reach): no lunge`, A.p.x.toFixed(2));
 }
 {
   const A = setup('archer', 'sharpshooter', 8);
-  A.w.command({ type: 'cast', slot: 'q', x: A.e.x, z: A.e.z }); A.run(20);
+  A.w.command({ type: 'cast', sure: true, slot: 'q', x: A.e.x, z: A.e.z }); A.run(20);
   ok(!A.ev.some((v) => v.type === 'cast' && v.lunge), 'a ranged hero never lunges');
 }
 {
   const A = setup('warrior', 'bulwark', 11);
-  A.w.command({ type: 'cast', slot: 'q', x: A.e.x, z: A.e.z }); A.run(20);
+  A.w.command({ type: 'cast', sure: true, slot: 'q', x: A.e.x, z: A.e.z }); A.run(20);
   ok(!A.ev.some((v) => v.type === 'cast' && v.lunge), `a Q that already reaches ${LUNGE.longReach} m or more (the Bulwark's 9 m cleave) does not lunge`);
 }
 {
   const A = setup('warrior', 'berserker', 6.5, { wall: true });
-  A.w.command({ type: 'cast', slot: 'q', x: A.e.x, z: A.e.z }); A.run(20);
+  A.w.command({ type: 'cast', sure: true, slot: 'q', x: A.e.x, z: A.e.z }); A.run(20);
   ok(!A.ev.some((v) => v.type === 'cast' && v.lunge), 'never through a rock in the way');
 }
 {
   const A = setup('warrior', 'berserker', 6.5);
   const mp = A.p.mp;
-  A.w.command({ type: 'cast', slot: 'q', x: A.e.x, z: A.e.z }); A.run(1);
+  A.w.command({ type: 'cast', sure: true, slot: 'q', x: A.e.x, z: A.e.z }); A.run(1);
   ok(A.p.dash && A.p.mp === mp, 'nothing is spent until the Q itself goes off', `${mp} -> ${A.p.mp}`);
 }
 console.log(`lunge: ${pass} passed, ${fail} failed`);

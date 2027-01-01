@@ -79,7 +79,7 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   for (const src of ['w', 'basic', 'limit', 'kin']) w.hitEnemy(e, 1e9, { source: src }); run(w, 0.5);
   ok(w.troveOn === on && on.n === 0 && e.hp === e.maxHp, 'no other blow touches the master');
   w.hitEnemy(e, 5, { source: 'q' }); w.hitEnemy(e, 5, { source: 'q' }); ok(on.n === 1, 'an Iai Slash counts, once for all its cuts');
-  let casts = 0; for (; casts < 8 && w.troveOn === on; casts++) { p.cd.q = 0; p.castLock = 0; p.mp = p.stats.maxMp; p.mpUntil = {}; w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); run(w, 0.7); }
+  let casts = 0; for (; casts < 8 && w.troveOn === on; casts++) { p.cd.q = 0; p.castLock = 0; p.mp = p.stats.maxMp; p.mpUntil = {}; w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }); run(w, 0.7); }
   ok(got(w, 'samurai', I.id) && casts <= on.need, 'struck enough, with the key itself: the scroll is yours', `${casts} casts`);
   const v = make('samurai', 9), o2 = begin(v, 'samurai', first('samurai', 4).id).on; ok(o2.need === 4, 'the rarest asks four'); run(v, 60); ok(v.troveOn === o2, 'and there is time');
 }
@@ -116,9 +116,9 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   const w = make('shadowdancer'), p = w.player, I = first('shadowdancer');
   const { on } = begin(w, 'shadowdancer', I.id);
   p.x = p.px = on.x - 6; p.z = p.pz = on.z;
-  p.cd.w = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'w', x: on.x, z: on.z }); const ev = run(w, 0.3);
+  p.cd.w = 0; p.castLock = 0; w.command({ type: 'cast', sure: true, slot: 'w', x: on.x, z: on.z }); const ev = run(w, 0.3);
   ok(on.seen && tro(ev, 'step').some((x) => x.kind === 'shade'), 'thrown near it, the shadow shows the starglass');
-  p.cd.w = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'w', x: on.x, z: on.z }); run(w, 0.2);
+  p.cd.w = 0; p.castLock = 0; w.command({ type: 'cast', sure: true, slot: 'w', x: on.x, z: on.z }); run(w, 0.2);
   ok(got(w, 'shadowdancer', I.id), 'traded onto it: taken');
 }
 { // Pyromancer: ring the brazier with Line of Fire
@@ -126,7 +126,7 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   const { on } = begin(w, 'pyromancer', I.id);
   // (2.88.0) her Volcano, beside it; it was a Line of Fire drawn all the way round
   w.troveFire(on.x + 9, on.z); ok(!got(w, 'pyromancer', I.id), 'a Volcano far from it does nothing');
-  w.player.cd.w = 0; w.player.x = w.player.px = on.x - 6; w.player.z = w.player.pz = on.z; w.command({ type: 'cast', slot: 'w', x: on.x + 1, z: on.z, free: true }); run(w, 0.4);
+  w.player.cd.w = 0; w.player.x = w.player.px = on.x - 6; w.player.z = w.player.pz = on.z; w.command({ type: 'cast', sure: true, slot: 'w', x: on.x + 1, z: on.z, free: true }); run(w, 0.4);
   ok(got(w, 'pyromancer', I.id), 'raised beside it: the old flame wakes');
 }
 { // Frostbinder: Shatter the ice until the blade frees
@@ -153,10 +153,10 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
 { // Ley Mage: the node, found with the circle
   const w = make('leymage'), p = w.player, I = first('leymage');
   const { on } = begin(w, 'leymage', I.id);
-  p.cd.w = 0; p.castLock = 0; w.command({ type: 'cast', slot: 'w', x: p.x, z: p.z }); run(w, 0.2);
+  p.cd.w = 0; p.castLock = 0; w.command({ type: 'cast', sure: true, slot: 'w', x: p.x, z: p.z }); run(w, 0.2);
   ok(!got(w, 'leymage', I.id), 'a circle drawn far from it finds nothing');
   p.x = p.px = on.x + 1; p.z = p.pz = on.z; p.cd.w = 0; p.castLock = 0; p.ley = null;
-  w.command({ type: 'cast', slot: 'w', x: p.x, z: p.z }); run(w, 0.2);
+  w.command({ type: 'cast', sure: true, slot: 'w', x: p.x, z: p.z }); run(w, 0.2);
   ok(got(w, 'leymage', I.id), 'drawn on the node: its stone rises');
 }
 { // Corsair: three pieces, a map, a dig, the dice

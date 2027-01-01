@@ -110,7 +110,7 @@ const mk = (realm) => new World({ seed: 11, mode: 'explore', cls: 'warrior', sav
   w.loadMap(map, MAPS[map].portals[0].to);
   for (let t = 0; t < 60 * 60; t++) {
     if (t % 20 === 0) { let near = null, nd = 1e9; for (const e of w.enemies) { if (e.dead || e.def.boss) continue; const d = Math.hypot(e.x - p.x, e.z - p.z); if (d < nd) { nd = d; near = e; } } if (near) w.command({ type: 'attack', id: near.id }); }
-    if (t % 30 === 0) for (const k of ['q', 'w', 'x', 'c']) if (p.cd[k] <= 0) { const e = w.enemies.find((x) => !x.dead); if (e) w.command({ type: 'cast', slot: k, x: e.x, z: e.z }); }
+    if (t % 30 === 0) for (const k of ['q', 'w', 'x', 'c']) if (p.cd[k] <= 0) { const e = w.enemies.find((x) => !x.dead); if (e) w.command({ type: 'cast', sure: true, slot: k, x: e.x, z: e.z }); }
     if (p.hp < p.stats.maxHp * 0.3) { p.hp = p.stats.maxHp; }
     w.step(CONFIG.TICK); w.events.length = 0;
   }

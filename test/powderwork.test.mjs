@@ -6,7 +6,7 @@ let good = 0; const bad = [], ok = (c, w) => { if (c) good++; else bad.push(w); 
 const make = (level = 100, seed = 5) => { const w = new World({ seed, mode: 'explore', cls: 'rogue', save: realmHero({ cls: 'rogue', spec: 'corsair', level, gear: 'typical', story: 'done' }) }), p = w.player; w.loadMap('greenwood', 'town'); w.enemies.length = 0; w.obstacles = []; p.x = p.px = 0; p.z = p.pz = 0; w.manaCost = () => 0; return w; };
 const ev = [], run = (w, s) => { for (let i = 0; i < Math.round(s / CONFIG.TICK); i++) { w.player.hp = Math.max(1, w.player.hp); w.step(CONFIG.TICK); for (const e of w.events) ev.push(e); w.events.length = 0; } };
 const foe = (w, dx, dz, kind = 'grunt') => { const p = w.player, e = w.spawnEnemy(kind, { x: p.x + dx, z: p.z + dz, level: 100 }); e.maxHp = e.hp = 1e15; e.noAcquire = true; e.def = Object.assign({}, e.def, { speed: 0 }); run(w, 1.2); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.state = 'idle'; ev.length = 0; return e; };
-const press = (w, slot, x, z) => w.command({ type: 'cast', slot, x, z, free: true });
+const press = (w, slot, x, z) => w.command({ type: 'cast', sure: true, slot, x, z, free: true });
 const lost = (e) => 1e15 - e.hp;
 { // Q: a shot, two from the hip, the blunderbuss
   const w = make(60), p = w.player, f = foe(w, 5, 0), g = foe(w, 5, 6), names = [];

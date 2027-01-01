@@ -43,10 +43,10 @@ function setup(spec, job = true, at = [[4, 0], [6, 2], [6, -2], [9, 0]]) {
     fresh();
     const def = w.kit[k];
     if (def && (def.hold || def.type === 'draw' || def.type === 'deadeye')) {
-      w.command({ type: 'cast', slot: k, x: e.x, z: e.z, hold: true });
+      w.command({ type: 'cast', sure: true, slot: k, x: e.x, z: e.z, hold: true });
       run(0.35); w.command({ type: 'aim', x: e.x, z: e.z }); run(0.1);
       w.command({ type: 'castUp', slot: k });
-    } else w.command({ type: 'cast', slot: k, x: e.x, z: e.z });
+    } else w.command({ type: 'cast', sure: true, slot: k, x: e.x, z: e.z });
     run(secs);
   };
   const named = (n) => evs.filter((v) => v.type === 'chain' && v.slot === 'job' && String(v.name).startsWith(n));
@@ -128,7 +128,7 @@ for (const spec of Object.keys(JOB3)) {
   t.w.enterForm('samurai'); t.run(1);
   t.cast('q'); t.cast('q'); t.cast('q');
   ok(t.p.form && t.p.form.j3draws === 3, "Saint's Memory: the Sword Saint remembers its draws", String(t.p.form && t.p.form.j3draws));
-  t.fresh(); t.w.command({ type: 'cast', slot: 'r', x: t.e.x, z: t.e.z, free: true }); t.run(2);
+  t.fresh(); t.w.command({ type: 'cast', sure: true, slot: 'r', x: t.e.x, z: t.e.z, free: true }); t.run(2);
   ok(t.named("Saint's Memory ×3").length === 1, 'and its finale cuts once more for each', t.named("Saint's").map((v) => v.name).join());
   const u = setup('samurai');
   u.cast('e', u.es[3], 0.8);
@@ -147,17 +147,17 @@ for (const spec of Object.keys(JOB3)) {
 {
   const t = setup('windrunner');
   // (2.87.0) T is the storm alone, at a full Gale (Gale Step spent a third of it on a dash); the job gives it a Second Wind instead
-  t.p.gale = 60; t.fresh(); t.w.command({ type: 'cast', slot: 'r', x: t.x0 - 10, z: t.z0 }); t.run(0.05);
+  t.p.gale = 60; t.fresh(); t.w.command({ type: 'cast', sure: true, slot: 'r', x: t.x0 - 10, z: t.z0 }); t.run(0.05);
   ok(t.p.gale >= 60 && !t.p.dash && !t.p.form, 'with the Gale not full, T spends nothing', `gale ${t.p.gale}`);
   t.p.gale = 0; t.w.as(t.w.cur, () => t.w.sigGale(10)); ok(Math.abs(t.p.gale - 13.3) < 0.1, 'Second Wind: it fills a third faster', t.p.gale);
   const u = setup('windrunner');
-  u.p.gale = 150; u.fresh(); u.w.command({ type: 'cast', slot: 'r', x: u.e.x, z: u.e.z }); u.run(0.1);
+  u.p.gale = 150; u.fresh(); u.w.command({ type: 'cast', sure: true, slot: 'r', x: u.e.x, z: u.e.z }); u.run(0.1);
   ok(u.p.form && u.p.form.id === 'windrunner', 'a full Gale calls the storm'); u.p.form.t = 0.01; u.run(1.5); ok(!u.p.form && u.p.gale >= 50, 'and a third of it is still in him after', u.p.gale);
   const v = setup('windrunner');
   // (2.37.0) the lane is left by the headwind at the end of the string (Q's third), no longer by every Q
   v.cast('q'); const early = v.fx('windLane').length; v.cast('q'); v.cast('q');
   ok(early === 0 && v.fx('windLane').length === 1, 'Wind Lane: the headwind at the end of the string leaves a lane of wind', `${early}, ${v.fx('windLane').length}`);
-  v.cast('w', v.e, 0.3); for (let i = 0; i < 3; i++) { v.w.command({ type: 'cast', slot: 'w', x: v.e.x, z: v.e.z }); v.run(0.3); } v.run(0.3);
+  v.cast('w', v.e, 0.3); for (let i = 0; i < 3; i++) { v.w.command({ type: 'cast', sure: true, slot: 'w', x: v.e.x, z: v.e.z }); v.run(0.3); } v.run(0.3);
   ok(v.fx('galeRing').length === 1 && v.es[0].cmSpec === 'windrunner', 'Gale Ring: Four Winds ends in a ring that leaves them Windswept');
   v.cast('q');
   ok(v.named('Windpinned').length >= 1 && v.es[0].j3pin > 0, 'Windpinned: Headwind on a Windswept enemy pins it');
@@ -180,7 +180,7 @@ for (const spec of Object.keys(JOB3)) {
   const t = setup('shadowdancer');
   t.cast('r', t.e, 0.4);
   ok(!!t.p.verdict, "Night's Verdict on");
-  t.w.command({ type: 'cast', slot: 'r', x: t.x0 - 6, z: t.z0 }); t.run(0.1);
+  t.w.command({ type: 'cast', sure: true, slot: 'r', x: t.x0 - 6, z: t.z0 }); t.run(0.1);
   ok(!t.p.verdict && t.named('Early Rise').length === 1 && t.p.x < t.x0 - 3, 'Early Rise: R again ends it and you rise where you aim');
   const u = setup('shadowdancer');
   u.cast('w', u.es[3]); u.cast('w');
@@ -221,7 +221,7 @@ u.run(9.5); // (2.88.0) it was a Line of Fire that rose again further on
   t.run(2.2); // (level 200) two of the lane's touches: with less haste the first may land while the ice is still locked after a shatter
   ok(t.es.some((e) => e.frostT > 0 && e.slowT > 0), 'and what stands in it is slowed and frosted');
   const u = setup('frostbinder', true, [[4, 0], [6, 2], [6, -2], [13, 0]]);
-  u.cast('w', u.e, 0.6); u.w.command({ type: 'cast', slot: 'w', x: u.p.x + 5, z: u.p.z, free: true }); u.run(1); // (2.89.0) called, then thrown
+  u.cast('w', u.e, 0.6); u.w.command({ type: 'cast', sure: true, slot: 'w', x: u.p.x + 5, z: u.p.z, free: true }); u.run(1); // (2.89.0) called, then thrown
   ok(u.fx('orbShards').length === 1, 'Shattering Orb: the shatter throws shards at the enemies round it');
 }
 // ---- Ley Mage
@@ -238,7 +238,7 @@ u.run(9.5); // (2.88.0) it was a Line of Fire that rose again further on
 {
   const t = setup('assassin');
   t.p.talents.as_cap = 1; t.w.recalcStats(); for (const e of t.es) e.hp = 1; // (whichever it takes falls at the first strike)
-  t.fresh(); t.w.command({ type: 'cast', slot: 'r', x: t.e.x, z: t.e.z, free: true, sure: true }); t.run(1.2);
+  t.fresh(); t.w.command({ type: 'cast', sure: true, slot: 'r', x: t.e.x, z: t.e.z, free: true }); t.run(1.2);
   ok(t.evs.some((v) => v.type === 'chain' && v.name === 'Chain Kill'), 'Chain Kill: Requiem goes on to the next enemy when its target falls', `${t.e.dead} ${t.evs.filter((v) => v.type === 'requiemCut').length} ${t.w.mods.requiemChain}`);
 }
 {

@@ -44,7 +44,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   const seen = [];
   for (let i = 0; i < 3; i++) {
     const n = w.kit.q.qStep;
-    w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z });
+    w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z });
     steps(w, 6); const wait = p.cd.q; steps(w, 40);
     seen.push(n);
     if (i < 2) ok(p.qs && p.qs.n === i + 1 && wait <= Q_PACE[cls] && !(p.cd.q > 0), `${cls}: step ${i + 1} cast, the next is ready on its beat`, JSON.stringify(p.qs) + ' cd ' + wait);
@@ -59,7 +59,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
 // ---- stopping early: the string lapses, a share of the wait, back to step 1
 {
   const w = make('archer'), p = w.player, e = foe(w, 5);
-  w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z });
+  w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z });
   steps(w, 10);
   ok(p.qs && p.qs.n === 1, 'archer: one step in');
   steps(w, Math.ceil((QSTR.window + 0.2) / CONFIG.TICK));
@@ -71,9 +71,9 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
 // ---- (2.72.0) none of the Archer's three moves her or what they hit (Ko Ko: "q skills should not have a knock back"; the second hopped her back and the third shoved): the third is harder the further it flies
 {
   const w = make('archer'), p = w.player, e = foe(w, 5);
-  w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 45);
+  w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }); steps(w, 45);
   const x0 = p.x;
-  w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 30);
+  w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }); steps(w, 30);
   ok(Math.abs(p.x - x0) < 0.05, 'Crossing Shot: the archer stays where she stands', `${x0} -> ${p.x}`);
   const d3 = w.kit.q;
   ok(d3.qStep === 3 && d3.far > 0 && !d3.shove && !d3.recoil && d3.name === 'Heartseeker', 'Heartseeker: further, harder, and nothing is pushed out of the next shot', JSON.stringify({ n: d3.qStep, far: d3.far, shove: d3.shove, name: d3.name }));
@@ -83,8 +83,8 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
 {
   const w = make('rogue'), p = w.player, e = foe(w, 2.5);
   e.facing = Math.PI; // it faces the rogue
-  for (let i = 0; i < 2; i++) { w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 45); }
-  w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 30);
+  for (let i = 0; i < 2; i++) { w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }); steps(w, 45); }
+  w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }); steps(w, 30);
   ok(p.x > e.x, 'Through the Shadow: the rogue strikes from behind the target', `hero ${p.x.toFixed(2)} foe ${e.x.toFixed(2)}`);
 }
 {
@@ -100,11 +100,11 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
 // ---- (2.68.0) E lands Falling Slam at once and goes (sim/weave.js; a dash used to call it off): the finisher never locks out the escape
 {
   const w = make('warrior'), p = w.player, e = foe(w, 2.5);
-  for (let i = 0; i < 2; i++) { w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 45); }
+  for (let i = 0; i < 2; i++) { w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }); steps(w, 45); }
   p.cd.e = 0; const hp0 = e.hp;
-  w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 3);
+  w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }); steps(w, 3);
   const inAir = !!(p.leap && p.leap.qFin);
-  w.command({ type: 'cast', slot: 'e', x: p.x - 6, z: p.z }); steps(w, 1);
+  w.command({ type: 'cast', sure: true, slot: 'e', x: p.x - 6, z: p.z }); steps(w, 1);
   ok(e.hp < hp0, 'mid-slam, E: the slam lands now');
   ok(inAir && !p.leap && !!p.dash, 'and the dash goes at once', `${inAir} ${!!p.leap} ${!!p.dash}`);
   ok(!w.telegraphs.some((t) => t.friendly && t.kind === 'circle' && t.radius >= 4), 'and the slam\'s mark on the ground is gone');
@@ -113,9 +113,9 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
 // ---- a parry calls it off too
 {
   const w = make('warrior'), p = w.player, e = foe(w, 2.5);
-  for (let i = 0; i < 2; i++) { w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 45); }
+  for (let i = 0; i < 2; i++) { w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }); steps(w, 45); }
   p.parryCd = 0;
-  w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 3);
+  w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }); steps(w, 3);
   const inAir = !!(p.leap && p.leap.qFin);
   w.command({ type: 'parry' }); steps(w, 1);
   ok(inAir && !p.leap && p.parryT > 0, 'mid-slam, the parry goes up at once', `${inAir} ${!!p.leap} ${p.parryT}`);
@@ -125,9 +125,9 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
 {
   const w = make('warrior'), p = w.player, e = foe(w, 2.5);
   p.cd.e = 0;
-  w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 1);
+  w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }); steps(w, 1);
   const locked = p.castLock > 0.05;
-  w.command({ type: 'cast', slot: 'e', x: p.x - 6, z: p.z }); steps(w, 1);
+  w.command({ type: 'cast', sure: true, slot: 'e', x: p.x - 6, z: p.z }); steps(w, 1);
   ok(locked && !!p.dash, 'pressed in a step\'s recovery, the dash goes at once', `${locked} ${!!p.dash}`);
 }
 
@@ -136,7 +136,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   const w = make('archer'), e = foe(w, 5), heavy = [];
   const emit = w.emit.bind(w);
   w.emit = (t, d) => { if (t === 'damage' && d.who === 'enemy') heavy.push(!!d.heavy); return emit(t, d); };
-  for (let i = 0; i < 3; i++) { w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 45); }
+  for (let i = 0; i < 3; i++) { w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }); steps(w, 45); }
   ok(heavy.length >= 3 && !heavy[0] && heavy.filter(Boolean).length === 1, 'only the finisher lands heavy (2.68.0: arrows of her own land after it, the beats being longer)', heavy.join());
 }
 
@@ -150,7 +150,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
 // ---- nothing of it is saved
 {
   const w = make('archer'), e = foe(w, 5);
-  w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }); steps(w, 5);
+  w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }); steps(w, 5);
   const s = JSON.stringify(w.toSave());
   ok(!/"qs"|qStep|qBase/.test(s), 'the save holds nothing of the string');
 }
@@ -201,7 +201,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   e1.x = p.x + 8; e1.z = p.z;
   p.cd.x = 0;
   ok(w.kit.x.name === 'Tripline' && w.kit.c.name === 'Bank Shot', 'the Archer has Tripline on R and Bank Shot on S');
-  w.command({ type: 'cast', slot: 'x', x: e1.x, z: e1.z }); steps(w, 2);
+  w.command({ type: 'cast', sure: true, slot: 'x', x: e1.x, z: e1.z }); steps(w, 2);
   ok(p.snare && p.snare.eid === e1.id && e1.hp < e1.maxHp, 'Tripline: the arrow sticks in the first enemy', JSON.stringify(p.snare));
   e2.x = p.x + 4; e2.z = p.z + 0.2; steps(w, 2);
   ok(p.snare && p.snare.trip.includes(e2.id) && e2.stunT > 0 && e2.hp < e2.maxHp, 'an enemy on the rope is struck and tripped', `${e2.stunT} ${e2.maxHp - e2.hp}`);
@@ -209,20 +209,20 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   steps(w, 30);
   ok(trips === 0, '...once only (it stays on the rope and is not tripped again)', trips);
   const d0 = Math.hypot(e1.x - p.x, e1.z - p.z);
-  w.command({ type: 'cast', slot: 'x', x: e1.x, z: e1.z }); steps(w, 60);
+  w.command({ type: 'cast', sure: true, slot: 'x', x: e1.x, z: e1.z }); steps(w, 60);
   ok(Math.hypot(e1.x - p.x, e1.z - p.z) < d0 - 4, 'press again: the enemy on it is yanked to your feet', `${d0.toFixed(1)} -> ${Math.hypot(e1.x - p.x, e1.z - p.z).toFixed(1)}`);
   // into the ground: you are pulled to it
   steps(w, Math.ceil(1 / CONFIG.TICK));
   for (const o of live) { o.x = p.x + 80; o.z = p.z + 80; }
   p.cd.x = 0; p.castLock = 0; p.snare = null; p.sigRe = null;
   const x0 = p.x;
-  w.command({ type: 'cast', slot: 'x', x: p.x + 20, z: p.z }); steps(w, 2);
+  w.command({ type: 'cast', sure: true, slot: 'x', x: p.x + 20, z: p.z }); steps(w, 2);
   ok(p.snare && p.snare.eid == null && Math.abs(p.snare.x - (x0 + TRIP.range)) < 0.6, 'with no one on its line it sticks in the ground at its reach', JSON.stringify(p.snare));
-  w.command({ type: 'cast', slot: 'x', x: p.x + 20, z: p.z }); steps(w, 40);
+  w.command({ type: 'cast', sure: true, slot: 'x', x: p.x + 20, z: p.z }); steps(w, 40);
   ok(p.x > x0 + TRIP.range - 1.5 && !p.snare, 'press again: you are pulled to the arrow', `${x0.toFixed(1)} -> ${p.x.toFixed(1)}`);
   // stretched too far, it snaps
   p.cd.x = 0; p.castLock = 0;
-  w.command({ type: 'cast', slot: 'x', x: p.x + 20, z: p.z }); steps(w, 2);
+  w.command({ type: 'cast', sure: true, slot: 'x', x: p.x + 20, z: p.z }); steps(w, 2);
   p.x -= TRIP.snap + 2; steps(w, 2);
   ok(!p.snare && !p.sigRe, 'stretched past its length, the rope snaps');
   ok(!/snare/.test(JSON.stringify(w.toSave())), 'nothing of the rope is saved');
@@ -240,7 +240,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   const seen = [];
   const emit = w.emit.bind(w);
   w.emit = (t, d) => { if (t === 'damage' && d.who === 'enemy') seen.push([d.id, d.amount]); return emit(t, d); };
-  w.command({ type: 'cast', slot: 'c', x: p.x + 5, z: p.z }); steps(w, 2);
+  w.command({ type: 'cast', sure: true, slot: 'c', x: p.x + 5, z: p.z }); steps(w, 2);
   const f = seen.filter(([id]) => id === front.id), b = seen.filter(([id]) => id === back.id);
   ok(f.length === 2, 'Bank Shot: the enemy before the wall is struck going out and coming back', f.length);
   ok(b.length === 1 && b[0][1] > f[0][1] * 1.2, 'the rebound reaches the one behind you, a third harder', JSON.stringify({ f, b }));
@@ -284,14 +284,14 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   // ---- Tripline's
   {
     // (2.86.0) a Sharpshooter's R is Dragonline (sim/wyrmwork.js): 16 m, and 5 m further with the 2nd Job's trick
-    const reach = (on) => { const { w, p, live } = hero(40), was = w.evoOn.bind(w); w.evoOn = (s, id) => id === 'through' ? on : was(s, id); const [a, b] = live; a.x = p.x + 4; a.z = p.z; b.x = p.x + 19; b.z = p.z; p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: p.x + 20, z: p.z, free: true }); steps(w, 2); return p.dline ? p.dline.ids.length : 0; };
+    const reach = (on) => { const { w, p, live } = hero(40), was = w.evoOn.bind(w); w.evoOn = (s, id) => id === 'through' ? on : was(s, id); const [a, b] = live; a.x = p.x + 4; a.z = p.z; b.x = p.x + 19; b.z = p.z; p.cd.x = 0; w.command({ type: 'cast', sure: true, slot: 'x', x: p.x + 20, z: p.z, free: true }); steps(w, 2); return p.dline ? p.dline.ids.length : 0; };
     ok(reach(false) === 1 && reach(true) === 2, 'Through and Into (2nd Job): the chain goes 5 m further', `${reach(false)} ${reach(true)}`);
   }
   {
     const { w, p, live } = hero(70);
     const [tripped] = live; tripped.x = p.x + 5; tripped.z = p.z; w.dragonTick = () => {}; const shots = [], em = w.emit.bind(w); w.emit = (t, d) => { if (t === 'sig' && d.sig === 'flush' && d.k === 'hit') shots.push(d.k); return em(t, d); };
-    p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: p.x + 20, z: p.z, free: true }); steps(w, 6);
-    w.command({ type: 'cast', slot: 'x', x: p.x + 6, z: p.z, free: true }); steps(w, 30); ok(tripped.hp < tripped.maxHp && shots.length >= 1, 'Snap Volley (3rd Job): an arrow flies at everyone on the chain as it is hauled', shots.join());
+    p.cd.x = 0; w.command({ type: 'cast', sure: true, slot: 'x', x: p.x + 20, z: p.z, free: true }); steps(w, 6);
+    w.command({ type: 'cast', sure: true, slot: 'x', x: p.x + 6, z: p.z, free: true }); steps(w, 30); ok(tripped.hp < tripped.maxHp && shots.length >= 1, 'Snap Volley (3rd Job): an arrow flies at everyone on the chain as it is hauled', shots.join());
   }
 // ---- Bank Shot's
   const bank = (level, id, place) => {
@@ -301,7 +301,7 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
     w.emit = (t, d) => { if (t === 'damage' && d.who === 'enemy' && !d.basic) seen.push(d.id); return em(t, d); };
     place(w, p, live);
     p.cd.c = 0; p.stats.crit = 0;
-    w.command({ type: 'cast', slot: 'c', x: p.x + 10, z: p.z, free: true }); steps(w, 2); // (aimed by hand: not at the enemy nearest the cursor)
+    w.command({ type: 'cast', sure: true, slot: 'c', x: p.x + 10, z: p.z, free: true }); steps(w, 2); // (aimed by hand: not at the enemy nearest the cursor)
     return { w, p, live, seen };
   };
   {
@@ -333,18 +333,18 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
   {
     const { w, p, live } = hero();
     const [held, other] = live; held.x = p.x + 2; held.z = p.z; other.x = p.x; other.z = p.z + FLAIL.r; // the other stands where the swing will pass
-    p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: held.x, z: held.z }); steps(w, 2);
+    p.cd.c = 0; w.command({ type: 'cast', sure: true, slot: 'c', x: held.x, z: held.z }); steps(w, 2);
     ok(p.flail && p.flail.id === held.id, 'Flail Swing: it seizes the enemy nearest where you aim');
     steps(w, 20);
     ok(Math.abs(Math.hypot(held.x - p.x, held.z - p.z) - FLAIL.r) < 0.3, 'and swings it round you', Math.hypot(held.x - p.x, held.z - p.z));
     ok(other.hp < other.maxHp && p.flail.hit.includes(other.id), 'what it swings into is struck and knocked away');
-    w.command({ type: 'cast', slot: 'c', x: p.x - 10, z: p.z }); steps(w, 40);
+    w.command({ type: 'cast', sure: true, slot: 'c', x: p.x - 10, z: p.z }); steps(w, 40);
     ok(!p.flail && held.x < p.x - 4, 'press again: it is thrown where you aim', `${(held.x - p.x).toFixed(1)}`);
   }
   {
     const { w, p, live } = hero();
     const B = live[0]; B.def = Object.assign({}, B.def, { boss: true }); B.x = p.x + 2; B.z = p.z;
-    p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: B.x, z: B.z }); steps(w, 2);
+    p.cd.c = 0; w.command({ type: 'cast', sure: true, slot: 'c', x: B.x, z: B.z }); steps(w, 2);
     ok(!p.flail && B.hp < B.maxHp && Math.abs(B.x - p.x - 2) < 0.2, 'a boss is too heavy to swing: one heaving blow instead');
   }
 }
@@ -370,42 +370,42 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
     ok(w.kit.x.name === 'Pickpocket' && w.kit.c.name === 'Deck Gun', 'the Corsair has Pickpocket on R and (2.83.0) a gun on S');
     const [t, other] = live; t.x = p.x + 4; t.z = p.z; t.facing = Math.PI; other.x = p.x + 8; other.z = p.z + 3;
     t.state = 'windup'; t.atk = { name: 'Lunge', parryable: true }; t.t = 0.2; t.dur = 1;
-    p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: t.x, z: t.z }); steps(w, 20);
+    p.cd.x = 0; w.command({ type: 'cast', sure: true, slot: 'x', x: t.x, z: t.z }); steps(w, 20);
     ok(p.x > t.x && t.hp < t.maxHp, 'Pickpocket: past it, cutting it, and up behind it', `${p.x.toFixed(1)} vs ${t.x.toFixed(1)}`);
     ok(t.state !== 'windup' && p.stolen && p.sigRe && p.sigRe.stolen, 'caught mid wind-up: its blow comes to nothing, and is yours', `${t.state} ${!!p.stolen}`);
     const h = other.hp;
-    w.command({ type: 'cast', slot: 'x', x: other.x, z: other.z }); steps(w, 2);
+    w.command({ type: 'cast', sure: true, slot: 'x', x: other.x, z: other.z }); steps(w, 2);
     ok(!p.stolen && other.hp < h && (h - other.hp) > (t.maxHp - t.hp) * 1.8, 'press again: the stolen blow is thrown at another, more than twice as hard as the cut', `${h - other.hp} vs ${t.maxHp - t.hp}`);
   }
   {
     const { w, p, live } = hero();
     const t = live[0]; t.x = p.x + 4; t.z = p.z; t.state = 'idle';
-    p.cd.x = 0; w.command({ type: 'cast', slot: 'x', x: t.x, z: t.z }); steps(w, 20);
+    p.cd.x = 0; w.command({ type: 'cast', sure: true, slot: 'x', x: t.x, z: t.z }); steps(w, 20);
     ok(t.hp < t.maxHp && !p.stolen, 'not winding up: a cut, and nothing to steal');
   }
   {
     const { w, p, live } = hero('assassin');
     const t = live[0]; t.x = p.x + 6; t.z = p.z; t.facing = Math.PI; // it faces you
     const x0 = p.x;
-    p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: t.x, z: t.z }); steps(w, 20);
+    p.cd.c = 0; w.command({ type: 'cast', sure: true, slot: 'c', x: t.x, z: t.z }); steps(w, 20);
     ok(p.dagger && p.dagger.eid === t.id && t.hp < t.maxHp, 'Shadow Swap: the dagger sticks in the first enemy it meets');
-    w.command({ type: 'cast', slot: 'c', x: t.x, z: t.z }); steps(w, 2);
+    w.command({ type: 'cast', sure: true, slot: 'c', x: t.x, z: t.z }); steps(w, 2);
     const away = Math.cos(t.facing) * (t.x - p.x) + Math.sin(t.facing) * (t.z - p.z);
     ok(Math.abs(p.x - (x0 + 6)) < 0.8 && Math.abs(t.x - x0) < 0.8 && away > 0 && t.stunT > 0, 'press again: you trade places, and it stands turned away from you, dazed', `hero ${p.x.toFixed(1)} foe ${t.x.toFixed(1)} away ${away.toFixed(2)}`);
   }
   {
     const { w, p, live } = hero('assassin');
     const x0 = p.x;
-    p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: p.x + 30, z: p.z, free: true }); steps(w, 20);
+    p.cd.c = 0; w.command({ type: 'cast', sure: true, slot: 'c', x: p.x + 30, z: p.z, free: true }); steps(w, 20);
     ok(p.dagger && p.dagger.eid == null && Math.abs(p.dagger.x - x0 - SWAP.range) < 0.6, 'with no one on its line, it sticks in the ground at 11 m');
-    w.command({ type: 'cast', slot: 'c', x: p.x + 30, z: p.z, free: true }); steps(w, 2);
+    w.command({ type: 'cast', sure: true, slot: 'c', x: p.x + 30, z: p.z, free: true }); steps(w, 2);
     ok(Math.abs(p.x - x0 - SWAP.range) < 0.8 && !p.dagger, 'press again: you are there');
   }
   {
     const { w, p, live } = hero('assassin');
     const B = live[0]; B.def = Object.assign({}, B.def, { boss: true }); B.x = p.x + 6; B.z = p.z; B.facing = Math.PI;
-    p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: B.x, z: B.z }); steps(w, 20);
-    w.command({ type: 'cast', slot: 'c', x: B.x, z: B.z }); steps(w, 2);
+    p.cd.c = 0; w.command({ type: 'cast', sure: true, slot: 'c', x: B.x, z: B.z }); steps(w, 20);
+    w.command({ type: 'cast', sure: true, slot: 'c', x: B.x, z: B.z }); steps(w, 2);
     ok(Math.abs(B.x - p.x - 6 + 6) > 0 && p.x > B.x && Math.abs(B.x - (p.x - 6) - 0) >= 0, 'a boss is too heavy to move: you step to its back', `boss ${B.x.toFixed(1)} hero ${p.x.toFixed(1)}`);
   }
 }
@@ -429,30 +429,30 @@ for (const cls of ['archer', 'warrior', 'rogue', 'mage']) {
     const [inside, crosser, outside] = live;
     const x0 = p.x, z0 = p.z; // she stands still: the corners go where she aims
     inside.x = x0 + 5; inside.z = z0 + 2; outside.x = x0 + 14; outside.z = z0 + 9; crosser.x = x0 + 6; crosser.z = z0 - 4;
-    p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: x0 + 3, z: z0, free: true }); steps(w, 20);
+    p.cd.c = 0; w.command({ type: 'cast', sure: true, slot: 'c', x: x0 + 3, z: z0, free: true }); steps(w, 20);
     ok(p.sigil && p.sigil.pts.length === 1 && Math.abs(p.sigil.pts[0][0] - x0 - 3) < 0.1, 'Threefold Sigil: the first sigil where you aim');
-    w.command({ type: 'cast', slot: 'c', x: x0 + 9, z: z0, free: true }); steps(w, 2);
+    w.command({ type: 'cast', sure: true, slot: 'c', x: x0 + 9, z: z0, free: true }); steps(w, 2);
     ok(p.sigil && p.sigil.pts.length === 2 && Math.abs(p.x - x0) < 0.01, 'the second where you aim next (she has not moved)');
     crosser.z = z0; steps(w, 2);
     ok(crosser.hp < crosser.maxHp, 'an enemy on the line between them is struck');
-    w.command({ type: 'cast', slot: 'c', x: x0 + 5, z: z0 + 6, free: true }); steps(w, 2);
+    w.command({ type: 'cast', sure: true, slot: 'c', x: x0 + 5, z: z0 + 6, free: true }); steps(w, 2);
     ok(!p.sigil && p.sigilWalls && inside.hp < inside.maxHp && outside.hp === outside.maxHp, 'the third closes it: what is inside erupts, what is outside does not');
     ok(!p.sigil, 'and that is all three');
-    w.command({ type: 'cast', slot: 'c', x: x0 + 40, z: z0, free: true }); steps(w, 1); // (on cooldown: nothing)
+    w.command({ type: 'cast', sure: true, slot: 'c', x: x0 + 40, z: z0, free: true }); steps(w, 1); // (on cooldown: nothing)
     steps(w, Math.ceil((SIGIL.walls + 0.2) / CONFIG.TICK));
     ok(!p.sigilWalls, 'the edges burn out');
-    p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: x0 + 40, z: z0, free: true }); steps(w, 20);
+    p.cd.c = 0; w.command({ type: 'cast', sure: true, slot: 'c', x: x0 + 40, z: z0, free: true }); steps(w, 20);
     ok(p.sigil && Math.abs(p.sigil.pts[0][0] - x0 - SIGIL.reach) < 0.1, 'no further than 9 m away');
   }
   {
     const { w, p, live } = hero();
     const t = live[0]; t.x = p.x + 6; t.z = p.z;
-    p.cd.c = 0; for (let i = 0; i < 3; i++) { w.command({ type: 'cast', slot: 'c', x: t.x, z: t.z }); steps(w, 20); }
+    p.cd.c = 0; for (let i = 0; i < 3; i++) { w.command({ type: 'cast', sure: true, slot: 'c', x: t.x, z: t.z }); steps(w, 20); }
     ok(!p.sigil && t.hp < t.maxHp, 'three on one spot: they burst there');
   }
   {
     const { w, p } = hero('leymage');
-    p.cd.c = 0; w.command({ type: 'cast', slot: 'c', x: p.x, z: p.z }); steps(w, 2);
+    p.cd.c = 0; w.command({ type: 'cast', sure: true, slot: 'c', x: p.x, z: p.z }); steps(w, 2);
     steps(w, Math.ceil((SIGIL.lasts + 0.2) / CONFIG.TICK));
     ok(!p.sigil && !p.sigRe, 'left open past its time, the sigils fade');
   }

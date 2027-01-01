@@ -23,9 +23,9 @@ const hero = (spec) => {
 };
 const cast = (w, slot, t) => {
   const p = w.player; p.cd[slot] = 0; p.mana = 1e6; p.castLock = 0;
-  w.command({ type: 'cast', slot, x: t.x, z: t.z, free: true }); steps(w, 70);
-  if (p.coin) { w.command({ type: 'cast', slot: 'q', x: t.x, z: t.z, free: true }); steps(w, 40); } // (2.83.0) a coin is for shooting
-  if (p.sigRe || p.sigDraw || p.powder) { w.command({ type: 'cast', slot, x: t.x, z: t.z, free: true }); steps(w, p.powder ? 40 : 90); }
+  w.command({ type: 'cast', sure: true, slot, x: t.x, z: t.z, free: true }); steps(w, 70);
+  if (p.coin) { w.command({ type: 'cast', sure: true, slot: 'q', x: t.x, z: t.z, free: true }); steps(w, 40); } // (2.83.0) a coin is for shooting
+  if (p.sigRe || p.sigDraw || p.powder) { w.command({ type: 'cast', sure: true, slot, x: t.x, z: t.z, free: true }); steps(w, p.powder ? 40 : 90); }
 };
 const record = (w) => { const out = []; const em = w.emit.bind(w); w.emit = (t, d) => { if (t === 'pair' || t === 'pairMark') out.push({ t, ...d }); return em(t, d); }; return out; };
 for (const spec of Object.keys(PAIRS)) {

@@ -61,7 +61,9 @@ export function cleanEmber(e) {
   return { got: [...new Set((Array.isArray(e.got) ? e.got : []).filter((x) => ROAD_AT[x]))], grade: Math.max(0, Math.min(9, Math.floor(Number(e.grade) || 0))), slots: (Array.isArray(e.slots) ? e.slots : []).filter((s) => ['weapon', 'helm', 'chest', 'boots', 'ring'].includes(s)) };
 }
 /** How many levels come with one earned: CONFIG.BURNING.extra, or `carried` up to where the hero whose flame this was stood. */
-export const burnExtra = (p) => (!p.burning || p.level + 1 >= CONFIG.BURNING.until ? 0 : p.burnTo > p.level + 1 ? CONFIG.BURNING.carried : CONFIG.BURNING.extra);
+/** (2.122.0) Is this hero's flame lit yet? An account's first hero carries it unlit to CONFIG.BURNING.first. */
+export const burnLit = (p) => !!p.burning && !(p.level < (p.burnFrom || 0));
+export const burnExtra = (p) => (!burnLit(p) || p.level + 1 >= CONFIG.BURNING.until ? 0 : p.burnTo > p.level + 1 ? CONFIG.BURNING.carried : CONFIG.BURNING.extra);
 
 export const emberMethods = {
   /** Claim a stop of the road: its goods into the Use tab. */

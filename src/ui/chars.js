@@ -254,7 +254,7 @@ export function renderMake(root, opts) {
     if (!opts.flame) return opts.onMake(pick, name);
     // (2.38.0) while a Burning is on, one more step: whether this one burns
     form.classList.add('hidden');
-    flameStep(form.parentElement, opts.flame, name, (burn) => { form.classList.remove('hidden'); opts.onMake(pick, name, burn); }, () => { form.classList.remove('hidden'); input.focus(); });
+    flameStep(form.parentElement, opts.flame, name, (burn) => { form.classList.remove('hidden'); opts.onMake(pick, name, burn); }, () => { form.classList.remove('hidden'); input.focus(); }, opts.firstLife);
   });
   return S.cls;
 }

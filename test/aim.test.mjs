@@ -25,15 +25,15 @@ const near = (a, b) => Math.abs(a - b) < 1e-9;
   b.x = b.px = p.x - 40; a.x = a.px = p.x + 40;
   r = w.aimFor('q', p.x, p.z + 15);
   ok(r[2] === null, 'out of its reach, nobody is aimed at');
-  ok(cleanCommand({ type: 'cast', slot: 'q', x: 1, z: 2, free: true }), 'a cast aimed by hand gets in at the door');
+  ok(cleanCommand({ type: 'cast', sure: true, slot: 'q', x: 1, z: 2, free: true }), 'a cast aimed by hand gets in at the door');
 }
 { // it lands: Flush (2.86.0; it was Piercing Shot), pointed the wrong way, still finds the enemy beside you
   const w = make('archer', 'sharpshooter'), p = w.player, e = foe(w, 0, 7);
   p.cd.z = 0; const hp0 = e.hp;
-  w.command({ type: 'cast', slot: 'z', x: p.x - 10, z: p.z - 3 }); run(w, 1);
+  w.command({ type: 'cast', sure: true, slot: 'z', x: p.x - 10, z: p.z - 3 }); run(w, 1);
   ok(e.hp < hp0, 'pointed away, a skill-shot still goes at the enemy nearest you', `${hp0} -> ${e.hp}`);
   const v = make('archer', 'sharpshooter'), P = v.player, f = foe(v, 0, 7); P.cd.z = 0; const h0 = f.hp;
-  v.command({ type: 'cast', slot: 'z', x: P.x - 10, z: P.z - 3, free: true }); run(v, 1);
+  v.command({ type: 'cast', sure: true, slot: 'z', x: P.x - 10, z: P.z - 3, free: true }); run(v, 1);
   ok(f.hp === h0, 'aimed by hand (Settings off), it goes where you pointed');
 }
 { // otherwise stated: moving yourself goes where you point
@@ -44,7 +44,7 @@ const near = (a, b) => Math.abs(a - b) < 1e-9;
   const w = make('mage', 'frostbinder', true), p = w.player;
   const slot = Object.keys(w.kit).find((k) => w.kit[k] && aimsItself(w.kit[k]) && w.castTimeOf(k) > 0 && w.abilityUnlocked(k));
   const e = foe(w, 8, 0); p.cd[slot] = 0; p.castLock = 0;
-  w.command({ type: 'cast', slot, x: p.x, z: p.z + 12 }); run(w, 1 / 60 * 2);
+  w.command({ type: 'cast', sure: true, slot, x: p.x, z: p.z + 12 }); run(w, 1 / 60 * 2);
   ok(p.casting && p.casting.aimId === e.id, `${w.kit[slot].name}: its cast bar remembers the enemy it aimed at`);
 }
 { // every kind named as going where you point is a real skill's (a misspelt one would aim itself without anyone knowing)
@@ -101,7 +101,7 @@ const near = (a, b) => Math.abs(a - b) < 1e-9;
     const step = () => { g.z += v * CONFIG.TICK; };
     for (let i = 0; i < 3; i++) { u.step(CONFIG.TICK); step(); }
     u.p0 = q.cd[slot] = 0;
-    u.command({ type: 'cast', slot, x: g.x, z: g.z, free });
+    u.command({ type: 'cast', sure: true, slot, x: g.x, z: g.z, free });
     for (let i = 0; i < 60; i++) { u.step(CONFIG.TICK); step(); }
     return g.hp < g.maxHp;
   };

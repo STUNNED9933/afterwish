@@ -41,7 +41,7 @@ for (const cls of CLASS_IDS) {
   ok(w.abilityUnlocked('x') && (CLASS_SKILLS[cls] || kit).x.unlock === CLASS_SKILL_LEVELS.x, `${cls}: ${kit.x.name} opens at level ${CLASS_SKILL_LEVELS.x}`);
   const e = w.spawnEnemy('grunt', { x: p.x + 2.5, z: p.z, level: 15 });
   e.hp = e.maxHp = 1e9; e.state = 'recover'; e.t = 1e9;
-  w.command({ type: 'cast', slot: 'x', x: e.x, z: e.z });
+  w.command({ type: 'cast', sure: true, slot: 'x', x: e.x, z: e.z });
   let low = e.hp, cd = 0; for (let i = 0; i < 90; i++) { w.step(TICK); low = Math.min(low, e.hp); cd = Math.max(cd, p.cd.x); } // (2.68.0) as it goes: an enemy in Haven heals once it is let be
   ok(low < e.maxHp && cd > 0, `${cls}: ${kit.x.name} hits what is in front of it and goes on cooldown`, `${e.maxHp - low} damage, cd ${cd.toFixed(1)}`);
 }

@@ -30,7 +30,7 @@ for (const [a, n] of [[1000, 8], [7, 12], [1, 5], [123456789, 15], [0, 4]]) { co
 // what the world tells
 const T = CONFIG.TICK;
 { const save = geared('archer', 60, 3); save.spec = 'grovekeeper'; const w = new World({ mode: 'explore', cls: 'archer', seed: 5, save }); w.enemies.length = 0; w.obstacles = []; w.recalcStats(); w.manaCost = () => 0; const p = w.player, e = w.spawnEnemy('wolf', { x: p.x + 4, z: p.z, level: 60 }); e.hp = e.maxHp = 1e12; e.state = 'idle'; e.def = { ...e.def, speed: 0, dummy: true }; const seen = [];
-  for (let n = 0; n < 3; n++) { p.cd.q = 0; w.command({ type: 'cast', slot: 'q', x: p.x + 4, z: p.z }); for (let i = 0; i < 20; i++) { e.x = e.px = p.x + 4; e.z = e.pz = p.z; w.step(T); for (const v of w.events) if (v.type === 'damage' && v.who === 'enemy') seen.push(v.src === 'q' ? v.qn : v.src || 'basic'); w.events.length = 0; } }
+  for (let n = 0; n < 3; n++) { p.cd.q = 0; w.command({ type: 'cast', sure: true, slot: 'q', x: p.x + 4, z: p.z }); for (let i = 0; i < 20; i++) { e.x = e.px = p.x + 4; e.z = e.pz = p.z; w.step(T); for (const v of w.events) if (v.type === 'damage' && v.who === 'enemy') seen.push(v.src === 'q' ? v.qn : v.src || 'basic'); w.events.length = 0; } }
   ok(seen.includes(1) && seen.includes(2) && seen.includes(3), 'each blow of Q says which it is', seen.join()); }
 // the hidewish
 { const w = new World({ mode: 'explore', cls: 'warrior', seed: 5, save: geared('warrior', 60, 3) }); w.goMap('greenwood', 'town'); w.enemies.length = 0; for (const c of w.camps || []) c.slots = [];

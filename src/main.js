@@ -85,7 +85,7 @@ import { chibiLook, chibiPicture } from './ui/chibi/index.js'; // (23 Dec) the m
 import { TITLES, titlesShown, stickerShown } from './sim/titles.js';
 import { fellowLevel, fellowshipBonus, FELLOW } from './sim/fellowship.js';
 import { LINKS, LINK_IDS, LINK_SLOTS, LINK_LEVELS, linksOfSave, linkText } from './sim/links.js'; // (14 Dec)
-import { CHAR_SLOTS, NAME_RX, isClassName, clsOfKey, keyOk, pathOf, pathTaken, keyForNew, newCharSave, burnAllowance, lightFlame } from './sim/chars.js'; // (15 Dec) characters
+import { CHAR_SLOTS, NAME_RX, isClassName, clsOfKey, keyOk, pathOf, pathTaken, keyForNew, newCharSave, burnAllowance, lightFlame, knowsTheWay } from './sim/chars.js'; // (15 Dec) characters
 import { openWardrobe } from './ui/wardrobe.js';
 import { startLook, gearLook } from './sim/appearance.js';
 import { renderSelect, renderMake } from './ui/chars.js'; // (15 Dec) character select and creation
@@ -165,6 +165,8 @@ import { realmHero, realmGear } from './sim/realmhero.js'; // (2.12.0) the Test 
 import { SPEC_RATINGS as MAIN_RATINGS, MAIN_QUESTIONS, findMain } from './ui/findmain.js'; // (2.16.8) Find your main
 import { resBarHtml } from './ui/resbar.js'; // (28 Dec)
 import { STAND } from './sim/skilltree.js'; // (2.111.2)
+import { makeWatchBoard } from './ui/watchboard.js'; import { NIGHT as WATCH_PAY } from './sim/nightwatch.js'; // (2.121.0) a night on the watch
+import { makeHavenFolk } from './render/havenfolk.js'; // (2.121.0) Haven remembers
 import { CALM } from './ui/calm.js'; // (2.111.0)
 import { makeOops } from './oops.js'; // (2.110.2) what broke, sent without a name
 import { TRY_NEW, realmSetupHtml, realmPowerHtml, markRealmTried } from './ui/realm.js';
@@ -1027,11 +1029,17 @@ function start(hot = {}) {
   // (2.68.0) what a stretch opens with, after the first
   const RUN_LINES = ['It remembers less of itself', 'The dark is quicker here', 'Hardly any of it is left'];
   /** (2.66.0) Whether a Burning is on (the dock's button), and once an event a tip that it is. Ko Ko: "could use a tip to let players know to use it and that it exists". */
+  /** (2.121.0) Once a day, in a town: the watch goes out again tonight (sim/nightwatch.js). */
+  function watchHello() {
+    const p = world.player, day = Math.floor(Date.now() / 86400000); if (!p || p.dead || settings.watchSeen === day || world.trial || world.practice || realmOn || !world.inTown() || tutor.active || dialogUp() || !world.watchBoard) return;
+    const T = world.watchBoard(); if (!T || T.held) return; settings.watchSeen = day; storeSettings(settings); hud.hint(`The watch goes out again tonight: ${T.title}. The board is by Haven's gate.`, 8);
+  }
   let burnAskAt = 0;
   function burnHello(now) {
     if (now < burnAskAt || mode !== 'play' || !world || world.mode !== 'explore') return;
     burnAskAt = now + 5000;
     stashHello();
+    watchHello();
     try { hud.burnEvent = burnHave(); } catch { hud.burnEvent = null; }
     const F = hud.burnEvent, p = world.player;
     if (!F || !p || p.dead || p.burning || world.trial || world.practice || realmOn || !world.inTown() || tutor.active || settings.burnSeen === F.name + F.to || !(F.left > 0) || p.level < 30) return;
@@ -9510,6 +9518,7 @@ if (!open) covers.push(cover(at, true));
         return;
       }
       if (near.id === 'echorift') { if (world.player.level < FLOORS.minLevel) hud.hint(`The Sleeping Blade wakes at level ${FLOORS.minLevel}.`, 4); else { talkTo = 'sleepingblade'; talkNote = ''; setMode('talk'); sfx.ui(); } return; } // (2.107.0) the crack in Haven's ring of stones is the blade's (it was the Echo Rift's)
+      if (near.kind === 'board' && near.id === 'watchboard') { watchBoard.open(); return; } // (2.121.0) ui/watchboard.js
       if (near.kind === 'board' && near.id === 'anvil') { setMode('anvil'); return; } // (2.5.2) the anvil: its own window
       if (near.kind === 'sign') {
         reading = near.id;
@@ -10087,7 +10096,7 @@ if (!open) covers.push(cover(at, true));
     // (2.6.0) a Burning window: it burns, if its maker said so and (2.62.0) the account has one left (online, the server decides)
     const online = charsNext === 'online', mine = online ? Object.fromEntries(charList().map((c) => [c.key, c])) : Object.fromEntries(listSaveKeys().map((k) => [k, loadSave(k)]));
     const key = keyForNew(sp, charList().map((c) => c.key)); // (2.66.1) the second of a path has a key of its own
-    const sv = newCharSave(sp, name, lightFlame(burn, mine, Date.now()).burning, makeAppearance, 0, key);
+    const sv = (({ burning, burnFrom }) => newCharSave(sp, name, burning, makeAppearance, 0, key, burnFrom))(lightFlame(burn, mine, Date.now()));
     storeSave(sv, key);
     if (charsNext === 'online') { settings.made = { key, name, appearance: sv.appearance, burn }; settings.openingGrant = { name: (settings.openingGrant && settings.openingGrant.name) || '' }; settings.wrenCall = true; storeSettings(settings); } // (the server makes it on joining)
     guestDrop(); // (2.50.0)
@@ -10123,7 +10132,7 @@ if (!open) covers.push(cover(at, true));
         }, { job, form });
       },
       onMake: (sp, name, burn) => makeChar(sp, name, burn, taken),
-      flame: burnHave(), // (2.38.0) the last step
+      flame: burnHave(), firstLife: !knowsTheWay(Object.fromEntries(charList().map((c) => [c.key, c]))), // (2.38.0) the last step
       // (15 Dec) online: the server says whether the name is free (no two characters share one); offline, any name
       check: async (name) => {
         if (charsNext !== 'online' || !acct.base || !acct.info) return { free: true };
@@ -11178,6 +11187,8 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
   const floorGo = (n) => { floorCard(null); if (!n) return; floorSel.pick = n; floorSel.page = -1; if (realmOn) { $('realm-floor').value = String(n); applyNow({ type: 'realm', do: 'floor', n }); } else applyNow({ type: 'floor', do: 'enter', n }); };
   setInterval(() => { if ($('floor-pill') && !(world && world.delve && world.delve.floor && world.delve.state === 'done') && !(world && world.map && world.map.id !== 'delve' && $('floor-card') && !$('floor-card').classList.contains('hidden'))) floorPill(null); }, 1000); // (gone with the floor)
   /** (30 Dec) A floor's result: its stars, its time, and on to the next or again (sim/floors.js). null puts it away. */
+  const watchBoard = makeWatchBoard({ world: () => world, send: (c) => applyNow(c), sfx, hint: (t) => hud.hint(t, 4), pay: (w) => ({ exp: Math.round(w.expNeed() * WATCH_PAY.exp), gold: WATCH_PAY.gold * w.player.level, tokens: WATCH_PAY.tokens * (WATCH_PAY.marks.includes(((w.player.watch && w.player.watch.n) || 0) + 1) ? 3 : 1) }) }); // (2.121.0)
+  const havenFolk = makeHavenFolk({ world: () => world, renderer, spot: (id) => npcSpot(id), quiet: () => dialogUp() || (hud.bubbles || []).some((b) => b.left > 0), say: (who, name, words, at) => hud.say(renderer, at, name || speakerName(who), words, 2.2 + words.length / 26) }); // (2.121.0)
   battleUi = makeBattleUi({ world: () => world, hud, sfx, renderer, send: (c) => applyNow(c), later, lines: (L) => playLines(L), setAfter: (f) => { afterMoments = f; }, portraits: PORTRAITS, calm: () => settings.bossCine === 'calm', up: () => mode === 'play' && !(loading && loading.open) }); // (2.114.0) ui/battle.js
   function floorCard(ev) {
     let el = $('floor-card'); if (!ev) { if (el) el.classList.add('hidden'); return floorPill(null); }
@@ -12128,10 +12139,13 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       }
       case 'finaleHeld': // (2.122.0) sim/forms.js
         if (net && ev.hero !== undefined && ev.hero !== net.pid) break;
-        sfx.ui(); hud.hint(`It goes off by itself when the form ends, in ${Math.ceil(ev.left)} s. Hold R to let it go now.`, 4); break;
+        sfx.ui(); hud.hint(`It goes off by itself when the form ends, in ${Math.ceil(ev.left)} s. Hold ${slotKey('r')} to let it go now.`, 4); break;
       case 'noTarget':
         sfx.denied();
         hud.float(renderer, ev.x, 3.0, ev.z, ev.why === 'wounds' ? 'No wounded enemy in reach' : ev.why === 'sewn' ? 'Nobody is sewn yet' : 'No enemy in reach', 'word warn'); // (1.74.26) Quiet Sheath
+        break;
+      case 'burnLit': // (2.122.0) an account's first hero reaches the level its flame catches at
+        if (!ev.ally && !(net && ev.hero !== undefined && ev.hero !== net.pid)) later(5200, () => hud.rare('Your flame is lit', `From now on every level you earn counts as ${CONFIG.BURNING.extra + 1}, until level ${CONFIG.BURNING.until}.`));
         break;
       case 'bankPaid': // (2.77.3) the top moved: what was saved at the old one
         if (!ev.ally && !(net && ev.hero !== undefined && ev.hero !== net.pid)) hud.banner(`Level ${ev.to}`, `Your saved EXP came back: ${ev.to - ev.from} level${ev.to - ev.from === 1 ? '' : 's'} at once`);
@@ -15622,6 +15636,7 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     cancelFrame(dt); // (2.72.0)
     if (dmgLines) dmgLines.tick(dt, (x, y, z) => renderer.project(x, y, z)); // (2.72.0)
     floorHud.step(world); battleUi.frame(dt); // (2.114.0)
+    havenFolk.frame(dt); // (2.121.0) what the battles left in Haven
     if (pings) pings.update(world, renderer, dt, net ? net.pid : 0); // (2.65.0)
     partyDraw();
     const tHud = performance.now();

@@ -18,8 +18,8 @@ for (const s of Object.keys(SPECS)) {
     for (let i = 0; i < 8; i++) { const a = i * 2.4, r = 0.9 * Math.sqrt(i + 0.4), e = w.spawnEnemy('grunt', { level: 120 }); e.x = e.px = p.x + 5 + Math.cos(a) * r; e.z = e.pz = p.z + Math.sin(a) * r; e.maxHp = e.hp = 1e12; es.push(e); }
     w.enemies = es; for (const c in p.cd) p.cd[c] = 0; p.mp = 1e9;
     if (s === 'pyromancer' && k === 'c') for (const e of es) Object.assign(e, { burnT: 5, burnStacks: 5, burnDps: 0, burnAcc: 0, burnCap: 50, burnPid: 0 }); // (2.88.0) Combustion sets off what burns
-    w.command({ type: 'cast', slot: k, x: p.x + 5, z: p.z });
-    for (let i = 0; i < 300 /* (2.93.0: 200) the Seed Pod drinks for four seconds before it opens */; i++) { for (const e of es) { e.state = 'recover'; e.t = 1e9; } p.hp = p.stats.maxHp; w.step(CONFIG.TICK); w.events.length = 0; if (i === 70 && p.sigRe && p.sigRe.slot === k) w.command({ type: 'cast', slot: k, x: p.x + 5, z: p.z }); }
+    w.command({ type: 'cast', sure: true, slot: k, x: p.x + 5, z: p.z });
+    for (let i = 0; i < 300 /* (2.93.0: 200) the Seed Pod drinks for four seconds before it opens */; i++) { for (const e of es) { e.state = 'recover'; e.t = 1e9; } p.hp = p.stats.maxHp; w.step(CONFIG.TICK); w.events.length = 0; if (i === 70 && p.sigRe && p.sigRe.slot === k) w.command({ type: 'cast', sure: true, slot: k, x: p.x + 5, z: p.z }); }
     const n = es.filter((e) => e.hp < 1e12).length;
     ok(n >= 4, `${s}: ${k.toUpperCase()} reaches at least half of a pack of eight`, String(n));
   }
@@ -37,7 +37,7 @@ ok(LEDGER_SPECS.every((s) => FIELD[s] && FIELD[s].every((v) => v >= 0.5 && v <= 
 // ...and measured again, on packs it was not fitted on
 for (const [lv, r, p] of [[45, 3, 0], [80, 4, 0]]) {
   const T = LEDGER_SPECS.map((s) => { let t = 0; for (const [seed, off] of [[40, 0], [77, 2], [101, -1], [133, 4]]) { // (levels near the rung: whether one blow fells or leaves a sliver swings a single fight)
-      const out = execFileSync('node', [repo + 'test/bench-dps.mjs', s], { env: { ...process.env, JSON: '1', AVG: '1', MID: '1', PCT1: '1', MOBS: '1', LEVEL: String(lv + off), RARITY: String(r), PLUS: String(p), JOB: '1', SEEDS: '1', SEED0: String(seed), SECS: '30' }, encoding: 'utf8', maxBuffer: 1 << 24 }); t += JSON.parse(out.split('\n').find((l) => l.startsWith('JSON ')).slice(5)).packs / 4; } return [s, t]; });
+      const out = execFileSync('node', [repo + 'test/bench-dps.mjs', s], { env: { ...process.env, JSON: '1', AVG: '1', FLOOR: process.env.FLOOR || '1' /* (2.122.0) a first week's hands, as the ledger */, MID: '1', PCT1: '1', MOBS: '1', LEVEL: String(lv + off), RARITY: String(r), PLUS: String(p), JOB: '1', SEEDS: '1', SEED0: String(seed), SECS: '30' }, encoding: 'utf8', maxBuffer: 1 << 24 }); t += JSON.parse(out.split('\n').find((l) => l.startsWith('JSON ')).slice(5)).packs / 4; } return [s, t]; });
   const v = T.map((x) => x[1]).sort((a, b) => a - b), mid = (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2 /* (2.102.0) the middle of however many there are: fifteen with the Mender */, off = T.filter(([, t]) => t > mid * 2.2 /* (2.102.0: 2) three quick newcomers moved the middle; the Windrunner is even with it walking from one to the next, which is how it is played */ || t < mid / 3);
   ok(!off.length, `level ${lv}: they all clear the same packs in about the same time (middle ${mid.toFixed(1)} s)`, T.map(([s, t]) => `${s} ${t.toFixed(1)}`).join(', '));
 }

@@ -18,7 +18,7 @@ function make(spec, lv = 60) {
   const at = { x: e.x, z: e.z }, evs = [];
   const step = (secs, until) => { for (let i = 0; i < Math.round(secs / T); i++) { e.x = e.px = at.x; e.z = e.pz = at.z; p.hp = p.stats.maxHp; w.step(T); for (const v of w.events) evs.push(v); w.events.length = 0; if (until && until()) return true; } return !until; };
   w.command({ type: 'cancelWatch', on: true }); w.command({ type: 'attack', id: e.id });
-  return { w, p, e, at, evs, step, q: () => w.command({ type: 'cast', slot: 'q', x: e.x, z: e.z }), hit: () => w.command({ type: 'attack', id: e.id }), last: (t) => evs.filter((v) => v.type === t).pop() };
+  return { w, p, e, at, evs, step, q: () => w.command({ type: 'cast', sure: true, slot: 'q', x: e.x, z: e.z }), hit: () => w.command({ type: 'attack', id: e.id }), last: (t) => evs.filter((v) => v.type === t).pop() };
 }
 ok(FRIEND_CMDS.has('cancelWatch'), 'online too');
 for (const spec of ['berserker', 'samurai', 'windrunner', 'frostbinder']) {
@@ -57,7 +57,7 @@ for (const spec of ['berserker', 'samurai', 'windrunner', 'frostbinder']) {
 { // (2.89.0: the Frostbinder's slow one is Great Icicle, S; Flash Freeze is at once)
   // (2.76.0) a skill hides inside another: pressed on its beat it has no cast time; pressed late it has all of it; and never inside itself
   for (const spec of ['berserker', 'frostbinder', 'sharpshooter', 'assassin']) {
-    const slow = spec === 'frostbinder' ? 'c' : 'z', go = (gap, first = 'q', then = slow) => { const g = make(spec); g.p.autoAttack = false; g.step(1.5); g.p.targetId = null; for (const k in g.p.cd) g.p.cd[k] = 0; const n = g.evs.length, cast = (slot) => g.w.command({ type: 'cast', slot, x: g.e.x, z: g.e.z });
+    const slow = spec === 'frostbinder' ? 'c' : 'z', go = (gap, first = 'q', then = slow) => { const g = make(spec); g.p.autoAttack = false; g.step(1.5); g.p.targetId = null; for (const k in g.p.cd) g.p.cd[k] = 0; const n = g.evs.length, cast = (slot) => g.w.command({ type: 'cast', sure: true, slot, x: g.e.x, z: g.e.z });
       cast(first); g.step(1.2, () => g.evs.slice(n).some((v) => v.type === 'blow' && v.k === first)); const t = g.w.time; g.step(gap); cast(then); g.step(1.5, () => g.evs.slice(n).some((v) => v.type === 'blow' && v.k === then && g.w.time > t)); return g.w.time - t - gap; };
     const need = make(spec).w.castTimeOf(slow), on = go(0.06), late = go(0.5);
     ok(need >= 0.3 && on < 0.1, `${spec}: on the beat, no cast time`, `${need} ${on}`); ok(late >= need - 0.05, `${spec}: late, all of it`, `${need} ${late}`);
@@ -67,7 +67,7 @@ for (const spec of ['berserker', 'samurai', 'windrunner', 'frostbinder']) {
   for (const spec of ['berserker', 'frostbinder', 'sharpshooter', 'samurai']) for (const near of spec === 'frostbinder' ? [true] /* (2.83.0) her W is a Prism, and it stands whether anybody is there or not */ : [true, false]) {
     const g = make(spec); g.p.autoAttack = false; g.p.targetId = null; g.w.enemies.length = 0; for (const k in g.p.cd) g.p.cd[k] = 0; g.step(0.4);
     if (near) { g.w.enemies.push(g.e); g.at.x = g.p.x - 5.5; g.at.z = g.p.z; g.step(0.02); } // (behind the hero, out of the way of both)
-    g.evs.length = 0; g.w.command({ type: 'cast', slot: 'q', x: g.p.x + 4, z: g.p.z }); g.step(0.06); g.w.command({ type: 'cast', slot: 'z', x: g.p.x + 4, z: g.p.z }); g.step(0.1);
+    g.evs.length = 0; g.w.command({ type: 'cast', sure: true, slot: 'q', x: g.p.x + 4, z: g.p.z }); g.step(0.06); g.w.command({ type: 'cast', sure: true, slot: 'z', x: g.p.x + 4, z: g.p.z }); g.step(0.1);
     if (near) ok(g.last('cancel') && g.last('cancel').grade === 'clean' && g.last('blow').k === 'z', `${spec}: with nobody hit at all`, JSON.stringify(g.evs.map((v) => [v.type, v.slot || v.k, v.why, v.grade])).slice(0, 700));
     else ok(!g.evs.some((v) => v.type === 'cancel' && v.to === 'z') && g.evs.some((v) => v.type === 'noTarget'), `${spec}: with nobody there it does not go off, and Q is not cut short for it`, JSON.stringify(g.last('cancel')));
   }

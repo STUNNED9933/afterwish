@@ -216,11 +216,11 @@ import { lungeMethods } from './lunge.js'; // (2.15.5) a melee Q lunges at a foe
 import { runeMethods, RUNE_IDS, RUNE } from './runes.js'; // (2.77.4)
 import { merchantStock, merchantPiece, merchantPrice } from './merchant.js'; // (2.108.0)
 import { bossingMethods, bossBite, BITE, LIVES, cleanBossBest, BOSS_TUNE, BOSS_DOOR } from './bossing.js';
-import { emberMethods, cleanEmber, burnExtra, DRAUGHT, roadRes } from './emberroad.js'; // (2.38.0) the Ember Road
+import { emberMethods, cleanEmber, burnExtra, burnLit, DRAUGHT, roadRes } from './emberroad.js'; // (2.38.0) the Ember Road
 import { danceMethods, dancesOf, SHARED } from './dance.js'; // (2.39.0) the bosses' own dances
 import { kindledMethods } from './kindled.js'; // (2.16.8) Burning heroes' Kindled gear
 import { worldBossMethods, cleanWorldBoss } from './worldboss.js'; // (2.20.0) the World Boss
-import { battleMethods, buildBattleMap } from './battles.js'; // (2.114.0) the locals' own battles
+import { battleMethods, buildBattleMap } from './battles.js'; import { nightMethods, cleanWatch } from './nightwatch.js'; // (2.114.0) the locals' own battles
 import { patrolMethods } from './patrols.js'; // (2.115.0) and the watch at work on the roads
 import { floorMethods, buildFloorMap, dunClamp, cleanFloors, floorEven } from './floors.js'; // (30 Dec) the floors: not open yet
 import { gauntletMethods, cleanGauntlet } from './gauntlet.js'; // (2.16.0) the Echo Gauntlet, in place of the Ring's waves // (2.16.0) Bossing 2.0: lives, the Break, signature mechanics, results
@@ -1156,6 +1156,7 @@ export class World {
       remDay: Math.max(0, Math.floor(Number(save && save.remDay) || 0)), // (2.53.0) the day a Remnant was last called at an altar
       emberLeft: Math.max(0, Math.min(DRAUGHT.most, Number(save && save.emberLeft) || 0)), // (2.38.0) seconds of a draught left
       burnTo: Math.max(0, Math.min(CONFIG.BURNING.until, Math.floor(Number(save && save.burnTo) || 0))), // (2.38.0) a carried flame: faster to here
+      burnFrom: Math.max(0, Math.min(CONFIG.BURNING.first, Math.floor(Number(save && save.burnFrom) || 0))), // (2.122.0) where the flame catches, for an account's first hero
       kindledGiven: !!(save && save.kindledGiven), // (2.16.8) the Kindled set has been given (sim/kindled.js)
       rebirth: migrateRebirth(save?.rebirth), // Rebirth (0.43): Starmarks, perks, past lives
       endings: Object.assign({}, save?.endings), // (0.45) { self: times you unwished yourself, place: times you took her place }
@@ -1165,6 +1166,7 @@ export class World {
       mountId: cleanMount(save?.mountId), // (2.103.0) sim/mounts.js: which one is ridden
       asked: cleanAsked(save?.asked), // (2.102.0) sim/asked.js
       dreams: cleanLives(save?.dreams), // (2.94.0) the dreams of the life before this one that have been dreamed (sim/lives.js)
+      watch: cleanWatch(save?.watch), // (2.121.0) nights held with the watch, and the day of the last (sim/nightwatch.js)
       floors: cleanFloors(save?.floors), // (2.107.0) the Sleeping Blade's floors: the highest, stars, times (sim/floors.js)
       spirit: cleanSpirit(save?.spirit), // (2.21.0) the Spirit Realm: depths opened, best times, today's clears
       choices: Object.assign({}, save?.choices), // side stories (0.47): { scarf: 'rest' | 'walk' }, never undone
@@ -1736,6 +1738,7 @@ export class World {
       mountId: cleanMount(p.mountId), // (2.103.0)
       asked: cleanAsked(p.asked), // (2.102.0)
       dreams: p.dreams && Object.keys(p.dreams).length ? cleanLives(p.dreams) : undefined, // (2.94.0)
+      watch: cleanWatch(p.watch), // (2.121.0)
       floors: p.floors ? cleanFloors(p.floors) : undefined, // (2.107.0)
       spirit: p.spirit ? cleanSpirit(p.spirit) : undefined, // (2.21.0) the Spirit Realm
       choices: p.choices,
@@ -1753,6 +1756,7 @@ export class World {
       luckLeft: p.luckLeft > 0 ? Math.round(p.luckLeft) : undefined, remDay: p.remDay || undefined, // (2.53.0)
       emberLeft: p.emberLeft > 0 ? Math.round(p.emberLeft) : undefined,
       burnTo: p.burnTo || undefined,
+      burnFrom: p.burnFrom || undefined, // (2.122.0)
       kindledGiven: p.kindledGiven || undefined, // (2.16.8)
       job1: !!p.job1, // (1.91)
       job2: !!p.job2, // (1.98)
@@ -2379,7 +2383,7 @@ export class World {
         case 'mount': this.mountCmd(c); break; // (2.103.0) sim/mounts.js
         case 'asked': sayAsked(this, c.id); break; // (2.102.0) sim/asked.js
         case 'lifeDone': this.lifeDone(String(c.id || '')); break; // (2.94.0) sim/lives.js
-        case 'battle': if (c.do === 'enter') this.enterBattle(String(c.id || '')); else if (c.do === 'leave') this.battleLeave(); else if (c.do === 'again') this.battleAgain(); else if (c.do === 'gather') this.battleGather(); else if (c.do === 'skip') this.battleSkip(); else if (c.do === 'ready' && this.delve && this.delve.battle && this.delve.state === 'hold') this.delve.clock = 1e6; break; // (2.114.0) sim/battles.js
+        case 'battle': if (c.do === 'enter') this.enterBattle(String(c.id || '')); else if (c.do === 'leave') this.battleLeave(); else if (c.do === 'again') this.battleAgain(); else if (c.do === 'gather') this.battleGather(); else if (c.do === 'skip') this.battleSkip(); else if (c.do === 'ready') this.battleReady(); else if (c.do === 'watch') this.enterWatch(); /* (2.121.0) sim/nightwatch.js */ break; // (2.114.0) sim/battles.js
         case 'floor': if (c.do === 'enter') this.enterFloor(c.n); else if (c.do === 'leave') this.floorLeave(); else if (c.do === 'taught') this.floorRec(this.player).taught = true; break; // (2.107.0) sim/floors.js
         case 'spirit': if (c.do === 'enter') this.enterFloor(c.tier); break; // (2.107.0: it was the halls) (2.21.0) draw the Sleeping Blade (sim/spirit.js)
         case 'enterDelve':
@@ -7274,6 +7278,7 @@ export class World {
     if (this.realm) { amount = this.realm.raw ? asked : amount * this.realm.exp; if (!this.realm.raw) this.realmNote('exp', Math.round(amount)); } // (2.12.0) the Test Realm's rate (sim/realm.js)
     p.exp += Math.round(amount);
     const levelWas = p.level;
+    const unlit = !!p.burning && !burnLit(p); // (2.122.0) an account's first hero: the flame catches at CONFIG.BURNING.first
     // (2.6.0) Burning: each level earned below CONFIG.BURNING.until brings `extra` more with it, at no EXP
     const BURN = CONFIG.BURNING;
     let burn = 0;
@@ -7308,6 +7313,7 @@ export class World {
       if (p.level > HYPER_FROM) this.emit('hyperPoints', { level: p.level, free: hyperFree(p.level, p.hyper), x: p.x, z: p.z }); // (level 200)
       if (p.ap) { p.ap.free += AP_PER_LEVEL; if (p.apAuto || p.level <= AP_AUTO_UNTIL) this.apAutoPlace(p); else { this.recalcStats(); this.emit('apPoints', { free: p.ap.free, x: p.x, z: p.z }); } } // (level 200) 5 AP a level
     }
+    if (unlit && burnLit(p)) this.emit('burnLit', { hero: this.cur ? this.cur.pid : 0, x: p.x, z: p.z });
     if (p.burning && p.level !== levelWas) this.kindleGear(); // (2.16.8) the Kindled set keeps up (sim/kindled.js)
     if (p.level > levelWas) this.levelBurst(); // (15 Dec) once, however many levels at once
     if (p.level >= CONFIG.MAX_LEVEL) { p.expBank = Math.min(Number.MAX_SAFE_INTEGER, (p.expBank || 0) + Math.max(0, p.exp || 0)); p.exp = 0; } // (2.77.3) kept, for the day the top moves (bankPay)
@@ -18054,7 +18060,7 @@ inTown() {
     const p = this.player;
     if (p.dead) {
       this.respawnT -= dt;
-      if (this.respawnT <= 0 && p.bossRevive && this.map && ((MAPS[this.map.id] && MAPS[this.map.id].bossOnly) || (this.delve && this.delve.realm))) { this.bossRise(p); return; } // (2.16.0) a life spent: up in the boss's room
+      if ((this.respawnT <= 0 || (this.delve && this.delve.battle && this.delve.state === 'done')) && p.bossRevive && this.map && ((MAPS[this.map.id] && MAPS[this.map.id].bossOnly) || (this.delve && this.delve.realm))) { this.bossRise(p); return; } // (2.16.0) a life spent: up in the boss's room
       if (this.respawnT <= 0 && p.upHere) { this.fieldRise(p); return; }
       if (this.respawnT <= 0) {
         p.dead = false;
@@ -18406,7 +18412,7 @@ inTown() {
           this.emit('revived', { by: this.heroes.indexOf(by), x: p.x, z: p.z });
           continue;
         }
-        if (this.respawnT <= 0 && p.bossRevive && this.map && ((MAPS[this.map.id] && MAPS[this.map.id].bossOnly) || (this.delve && this.delve.realm))) { this.bossRise(p); continue; } // (2.16.0) a life spent: up in the boss's room, whoever else is down
+        if ((this.respawnT <= 0 || (this.delve && this.delve.battle && this.delve.state === 'done')) && p.bossRevive && this.map && ((MAPS[this.map.id] && MAPS[this.map.id].bossOnly) || (this.delve && this.delve.realm))) { this.bossRise(p); continue; } // (2.16.0) a life spent: up in the boss's room, whoever else is down
         if (this.respawnT <= 0 && p.upHere) { this.fieldRise(p); continue; }
         if (this.respawnT <= 0 && !teamDown(h) && !(this.shared && this.travelHook && this.fieldMap()) /* (2.112.0) town, below, whoever else still stands */) {
           // Back on your feet at the map's entrance, next to the way you came in.
@@ -18478,7 +18484,7 @@ inTown() {
         }
       }
       this.use(this.heroes.includes(lead) ? lead : this.heroes[0]);
-    } else if (allDown && this.heroes.every((h) => (h === this.cur ? this.respawnT : h.respawnT) <= 0)) {
+    } else if (allDown && this.heroes.every((h) => h.player.dead) /* (2.121.0) still: whoever got up again in this very step is not carried home */ && this.heroes.every((h) => (h === this.cur ? this.respawnT : h.respawnT) <= 0)) {
       // The whole party is down: everyone wakes up in Haven.
       this.goMapAll(MAPS_START, null);
       for (const h of this.heroes) {
@@ -18522,7 +18528,7 @@ Object.assign(World.prototype, emberMethods); // (2.38.0) sim/emberroad.js
 Object.assign(World.prototype, danceMethods); // (2.39.0) sim/dance.js
 Object.assign(World.prototype, kindledMethods); // (2.16.8) sim/kindled.js
 Object.assign(World.prototype, gauntletMethods); // (2.16.0) sim/gauntlet.js
-Object.assign(World.prototype, battleMethods, patrolMethods); // (2.114.0) sim/battles.js, sim/patrols.js
+Object.assign(World.prototype, battleMethods, nightMethods, patrolMethods); // (2.114.0) sim/battles.js, sim/patrols.js
 Object.assign(World.prototype, floorMethods); // (30 Dec) sim/floors.js
 Object.assign(World.prototype, worldBossMethods); // (2.20.0) sim/worldboss.js
 Object.assign(World.prototype, followMethods); // (1.72) sim/follows.js

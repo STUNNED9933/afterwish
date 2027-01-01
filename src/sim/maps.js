@@ -772,6 +772,7 @@ export function buildMap(id, custom = null) {
     // The bounty board (0.33)
     if (id === 'town' && CONFIG.BOUNTIES_ON) obstacles.push({ kind: 'board', shape: 'circle', id: 'bounties', name: 'Bounty Board', x: 4.6, z: 0.4, r: 0.95, pickR: 1.9 }); // (1.9.38) its posts solid
     // (1.9.35) the Nightmare Board: each class's best single Nightmare fights, and its Champions
+    if (id === 'town') obstacles.push({ kind: 'board', shape: 'circle', id: 'watchboard', name: "The Watch's Board", x: 16.6, z: -4.7, r: 0.7, pickR: 1.5 }); // (2.121.0) by the gate (sim/nightwatch.js)
     if (id === 'town') obstacles.push({ kind: 'board', shape: 'circle', id: 'anvil', name: 'The Anvil', x: 8.6, z: -4.6, r: 0.9, pickR: 1.9 }); // (2.5.2) the anvil, its own station by Bram's forge
     if (id === 'town' && CONFIG.NIGHTMARE_ON) obstacles.push({ kind: 'board', shape: 'circle', id: 'nightmares', name: 'The Nightmare Board', x: 3.5, z: -3.5, r: 0.95, pickR: 1.9 });
     // (0.59) The Echo Ring's stones: wake the Ring from Haven. (0.61) On the west side, opposite the road

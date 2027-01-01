@@ -17,8 +17,8 @@ for (const spec of Object.keys(SPECS)) {
   const v = make(), p = v.player, e = v.spawnEnemy('wolf', { x: p.x + 2, z: p.z, level: 60 }); e.def = Object.assign({}, e.def, { speed: 0, dummy: true }); e.hp = e.maxHp = 1e12;
   const at = { x: e.x, z: e.z }, seen = []; v.command({ type: 'cancelWatch', on: true }); p.autoAttack = false;
   const step = (s) => { for (let t = 0; t < s; t += CONFIG.TICK) { e.x = e.px = at.x; e.z = e.pz = at.z; v.step(CONFIG.TICK); for (const ev of v.events) if (ev.type === 'blow') seen.push([ev.k, v.time]); v.events.length = 0; } };
-  step(1.5); const t0 = v.time; v.command({ type: 'cast', slot: S[0], x: at.x, z: at.z }); for (let i = 0; i < 60 && !seen.some((x) => x[0] === S[0]); i++) step(CONFIG.TICK);
-  const a = seen.find((x) => x[0] === S[0]); step(0.05); v.command({ type: 'cast', slot: S[1], x: at.x, z: at.z }); step(0.12);
+  step(1.5); const t0 = v.time; v.command({ type: 'cast', sure: true, slot: S[0], x: at.x, z: at.z }); for (let i = 0; i < 60 && !seen.some((x) => x[0] === S[0]); i++) step(CONFIG.TICK);
+  const a = seen.find((x) => x[0] === S[0]); step(0.05); v.command({ type: 'cast', sure: true, slot: S[1], x: at.x, z: at.z }); step(0.12);
   const b = seen.find((x) => x[0] === S[1] && x[1] >= t0);
   ok(`${spec}: on the beat, the slow one goes off inside the quick one`, a && b && b[1] - a[1] < 0.2, JSON.stringify(seen));
 }

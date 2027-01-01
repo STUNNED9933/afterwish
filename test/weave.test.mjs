@@ -20,7 +20,7 @@ const make = (cls, spec) => {
   evs.length = 0;
   return { w, p, e };
 };
-const press = (w, slot, x, z) => w.command({ type: 'cast', slot, x, z, free: true });
+const press = (w, slot, x, z) => w.command({ type: 'cast', sure: true, slot, x, z, free: true });
 
 for (const s of Object.keys(SPECS)) ok(Q_PACE[s] >= 0.4 && Q_PACE[s] <= 0.75 && Q_WEIGHT[s] >= 1, `${s}: its Q has a pace that is no key-mashing, and a weight for it`, `${Q_PACE[s]} ${Q_WEIGHT[s]}`);
 for (const c of Object.keys(CLASSES)) ok(Q_PACE[c] && Q_WEIGHT[c], `${c}: and so before a path is taken`);

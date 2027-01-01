@@ -1178,7 +1178,7 @@ export function levelPace(level, P = LEVEL_PACE) {
  * So from about level 30 to 100 a quest pays about half its share and a kill about three quarters, for a hero without the Burning. A burning hero's climb is as it was, and nobody's bar or level changes.
  */
 export const STEADY = { quest: [[1, 1], [26, 1], [38, 0.5], [96, 0.5], [104, 1]], kill: [[1, 1], [28, 1], [40, 0.75], [96, 0.75], [104, 1]] };
-export const steady = (p, what) => (p.burning ? 1 : levelPace(p.level, STEADY[what]));
+export const steady = (p, what) => (p.burning && !(p.level < (p.burnFrom || 0)) ? 1 : levelPace(p.level, STEADY[what]));
 
 /**
  * (2.6.0) The climb past 90, fitted again (Ko Ko: "make sure the game progression is not too painfully slow from lv 1,

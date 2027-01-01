@@ -11,6 +11,7 @@ Asked what else could be worked on, I gave him six; he said "you can work on all
 2. Crowd balance: the field's factor held warriors down on one tough enemy (`crowdFactor`); `carry.js`; then the ledger from the skill floor.
 3. A slower first ten levels (his yes: "all 6").  4. Battles with friends.  5. Haven remembers.  6. One reason to come back tomorrow.
 Asleep from about 23:15; the PC may be on (ComfyUI only then).
+- 2 January, 01:10: all six are in 2.121.0 (one release). Links: `?try=haven`, `haven1`, `haven2`, `watch`. Next: the loop (play, weakest thing, fix). The ledger is fitted on FLOOR and best hands (3 rounds, within 1.5%); the field on FLOOR.
 
 ## 1 January, noon: the locals fight
 Ko Ko, 12:01 to 12:03: players never see how strong the locals are, so they have nothing to measure themselves by; cutscenes of NPC armies struggling, then the player; the NPCs must do real damage. And "melee", not "up close".

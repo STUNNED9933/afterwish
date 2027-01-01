@@ -17,7 +17,7 @@ function setup(spec, spots = [], o = {}) {
   const foes = spots.map(([dx, dz]) => { const e = w.spawnEnemy(o.type || 'grunt', { x: dx, z: dz, level: p.level }); e.x = e.px = dx; e.z = e.pz = dz; e.maxHp = e.hp = HP; e.state = 'recover'; e.t = 1e9; e.atkCds = {}; return e; });
   const all = [];
   const run = (secs) => { for (let i = 0; i < Math.round(secs / T); i++) { w.step(T); all.push(...w.events); w.events.length = 0; for (const e of foes) if (!e.dead && e.state !== 'stunned') { e.state = 'recover'; e.t = 1e9; } } };
-  const press = (x, z) => { w.command({ type: 'cast', slot: 'x', free: true, x, z }); run(T); };
+  const press = (x, z) => { w.command({ type: 'cast', sure: true, slot: 'x', free: true, x, z }); run(T); };
   run(0.05); p.cd.x = 0;
   const took = (e) => HP - e.hp, sig = (k) => all.filter((e) => e.type === 'sig' && e.k === k);
   return { w, p, foes, run, press, took, all, sig };

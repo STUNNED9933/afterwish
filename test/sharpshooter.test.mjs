@@ -13,7 +13,7 @@ const make = (lv = 60) => {
   const mk = (dx, dz, hp = 1e9) => { const e = w.spawnEnemy('grunt', { level: 60 }); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.maxHp = e.hp = hp; e.atkCd = 99; e.speed = 0; e.state = 'recover'; e.t = 1e9; return e; };
   const evs = [];
   const run = (s) => { for (let i = 0; i < Math.round(s * 60); i++) { p.hp = p.stats.maxHp; p.atkCd = p.attackCd = 9; /* (only the blows given here: her own bow is still) */ w.step(CONFIG.TICK); evs.push(...w.events); w.events.length = 0; } };
-  const cast = (slot, x, z) => { p.cd[slot] = 0; p.mp = 1e6; p.castLock = 0; w.command({ type: 'cast', slot, x: p.x + x, z: p.z + z }); };
+  const cast = (slot, x, z) => { p.cd[slot] = 0; p.mp = 1e6; p.castLock = 0; w.command({ type: 'cast', sure: true, slot, x: p.x + x, z: p.z + z }); };
   return { w, p, mk, run, cast, evs };
 };
 {

@@ -8766,7 +8766,7 @@ export class Renderer {
       }
       list.push(it);
     }
-    for (const f of bandOf(world)) list.push({ pid: 'troop:b_' + f.id, cls: f.cls, x: f.x, z: f.z, px: f.px, pz: f.pz, facing: f.facing, moving: !!f.moving, dead: !!f.down, as: TROOP_AS[f.cls] || 1, troop: 'b_' + f.id, rar: f.rar || 0, body: f.body, hp: f.hp, maxHp: f.maxHp, gender: f.gender || 'm', band: f.lead ? 2 : 1, guard: !!(f.tid || f.guard), ...this.bandActs(f, world) }); // (2.114.0) the locals in a battle (sim/battles.js)
+    for (const f of (this.townBand && world.map && world.map.id === 'town' ? this.townBand : bandOf(world))) list.push({ pid: 'troop:b_' + f.id, cls: f.cls, x: f.x, z: f.z, px: f.px, pz: f.pz, facing: f.facing, moving: !!f.moving, dead: !!f.down, as: TROOP_AS[f.cls] || 1, troop: 'b_' + f.id, rar: f.rar || 0, body: f.body, hp: f.hp, maxHp: f.maxHp, gender: f.gender || 'm', band: f.lead ? 2 : 1, guard: !!(f.tid || f.guard), ...this.bandActs(f, world) }); // (2.114.0) the locals in a battle (sim/battles.js)
     const seen = new Set();
     for (const a of list) {
       let v = this.allyViews.get(a.pid);

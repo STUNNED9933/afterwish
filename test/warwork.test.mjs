@@ -7,7 +7,7 @@ let good = 0; const bad = [], ok = (c, w) => { if (c) good++; else bad.push(w); 
 const make = (spec) => { const w = new World({ seed: 5, mode: 'explore', cls: 'warrior', save: realmHero({ cls: 'warrior', spec, level: 200, gear: 'typical', story: 'done' }) }), p = w.player; w.loadMap('greenwood', 'town'); w.enemies.length = 0; w.camps = []; w.obstacles = []; p.x = p.px = 0; p.z = p.pz = 0; p.mp = 1e9; w.manaCost = () => 0; p.autoAttack = false; w.step(CONFIG.TICK); return w; };
 const run = (w, s) => { for (let i = 0; i < Math.round(s / CONFIG.TICK); i++) { w.player.hp = w.player.stats.maxHp; w.step(CONFIG.TICK); } };
 const foe = (w, dx, dz) => { const p = w.player, e = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: 200 }); e.maxHp = e.hp = 1e15; e.noAcquire = true; e.def = { ...e.def, speed: 0 }; run(w, 1.2); e.state = 'recover'; e.t = 1e9; e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; return e; };
-const press = (w, slot, x, z) => w.command({ type: 'cast', slot, x, z, free: true });
+const press = (w, slot, x, z) => w.command({ type: 'cast', sure: true, slot, x, z, free: true });
 const seen = (w) => { const out = [], was = w.emit.bind(w); w.emit = (t, o) => { out.push({ type: t, ...(o || {}) }); return was(t, o); }; return out; };
 const draws = (w, n, f) => { for (let i = 0; i < n; i++) { w.player.cd.q = 0; press(w, 'q', f.x, f.z); run(w, 0.52); } }; // (2.105.0: half a second at least from one Q to the next)
 // ---- the Berserker: while he spins
@@ -22,7 +22,7 @@ for (const slot of Object.keys(SPIN_COMBOS)) {
   ok(early > late * 1.05, `Hammer Throw early in the spin carries more of it (${Math.round(early)} against ${Math.round(late)})`);
 }
 { // no mana: the spin goes on
-  const w = make('berserker'), p = w.player; foe(w, 4, 0); press(w, 'w', 5, 0); run(w, 0.3); delete w.manaCost; p.mp = 0; w.command({ type: 'cast', slot: 'c', x: 6, z: 0 }); run(w, 0.05); ok(!!p.spin, 'it did not go off: he spins on');
+  const w = make('berserker'), p = w.player; foe(w, 4, 0); press(w, 'w', 5, 0); run(w, 0.3); delete w.manaCost; p.mp = 0; w.command({ type: 'cast', sure: true, slot: 'c', x: 6, z: 0 }); run(w, 0.05); ok(!!p.spin, 'it did not go off: he spins on');
 }
 { // Hammer Throw: all of them, where he points; Axe Storm: it walks with him; Blood Meteor: twice by itself; Blood Storm: half full
   let w = make('berserker'); let L = [foe(w, 3, 1), foe(w, 2, -2), foe(w, -3, 0)]; press(w, 'w', 5, 0); run(w, 0.2); press(w, 'c', 9, 0); run(w, 0.6); ok(L.every((e) => Math.hypot(e.x - 9, e.z) < 4), `Hammer Throw: they are all where he pointed (${L.map((e) => e.x.toFixed(1)).join()})`);

@@ -10,18 +10,18 @@ ok(true, 'loaded');
 {
   const w = mk(), p = w.player;
   const full = foe(w, 5, 0, 1e6);
-  p.cd.r = 0; p.mp = 1e6; w.command({ type: 'cast', slot: 'r', x: full.x, z: full.z }); run(w, 0.6);
+  p.cd.r = 0; p.mp = 1e6; w.command({ type: 'cast', sure: true, slot: 'r', x: full.x, z: full.z }); run(w, 0.6);
   const dFull = 1e6 - full.hp;
   const w2 = mk(), p2 = w2.player;
   const half = foe(w2, 5, 0, 5e5);
-  p2.cd.r = 0; p2.mp = 1e6; w2.command({ type: 'cast', slot: 'r', x: half.x, z: half.z }); run(w2, 0.6);
+  p2.cd.r = 0; p2.mp = 1e6; w2.command({ type: 'cast', sure: true, slot: 'r', x: half.x, z: half.z }); run(w2, 0.6);
   const dHalf = 5e5 - half.hp;
   ok(dFull > 0 && dHalf > dFull * 1.3, 'harder on an enemy that has lost half', `${Math.round(dFull)} ${Math.round(dHalf)}`);
 }
 {
   const w = mk(), p = w.player;
   const a = foe(w, 5, 0, 1), b = foe(w, 9, 0, 1), c = foe(w, 13, 2, 1), far = foe(w, 40, 0, 1);
-  p.cd.r = 0; p.mp = 1e6; w.command({ type: 'cast', slot: 'r', x: a.x, z: a.z }); run(w, 2);
+  p.cd.r = 0; p.mp = 1e6; w.command({ type: 'cast', sure: true, slot: 'r', x: a.x, z: a.z }); run(w, 2);
   ok(a.dead && b.dead && c.dead, 'a kill carries her on to the next, and the next');
   ok(!far.dead, 'never to one far off');
   ok(p.cd.r > w.abilityCooldown('r') - 3, 'its wait is not given back', p.cd.r);

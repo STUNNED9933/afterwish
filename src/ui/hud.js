@@ -45,7 +45,7 @@ import { AFFIXES } from '../sim/endgame.js';
 import { nightmareRank } from './nmrank.js';
 import { remnantName } from '../sim/surprises.js';
 import { CONFIG } from '../config.js';
-import { onRoad, roadReady, EMBER_CHEST } from '../sim/emberroad.js'; // (2.38.0)
+import { burnLit, onRoad, roadReady, EMBER_CHEST } from '../sim/emberroad.js'; // (2.38.0)
 import { USE, slotKind, useCount, useSays } from '../sim/consumables.js'; // (1.100) the potion slots
 import { MANA } from '../sim/mana.js';
 import { EVENTS } from '../sim/surprises.js';
@@ -1192,7 +1192,7 @@ export class Hud {
       $('xp-fill').style.transform = `scaleX(${maxed ? sv.share : p.exp / need})`; // (level 200) the bar is the level's, to 200
       $('xp-text').textContent = maxed ? `Level ${CONFIG.MAX_LEVEL}, the top for now. Saved for when it goes higher: ${sv.n ? `${sv.n} level${sv.n > 1 ? 's' : ''} and ` : ''}${Math.floor(sv.have).toLocaleString()} / ${sv.need.toLocaleString()} EXP  (${(sv.share * 100).toFixed(2)}%)` : `${p.exp.toLocaleString()} / ${need.toLocaleString()} EXP  (${need > 0 ? ((p.exp / need) * 100).toFixed(2) : '0.00'}%)`; // (2.14.16) and the share, as MapleStory's bar
       $('level-badge').textContent = world.shownLevel ? world.shownLevel(p) : p.level; // (1.8) 100 + Beyond
-      const burn = !!p.burning && p.level < CONFIG.BURNING.until; // (2.6.0) Burning: the badge glows, and says so
+      const burn = burnLit(p) && p.level < CONFIG.BURNING.until; // (2.6.0) Burning: the badge glows, and says so
       $('level-badge').classList.toggle('burning', burn);
       this.emberBtn(p, world); // (2.38.0)
       $('level-badge').title = burn ? `Burning: ${CONFIG.BURNING.extra + 1} levels at a time until level ${CONFIG.BURNING.until}` : '';
@@ -2495,7 +2495,7 @@ export class Hud {
     el.classList.toggle('locked', !!(near && near.id === 'crack' && world.lacunaOpen && world.lacunaOpen() && gateLack(world, 'lacuna'))); // (1.47) a door this hero cannot take yet: the prompt is grey and says so
     if (near && el.classList.contains('locked')) { const L = gateLack(world, 'lacuna'); el.innerHTML = `<kbd>Right-click</kbd> A crack in the air · <b>not yet</b>: ${[L.level ? `level ${L.level}` : '', L.cp ? `Combat Power ${L.cp.toLocaleString()} (you have ${Math.round(L.have).toLocaleString()})` : ''].filter(Boolean).join(' and ')}`; }
     else if (near && near.kind === 'pool') { el.classList.toggle('bite', fishing === 'bite' || fishing === 'fight'); el.innerHTML = fishing === 'bite' || fishing === 'fight' ? '<kbd>Right-click</kbd> <b>Hook it!</b> The later, the better the fish' : fishing ? '<kbd>Right-click</kbd> Waiting for a bite · reel in' : `<kbd>Right-click</kbd> Fish here · ${escT(WATER_NAME[near.water] || 'a pool')}`; } // (1.66)
-    else if (near) el.innerHTML = `<kbd>Right-click</kbd> ${near.kind === 'npc' ? 'Talk to ' + near.name : near.kind === 'merchant' ? 'Trade with the ' + near.name : near.kind === 'board' ? (near.id === 'wishes' ? 'Read the Wishes' : near.id === 'nightmares' ? 'Read the Nightmare Board' : 'Read the Bounty Board') : near.kind === 'keepaltar' ? 'Tend the Hearth' : near.kind === 'statue' ? 'Look at ' + near.name : near.kind === 'works' ? 'See to ' + near.name : near.kind === 'hall' ? 'Visit ' + ((HALLS[near.cls] && HALLS[near.cls].name) || 'the hall') : near.kind === 'altar' ? 'Approach ' + near.name : near.kind === 'delve' ? 'Go down ' + near.name : near.id === 'echorift' ? 'The Echo Rift' : near.kind === 'glasschest' ? 'Take the Cursed Wishglass Chest (carry it to a Waystone; a blow knocks it from your hands)' : 'Touch the glimmer: ' + near.name}`;
+    else if (near) el.innerHTML = `<kbd>Right-click</kbd> ${near.kind === 'npc' ? 'Talk to ' + near.name : near.kind === 'merchant' ? 'Trade with the ' + near.name : near.kind === 'board' ? (near.id === 'anvil' ? 'Work at the anvil' : near.id === 'watchboard' ? "Read the watch's board" : near.id === 'wishes' ? 'Read the Wishes' : near.id === 'nightmares' ? 'Read the Nightmare Board' : 'Read the Bounty Board') : near.kind === 'keepaltar' ? 'Tend the Hearth' : near.kind === 'statue' ? 'Look at ' + near.name : near.kind === 'works' ? 'See to ' + near.name : near.kind === 'hall' ? 'Visit ' + ((HALLS[near.cls] && HALLS[near.cls].name) || 'the hall') : near.kind === 'altar' ? 'Approach ' + near.name : near.kind === 'delve' ? 'Go down ' + near.name : near.id === 'echorift' ? 'The Echo Rift' : near.kind === 'glasschest' ? 'Take the Cursed Wishglass Chest (carry it to a Waystone; a blow knocks it from your hands)' : 'Touch the glimmer: ' + near.name}`;
   }
 
 

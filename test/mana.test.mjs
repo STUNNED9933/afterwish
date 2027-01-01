@@ -20,7 +20,7 @@ const run = (w, secs = 1 / 60) => { const evs = []; for (let i = 0; i < Math.rou
 const hero = (cls = 'warrior', level = 60, extra = {}, seed = 7) => new World({ seed, mode: 'explore', cls, save: Object.assign(geared(cls, level, 3), { milestones: [10, 20, 30, 40, 50, 60, 70, 80, 90, 100], job1: true, job2: true, job3: true, bag199: true, mana100: true, use: [] }, extra) });
 /** Out on a road with nothing on it. */
 const field = (w, map = 'hollow', from = 'dunes') => { w.loadMap(map, from); for (const e of w.enemies) e.dead = true; w.enemies.length = 0; w.camps.length = 0; const p = w.player; p.arriveT = 0; p.invuln = 0; run(w); return p; };
-const cast = (w, slot, x, z) => { const p = w.player; w.command({ type: 'cast', slot, x: x ?? p.x + 3, z: z ?? p.z }); return run(w, 2 / 60); };
+const cast = (w, slot, x, z) => { const p = w.player; w.command({ type: 'cast', sure: true, slot, x: x ?? p.x + 3, z: z ?? p.z }); return run(w, 2 / 60); };
 
 // ---- the stat
 ok(manaPool(1) === 60 && manaPool(100) === 60 + 9 * 99 && maxMana('warrior', 1) === 60 && maxMana('mage', 1) === 108 && maxMana('warrior', 100) === 951 && maxMana('mage', 100) === Math.round(951 * 1.8), 'the pool: 60 at level 1 and 9 more a level; a mage has 1.8 times a warrior\'s');
@@ -175,7 +175,7 @@ ok(manaCostOf(4, 60) === Math.round(MANA.rate * 4 * manaPool(60)) && manaCostOf(
     let r = 7, dry = null; const rnd = () => ((r = (r * 1664525 + 1013904223) >>> 0) / 4294967296);
     for (let t = 0; t < 60 * 90; t++) {
       if (t % 20 === 0) w.command({ type: 'attack', id: b.id });
-      for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c', 'b1', 'b2', 'b3', 'en1', 'en2']) if (p.cd[k] <= 0 && w.kit[k] && w.abilityUnlocked(k) && rnd() < 0.15) { w.command({ type: 'cast', slot: k, x: b.x, z: b.z }); break; }
+      for (const k of ['q', 'w', 'e', 'r', 'z', 'x', 'c', 'b1', 'b2', 'b3', 'en1', 'en2']) if (p.cd[k] <= 0 && w.kit[k] && w.abilityUnlocked(k) && rnd() < 0.15) { w.command({ type: 'cast', sure: true, slot: k, x: b.x, z: b.z }); break; }
       w.step(CONFIG.TICK);
       if (dry == null && w.events.some((e) => e.type === 'noMana')) dry = t / 60;
       w.events.length = 0;

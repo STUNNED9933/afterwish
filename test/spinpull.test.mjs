@@ -13,7 +13,7 @@ const far = w.spawnEnemy('grunt', { level: 40 }); far.x = far.px = p.x - 12; far
 const boss = w.spawnEnemy('boss', { level: 40 }); boss.x = boss.px = p.x; boss.z = boss.pz = p.z + 6.5; boss.atkCd = 99; boss.speed = 0; boss.state = 'recover'; boss.t = 1e9;
 const d0 = Math.hypot(foe.x - p.x, foe.z - p.z), b0 = [boss.x, boss.z], f0 = [far.x, far.z], p0 = [p.x, p.z];
 p.cd.w = 0; p.mp = 1e6;
-w.command({ type: 'cast', slot: 'w', x: p.x + 1, z: p.z });
+w.command({ type: 'cast', sure: true, slot: 'w', x: p.x + 1, z: p.z });
 let minD = d0;
 for (let i = 0; i < 60 * 3; i++) { p.hp = p.stats.maxHp; w.step(CONFIG.TICK); minD = Math.min(minD, Math.hypot(foe.x - p.x, foe.z - p.z)); }
 ok(minD < d0 - 1.5, 'an enemy near the edge is drawn in', `${d0.toFixed(2)} -> ${minD.toFixed(2)}`);

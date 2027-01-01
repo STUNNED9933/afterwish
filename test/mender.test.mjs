@@ -25,7 +25,7 @@ function setup(spots = [], o = {}) {
   const foes = spots.map(([dx, dz]) => { const e = w.spawnEnemy('grunt', { x: dx, z: dz, level: p.level }); e.x = e.px = dx; e.z = e.pz = dz; e.maxHp = e.hp = HP; e.state = 'recover'; e.t = 1e9; e.atkCds = {}; return e; });
   const all = [];
   const run = (secs) => { for (let i = 0; i < Math.round(secs / T); i++) { w.step(T); all.push(...w.events); w.events.length = 0; for (const e of foes) if (!e.dead && e.state !== 'stunned') { e.state = 'recover'; e.t = 1e9; } } };
-  const press = (slot, x, z) => { p.cd[slot] = 0; p.mp = p.stats.maxMp; w.command({ type: 'cast', slot, x, z }); run(T); };
+  const press = (slot, x, z) => { p.cd[slot] = 0; p.mp = p.stats.maxMp; w.command({ type: 'cast', sure: true, slot, x, z }); run(T); };
   run(0.05);
   return { w, p, foes, run, press, all, took: (e) => HP - e.hp, sig: (s, k) => all.filter((e) => e.type === 'sig' && e.sig === s && (!k || e.k === k)), m: (k) => all.filter((e) => e.type === 'mender' && e.k === k) };
 }
@@ -70,8 +70,8 @@ const hurt = (p, f) => { p.hp = p.stats.maxHp * f; };
 { // Farbell
   const A = setup([[9, 0]]); hurt(A.p, 0.5); A.press('x', 9.5, 0); A.run(0.6); const t0 = A.took(A.foes[0]);
   ok(t0 > 0 && A.p.x < 0.5, 'Farbell: it rings where it lands, and she has not moved'); const h0 = A.p.hp;
-  A.w.command({ type: 'cast', slot: 'x', x: 0, z: 0 }); A.run(0.1); ok(A.p.x > 8 && A.took(A.foes[0]) > t0 * 2 && A.p.hp > h0 && A.foes[0].state === 'stunned', 'again: she is where it is, it rings harder, stuns and mends', A.p.x.toFixed(1));
-  const B = setup([]); B.press('x', 9, 0); B.run(4.5); B.p.cd.x = 9; B.w.command({ type: 'cast', slot: 'x', x: 0, z: 0 }); B.run(0.2); ok(B.p.x < 0.5, 'left too long, it is gone');
+  A.w.command({ type: 'cast', sure: true, slot: 'x', x: 0, z: 0 }); A.run(0.1); ok(A.p.x > 8 && A.took(A.foes[0]) > t0 * 2 && A.p.hp > h0 && A.foes[0].state === 'stunned', 'again: she is where it is, it rings harder, stuns and mends', A.p.x.toFixed(1));
+  const B = setup([]); B.press('x', 9, 0); B.run(4.5); B.p.cd.x = 9; B.w.command({ type: 'cast', sure: true, slot: 'x', x: 0, z: 0 }); B.run(0.2); ok(B.p.x < 0.5, 'left too long, it is gone');
 }
 { // Kindly Light
   const A = setup([[5, 0], [9, 0.4], [5, 5]]); hurt(A.p, 0.5); A.press('w', 10, 0); A.run(0.3); const h0 = A.p.hp, t0 = A.took(A.foes[0]); A.run(0.6);

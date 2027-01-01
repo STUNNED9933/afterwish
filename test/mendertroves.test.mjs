@@ -14,7 +14,7 @@ function setup(spec, spots = []) {
   w.goMap('greenwood'); for (let i = 0; i < 20; i++) w.step(T); w.enemies.length = 0; w.obstacles = []; w.happening = null; p.autoAttack = false; p.facing = 0;
   const foes = spots.map(([dx, dz]) => { const e = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: p.level }); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.maxHp = e.hp = HP; e.state = 'recover'; e.t = 1e9; return e; });
   const all = [], run = (s, each) => { for (let i = 0; i < Math.round(s / T); i++) { each && each(); w.step(T); all.push(...w.events); w.events.length = 0; p.hp = p.stats.maxHp; for (const e of foes) if (!e.dead) { e.state = 'recover'; e.t = 1e9; } } };
-  const press = (slot, x, z) => { p.cd[slot] = 0; p.mp = p.stats.maxMp; w.command({ type: 'cast', slot, x, z, free: true }); run(T); };
+  const press = (slot, x, z) => { p.cd[slot] = 0; p.mp = p.stats.maxMp; w.command({ type: 'cast', sure: true, slot, x, z, free: true }); run(T); };
   return { w, p, foes, all, run, press, got: () => w.troveState(p)[spec].got, tr: (what) => all.filter((e) => e.type === 'trove' && e.what === what) };
 }
 const said = (w) => { const P = trovePrompt(w, (k) => k); return P && !/undefined|NaN/.test(P.html + P.steps.join()); };

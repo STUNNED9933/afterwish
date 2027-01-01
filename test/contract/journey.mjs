@@ -214,7 +214,7 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
         // first. (A skill with no range of its own, a buff or a call, and a dash are used as before.)
         const kd = w.kit[k], reach = kd.range > 0 && kd.range < 900 && kd.type !== 'dash' && kd.kind !== 'dash' ? kd.range + 1.5 : Infinity;
         if (d2(knot || e, p) > reach) continue;
-        w.command({ type: 'cast', slot: k, x: (knot || e).x, z: (knot || e).z });
+        w.command({ type: 'cast', sure: true, slot: k, x: (knot || e).x, z: (knot || e).z });
         break;
       }
     }

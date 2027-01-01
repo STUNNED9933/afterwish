@@ -11,7 +11,7 @@ const CLS = { berserker: 'warrior', samurai: 'warrior', corsair: 'rogue' };
 const make = (spec) => { const w = new World({ seed: 9, mode: 'explore', cls: CLS[spec], save: { v: 2, level: 100 } }); w.command({ type: 'chooseSpec', id: spec }); for (let i = 0; i < 4; i++) w.step(CONFIG.TICK); w.enemies.length = 0; return w; };
 const run = (w, secs) => { const evs = []; for (let i = 0; i < Math.round(secs * 60); i++) { w.step(CONFIG.TICK); evs.push(...w.events); w.events.length = 0; } return evs; };
 const foe = (w, dx, dz, hp = 1e9) => { const p = w.player, e = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: 100 }); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.maxHp = e.hp = hp; e.state = 'recover'; e.t = 1e9; e.dmgMult = 0; return e; };
-const cast = (w, slot, x, z) => { const p = w.player; p.cd[slot] = 0; p.castLock = 0; w.command({ type: 'cast', slot, x, z }); };
+const cast = (w, slot, x, z) => { const p = w.player; p.cd[slot] = 0; p.castLock = 0; w.command({ type: 'cast', sure: true, slot, x, z }); };
 { // (1.69) Blood Frenzy (in Battle Trance's place), and the Blood Debt it leaves
   const S = SIG2.trance;
   const w = make('berserker'), p = w.player; p.hp = p.stats.maxHp;
@@ -24,7 +24,7 @@ const cast = (w, slot, x, z) => { const p = w.player; p.cd[slot] = 0; p.castLock
   ok(p.sigTrance && p.sigTrance.stacks === S.max, 'twelve stacks at most, from skills and plain blows alike', String(p.sigTrance && p.sigTrance.stacks));
   const V = p.sigTrance, spent = V.spent, hf = far.hp, x0 = p.x;
   const r0 = w.rng; w.rng = () => 0.99; p.sigRe = p.sigRe || { slot: 'b2', until: w.time + 5, two: 'trance' };
-  w.command({ type: 'cast', slot: 'b2', x: far.x, z: far.z }); const e1 = run(w, S.leapDur + 0.2); w.rng = r0;
+  w.command({ type: 'cast', sure: true, slot: 'b2', x: far.x, z: far.z }); const e1 = run(w, S.leapDur + 0.2); w.rng = r0;
   ok(!p.sigTrance && p.x - x0 > 6 && e1.some((x) => x.type === 'sig' && x.sig === 'trance' && x.k === 'burst' && x.stacks === S.max) && far.hp < hf, "pressed again: Reaver's Fall, a leap to where he aims and a blow on what is there", `${p.x - x0} ${hf - far.hp}`);
   const D = p.bloodDebt;
   ok(D && D.pct === S.max && e1.some((x) => x.type === 'primed' && /Blood Debt/.test(x.name)), 'its stacks are a Blood Debt', D ? `${D.pct} ${spent / p.stats.maxHp}` : 'none');
@@ -49,7 +49,7 @@ const cast = (w, slot, x, z) => { const p = w.player; p.cd[slot] = 0; p.castLock
   const w = make('samurai'), p = w.player, x0 = p.x, z0 = p.z;
   const far = foe(w, 14, 0), mid = foe(w, 9, 0);
   // (2.15.4) Sheathed Cut is gone: the cut to Waiting Blade's blade leaves the image now
-  const put = [[mid, mid.x, mid.z], [far, far.x, far.z]]; cast(w, 'b1', p.x + 6, p.z - 3); run(w, 0.2); w.command({ type: 'cast', slot: 'b1', x: p.x + 6, z: p.z - 3 }); const e1 = run(w, 0.1);
+  const put = [[mid, mid.x, mid.z], [far, far.x, far.z]]; cast(w, 'b1', p.x + 6, p.z - 3); run(w, 0.2); w.command({ type: 'cast', sure: true, slot: 'b1', x: p.x + 6, z: p.z - 3 }); const e1 = run(w, 0.1);
   ok(p.afterimage && Math.hypot(p.afterimage.x - x0, p.afterimage.z - z0) < 0.01 && e1.some((x) => x.type === 'afterimage' && !x.gone), 'the cut to the Waiting Blade leaves a still image where it began');
   run(w, 1.2);
   for (const [e, x, z] of put) { e.x = e.px = x; e.z = e.pz = z; e.home = null; } // (2.106.0; and no home to walk back to, healing: this is a town) the blade in the ground draws them to it now: back where they stood

@@ -10,7 +10,7 @@ const make = (level = 100) => {
 };
 const run = (w, s, heal = true) => { for (let i = 0; i < Math.round(s / CONFIG.TICK); i++) { if (heal) w.player.hp = w.player.stats.maxHp; w.step(CONFIG.TICK); } };
 const foe = (w, dx, dz, kind = 'grunt') => { const p = w.player, e = w.spawnEnemy(kind, { x: p.x + dx, z: p.z + dz, level: 100 }); e.maxHp = e.hp = 1e15; e.noAcquire = true; run(w, 1.2); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.stunT = 99; return e; };
-const press = (w, slot, x, z) => w.command({ type: 'cast', slot, x, z, free: true });
+const press = (w, slot, x, z) => w.command({ type: 'cast', sure: true, slot, x, z, free: true });
 const seen = (w) => { const out = [], was = w.emit.bind(w); w.emit = (t, o) => { out.push({ type: t, ...(o || {}) }); return was(t, o); }; return out; };
 { // Q: three blows, three shapes
   const w = make(), got = []; const f = foe(w, 9, 0);

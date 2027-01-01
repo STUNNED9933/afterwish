@@ -16,7 +16,7 @@ function setup(spec, { boss = false } = {}) {
   w.map.safe = false; w.enemies.length = 0; p.autoAttack = false;
   const foes = [[4, 0], [5, 1.5], [5, -1.5], [6.5, 0]].map(([dx, dz]) => { const e = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: p.level }); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.maxHp = HP; e.hp = HP; e.state = 'recover'; e.t = 1e9; e.atkCds = {}; if (boss) e.def = { ...e.def, boss: true }; return e; });
   const run = (secs) => { const evs = []; for (let i = 0; i < Math.round(secs * 60); i++) { w.step(CONFIG.TICK); evs.push(...w.events); w.events.length = 0; for (const e of foes) if (!e.dead && e.state !== 'stunned') { e.state = 'recover'; e.t = 1e9; } } return evs; };
-  const cast = (slot) => { p.cd[slot] = 0; p.castLock = 0; p.dash = null; w.command({ type: 'cast', slot, x: foes[0].x, z: foes[0].z }); };
+  const cast = (slot) => { p.cd[slot] = 0; p.castLock = 0; p.dash = null; w.command({ type: 'cast', sure: true, slot, x: foes[0].x, z: foes[0].z }); };
   const took = () => foes.reduce((a, e) => a + (e.dead ? HP : HP - e.hp), 0);
   run(0.1);
   return { w, p, foes, run, cast, took };

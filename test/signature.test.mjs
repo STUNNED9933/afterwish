@@ -19,7 +19,7 @@ function setup(spec, spots) {
   w.map.safe = false; w.enemies.length = 0; p.autoAttack = false;
   const foes = spots.map(([dx, dz, hp]) => { const e = w.spawnEnemy('grunt', { x: p.x + dx, z: p.z + dz, level: p.level }); e.x = e.px = p.x + dx; e.z = e.pz = p.z + dz; e.maxHp = HP; e.hp = hp ?? HP; e.state = 'recover'; e.t = 1e9; e.atkCds = {}; return e; });
   const run = (secs, each) => { const evs = []; for (let i = 0; i < Math.round(secs * 60); i++) { w.step(CONFIG.TICK); for (const ev of w.events) evs.push(ev); w.events.length = 0; for (const e of foes) if (!e.dead && e.state !== 'stunned') { e.state = 'recover'; e.t = 1e9; } if (each) each(i); } return evs; };
-  const cast = (slot, x, z) => { p.cd[slot] = 0; p.castLock = 0; p.sigLink = null; w.command({ type: 'cast', slot, x: p.x + x, z: p.z + z, free: true }); /* (1.73) aimed by hand: these check the mechanics where they are aimed (sim/aim.js is tested in aim.test.mjs) */ const h = w.kit[slot] && w.kit[slot].heavy; if (h) for (let i = 0; i < Math.round(h.wind * 60) - 1; i++) { w.step(CONFIG.TICK); w.events.length = 0; } if (w.kit[slot] && w.kit[slot].sig === 'brand') for (let i = 0; i < 25; i++) { w.step(CONFIG.TICK); w.events.length = 0; for (const e of w.enemies) if (!e.dead && e.state !== 'stunned') { e.state = 'recover'; e.t = 1e9; } } /* (1.45) Rime Brand's icicles take 0.4 s to meet */ }; /* (1.44) a heavy blow: these checks begin as its wind-up ends; and no chain is open unless a check opens one */
+  const cast = (slot, x, z) => { p.cd[slot] = 0; p.castLock = 0; p.sigLink = null; w.command({ type: 'cast', sure: true, slot, x: p.x + x, z: p.z + z, free: true }); /* (1.73) aimed by hand: these check the mechanics where they are aimed (sim/aim.js is tested in aim.test.mjs) */ const h = w.kit[slot] && w.kit[slot].heavy; if (h) for (let i = 0; i < Math.round(h.wind * 60) - 1; i++) { w.step(CONFIG.TICK); w.events.length = 0; } if (w.kit[slot] && w.kit[slot].sig === 'brand') for (let i = 0; i < 25; i++) { w.step(CONFIG.TICK); w.events.length = 0; for (const e of w.enemies) if (!e.dead && e.state !== 'stunned') { e.state = 'recover'; e.t = 1e9; } } /* (1.45) Rime Brand's icicles take 0.4 s to meet */ }; /* (1.44) a heavy blow: these checks begin as its wind-up ends; and no chain is open unless a check opens one */
   const took = (e) => (e.dead ? HP : HP - e.hp);
   return { w, p, foes, run, cast, took };
 }
@@ -122,14 +122,14 @@ function setup(spec, spots) {
   const { w, p, foes, run, cast, took } = setup('pyromancer', [[4, 0], [8, 0], [14, 0]]);
   cast('b3', 14, 0); run(0.7); const rolled = took(foes[0]);
   ok(rolled > 0 && p.sigRe && p.sigRe.slot === 'b3', 'Sun Wheel: burns what it rolls over, and waits for a second press');
-  w.command({ type: 'cast', slot: 'b3', x: p.x + 14, z: p.z }); const evs = run(0.2);
+  w.command({ type: 'cast', sure: true, slot: 'b3', x: p.x + 14, z: p.z }); const evs = run(0.2);
   ok(evs.some((e) => e.type === 'sig' && e.k === 'burst' && e.early) && took(foes[1]) > 0 && took(foes[2]) === 0 && !w.projectiles.some((q) => q.kind === 'sig') && p.cd.b3 > 0, '...which bursts it where it is (not at the end of its road), without casting another');
 }
 { // Ley Mage, Ley Walk: untouchable and fast, then the ground breaks (on a second press, or by itself)
   const { w, p, foes, run, cast, took } = setup('leymage', [[3, 0], [12, 0]]);
   cast('b3', 0, 0); run(0.2);
   ok(p.sigWalk && p.hideT > 0 && w.takeDamage(99999, null, false) === 'none', 'Ley Walk: under the ground nothing touches you');
-  w.command({ type: 'cast', slot: 'b3', x: p.x, z: p.z }); run(0.2);
+  w.command({ type: 'cast', sure: true, slot: 'b3', x: p.x, z: p.z }); run(0.2);
   ok(!p.sigWalk && took(foes[0]) > 0 && took(foes[1]) === 0, '...a second press breaks the ground where you stand');
   cast('b3', 0, 0); run(SIG.leywalk.dur + 0.3);
   ok(!p.sigWalk && !p.sigRe, '...or it breaks by itself when the walk runs out');
@@ -173,7 +173,7 @@ function setup(spec, spots) {
   ok(first > 0 && took(foes[1]) === 0 && p.sigRe && p.sigRe.anchor && Math.abs(p.x - x0) < 0.01, 'Waiting Blade: a small cut where it lands, and it waits (you have not moved)');
   ok(p.cd.b1 > 0, '...its cooldown runs from the first press');
   const S2 = setup('samurai', [[10, 0], [5, 0], [5, 6]]); S2.run(0.05); const sx = S2.p.x; S2.cast('b1', 10, 0); S2.run(0.3); const f0 = S2.took(S2.foes[0]);
-  S2.p.castLock = 0; S2.w.command({ type: 'cast', slot: 'b1', x: S2.p.x + 3, z: S2.p.z + 3 }); const evs = S2.run(0.2);
+  S2.p.castLock = 0; S2.w.command({ type: 'cast', sure: true, slot: 'b1', x: S2.p.x + 3, z: S2.p.z + 3 }); const evs = S2.run(0.2);
   ok(S2.p.x - sx > 9.5 && S2.took(S2.foes[1]) > f0 * 2 && S2.took(S2.foes[0]) > f0 * 2 && S2.took(S2.foes[2]) === 0 && !S2.p.sigRe && evs.some((e) => e.type === 'sig' && e.sig === 'anchor' && e.k === 'strike'), '...a second press: you are at the blade, everything between struck in full, the ground round it burst (wherever you aim)', `${(S2.p.x - sx).toFixed(1)} m`);
   const S3 = setup('samurai', [[10, 0]]); S3.run(0.05); S3.cast('b1', 10, 0); S3.run(SIG.anchor.lasts + 0.3);
   ok(!S3.p.sigRe, '...left for 4 seconds, the blade is gone');

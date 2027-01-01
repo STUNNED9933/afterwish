@@ -126,7 +126,7 @@ for (const [id, level, cls] of [['mossback', 9, 'mage'], ['whitehowl', 46, 'warr
   while (!b.dead && !p.dead && t < 60 * 240) {
     if (t % 20 === 0) w.command({ type: 'attack', id: b.id });
     if (b.state === 'windup' && b.atk && b.atk.parryable && b.dur - b.t < 0.2 && p.parryT <= 0 && rnd() < 0.4) w.command({ type: 'parry' });
-    for (const k of ['q', 'w', 'e', 'r', 'x', 'c']) if (p.cd[k] <= 0 && w.kit[k] && w.abilityUnlocked(k) && rnd() < 0.3) { w.command({ type: 'cast', slot: k, x: b.x, z: b.z }); break; }
+    for (const k of ['q', 'w', 'e', 'r', 'x', 'c']) if (p.cd[k] <= 0 && w.kit[k] && w.abilityUnlocked(k) && rnd() < 0.3) { w.command({ type: 'cast', sure: true, slot: k, x: b.x, z: b.z }); break; }
     if (p.hp < p.stats.maxHp * 0.4 && p.potions > 0 && !(p.potionCd > 0)) w.command({ type: 'potion' });
     w.step(CONFIG.TICK); t++; w.events.length = 0;
   }

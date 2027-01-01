@@ -40,7 +40,7 @@ for (const cls of CLASS_IDS) {
   ok(w.npcHere(m) && w.questOpen(q1) && w.questOpen('calling') && CLASS_IDS.filter((c) => c !== cls).every((c) => !w.questOpen(`job1_${c}`) && !w.npcHere(MASTER_FOR[c])), `${cls}: the instructor stands by the well, with the test; Wren sends you there; no other class's`);
   w.command({ type: 'acceptQuest', id: 'calling' }); w.command({ type: 'acceptQuest', id: q1 }); step(w);
   ok(w.questState('calling') === 'active' && w.questState(q1) === 'active', `${cls}: both taken`);
-  w.command({ type: 'cast', slot: 'r', x: p.x + 3, z: p.z }); step(w, 3);
+  w.command({ type: 'cast', sure: true, slot: 'r', x: p.x + 3, z: p.z }); step(w, 3);
   ok(!(p.cd.r > 0), `${cls}: the ultimate cannot be cast yet`);
   // the test: a dozen on the Greenwood Trail (not elsewhere)
   w.loadMap('fen', 'greenwood');
@@ -58,7 +58,7 @@ for (const cls of CLASS_IDS) {
   const adv = pull(w).find((e) => e.type === 'jobAdvanced');
   ok(p.job1 && adv && adv.n === 1 && adv.slots.join() === JOB1.slots.join() && adv.skills.length === 4 && JOB1.slots.every((k) => w.abilityUnlocked(k)), `${cls}: handed in: all four skills at once (${adv ? adv.skills.join(', ') : ''})`);
   ok(w.questState('calling') === 'ready' && !w.questOpen(q1), `${cls}: Wren's quest is ready to hand in, and the test is not offered again`);
-  w.command({ type: 'cast', slot: 'x', x: p.x + 3, z: p.z }); step(w, 3);
+  w.command({ type: 'cast', sure: true, slot: 'x', x: p.x + 3, z: p.z }); step(w, 3);
   ok(p.cd.x > 0, `${cls}: and they can be cast`);
   const again = new World({ seed: 11, mode: 'explore', cls, save: JSON.parse(JSON.stringify(w.toSave())) });
   ok(again.player.job1 && again.abilityUnlocked('r'), `${cls}: saved with the hero`);

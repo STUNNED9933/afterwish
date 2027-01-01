@@ -5521,6 +5521,7 @@ body:has(#realm-bar:not(.hidden)) #top { top: 92px; } /* (2.84.2) the realm's ow
 #multi-kill.mk-t2 { --mk: #ffa23a; --mk2: #c2500e; }
 #multi-kill.mk-t3 { --mk: #ff5a5a; --mk2: #a8142c; }
 #multi-kill.mk-t4 { --mk: #c79bff; --mk2: #5a2ac8; }
+#multi-kill.tight { transform-origin: top center; transform: translateX(-50%) scale(0.45); } #multi-kill.tight.on { transform: translateX(-50%) scale(0.64); }
 #multi-kill.on { opacity: 1; transform: translateX(-50%) scale(1); transition: opacity 0.06s, transform 0.16s cubic-bezier(0.2, 1.7, 0.4, 1); }
 #multi-kill .mk-rays { position: absolute; left: 50%; top: 56%; width: 340px; height: 340px; margin: -170px 0 0 -170px; border-radius: 50%; opacity: 0.5;
   background: repeating-conic-gradient(from 0deg, var(--mk) 0 5deg, transparent 5deg 15deg);

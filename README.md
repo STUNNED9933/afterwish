@@ -164,6 +164,9 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Cards stay readable (2.115.2)
+Three classes played from 62 to 92 with a picture every 25 seconds: in about one picture in six, Multi Kill or a quest's count lay over a hunt's steps or a Storied enemy's name. Both keep clear of the cards now (`src/ui/undercards.js`; main.js's layout pass), and Multi Kill is smaller there.
+
 ### The watch steps in (2.115.1)
 The watch only took on enemies that had noticed nobody, so when a whole camp came after the hero they stood and looked on. One that is after you and not struck yet is theirs now if they are nearer to it (`patrolTakes`). `?try=roads` opened in the middle of the Greenwood Trail with nobody in sight. It puts the hero 7 m from Ned and Tully now (`realm` `do: 'roads'`), and the test measures it.
 

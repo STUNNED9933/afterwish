@@ -1,5 +1,12 @@
 [
  {
+  "version": "2.115.2",
+  "title": "Cards stay readable",
+  "items": [
+   "Multi Kill and a quest's count come under the cards at the top of the screen, smaller. They lay over a hunt's steps and the names of rare enemies."
+  ]
+ },
+ {
   "version": "2.115.1",
   "title": "The watch steps in",
   "items": [

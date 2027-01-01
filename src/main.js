@@ -107,6 +107,7 @@ import { BOSS_DIFF, diffShut } from './sim/bossdiff.js'; // (2.107.0)
 import { GAUNTLET, gauntletLevel, weekPlan, G_MODS, BOONS, DEPTH, depthMods, cleanGauntlet } from './sim/gauntlet.js'; // (2.16.0) the Echo Gauntlet
 import { FLOORS, floorLevel, floorSays } from './sim/floors.js'; // (30 Dec)
 import { makeBattleUi } from './ui/battle.js'; // (2.114.0) a battle beside the locals
+import { underCards } from './ui/undercards.js'; // (2.115.2)
 import { FloorHud, floorsHtml, floorCardHtml, clock as floorClock } from './ui/floors.js'; // (2.107.0) the Sleeping Blade's floors
 import { WORLD, worldBossName, worldBossKind, wbNow, worldTier, worldPool } from './sim/worldboss.js'; // (2.20.0) the World Boss
 import { LIVES, BOSS_MECH, BOUNTY as BOSS_BOUNTY, bountyFor, bossLevels } from './sim/bossing.js'; // (2.16.0)
@@ -991,6 +992,8 @@ function start(hot = {}) {
   const troveSeen = { name: '', at: 0 };
   const beenTo = new Set(); // (2.112.4) the places whose name has stood across the screen since the game was opened
   const oreSaid = new Set();
+  /** (2.115.2) Multi Kill keeps clear of the cards, and is smaller there. Asked again with every pass of the layout while it shows. */
+  const placeMk = () => { if (!mkEl) return; const at = underCards(['#progress-pops > *']), low = at > innerHeight * 0.17 ? at : 0, v = low ? `${low}px` : ''; if (mkEl.style.top !== v) mkEl.style.top = v; mkEl.classList.toggle('tight', !!low); };
   let mkEl = null, mkT = 0; // (2.14.6) the Multi Kill line
   let comboT = 0; // (2.15.2) the kill streak's counter, hidden when the streak lapses
   // (2.14.14) Drink for me (Settings): a potion for you when health or mana runs low, sent as the 1 and 2 keys send them,
@@ -12274,6 +12277,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         const mkTier = ev.n >= 24 ? 4 : ev.n >= 12 ? 3 : ev.n >= 6 ? 2 : 1;
         mkEl.className = 'mk-t' + mkTier;
         mkEl.innerHTML = `<span class="mk-rays" aria-hidden="true"></span><span class="mk-band"><svg class="mk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3l3 .6 9.2 9.2-2.4 2.4L3.6 6 3 3zm18 0l-.6 3-9.2 9.2-2.4-2.4L18 3.600 21 3zM6.200 14.400l3.400 3.400-1.500 1.500-1.300-.4-1.800 1.800-1.700-1.700 1.800-1.800-.4-1.300 1.500-1.500zm11.600 0l1.500 1.500-.4 1.300 1.800 1.800-1.700 1.700-1.800-1.800-1.300.4-1.500-1.500 3.400-3.400z"/></svg><b data-t="Multi Kill">Multi Kill</b></span><i data-t="×${ev.n}">×${ev.n}</i><small><em aria-hidden="true"></em>+${shortNum(ev.exp)} EXP</small>`;
+        placeMk(); // (2.115.2) under a card that is being read, and smaller, not over it
         mkEl.classList.remove('on'); void mkEl.offsetWidth; mkEl.classList.add('on');
         clearTimeout(mkT); mkT = setTimeout(() => mkEl.classList.remove('on'), 1600);
         if (ev.n >= 3) sfx.note('bells', 72 + Math.min(12, (ev.n - 3) * 2), { vol: 0.22, dur: 0.5 }); // a step up the scale each one more
@@ -15338,7 +15342,8 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
       const tp = $('trove-prompt');
       const pops = $('progress-pops'), tpOn = tp && tp.classList.contains('on');
       if (tpOn) setTop(tp, Math.max(ty, 96));
-      if (pops && pops.childElementCount) { if (tpOn) setTop(pops, Math.max(ty, 96) + tp.getBoundingClientRect().height + 8); else if (pops.style.top) pops.style.top = ''; } // (2.64.0) a quest's count stood on the X that marks the spot
+      if (pops && pops.childElementCount) { if (tpOn) setTop(pops, Math.max(ty, 96) + tp.getBoundingClientRect().height + 8); else setTop(pops, Math.max(ty, 92)); /* (2.115.2) under the boss's bar and a rare one's card too: it lay over the name */ }
+      if (mkEl && mkEl.classList.contains('on')) placeMk(); // (2.64.0) a quest's count stood on the X that marks the spot
     }
     // the right-hand column under the minimap: the room's badge, the Guide switch, the quest list, each under the last
     // (the Guide switch sat over the minimap's round bottom)

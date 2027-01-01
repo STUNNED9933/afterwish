@@ -221,6 +221,7 @@ import { danceMethods, dancesOf, SHARED } from './dance.js'; // (2.39.0) the bos
 import { kindledMethods } from './kindled.js'; // (2.16.8) Burning heroes' Kindled gear
 import { worldBossMethods, cleanWorldBoss } from './worldboss.js'; // (2.20.0) the World Boss
 import { battleMethods, buildBattleMap } from './battles.js'; // (2.114.0) the locals' own battles
+import { patrolMethods } from './patrols.js'; // (2.115.0) and the watch at work on the roads
 import { floorMethods, buildFloorMap, dunClamp, cleanFloors, floorEven } from './floors.js'; // (30 Dec) the floors: not open yet
 import { gauntletMethods, cleanGauntlet } from './gauntlet.js'; // (2.16.0) the Echo Gauntlet, in place of the Ring's waves // (2.16.0) Bossing 2.0: lives, the Break, signature mechanics, results
 import { BOOK, PASSIVE_SLOTS } from './skillbook.js'; // (1.34) each subclass's own further skills; (1.35) and passives
@@ -9929,6 +9930,7 @@ export class World {
   }
 
   stepEvents(dt) {
+    if (this.patrol) this.patrolStep(dt); // (2.115.0) sim/patrols.js
     if (this.mode !== 'explore' || this.trial || !this.map || this.map.safe || this.instanced() || (MAPS[this.map.id] && MAPS[this.map.id].bossOnly) /* (2.77.4) a boss's room is for the boss */) return;
     const ev = this.happening;
     if (!ev) {
@@ -16308,6 +16310,7 @@ export class World {
       this.killRewards(e, share.length);
     }
     this.use(killer);
+    if (this.patrol && killer) this.patrolSaw(e, killer); // (2.115.0) the watch sees it
     for (const h of this.heroes) if (h.player.targetId === e.id) h.player.targetId = null;
   }
 
@@ -17280,6 +17283,7 @@ inTown() {
         else slot.id = this.spawnCamp(slot, camp).id;
       }
     }
+    this.patrolStart(); // (2.115.0) sim/patrols.js
     this.placeChests();
     this.thiefClock = 0;
     this.hazards = [];
@@ -18515,7 +18519,7 @@ Object.assign(World.prototype, emberMethods); // (2.38.0) sim/emberroad.js
 Object.assign(World.prototype, danceMethods); // (2.39.0) sim/dance.js
 Object.assign(World.prototype, kindledMethods); // (2.16.8) sim/kindled.js
 Object.assign(World.prototype, gauntletMethods); // (2.16.0) sim/gauntlet.js
-Object.assign(World.prototype, battleMethods); // (2.114.0) sim/battles.js
+Object.assign(World.prototype, battleMethods, patrolMethods); // (2.114.0) sim/battles.js, sim/patrols.js
 Object.assign(World.prototype, floorMethods); // (30 Dec) sim/floors.js
 Object.assign(World.prototype, worldBossMethods); // (2.20.0) sim/worldboss.js
 Object.assign(World.prototype, followMethods); // (1.72) sim/follows.js

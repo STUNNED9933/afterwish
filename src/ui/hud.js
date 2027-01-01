@@ -1,3 +1,4 @@
+import { bandOf } from '../sim/battles.js'; // (2.114.0)
 import { BOSS_DIFF } from '../sim/bossdiff.js'; // (2.107.0)
 import { CALM, nameShown } from './calm.js'; // (2.111.0)
 import { drawRooms } from './floors.js'; // (2.107.0)
@@ -3363,7 +3364,7 @@ export class Hud {
     document.body.classList.toggle('tags-fighting', fighting);
     // (0.81) the Wishkeep's heroes, and (when hurt or in a Tide) its buildings, with the same plates
     for (const tr of world.troops || []) list.push({ pid: 'troop:' + tr.id, name: tr.name, level: `level ${tr.lvl}`, dead: !!tr.dead, hp: tr.hp, maxHp: tr.maxHp, x: tr.x, z: tr.z, troop: true, color: tr.rar ? RARITIES[tr.rar].color : null }); // (0.82) in their rarity's colour
-    for (const f of (world.delve && world.delve.band) || []) list.push({ pid: 'troop:b_' + f.id, name: f.name, level: '', dead: !!f.down, hp: f.hp, maxHp: f.maxHp, x: f.x, z: f.z, troop: true, color: null }); // (2.114.0)
+    for (const f of bandOf(world)) list.push({ pid: 'troop:b_' + f.id, name: f.name, level: '', dead: !!f.down, hp: f.hp, maxHp: f.maxHp, x: f.x, z: f.z, troop: true, color: null }); // (2.114.0)
     const night = world.tide && world.tide.state === 'on';
     for (const b of world.keepBuilds || []) {
       if (!night && b.hp >= b.max) continue;

@@ -1,5 +1,5 @@
 // (2.114.0) A battle beside the locals, on screen (sim/battles.js): the scene you watch, with its words under the picture; then the two tallies, yours and theirs; and the card at the end.
-import { BATTLES } from '../sim/battles.js';
+import { BATTLES, bandOf } from '../sim/battles.js';
 import { NPCS } from '../sim/story.js';
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 /** Said once it is over: [who, what, how]. {mine} and {theirs} are the night's real numbers. */
@@ -60,6 +60,7 @@ export function makeBattleUi({ world, hud, sfx, renderer, send, later, lines, se
         case 'battleBig': hud.banner(ev.name, 'He leads them'); sfx.wave(true); renderer.shake = Math.max(renderer.shake || 0, 0.3); break;
         case 'bandDown': renderer.keepFx({ type: 'troopFall', x: ev.x, z: ev.z }); sfx.hurt ? sfx.hurt() : sfx.ui(); break;
         case 'bandHit': renderer.keepFx({ ...ev, type: 'troopHit', id: 'b_' + ev.id }); break;
+        case 'bandBark': { const f = bandOf(world()).find((x) => x.id === ev.id); if (f) hud.say(renderer, { x: f.x, y: 2.5, z: f.z }, ev.name, ev.text, 2.5 + ev.text.length * 0.04); break; } // (2.115.0) on the road (sim/patrols.js)
         case 'battleNo': hud.hint(ev.why, 4); sfx.ui(); break;
         case 'battleEnd': { if (ev.won) { sfx.levelUp(); hud.screenFlash(0.35); } const A = ev.won && AFTER[ev.id]; later(ev.won ? 1900 : 900, () => { if (!now()) return; if (A) { setAfter(() => card(ev)); lines(A(ev)); } else card(ev); }); break; }
       }

@@ -141,34 +141,37 @@ export const battleMethods = {
   },
 
   // ---- the locals at work
-  bandStep(dt) {
-    const D = this.delve, foes = this.enemies.filter((e) => e.war && !e.dead), blow = D.hp1 / BATTLE.slow, taken = new Map();
+  bandStep(dt, D = this.delve) {
+    const road = D === this.patrol && !!D, foes = this.enemies.filter((e) => e.war && !e.dead && (!road || e.warVs)) /* (on the roads: never one that is the hero's) */, blow = D.hp1 / BATTLE.slow, taken = new Map();
     for (const f of D.band) {
       f.px = f.x; f.pz = f.z; f.moving = false; if (f.down) continue; if (f.hurtT > 0) f.hurtT -= dt; f.atkT -= dt; const quiet = D.state === 'done' || D.state === 'hold';
       let best = null, bs = 1e9; const big = f.lead && D.duel ? this.enemyById(D.bigId) : null, leash = big ? 40 : f.far ? 15 : D.state === 'watch' && D.clock > 19 ? 4 : BATTLE.leash;
       if (!quiet) { if (big && !big.dead) best = big; else for (const e of foes) { if (e.warBig || dHypot(e.x - f.post[0], e.z - f.post[1]) > leash) continue; const s = dist(e, f) + (taken.get(e.id) || 0) * 2.5 - (e.id === f.tid ? 2 : 0) + (e.hp / e.maxHp) * 2; if (s < bs) { bs = s; best = e; } } }
       f.tid = best ? best.id : 0; if (best) taken.set(best.id, (taken.get(best.id) || 0) + 1);
       const to = best || { x: f.post[0], z: f.post[1] }, reach = best ? (f.far ? 13 : 1.5 + best.radius) : 0.25, d = dist(to, f); if (d > 0.1) { const a = best || d > reach ? dAtan2(to.z - f.z, to.x - f.x) : Math.PI / 2, df = dAtan2(dSin(a - f.facing), dCos(a - f.facing)); f.facing += Math.max(-9 * dt, Math.min(9 * dt, df)); }
-      if (d > reach) { const sp = Math.min((d - reach) / dt + 0.01, 4.6); f.x += ((to.x - f.x) / d) * sp * dt; f.z += ((to.z - f.z) / d) * sp * dt; f.moving = true; continue; }
+      if (d > reach) { const sp = Math.min((d - reach) / dt + 0.01, 4.6); if (road) f.facing = this.navStep(f, to.x, to.z, sp, dt, 0.5); else { f.x += ((to.x - f.x) / d) * sp * dt; f.z += ((to.z - f.z) / d) * sp * dt; } f.moving = true; continue; }
       if (!best) { const df = dAtan2(dSin(Math.PI / 2 - f.facing), dCos(Math.PI / 2 - f.facing)); f.facing += Math.max(-4 * dt, Math.min(4 * dt, df)); continue; } if (f.atkT > 0) continue;
       const every = f.far ? 1.5 : 1.05; f.atkT = every * (0.9 + D.rng() * 0.2); this.emit('bandHit', { id: f.id, cls: f.cls, x: r2(f.x), z: r2(f.z), tx: r2(best.x), tz: r2(best.z), dir: f.facing, ranged: f.far });
-      this.bandStrike(best, blow * every * f.k * (0.85 + D.rng() * 0.3) * (best.warBig ? (B => (D.hp1 * B.hp * B.share) / (6 * blow * f.k))(BATTLES[D.battle].big) : 1));
-      if (f.lead && !best.warBig) for (const o of foes) if (o !== best && !o.dead && dist(o, best) < 2) this.bandStrike(o, blow * every * f.k * 0.5); // (a captain's swing carries)
+      this.bandStrike(best, blow * every * f.k * (0.85 + D.rng() * 0.3) * (best.warBig && D.battle ? (B => (D.hp1 * B.hp * B.share) / (6 * blow * f.k))(BATTLES[D.battle].big) : 1), D);
+      if (f.lead && !best.warBig) for (const o of foes) if (o !== best && !o.dead && dist(o, best) < 2) this.bandStrike(o, blow * every * f.k * 0.5, D); // (a captain's swing carries)
     }
   },
-  bandStrike(e, dmg) { if (e.dead) return; dmg = Math.max(1, Math.round(dmg)); if (e.warBig) dmg = Math.min(dmg, Math.max(0, e.hp - 1)); e.hp -= dmg; e.warHp = Math.min(e.warHp, e.hp); e.hitFlash = 0.1; this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit: false, troop: true }); if (e.hp <= 0) { this.delve.felled.push(e.id); e.noLoot = true; this.killEnemy(e, null); } },
+  bandStrike(e, dmg, D = this.delve) { if (e.dead) return; dmg = Math.max(1, Math.round(dmg)); if (e.warBig) dmg = Math.min(dmg, Math.max(0, e.hp - 1)); e.hp -= dmg; e.warBit = (e.warBit || 0) + dmg; e.warHp = Math.min(e.warHp, e.hp); e.hitFlash = 0.1; this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit: false, troop: true }); if (e.hp <= 0) { D.felled.push(e.id); e.noLoot = true; this.killEnemy(e, null); } },
   /** One of the enemy who is at the locals: to the nearest and at them. False when it is the hero's business (world.js stepEnemies does the rest). */
   warStep(e, dt) {
-    const D = this.delve; if (!e.warVs || e.state !== 'chase' || !D || !D.band || D.state === 'done') return false;
+    const D = this.delve && this.delve.band ? this.delve : this.patrol; if (!e.warVs || e.state !== 'chase' || !D || !D.band || D.state === 'done') return false;
     if (e.hp < e.warHp - 0.5 && !e.warBig) { e.warVs = 0; return false; } e.warHp = e.hp; // struck by the hero: it turns on them
     let best = null, bd = 1e9; for (const f of D.band) { if (f.down || (e.warBig && !f.lead)) continue; const d = dist(f, e) + (f.far ? 2 : 0) + ((f.id.charCodeAt(0) + e.id) % 5) * 0.9; if (d < bd) { bd = d; best = f; } }
     if (!best) { if (D.state !== 'watch') e.warVs = 0; return D.state === 'watch'; }
     const d = dist(best, e), far = e.def.ai === 'ranged', reach = far ? 9 : 1.35 + e.radius, a = dAtan2(best.z - e.z, best.x - e.x), df = dAtan2(dSin(a - e.facing), dCos(a - e.facing)); e.facing += Math.max(-7 * dt, Math.min(7 * dt, df));
     if (d > reach) { const sp = e.def.speed * (e.slowT > 0 ? 1 - e.slow : 1) * (D.state === 'watch' ? 1.15 : 1); e.x += dCos(a) * sp * dt; e.z += dSin(a) * sp * dt; e.moving = true; return true; }
     e.warT -= dt; if (e.warT > 0) return true; e.warT = (e.warBig ? 1.7 : 1.5) * (0.85 + D.rng() * 0.3); this.emit('foeHit', { id: e.id, x: e.x, z: e.z, tx: best.x, tz: best.z, ranged: far });
-    const low = best.maxHp * BATTLE.least[D.state === 'watch' ? 0 : 1], hit = best.maxHp * (e.warBig ? 0.16 : 0.035); if (best.hp > low) best.hp = Math.max(low, best.hp - hit); best.hurtT = 0.25; return true;
+    const low = best.maxHp * (D === this.patrol ? 0.3 : BATTLE.least[D.state === 'watch' ? 0 : 1]), hit = best.maxHp * (e.warBig ? 0.16 : 0.035); if (best.hp > low) best.hp = Math.max(low, best.hp - hit); best.hurtT = 0.25; return true;
   },
 };
+/** The locals who are fighting here, wherever it is: in a battle, or on the road (sim/patrols.js). */
+export const bandOf = (w) => (w && ((w.delve && w.delve.band) || (w.patrol && w.patrol.band))) || [];
+export const bandRow = (f) => ({ id: f.id, name: f.name, cls: f.cls, gender: f.gender, rar: f.rar, lead: f.lead || undefined, x: r2(f.x), z: r2(f.z), facing: r2(f.facing), hp: Math.round(f.hp), maxHp: f.maxHp, down: f.down || undefined, moving: f.moving || undefined });
 /** What the hero's own screen needs of a battle (net/sync.js). */
 export const battleSnap = (D) => ({ realm: true, solo: true, battle: D.battle, from: D.from, lvl: D.lvl, clock: Math.round(D.clock * 100) / 100, mine: D.mine, theirs: D.theirs, base: D.base, total: D.total || 0, lot: D.lot, won: D.won, view: D.view || undefined, bigId: D.bigId,
-  band: (D.band || []).map((f) => ({ id: f.id, name: f.name, cls: f.cls, gender: f.gender, rar: f.rar, lead: f.lead || undefined, x: r2(f.x), z: r2(f.z), facing: r2(f.facing), hp: Math.round(f.hp), maxHp: f.maxHp, down: f.down || undefined, moving: f.moving || undefined })) });
+  band: (D.band || []).map(bandRow) });

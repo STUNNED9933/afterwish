@@ -8,6 +8,7 @@
 
 import { ENEMIES, OLD_SELVES } from '../sim/defs.js';
 import { buildDelveRoom } from '../sim/maps.js';
+import { patrolRow, patrolFrom } from '../sim/patrols.js'; // (2.115.0)
 import { battleSnap, buildBattleMap } from '../sim/battles.js'; // (2.114.0)
 import { floorSnap, buildFloorMap } from '../sim/floors.js'; // (2.107.0)
 
@@ -292,6 +293,7 @@ export function makeSnapshot(world, pid, memo) {
         builds: (world.keepBuilds || []).map((b) => ({ id: b.id, x: b.x, z: b.z, r: b.r, hp: Math.round(b.hp), max: b.max, wardT: b.wardT > 0 ? r2(b.wardT) : undefined })),
         statue: keepStatueOf(world), // (0.92) the keeper's Seraph, for the plinth
       } : undefined,
+      patrol: world.patrol && world.patrol.band.some((f) => Math.abs(f.x - p.x) < 34 && Math.abs(f.z - p.z) < 34) ? patrolRow(world.patrol) : undefined, // (2.115.0)
       delve: world.delve ? Object.assign({ tier: world.delve.tier, rooms: world.delve.rooms, room: world.delve.room, route: world.delve.route, seed: world.delve.seed, state: world.delve.state }, world.delve.battle ? battleSnap(world.delve) /* (2.114.0) */ : world.delve.floor ? floorSnap(world.delve) /* (2.107.0) */ : null) : null,
     };
     // The heavy parts one by one, so picking up an item resends the bag and nothing else.
@@ -319,8 +321,8 @@ export function applySnapshot(world, snap, alpha = 1) {
   const at = (o, k) => (o['p' + k] === undefined ? o[k] : o['p' + k] + (o[k] - o['p' + k]) * alpha);
   let mapChanged = false;
   const riftKey = snap.delve ? `delve:${snap.delve.seed}:${snap.delve.room}` : '';
-  { const was = world.delve && world.delve.band, now = snap.delve && snap.delve.band; if (now) for (const f of now) { const o = was && was.find((x) => x.id === f.id), near = o && !!o.down === !!f.down && Math.abs(o.x - f.x) + Math.abs(o.z - f.z) < 6; f.px = near ? o.x : f.x; f.pz = near ? o.z : f.z; } } // (2.114.0) the locals glide between pictures, as everybody does
-  world.delve = snap.delve || null;
+  const road = patrolFrom(snap.map, snap.patrol); for (const k of ['delve', 'patrol']) { const was = world[k] && world[k].band, S = k === 'patrol' ? road : snap[k], now = S && S.band; if (now) for (const f of now) { const o = was && was.find((x) => x.id === f.id), near = o && !!o.down === !!f.down && Math.abs(o.x - f.x) + Math.abs(o.z - f.z) < 6; f.px = near ? o.x : f.x; f.pz = near ? o.z : f.z; } } // (2.114.0) the locals glide between pictures, as everybody does
+  world.delve = snap.delve || null; world.patrol = road;
   world.troveOn = snap.trove || null; world.troveDigT = snap.troveDig || 0; // (1.74)
   world.tide = snap.keep ? snap.keep.tide : null; // (0.81)
   world.keepStatueShown = snap.keep ? snap.keep.statue || null : null; // (0.92)

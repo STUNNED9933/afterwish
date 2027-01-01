@@ -1,0 +1,16 @@
+// (2.121.0) A walk through a town, filmed frame by frame in the real game, with what people say as you pass.
+//   node tools/art/clips/townfilm.mjs <out dir> '{"try":"haven","from":[3,0],"walk":[[10,-0.5],[16,-0.6]],"wait":1.5,"secs":12,"zoom":0.5}'     DIST=dist W=960 H=540 FPS=30
+import { chromium } from 'playwright'; import fs from 'node:fs'; import path from 'node:path';
+const root = process.env.DIST || 'dist', out = process.argv[2], S = { try: 'haven', from: [3, 0], walk: [], secs: 10, hide: '#realm-bar, #realm-note, #hud, #hud-buttons, #ability-wrap, #hero-box, #quest-track, #minimap, #hint, #feed, #guide-switch, #calm-note, .npc-tag', ...JSON.parse(process.argv[3] || '{}') }, FPS = +(process.env.FPS || 30), per = Math.round(60 / FPS);
+const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), page = await b.newPage({ viewport: { width: +(process.env.W || 960), height: +(process.env.H || 540) } });
+page.on('pageerror', (e) => console.log('PAGEERR', e.message.slice(0, 300)));
+await page.route('**/*', (r) => { const u = new URL(r.request().url()), f = path.resolve(root, '.' + decodeURIComponent(u.pathname === '/' ? '/index.html' : u.pathname)); if (u.hostname !== 'g.local' || !fs.existsSync(f)) return r.abort(); return r.fulfill({ path: f }); });
+await page.addInitScript((G) => { localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({ graphics: G, muted: true, openingSeen: true, sizesTold: true, questTrail: false }));
+  const rn = performance.now.bind(performance); let now = 0; const q = []; performance.now = () => (window.__hold ? now : rn()); const real = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => { if (window.__hold) { q.push(f); return q.length; } return real(f); };
+  window.__holdOn = () => { now = rn(); window.__hold = true; }; window.__step = (n) => { for (let i = 0; i < n; i++) { now += 1000 / 60; const c = q.splice(0); for (const f of c) f(now); } }; }, process.env.G || 'high');
+await page.goto(`http://g.local/index.html?try=${S.try}`, { waitUntil: 'commit', timeout: 300000 });
+await page.waitForFunction(() => window.game && game.world && game.world.player && game.mode === 'play' && !game.scene.state().load, null, { timeout: 400000 });
+await page.evaluate(([x, z]) => { const p = game.world.player; p.x = p.px = x; p.z = p.pz = z; }, S.from); await page.waitForTimeout(15000); await page.addStyleTag({ content: `${S.hide} { opacity: 0 !important; }` });
+await page.evaluate(() => { __holdOn(); __step(30); }); fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true }); let leg = 0;
+for (let f = 0; f < S.secs * FPS; f++) { leg = await page.evaluate(([S, per, leg, t]) => { const w = game.world, p = w.player, to = S.walk[leg]; if (S.zoom) game.renderer.sceneView = { x: p.x + (S.ahead || 0), z: p.z, zoom: S.zoom, low: S.low || 0.42, y: 0.8 }; if (to && t > (S.wait || 0.5)) { if (Math.hypot(to[0] - p.x, to[1] - p.z) < 0.35) leg++; else if (!p.moveTarget) w.command({ type: 'move', x: to[0], z: to[1] }); } __step(per); return leg; }, [S, per, leg, f / FPS]); await page.screenshot({ path: `${out}/${String(f).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 90 }); }
+await b.close(); console.log(out, S.secs * FPS);

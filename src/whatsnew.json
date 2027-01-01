@@ -1,5 +1,13 @@
 [
  {
+  "version": "2.122.1",
+  "title": "A gentler start",
+  "items": [
+   "Enemies hit a little softer until level 10, and the meadow waits until you are ready for it.",
+   "Pip's quests on the Greenwood road give twice the experience."
+  ]
+ },
+ {
   "version": "2.122.0",
   "title": "Follow-ups worth pressing",
   "items": [

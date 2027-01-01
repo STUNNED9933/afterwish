@@ -164,6 +164,9 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A gentler start (2.122.1)
+Four new heroes played from the first minute (`tools/playtest/newplayer.py`) with the Burning unlit: two went down in the meadow at 4 and 5, where a hero used to come at 8. Nine levels of a fifth less harm (`FIRST`, src/sim/world.js), the third step of a class's own story at 5 and not 4, and Pip's two quests pay enough to reach it.
+
 ### Follow-ups worth pressing (2.122.0)
 The keys that light after the third Q were liked and worth next to nothing: the same fights with no follow-up moves at all (`NOCOMBO=1` in `test/bench-dps.mjs`) came out within a few per cent for half the paths, and better for a Berserker. What a follow-up deals, and the blows that come after it for 2.6 s, is multiplied path by path now (`FOLLOW`, src/sim/ledger.js), until they add a fifth to an average player's fight (`node tools/followfit.mjs`, `--fit`); the ledger and the field were fitted after it, so nobody is stronger on the whole.
 Locals are at work on the roads of twelve more lands (`PATROLS`, src/sim/patrols.js), each with its own people, its own cloth and its own things to say. `?try=riders`, `?try=wardens`.

@@ -228,11 +228,11 @@ ok(I.checkpointOf(9) === 0 && I.checkpointOf(10) === 10 && I.checkpointOf(12) ==
   ok(at5 === 5 && it.plus === 5, 'the anvil stops at the cap (a level 90 piece at +5)', `${at5} then ${it.plus}`);
 }
 {
-  // The Anvil: from level 10 now, with what the first pass costs given when taken
-  const w = new World({ seed: 4, mode: 'explore', cls: 'warrior', save: { v: 2, level: 10 } });
+  // The Anvil: from level 11 now ((2.121.0) it was 10: not in the same minute as the First Job), with what the first pass costs given when taken
+  const w = new World({ seed: 4, mode: 'explore', cls: 'warrior', save: { v: 2, level: 11 } });
   const s0 = w.player.scrap, g0 = w.player.gold;
   w.command({ type: 'acceptQuest', id: 'anvil' }); w.runCommands();
-  ok(w.questState('anvil') === 'active' && w.anvilOpen() && w.player.scrap === s0 + 30 && w.player.gold === g0 + 100, 'The Anvil at level 10: taken, it opens the anvil and gives the first pass\'s scrap and gold');
+  ok(w.questState('anvil') === 'active' && w.anvilOpen() && w.player.scrap === s0 + 30 && w.player.gold === g0 + 100, 'The Anvil at level 11: taken, it opens the anvil and gives the first pass\'s scrap and gold');
   up(w);
   ok((w.player.equipped.weapon.plus || 0) === 1 && w.questState('anvil') === 'ready', '...and one pass does the quest');
 }

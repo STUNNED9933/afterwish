@@ -9076,6 +9076,7 @@ export class Renderer {
     } else if (ev.type === 'fireOut') { this.burst(ev.x, 1.6, ev.z, { count: 16, color: 0x9ab0d0, speed: 2, up: 3, life: 1.1 });
     } else if (ev.type === 'fireLit') { this.burst(ev.x, 1.6, ev.z, { count: 26, color: 0xffa040, speed: 3, up: 6, life: 0.9 }); this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xffb060, from: 0.6, to: 4.5, dur: 0.6, opacity: 0.6 });
     } else if (ev.type === 'fireBreath') { this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xa8c8ff, from: 1, to: 24, dur: 1.3, opacity: 0.55 }); this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xdde8ff, from: 1, to: 15, dur: 1.1, opacity: 0.4 });
+    } else if (ev.type === 'bandHeal') { this.burst(ev.x, 1.2, ev.z, { count: 10, color: 0x9affb0, speed: 1.2, up: 4, life: 0.8 }); this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xa8ffc0, from: 0.4, to: 1.5, dur: 0.5, opacity: 0.5 });
     } else if (ev.type === 'drumBreak') {
       this.burst(ev.x, 1.4, ev.z, { count: 30, color: 0x7a4a30, speed: 6, up: 7, life: 1.1 }); this.burst(ev.x, 1.2, ev.z, { count: 16, color: 0xd8c09a, speed: 4, up: 4, life: 0.9 });
       this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xf0e0c0, from: 1, to: 11, dur: 0.8, opacity: 0.5 });

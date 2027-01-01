@@ -13309,7 +13309,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         renderer.setMap(world.map);
         hud.banner(ev.choice === 'rest' ? 'He lies down' : 'He keeps walking', ev.choice === 'rest' ? 'You have the red scarf. Take it to Pip.' : 'Tell Pip.');
         break;
-      case 'battleStart': case 'battleYours': case 'battleSay': case 'battleLot': case 'battleBig': case 'battleEnd': case 'battleNo': case 'bandHit': case 'bandWind': case 'foeWind': case 'bandDown': case 'bandAct': case 'bandBark': case 'drumBeat': case 'drumBreak': case 'fireOut': case 'fireLit': case 'fireBreath': // (2.114.0) ui/battle.js
+      case 'battleStart': case 'battleYours': case 'battleSay': case 'battleLot': case 'battleBig': case 'battleEnd': case 'battleNo': case 'bandHit': case 'bandWind': case 'foeWind': case 'bandDown': case 'bandAct': case 'bandBark': case 'drumBeat': case 'drumBreak': case 'fireOut': case 'fireLit': case 'fireBreath': case 'bandHeal': case 'landing': // (2.114.0) ui/battle.js
         if (net && ev.hero !== undefined && ev.hero !== net.pid) break; battleUi.event(ev); break;
       case 'floorStart': // (30 Dec) the floors (sim/floors.js)
         floorCard(null); hud.banner(`Floor ${ev.n}${ev.wall === 'big' ? ': a big wall' : ev.wall ? ': a wall' : ev.twist ? `: ${ev.twist}` : ''}`, ev.say || (ev.wall ? `${ev.boss} waits at the end of this one.` : 'Fill the gauge, and the blade takes you to its boss.')); sfx.wave(!!ev.wall); if (!realmOn || realmTryNow) teach('spiritfloor');
@@ -13596,7 +13596,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'festJob':
         sfx.levelUp();
-        (hud.calm ? (a, b) => hud.feedText(`${a}. ${b}`) : (a, b) => hud.banner(a, b))('Festival job done', `${ev.text}: +${ev.pay} Frostlight Lanterns.${ev.left ? ` ${ev.left} more today.` : ' That\'s all of today\'s.'}`);
+        (hud.calm || (battleUi && battleUi.on) /* (2.119.1) not across a battle */ ? (a, b) => hud.feedText(`${a}. ${b}`) : (a, b) => hud.banner(a, b))('Festival job done', `${ev.text}: +${ev.pay} Frostlight Lanterns.${ev.left ? ` ${ev.left} more today.` : ' That\'s all of today\'s.'}`);
         festivalButton();
         if (mode === 'festival') renderFestival();
         break;

@@ -1764,6 +1764,13 @@ export const QUESTS = {
     done: "Yes. It's yours. You were the child.\n\nYou were dying, and no doctor could tell us why. So your mother carried you up to the star, and she wished that nothing she loved would ever be taken from her. You were the first one it saved.\n\nDidn't you ever wonder why you always wake up here, love?",
     reward: { exp: 0.5, gold: 300, item: 4 },
   },
+  laststair: {
+    // (2.120.0) the five masters, and the Queen's own guard (sim/battles.js `stair`)
+    giver: 'wren', level: 95, minLevel: 95, after: 'stair', name: 'Five Landings', goal: { battle: 'stair' },
+    offer: "I've told them who you are. I hope you don't mind, love. I told the five by the well, because they found me crying and they wouldn't go away until I'd said why.\n\nYour mother's guard are on the last stair. She told them that nobody was to wake her, and they've been standing there ever since, and they're the best there ever were. Dame Ysolde trained them herself.\n\nThe five of them want to take you up. All of them, together. They've gone on ahead to the foot of the stair, and I don't think you could stop them if you tried.",
+    done: "He said that? You've got so tall?\n\nThat was Captain Rourke. He used to carry you round the walls on his shoulders, so that you could say good night to all the guards. You had to say it to every single one or you wouldn't go to sleep.\n\n...I'm all right. I'm all right, love. It's only that I didn't think there was anybody left who remembered you but me.",
+    reward: { exp: 1, gold: 5000, item: 5, slot: 'weapon' },
+  },
   unmade: {
     giver: 'wren', level: 100, after: 'stair', name: 'Let Her Rest', goal: { kill: 1, boss: 'boss3' },
     offer: "The creature in the Sanctum is your mother.\n\nThe star poured everything it had into you, and you were too small and too sick to hold it. It came out of you all at once and rolled down the mountain like light. It should have killed everyone. But she wished that nothing she loved would ever be taken from her, and she loved the whole kingdom. So nobody died. They stayed like this instead.\n\nPut her to rest, child. There's nobody else I can ask.",

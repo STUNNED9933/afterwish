@@ -164,6 +164,9 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The last stair (2.120.0)
+The fifth battle (`BATTLES.stair`), at level 95, with the five masters of Haven in their own bodies (`f_*.glb`, by tools/models/copy-clips.mjs), each with a round of blows of their own (`kit`); Matron Bellamy's blows mend whoever needs it most (`heal`). A fight in four landings (`stages`, `stageStep`): beat whoever keeps one and one of the five stays to hold it, with enemies of their own coming round behind (`rear`: in nobody's tally), and the rest go on, until the hero is alone at the top. `raise`: the fallen are got up again once the hero has felled so many.
+
 ### The storm bell (2.119.0)
 The fourth battle beside the locals (`BATTLES.roof`), at level 72, with one man in it: Kestrel Vane, the Master of the Bow, in his own body (`f_kestrel.glb`: his model at the well with an archer's moves put on it by tools/models/copy-clips.mjs; `body` in a band's entry), so that it is seen what a master can do. He fells twelve without moving his feet (`FORMS.hawk`, two arrows in a second), then runs out (`spent`) until the hero has felled sixty (`found`). The enemy is a new one (`stormfetch`): it dives nineteen metres in a straight line, shown a second ahead, and lies open for two seconds where it lands. The bell is a model of our own (tools/models/props.py stormbell). In a battle the quest's line of lights leads to the drum in front or to the nearest fire that is out (`lead`, ui/battle.js).
 

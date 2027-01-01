@@ -1,5 +1,15 @@
 [
  {
+  "version": "2.120.0",
+  "title": "The last stair",
+  "items": [
+   "A new quest from Elder Wren at level 95: all five masters by the well go with you up the last stair.",
+   "Watch them fight together. Then go up landing by landing, and one of them stays behind to hold each.",
+   "The festival no longer puts its banner across a battle.",
+   "The White Pass at night is a little easier to see."
+  ]
+ },
+ {
   "version": "2.119.0",
   "title": "The storm bell",
   "items": [

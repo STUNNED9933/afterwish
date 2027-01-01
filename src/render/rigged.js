@@ -2865,6 +2865,7 @@ function warp(keys, t) {
  */
 /** Which model a hero wears (0.42): a rogue with a subclass becomes the ninja. */
 // (2.119.0) the masters as fighters: their own bodies, with the keep's moves (tools/models/copy-clips.mjs)
+for (const [k, c, g] of [['ysolde', 'warrior', 'f'], ['sable', 'rogue', 'f'], ['halvard', 'mage', 'm'], ['seer', 'mage', 'f']]) Object.defineProperty(RIGGED, `hero_f_${k}`, { get: () => ({ ...RIGGED[`hero_${c}`], ...(c === 'rogue' ? OLD_ROGUE_GAIT : null), url: `models/f_${k}.glb`, gender: g, ...(k === 'seer' ? { hue: 0.3, sat: 1 } : null) /* (Matron Bellamy's coat is red: creatures.js m_mender) */ }), enumerable: true, configurable: true }); // (2.120.0)
 Object.defineProperty(RIGGED, 'hero_f_kestrel', { get: () => ({ ...RIGGED.hero_archer, url: 'models/f_kestrel.glb', gender: 'm' }), enumerable: true, configurable: true });
 for (const c of ['warrior', 'archer', 'mage', 'rogue']) {
   for (const g of ['m', 'f']) {

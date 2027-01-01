@@ -164,6 +164,9 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Right beside the watch (2.115.1)
+`?try=roads` opened in the middle of the Greenwood Trail with nobody in sight. It puts the hero 7 m from Ned and Tully now (`realm` `do: 'roads'`), and the test measures it.
+
 ### The watch is out on the roads (2.115.0)
 The same people as at the Dusk Gate, always there to measure yourself by: two of the watch each on the Greenwood Trail, in the Spitter Fen and on the Ashen Ridge (`src/sim/patrols.js`), going round the four camps nearest the way in and fighting whoever lives there with the battles' own code. In four minutes of test play beside them an average hero felled about 250 and the two of them 1 to 12; left alone they fell about six a minute. They take nobody's fight (an enemy the hero strikes is the hero's from then on), nothing is paid for what they fell, and nobody beats them. A remark at most every 24 seconds, about what you have just done in front of them. `?try=roads`. `test/patrols.test.mjs`.
 

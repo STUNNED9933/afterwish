@@ -11,6 +11,7 @@ Ko Ko, 12:01 to 12:03: players never see how strong the locals are, so they have
 - 2.114.0: `src/sim/battles.js`, the first battle (the Dusk Gate, level 8, quest `duskbell`). `?try=battle`. `node tools/battlefit.mjs`. `/tmp/work/battle.py` films it.
 - 2.114.0 live 13:45 with the link sent to him. 2.115.0 (sent for release about 14:00): two of the watch each on the Greenwood Trail, in the Fen and on the Ridge (`src/sim/patrols.js`, `?try=roads`); the battle's crowd pays half what it did; the quest gives Captain Oda's helmet.
 - 2.115.0 live 14:30, site and server. 2.115.1 released about 15:50: `?try=roads` opens beside Ned and Tully (it opened where they were out of sight, so the link was not given to him yet); they step in when a camp is after you (`patrolTakes`), and never take one that was sent after you (no `home`). Suite 62 clean but for that last, seen to. Played by newplayer: Samurai 62 to 68 (one fall, the Mycelord), Sharpshooter 76 to 82 (0 bad).
+- 2.115.1 live 16:20, site and server; `?try=roads` checked on the live site. 2.115.2 released 17:02 (Multi Kill and quest counts clear of the cards, `src/ui/undercards.js`; suite 63 clean). Played: Dawnwing 86 to 92, Ley Mage 92 to 98 and The Unmade (no falls). The newplayer's "STUCK" there is only a boss fight of four minutes.
 - Next: his word on the first; then the others (the plan is in the private repo, `notes/story/battles-review.md`); then locals fighting on the ordinary maps with the same code (`bandStep`), as a constant measure.
 
 ## 30 December 2026, evening: 2.104.0

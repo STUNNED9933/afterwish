@@ -986,6 +986,7 @@ function start(hot = {}) {
     if (autoWalk.last) autoWalk.endAt = { x: T.x, z: T.z, r: Math.max(1.5, (T.r || 2) - 0.5) };
   }
   const beenTo = new Set(); // (2.112.4) the places whose name has stood across the screen since the game was opened
+  const oreSaid = new Set();
   let mkEl = null, mkT = 0; // (2.14.6) the Multi Kill line
   let comboT = 0; // (2.15.2) the kill streak's counter, hidden when the streak lapses
   // (2.14.14) Drink for me (Settings): a potion for you when health or mana runs low, sent as the 1 and 2 keys send them,
@@ -12228,7 +12229,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         hud.feedText(`You wake in ${world.map ? world.map.name : 'town'}.`);
         break;
       case 'skillPoint':
-        if (!ev.ally) { sfx.rankUp(); hud.feedText(`A skill point earned (${ev.have} to spend).`); }
+        if (!ev.ally) { sfx.rankUp(); if (!hud.calm) hud.feedText(`A skill point earned (${ev.have} to spend).`); }
         break;
       case 'petNamed':
         if (!ev.ally) { sfx.ui(); hud.feedText(ev.name ? `Your companion answers to ${ev.name} now.` : 'Your companion has no name again.'); }
@@ -12247,6 +12248,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
         break;
       case 'multiKill': { // (2.14.6) MapleStory's Multi Kill: the count and its bonus, over the fight, one line a sweep
         if (ev.ally) break; // (a friend's is theirs to see)
+        { const B = $('banner'); if (ev.n < 6 && B.classList.contains('show') && !B.classList.contains('rare')) break; } // (2.113.1) a small one does not cover a banner being read
         if (!mkEl) { mkEl = document.createElement('div'); mkEl.id = 'multi-kill'; document.body.appendChild(mkEl); }
         // (2.21.0) Ko Ko, 23 December 2026: "the multi kill and other text pop ups are not very good. looks too plain.
         // please make sure any text has a nice style and maybe even some icons". A badge of our own: the words on a
@@ -13006,7 +13008,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
           if (!AT_BOSS.has(ev.id) || bossHere(ev.id)) later(700, () => playMoment(`${ev.id}:start`));
         } else if (ev.what === 'ready') {
           const giverMap = QUESTS[ev.id] && NPCS[QUESTS[ev.id].giver] && NPCS[QUESTS[ev.id].giver].map; // (1.7) Chapter 2's people are in Sunmere
-          const done = () => { sfx.questReady(); const say = () => hud.banner(ev.name, `Done. Return to ${ev.giver} in ${giverMap && MAPS[giverMap] ? MAPS[giverMap].name : 'Haven'}`); later(160, () => { if (mkEl && mkEl.classList.contains('on')) later(1500, say); else say(); }); }; // (1.4.1) (2.112.4) after a Multi Kill, not on top of it
+          const done = () => { sfx.questReady(); const say = () => hud.banner(ev.name, `Done. Return to ${ev.giver} in ${giverMap && MAPS[giverMap] ? MAPS[giverMap].name : 'Haven'}`); later(160, say); }; // (1.4.1) (2.112.4) after a Multi Kill, not on top of it (ui/hud.js banner)
           const key = `${ev.id}:ready`;
           if (MOMENTS[key] && !momentsSeen.has(key) && readyHere(ev.id)) {
             // (1.13.8) a scene first (after a boss: once its fall has been seen), and only when it has played out, "Done":
@@ -13569,7 +13571,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'festJob':
         sfx.levelUp();
-        hud.banner('Festival job done', `${ev.text}: +${ev.pay} Frostlight Lanterns.${ev.left ? ` ${ev.left} more today.` : ' That\'s all of today\'s.'}`);
+        (hud.calm ? (a, b) => hud.feedText(`${a}. ${b}`) : (a, b) => hud.banner(a, b))('Festival job done', `${ev.text}: +${ev.pay} Frostlight Lanterns.${ev.left ? ` ${ev.left} more today.` : ' That\'s all of today\'s.'}`);
         festivalButton();
         if (mode === 'festival') renderFestival();
         break;
@@ -14457,6 +14459,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         break;
       case 'miscGot':
         sfx.pickup(ev.id === 'lantern' ? 1 : 4);
+        if (ev.craft) { if (oreSaid.has(ev.id)) break; oreSaid.add(ev.id); } // (2.113.1) enough for a piece: said once a visit, not at every twelve more
         hud.feedText(ev.craft ? `${MISC[ev.id] ? MISC[ev.id].name : ev.id}: ${ev.total}, enough for a piece at the Anvil.` : `Found: ${MISC[ev.id] ? MISC[ev.id].name : ev.id} (you have ${ev.total}).`); // (gear rework, stage 4) Ore says so only when there is enough to craft
         break;
       case 'streak':
@@ -14518,7 +14521,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         hud.banner(`Level ${ev.level}${ev.burnt ? ' · Burning' : ''}`, unlocked[0] || (msNear ? `${ms.level - ev.level} to the level ${ms.level} milestone: ${milestoneSays(ms)}` : world.tree && world.tree() ? (world.treePoints() > 0 ? `${world.treePoints()} skill point${world.treePoints() === 1 ? '' : 's'} to spend: Skills (${slotKey('talents') || 'L'})` : 'Every skill point spent') : shards === 0 ? 'A skill point: spend it in Skills (L)' : `A skill shard · ${shards} of ${CONFIG.SKILL_SHARDS} toward the next skill point`)); // (2.5.3) the points waiting, not the old Shift tip
         sfx.levelUp();
         if (world.mode === 'explore') persist();
-        if (p.skillPoints > 0) hud.hint(`You have ${p.skillPoints} unused skill point${p.skillPoints === 1 ? '' : 's'}. Open Skills (L) to learn or level a skill, or press Auto Assign to spend them all.`, 6); // (2.5.3) Ko Ko: remind players about unused skill points (it was a once-only tip about holding Shift)
+        if (p.skillPoints > 0 && !(world.newSkillsWaiting && world.newSkillsWaiting())) hud.hint(`You have ${p.skillPoints} unused skill point${p.skillPoints === 1 ? '' : 's'}. Open Skills (L) to learn or level a skill, or press Auto Assign to spend them all.`, 6); // (2.5.3) Ko Ko: remind players about unused skill points (it was a once-only tip about holding Shift)
         if (ev.level === TAB_LEVEL_UI.j4 && p.spec && world.tree && world.tree()) later(2600, () => jobCard('4th Job', `${SPECS[p.spec] ? SPECS[p.spec].name : ''}`.trim() || 'The 4th Job', 'Level 100: the 4th Job\'s skills open on your skill page. Learn them with your points.', 'j4')); // (2.6.3) it came with no word at all
         if ((ev.level === JOB1.level && !p.job1) || (ev.level === CONFIG.SPEC_LEVEL && !p.spec)) later(4200, () => teach('jobadv')); // (15 Dec) the first job advancement waiting: guided, once
         if (ev.level === CONFIG.SPEC_LEVEL && !p.spec) later(1800, () => hud.rare('Your Second Job is waiting', world.specNeedsTrial() ? 'Your instructor in Haven sets a trial. Pass it and you choose a subclass, then its skills one at a time. Elder Wren has something to tell you about it.' : 'You can choose a subclass now, with your instructor by the well in Haven, and its skills come with it.')); // (1.98) it was a hint

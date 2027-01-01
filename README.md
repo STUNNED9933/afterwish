@@ -164,6 +164,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A fairer first floor (2.113.1)
+An Archer of 12 played by `newplayer.py` ran out of Floor 1's five minutes at 58%. The floors were fitted on paths with every skill (`tools/floorfit.mjs`), and since 2.112.0 a hero of 10 has one. `tools/floorstart.mjs` (new) plays the first floors as the five classes, before any path, with the skills they have by then: Floor 1 took them 170 to 330 s. `FLOOR_FIT` 1 to 3 eased: 135 to 205 s at the worst now (`test/floors.test.mjs`). `tools/bladefit.mjs`, which floorfit needs, had been taken away with the old halls; it is back, without them.
+`hud.banner` waits for a Multi Kill to clear whoever calls it, and a small Multi Kill does not cover a banner; a new hero is told of skill points to spend by the thought over their head alone; a Festival job is a line of news for them; "enough for a piece at the Anvil" is said once a visit.
+
 ### The climb from 160 to 200 (2.113.0)
 `tools/blowshare.mjs` (new) says what part of a typical hero's health one ordinary blow takes on every map: 10 to 20% from 100 to 155, then 2 to 8% in the Deep, 19 to 41% where Lacuna begins, and 2 to 7% in Caelum. `FIELD_DMG` (levels200.js) brings 160 to 200 to 10 to 15% (the Seam and the Loosening, already gentle in play, are left at about 20%); bosses keep their own numbers. Played out by `tools/threat.mjs` with five paths: about one bar of health lost a minute on every map, a fall about every seventeen minutes, where the Glade had one every two. `test/blowshare.test.mjs` holds the line.
 Packs stopped at 180 (`CONFIG.PACK.maxLevel`): from 181 a hero met one enemy at a time, 41 kills a minute after 140, and a level that had taken about 5 minutes took 14 to 29. Packs go to 200 now; `PACK.high` is what one of them pays there (EXP 0.45, loot 0.3), so a level takes about 7 to 20 minutes and gear is found as often as it was. Caelum's own four maps have their own camps and are as they were.

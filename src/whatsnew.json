@@ -1,5 +1,14 @@
 [
  {
+  "version": "2.113.1",
+  "title": "A fairer first floor",
+  "items": [
+   "The first three floors of the Sleeping Blade are easier. They were set for heroes with every skill, so a new one could run out of time.",
+   "Every banner waits for a Multi Kill to clear, so you can read both.",
+   "New heroes hear about unspent skill points once, from the thought over their head, and not in four places."
+  ]
+ },
+ {
   "version": "2.113.0",
   "title": "The climb from 160 to 200",
   "items": [

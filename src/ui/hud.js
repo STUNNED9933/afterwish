@@ -1429,7 +1429,7 @@ export class Hud {
       canRank = canRank || show;
     }
     const pts = p.skillPoints > 0 && Object.keys(p.ranks).some((k) => p.ranks[k] < CONFIG.MAX_RANK) ? `${p.skillPoints} skill point${p.skillPoints === 1 ? '' : 's'}` : `${p.beyondPts} Beyond point${p.beyondPts === 1 ? '' : 's'}`; // (1.8)
-    const note = canRank ? (world.tree && world.tree() ? `${pts}: open Skills (L)` /* (skills rework) */ : `${pts} · Shift or Alt + ${ABILITY_SLOTS.map((k) => slotKey(k)).join(' ')}`) : '';
+    const note = canRank && !(this.calm && world.newSkillsWaiting && world.newSkillsWaiting()) /* (2.113.1) the thought over their head says it */ ? (world.tree && world.tree() ? `${pts}: open Skills (L)` /* (skills rework) */ : `${pts} · Shift or Alt + ${ABILITY_SLOTS.map((k) => slotKey(k)).join(' ')}`) : '';
     if (note !== this.lastNote) {
       this.lastNote = note;
       $('sp-note').textContent = note;
@@ -3161,6 +3161,8 @@ export class Hud {
 
   banner(title, sub = '', rare = false) {
     const el = $('banner');
+    clearTimeout(this.bannerLater);
+    { const mk = $('multi-kill'); if (mk && mk.classList.contains('on')) { this.bannerLater = setTimeout(() => this.banner(title, sub, rare), 500); return; } } // (2.113.1) every banner waits for a Multi Kill to clear: the Festival's and a level's lay under it
     if (!rare && el.classList.contains('rare') && this.rareUntil > performance.now()) return; // an ordinary banner does not push a rare one off the screen
     el.classList.toggle('rare', !!rare);
     if (rare) this.rareUntil = performance.now() + 5500; // (1.103.1) five and a half seconds (it was seven)

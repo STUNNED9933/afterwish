@@ -67,6 +67,11 @@ with sync_playwright() as pw:
         if int(game_t) // 60 != getattr(sys, '_m', -1): sys._m = int(game_t) // 60; say(at(), 'minute', s['map'], round(s['x']), round(s['z']), 'lv', s['lv'], round(s['xp'] or 0), s['mode'], 'near', s['near'] and (s['near']['type'], round(s['near']['d'])), 'walk', s['walk'], len(s['Q']), s['mem'], 'MB', s['gpu'], round(time.time() - T0), 's real')
         if game_t - fresh > 60: fresh = game_t; giveup = {k: v for k, v in giveup.items() if ' / ' in k}
         if s['lv'] != lv: say(at(), 'level', s['lv']); lv = s['lv']
+        # a fishing quest: in the bush by the pool it casts and hooks, as a player does, and does not pick a fight
+        fs = J("() => { const w = game.world, p = w.player; if (!p || !p.angler || !w.interactables) return null; const near = w.interactables().find((o) => o.kind === 'pool' && Math.hypot(o.x - p.x, o.z - p.z) < (o.r || 3) + 4); const on = Object.entries(p.quests || {}).some(([, q]) => q.s === 'active') && (document.querySelector('.qt') || {}).textContent; return near && /fish/i.test(on || '') ? (p.fishing ? p.fishing.state : 'none') : null; }")
+        if fs and s['mode'] == 'play':
+            if fs in ('none', 'bite', 'fight'): pg.keyboard.press('f')
+            step(0.6); continue
         g = (s['Q'], s['lv'], s['map'], s['job'])
         if repr(g) != sig: sig = repr(g); moved = game_t; giveup = {k: v for k, v in giveup.items() if ' / ' in k}
         if game_t - moved > 180:

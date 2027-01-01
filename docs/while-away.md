@@ -9,6 +9,7 @@ His own requests first. Then: 1 play it as a player (most important), 2 readable
 Ko Ko, 12:01 to 12:03: players never see how strong the locals are, so they have nothing to measure themselves by; cutscenes of NPC armies struggling, then the player; the NPCs must do real damage. And "melee", not "up close".
 - 2.113.3: melee/ranged, physical/magic on the path cards; Go finds Edric.
 - 2.114.0: `src/sim/battles.js`, the first battle (the Dusk Gate, level 8, quest `duskbell`). `?try=battle`. `node tools/battlefit.mjs`. `/tmp/work/battle.py` films it.
+- 2.114.0 live 13:45 with the link sent to him. 2.115.0 (sent for release about 14:00): two of the watch each on the Greenwood Trail, in the Fen and on the Ridge (`src/sim/patrols.js`, `?try=roads`); the battle's crowd pays half what it did; the quest gives Captain Oda's helmet.
 - Next: his word on the first; then the others (the plan is in the private repo, `notes/story/battles-review.md`); then locals fighting on the ordinary maps with the same code (`bandStep`), as a constant measure.
 
 ## 30 December 2026, evening: 2.104.0

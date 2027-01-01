@@ -11,14 +11,15 @@ export const RATINGS = [
   ['ctl', 'Control', '#d3a4ff', '<path d="M9.500 14.500l5-5"/><path d="M11 7.500l2-2a4 4 0 0 1 5.500 5.500l-2 2M13 16.500l-2 2A4 4 0 0 1 5.500 13l2-2"/>', 'Slowing, holding, pulling, and shielding others.'],
   ['diff', 'Difficulty', '#d8cfbd', '<path d="M12 3l2.700 5.900 6.300.7-4.700 4.300 1.300 6.300L12 17l-5.600 3.200 1.300-6.300L3 9.600l6.300-.7z"/>', 'How much there is to master.'],
 ];
-const NEAR = '<path d="M14 4h6v6L10 20l-2-2-3 3-2-2 3-3-2-2z"/>', FAR = '<path d="M5 4c9 1 14 6 15 15"/><path d="M5 4L20 19M4 20L17 7M4 20v-4M4 20h4"/>', BOTH = '<circle cx="12" cy="12" r="7.500"/><circle cx="12" cy="12" r="2.500"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>';
-/** Where each path fights, and what it is in a party. */
+// Ko Ko, 1 January 2027: "please change up close with melee as it is clearer ... physical melee, magic range, physical ranged, magic melee". Measured, not guessed: the school of each path's blows and how far off they land.
+const SWORD = '<path d="M20 4l-9.500 9.500"/><path d="M14.500 4H20v5.500"/><path d="M7 11l6 6M9.500 14.500L5 19"/>', BOW = '<path d="M6 3c9 1 14 6 15 15"/><path d="M6 3L21 18"/><path d="M3 21L15 9M3 21v-4M3 21h4"/>', STAFF = '<path d="M4 21L14 11"/><path d="M17 2.500l1.300 3.700L22 7.500l-3.700 1.300L17 12.500l-1.300-3.700L12 7.500l3.700-1.300z"/>', WING = '<path d="M5 20L16 9"/><path d="M12.500 5.500l6 6"/><path d="M19 2.500l.9 2.600 2.600.9-2.600.9L19 9.500l-.9-2.600-2.600-.9 2.600-.9z"/>';
+/** The four ways of fighting: words, picture, colour. */
+export const WAY = { pm: ['Physical melee', SWORD, '#ffb37a'], pr: ['Physical ranged', BOW, '#ffb37a'], pb: ['Physical, any range', SWORD, '#ffb37a'], mm: ['Magic melee', WING, '#c3a8ff'], mr: ['Magic ranged', STAFF, '#c3a8ff'] };
+/** How each path fights, and what it is in a party. */
 export const ROLE = {
-  berserker: ['Up close', NEAR, 'Fighter'], bulwark: ['Up close', NEAR, 'Guardian'], samurai: ['Up close', NEAR, 'Duelist'],
-  sharpshooter: ['From afar', FAR, 'Marksman'], windrunner: ['From afar', FAR, 'Skirmisher'], grovekeeper: ['From afar', FAR, 'Summoner'],
-  assassin: ['Up close', NEAR, 'Finisher'], shadowdancer: ['Up close', NEAR, 'Trickster'], corsair: ['Near and far', BOTH, 'Gambler'],
-  pyromancer: ['From afar', FAR, 'Destroyer'], frostbinder: ['From afar', FAR, 'Controller'], leymage: ['From afar', FAR, 'Artillery'],
-  whalesinger: ['Near and far', BOTH, 'Healer'], soulstitcher: ['Near and far', BOTH, 'Healer'], dawnwing: ['Up close', NEAR, 'Healer'],
+  berserker: ['pm', 'Fighter'], bulwark: ['pm', 'Guardian'], samurai: ['pm', 'Duelist'], sharpshooter: ['pr', 'Marksman'], windrunner: ['pr', 'Skirmisher'], grovekeeper: ['pr', 'Summoner'],
+  assassin: ['pm', 'Finisher'], shadowdancer: ['pm', 'Trickster'], corsair: ['pb', 'Gambler'], pyromancer: ['mr', 'Destroyer'], frostbinder: ['mr', 'Controller'], leymage: ['mr', 'Artillery'],
+  whalesinger: ['mr', 'Healer'], soulstitcher: ['mr', 'Healer'], dawnwing: ['mm', 'Healer'],
 };
 /** How far down its painting each path's face is (of the whole height): the card's window is shallow, and a face stands in it whatever the window's height. */
 export const FACE = { berserker: 0.32, bulwark: 0.2, samurai: 0.22, sharpshooter: 0.22, windrunner: 0.2, grovekeeper: 0.34, assassin: 0.22, shadowdancer: 0.2, corsair: 0.23, pyromancer: 0.22, frostbinder: 0.2, leymage: 0.24, whalesinger: 0.15, soulstitcher: 0.27, dawnwing: 0.41 };
@@ -31,7 +32,7 @@ export function ratingsHtml(R) {
     + `<div class="pc-bar" role="img" aria-label="${name} ${say(R[k])} out of 5">${[0, 1, 2, 3, 4].map((i) => `<u style="--f:${Math.max(0, Math.min(1, R[k] - i))}"></u>`).join('')}</div><b>${say(R[k])}</b></div>`).join('')}</div>`;
 }
 /** Where it fights and what it is, in two small marks. */
-export function roleHtml(id) { const r = ROLE[id]; return r ? `<div class="pc-role"><span>${ico(r[1])}${r[0]}</span><span>${r[2]}</span></div>` : ''; }
+export function roleHtml(id) { const r = ROLE[id], w = r && WAY[r[0]]; return r ? `<div class="pc-role"><span class="pc-way" style="--wc:${w[2]}">${ico(w[1])}${w[0]}</span><span>${r[1]}</span></div>` : ''; }
 /** The path's emblem: its great skill's icon, in a ring of its colour. */
 export const emblemHtml = (sp) => { const g = (sp.kit || {}).r; return g ? `<div class="pc-emblem"><img src="icons/${g.icon}.webp" alt="" draggable="false"></div>` : ''; };
 /** The trait shown on the card: the first whose picture is not one of the skills' beside it. */

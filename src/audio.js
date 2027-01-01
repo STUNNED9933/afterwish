@@ -897,6 +897,9 @@ export class Sfx {
     if (wet && this.verbIn) this.sampler.play(inst, midi, t, dur, vol * wet, this.verbIn);
     return true;
   }
+  /** (2.117.0) A great drum some way off (a battle's: sim/battles.js); `hard`: the blow that ends the round. */
+  drum(hard) { if (!this.note('taiko', hard ? 31 : 36, { vol: hard ? 0.42 : 0.24, wet: 0.55 })) this.tone(hard ? 62 : 80, 0.5, { type: 'sine', vol: hard ? 0.28 : 0.16, slide: -18 }); }
+  drumBreak() { this.note('taiko', 29, { vol: 0.6, wet: 0.6 }); this.clip('dd_stone1', { vol: 0.5 }); this.clip('creak1', { vol: 0.5, delay: 0.1, rate: 0.8 }); this.noise(0.7, { vol: 0.25, freq: 900, slide: -700 }); }
   levelUp() {
     // (1.9.39) once in a while, however many come together
     if (!this.ctx || this.ctx.currentTime - (this.levelAt ?? -9) < 0.6) return;

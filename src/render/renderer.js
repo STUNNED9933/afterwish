@@ -7740,7 +7740,7 @@ export class Renderer {
       }
     };
     place(this.targetRing, p.targetId, true);
-    place(this.hoverRing, this.hoverId !== p.targetId ? this.hoverId : null, false);
+    place(this.hoverRing, this.hoverId !== p.targetId && !(world.delve && world.delve.battle && world.delve.state === 'watch') ? this.hoverId : null, false); // (2.117.0) not in a scene: it stood round whoever was in the middle of the picture
   }
 
   /**
@@ -9058,6 +9058,12 @@ export class Renderer {
       this.burst(ev.x, 2, ev.z, { count: 40, color: 0x5a4a3a, speed: 6, up: 7, life: 1.2 });
       this.burst(ev.x, 1.5, ev.z, { count: 20, color: 0xff7a3a, speed: 5, up: 5, life: 0.8 });
       this.shake = Math.max(this.shake, 0.5);
+    } else if (ev.type === 'drumBeat') { // (2.117.0) a drum with nobody at it: it jumps, and the dust goes out from it
+      const v = this.views.get(ev.id); if (v && v.rig && v.rig.beat) v.rig.beat(ev.hard ? 1.6 : 1);
+      this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xd8b890, from: 1.2, to: ev.hard ? 6 : 3.6, dur: ev.hard ? 0.7 : 0.5, opacity: ev.hard ? 0.34 : 0.18 });
+    } else if (ev.type === 'drumBreak') {
+      this.burst(ev.x, 1.4, ev.z, { count: 30, color: 0x7a4a30, speed: 6, up: 7, life: 1.1 }); this.burst(ev.x, 1.2, ev.z, { count: 16, color: 0xd8c09a, speed: 4, up: 4, life: 0.9 });
+      this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xf0e0c0, from: 1, to: 11, dur: 0.8, opacity: 0.5 });
     } else if (ev.type === 'troopFall') {
       this.burst(ev.x, 1, ev.z, { count: 12, color: 0xff3d4f, speed: 3, up: 3, life: 0.6 });
     } else if (ev.type === 'miracle') {

@@ -79,6 +79,7 @@ export const MOODS = {
   // Warden's Keep (0.41): cold moonlight over the ruins, so the stones read.
   moon: { sky: 1.35, skyTint: 0xa8bcff, bounce: 0x22222c, sun: 2.4, sunColor: 0xc8d8ff, hero: 30, haze: 0x3a4258, hazeMix: 0.5, near: 40, far: 112, vignette: 0.26, bloom: 0.4 },
   eventide: { sky: 1.5, skyTint: 0xc4c8f4, bounce: 0x4a3a34, sun: 2.9, sunColor: 0xffbe86, hero: 26, haze: 0xb07a62, hazeMix: 0.72, near: 34, far: 112, vignette: 0.26, bloom: 0.5 }, // (2.114.0) the sun going down behind the road to the Keep
+  torchlight: { sky: 1.9, skyTint: 0xb4b8e6, bounce: 0x5a4030, sun: 3.3, sunColor: 0xffc890, hero: 44, haze: 0x5a4a58, hazeMix: 0.5, near: 38, far: 116, vignette: 0.24, bloom: 0.5 }, // (2.117.0) the Keep's yard with every fire lit
   night: { sky: 1.35, skyTint: 0xa8baff, bounce: 0x241e2a, sun: 2.5, sunColor: 0xffe0c0, hero: 70, haze: 0x000000, hazeMix: 0, near: 34, far: 92, vignette: 0.32, bloom: 0.55 },
   // (1.22) Lacuna's own skies
   dawn: { sky: 1.5, skyTint: 0xffd8d0, bounce: 0x6a4a3a, sun: 3.0, sunColor: 0xffc8a0, hero: 10, haze: 0xe8c0b8, hazeMix: 0.7, near: 36, far: 120, vignette: 0.16, bloom: 0.45 },

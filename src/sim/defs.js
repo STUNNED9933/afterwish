@@ -224,6 +224,11 @@ Object.assign(ENEMIES, {
     hp: 300, speed: 0, radius: 0.7, height: 1.8, exp: 0, poise: 99, parryStun: 0, drop: 0, cost: 0, ai: 'static', still: true, summon: true, atkCd: [99, 99],
     attacks: [{ name: 'none', shape: 'arc', trigger: -1, range: 0, angle: 0, windup: 1, recover: 1, dmg: 0, parryable: true, lockAt: 0 }],
   },
+  wardrum: { // (2.117.0) a drum of the Keep's (sim/battles.js): it stands there, and calls
+    name: 'War drum', model: 'golem', look: { scale: 1, colors: [0x7a4a30, 0x3a3a44] },
+    hp: 400, speed: 0, radius: 1.35, height: 2.7, exp: 0, poise: 99, parryStun: 0, drop: 0, cost: 0, ai: 'static', still: true, summon: true, atkCd: [99, 99],
+    attacks: [{ name: 'none', shape: 'arc', trigger: -1, range: 0, angle: 0, windup: 1, recover: 1, dmg: 0, parryable: true, lockAt: 0 }],
+  },
   wishthief: {
     name: 'Wishthief', model: 'grunt', look: { scale: 0.72, colors: [0xffcf5a, 0x5a3a12, 0xfff2c0] },
     hp: 110, speed: 5, radius: 0.5, height: 1.2, exp: 40, poise: 99, parryStun: 0, drop: 0, cost: 0, ai: 'thief', thief: true, atkCd: [99, 99],

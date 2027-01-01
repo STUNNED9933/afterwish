@@ -51,6 +51,7 @@ export const CREATURES = {
   wishthief: { model: 'e_wishthief', height: 1.3 }, // (0.53)
   wishling: { model: 'p_wishling', height: 1.0, float: 0.9 }, // (0.53) a floating light: a prop, bobbing
   wishstar: { model: 'p_wishstar', height: 1.9, float: 1.0, spin: 0.6 }, // (0.53) the Unmade's wish-stars
+  wardrum: { model: 'p_wardrum', height: 2.9, yaw: Math.PI }, // (2.117.0) a drum of the Keep's (tools/models/props.py wardrum), struck by nobody
   trove_ice: { model: 't_icespire', height: 3.2, tint: 0xd8f2ff }, // (1.74) a glacier blade's ice (sim/troves.js)
   edric: { model: 'e_edric', height: 2.4 }, // (0.53) Edric of the Blue Trim (a knight, by name)
   courtguard: { model: 'e_courtguard', height: 2.4 },
@@ -294,7 +295,7 @@ export const PEOPLE = {
 // The models that ship (assets/models/<id>.glb). A type whose model is not here yet keeps its
 // hand-built body, without asking the server for a file that is not there.
 Object.assign(CREATURES, FAR_CREATURES); // (level 200) the Far Lands' people (farlook.js)
-export const SHIPPED = new Set(['bk_lookback', 'bk_cairnlord', 'bk_circlekeeper', 'bk_ashmother', 'bk_ondra', 'bk_breachlord', 'bk_seneschal', 'bk_lampcalls', 'bk_heartwood', 'bk_namecaller', 'bk_stareater', 'bk_aurel', 'bk_stairwarden', 'bk_oldwant', 'n_neve', 'p_mira', 'p_liesl', 'p_ysolde', 'p_hobb', 'p_wenna', 'p_ide', 'p_kesh', 'p_ilka', 'p_sabine', 'p_corra', 'p_daro', 'r_marigold_ilse', 'r_marigold_juni', 'r_marigold_rowan', 'r_seer', 'r_gate_guard', 'r_elder_assassin', 'r_elder_berserker', 'r_elder_pyromancer', 'r_hooded_agent', 'r_scholar_f', 'r_scholar_m', 'r_traveller_archer', 'r_traveller_mage', 'r_traveller_rogue', 'r_traveller_warrior', 'r_wayfarer_corsair', 'r_wayfarer_grovekeeper', 'r_wayfarer_samurai', 'b_lantern', 'b_grindstone', 'b_hollowmaw', 'b_sablewing', 'b_hollowcrown', 'n_hs_tove', 'n_la_wend', 'n_lr_mirren', 'n_sg_dalia', 'n_cw_bran', 'n_cw_odo', 'n_hs_arne', 'n_la_corin', 'n_sg_nilo', 'n_wb_corrin', 'n_wb_tam', 'n_cw_hesta', 'n_cw_marta', 'n_hs_ingrid', 'n_hs_sunna', 'n_la_ansel', 'n_la_ilse', 'n_sg_sefa', 'n_wb_brisa', 'n_lr_osk', 'n_lr_pell', 'n_sg_tavi', 'n_wb_marlo', 'n_lr_hush', 'b_warden', 'b_mycelord', 'b_unmade', 'b_herald', 'b_asker', 'n_wren', 'n_bram', 'n_odile', 'n_pip', 'e_husk', 'e_knight', 'e_wraith', 'e_golem', 'e_imp', 'e_shaman', 'e_sporecap', 'e_crusher', 'e_spitter', 'e_courtguard', 'e_glassbound', 'e_wolf', 'e_stalker', 'e_scarab', 'e_wishthief', 'e_oathshade', 'e_heraldguard', 'e_edric', 'p_wishling', 'p_wishstar', 'n_lark', 'n_tomas', 'n_merchant', 'b_cinder', 'b_undertow', 'b_rootmother', 'b_choir', 'b_stillness', 'e_ashwalker', 'e_unnamed', 'e_rootbound', 'e_echo', 'e_hush', 'e_answered', 'e_cantor', 'e_thurifer', 'e_colossus', 'e_veiled', 'p_wishmote', 'b_ianitor', 'b_arbiter', 'b_desiderium', 'b_fiat', 't_thief', 't_cinderling', 't_veilbearer', 't_gatebreaker', 't_tidecaller', 't_mourner', 'v_farmer_m', 'v_farmer_f', 'v_elder_m', 'v_elder_f', 'v_miner_m', 'v_child', 'e_thornhog', 'l_vesper', 'l_rowan', 'l_ilse', 'l_juni', 'l_sorrel', 'l_odile', 'l_wren', 'l_dace', 'l_thessaly', 'l_maelis', 'b_clockless', 'e_hourglass', 'b_orison', 'b_weight', 'n_master_warrior', 'n_master_archer', 'n_master_rogue', 'n_master_mage']); // (1.10) Maelis; (1.11) the Clockless, the Hourglass Sentinel
+export const SHIPPED = new Set(['p_wardrum', 'bk_lookback', 'bk_cairnlord', 'bk_circlekeeper', 'bk_ashmother', 'bk_ondra', 'bk_breachlord', 'bk_seneschal', 'bk_lampcalls', 'bk_heartwood', 'bk_namecaller', 'bk_stareater', 'bk_aurel', 'bk_stairwarden', 'bk_oldwant', 'n_neve', 'p_mira', 'p_liesl', 'p_ysolde', 'p_hobb', 'p_wenna', 'p_ide', 'p_kesh', 'p_ilka', 'p_sabine', 'p_corra', 'p_daro', 'r_marigold_ilse', 'r_marigold_juni', 'r_marigold_rowan', 'r_seer', 'r_gate_guard', 'r_elder_assassin', 'r_elder_berserker', 'r_elder_pyromancer', 'r_hooded_agent', 'r_scholar_f', 'r_scholar_m', 'r_traveller_archer', 'r_traveller_mage', 'r_traveller_rogue', 'r_traveller_warrior', 'r_wayfarer_corsair', 'r_wayfarer_grovekeeper', 'r_wayfarer_samurai', 'b_lantern', 'b_grindstone', 'b_hollowmaw', 'b_sablewing', 'b_hollowcrown', 'n_hs_tove', 'n_la_wend', 'n_lr_mirren', 'n_sg_dalia', 'n_cw_bran', 'n_cw_odo', 'n_hs_arne', 'n_la_corin', 'n_sg_nilo', 'n_wb_corrin', 'n_wb_tam', 'n_cw_hesta', 'n_cw_marta', 'n_hs_ingrid', 'n_hs_sunna', 'n_la_ansel', 'n_la_ilse', 'n_sg_sefa', 'n_wb_brisa', 'n_lr_osk', 'n_lr_pell', 'n_sg_tavi', 'n_wb_marlo', 'n_lr_hush', 'b_warden', 'b_mycelord', 'b_unmade', 'b_herald', 'b_asker', 'n_wren', 'n_bram', 'n_odile', 'n_pip', 'e_husk', 'e_knight', 'e_wraith', 'e_golem', 'e_imp', 'e_shaman', 'e_sporecap', 'e_crusher', 'e_spitter', 'e_courtguard', 'e_glassbound', 'e_wolf', 'e_stalker', 'e_scarab', 'e_wishthief', 'e_oathshade', 'e_heraldguard', 'e_edric', 'p_wishling', 'p_wishstar', 'n_lark', 'n_tomas', 'n_merchant', 'b_cinder', 'b_undertow', 'b_rootmother', 'b_choir', 'b_stillness', 'e_ashwalker', 'e_unnamed', 'e_rootbound', 'e_echo', 'e_hush', 'e_answered', 'e_cantor', 'e_thurifer', 'e_colossus', 'e_veiled', 'p_wishmote', 'b_ianitor', 'b_arbiter', 'b_desiderium', 'b_fiat', 't_thief', 't_cinderling', 't_veilbearer', 't_gatebreaker', 't_tidecaller', 't_mourner', 'v_farmer_m', 'v_farmer_f', 'v_elder_m', 'v_elder_f', 'v_miner_m', 'v_child', 'e_thornhog', 'l_vesper', 'l_rowan', 'l_ilse', 'l_juni', 'l_sorrel', 'l_odile', 'l_wren', 'l_dace', 'l_thessaly', 'l_maelis', 'b_clockless', 'e_hourglass', 'b_orison', 'b_weight', 'n_master_warrior', 'n_master_archer', 'n_master_rogue', 'n_master_mage']); // (1.10) Maelis; (1.11) the Clockless, the Hourglass Sentinel
 for (const t of [CREATURES, PEOPLE]) for (const k in t) if (!SHIPPED.has(t[k].model)) delete t[k];
 /** (0.88) The villagers' models (the keep's walkers). */
 export const VILLAGER_PEOPLE = Object.keys(PEOPLE).filter((k) => k.startsWith('v_'));
@@ -465,7 +466,7 @@ export function makeCreature(tpl, spec) {
   let follow = 0; // seconds of follow-through left after a blow
   let slain = null, tumbling = null;
   const recoil = makeRecoil(root, holder, spec.height); // its body taking a blow (recoil.js)
-  let bob = Math.random() * 6;
+  let bob = Math.random() * 6, beaten = null;
   let gestureLeft = 0;
   return {
     group: holder,
@@ -483,6 +484,8 @@ export function makeCreature(tpl, spec) {
       return true;
     },
     danceStop() { dance = null; },
+    /** (2.117.0) A thing that is struck and sounds (a war drum): it gives and comes back. */
+    beat(k) { beaten = { t: 0, k }; },
     /** How it goes down: 'back', 'spin', 'front' or 'drop' (tools/models/fall-moves.js). A body without them has its one fall. */
     slain(how, side = 1) {
       if (spec.beast && spec.height < 3) { recoil.still(); tumbling = { side: side < 0 ? -1 : 1, go: null }; return false; } // (2.27) over on its side (tumble.js)
@@ -498,6 +501,7 @@ export function makeCreature(tpl, spec) {
       this.pose(dt, s);
       if (!tumbling) recoil.after(dt, !!s.telling || !!s.windup, !!s.boss); // (going over, the tumble has the whole body)
       placeBlade();
+      if (beaten) { beaten.t += dt; const q = beaten.t > 0.45 ? 0 : Math.exp(-beaten.t * 9) * Math.cos(beaten.t * 30) * beaten.k; root.scale.set(1 + q * 0.05, 1 - q * 0.03, 1 + q * 0.05); if (beaten.t > 0.45) beaten = null; }
       if (spec.float != null) {
         // (0.53) a floating light: it bobs, and some turn slowly
         bob += dt;

@@ -1,5 +1,16 @@
 [
  {
+  "version": "2.117.0",
+  "title": "Nine nights of drums",
+  "items": [
+   "A new quest from Elder Wren at level 31: the watch has gone up to the Keep without you, to stop a drum.",
+   "Ned leads this time, and they are better than they were. Watch how far they get, then cross the yard yourself.",
+   "Every drum calls more of them for as long as it stands. Break it early and you have fewer to fight.",
+   "In a battle the picture follows the watch, and only enemies somebody has hit show their health.",
+   "Skipping a scene halfway no longer leaves its first enemies standing."
+  ]
+ },
+ {
   "version": "2.116.0",
   "title": "The watch, better to look at",
   "items": [

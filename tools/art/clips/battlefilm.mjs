@@ -8,7 +8,7 @@ await page.route('**/*', (r) => { const u = new URL(r.request().url()), f = path
 await page.addInitScript((G) => { window.__noWarm = true; localStorage.setItem('stunned-arena-settings-v1', JSON.stringify({ graphics: G, muted: true, openingSeen: true, sizesTold: true, questTrail: false }));
   const rn = performance.now.bind(performance); let now = 0; const q = []; performance.now = () => (window.__hold ? now : rn()); window.__real = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = (f) => { if (window.__hold) { q.push(f); return q.length; } return window.__real(f); };
   window.__holdOn = () => { now = rn(); window.__hold = true; }; window.__step = (n) => { for (let i = 0; i < n; i++) { now += 1000 / 60; const c = q.splice(0); for (const f of c) f(now); } }; }, process.env.G || 'high');
-await page.goto(`http://g.local/index.html?try=${S.try || 'battle'}${S.as ? `&as=${S.as}` : ''}`);
+await page.goto(`http://g.local/index.html?try=${S.try || 'battle'}${S.as ? `&as=${S.as}` : ''}`, { waitUntil: 'commit', timeout: 300000 });
 await page.waitForFunction(() => window.game && game.world && game.world.delve && game.world.delve.battle && game.mode === 'play' && game.world.delve.state !== 'hold', null, { timeout: 400000 });
 await page.evaluate(() => { __holdOn(); const G = game.renderer; for (const o of [G.post, G.renderer]) if (o && o.render) { const f = o.render.bind(o); o.render = (...a) => { if (!window.__skip) return f(...a); }; } for (const s of ['#realm-bar', '#realm-note']) { const x = document.querySelector(s); if (x) x.classList.add('hidden'); } });
 await page.waitForTimeout(1500); if (!S.hud) await page.addStyleTag({ content: '#battle, #world-ui, .ally-tag, #hud, #hero-box, #ability-wrap { opacity: 0 !important; }' });

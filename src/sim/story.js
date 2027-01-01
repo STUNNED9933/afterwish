@@ -1719,6 +1719,13 @@ export const QUESTS = {
     done: "His name's Aldric, and he was the best of the lot of them. He shut that gate so nothing could come down the road and get to us, and then he went and stood behind it. He's been there so long now that I don't think he even remembers why.",
     reward: { exp: 0.5, gold: 120, item: 2 },
   },
+  longdrum: {
+    // (2.117.0) the watch's second battle (sim/battles.js `drum`): this time they go up the hill themselves
+    giver: 'wren', level: 31, minLevel: 31, after: 'gate', name: 'Nine Nights', goal: { battle: 'drum' },
+    offer: "Have you heard it? It starts when the sun goes down and it doesn't stop until the morning. It's a drum, up at the Keep, and that's nine nights now. Nobody in Haven's getting any sleep.\n\nOda's taken the watch up there to put a stop to it. She made me promise not to tell you, because she thinks you've done enough for us already. Well, I've broken my promise. Go after them, love, and hurry.",
+    done: "Oda read it to me. She got as far as \"so that they can get some sleep\" and then she had to stop.\n\nAll those evenings I've heard them on the road and closed my window. Nineteen years, and it was Aldric sending us help.\n\nListen, though. Can you hear that? That's nothing at all, that is. That's the first quiet night since I don't know when. Merrit's left you her good boots, she says they've never once let her slip, and you'll be going further in them than she will.",
+    reward: { exp: 1, gold: 900, item: 4, slot: 'boots' },
+  },
   warden: {
     giver: 'wren', level: 40, after: 'gate', name: 'Captain Aldric', goal: { kill: 1, boss: 'boss' },
     offer: "You can't reason with Captain Aldric. Believe me, I've tried. If you want to get any higher up then you'll have to go through him.\n\nJust be quick about it, please. He was very kind to me once.",

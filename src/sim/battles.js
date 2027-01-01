@@ -24,6 +24,7 @@ export const BATTLES = {
   dusk: {
     name: 'The Dusk Gate', look: 'greenwood', level: 8, radius: 30, quest: 'duskbell', song: 'l_fight', start: [0, -9.6],
     sub: 'Hold the gate with the watch',
+    words: { team: 'The watch, all five', held: 'The Dusk Gate is held', lost: 'The gate is lost', lostSub: 'They carried you home. The bell is still ringing.', home: 'Back to Haven', go: 'They need you up there. Go!', big: 'He leads them', more: 'More of them, from all three sides.' },
     mood: 'eventide', road: [[0, -15], [0.6, -4], [-0.8, 8], [1.2, 18], [0, 31]],
     dress: { wall: { z: -14.4, from: -42, to: 42, gap: 3.1, scale: 1.6 }, gate: [0, -14.4, 5.2, 5.2], fires: [[-4.3, -11.6, 1.05, 1], [4.3, -11.6, 1.05, 1]],
       props: [['banner', -6.8, -12, { h: 4.6, tint: 0x3a5a8a, tintBy: 0.75 }], ['banner', 6.8, -12, { h: 4.6, tint: 0x3a5a8a, tintBy: 0.75 }], ['firepit', -4.3, -11.6, { h: 1.6 }], ['firepit', 4.3, -11.6, { h: 1.6 }], ['dummy', -10.2, -11.2, { h: 1.9, rot: 0.4 }], ['bench', 10.4, -11.6, { w: 2.2, rot: 0.1 }]] },
@@ -34,14 +35,17 @@ export const BATTLES = {
       { id: 'tully', name: 'Tully', cls: 'archer', gender: 'm', rar: 1, post: [-2.9, -8.2], k: 1, hp: 1 },
       { id: 'ansa', name: 'Ansa', cls: 'archer', gender: 'f', rar: 1, post: [3.1, -8.2], k: 1, hp: 1 },
     ],
-    // what happens while you watch. t: seconds. wave: [how many, from where (x, z, spread), how tough beside an ordinary one]; fall: who is knocked down; say: [who, what]; view: [x, z, zoom, how low], or [who, zoom, how low] to stay with somebody
+    // what happens while you watch. t: seconds (drum: that drum is broken by now; beat: the next one sounds). wave: [how many, from where (x, z, spread), how tough beside an ordinary one]; fall: who is knocked down; say: [who, what]; view: [x, z, zoom, how low], or [who, zoom, how low] to stay with somebody ('band': with those in front, wherever they go)
     watch: [
-      { t: 0, view: [0, -3, 1, 0.38], wave: [6, 0, 15, 8, 0.3] },
+      { t: 0, view: [0, -3, 1, 0.38], wave: [6, 0, 15, 8, 0.3], go: 2 }, // go: how far those in front leave their places (they wait for the word)
       { t: 0.5, say: ['', 'Every evening for nineteen years they have come down this road, and every evening the watch has sent them home.'] },
-      { t: 4.3, view: [0, -2.4, 0.62, 0.5], say: ['oda', 'Six. Same as last night. Ned, feet apart. Everybody wait for it, and... now!'] },
+      { t: 4.3, go: 13, view: [0, -2.4, 0.62, 0.5], say: ['oda', 'Six. Same as last night. Ned, feet apart. Everybody wait for it, and... now!'] },
+      { t: 5.6, view: ['band', 0.78, 0.44] }, // (the three in front go out after them: the picture goes too)
       { t: 10.7, view: ['ned', 0.5, 0.5], act: { ned: 'proud', merrit: 'laugh', tully: 'clap', oda: 'nod' }, say: ['ned', "That's it, that's all six! Captain, that was our fastest one yet!"] },
+      { t: 12, go: 7 },
       { t: 13.5, view: [0, 9, 1.05, 0.45], wave: [26, 0, 23, 17, 1], say: ['tully', "Captain, there's more on the road. There's a lot more."] },
       { t: 16.7, view: [0, 0.5, 0.85, 0.42], say: ['oda', "They're in ranks. Husks don't walk in ranks... Close up! Close up, shoulder to shoulder!"] },
+      { t: 19, go: 4 },
       { t: 21.1, view: ['merrit', 0.56, 0.5], fall: 'merrit', say: ['ansa', "Merrit's down! I can't get to her, there's too many of them!"] },
       { t: 24.1, view: ['ned', 0.6, 0.5], fall: 'ned', say: ['oda', 'Back! Back to the gate! Tully, ring that bell again!'] },
       { t: 27.1, view: [-2.4, -7, 0.5, 0.52], say: ['tully', "I've rung it four times! There's nobody left to come!"] },
@@ -57,6 +61,46 @@ export const BATTLES = {
     big: { type: 'knight', name: "The Keep's Sergeant", hp: 17, size: 1.5, dmg: 0.75, from: [0, 21], share: 0.1, // the captain takes this much of him by herself, and is thrown down
       say: ['oda', "That's the Keep's banner he's got. I trained under that banner. Leave him to me!"], after: ['oda', "I've hit him twenty times, and he hasn't even looked at me. He's yours!"], last: 'The gate... is held, Captain.' },
     pay: { exp: 0.6, gold: 220 },
+  },
+  // (2.117.0) Level 31. This time it is the watch that goes up to them, and Ned who leads. Another fight altogether: a yard to be crossed, from drum to drum, and every drum calls more of them for as long as it stands
+  drum: {
+    name: 'The Keep Yard', look: 'keep', level: 31, radius: 33, quest: 'longdrum', song: 'l_fight', start: [-24.5, 2.6], face: 0, shift: [-7, 0], gather: [19, -8.2],
+    sub: 'Silence the drums',
+    words: { team: 'The watch, all five', held: 'The Keep Yard is quiet', lost: 'The drums go on', lostSub: 'They carried you back down the hill. You can hear it from here.', home: 'Back down the road', go: 'They cannot reach the drums. You can!', big: 'The last of the yard', more: 'The drum is calling more of them.' },
+    mood: 'torchlight', road: [[-34, 2], [-16, 1.2], [-2, 1.6], [10, 0], [18, -5], [19, -15]],
+    dress: { wall: { z: -14.4, x: 19, from: -46, to: 46, gap: 3.1, scale: 1.6 }, gate: [19, -14.4, 5.2, 5.2], fires: [[14.7, -11.6, 1.05, 1], [23.3, -11.6, 1.05, 1], [-9.6, -11.4, 1.05, 1], [3.4, -11.4, 1.05, 1], [-3.2, 12.6, 1.05, 1], [11.4, 12.2, 1.05, 1]],
+      props: [['firepit', 14.7, -11.6, { h: 1.6 }], ['firepit', 23.3, -11.6, { h: 1.6 }], ['firepit', -9.6, -11.4, { h: 1.6 }], ['firepit', 3.4, -11.4, { h: 1.6 }], ['firepit', -3.2, 12.6, { h: 1.6 }], ['firepit', 11.4, 12.2, { h: 1.6 }], ['banner', 12.2, -12, { h: 4.6, tint: 0x7a2a30, tintBy: 0.8 }], ['banner', 25.8, -12, { h: 4.6, tint: 0x7a2a30, tintBy: 0.8 }], ['banner', -3, -12, { h: 4.6, tint: 0x7a2a30, tintBy: 0.8 }], ['banner', -17, -12, { h: 4.6, tint: 0x7a2a30, tintBy: 0.8 }],
+        ['dummy', -14.2, -9.8, { h: 1.9, rot: 0.3 }], ['dummy', -12, -10.2, { h: 1.9, rot: -0.2 }], ['dummy', 6.8, -10.4, { h: 1.9, rot: 0.1 }], ['bench', -6.4, 13.2, { w: 2.2, rot: 3.0 }], ['bench', 8, 13.4, { w: 2.2, rot: 3.3 }]] },
+    drums: [{ x: -8.5, z: -5.6, hp: 1.1 }, { x: 5, z: 4.8, hp: 15 }, { x: 17.5, z: -4.4, hp: 20 }], // the first is the watch's own; hp: in ordinary enemies' health
+    call: { every: 4.5, n: 7, most: 32, times: 4, slack: 3.5 }, // the drum in front calls so many, so often, while there are fewer than `most`, `times` times (so breaking it early saves you the rest); when it breaks, whoever is near it loses the step for `slack` seconds
+    band: [
+      { id: 'ned', name: 'Ned', cls: 'warrior', gender: 'm', rar: 0, post: [-16.4, 0.4], k: 1.7, hp: 1.3 },
+      { id: 'oda', name: 'Captain Oda', cls: 'warrior', gender: 'f', rar: 3, post: [-17.2, 3.2], k: 3.2, hp: 3, lead: true },
+      { id: 'merrit', name: 'Merrit', cls: 'rogue', gender: 'f', rar: 1, post: [-17, -2.6], k: 1.9, hp: 1.1 },
+      { id: 'tully', name: 'Tully', cls: 'archer', gender: 'm', rar: 1, post: [-20.6, -1], k: 1.5, hp: 1 },
+      { id: 'ansa', name: 'Ansa', cls: 'archer', gender: 'f', rar: 1, post: [-20.8, 5], k: 1.6, hp: 1 },
+    ],
+    watch: [
+      { t: 0, view: [-14, 0.4, 0.95, 0.4], wave: [8, -5.5, 0.6, 9, 0.3], go: 1 },
+      { t: 0.5, say: ['', 'Nine nights that drum has been going, up at the Keep. Tonight the watch has come up the hill to stop it.'] },
+      { t: 4.2, view: ['ned', 0.56, 0.5], turn: 'ned', act: { oda: 'nod' }, say: ['oda', "They haven't seen us. Well, Ned? You've been asking me all year. This one's yours."] },
+      { t: 7.6, view: ['band', 0.72, 0.46], go: 15, act: { ned: 'proud' }, say: ['ned', "Mine? Right. Right! Archers first, and then all of us, together... now!"] },
+      { t: 15.4, view: ['ned', 0.58, 0.5], drum: 0, act: { ned: 'proud', merrit: 'clap', tully: 'clap', oda: 'nod' }, say: ['ned', "It's down! Captain, we did it! That's eight of them, and the drum!"] },
+      { t: 18.3, view: [2.2, 3.2, 0.72, 0.46], beat: 1, say: ['ansa', 'Then why can I still hear it?'] },
+      { t: 20.8, view: [5, 4.6, 0.4, 0.55], beat: 1, say: ['merrit', "There's nobody at it. Look at it. There's nobody beating that drum!"] },
+      { t: 23.6, view: [-2, 0.8, 0.86, 0.42], wave: [26, 12, 0, 17, 1], go: 6, say: ['oda', 'Shields! Ned, call them in, call them in now!'] },
+      { t: 27.2, view: ['ned', 0.6, 0.48], fall: 'tully', go: 4, say: ['ned', "Tully! I can't get through to him! Captain, I did it right, I did everything you said!"] },
+      { t: 30.8, view: ['oda', 0.56, 0.5], fall: 'merrit', turn: 'oda', act: { oda: 'wave' }, say: ['oda', "You did do it right, Ned. There's just too many. You there, on the road! I said I'd never ask you twice!"] },
+      { t: 35, end: true },
+    ],
+    fight: [], from: [[19, -10.4, 6], [27, 4, 9]], // (out of the Keep's gate, and along the wall)
+    foes: ['grunt', 'knight', 'grunt', 'spitter', 'grunt'], hp: 0.8, bite: 2.4,
+    barks: [[4, 'ned', 'Go for the drum! They keep coming until it stops!'], [22, 'ansa', "Tully, sit up, you're missing it!"], [45, 'oda', 'Watch the feet, Ned. Just there. Did you see?'], [70, 'ned', "I saw it. I couldn't do it, but I saw it."]],
+    broke: [['ned', "That's the second one! There's only the big one left!"], ['oda', 'Listen. It has stopped. All of it has stopped.']], // one for each drum you break
+    big: { type: 'brute', name: 'The Drum-Major', hp: 26, size: 1.3, dmg: 1, from: [19, -9.5], share: 0, say: ['ned', "There's two of them. Captain, take the knight with me! You take the big one, please!"], last: 'Evening relief... all present, sir.' },
+    // (and one the captain and Ned take between them, and nearly beat)
+    other: { type: 'knight', name: 'The Colour-Bearer', hp: 20, size: 1.35, dmg: 1, from: [24, 2], with: ['oda', 'ned'], floor: 0.35, secs: 26, say: ['oda', "We've nearly got him! ...No. No, we haven't. Help us with him!"] },
+    pay: { exp: 0.6, gold: 900 },
   },
 };
 export const BATTLE_IDS = Object.keys(BATTLES);
@@ -77,10 +121,10 @@ const r2 = (v) => Math.round(v * 100) / 100, dist = (a, b) => dHypot(a.x - b.x, 
 /** The ground of a battle: open, the wall and its gate at the north, a few trees at the far edge. */
 export function buildBattleMap(D) {
   const B = BATTLES[D.battle] || BATTLES.dusk, L = MAPS[B.look] || MAPS.greenwood;
-  const def = { name: B.name, theme: L.theme, radius: B.radius, level: B.level, levelSpan: 0, roster: {}, spawns: 0, trees: 26, rocks: 5, houses: 0, boss: null, portals: [{ to: MAPS[D.from] ? D.from : 'town', angle: -Math.PI / 2 }] };
+  const def = { name: B.name, theme: L.theme, radius: B.radius, level: B.level, levelSpan: 0, roster: {}, spawns: 0, trees: 26, rocks: 5, houses: 0, boss: null, portals: [{ to: MAPS[D.from] ? D.from : 'town', angle: (B.face ?? Math.PI / 2) + Math.PI }] };
   const map = buildMap('delve', { def, key: `battle:${D.battle}` }); map.id = 'delve'; map.realm = true; map.battle = D.battle; map.dress = B.dress; map.mood = B.mood; map.road = B.road; map.song = B.song; map.portals = [];
-  const clear = (o) => Math.abs(o.x) < 25 && o.z > -15 && o.z < 24; map.obstacles = map.obstacles.filter((o) => o.kind !== 'npc' && !clear(o) && o.z > -16); map.centre = { x: B.start[0], z: B.start[1], facing: Math.PI / 2 };
-  map.obstacles.push({ kind: 'none', shape: 'box', x: 0, z: -14.6, hw: 30, hd: 1.6, rot: 0, r: 31 });
+  const clear = (o) => Math.abs(o.x) < (B.face === 0 ? 31 : 25) && o.z > -15 && o.z < (B.face === 0 ? 15 : 24); map.obstacles = map.obstacles.filter((o) => o.kind !== 'npc' && !clear(o) && o.z > -16); map.centre = { x: B.start[0], z: B.start[1], facing: B.face ?? Math.PI / 2 };
+  map.obstacles.push({ kind: 'none', shape: 'box', x: 0, z: -14.6, hw: 34, hd: 1.6, rot: 0, r: 35 });
   return map;
 }
 
@@ -100,48 +144,67 @@ export const battleMethods = {
   /** (2.116.0) Gathered for the talk afterwards, while the picture is dark: they stand in front of the gate, and you in front of them, so that everybody's face is seen. */
   battleGather() {
     const D = this.delve; if (!D || !D.battle || D.state !== 'done' || !D.won) return; const B = BATTLES[D.battle], [gx, gz] = B.gather || [0, -7.2], L = [...D.band].sort((a, b) => (b.lead ? 1 : 0) - (a.lead ? 1 : 0));
-    L.forEach((f, i) => { const s = i % 2 ? -1 : 1, k = Math.ceil(i / 2); f.post = [gx + s * k * 2, gz - k * 0.45]; f.x = f.px = f.post[0]; f.z = f.pz = f.post[1]; f.facing = Math.PI / 2; f.moving = false; f.tid = 0; f.windT = 0; });
+    L.forEach((f, i) => { const s = i % 2 ? -1 : 1, k = Math.ceil(i / 2); f.post = [gx + s * k * 2, gz - k * 0.45]; f.x = f.px = f.post[0]; f.z = f.pz = f.post[1]; f.facing = Math.PI / 2; D.sx = D.sz = 0; f.moving = false; f.tid = 0; f.windT = 0; });
     const p = this.player; p.x = p.px = gx + 1.5; p.z = p.pz = gz + 3.5; p.facing = -Math.PI / 2; p.moveTarget = null; p.targetId = null; p.autoAcquire = false;
   },
   battleLeave() { const D = this.delve; if (!D || !D.battle || !this.map || this.map.id !== 'delve') return; const to = MAPS[D.from] ? D.from : 'town'; if (this.travelHook) this.goMap(to, 'delve'); else this.loadMap(to, 'delve'); },
   battleAgain() { const D = this.delve; if (!D || !D.battle || D.state !== 'done' || D.won) return; this.delve = { realm: true, solo: true, battle: D.battle, tier: 1, rooms: 1, room: 0, route: [0], seed: 7, state: 'hold', clock: 0, lvl: D.lvl, from: D.from }; this.loadMap('delve', D.from); this.battleSpawn(); this.battleSkip(); },
   battleSpawn() {
     const D = this.delve, B = BATTLES[D.battle]; D.rng = this.streamRng('battle', 11);
-    for (const h of this.heroes) { const q = h.player; q.livesMap = 'delve'; q.bossLives = BATTLE.lives; q.bossRevive = false; q.x = q.px = B.start[0]; q.z = q.pz = B.start[1]; q.facing = Math.PI / 2; }
+    for (const h of this.heroes) { const q = h.player; q.livesMap = 'delve'; q.bossLives = BATTLE.lives; q.bossRevive = false; q.x = q.px = B.start[0]; q.z = q.pz = B.start[1]; q.facing = B.face ?? Math.PI / 2; }
     const q = this.spawnEnemy('grunt', { x: 0, z: 0, level: D.lvl }); D.hp1 = q ? q.maxHp * B.hp : 100; this.enemies = []; if (q) this.events = this.events.filter((ev) => !(ev.type === 'spawn' && ev.id === q.id)); // what an ordinary one has here
-    D.band = B.band.map((b) => { const hp = Math.round(D.hp1 * 2.4 * b.hp); return { id: b.id, name: b.name, cls: b.cls, gender: b.gender, rar: b.rar, lead: !!b.lead, x: b.post[0], z: b.post[1], px: b.post[0], pz: b.post[1], post: b.post, facing: Math.PI / 2, hp, maxHp: hp, k: b.k, far: b.cls === 'archer' || b.cls === 'mage', atkT: D.rng(), down: false, moving: false }; });
-    D.at = 0; D.lot = -1; D.mine = 0; D.theirs = 0; D.base = 0; D.felled = []; D.out = []; D.said = 0; D.all = B.fight.reduce((n, f) => n + f.n, 0);
+    D.band = B.band.map((b) => { const hp = Math.round(D.hp1 * 2.4 * b.hp); return { id: b.id, name: b.name, cls: b.cls, gender: b.gender, rar: b.rar, lead: !!b.lead, x: b.post[0], z: b.post[1], px: b.post[0], pz: b.post[1], post: b.post, facing: B.face ?? Math.PI / 2, hp, maxHp: hp, k: b.k, far: b.cls === 'archer' || b.cls === 'mage', atkT: D.rng(), down: false, moving: false }; });
+    D.at = 0; D.lot = -1; D.mine = 0; D.theirs = 0; D.base = 0; D.felled = []; D.out = []; D.said = 0; D.all = B.fight.reduce((n, f) => n + f.n, 0) + (B.drums ? (B.drums.length - 1) * B.call.n * B.call.times : 0);
+    D.go = BATTLE.leash; D.sx = D.sz = 0; if (B.drums) { D.drums = B.drums.map((q, i) => this.battleDrum(q, i)); D.callT = B.call.every * 0.5; D.beatT = 0; }
     this.emit('battleStart', { id: D.battle, name: B.name });
   },
   /** One of the enemy, walking in. `vs`: for the locals. */
   battleFoe(type, x, z, tough, vs) {
     const D = this.delve, B = BATTLES[D.battle], e = this.spawnEnemy(type, { x, z, level: D.lvl }); if (!e) return null; const low = type === 'spitter' ? 0.8 : 1;
     e.x = e.px = x; e.z = e.pz = z; e.maxHp = e.hp = Math.max(1, Math.round(D.hp1 * tough * low * (0.9 + D.rng() * 0.2))); e.dmgMult = (e.dmgMult || 1) * B.bite; e.expValue = (e.expValue || 0) * BATTLE.exp; e.goldValue = Math.round((e.goldValue || 0) * BATTLE.exp);
-    e.home = null; e.aggro = true; e.state = 'chase'; e.realm = false; e.noCull = true; e.facing = -Math.PI / 2; e.war = true; e.warHp = e.hp; e.warT = D.rng(); e.warVs = vs ? 1 : 0; this.events = this.events.filter((ev) => !(ev.type === 'spawn' && ev.id === e.id)); D.out.push(e.id); return e;
+    e.home = null; e.aggro = true; e.state = 'chase'; e.realm = false; e.noCull = true; e.facing = (B.face ?? Math.PI / 2) + Math.PI; e.war = true; e.warHp = e.hp; e.warT = D.rng(); e.warVs = vs ? 1 : 0; this.events = this.events.filter((ev) => !(ev.type === 'spawn' && ev.id === e.id)); D.out.push(e.id); return e;
   },
-  battleLot(n, from, tough, vs) { const D = this.delve, B = BATTLES[D.battle], row = Math.max(5, Math.round(from[2] / 2)); for (let i = 0; i < n; i++) { const c = i % row, r = Math.floor(i / row), x = from[0] + (c - (Math.min(row, n) - 1) / 2) * 2 + (D.rng() - 0.5) * 0.5, z = from[1] + r * 2 + (D.rng() - 0.5) * 0.5; this.battleFoe(B.foes[Math.floor(D.rng() * B.foes.length)], x, Math.min(z, 27), tough, D.rng() < vs); } },
+  /** (2.117.0) One of the drums: it stands there and calls. It is nobody's tally. */
+  battleDrum(q, i) {
+    const D = this.delve, e = this.spawnEnemy('wardrum', { x: q.x, z: q.z, level: D.lvl }); if (!e) return 0; e.x = e.px = q.x; e.z = e.pz = q.z; e.maxHp = e.hp = Math.max(1, Math.round(D.hp1 * q.hp)); e.home = null; e.noCull = true; e.war = true; e.state = 'chase'; e.drum = i + 1; e.warVs = 0; e.warHp = e.hp; e.noLoot = true; e.facing = Math.PI * 0.72; this.events = this.events.filter((ev) => !(ev.type === 'spawn' && ev.id === e.id)); return e.id;
+  },
+  drumsUp() { const D = this.delve; return (D.drums || []).map((id) => this.enemyById(id)).filter((e) => e && !e.dead); },
+  /** A drum is down: whoever stood near it loses the step, and the watch goes on to the next. */
+  drumBreak(i, quiet) {
+    const D = this.delve, B = BATTLES[D.battle], q = B.drums[i], n = B.drums[i + 1]; for (const e of this.enemies) if (e.war && !e.dead && !e.drum && !e.warBig && dHypot(e.x - q.x, e.z - q.z) < 11) { this.stun(e, B.call.slack); e.warW = 0; }
+    this.emit('drumBreak', { n: i + 1, left: B.drums.length - i - 1, x: q.x, z: q.z }); if (n) { D.sx = n.x - B.drums[0].x - (i ? 2 : 3); D.sz = 0; } D.callT = Math.min(D.callT, 2); D.called = 0; D.beatT = 0.8; const L = !quiet && B.broke && B.broke[i - 1]; if (L) this.battleSay(L, false);
+  },
+  /** The drum in front: it beats (every blow shown and heard), and calls. */
+  drumStep(dt) {
+    const D = this.delve, B = BATTLES[D.battle]; if (!D.drums) return; const up = this.drumsUp(); for (const e of up) { const q = B.drums[e.drum - 1]; e.x = e.px = q.x; e.z = e.pz = q.z; e.kx = e.kz = 0; } D.broke = D.broke || 0; while (D.broke < B.drums.length && !up.some((e) => e.drum === D.broke + 1)) { this.drumBreak(D.broke, D.state === 'watch'); D.broke++; }
+    const e = up[0]; if (!e || D.state === 'done') return; if ((D.beatT -= dt) <= 0) { D.beatN = (D.beatN || 0) + 1; D.beatT = D.beatN % 4 === 3 ? 0.42 : 0.84; this.emit('drumBeat', { id: e.id, x: e.x, z: e.z, hard: D.beatN % 4 === 0 }); }
+    if (D.state !== 'fight' || D.called >= B.call.times || (D.callT -= dt) > 0) return; const on = this.enemies.reduce((n, o) => n + (o.war && !o.dead && !o.drum ? 1 : 0), 0); if (on + B.call.n > B.call.most) { D.callT = 1; return; }
+    D.callT = B.call.every; D.called = (D.called || 0) + 1; D.calls = (D.calls || 0) + 1; this.battleLot(B.call.n, B.from[D.calls % B.from.length], 1, 0.3); this.emit('battleLot', { n: D.calls + 1, drum: e.id });
+  },
+  battleLot(n, from, tough, vs) { const D = this.delve, B = BATTLES[D.battle], row = Math.max(5, Math.round(from[2] / 2)); if (B.face === 0) { const wide = Math.min(row, n); for (let i = 0; i < n; i++) { const c = i % row, r = Math.floor(i / row), x = Math.min(29, from[0] + r * 2 + (D.rng() - 0.5) * 0.5), z = Math.max(-11.6, Math.min(13, from[1] + (c - (wide - 1) / 2) * 1.9 + (D.rng() - 0.5) * 0.5)); this.battleFoe(B.foes[Math.floor(D.rng() * B.foes.length)], x, z, tough, D.rng() < vs); } return; } /* (they come along the yard) */ for (let i = 0; i < n; i++) { const c = i % row, r = Math.floor(i / row), x = from[0] + (c - (Math.min(row, n) - 1) / 2) * 2 + (D.rng() - 0.5) * 0.5, z = from[1] + r * 2 + (D.rng() - 0.5) * 0.5; this.battleFoe(B.foes[Math.floor(D.rng() * B.foes.length)], x, Math.min(z, 27), tough, D.rng() < vs); } },
   bandBy(id) { return (this.delve.band || []).find((f) => f.id === id); },
   bandDown(f) { if (!f || f.down) return; f.down = true; f.hp = 0; f.moving = false; this.emit('bandDown', { id: f.id, name: f.name, x: f.x, z: f.z }); },
   battleSay(s, scene) { if (!s) return; const f = s[0] && this.bandBy(s[0]); if (f && f.down && scene === false) { /* (from where they sit) */ } this.emit('battleSay', { who: s[0], name: f ? f.name : '', text: s[1], scene: !!scene }); },
-  battleBeat(S) { if (S.wave) { const [n, x, z, w, hp] = S.wave; this.battleLot(n, [x, z, w], hp, 1); } if (S.fall) this.bandDown(this.bandBy(S.fall)); if (S.act || S.turn) this.emit('bandAct', { act: S.act || {}, turn: S.turn || null }); if (S.view) this.delve.view = S.view; if (S.say) this.battleSay(S.say, true); if (S.end) this.battleYours(); },
+  battleBeat(S) { if (S.go) this.delve.go = S.go; if (S.drum !== undefined) { const e = this.enemyById(this.delve.drums[S.drum]); if (e && !e.dead) this.killEnemy(e, null); } if (S.wave) { const [n, x, z, w, hp] = S.wave; this.battleLot(n, [x, z, w], hp, 1); } if (S.fall) this.bandDown(this.bandBy(S.fall)); if (S.act || S.turn) this.emit('bandAct', { act: S.act || {}, turn: S.turn || null }); if (S.view) this.delve.view = S.view; if (S.say) this.battleSay(S.say, true); if (S.end) this.battleYours(); },
   /** The scene is over, or has been skipped: the same ground either way. */
   battleYours() {
     const D = this.delve, B = BATTLES[D.battle]; D.state = 'fight'; D.view = null; D.clock = 0; for (const h of this.heroes) { h.player.sceneT = 0; this.as(h, (p) => this.safeArrive(p)); }
-    for (const e of this.enemies) if (e.war && !e.dead && D.rng() < 0.5) e.warVs = 0; D.total = this.enemies.filter((e) => e.war && !e.dead).length + D.all; D.mine = 0; D.base = D.theirs; this.emit('battleYours', { id: D.battle, name: B.name, sub: B.sub });
+    for (const e of this.enemies) if (e.war && !e.dead && !e.drum && D.rng() < 0.5) e.warVs = 0; D.go = BATTLE.leash; D.total = this.enemies.filter((e) => e.war && !e.dead && !e.drum).length + D.all; D.mine = 0; D.base = D.theirs; this.emit('battleYours', { id: D.battle, name: B.name, sub: B.sub, go: B.words.go });
   },
-  battleSkip() { const D = this.delve; if (!D || !D.battle || (D.state !== 'hold' && D.state !== 'watch')) return; const W = BATTLES[D.battle].watch; D.state = 'watch'; for (; D.at < W.length && D.state === 'watch'; D.at++) { const S = W[D.at]; if (S.wave && D.at === 0) { D.theirs = S.wave[0]; continue; } /* (the first lot is down by now) */ this.battleBeat({ ...S, say: null }); } for (const e of this.enemies) if (e.war && !e.dead) { e.z = e.pz = e.z - 11; } },
+  battleSkip() { const D = this.delve; if (!D || !D.battle || (D.state !== 'hold' && D.state !== 'watch')) return; const W = BATTLES[D.battle].watch, V = BATTLES[D.battle].shift || [0, -11], two = W.findIndex((s, i) => i && s.wave); D.state = 'watch'; if (D.at > 0 && D.at <= two) { for (const e of this.enemies) if (e.war && !e.drum) e.gone = true; this.enemies = this.enemies.filter((e) => !e.gone); D.out = []; D.felled = []; D.theirs = W[0].wave[0]; } /* (skipped while the first lot still stood: it is down by now, and theirs) */ for (; D.at < W.length && D.state === 'watch'; D.at++) { const S = W[D.at]; if (S.wave && D.at === 0) { D.theirs = S.wave[0]; continue; } /* (the first lot is down by now) */ this.battleBeat({ ...S, say: null }); } for (const e of this.enemies) if (e.war && !e.dead && !e.drum) { e.x = e.px = e.x + V[0]; e.z = e.pz = e.z + V[1]; } },
   battleStep(dt) {
-    const D = this.delve, B = BATTLES[D.battle], p = this.player; if (!B) return; D.clock += dt;
+    const D = this.delve, B = BATTLES[D.battle], p = this.player; if (!B) return; D.clock += dt; if (p.z < -12.2) p.z = -12.2; /* (nobody blinks over the wall) */
     if (D.state === 'hold') { p.sceneT = 0.5; if (D.clock < BATTLE.ready) return; D.state = 'watch'; D.clock = 0; }
     if (D.state === 'watch') { p.sceneT = 0.5; p.moveTarget = null; p.targetId = null; p.autoAcquire = false; while (D.state === 'watch' && D.at < B.watch.length && B.watch[D.at].t <= D.clock) this.battleBeat(B.watch[D.at++]); }
-    this.bandStep(dt); this.battleCount();
+    this.bandStep(dt); this.battleCount(); this.drumStep(dt);
     if (D.state === 'fight') {
-      const up = this.enemies.reduce((n, e) => n + (e.war && !e.dead ? 1 : 0), 0), next = B.fight[D.lot + 1];
+      const up = this.enemies.reduce((n, e) => n + (e.war && !e.dead && !e.drum ? 1 : 0), 0), next = B.fight[D.lot + 1];
       if (next && up <= next.at) { D.lot++; for (let i = 0; i < B.from.length; i++) this.battleLot(Math.floor(next.n / B.from.length) + (i < next.n % B.from.length ? 1 : 0), B.from[(i + D.lot) % B.from.length], 1, next.vs); this.emit('battleLot', { n: D.lot + 1 }); }
-      else if (!next && up <= 2) this.battleBigIn();
+      else if (!next && up <= 2 && !this.drumsUp().length) this.battleBigIn();
     } else if (D.state === 'big') {
       const e = this.enemyById(D.bigId); if (D.duel && e && !e.dead && ((D.duel += dt) > 7.5 || e.hp < e.maxHp * (1 - B.big.share - 0.03))) { D.duel = 0; e.warVs = 0; const f = D.band.find((x) => x.lead); if (f) { const a = dAtan2(f.z - e.z, f.x - e.x); f.x = f.px = Math.max(-22, Math.min(22, f.x + dCos(a) * 4)); f.z = f.pz = Math.max(-11, Math.min(20, f.z + dSin(a) * 4)); this.bandDown(f); } this.battleSay(B.big.after, false); }
-      if (!e || e.dead) this.battleEnd(true);
+      const o = D.otherId ? this.enemyById(D.otherId) : null; if (o && !o.dead && !D.nearly && o.hp <= o.maxHp * B.other.floor + 1) { D.nearly = 1; this.battleSay(B.other.say, false); }
+      if ((!e || e.dead) && (!o || o.dead)) this.battleEnd(true);
     }
     while (D.state !== 'watch' && D.state !== 'hold' && D.said < B.barks.length && D.mine >= B.barks[D.said][0]) this.battleSay(B.barks[D.said++].slice(1), false);
   },
@@ -149,7 +212,8 @@ export const battleMethods = {
   battleCount() { const D = this.delve, up = new Set(); for (const e of this.enemies) if (!e.dead) up.add(e.id); D.out = D.out.filter((id) => { if (up.has(id)) return true; if (D.felled.includes(id)) { D.theirs++; D.felled.splice(D.felled.indexOf(id), 1); } else D.mine++; return false; }); },
   battleBigIn() {
     const D = this.delve, B = BATTLES[D.battle], G = B.big; D.state = 'big'; const e = this.battleFoe(G.type, G.from[0], G.from[1], G.hp, true); if (!e) return this.battleEnd(true); e.radius *= G.size; e.troveSize = G.size; e.rare = G.name; e.warBig = true; e.dmgMult *= G.dmg / B.bite; e.expValue *= 4; D.bigId = e.id; D.duel = 0.001; const f = D.band.find((x) => x.lead); if (f && f.down) D.duel = 0; if (!D.duel) e.warVs = 0;
-    this.emit('battleBig', { id: e.id, name: G.name }); if (D.duel) this.battleSay(G.say, false);
+    if (!G.share) { D.duel = 0; e.warVs = 0; const O = B.other, o = O && this.battleFoe(O.type, O.from[0], O.from[1], O.hp, true); if (o) { o.radius *= O.size; o.troveSize = O.size; o.rare = O.name; o.warBig = true; o.warOther = O.with; o.warFloor = O.floor; o.dmgMult *= O.dmg / B.bite; o.expValue *= 4; D.otherId = o.id; } for (const x of D.band) if (O && O.with.includes(x.id) && x.down) { x.down = false; x.hp = Math.round(x.maxHp * 0.5); } }
+    this.emit('battleBig', { id: e.id, name: G.name, sub: B.words.big }); if (D.duel || B.other) this.battleSay(G.say, false);
   },
   battleEnd(won) {
     const D = this.delve, B = BATTLES[D.battle]; if (D.state === 'done') return; D.state = 'done'; D.won = won; for (const e of this.enemies) if (e.war && !e.dead) { e.dead = true; e.hp = 0; e.noLoot = true; e.deadT = 0; } this.projectiles = this.projectiles.filter((q) => q.owner !== 'enemy'); this.telegraphs = [];
@@ -160,32 +224,34 @@ export const battleMethods = {
 
   // ---- the locals at work
   bandStep(dt, D = this.delve) {
-    const road = D === this.patrol && !!D, foes = this.enemies.filter((e) => e.war && !e.dead && (!road || e.warVs)) /* (on the roads: never one that is the hero's) */, blow = D.hp1 / BATTLE.slow, taken = new Map();
+    const road = D === this.patrol && !!D, foes = this.enemies.filter((e) => e.war && !e.dead && (!road || e.warVs)) /* (on the roads: never one that is the hero's) */, blow = D.hp1 / BATTLE.slow, taken = new Map(), O = D.battle && BATTLES[D.battle].other, sx = D.sx || 0, sz = D.sz || 0, face = D.battle ? BATTLES[D.battle].face ?? Math.PI / 2 : Math.PI / 2;
+    for (let i = 0; i < D.band.length; i++) for (let j = i + 1; j < D.band.length; j++) { const a = D.band[i], b = D.band[j]; if (a.down || b.down) continue; const d = dist(a, b); if (d >= 1.5) continue; const k = ((1.5 - d) * 3 * dt) / Math.max(d, 0.05), x = d < 0.05 ? 0.05 : a.x - b.x, z = a.z - b.z; a.x += x * k; a.z += z * k; b.x -= x * k; b.z -= z * k; } // (2.117.0) nobody stands in anybody
     for (const f of D.band) {
       f.px = f.x; f.pz = f.z; f.moving = false; if (f.down) continue; if (f.hurtT > 0) f.hurtT -= dt; f.atkT -= dt; if (f.windT > 0) { this.bandLand(f, dt, D, foes, blow); continue; } /* (in the middle of a blow) */ const quiet = D.state === 'done' || D.state === 'hold';
-      let best = null, bs = 1e9; const big = f.lead && D.duel ? this.enemyById(D.bigId) : null, leash = big ? 40 : f.far ? 15 : D.state === 'watch' ? (D.clock > 19 ? 4 : D.clock < 4.3 ? 2 : D.clock < 12 ? 13 : BATTLE.leash) /* (they wait for the word, and then they go and get them) */ : BATTLE.leash;
-      if (!quiet) { if (big && !big.dead) best = big; else for (const e of foes) { if (e.warBig || dHypot(e.x - f.post[0], e.z - f.post[1]) > leash) continue; const s = dist(e, f) + (taken.get(e.id) || 0) * 2.5 - (e.id === f.tid ? 2 : 0) + (e.hp / e.maxHp) * 2; if (s < bs) { bs = s; best = e; } } }
+      let best = null, bs = 1e9; const big = f.lead && D.duel ? this.enemyById(D.bigId) : O && D.otherId && O.with.includes(f.id) ? this.enemyById(D.otherId) : null, leash = big ? 40 : f.far ? (D.state === 'watch' && D.go < 2 ? 3 : 15) : D.go || BATTLE.leash /* (they wait for the word, and then they go and get them: `go`) */;
+      if (!quiet) { if (big && !big.dead) best = big; else for (const e of foes) { if (e.warBig || (e.drum && (e.drum !== (D.broke || 0) + 1 || (D.state === 'watch' && D.clock > 15))) || dHypot(e.x - f.post[0] - sx, e.z - f.post[1] - sz) > leash) continue; const s = (e.drum ? 9 : 0) + dist(e, f) + (taken.get(e.id) || 0) * 2.5 - (e.id === f.tid ? 2 : 0) + (e.hp / e.maxHp) * 2; if (s < bs) { bs = s; best = e; } } }
       f.tid = best ? best.id : 0; if (best) taken.set(best.id, (taken.get(best.id) || 0) + 1);
-      const to = best || { x: f.post[0], z: f.post[1] }, reach = best ? (f.far ? 13 : 1.5 + best.radius) : 0.25, d = dist(to, f); if (d > 0.1) { const a = best || d > reach ? dAtan2(to.z - f.z, to.x - f.x) : Math.PI / 2, df = dAtan2(dSin(a - f.facing), dCos(a - f.facing)); f.facing += Math.max(-9 * dt, Math.min(9 * dt, df)); }
+      const to = best || { x: f.post[0] + sx, z: f.post[1] + sz }, reach = best ? (f.far ? 13 : 1.5 + best.radius) : 0.25, d = dist(to, f); if (d > 0.1) { const a = best || d > reach ? dAtan2(to.z - f.z, to.x - f.x) : face, df = dAtan2(dSin(a - f.facing), dCos(a - f.facing)); f.facing += Math.max(-9 * dt, Math.min(9 * dt, df)); }
       if (d > reach) { const sp = Math.min((d - reach) / dt + 0.01, 4.6); if (road) f.facing = this.navStep(f, to.x, to.z, sp, dt, 0.5); else { f.x += ((to.x - f.x) / d) * sp * dt; f.z += ((to.z - f.z) / d) * sp * dt; } f.moving = true; continue; }
-      if (!best) { const df = dAtan2(dSin(Math.PI / 2 - f.facing), dCos(Math.PI / 2 - f.facing)); f.facing += Math.max(-4 * dt, Math.min(4 * dt, df)); continue; } if (f.atkT > 0) continue;
+      if (!best) { const home = D.state === 'done' ? Math.PI / 2 : face, df = dAtan2(dSin(home - f.facing), dCos(home - f.facing)); f.facing += Math.max(-4 * dt, Math.min(4 * dt, df)); continue; } if (f.atkT > 0) continue;
       const every = f.far ? 1.5 : 1.05, L = FORMS[f.lead ? 'captain' : f.cls] || FORMS.warrior, near = foes.reduce((n, e) => n + (!e.dead && dist(e, f) < 2.6 + e.radius ? 1 : 0), 0); let F = (f.form = ((f.form ?? D.band.indexOf(f) - 1) + 1) % L.length); if (L[F].all && near < 2) F = f.form = (F + 1) % L.length; /* (nobody swings right round at one) */ f.atkT = every * (0.9 + D.rng() * 0.2); f.windT = L[F].wind; f.every = every; f.on = best.id; this.emit('bandWind', { id: f.id, move: L[F].move, secs: L[F].wind });
     }
   },
   /** The blow lands: what the body drew back for (`FORMS`). */
   bandLand(f, dt, D, foes, blow) {
-    const best = this.enemyById(f.on); if (best && !best.dead) { const a = dAtan2(best.z - f.z, best.x - f.x), df = dAtan2(dSin(a - f.facing), dCos(a - f.facing)); f.facing += Math.max(-7 * dt, Math.min(7 * dt, df)); } f.windT -= dt; if (f.windT > 0) return; f.windT = 0;
+    const best = this.enemyById(f.on), O = D.battle && BATTLES[D.battle].other; if (best && !best.dead) { const a = dAtan2(best.z - f.z, best.x - f.x), df = dAtan2(dSin(a - f.facing), dCos(a - f.facing)); f.facing += Math.max(-7 * dt, Math.min(7 * dt, df)); } f.windT -= dt; if (f.windT > 0) return; f.windT = 0;
     const L = FORMS[f.lead ? 'captain' : f.cls] || FORMS.warrior, K = L[f.form % L.length], every = f.every, live = best && !best.dead, to = live ? best : { x: f.x + dCos(f.facing) * 2, z: f.z + dSin(f.facing) * 2 }; this.emit('bandHit', { id: f.id, cls: f.cls, move: K.move, x: r2(f.x), z: r2(f.z), tx: r2(to.x), tz: r2(to.z), dir: f.facing, ranged: f.far }); if (!live) return; {
-      this.bandStrike(best, blow * every * f.k * K.x * (0.85 + D.rng() * 0.3) * (best.warBig && D.battle ? (B => (D.hp1 * B.hp * B.share) / (6 * blow * f.k))(BATTLES[D.battle].big) : 1), D);
+      this.bandStrike(best, blow * every * f.k * K.x * (0.85 + D.rng() * 0.3) * (best.warOther ? ((1 - best.warFloor) * best.maxHp) / (O.secs * 4.2 * blow) : best.warBig && D.battle ? (B => (D.hp1 * B.hp * B.share) / (6 * blow * f.k))(BATTLES[D.battle].big) : 1), D);
       if ((f.lead || K.all) && !best.warBig) for (const o of foes) if (o !== best && !o.dead && (K.all ? dist(o, f) < K.all + o.radius : dist(o, best) < 2)) this.bandStrike(o, blow * every * f.k * 0.5, D); // (a captain's swing carries)
     }
   },
-  bandStrike(e, dmg, D = this.delve) { if (e.dead) return; dmg = Math.max(1, Math.round(dmg)); if (e.warBig) dmg = Math.min(dmg, Math.max(0, e.hp - 1)); e.hp -= dmg; e.warBit = (e.warBit || 0) + dmg; e.warHp = Math.min(e.warHp, e.hp); e.hitFlash = 0.1; this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit: false, troop: true }); if (e.hp <= 0) { D.felled.push(e.id); e.noLoot = true; this.killEnemy(e, null); } },
+  bandStrike(e, dmg, D = this.delve) { if (e.dead) return; dmg = Math.max(1, Math.round(dmg)); if (e.warBig || (e.drum && D.state === 'fight')) dmg = Math.min(dmg, Math.max(0, e.hp - Math.max(1, Math.round(e.maxHp * (e.warFloor || 0))))); if (dmg <= 0) return; /* (the end of it is the hero's) */ e.hp -= dmg; e.warBit = (e.warBit || 0) + dmg; e.warHp = Math.min(e.warHp, e.hp); e.hitFlash = 0.1; this.emit('damage', { who: 'enemy', id: e.id, x: e.x, z: e.z, amount: dmg, crit: false, troop: true }); if (e.hp <= 0) { if (!e.drum) D.felled.push(e.id); e.noLoot = true; this.killEnemy(e, null); } },
   /** One of the enemy who is at the locals: to the nearest and at them. False when it is the hero's business (world.js stepEnemies does the rest). */
   warStep(e, dt) {
-    const D = this.delve && this.delve.band ? this.delve : this.patrol; if (!e.warVs || e.state !== 'chase' || !D || !D.band || D.state === 'done') return false;
+    const D0 = this.delve;
+    const D = this.delve && this.delve.band ? this.delve : this.patrol; if (e.drum || (D0 && D0.state === 'watch' && D0.go === 1)) return true; /* (they have not seen them yet) */ if (e.warOther && e.hp < e.warHp - 0.5) { e.warVs = 0; return false; } if (!e.warVs || e.state !== 'chase' || !D || !D.band || D.state === 'done') return false;
     if (e.hp < e.warHp - 0.5 && !e.warBig) { e.warVs = 0; return false; } e.warHp = e.hp; // struck by the hero: it turns on them
-    let best = null, bd = 1e9; for (const f of D.band) { if (f.down || (e.warBig && !f.lead)) continue; const d = dist(f, e) + (f.far ? 2 : 0) + ((f.id.charCodeAt(0) + e.id) % 5) * 0.9; if (d < bd) { bd = d; best = f; } }
+    let best = null, bd = 1e9; for (const f of D.band) { if (f.down || (e.warOther ? !e.warOther.includes(f.id) : e.warBig && !f.lead)) continue; const d = dist(f, e) + (f.far ? 2 : 0) + ((f.id.charCodeAt(0) + e.id) % 5) * 0.9; if (d < bd) { bd = d; best = f; } }
     if (!best) { if (D.state !== 'watch') e.warVs = 0; return D.state === 'watch'; } 
     const d = dist(best, e), far = e.def.ai === 'ranged', reach = far ? 9 : 1.35 + e.radius, a = dAtan2(best.z - e.z, best.x - e.x), df = dAtan2(dSin(a - e.facing), dCos(a - e.facing)); e.facing += Math.max(-7 * dt, Math.min(7 * dt, df));
     if (!far && !e.warBig) { // five at a time round each of them: the rest wait a little way off for their turn, going slowly round (they stood in each other, and hid whoever they were at)
@@ -201,5 +267,5 @@ export const battleMethods = {
 export const bandOf = (w) => (w && ((w.delve && w.delve.band) || (w.patrol && w.patrol.band))) || [];
 export const bandRow = (f) => ({ id: f.id, name: f.name, cls: f.cls, gender: f.gender, rar: f.rar, lead: f.lead || undefined, x: r2(f.x), z: r2(f.z), facing: r2(f.facing), hp: Math.round(f.hp), maxHp: f.maxHp, down: f.down || undefined, moving: f.moving || undefined, guard: f.tid ? 1 : undefined });
 /** What the hero's own screen needs of a battle (net/sync.js). */
-export const battleSnap = (D) => ({ realm: true, solo: true, battle: D.battle, from: D.from, lvl: D.lvl, clock: Math.round(D.clock * 100) / 100, mine: D.mine, theirs: D.theirs, base: D.base, total: D.total || 0, lot: D.lot, won: D.won, view: D.view || undefined, bigId: D.bigId,
+export const battleSnap = (D) => ({ realm: true, solo: true, battle: D.battle, from: D.from, lvl: D.lvl, clock: Math.round(D.clock * 100) / 100, mine: D.mine, theirs: D.theirs, base: D.base, total: D.total || 0, lot: D.lot, won: D.won, view: D.view || undefined, bigId: D.bigId, drums: D.drums ? BATTLES[D.battle].drums.length - (D.broke || 0) : undefined,
   band: (D.band || []).map(bandRow) });

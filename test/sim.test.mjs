@@ -8201,7 +8201,7 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
     const { geared } = await import('./balance.mjs');
     const { QUESTS } = await import('../src/sim/story.js');
     const done = { s: 'done', n: 1 };
-    const story = { road: done, husks: done, stones: done, duskbell: done /* (2.114.0) */, gate: done, warden: done, pass: done };
+    const story = { road: done, husks: done, stones: done, duskbell: done /* (2.114.0) */, longdrum: done /* (2.117.0) */, gate: done, warden: done, pass: done };
     const w = new World({ seed: 3, mode: 'explore', cls: 'warrior', save: Object.assign(geared('warrior', 50, 3), { spec: 'berserker', visited: ['town', 'greenwood', 'fen', 'ridge', 'keep', 'frost', 'dunes'], quests: { ...story } }) }); // (1.91) with a subclass, as a hero of 50 has (without one, A Path of Your Own is the next thing)
     const p = w.player;
     const nm = nextMain(w);

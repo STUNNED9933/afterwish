@@ -124,7 +124,7 @@ export function dressDream(R, D) {
   (D.ribs || []).forEach(([x, z, h, over], i) => { const m = new THREE.Mesh(ribGeometry(h, over, i + 1), G.bone); m.position.set(x, 0, z); m.rotation.y = x > 0 ? Math.PI : 0; m.castShadow = m.receiveShadow = true; set.add(m); });
   (D.lines || []).forEach(([a, b, sag, n], i) => set.add(washing(R.windClock, new V3(...a), new V3(...b), sag, n, i * 17 + 2))); g.add(set);
   if (D.wall) { const W = D.wall, k = W.scale, seg = 4.2, walls = [], towers = [], put = (id, list) => instanceBuilding(id, list).then((m) => { if (m && R.exploreGroup === g) { m.scale.setScalar(k); g.add(m); } }); // (their own size, and the whole of it grown: a wall from before anybody kept count)
-    for (const s of [-1, 1]) { const x0 = s * (W.gap + 4.4 * k * 0.5); towers.push({ x: x0 / k, z: W.z / k, rot: 0, len: 4.4 }); for (let x = x0 + s * (2.2 + seg / 2) * k; x > W.from && x < W.to; x += s * seg * k) walls.push({ x: x / k, z: W.z / k, rot: 0, len: seg * 1.04 }); }
+    for (const s of [-1, 1]) { const x0 = (W.x || 0) + s * (W.gap + 4.4 * k * 0.5); towers.push({ x: x0 / k, z: W.z / k, rot: 0, len: 4.4 }); for (let x = x0 + s * (2.2 + seg / 2) * k; x > W.from && x < W.to; x += s * seg * k) walls.push({ x: x / k, z: W.z / k, rot: 0, len: seg * 1.04 }); }
     put('wall_straight', walls); put('wall_tower', towers); }
   for (const [x, z, y, k] of D.fires || []) R.dreamFire(x, y, z, k);
   if (D.ball) set.add(ballFloor(R.windClock, D.ball));

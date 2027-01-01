@@ -2014,7 +2014,7 @@ export class Hud {
         const k = Math.max(0, e.hp / e.maxHp);
         bar.fill.style.transform = `scaleX(${k})`;
         if (!(bar.tv > k)) { bar.tv = k; bar.tAt = 0; bar.trail.style.transform = `scaleX(${k})`; } // at once when healed; when hurt, after a beat (below)
-        bar.k = k;
+        bar.k = k; if (bar.whole !== (k >= 1)) { bar.whole = k >= 1; bar.el.classList.toggle('whole', bar.whole); } // (2.117.0) untouched: in a battle of thirty only those somebody is at show how they are doing
         bar.hp = e.hp;
         const showPct = e.elite || e.rare || e.def.boss || (world.worldTier && world.worldTier() === NIGHTMARE_TIER_HUD);
         const pct = showPct ? `${k >= 0.995 ? 100 : k > 0 && k < 0.01 ? '<1' : Math.floor(k * 100)}%` : '';

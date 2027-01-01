@@ -210,13 +210,36 @@ def fountain(M):
         if i%2==0: box(M,'stone',d*(R+.16)+Vector((0,0,.30)),(.14,.24,.50),rz(a),.03,.1)
     lathe(M,'stone',(0,0,0),[(.62,.05),(.52,.34),(.34,.42),(.26,.55),(.22,1.15),(.30,1.34),(.40,1.42)],10,(1,1,1)); lathe(M,'stone',(0,0,1.42),[(.28,0),(.62,.16),(.86,.36),(.92,.40),(.84,.40),(.60,.24),(.0001,.18)],14,(1.04,1.03,1))
     lathe(M,'stone',(0,0,1.60),[(.17,0),(.12,.30),(.20,.42),(.28,.50),(.20,.50),(.0001,.46)],10,(1.05,1.04,1)); lathe(M,'plaster',(0,0,2.08),[(.06,0),(.14,.10),(.15,.18),(.08,.28),(.0001,.32)],8,(1.2,.92,.42))
+def wardrum(M):
+    """(2.117.0) a great drum of the Keep's, hung between two posts, its skin turned a little up: about 2.6 high"""
+    W,H_,n=1.06,.62,20; tip=Matrix.Rotation(math.radians(74),3,'X'); c=Vector((0,-.02,1.36)); R=tip # its axis along y, leaning back
+    prof=[(W*.86,-H_),(W*.97,-H_*.5),(W,0),(W*.97,H_*.5),(W*.86,H_)]
+    lathe(M,'deal',c,prof,n,(.62,.30,.24),axis=R) # staves, stained red long ago
+    for s_ in (-1,1):
+        for r0,r1,z0,z1,col in ((.86,.80,0,.035,(.50,.38,.25)),(.80,.50,.035,.05,(.66,.53,.37)),(.50,.24,.05,.055,(.58,.45,.30)),(.24,0,.055,.05,(.42,.31,.20))): # the skin, one even hide, dark where it has been struck
+            i0=len(M.col); lathe(M,'plaster',c,[(W*r0+.0001,s_*(H_+z0)),(W*r1+.0001,s_*(H_+z1))],n,(1,1,1),axis=R,uvk=.3)
+            for i in range(i0,len(M.col)): k=M.r.uniform(.97,1.03); M.col[i]=tuple(a*k for a in col)
+        lathe(M,'plaster',c,[(W*.875,s_*(H_-.14)),(W*.915,s_*(H_-.12)),(W*.915,s_*(H_+.0)),(W*.865,s_*(H_+.03))],n,IRON,axis=R)
+    for z in (-.16,.16): lathe(M,'plaster',c,[(W*.99,z-.045),(W*1.02,z-.035),(W*1.02,z+.035),(W*.99,z+.045)],n,IRON,axis=R)
+    for i in range(n): # rope from hoop to hoop, and a rivet by each
+        a0,a1=i/n*T,(i+.5)/n*T; P=lambda a,z,r:c+R@Vector((math.cos(a)*r,math.sin(a)*r,z)); i0=len(M.col)
+        for u,v in ((a0,a1),(a1,a0+T/n)):
+            up=(u==a0); d=R@Vector((math.cos(u),math.sin(u),0)); beam(M,P(u,(H_-.14)*(1 if up else -1),W*.935),P(v,(H_-.14)*(-1 if up else 1),W*.935),.032,.032,d,'plaster',.003)
+        tone(M,i0,(.86,.74,.50)); blob(M,'plaster',P(a1,H_-.06,W*.92),.030,(.62,.52,.30)); blob(M,'plaster',P(a1,-H_+.06,W*.92),.030,(.62,.52,.30))
+    for s_ in (-1,1): # the posts, leaning in, and what they stand on
+        beam(M,(s_*1.42,-.46,.06),(s_*1.20,0,2.42),.20,.20,(0,-1,0)); beam(M,(s_*1.42,.52,.06),(s_*1.21,.02,1.92),.17,.17,(0,1,0)); beam(M,(s_*1.42,-.82,.09),(s_*1.42,.86,.09),.20,.18,(1,0,0))
+        i0=len(M.col); box(M,'plaster',(s_*1.13,0,1.36),(.24,.17,.17),None,.02); box(M,'plaster',(s_*1.27,-.03,1.36),(.30,.30,.10),None,.02); tone(M,i0,IRON)
+        i0=len(M.col); lathe(M,'plaster',(s_*1.19,0,2.42),[(.15,-.06),(.15,.04),(.05,.20),(.0001,.34)],8,(.62,.52,.30)); 
+    beam(M,(-1.5,.30,.30),(1.5,.30,.30),.15,.13,(0,-1,0)); beam(M,(-1.34,0,2.30),(1.34,0,2.30),.15,.15,(0,-1,0))
+    for k,x in enumerate((-.66,.0,.66)): # the Keep's cloth over the bar
+        w,h=.50,.44+.10*(k==1); quad(M,'plaster',[(x-w/2,-.095,2.26),(x+w/2,-.095,2.26),(x+w/2,-.15,2.26-h*.78),(x,-.155,2.26-h),(x-w/2,-.15,2.26-h*.78)],(.36,.17,.19) if k!=1 else (.50,.20,.20),(0,-1,0),True)
 RED,BLUE,GOLD,GREEN=(.74,.24,.21),(.30,.42,.66),(.92,.66,.26),(.40,.56,.32)
 P={ 'barrel':lambda M:barrel(M),'bucket':lambda M:bucket(M),'arrows':lambda M:bucket(M,True),'crate':lambda M:crate(M,(0,0,0),.95,.9),'crate_s':lambda M:crate(M,(0,0,0),.6,.58),'crate_b':lambda M:crate(M,(0,0,0),.95,.9,0,'timber',True,False),
  'crate_bs':lambda M:crate(M,(0,0,0),.6,.58,0,'timber',True,False),'crate_long':lambda M:crate(M,(0,0,0),.86,.62,0,'deal',True,False,1.72),
  'crate_open':lambda M:(crate(M,(0,0,0),.92,.74,0,'deal',False,False),[blob(M,'plaster',(-.3+.15*(i%5),-.3+.15*(i//5),.56+M.r.random()*.07),.10,tuple(k*M.r.uniform(.9,1.1) for k in ((.84,.26,.2) if i%3 else (.72,.62,.26)))) for i in range(25)],planks(M,'deal',(.72,.0,.42),(0,1,0),Matrix.Rotation(-1.05,3,'Y')@Vector((1,0,0)),Matrix.Rotation(-1.05,3,'Y')@Vector((0,0,1)),.86,.9,4,.035)),
  'sack':lambda M:sack(M,(0,-.40,0),.29,math.pi,True),'flag_red':lambda M:flag(M,RED),'flag_blue':lambda M:flag(M,BLUE),'flag_yellow':lambda M:flag(M,GOLD),'flag_green':lambda M:flag(M,GREEN),'ladder':ladder,'pallet':pallet,'lumber':logs,'stone':stonepile,'target':target_,'tent':tent,'rack':rack,'barrow':barrow,
- 'rock_a':lambda M:rock(M,1.3,1.25,.32),'rock_b':lambda M:rock(M,1.2,1.1,.58),'lily':lily,'lamp':lamp,'firepit':firepit,'fountain':fountain,'stall':stall,'bench':bench}
-SOLO=('stall','bench','lamp','firepit','fountain')
+ 'rock_a':lambda M:rock(M,1.3,1.25,.32),'rock_b':lambda M:rock(M,1.2,1.1,.58),'lily':lily,'lamp':lamp,'firepit':firepit,'fountain':fountain,'stall':stall,'bench':bench,'wardrum':wardrum}
+SOLO=('stall','bench','lamp','firepit','fountain','wardrum')
 def pack_uv(M):
     i=0
     for f,m in zip(M.f,M.m):

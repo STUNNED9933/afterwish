@@ -73,7 +73,9 @@ export function journey({ cls, spec, seed = 1, skill = 0.4, hours = 30, until = 
   function plan() {
     const p = w.player;
     const main = mainInHand();
+    if (w.delve && w.delve.battle) { const S = w.delve.state; if (S === 'done') w.command({ type: 'battle', do: w.delve.won ? 'leave' : 'again' }); else if (S === 'hold' || S === 'watch') w.command({ type: 'battle', do: 'skip' }); return { id: main, mode: 'story', t: null, wait: true }; } // (2.114.0) beside the locals: the scene skipped, the fight fought
     if (main) {
+      if (QUESTS[main].goal.battle && p.quests[main].s === 'active' && !w.battleWhy(QUESTS[main].goal.battle)) { w.command({ type: 'battle', do: 'enter', id: QUESTS[main].goal.battle }); return { id: main, mode: 'story', t: null, wait: true }; } // (Go takes you there)
       const t = guideTarget(w, main);
       if (t) return { id: main, mode: 'story', t };
       const why = notReadyWhy(w, main);

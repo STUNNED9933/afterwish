@@ -166,6 +166,7 @@ also keeps its own beat instead of the frame that noticed it.
 
 ### Follow-ups worth pressing (2.122.0)
 The keys that light after the third Q were liked and worth next to nothing: the same fights with no follow-up moves at all (`NOCOMBO=1` in `test/bench-dps.mjs`) came out within a few per cent for half the paths, and better for a Berserker. What a follow-up deals, and the blows that come after it for 2.6 s, is multiplied path by path now (`FOLLOW`, src/sim/ledger.js), until they add a fifth to an average player's fight (`node tools/followfit.mjs`, `--fit`); the ledger and the field were fitted after it, so nobody is stronger on the whole.
+Locals are at work on the roads of twelve more lands (`PATROLS`, src/sim/patrols.js), each with its own people, its own cloth and its own things to say. `?try=riders`, `?try=wardens`.
 A night on the watch was over in 15 to 30 seconds for a hero of 60: `NIGHT_HP` (src/sim/battles.js) makes them tougher by battle and level, `node tools/nightfit.mjs --fit`. Walk there comes with the guide's panel in the same moment (it lay on the quest list's tabs until the line was next looked at).
 
 ### Tonight, with the watch (2.121.0)

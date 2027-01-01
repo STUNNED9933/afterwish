@@ -47,21 +47,21 @@ export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 
 export const LEDGER_PLAYED = { windrunner: 1.1, grovekeeper: 1.1 };
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
-  berserker: [0.271, 0.38, 0.477, 0.489, 0.455, 0.388],
-  bulwark: [0.341, 0.574, 0.682, 0.64, 0.712, 0.674],
-  samurai: [0.448, 0.694, 0.684, 0.559, 0.526, 0.421],
-  sharpshooter: [0.442, 0.525, 0.565, 0.323, 0.274, 0.271],
-  windrunner: [0.564, 0.474, 0.816, 1.147, 0.991, 0.797],
-  grovekeeper: [0.437, 0.673, 0.868, 1.026, 0.75, 0.632],
-  assassin: [0.215, 0.299, 0.28, 0.179, 0.182, 0.157],
-  shadowdancer: [0.081, 0.171, 0.33, 0.261, 0.161, 0.111],
-  corsair: [0.769, 1.219, 1.3, 1.054, 0.971, 0.845],
-  pyromancer: [0.318, 0.499, 0.618, 0.494, 0.614, 0.558],
-  frostbinder: [0.384, 0.341, 0.371, 0.312, 0.398, 0.313],
-  leymage: [0.165, 0.221, 0.245, 0.313, 0.369, 0.307],
-  whalesinger: [0.92, 0.866, 1.171, 1.639, 1.922, 1.391],
-  soulstitcher: [0.383, 0.365, 0.505, 0.757, 0.787, 0.608],
-  dawnwing: [0.654, 0.6, 0.734, 1.019, 1.074, 0.956],
+  berserker: [0.293, 0.407, 0.504, 0.51, 0.49, 0.402],
+  bulwark: [0.349, 0.59, 0.683, 0.642, 0.717, 0.706],
+  samurai: [0.454, 0.709, 0.711, 0.579, 0.534, 0.432],
+  sharpshooter: [0.431, 0.514, 0.554, 0.326, 0.275, 0.268],
+  windrunner: [0.583, 0.49, 0.83, 1.163, 1.021, 0.833],
+  grovekeeper: [0.447, 0.686, 0.877, 1.089, 0.771, 0.644],
+  assassin: [0.205, 0.285, 0.263, 0.18, 0.174, 0.14],
+  shadowdancer: [0.082, 0.171, 0.314, 0.232, 0.147, 0.101],
+  corsair: [0.863, 1.27, 1.346, 1.03, 1.053, 0.932],
+  pyromancer: [0.326, 0.502, 0.61, 0.505, 0.596, 0.556],
+  frostbinder: [0.386, 0.352, 0.367, 0.324, 0.398, 0.317],
+  leymage: [0.169, 0.225, 0.255, 0.328, 0.392, 0.307],
+  whalesinger: [0.956, 0.9, 1.198, 1.655, 1.879, 1.435],
+  soulstitcher: [0.385, 0.372, 0.52, 0.789, 0.82, 0.661],
+  dawnwing: [0.677, 0.628, 0.751, 1.057, 1.123, 0.979],
 };
 // @ledger-end
 
@@ -79,7 +79,7 @@ export function ledgerFactor(spec, level) {
 // Ko Ko, 1 January 2027: "Please make sure all overall the classes together with their follow up skills do not fall too far behind others"; and of the follow-ups, the day before: "i like the follow up skills". Measured (tools/followfit.mjs: the same fights with no
 // follow-up moves at all): they added 17% to a Bulwark and nothing to half the others, and a Berserker did better without them: a lit key pressed was worth no more than the key he would have pressed anyway. So what a follow-up deals, and the blows that
 // come after it for FOLLOW_SECS, is multiplied, path by path, until they add FOLLOW_WORTH to an average player's fight. The ledger is fitted after it, so nobody is stronger for it as a whole: more of it is in the key that lights.
-export const FOLLOW_SECS = 2.6, FOLLOW_WORTH = 1.2, FOLLOW_MOST = 3.2;
+export const FOLLOW_SECS = 2.6, FOLLOW_WORTH = 1.2, FOLLOW_MOST = 3.2, FOLLOW_FORM = 0.35; // (in a Limit Break, where they come at every press for some, about a third of it: a Berserker felled Vesper in under half a minute, test/vesper)
 export const FOLLOW_SET = { k: 0 }; // (the fit's own: every path's at once)
 // @follow-table (tools/followfit.mjs rewrites from here to the end marker)
 export const FOLLOW = {

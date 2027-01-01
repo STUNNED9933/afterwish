@@ -67,7 +67,7 @@ import { hideEye, hideRing, lostMark } from './hidemark.js'; // (2.72.0)
 keepFirstShaders(THREE); // (2.51.3)
 import { dressHero } from './appearance.js';
 import { reCloth } from './rehue.js'; // (2.114.0)
-import { bandOf, BATTLES } from '../sim/battles.js';
+import { bandOf, BATTLES } from '../sim/battles.js'; import { PATROLS } from '../sim/patrols.js';
 import { upgradeHero, lookReady, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, SIG_BEAT, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, whalesinger: 0x6ad8f0, soulstitcher: 0xe05a7a, dawnwing: 0xffd070, leymage: 0xa890ff, corsair: 0x5ad8b0 };
@@ -8804,7 +8804,7 @@ export class Renderer {
       seen.add(a.pid);
       if (!a.troop) this.syncChampion(a.pid, v.model, world.champs && !a.champOff ? world.champs.get(a.pid) || 0 : 0, dt, !!a.moving, a.x, a.z, v.look === 'statue'); // (1.9.35)
       if (!a.troop) this.syncMantle(v.model, !!a.regalia && v.look !== 'statue', dt, !!a.moving); // (1.9.36)
-      if (a.band && v.model.rig && !v.blue && !a.body) { v.blue = true; v.model.rig.group.traverse((o) => { if (o.isMesh && o.material && o.material.map && !o.material.userData.cloth) { o.material = o.material.clone(); reCloth(o.material, world.map && world.map.battle && BATTLES[world.map.battle] && BATTLES[world.map.battle].cloth !== undefined ? BATTLES[world.map.battle].cloth : 0.6); } }); } // (2.114.0) the watch wears blue (Bram: "that's his blue")
+      if (a.band && v.model.rig && !v.blue && !a.body) { v.blue = true; v.model.rig.group.traverse((o) => { if (o.isMesh && o.material && o.material.map && !o.material.userData.cloth) { o.material = o.material.clone(); reCloth(o.material, world.map && world.map.battle && BATTLES[world.map.battle] && BATTLES[world.map.battle].cloth !== undefined ? BATTLES[world.map.battle].cloth : world.map && PATROLS[world.map.id] && PATROLS[world.map.id].cloth !== undefined ? PATROLS[world.map.id].cloth : 0.6); } }); } // (2.114.0) the watch wears blue (Bram: "that's his blue")
       const g = v.model.group;
       g.visible = true;
       g.rotation.order = 'YXZ';

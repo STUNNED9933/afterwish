@@ -11,8 +11,8 @@ let bad = 0, n = 0; const ok = (c, what, got = '') => { n++; if (!c) { bad++; co
 const at = (m, level, cls = 'warrior', seed = 3) => { const w = new World({ seed, mode: 'explore', cls, save: realmHero({ cls, level, seed }) }); w.goMap(m, 'town'); w._hands = 0.5; return w; };
 for (const [m, P] of Object.entries(PATROLS)) {
   ok(MAPS[m] && !MAPS[m].safe, `${m}: a road`); const lv = (MAPS[m].level || 1) + 2;
-  for (const kind of ['idle', 'saw', 'many', 'after', 'later']) for (const [who, text] of P[kind]) ok(P.band.some((b) => b.id === who) && text.length <= 100 && !/[—–]/.test(text), `${m}: a remark by somebody there, short enough for a bubble`, text);
-  for (const b of P.band) ok(existsSync(new URL(`../assets/portraits/bt_${b.id}.webp`, import.meta.url)), `${m}: ${b.name} is one we know`);
+  for (const kind of ['idle', 'saw', 'many', 'after', 'later']) for (const [who, text] of P[kind] || []) ok(P.band.some((b) => b.id === who) && text.length <= 100 && !/[—–]/.test(text), `${m}: a remark by somebody there, short enough for a bubble`, text);
+  if (P.cloth === undefined) /* ((2.122.0) the other lands' people only ever speak in a bubble) */ for (const b of P.band) ok(existsSync(new URL(`../assets/portraits/bt_${b.id}.webp`, import.meta.url)), `${m}: ${b.name} is one we know`);
   // left to themselves for two minutes, with you looking on from the brush
   { const w = at(m, lv), D = w.patrol, p = w.player; ok(D && bandOf(w).length === P.band.length, `${m}: they are there`); let felled = 0, dmg = 0, low = 1; const g0 = p.gold, e0 = p.exp, lv0 = p.level, hp0 = p.stats.maxHp;
     for (let i = 0; i < 7200; i++) { const f = D.band[0]; p.x = p.px = f.x + 20; p.z = p.pz = f.z; p.hp = p.stats.maxHp; p.hidden = true; p.autoAcquire = false; p.targetId = null; /* (his own hands still) */ const was = D.felled.length; w.step(T); felled += Math.max(0, D.felled.length - was); for (const ev of w.events) if (ev.type === 'damage' && ev.troop) dmg += ev.amount; w.events.length = 0; for (const q of D.band) low = Math.min(low, q.hp / q.maxHp); }

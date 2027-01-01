@@ -5,6 +5,7 @@ import glob, json, os, subprocess, sys, time
 ROOT = os.path.realpath(os.path.join(os.path.dirname(__file__), '../..')); a = [x for x in sys.argv[1:] if x[:2] != '--']; LOG = a[0] if a else '/tmp/alltests.log'
 cmds = [c.strip() for c in json.load(open(ROOT + '/package.json'))['scripts']['test'].split('&&')] if '--browser' not in sys.argv else []
 if '--rules' not in sys.argv: cmds += [f'timeout -s INT 900 python3 -I {os.path.relpath(p, ROOT)} dist /tmp/shots/{os.path.basename(p)[:-3]}' + (' --quick' if 'crawl' in p else '') for p in sorted(glob.glob(ROOT + '/test/*.py'))]
+cmds = cmds[int(os.environ.get('START', 0)):] # START=99: go on from there, when what it ran in was restarted
 bad, t0 = [], time.time()
 with open(LOG, 'w') as out:
     for c in cmds:

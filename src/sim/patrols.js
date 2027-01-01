@@ -27,8 +27,8 @@ export const PATROLS = {
     after: [['oda', 'The gate has been quiet since that night. People are sleeping. That was you.'], ['ned', 'I told my mother about you. She wants you to come for dinner.']] },
 };
 /** A patrol in an update, and out of one: the few numbers that change (who they are, both sides know). */
-export const patrolRow = (D) => D.band.map((f) => [Math.round(f.x * 100) / 100, Math.round(f.z * 100) / 100, Math.round(f.facing * 100) / 100, Math.round((1000 * f.hp) / Math.max(1, f.maxHp)), f.moving ? 1 : 0]);
-export const patrolFrom = (map, rows) => { const P = PATROLS[map]; return P && Array.isArray(rows) && rows.length === P.band.length ? { band: rows.map(([x, z, facing, hp, mv], i) => ({ ...P.band[i], x, z, facing, hp, maxHp: 1000, moving: !!mv })) } : null; };
+export const patrolRow = (D) => D.band.map((f) => [Math.round(f.x * 100) / 100, Math.round(f.z * 100) / 100, Math.round(f.facing * 100) / 100, Math.round((1000 * f.hp) / Math.max(1, f.maxHp)), (f.moving ? 1 : 0) + (f.tid ? 2 : 0)]);
+export const patrolFrom = (map, rows) => { const P = PATROLS[map]; return P && Array.isArray(rows) && rows.length === P.band.length ? { band: rows.map(([x, z, facing, hp, mv], i) => ({ ...P.band[i], x, z, facing, hp, maxHp: 1000, moving: !!(mv & 1), guard: !!(mv & 2) })) } : null; };
 export const patrolMethods = {
   patrolStart() {
     this.patrol = null; const P = this.map && PATROLS[this.map.id]; if (!P || this.mode !== 'explore' || this.trial || this.practice || !this.map.portals || !this.map.portals.length) return;

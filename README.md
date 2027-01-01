@@ -164,6 +164,9 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The watch, better to look at (2.116.0)
+Ko Ko, of the battles: "please make sure the animations are good". Filmed close, frame by frame (`tools/art/clips/battlefilm.mjs`: any of them followed, any stretch of the battle, the talk afterwards too), it was one little swing for everybody, begun as the blow had already landed; they stood with their swords down between blows, enemies stood in each other, and in the talk afterwards their backs were to the picture. Now each class has a round of blows of its own, wound up for before it lands (`FORMS`, sim/battles.js; `bandWind`), they stand on guard, an enemy draws back half a second before it strikes them (`foeWind`), five at a time stand round each of them and the rest circle, they go out after the archers at the captain's word, and cheer when it is done. For the talk they are gathered in front of the gate while the picture is dark (`battleGather`), turn to whoever is listening and do something with what they say (`bandDo`). Lessons and job cards wait until a battle is over (the First Job's card lay on the watch as it fell: seen by newplayer.py).
+
 ### Cards stay readable (2.115.2)
 Three classes played from 62 to 92 with a picture every 25 seconds: in about one picture in six, Multi Kill or a quest's count lay over a hunt's steps or a Storied enemy's name. Both keep clear of the cards now (`src/ui/undercards.js`; main.js's layout pass), and Multi Kill is smaller there.
 

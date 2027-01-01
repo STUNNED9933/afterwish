@@ -1368,7 +1368,7 @@ fighting: () => inFight(), // (2.77.4)
     // started the brush's lesson. Its card waits while the opening plays, but the stillness it asks for had already begun, with nothing to press. It comes later.
     if (opening.active || dream.on) return false; // (2.111.4) nor in a dream (Ko Ko: "tutorials blocking": Skill points opened over a ballroom)
     // (2.85.0) Ko Ko: "sometimes the auto pathing gets canceled if a random tutorial pops up": on a walk every lesson waits its turn, whatever asked for it (the fishing one walks you itself)
-    if (!force && (autoWalk || (guideWalk && guideWalkOn())) && id !== 'fishing' && tutor.active !== id) {
+    if (!force && (autoWalk || (guideWalk && guideWalkOn()) || (battleUi && battleUi.on)) /* (2.116.0) nor over a battle and its scene: a lesson and the First Job's card lay on the watch as it fell */ && id !== 'fishing' && tutor.active !== id) {
       if (!(tutSeenSet().has(id) && settings.tutSkipSeen !== false) && !lessonDue.some((l) => l.id === id)) lessonDue.push({ id, at: performance.now() });
       return true;
     }
@@ -1525,7 +1525,7 @@ fighting: () => inFight(), // (2.77.4)
     dueAt = now + 250;
     for (let i = lessonDue.length - 1; i >= 0; i--) if (now - lessonDue[i].at > 180000 || tutSeenSet().has(lessonDue[i].id)) lessonDue.splice(i, 1);
     const p = world && world.player;
-    if (!p || p.dead || mode !== 'play' || autoWalk || (guideWalk && guideWalkOn()) || sceneOn || tutor.active || cardQ.length || (loading && loading.open) || p.moveTarget || p.targetId || p.casting || p.hold || p.dash || p.leap || now - pressedAt < 1300 || now - lastTutEnd < 6000) return;
+    if (!p || p.dead || mode !== 'play' || (battleUi && battleUi.on) || autoWalk || (guideWalk && guideWalkOn()) || sceneOn || tutor.active || cardQ.length || (loading && loading.open) || p.moveTarget || p.targetId || p.casting || p.hold || p.dash || p.leap || now - pressedAt < 1300 || now - lastTutEnd < 6000) return;
     const quiet = !bigFoe() && !world.enemies.some((e) => !e.dead && !e.ally && Math.hypot(e.x - p.x, e.z - p.z) < 9);
     const i = lessonDue.findIndex((l) => { const H = LESSON_HERE[l.id]; return H ? H(p) : lessonOfFight(l.id) ? quiet && now - fightLessonAt > 60000 && !(world.map && world.map.safe && !world.practice) : quiet; }); // (2.77.4) one lesson of a fight a minute, out where the fighting is
     if (i < 0) return;
@@ -5309,7 +5309,7 @@ if (!open) covers.push(cover(at, true));
     const who = momentQ.map((l) => l[0]).find((w) => w && npcSpot(w));
     const spot = who ? npcSpot(who) : null, p = world.player;
     const d = spot ? Math.hypot(p.x - spot.x, p.z - spot.z) : 0;
-    if (spot && d > 3) {
+    if (spot && d > 3 && !who.startsWith('bt_') /* (2.116.0) gathered where they stand, in the dark */) {
       // the walk to them, then the first line (or once the walk should have been done, wherever the hero has got to)
       const stand = 2.4;
       world.command({ type: 'move', x: spot.x + ((p.x - spot.x) / d) * stand, z: spot.z + ((p.z - spot.z) / d) * stand });
@@ -5360,6 +5360,7 @@ if (!open) covers.push(cover(at, true));
     document.body.classList.toggle('acted-dark', !!how.dark);
     if (how.fx && dream.on) { if (how.fx === 'midnight') { dreamFx.midnight(); renderer.shake = Math.max(renderer.shake || 0, 0.3); for (const [i, k] of [45, 45, 52].entries()) sfx.note('bells', k, { vol: 0.34 - i * 0.07, delay: i * 0.5, dur: 3.2, wet: 0.5 }); } else if (how.fx === 'smoke') { dreamFx.warm(0); dreamFx.smoke(1); renderer.shake = Math.max(renderer.shake || 0, 0.25); } else if (how.fx === 'wake') { dreamFx.still(false); dreamFx.flash(); } } // (2.111.4) the screen's part in it (ui/dreamfx.js)
     if (how.sound === 'forge') for (let i = 0; i < 5; i++) later(500 + i * 620 + (i % 2) * 90, () => { if (sceneOn) { sfx.tone(1900 - i * 40, 0.16, { type: 'triangle', vol: 0.1, slide: -300 }); sfx.tone(640, 0.07, { type: 'square', vol: 0.05, slide: -200 }); } });
+    if (who && who.startsWith('bt_') && battleUi) battleUi.acts(who, how); // (2.116.0)
     if (who) { sceneLast = who; if (how.do) renderer.act(who, { do: how.do, turn: how.turn, ...(how.carry === undefined ? {} : { carry: how.carry === '@hero' ? world.cls + (world.cls === 'warrior' ? ':edric' : ':immortal') : how.carry }) }); }
     if (spot && !calm && how.view) {
       const mx = (spot.x + p.x) / 2, mz = (spot.z + p.z) / 2;
@@ -6629,7 +6630,7 @@ if (!open) covers.push(cover(at, true));
    * the other is closed (starting with the top most)". What waits here comes up, in order, once no window, scene, lesson or other card is on the screen.
    */
   const cardQ = []; let cardT = null;
-  const dialogUp = () => mode !== 'play' || sceneOn || !!momentT || tutor.active || !!document.querySelector('[data-esc]:not(.hidden), dialog[open], #job-card-pop.on, #rare.on, #fish-card.on, .modal:not(.hidden)') || (loading && loading.open);
+  const dialogUp = () => mode !== 'play' || sceneOn || (battleUi && battleUi.on) || !!momentT || tutor.active || !!document.querySelector('[data-esc]:not(.hidden), dialog[open], #job-card-pop.on, #rare.on, #fish-card.on, .modal:not(.hidden)') || (loading && loading.open);
   function whenClear(fn) {
     cardQ.push(fn);
     if (cardT) return;
@@ -13307,7 +13308,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         renderer.setMap(world.map);
         hud.banner(ev.choice === 'rest' ? 'He lies down' : 'He keeps walking', ev.choice === 'rest' ? 'You have the red scarf. Take it to Pip.' : 'Tell Pip.');
         break;
-      case 'battleStart': case 'battleYours': case 'battleSay': case 'battleLot': case 'battleBig': case 'battleEnd': case 'battleNo': case 'bandHit': case 'bandDown': case 'bandBark': // (2.114.0) ui/battle.js
+      case 'battleStart': case 'battleYours': case 'battleSay': case 'battleLot': case 'battleBig': case 'battleEnd': case 'battleNo': case 'bandHit': case 'bandWind': case 'foeWind': case 'bandDown': case 'bandAct': case 'bandBark': // (2.114.0) ui/battle.js
         if (net && ev.hero !== undefined && ev.hero !== net.pid) break; battleUi.event(ev); break;
       case 'floorStart': // (30 Dec) the floors (sim/floors.js)
         floorCard(null); hud.banner(`Floor ${ev.n}${ev.wall === 'big' ? ': a big wall' : ev.wall ? ': a wall' : ev.twist ? `: ${ev.twist}` : ''}`, ev.say || (ev.wall ? `${ev.boss} waits at the end of this one.` : 'Fill the gauge, and the blade takes you to its boss.')); sfx.wave(!!ev.wall); if (!realmOn || realmTryNow) teach('spiritfloor');

@@ -5,12 +5,12 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 /** Said once it is over: [who, what, how]. {mine} and {theirs} are the night's real numbers. */
 export const AFTER = {
   dusk: (n) => [
-    ['', 'It goes quiet. One after another they get up, the way they always do, and they turn round and walk back up the road. Not one of them looks at the gate.'],
-    ['bt_ned', `I was counting. All five of us together, Captain, we got ${n.theirs}. And then ${n.mine} for the one who just walked out of the gate. ${n.mine}!`, { view: 'close' }],
-    ['bt_merrit', "I've been on this gate since I was sixteen, and I thought I was getting pretty good at it.", { view: 'close' }],
-    ['bt_oda', "You are good at it, and that's what frightens me, because I was about to lose this gate. Nineteen years, and it was going to be tonight.", { view: 'close' }],
-    ['bt_oda', "So thank you. I don't get to say that very often, and I've never once had to say it to somebody fighting next to me.", { view: 'close' }],
-    ['bt_oda', "That was the Keep's banner, and they were walking in step. Somebody up there is giving them orders. Please go and tell Elder Wren, I need to get these two home.", { view: 'close' }],
+    ['', 'It goes quiet. One after another they get up, the way they always do, and they turn round and walk back up the road. Not one of them looks at the gate.', { dark: true }],
+    ['bt_ned', `I was counting. All five of us together, Captain, we got ${n.theirs}. And then ${n.mine} for the one who just walked out of the gate. ${n.mine}!`, { view: 'close', do: 'clap' }],
+    ['bt_merrit', "I've been on this gate since I was sixteen, and I thought I was getting pretty good at it.", { view: 'close', do: 'sigh' }],
+    ['bt_oda', "You are good at it, and that's what frightens me, because I was about to lose this gate. Nineteen years, and it was going to be tonight.", { view: 'close', do: 'no' }],
+    ['bt_oda', "So thank you. I don't get to say that very often, and I've never once had to say it to somebody fighting next to me.", { view: 'close', do: 'bow' }],
+    ['bt_oda', "That was the Keep's banner, and they were walking in step. Somebody up there is giving them orders. Please go and tell Elder Wren, I need to get these two home.", { view: 'close', do: 'nod' }],
   ],
 };
 /** The locals as people who can speak. */
@@ -22,12 +22,13 @@ export function makeBattleUi({ world, hud, sfx, renderer, send, later, lines, se
   el.innerHTML = `<div class="bt-top"></div><div class="bt-low"></div><p class="bt-sub" role="status" aria-live="polite"></p><button type="button" class="ghost bt-skip">Skip <kbd>Esc</kbd></button>
     <div class="bt-hud" role="group" aria-label="The battle"><b class="bt-name"></b><div class="bt-bar"><i></i></div><div class="bt-tally"><span class="bt-you"><small>You</small><b>0</b></span><span class="bt-left"></span><span class="bt-they"><b>0</b><small>The watch, all five</small></span></div></div>
     <div class="bt-card hidden" role="dialog" aria-label="The battle is over" data-esc></div>`;
-  const q = (s) => el.querySelector(s), was = {}, put = (k, v, f) => { if (was[k] !== v) { was[k] = v; f(v); } }; let told = null, upFor = 0, subT = 0, end = null;
+  const q = (s) => el.querySelector(s), was = {}, put = (k, v, f) => { if (was[k] !== v) { was[k] = v; f(v); } }; let dark = 0, told = null, upFor = 0, subT = 0, end = null;
   const now = () => { const w = world(), D = w && w.delve; return D && D.battle && w.map && w.map.id === 'delve' ? D : null; };
   const words = (who, text) => { const s = q('.bt-sub'); s.innerHTML = `${who ? `<b>${esc(who)}</b>` : ''}<span>${esc(text)}</span>`; s.classList.toggle('told', !who); s.classList.remove('in'); void s.offsetWidth; s.classList.add('in'); subT = 2.2 + text.length * 0.055; };
   const skip = () => { const D = now(); if (D && (D.state === 'watch' || D.state === 'hold')) { sfx.ui(); send({ type: 'battle', do: 'skip' }); } };
   q('.bt-skip').addEventListener('click', skip);
   addEventListener('keydown', (e) => { const D = now(); if (!D || el.classList.contains('hidden') || (D.state !== 'watch' && D.state !== 'hold') || /INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return; if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) skip(); } else if (!/^F\d+$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); } }, true);
+  const act = (id, emote, turn, secs = 3.2) => { const w = world(), M = renderer.bandDo || (renderer.bandDo = new Map()); if (w) M.set(id, { emote: emote || null, at: w.time, till: w.time + secs, turn: !!turn, talk: secs > 20 }); };
   const ring = (n) => { if (sfx.note) for (let i = 0; i < n; i++) { sfx.note('bells', 50, { vol: 0.3, delay: i * 0.85, dur: 2.6, wet: 0.5 }); sfx.note('bells', 57, { vol: 0.12, delay: i * 0.85, dur: 2, wet: 0.5 }); } }; // the gate's bell
   const leave = () => { q('.bt-card').classList.add('hidden'); end = null; send({ type: 'battle', do: 'leave' }); };
   addEventListener('keydown', (e) => { if (q('.bt-card').classList.contains('hidden') || e.repeat) return; if (e.key === 'Escape' || e.key === 'f' || e.key === 'F' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); sfx.ui(); if (end && !end.won && e.key !== 'Escape') again(); else leave(); } }, true);
@@ -42,11 +43,14 @@ export function makeBattleUi({ world, hud, sfx, renderer, send, later, lines, se
   return {
     get on() { return !!now(); }, now, get watching() { const D = now(); return !!D && (D.state === 'watch' || D.state === 'hold'); },
     spot(id) { const D = now(), f = D && id && id.startsWith('bt_') ? (D.band || []).find((x) => 'bt_' + x.id === id) : null; return f ? { x: f.x, y: 2.5, z: f.z } : null; },
+    /** A line said by one of them (main.js direct): they turn to you, and do something. */
+    acts(who, how) { const id = who.slice(3); for (const A of (renderer.bandDo || new Map()).values()) A.emote = null; for (const f of bandOf(world())) if (f.id !== id) act(f.id, null, true, 60); /* (all of them, their weapons put away) */ /* (one at a time: the last one went on clapping) */ act(id, how.do, how.turn !== false, 60); },
     frame(dt) {
       const D = now(); put('on', !!D, (v) => { el.classList.toggle('hidden', !v); document.body.classList.toggle('in-battle', v); if (!v) { told = null; upFor = 0; q('.bt-card').classList.add('hidden'); q('.bt-sub').innerHTML = ''; renderer.sceneView = null; } });
       const see = !!D && (D.state === 'watch' || D.state === 'hold'); put('see', see, (v) => { document.body.classList.toggle('battle-scene', v); if (!v) { renderer.sceneView = null; q('.bt-sub').classList.remove('in'); } }); if (!D) return; const B = BATTLES[D.battle]; if (!B) return;
       if (D.state === 'hold' && up()) { upFor += dt; if (upFor > 0.5 && told !== 'up') { told = 'up'; send({ type: 'battle', do: 'ready' }); } }
-      if (see) { const V = D.view || B.watch[0].view; renderer.sceneView = calm() ? { x: 0, z: 2, zoom: 0.72, low: 0, y: 0 } : { x: V[0], z: V[1], zoom: V[2], low: V[3], y: V[3] > 0.25 ? 0.7 : 0 }; }
+      if (see) { let V = D.view || B.watch[0].view; if (typeof V[0] === 'string') { const f = (D.band || []).find((x) => x.id === V[0]); V = f ? [f.x, f.z - 0.4, V[1], V[2]] : B.watch[0].view; } /* (2.116.0) with somebody */ renderer.sceneView = calm() ? { x: 0, z: 2, zoom: 0.72, low: 0, y: 0 } : { x: V[0], z: V[1], zoom: V[2], low: V[3], y: V[3] > 0.25 ? 0.7 : 0 }; }
+      if (dark) { if (document.body.classList.contains('acted-dark')) { if ((dark += dt) > 0.85) { dark = 0; send({ type: 'battle', do: 'gather' }); } } else if (!document.body.classList.contains('in-scene')) dark = 0; } // (the picture is black by now)
       if (subT > 0 && (subT -= dt) <= 0) q('.bt-sub').classList.remove('in');
       put('name', D.state === 'big' || D.state === 'done' ? '' : B.sub, (v) => { q('.bt-name').textContent = v; }); put('mine', D.mine || 0, (v) => { const b = q('.bt-you b'); b.textContent = v; b.classList.remove('hop'); void b.offsetWidth; if (v) b.classList.add('hop'); }); put('they', D.theirs || 0, (v) => { q('.bt-they b').textContent = v; });
       const left = Math.max(0, (D.total || 0) - (D.mine || 0) - (D.theirs || 0) + (D.base || 0)) /* (what they felled while you watched is theirs, and not of what is left) */; put('left', D.state === 'big' ? 'the leader' : D.state === 'done' ? '' : `${left} left`, (v) => { q('.bt-left').textContent = v; }); put('bar', Math.round((1000 * left) / Math.max(1, D.total || 1)), (v) => { q('.bt-bar i').style.transform = `scaleX(${v / 1000})`; });
@@ -60,9 +64,12 @@ export function makeBattleUi({ world, hud, sfx, renderer, send, later, lines, se
         case 'battleBig': hud.banner(ev.name, 'He leads them'); sfx.wave(true); renderer.shake = Math.max(renderer.shake || 0, 0.3); break;
         case 'bandDown': renderer.keepFx({ type: 'troopFall', x: ev.x, z: ev.z }); sfx.hurt ? sfx.hurt() : sfx.ui(); break;
         case 'bandHit': renderer.keepFx({ ...ev, type: 'troopHit', id: 'b_' + ev.id }); break;
+        case 'bandAct': for (const id of new Set([...Object.keys(ev.act), ev.turn].filter(Boolean))) act(id, ev.act[id], ev.turn === id); break;
+        case 'bandWind': renderer.keepFx({ ...ev, id: 'b_' + ev.id }); break;
+        case 'foeWind': renderer.keepFx(ev); break;
         case 'bandBark': { const f = bandOf(world()).find((x) => x.id === ev.id); if (f) hud.say(renderer, { x: f.x, y: 2.5, z: f.z }, ev.name, ev.text, 2.5 + ev.text.length * 0.04); break; } // (2.115.0) on the road (sim/patrols.js)
         case 'battleNo': hud.hint(ev.why, 4); sfx.ui(); break;
-        case 'battleEnd': { if (ev.won) { sfx.levelUp(); hud.screenFlash(0.35); } const A = ev.won && AFTER[ev.id]; later(ev.won ? 1900 : 900, () => { if (!now()) return; if (A) { setAfter(() => card(ev)); lines(A(ev)); } else card(ev); }); break; }
+        case 'battleEnd': { if (ev.won) { sfx.levelUp(); hud.screenFlash(0.35); } const A = ev.won && AFTER[ev.id]; later(ev.won ? 1900 : 900, () => { if (!now()) return; if (A) { setAfter(() => card(ev)); dark = 0.0001; lines(A(ev)); } else card(ev); }); break; }
       }
     },
   };

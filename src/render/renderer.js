@@ -8727,6 +8727,11 @@ export class Renderer {
     return an;
   }
 
+  /** (2.116.0) What one of the locals does besides fighting: { id: { emote, at, till, turn } } (ui/battle.js). Cut short by a blow, a step or a fall. */
+  bandActs(f, world) {
+    const A = this.bandDo && this.bandDo.get(f.id); if (!A || world.time > A.till || f.down) return {}; const busy = f.moving || f.tid || f.guard, p = world.player;
+    return { ...(A.emote && !busy ? { emote: A.emote, emoteAt: A.at } : {}), ...(A.talk && !busy ? { sheathed: true } : {}), ...(A.turn && !f.moving ? { facing: Math.atan2(p.z - f.z, p.x - f.x) } : {}) };
+  }
   syncAllies(world, alpha, dt) {
     if (!this.allyViews) this.allyViews = new Map();
     const list = world.mode === 'explore' && world.allies ? world.allies().slice() : [];
@@ -8747,7 +8752,7 @@ export class Renderer {
       }
       list.push(it);
     }
-    for (const f of bandOf(world)) list.push({ pid: 'troop:b_' + f.id, cls: f.cls, x: f.x, z: f.z, px: f.px, pz: f.pz, facing: f.facing, moving: !!f.moving, dead: !!f.down, as: TROOP_AS[f.cls] || 1, troop: 'b_' + f.id, rar: f.rar || 0, hp: f.hp, maxHp: f.maxHp, gender: f.gender || 'm', band: f.lead ? 2 : 1 }); // (2.114.0) the locals in a battle (sim/battles.js)
+    for (const f of bandOf(world)) list.push({ pid: 'troop:b_' + f.id, cls: f.cls, x: f.x, z: f.z, px: f.px, pz: f.pz, facing: f.facing, moving: !!f.moving, dead: !!f.down, as: TROOP_AS[f.cls] || 1, troop: 'b_' + f.id, rar: f.rar || 0, hp: f.hp, maxHp: f.maxHp, gender: f.gender || 'm', band: f.lead ? 2 : 1, guard: !!(f.tid || f.guard), ...this.bandActs(f, world) }); // (2.114.0) the locals in a battle (sim/battles.js)
     const seen = new Set();
     for (const a of list) {
       let v = this.allyViews.get(a.pid);
@@ -8845,7 +8850,7 @@ export class Renderer {
         const lag = this.turnLag(v, g.rotation.y, dt, attackStart || !!a.dash || !!a.leap);
         v.model.rig.group.rotation.y = (v.model.rig.baseTurn || 0) + v.spinAngle + lag;
         const act = a.mnt || (this.mounts && this.mounts.all.has(a.pid)) ? (this.mounts || (this.mounts = new Mounts(this))).act(a.pid, a.mnt, !!a.moving, dt) : null, ridden = act ? { emote: act, emoteStart: false, moving: false, speed: 0, sheathe: true, sheatheStyle: 'walk' } : this.onDragon(a.pid) ? { emote: 'posed:gallop', emoteStart: false, moving: false, speed: 0, move: null } : null; // (2.103.0); (2.105.0)
-        v.model.rig.update(dt, { bank: lag, wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: a.moving && !a.dash && !a.leap, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, attackDur: an.swingDur, attackLand: an.landIn || 0, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
+        v.model.rig.update(dt, { bank: lag, wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: a.moving && !a.dash && !a.leap, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, guard: !!a.guard, ...(a.sheathed ? { sheathe: true } : {}), attackDur: an.swingDur, attackLand: an.landIn || 0, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
           ...this.emoteState(v, a.emote, a.emoteAt, world.time), ...(ridden || {}) }); // (1.9)
         this.sitDragon(a.pid, g, v.model); // (2.105.0)
         if (this.mounts && this.mounts.all.has(a.pid)) this.mounts.place(a.pid, { g, hip: this.hipOf(v.model), x: g.position.x, z: g.position.z, ry: g.rotation.y, moving: !!a.moving, speed: 6.6 * RIDE.speed * (a.mnt && a.mnt.gal ? RIDE.gallop : 1) }, dt);
@@ -8952,8 +8957,7 @@ export class Renderer {
     if (ev.type === 'troopHit') {
       const an = this.allyAnim('troop:' + ev.id);
       an.cls = ev.cls;
-      an.swing = 0;
-      an.swingDur = 0.22;
+      if (ev.move) an.move = ev.move; /* (2.116.0) a blow of their own, wound up for (sim/battles.js FORMS) */ else { an.swing = 0; an.swingDur = 0.22; }
       if (ev.ranged) streak(ev.x, ev.z, ev.tx, ev.tz, ev.cls === 'mage' ? 0xb48cff : 0xfff0c0);
       else this.flash(this.sectorGeo(2.2, 0.55), { x: ev.x, z: ev.z, y: 1.0, dir: ev.dir, color: 0xffd8dc, from: 2.0, to: 2.6, dur: 0.18, opacity: 0.45 });
     } else if (ev.type === 'troopSkill') {
@@ -9042,8 +9046,10 @@ export class Renderer {
       this.shake = Math.max(this.shake, 0.5);
     } else if (ev.type === 'thiefStole' || ev.type === 'thiefCaught' || ev.type === 'thiefEscaped') {
       this.burst(ev.x, 1.2, ev.z, { count: ev.type === 'thiefCaught' ? 22 : 10, color: ev.type === 'thiefEscaped' ? 0x5a4a6a : 0xffc060, speed: 3, up: 4, life: 0.7 });
+    } else if (ev.type === 'bandWind') { this.allyAnim('troop:' + ev.id).wind = [ev.move, ev.secs]; // (2.116.0)
+    } else if (ev.type === 'foeWind') { const fv = this.views.get(ev.id); if (fv) { const A = (ENEMIES[fv.type] || {}).attacks; this.tideSwing(ev.id, A && A[0] ? attackKind(fv.type, A[0]) : 'slash', ev.secs); } // (2.116.0) drawn back before it lands
     } else if (ev.type === 'foeHit') {
-      this.tideSwing(ev.id, TIDE_KIND[(this.views.get(ev.id) || {}).type] || (ev.ranged ? 'fire' : 'slash'), 0.2);
+      if (!ev.wound) this.tideSwing(ev.id, TIDE_KIND[(this.views.get(ev.id) || {}).type] || (ev.ranged ? 'fire' : 'slash'), 0.2);
       if (ev.ranged) streak(ev.x, ev.z, ev.tx, ev.tz, 0x9a6aff, 0.1, 0.2);
       this.burst(ev.tx, 1, ev.tz, { count: 3, color: 0x9a6aff, speed: 2, up: 2, life: 0.3 });
     } else if (ev.type === 'buildHit') {

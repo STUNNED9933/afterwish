@@ -2171,7 +2171,7 @@ export function instantiate(tpl) {
         } else {
           // (1.19.2) standing still: the idle, and after a while now and then a fidget (a stretch of something else, then back)
           idling = true;
-          const onGuard = actions.ready && sinceBlow < READY_FOR && !s.emote && !s.walk && !s.sheathe && !(s.sheatheStyle === 'face' && s.sheathe);
+          const onGuard = actions.ready && (sinceBlow < READY_FOR || s.guard) && !s.emote && !s.walk && !s.sheathe && !(s.sheatheStyle === 'face' && s.sheathe);
           if (onGuard) idleFor = 0;
           idleFor += dt;
           if (fidget) {

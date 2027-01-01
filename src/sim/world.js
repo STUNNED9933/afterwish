@@ -2378,7 +2378,7 @@ export class World {
         case 'mount': this.mountCmd(c); break; // (2.103.0) sim/mounts.js
         case 'asked': sayAsked(this, c.id); break; // (2.102.0) sim/asked.js
         case 'lifeDone': this.lifeDone(String(c.id || '')); break; // (2.94.0) sim/lives.js
-        case 'battle': if (c.do === 'enter') this.enterBattle(String(c.id || '')); else if (c.do === 'leave') this.battleLeave(); else if (c.do === 'again') this.battleAgain(); else if (c.do === 'skip') this.battleSkip(); else if (c.do === 'ready' && this.delve && this.delve.battle && this.delve.state === 'hold') this.delve.clock = 1e6; break; // (2.114.0) sim/battles.js
+        case 'battle': if (c.do === 'enter') this.enterBattle(String(c.id || '')); else if (c.do === 'leave') this.battleLeave(); else if (c.do === 'again') this.battleAgain(); else if (c.do === 'gather') this.battleGather(); else if (c.do === 'skip') this.battleSkip(); else if (c.do === 'ready' && this.delve && this.delve.battle && this.delve.state === 'hold') this.delve.clock = 1e6; break; // (2.114.0) sim/battles.js
         case 'floor': if (c.do === 'enter') this.enterFloor(c.n); else if (c.do === 'leave') this.floorLeave(); else if (c.do === 'taught') this.floorRec(this.player).taught = true; break; // (2.107.0) sim/floors.js
         case 'spirit': if (c.do === 'enter') this.enterFloor(c.tier); break; // (2.107.0: it was the halls) (2.21.0) draw the Sleeping Blade (sim/spirit.js)
         case 'enterDelve':

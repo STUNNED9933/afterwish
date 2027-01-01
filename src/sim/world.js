@@ -534,6 +534,8 @@ export const SLIP = 0.45;
  * (2.111.3) A Rogue before the 2nd Job: thin, up close, and with nothing yet that keeps her standing, she lost twice the health a Warrior did in the first fields. From the first level she has nearly a Warrior's health (he stays the toughest) and slips a part of every
  * blow; less of both each level from 18, and none by 30, when her path has its own.
  */
+// (2.122.1) The first nine levels, for everybody: a hero whose Burning is not lit comes to the meadow at 5 where it used to be 8, and two of four new heroes went down there
+const FIRST = { until: 10, over: 4, slip: 0.2 };
 const GREEN = { until: 30, over: 12, hp: 0.18, slip: 0.25 }, green = (cls, level) => (cls === 'rogue' && level < GREEN.until ? Math.min(1, (GREEN.until - level) / GREEN.over) : 0);
 export class World {
   /**
@@ -1540,6 +1542,7 @@ export class World {
       { const jp = journalPower(p.fish); p.fishPower = jp; m.adPct += jp.ad; m.crit += jp.crit; m.critMult += jp.critDmg; m.hpPct += jp.hp; m.asPct += jp.as; m.haste += jp.haste; } // (1.66) and every kind of fish in the journal
       const own = p.ownPower; m.adPct += own.ad; m.crit += own.crit; m.critMult += own.critDmg; m.hpPct += own.hp; m.asPct += own.as; m.haste += own.haste;
     }
+    if (this.mode === 'explore' && p.level < FIRST.until && !(p.rebirth && p.rebirth.n > 0)) m.dmgTaken += FIRST.slip * Math.min(1, (FIRST.until - p.level) / FIRST.over); // (2.122.1)
     if (green(this.cls, p.level) > 0) m.dmgTaken += GREEN.slip * green(this.cls, p.level); // (2.111.3)
     const L = p.level - 1;
     const prevMax = p.stats.maxHp || 0;

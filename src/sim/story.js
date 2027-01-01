@@ -1375,7 +1375,7 @@ export const QUESTS = {
     reward: { exp: 0.4, gold: 50 },
   },
   or_w3: {
-    giver: 'registrar', cls: 'warrior', origin: 'warrior', level: 5, after: 'or_w2', name: "Hold, Don't Chase", goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "parry", "n": 2},
+    giver: 'registrar', cls: 'warrior', origin: 'warrior', level: 5, minLevel: 5 /* (2.122.1) not at 4: the meadow's spitters are level 7, and a Mender went down there */, after: 'or_w2', name: "Hold, Don't Chase", goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "parry", "n": 2},
     offer: "Wenna Thistlewood has sent me a report from the meadow, and by that I mean she stood at the fence and shouted. They are coming in from both sides up there.\n\nPlease deal with eight of them. Bastian says you should let two of them swing first, block it, and then answer. He says that is the only difficult part of the whole job, and he has said it to me four times now.",
     done: "Eight of them, two blows blocked, and Wenna says you did not step on her clover even once. I have written down all three. Bastian is going to be unbearable about the second one.",
     reward: { exp: 0.6, gold: 70, item: 1, slot: 'chest' },
@@ -1407,7 +1407,7 @@ export const QUESTS = {
     reward: { exp: 0.4, gold: 50 },
   },
   or_a3: {
-    giver: 'gw_hobb', cls: 'archer', origin: 'archer', level: 5, after: 'or_a2', name: 'Three in a Breath', goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "streak", "k": 3, "gap": 8},
+    giver: 'gw_hobb', cls: 'archer', origin: 'archer', level: 5, minLevel: 5 /* (2.122.1) not at 4: the meadow's spitters are level 7, and a Mender went down there */, after: 'or_a2', name: 'Three in a Breath', goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "streak", "k": 3, "gap": 8},
     offer: "You've been keeping the Husks off Wenna's hives for years, haven't you? Shooting from up in the trees so she wouldn't notice. She thinks she's just been lucky. I haven't said a word.\n\nThere's a lot more of them this week. Take down eight up on Thistledown Meadow and get three of those one right after the other, because you can't stand around admiring your shot when there's a crowd coming at you.",
     done: "Three in a row, that fast? You used to put holes in all my fishing floats, and now look at you.\n\nDid you know you blink right before you let go? I only mention it because some stranger came up and told me that yesterday. I didn't say where you live.",
     reward: { exp: 0.6, gold: 70, item: 1, slot: 'chest' },
@@ -1440,7 +1440,7 @@ export const QUESTS = {
     reward: { exp: 0.4, gold: 50 },
   },
   or_r3: {
-    giver: 'odile', cls: 'rogue', origin: 'rogue', level: 5, after: 'or_r2', name: 'Let Them Swing First', goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "riposte", "n": 2},
+    giver: 'odile', cls: 'rogue', origin: 'rogue', level: 5, minLevel: 5 /* (2.122.1) not at 4: the meadow's spitters are level 7, and a Mender went down there */, after: 'or_r2', name: 'Let Them Swing First', goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "riposte", "n": 2},
     offer: "All of my fever medicine grows up on Thistledown Meadow and I can't get anywhere near it this week. Would you clear out eight of them for me?\n\nAnd I want you to wait for it, twice. Let them have the first swing, block it, and then hit back. I've been setting broken bones for thirty years, love, and it's nearly always the ones who rushed in.",
     done: "You got all eight and there's nothing for me to bandage! I'll be out of a job at this rate.\n\nSomething really odd happened, though. A woman came and bought some ointment this morning, and she paid and she was very polite, and I can't for the life of me remember what she looked like. I never forget a face.",
     reward: { exp: 0.6, gold: 70, item: 1, slot: 'chest' },
@@ -1473,7 +1473,7 @@ export const QUESTS = {
     reward: { exp: 0.4, gold: 50 },
   },
   or_m3: {
-    giver: 'odile', cls: 'mage', origin: 'mage', level: 5, after: 'or_m2', name: 'Keep Your Head', goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "parry", "n": 2},
+    giver: 'odile', cls: 'mage', origin: 'mage', level: 5, minLevel: 5 /* (2.122.1) not at 4: the meadow's spitters are level 7, and a Mender went down there */, after: 'or_m2', name: 'Keep Your Head', goal: { kill: 8, map: 'thistledown' }, twist: {"kind": "parry", "n": 2},
     offer: "Ines has got you setting fire to things, hasn't she? Don't look so surprised, half the town knows about that book.\n\nI'll tell you the bit she can't write down. Making the magic happen is the easy part. It's keeping hold of it while somebody's swinging at your head that's hard, and that's how people end up in my chair.\n\nSo go and fight eight of them up on Thistledown Meadow, and block two while you're doing it, and don't you dare lose your concentration.",
     done: "You've still got both your eyebrows! Merrow owes me a penny.\n\nThere was a man at my stall asking about you, by the way. Very tall. He said the ground's been humming under Haven for nineteen years and this week it's changed its note. I told him I only do herbs.",
     reward: { exp: 0.6, gold: 70, item: 1, slot: 'chest' },
@@ -2579,14 +2579,14 @@ export const QUESTS = {
     giver: 'pip', level: 4, after: 'scarf', special: true, name: "The Bunny That Wasn't", goal: { kill: 4, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "thief", "name": "A Husk Chasing the Bunny"},
     offer: "There's a bunny on the Greenwood road! A white one! Only sometimes it isn't a bunny, sometimes it's a little light or a fox and then it's a bunny again. The Husks keep scaring it. If you chase four of them away then I bet it comes to you. It won't come to me, I tried and tried.\n\nThere's one Husk that just keeps chasing it round and round. Get THAT one. It'll run away when it sees you.",
     done: "It came! It followed you all the way to the gate! Look, now it's a little light again. ...It likes you! Wren says it's a wish that hasn't decided what it wants to be yet. I think it's yours, so you should give it a name.",
-    reward: { exp: 0.4, gold: 20, wishkin: true },
+    reward: { exp: 0.8, gold: 20, wishkin: true },
   },
   // (1.73) for a hero who met the Wishkin in the opening (sim/opening.js): Pip keeps his part in its story
   kinshape: {
     giver: 'pip', level: 4, after: 'scarf', needKin: true, side: true, name: 'Shapes in the Grass', goal: { kill: 4, enemy: 'grunt', map: 'greenwood' }, twist: {"kind": "many", "n": 2, "k": 2},
     offer: "Your bunny was a little light last night! It was over the well for AGES. Wren says it learns its shapes from things it sees, so take it out on the Greenwood road and chase four Husks away and I bet it learns a new one.\n\nDo something big where it can see! Hit two at once with one skill! Twice! It copies everything.",
     done: "It was a light the whole way back, wasn't it? Wren says it's still choosing. I hope it's mostly a bunny. ...You can pick which shape it is, you know! It's in your Inventory, where all your looks are, and you can change its name there as well.",
-    reward: { exp: 0.4, gold: 20 },
+    reward: { exp: 0.8, gold: 20 },
   },
   wolves: {
     giver: 'pip', level: 44, name: 'Something Howling', goal: { kill: 6, enemy: 'wolf' }, twist: {"kind": "leader", "name": "The One That Howls", "affix": "swift"},

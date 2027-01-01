@@ -69,7 +69,7 @@ export const M_QUESTS = {
     reward: { exp: 0.4, gold: 50 },
   },
   or_h3: {
-    giver: 'th_wenna', cls: 'mender', origin: 'mender', level: 5, after: 'or_h2', name: 'Settling the Swarm', goal: { kill: 8, map: 'thistledown' }, twist: { kind: 'parry', n: 2 },
+    giver: 'th_wenna', cls: 'mender', origin: 'mender', level: 5, minLevel: 5, after: 'or_h2', name: 'Settling the Swarm', goal: { kill: 8, map: 'thistledown' }, twist: { kind: 'parry', n: 2 },
     offer: "You're Odile's bell-ringer, aren't you? Then you know that you can ring a swarm down out of a tree. My mother used to do it with a pan.\n\nMine won't come down, because there's too much stamping about on the meadow. Please clear away eight of whatever's doing it. When they swing at you, turn two of the blows aside instead of jumping back. It's the jumping that upsets the bees.",
     done: "Listen. They're coming down. They've gone straight into the box, and you hadn't even finished ringing.\n\nThey did that yesterday as well. I was in the far field, and I heard a handbell. I thought it was you.",
     reward: { exp: 0.6, gold: 70, item: 1, slot: 'chest' },

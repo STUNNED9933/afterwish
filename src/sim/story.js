@@ -1738,6 +1738,13 @@ export const QUESTS = {
     done: "I should've carried you. The child, I mean, I should've carried the child. I did offer, but she wouldn't let go. She hadn't let go in three days.\n\n...You heard that, didn't you? Please don't ask me yet, love. I'll tell you, I promise I will.",
     reward: { exp: 0.5, gold: 160, item: 3 },
   },
+  fourfires: {
+    // (2.118.0) the wardens of the White Pass (sim/battles.js `fires`)
+    giver: 'wren', level: 47, minLevel: 47, after: 'pass', name: 'Four Fires', goal: { battle: 'fires' },
+    offer: "Halvard's been sitting by that well for two days now and he hasn't said a word to anybody. That's not like him at all.\n\nHis old students keep four fires burning up on the White Pass all winter, so that people can find their way down in the dark. He can see them from his window, and he says they've started going out.\n\nHe's too proud to ask you for help, and I'm not. Will you go up there and make sure they're all right, love?",
+    done: "They all stopped, and they looked at you?\n\nI was there that night. It was me who took the message along the pass. \"Put out the lights, the little one's only just gone off.\" I must have said it to thirty people, and I never once thought to go back and tell them that they could light them again.\n\n...Never mind me, love. Halvard's gone to bed at last. He says he can see all four of them from his window, and he wanted you to have this.",
+    reward: { exp: 1, gold: 1600, item: 4, slot: 'ring' },
+  },
   gardener: {
     giver: 'wren', level: 70, after: 'pass', name: 'The Gardener', goal: { kill: 1, boss: 'boss2' },
     offer: "Brother Tobin was the gentlest man in all of Asterfell. He spent his last years looking for a way to let people die, because he couldn't bear to watch them suffer any more. Sister Odile won't talk about what he turned into.\n\nGive him the rest he was looking for, love, even if it doesn't last.",

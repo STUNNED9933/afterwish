@@ -8,23 +8,26 @@ import { ENEMIES } from './defs.js';
 export const PATROL = { near: 9, most: 3, rest: 7, camps: 4, mend: 0.06, bark: 24, hear: 15, hp: 7 }; // how near an enemy must be to be taken on; how many at once; seconds between camps; how many camps they go round; of their health, a second, when nobody is at them; seconds between two remarks; metres you can hear one from; their health, in an ordinary enemy's
 const W = (id, name, cls, gender, rar, k = 1, lead = false) => ({ id, name, cls, gender, rar, k, lead });
 const NED = W('ned', 'Ned', 'warrior', 'm', 0), TULLY = W('tully', 'Tully', 'archer', 'm', 1), MERRIT = W('merrit', 'Merrit', 'rogue', 'f', 1, 1.15), ANSA = W('ansa', 'Ansa', 'archer', 'f', 1), ODA = W('oda', 'Captain Oda', 'warrior', 'f', 3, 2.4, true);
-/** By map: who, and what they say. `saw`: you felled one they were on; `many`: you felled several at once beside them; `idle`: you walk past. `after`: once you have held the gate with them. */
+/** By map: who, and what they say. `saw`: you felled one they were on; `many`: you felled several at once beside them; `idle`: you walk past. `after`: once you have held the gate with them; `later`: and once the drums at the Keep are quiet (2.117.1). */
 export const PATROLS = {
   greenwood: { band: [NED, TULLY],
     idle: [['ned', "Evening. Don't mind us, we'll only be another ten minutes on this one."], ['tully', 'Ned, left. No, your other left.']],
     saw: [['ned', "How did you do that? Do it again, I wasn't looking."], ['tully', 'I was about to get that one. I was! Give me another minute.'], ['ned', "I've been hitting that one since lunch."]],
     many: [['tully', "All of them? At once? That's our whole evening you just did."], ['ned', "Tully, are you seeing this? Tell me you're seeing this."]],
-    after: [['ned', "It's you! Tully, it's the one from the gate!"], ['tully', "Ned tells everybody about you. He's got the number wrong, it was more than that."]] },
+    after: [['ned', "It's you! Tully, it's the one from the gate!"], ['tully', "Ned tells everybody about you. He's got the number wrong, it was more than that."]],
+    later: [['ned', 'They still come down in the evenings. We say good evening to them first, now.'], ['tully', "Eleven last night. Captain thanked every one of them, and then we turned them round."]] },
   fen: { band: [MERRIT, ANSA],
     idle: [['ansa', "Mind the deep bits. Merrit didn't, and we're not talking about it."], ['merrit', 'Quiet. I nearly had it that time.']],
     saw: [['ansa', 'Nine arrows, I put in that thing. Nine!'], ['merrit', 'I had a whole plan for that one. It was a good plan, too.'], ['ansa', "You didn't even slow down."]],
     many: [['merrit', "I've never seen anybody do that. I didn't know you could do that."], ['ansa', "Right. We'll just hold your coat, shall we?"]],
-    after: [['merrit', "I've been practising since the gate. Watch. ...All right, don't watch."], ['ansa', 'Oh good, you came. We can sit down for a bit.']] },
+    after: [['merrit', "I've been practising since the gate. Watch. ...All right, don't watch."], ['ansa', 'Oh good, you came. We can sit down for a bit.']],
+    later: [['merrit', 'How are the boots? ...No, keep them. They suit you better.'], ['ansa', "I slept for ten hours, after that yard. Ten! I'd forgotten you could."]] },
   ridge: { band: [ODA, NED],
     idle: [['oda', 'Watch their feet, Ned. Not yours, theirs!'], ['ned', 'Captain says I can lead the next one. She said maybe. She said we would see.']],
     saw: [['oda', "That would have taken me a while, and I don't say that lightly."], ['ned', "See, Captain? That's how I want to do it."]],
     many: [['oda', "I've trained people for nineteen years, and there's nothing I could teach you."], ['ned', 'I lost count. I actually lost count!']],
-    after: [['oda', 'The gate has been quiet since that night. People are sleeping. That was you.'], ['ned', 'I told my mother about you. She wants you to come for dinner.']] },
+    after: [['oda', 'The gate has been quiet since that night. People are sleeping. That was you.'], ['ned', 'I told my mother about you. She wants you to come for dinner.']],
+    later: [['oda', 'I hang a lamp out on the gate every evening. I want them to see that somebody is up.'], ['ned', 'I keep that duty list in my coat. Forty men. I want to learn all their names.']] },
 };
 /** A patrol in an update, and out of one: the few numbers that change (who they are, both sides know). */
 export const patrolRow = (D) => D.band.map((f) => [Math.round(f.x * 100) / 100, Math.round(f.z * 100) / 100, Math.round(f.facing * 100) / 100, Math.round((1000 * f.hp) / Math.max(1, f.maxHp)), (f.moving ? 1 : 0) + (f.tid ? 2 : 0)]);
@@ -47,7 +50,7 @@ export const patrolMethods = {
     if (!on) for (const f of D.band) f.hp = Math.min(f.maxHp, f.hp + f.maxHp * PATROL.mend * dt);
     this.bandStep(dt, D);
     if (D.felled.length > 20) D.felled.length = 0;
-    if (D.quiet <= 0) for (const h of this.heroes) { if (h.player.dead || D.met === h.pid) continue; const f = D.band[0]; if (dHypot(h.player.x - f.x, h.player.z - f.z) < 8 && on) { D.met = h.pid; this.patrolSays(h, h.player.quests && h.player.quests.duskbell && h.player.quests.duskbell.s === 'done' && PATROLS[this.map.id].after ? 'after' : 'idle'); break; } }
+    if (D.quiet <= 0) for (const h of this.heroes) { if (h.player.dead || D.met === h.pid) continue; const f = D.band[0]; if (dHypot(h.player.x - f.x, h.player.z - f.z) < 8 && on) { D.met = h.pid; const q = h.player.quests || {}, has = (id, k) => q[id] && q[id].s === 'done' && PATROLS[this.map.id][k]; this.patrolSays(h, has('longdrum', 'later') ? 'later' : has('duskbell', 'after') ? 'after' : 'idle'); break; } }
   },
   /** One that is after a hero but not struck yet: the locals step in if they are nearer to it. (They stood and looked on when the whole camp had noticed you.) */
   patrolTakes(e) { if (e.hp < e.maxHp) return false; let mine = 1e9, yours = 1e9; for (const f of this.patrol.band) mine = Math.min(mine, dHypot(f.x - e.x, f.z - e.z)); for (const h of this.heroes) if (!h.player.dead) yours = Math.min(yours, dHypot(h.player.x - e.x, h.player.z - e.z)); return mine < yours; },

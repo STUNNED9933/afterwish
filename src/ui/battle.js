@@ -23,9 +23,20 @@ export const AFTER = {
     ['bt_oda', "Nineteen years I've been fighting them off, and they were coming down that road to help me.", { view: 'close', do: 'no' }],
     ['bt_oda', "He's still behind that gate, and every evening he sends them out to look after us. I served under him and I can't get near him. You will, one day. When you do, please tell him that Haven slept tonight.", { view: 'close', do: 'bow' }],
   ],
+  fires: (n) => [ // (2.118.0)
+    ['', "They've stopped, all of them, and every one of them has turned round to look at you. Then they walk away into the snow very quietly, as if there was somebody they didn't want to wake.", { dark: true }],
+    ['bt_liv', "It never went out. Sigrun, mine never went out!", { view: 'close', do: 'proud' }],
+    ['bt_sigrun', "I know it didn't. I could see it the whole time. I've had grown men up here who would have run away from that, Liv, and you stayed.", { view: 'close', do: 'nod' }],
+    ['bt_torvald', `Fourteen winters I've kept this pass. It was ${n.theirs} for the five of us tonight, and I was going to boast about that, and then I saw somebody do ${n.mine}.`, { view: 'close', do: 'laugh' }],
+    ['bt_eskil', "What was it that she said, though? Right at the end.", { view: 'close' }],
+    ['bt_liv', "She said hush. She said the little one had only just gone off.", { view: 'close', do: 'sigh' }],
+    ['bt_sigrun', "There's a story about that. The Queen came over the pass one night with a sick child that wouldn't settle, so she sent word ahead to put out every light until the child was asleep.", { view: 'close' }],
+    ['bt_liv', "And nobody ever came back to tell them that they could stop.", { view: 'close', do: 'sigh' }],
+    ['bt_sigrun', "She was looking straight at you when she said it. I can't tell you why, I can only tell you what I saw. Come inside and get warm now, please, and this time I won't tell you to sit down.", { view: 'close', do: 'bow' }],
+  ],
 };
 /** The locals as people who can speak. */
-export const FOLK = Object.fromEntries(Object.values(BATTLES).flatMap((B) => B.band.map((b) => ['bt_' + b.id, { name: b.name, role: b.lead ? 'Captain of the watch' : 'Of the watch' }])));
+export const FOLK = Object.fromEntries(Object.values(BATTLES).flatMap((B) => B.band.map((b) => ['bt_' + b.id, { name: b.name, role: B.role ? B.role[b.lead ? 0 : 1] : b.lead ? 'Captain of the watch' : 'Of the watch' }])));
 
 export function makeBattleUi({ world, hud, sfx, renderer, send, later, lines, setAfter, portraits, calm, up, canLeave, img, go }) {
   for (const k in FOLK) { if (!NPCS[k]) NPCS[k] = { ...FOLK[k], look: {} }; portraits.add(k); }
@@ -46,7 +57,7 @@ export function makeBattleUi({ world, hud, sfx, renderer, send, later, lines, se
   const again = () => { const id = end && end.id; q('.bt-card').classList.add('hidden'); end = null; send({ type: 'battle', do: 'again', id }); };
   function card(ev) {
     end = ev; const B = BATTLES[ev.id], c = q('.bt-card'), all = B.band.length, each = ev.theirs > 0 ? Math.round((ev.mine * all) / ev.theirs) : 0, w = (n) => `${Math.max(4, Math.round((100 * n) / Math.max(1, ev.mine, ev.theirs)))}%`;
-    c.innerHTML = ev.won ? `<h3>${esc(B.words.held)}</h3><div class="bt-rows"><div class="mine"><span>You</span><i style="width:${w(ev.mine)}"></i><b>${ev.mine}</b></div><div><span>All ${all} of the watch</span><i style="width:${w(ev.theirs)}"></i><b>${ev.theirs}</b></div></div>${each >= 3 ? `<p>You did the work of <b>${each}</b> of them, and they are good at this.</p>` : ''}<button type="button" class="primary" data-go="leave">${esc(B.words.home)} <kbd>F</kbd></button>`
+    c.innerHTML = ev.won ? `<h3>${esc(B.words.held)}</h3><div class="bt-rows"><div class="mine"><span>You</span><i style="width:${w(ev.mine)}"></i><b>${ev.mine}</b></div><div><span>All ${all} of the ${esc(B.words.all || 'watch')}</span><i style="width:${w(ev.theirs)}"></i><b>${ev.theirs}</b></div></div>${each >= 3 ? `<p>You did the work of <b>${each}</b> of them, and they are good at this.</p>` : ''}${ev.kept !== undefined ? `<p>${ev.kept === B.fires.length ? `All ${B.fires.length} fires are burning.` : `${ev.kept} of the ${B.fires.length} fires ${ev.kept === 1 ? 'is' : 'are'} still burning.`}</p>` : ''}<button type="button" class="primary" data-go="leave">${esc(B.words.home)} <kbd>F</kbd></button>`
       : `<h3>${esc(B.words.lost)}</h3><p>${esc(B.words.lostSub)}</p><div class="bt-two"><button type="button" class="ghost" data-go="leave">${esc(B.words.home)} <kbd>Esc</kbd></button><button type="button" class="primary" data-go="again">Try again <kbd>F</kbd></button></div>`;
     c.classList.remove('hidden');
     for (const b of c.querySelectorAll('[data-go]')) b.addEventListener('click', () => { sfx.ui(); if (b.dataset.go === 'again') again(); else leave(); });
@@ -59,13 +70,14 @@ export function makeBattleUi({ world, hud, sfx, renderer, send, later, lines, se
     frame(dt) {
       const D = now(); put('on', !!D, (v) => { el.classList.toggle('hidden', !v); document.body.classList.toggle('in-battle', v); if (!v) { told = null; upFor = 0; q('.bt-card').classList.add('hidden'); q('.bt-sub').innerHTML = ''; renderer.sceneView = null; } });
       const see = !!D && (D.state === 'watch' || D.state === 'hold'); put('see', see, (v) => { document.body.classList.toggle('battle-scene', v); if (!v) { renderer.sceneView = null; q('.bt-sub').classList.remove('in'); } }); if (!D) return; const B = BATTLES[D.battle]; if (!B) return;
-      if (D.state === 'hold' && up()) { upFor += dt; if (upFor > 0.5 && told !== 'up') { told = 'up'; send({ type: 'battle', do: 'ready' }); } }
+      if (D.state === 'hold' && up()) { upFor += dt; if (upFor > (renderer.bodiesIn === false ? 9 : 0.5) && told !== 'up') { told = 'up'; send({ type: 'battle', do: 'ready' }); } }
+      if (D.fires) renderer.battleFires(B.fires, D.fires, B.fire.r, dt);
       if (see) { let V = D.view || B.watch[0].view; if (V[0] === 'band') { const L = (D.band || []).filter((x) => !x.down && x.cls !== 'archer' && x.cls !== 'mage'), n = L.length || 1; V = [L.reduce((s, x) => s + x.x, 0) / n, L.reduce((s, x) => s + x.z, 0) / n + 1.2, V[1], V[2]]; } else if (typeof V[0] === 'string') { const f = (D.band || []).find((x) => x.id === V[0]); V = f ? [f.x, f.z - 0.4, V[1], V[2]] : B.watch[0].view; } /* (2.116.0) with somebody */ renderer.sceneView = calm() ? { x: 0, z: 2, zoom: 0.72, low: 0, y: 0 } : { x: V[0], z: V[1], zoom: V[2], low: V[3], y: V[3] > 0.25 ? 0.7 : 0 }; }
       if (dark) { if (document.body.classList.contains('acted-dark')) { if ((dark += dt) > 0.85) { dark = 0; send({ type: 'battle', do: 'gather' }); } } else if (!document.body.classList.contains('in-scene')) dark = 0; } // (the picture is black by now)
       if (subT > 0 && (subT -= dt) <= 0) q('.bt-sub').classList.remove('in');
       put('name', D.state === 'big' || D.state === 'done' ? '' : B.sub, (v) => { q('.bt-name').textContent = v; }); put('mine', D.mine || 0, (v) => { const b = q('.bt-you b'); b.textContent = v; b.classList.remove('hop'); void b.offsetWidth; if (v) b.classList.add('hop'); }); put('they', D.theirs || 0, (v) => { q('.bt-they b').textContent = v; });
       put('team', B.words.team, (v) => { q('.bt-they small').textContent = v; }); const dr = Array.isArray(D.drums) ? D.drums.length - (D.broke || 0) : D.drums || 0 /* (from a server: how many) */, other = D.state === 'big' && B.other;
-      const left = B.drums ? (world().enemies || []).reduce((n, e) => n + (!e.dead && e.type !== 'wardrum' ? 1 : 0), 0) : Math.max(0, (D.total || 0) - (D.mine || 0) - (D.theirs || 0) + (D.base || 0)) /* (what they felled while you watched is theirs, and not of what is left) */; put('left', other ? 'two of them' : D.state === 'big' ? 'the leader' : D.state === 'done' ? '' : dr ? `${dr} drum${dr > 1 ? 's' : ''} left` : `${left} left`, (v) => { q('.bt-left').textContent = v; }); put('bar', D.state === 'big' ? ((L) => Math.round((1000 * L.reduce((n, e) => n + e.hp / Math.max(1, e.maxHp), 0)) / (B.other ? 2 : 1)))((world().enemies || []).filter((e) => !e.dead && e.rare)) : dr && D.state === 'fight' ? Math.round((1000 * ((world().enemies || []).reduce((n, e) => n + (e.type === 'wardrum' && !e.dead ? e.hp / Math.max(1, e.maxHp) : 0), 0))) / Math.max(1, B.drums.length - 1)) : B.drums && D.state === 'fight' ? 0 : Math.round((1000 * left) / Math.max(1, D.total || 1)), (v) => { q('.bt-bar i').style.transform = `scaleX(${v / 1000})`; });
+      const left = B.drums ? (world().enemies || []).reduce((n, e) => n + (!e.dead && e.type !== 'wardrum' ? 1 : 0), 0) : Math.max(0, (D.total || 0) - (D.mine || 0) - (D.theirs || 0) + (D.base || 0)) /* (what they felled while you watched is theirs, and not of what is left) */; put('left', D.fires && D.state !== 'done' ? `${D.fires.filter((v) => v > 0).length} of ${B.fires.length} fires lit` : other ? 'two of them' : D.state === 'big' ? 'the leader' : D.state === 'done' ? '' : dr ? `${dr} drum${dr > 1 ? 's' : ''} left` : `${left} left`, (v) => { q('.bt-left').textContent = v; }); put('bar', D.state === 'big' ? ((L) => Math.round((1000 * L.reduce((n, e) => n + e.hp / Math.max(1, e.maxHp), 0)) / (B.other ? 2 : 1)))((world().enemies || []).filter((e) => !e.dead && e.rare)) : dr && D.state === 'fight' ? Math.round((1000 * ((world().enemies || []).reduce((n, e) => n + (e.type === 'wardrum' && !e.dead ? e.hp / Math.max(1, e.maxHp) : 0), 0))) / Math.max(1, B.drums.length - 1)) : B.drums && D.state === 'fight' ? 0 : Math.round((1000 * left) / Math.max(1, D.total || 1)), (v) => { q('.bt-bar i').style.transform = `scaleX(${v / 1000})`; });
     },
     event(ev) {
       switch (ev.type) {
@@ -74,6 +86,9 @@ export function makeBattleUi({ world, hud, sfx, renderer, send, later, lines, se
         case 'battleYours': hud.banner(ev.sub, ev.go); sfx.wave(true); hud.screenFlash(0.25); break;
         case 'battleLot': if (ev.drum && ev.n > 3) break; if (ev.n > 1) { const D = now(); words('', BATTLES[D ? D.battle : 'dusk'].words.more); sfx.wave(false); } break;
         case 'drumBeat': if (sfx.drum) sfx.drum(ev.hard); renderer.keepFx(ev); break; // (2.117.0)
+        case 'fireOut': renderer.keepFx({ type: 'fireOut', x: ev.x, z: ev.z }); if (sfx.fireOut) sfx.fireOut(); { const D = now(); if (D && D.state !== 'watch' && performance.now() - (this.fireAt || 0) > 9000) { this.fireAt = performance.now(); hud.hint('A fire has gone out. Stand beside it to bring it back.', 4); } } break; // (2.118.0)
+        case 'fireLit': renderer.keepFx({ type: 'fireLit', x: ev.x, z: ev.z }); if (sfx.fireLit) sfx.fireLit(); break;
+        case 'fireBreath': renderer.keepFx(ev); words(BATTLES.fires.big.name, 'Hush...'); if (sfx.fireOut) sfx.fireOut(true); break;
         case 'drumBreak': renderer.keepFx({ type: 'drumBreak', x: ev.x, z: ev.z }); renderer.shake = Math.max(renderer.shake || 0, 0.35); if (sfx.drumBreak) sfx.drumBreak(); { const D = now(); if (D && D.state === 'fight') hud.hint(ev.left ? 'That one has stopped. On to the next!' : 'The drums have stopped. Finish what is left!', 4); } break;
         case 'battleBig': hud.banner(ev.name, ev.sub); sfx.wave(true); renderer.shake = Math.max(renderer.shake || 0, 0.3); break;
         case 'bandDown': renderer.keepFx({ type: 'troopFall', x: ev.x, z: ev.z }); sfx.hurt ? sfx.hurt() : sfx.ui(); break;

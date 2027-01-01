@@ -1,5 +1,15 @@
 [
  {
+  "version": "2.118.0",
+  "title": "Four fires",
+  "items": [
+   "A new quest from Elder Wren at level 47: the fires on the White Pass are going out, and its wardens need you.",
+   "Stand beside a fire to bring it back. Beside one that burns, you heal.",
+   "The watch on the roads have new things to say once the drums at the Keep are quiet.",
+   "A battle waits until everybody in it has loaded, so its scene no longer begins with stand-ins."
+  ]
+ },
+ {
   "version": "2.117.0",
   "title": "Nine nights of drums",
   "items": [

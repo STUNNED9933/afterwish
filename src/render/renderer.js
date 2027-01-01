@@ -67,7 +67,7 @@ import { hideEye, hideRing, lostMark } from './hidemark.js'; // (2.72.0)
 keepFirstShaders(THREE); // (2.51.3)
 import { dressHero } from './appearance.js';
 import { reCloth } from './rehue.js'; // (2.114.0)
-import { bandOf } from '../sim/battles.js';
+import { bandOf, BATTLES } from '../sim/battles.js';
 import { upgradeHero, lookReady, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, SIG_BEAT, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, whalesinger: 0x6ad8f0, soulstitcher: 0xe05a7a, dawnwing: 0xffd070, leymage: 0xa890ff, corsair: 0x5ad8b0 };
@@ -1795,7 +1795,7 @@ export class Renderer {
     // Drifting motes: pollen, embers, snow, spores.
     this.motes = buildMotes(look, Q.motes);
     g.add(this.motes.points);
-    this.flutter = buildButterflies(look, this.quality); // (2.14.13) butterflies over the day's woods and meadows
+    this.flutter = map.battle ? null /* (2.118.0) one sat on Ned as he lay there */ : buildButterflies(look, this.quality); // (2.14.13) butterflies over the day's woods and meadows
     if (this.flutter) g.add(this.flutter.mesh);
     // (1.9.4) snow over the towns while the Frostlight Festival is on
     this.festSnow = map.theme === 'town' && !map.dream && look !== 'frost' && festivalOn(Date.now(), this.festForce) && (this.festForce != null || festivalAt(Date.now()).snow) ? buildMotes('snowfall', Math.round(Q.motes * 2)) : null;
@@ -2057,6 +2057,7 @@ export class Renderer {
   preloadMap(map) {
     const types = (m) => (m ? [...Object.keys(m.roster || {}), m.boss, ...(m.obstacles || []).filter((o) => o.kind === 'npc').map((o) => o.id)].filter(Boolean) : []);
     preload(modelsFor([...types(map), ...types(MAPS[map.id])]));
+    if (map.battle && BATTLES[map.battle]) { const B = BATTLES[map.battle]; this.bodiesIn = false; Promise.all([...modelsFor([...B.foes, B.big.type, B.other && B.other.type, B.drums && 'wardrum'].filter(Boolean)).map((id) => loadRigged(id)), ...B.band.map((b) => loadRigged(`hero_${troopLook(b.cls, b.gender, b.rar)}`))]).then(() => { this.bodiesIn = true; }, () => { this.bodiesIn = true; }); } // (2.118.0) everybody in it, both sides, before the scene begins (on a slow line it began with the blocks that stand in for a body)
     if (map.id === 'town') preload(modelsFor(Object.keys(PEOPLE)));
     // (1.9.37) the Unbound, wherever a Breach can open: loaded and their shaders built on arrival, not mid-fight
     if (!map.safe && !(MAPS[map.id] && MAPS[map.id].safe)) preload(modelsFor(['thrall', 'acolyte', 'ashwolf', 'cairn', 'breachcaptain', 'breachlord']));
@@ -7002,6 +7003,17 @@ export class Renderer {
   /** (2.94.0) Somebody goes and stands somewhere else (a dream's people: ui/dream.js): there at once, between two scenes. */
   preloadBodies(types) { preload(modelsFor(types)); }
   dreamShow(name, on) { const m = this.exploreGroup && this.exploreGroup.getObjectByName('dream-' + name); if (m) m.visible = on; }
+  /** (2.118.0) A battle's fires (sim/battles.js): each as high as it burns, the ground warm round it as far as it warms; out, a thread of smoke and a cold ring to stand in. */
+  battleFires(at, now, r, dt) {
+    if (this.bFires && this.bFires.g !== this.exploreGroup) this.bFires = null; const g = this.exploreGroup; if (!g) return;
+    if (!this.bFires) this.bFires = { g, list: at.map(([x, z]) => { const disc = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: this.glowTex(), color: 0xff7a24, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); disc.rotation.x = -Math.PI / 2; disc.position.set(x, 0.07, z); const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: 0xffc080, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); ring.position.set(x, 0.08, z); ring.scale.setScalar(r); g.add(disc, ring); return { x, z, k: 0, t: 0, disc, ring }; }) };
+    this.bFires.list.forEach((F, i) => {
+      const v = now[i] || 0; F.k += (v - F.k) * Math.min(1, dt * 4); const q = 0.35 + 0.65 * F.k, flick = 1 + 0.07 * Math.sin(this.time * 11 + i * 2) + 0.05 * Math.sin(this.time * 17.3 + i); F.disc.scale.setScalar(r * 1.75 * q * flick); F.disc.material.opacity = v > 0 ? 0.6 * q * flick : F.k * 0.4; F.ring.material.color.setHex(v > 0 ? 0xffb060 : 0x9ac4ff); F.ring.material.opacity = v > 0 ? 0.16 : 0.34 + 0.14 * Math.sin(this.time * 4);
+      if ((F.t -= dt) > 0) return; F.t = 0.05;
+      if (v > 0) { this.vfx.emit({ x: F.x + (Math.random() - 0.5) * 0.5, y: 1.55, z: F.z + (Math.random() - 0.5) * 0.5, n: 1, frame: 3, color: 0xffd28a, color2: 0xff5a20, size: 1.15 * q, size1: 0.2, life: 0.65, up: 2.6 * q, speed: 0.2, always: true }); if (Math.random() < 0.2) this.vfx.emit({ x: F.x, y: 1.9, z: F.z, n: 1, frame: 10, color: 0xffb060, size: 0.12, life: 1.6, up: 2.2, speed: 0.6, drag: 0.5 }); }
+      else if (Math.random() < 0.3) this.vfx.emit({ x: F.x, y: 1.5, z: F.z, n: 1, frame: 2, color: 0x8a94a8, color2: 0x404858, size: 0.5, size1: 1.1, life: 1.8, up: 1.1, speed: 0.15, always: true });
+    });
+  }
   dreamFire(x, y, z, k = 1) { (this.townFires = this.townFires || []).push({ x, y, z, k, t: Math.random() * 0.1 }); }
   dressDream(D) { this.dreamStill = false; dressDream(this, D); } // (2.94.0)
   dreamGlove(x, z) { dropGlove(this, x, z); } // (2.111.0)
@@ -8790,7 +8802,7 @@ export class Renderer {
       seen.add(a.pid);
       if (!a.troop) this.syncChampion(a.pid, v.model, world.champs && !a.champOff ? world.champs.get(a.pid) || 0 : 0, dt, !!a.moving, a.x, a.z, v.look === 'statue'); // (1.9.35)
       if (!a.troop) this.syncMantle(v.model, !!a.regalia && v.look !== 'statue', dt, !!a.moving); // (1.9.36)
-      if (a.band && v.model.rig && !v.blue) { v.blue = true; v.model.rig.group.traverse((o) => { if (o.isMesh && o.material && o.material.map && !o.material.userData.cloth) { o.material = o.material.clone(); reCloth(o.material, 0.6); } }); } // (2.114.0) the watch wears blue (Bram: "that's his blue")
+      if (a.band && v.model.rig && !v.blue) { v.blue = true; v.model.rig.group.traverse((o) => { if (o.isMesh && o.material && o.material.map && !o.material.userData.cloth) { o.material = o.material.clone(); reCloth(o.material, world.map && world.map.battle && BATTLES[world.map.battle] && BATTLES[world.map.battle].cloth !== undefined ? BATTLES[world.map.battle].cloth : 0.6); } }); } // (2.114.0) the watch wears blue (Bram: "that's his blue")
       const g = v.model.group;
       g.visible = true;
       g.rotation.order = 'YXZ';
@@ -9061,6 +9073,9 @@ export class Renderer {
     } else if (ev.type === 'drumBeat') { // (2.117.0) a drum with nobody at it: it jumps, and the dust goes out from it
       const v = this.views.get(ev.id); if (v && v.rig && v.rig.beat) v.rig.beat(ev.hard ? 1.6 : 1);
       this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xd8b890, from: 1.2, to: ev.hard ? 6 : 3.6, dur: ev.hard ? 0.7 : 0.5, opacity: ev.hard ? 0.34 : 0.18 });
+    } else if (ev.type === 'fireOut') { this.burst(ev.x, 1.6, ev.z, { count: 16, color: 0x9ab0d0, speed: 2, up: 3, life: 1.1 });
+    } else if (ev.type === 'fireLit') { this.burst(ev.x, 1.6, ev.z, { count: 26, color: 0xffa040, speed: 3, up: 6, life: 0.9 }); this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xffb060, from: 0.6, to: 4.5, dur: 0.6, opacity: 0.6 });
+    } else if (ev.type === 'fireBreath') { this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xa8c8ff, from: 1, to: 24, dur: 1.3, opacity: 0.55 }); this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xdde8ff, from: 1, to: 15, dur: 1.1, opacity: 0.4 });
     } else if (ev.type === 'drumBreak') {
       this.burst(ev.x, 1.4, ev.z, { count: 30, color: 0x7a4a30, speed: 6, up: 7, life: 1.1 }); this.burst(ev.x, 1.2, ev.z, { count: 16, color: 0xd8c09a, speed: 4, up: 4, life: 0.9 });
       this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xf0e0c0, from: 1, to: 11, dur: 0.8, opacity: 0.5 });

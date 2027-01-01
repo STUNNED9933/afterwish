@@ -899,6 +899,9 @@ export class Sfx {
   }
   /** (2.117.0) A great drum some way off (a battle's: sim/battles.js); `hard`: the blow that ends the round. */
   drum(hard) { if (!this.note('taiko', hard ? 31 : 36, { vol: hard ? 0.42 : 0.24, wet: 0.55 })) this.tone(hard ? 62 : 80, 0.5, { type: 'sine', vol: hard ? 0.28 : 0.16, slide: -18 }); }
+  /** (2.118.0) A fire put out (all of them together: a long breath), and one come back. */
+  fireOut(all) { this.noise(all ? 1.6 : 0.7, { vol: all ? 0.22 : 0.16, freq: all ? 500 : 2600, slide: all ? 1400 : -2200 }); this.note('choir', 52, { vol: all ? 0.22 : 0.1, dur: all ? 2 : 1, wet: 0.7 }); }
+  fireLit() { this.noise(0.6, { vol: 0.14, freq: 500, slide: 1500 }); this.note('harp', 64, { vol: 0.22, wet: 0.4 }); this.note('harp', 71, { vol: 0.18, delay: 0.1, wet: 0.4 }); }
   drumBreak() { this.note('taiko', 29, { vol: 0.6, wet: 0.6 }); this.clip('dd_stone1', { vol: 0.5 }); this.clip('creak1', { vol: 0.5, delay: 0.1, rate: 0.8 }); this.noise(0.7, { vol: 0.25, freq: 900, slide: -700 }); }
   levelUp() {
     // (1.9.39) once in a while, however many come together

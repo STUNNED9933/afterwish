@@ -164,6 +164,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Follow-ups worth pressing (2.122.0)
+The keys that light after the third Q were liked and worth next to nothing: the same fights with no follow-up moves at all (`NOCOMBO=1` in `test/bench-dps.mjs`) came out within a few per cent for half the paths, and better for a Berserker. What a follow-up deals, and the blows that come after it for 2.6 s, is multiplied path by path now (`FOLLOW`, src/sim/ledger.js), until they add a fifth to an average player's fight (`node tools/followfit.mjs`, `--fit`); the ledger and the field were fitted after it, so nobody is stronger on the whole.
+A night on the watch was over in 15 to 30 seconds for a hero of 60: `NIGHT_HP` (src/sim/battles.js) makes them tougher by battle and level, `node tools/nightfit.mjs --fit`. Walk there comes with the guide's panel in the same moment (it lay on the quest list's tabs until the line was next looked at).
+
 ### Tonight, with the watch (2.121.0)
 Six things at once, from Ko Ko's list of 1 January.
 - **Fights you can see.** In a crowd only the enemy you aim at keeps its column of numbers; every other has one running number, seven at most, never two in one place (`src/ui/dmglines.js`). Effects with shaders of their own hear of `SOFT` now, and in a crowd what has had its moment goes sooner (`src/render/vfx.js`, `renderer.js`; the setting is under Effects in big fights).

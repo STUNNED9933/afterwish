@@ -12,6 +12,7 @@
 // In the Aegis (her Limit Break) every one of them comes out so by itself. Q is three different blows now: a wide cut, a shield thrust that carries her in, a leap to where she points.
 //
 // How: the skill's combination is a definition laid over it for one cast (comboCast), so everything that reads a skill (mods, ranks, follow-ups, chains, the cooldown) reads it as the same skill.
+import { FOLLOW_SECS } from './ledger.js';
 import { PATH_COMBOS, MOMENTS } from './combowork.js'; // (2.104.0) every other path's
 import { SPIN_COMBOS, MOON_COMBOS, WAR } from './warwork.js'; // (2.92.0)
 import { dAtan2, dCos, dSin, dHypot } from './dmath.js';
@@ -117,11 +118,11 @@ export const shieldworkMethods = {
     const more = p.form && p.spec !== 'bulwark' ? C.more * COMBO.inForm : C.more; // (2.92.0) in the Limit Break they cost no spin and no third draw: Vesper fell to a Berserker in 28 seconds of it, not 45 (test/vesper)
     const spin0 = p.spin, cdw0 = p.cd.w, spun = p.spec === 'berserker' ? this.spinSpend() : 0, left = spun > 0 ? spun / this.comboShare(slot, base) : 0; // (2.92.0) what the spin still had in it
     const def = Object.assign({}, base, C.over, C.beats ? {} /* (2.104.0) it is the skill itself, upgrades, name and all; what is new follows it */ : { name: C.name, icon: C.icon, combo2: true }, { dmg: left > 0 ? (s, l) => base.dmg(s, l) * more * k + left : scale(base.dmg, more * k) });
-    const kit = this.kit, seq = this.castSeq || 0, at = { x: p.x, z: p.z };
+    const kit = this.kit, seq = this.castSeq || 0, at = { x: p.x, z: p.z }, fu0 = p.fu; p.fu = { slot, until: this.time + FOLLOW_SECS }; // (2.122.0) what it deals, and what follows it, is worth more (sim/ledger.js FOLLOW)
     this.kit = Object.assign({}, kit, { [slot]: def });
     this.comboNow = slot;
     try { go(); } finally { this.comboNow = null; if (this.kit && this.kit[slot] === def) this.kit = Object.assign({}, this.kit, { [slot]: base }); }
-    if (!((this.castSeq || 0) > seq)) { if (spin0) { p.spin = spin0; p.cd.w = cdw0; } return true; } // (it did not go off: no mana, nobody there. He spins on)
+    if (!((this.castSeq || 0) > seq)) { p.fu = fu0; if (spin0) { p.spin = spin0; p.cd.w = cdw0; } return true; } // (it did not go off: no mana, nobody there. He spins on)
     if (reck > 0) { this.emit('reckoning', { x: p.x, z: p.z, stacks: reck }); p.reck = 0; p.reckAcc = 0; }
     if (C.beats) { this.cwAfter(slot, C, x ?? p.x, z ?? p.z, this.abilityDamage(slot)); this.emit('shieldwork', { slot, name: C.name, x: p.x, z: p.z, hero: this.cur ? this.cur.pid : 0 }); return true; } // (2.104.0)
     if (p.spec !== 'bulwark') { this.warAfter(slot); this.emit('shieldwork', { slot, name: C.name, x: p.x, z: p.z, hero: this.cur ? this.cur.pid : 0 }); return true; } // (2.92.0)

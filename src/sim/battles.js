@@ -9,10 +9,19 @@
 // Nobody is killed: the fallen sit it out, and get up at the end. A new battle is an entry in BATTLES and nothing else.
 //
 // A battle is a delve (world.js) with `battle` set, as a floor of the Sleeping Blade is (sim/floors.js): a copy of its own on the server world.
-import { dCos, dSin, dAtan2, dHypot } from './dmath.js';
+import { dCos, dSin, dAtan2, dHypot, dPow } from './dmath.js';
 import { MAPS, buildMap } from './maps.js';
 /** (2.121.0) How tonight's night changes it (sim/nightwatch.js NIGHTS). n: how many come; hp: how tough each is; move: how fast; band: how hard the locals strike. */
 const NIGHT_K = { many: { n: 1.5, hp: 0.68 }, heavy: { n: 0.62, hp: 1.6 }, quick: { n: 1, hp: 0.9, move: 1.28 }, proud: { n: 1.2, hp: 1.05, band: 2 }, plain: { n: 1, hp: 1 } };
+// (2.122.0) How much tougher they are on a night, by the hero's level, so that it is the couple of minutes the board speaks of: a hero of 60 held the Dusk Gate in 20 seconds, with every key they have by then. tools/nightfit.mjs --fit writes it: [level, by battle].
+export const NIGHT_LEVELS = [10, 30, 60, 100, 150, 200];
+// @night-table
+export const NIGHT_HP = { dusk: [6.5, 9.2, 37, 120, 900, 2030], drum: [6, 6, 12, 32, 300, 508], fires: [3.3, 3.3, 6.6, 22.7, 201, 386], roof: [5.38, 5.38, 5.38, 10.8, 89.1, 204], stair: [2.31, 2.31, 2.31, 4.61, 50, 80] };
+export const NIGHT_BITE = { dusk: [1.3, 2.7, 2.7, 4.05, 10.9, 14.6], drum: [1, 1, 1, 2.03, 4.05, 7.38], fires: [1.08, 1.08, 1.08, 1.82, 2.7, 9.96], roof: [0.81, 0.81, 0.81, 0.81, 2.46, 3.65], stair: [1, 1, 1, 1, 2.7, 5.47] };
+// @night-end
+/** Between two levels by ratio: both lines rise many times over. */
+const nightAt = (T, level) => { const L = NIGHT_LEVELS; if (!T) return 1; if (!(level > L[0])) return T[0]; for (let i = 1; i < L.length; i++) if (level <= L[i]) return T[i - 1] * dPow(T[i] / T[i - 1], (level - L[i - 1]) / (L[i] - L[i - 1])); return T[L.length - 1]; };
+export const nightHp = (id, level) => nightAt(NIGHT_HP[id], level), nightBite = (id, level) => nightAt(NIGHT_BITE[id], level);
 export const nightK = (D) => (D && D.night && NIGHT_K[D.night]) || NIGHT_K.plain;
 const lot = (D, n) => (D && D.night ? Math.max(1, Math.round(n * nightK(D).n)) : n);
 
@@ -279,6 +288,7 @@ export const battleMethods = {
     const D = this.delve, B = BATTLES[D.battle]; D.rng = this.streamRng('battle', 11);
     D.team = Math.max(1, D.team || 1, this.heroes.length); D.inHere = []; this.battleJoin();
     const q = this.spawnEnemy('grunt', { x: 0, z: 0, level: D.lvl }); D.hp1 = (q ? q.maxHp * B.hp : 100) * (1 + BATTLE.friend * (D.team - 1)); this.enemies = []; if (q) this.events = this.events.filter((ev) => !(ev.type === 'spawn' && ev.id === q.id)); // what an ordinary one has here
+    if (D.night) D.hp1 *= nightHp(D.battle, D.lvl);
     D.band = B.band.map((b) => { const hp = Math.round(D.hp1 * 2.4 * b.hp); return { id: b.id, name: b.name, cls: b.cls, gender: b.gender, rar: b.rar, body: b.body, kit: b.kit, lead: !!b.lead, x: b.post[0], z: b.post[1], px: b.post[0], pz: b.post[1], post: b.post, facing: B.face ?? Math.PI / 2, hp, maxHp: hp, k: b.k * (nightK(D).band || 1), far: b.cls === 'archer' || b.cls === 'mage', atkT: D.rng(), down: false, moving: false }; });
     D.at = 0; D.lot = -1; D.mine = 0; D.theirs = 0; D.base = 0; D.felled = []; D.out = []; D.said = 0; D.all = B.fight.reduce((n, f) => n + lot(D, f.n), 0) + (B.drums ? (B.drums.length - 1) * lot(D, B.call.n) * B.call.times : 0) + (B.stages || []).reduce((n, s) => n + (s.n ? lot(D, s.n) : 0) + 1, 0);
     D.go = BATTLE.leash; D.sx = D.sz = 0; if (B.drums) { D.drums = B.drums.map((q, i) => this.battleDrum(q, i)); D.callT = B.call.every * 0.5; D.beatT = 0; } if (B.fires) { D.fires = B.fires.map(() => 1); D.lit = B.fires.length; D.breathT = 3; }
@@ -287,7 +297,7 @@ export const battleMethods = {
   /** One of the enemy, walking in. `vs`: for the locals. */
   battleFoe(type, x, z, tough, vs) {
     const D = this.delve, B = BATTLES[D.battle], e = this.spawnEnemy(type, { x, z, level: D.lvl }); if (!e) return null; const low = type === 'spitter' ? 0.8 : 1;
-    e.x = e.px = x; e.z = e.pz = z; e.maxHp = e.hp = Math.max(1, Math.round(D.hp1 * tough * low * (D.night ? nightK(D).hp : 1) * (0.9 + D.rng() * 0.2))); if (D.night && nightK(D).move) e.move = (e.move || 1) * nightK(D).move; e.dmgMult = (e.dmgMult || 1) * B.bite; e.expValue = (e.expValue || 0) * BATTLE.exp; e.goldValue = Math.round((e.goldValue || 0) * BATTLE.exp);
+    e.x = e.px = x; e.z = e.pz = z; e.maxHp = e.hp = Math.max(1, Math.round(D.hp1 * tough * low * (D.night ? nightK(D).hp : 1) * (0.9 + D.rng() * 0.2))); if (D.night && nightK(D).move) e.move = (e.move || 1) * nightK(D).move; e.dmgMult = (e.dmgMult || 1) * B.bite * (D.night ? nightBite(D.battle, D.lvl) : 1); e.expValue = (e.expValue || 0) * BATTLE.exp; e.goldValue = Math.round((e.goldValue || 0) * BATTLE.exp);
     e.home = null; e.aggro = true; e.state = 'chase'; e.realm = false; e.noCull = true; e.facing = (B.face ?? Math.PI / 2) + Math.PI; e.war = true; e.warHp = e.hp; e.warT = D.rng(); e.warVs = vs ? 1 : 0; if (B.fires && !e.warBig && D.at > 1 && D.rng() < B.fire.at) { e.warVs = 1; e.warFire = 1; } this.events = this.events.filter((ev) => !(ev.type === 'spawn' && ev.id === e.id)); D.out.push(e.id); return e;
   },
   /** (2.117.0) One of the drums: it stands there and calls. It is nobody's tally. */

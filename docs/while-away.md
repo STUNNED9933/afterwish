@@ -13,6 +13,8 @@ Asked what else could be worked on, I gave him six; he said "you can work on all
 Asleep from about 23:15; the PC may be on (ComfyUI only then).
 - 2 January, 01:10: all six are in 2.121.0 (one release). Links: `?try=haven`, `haven1`, `haven2`, `watch`. Next: the loop (play, weakest thing, fix). The ledger is fitted on FLOOR and best hands (3 rounds, within 1.5%); the field on FLOOR.
 
+- 2 January, 02:35: 2.121.0 live, site and server; the four links opened there. 2.122.0 (follow-ups worth a fifth, `tools/followfit.mjs`; nights of two minutes at any level, `tools/nightfit.mjs`; Walk there) in suite 70.
+
 ## 1 January, noon: the locals fight
 Ko Ko, 12:01 to 12:03: players never see how strong the locals are, so they have nothing to measure themselves by; cutscenes of NPC armies struggling, then the player; the NPCs must do real damage. And "melee", not "up close".
 - 2.113.3: melee/ranged, physical/magic on the path cards; Go finds Edric.

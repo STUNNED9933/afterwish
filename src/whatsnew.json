@@ -1,5 +1,15 @@
 [
  {
+  "version": "2.122.0",
+  "title": "Follow-ups worth pressing",
+  "items": [
+   "Follow-up moves hit much harder. When a key lights up after your third Q, press it: that is where a good part of your damage is now.",
+   "Every class is measured again with them, so nobody falls behind for having weaker ones.",
+   "A night on the watch is a proper fight at any level now. At high levels it was over in seconds.",
+   "Walk there no longer lies across the quest list for a moment."
+  ]
+ },
+ {
   "version": "2.121.0",
   "title": "Tonight, with the watch",
   "items": [

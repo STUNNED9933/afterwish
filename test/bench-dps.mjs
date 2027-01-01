@@ -99,6 +99,7 @@ function avgState(w, ranged) {
 // (skills rework) a kit on the 2-minute rotation (sim/rotation.js) is played as it is meant to be: the burst (C) first, and
 // the finisher (R) kept for the burst's last 15 seconds, so the rotation ends on it
 const { rotHold } = await import(repo + '/src/sim/rotation.js');
+const { FOLLOW_SET } = await import(repo + '/src/sim/ledger.js');
 const rotWait = (w, k) => rotHold(w, k); // (sim/rotation.js: a form opens the burst, a finisher ends it)
 function bot(w, near, nd, ranged) {
   const p = w.player;
@@ -170,6 +171,8 @@ let CASTS = {};
 function single(cls, spec) {
   if (RUN === 0) CASTS = {};
   const w = hero(cls, spec); const p = w.player; clear(w);
+  if (process.env.FOLLOWK) FOLLOW_SET.k = Number(process.env.FOLLOWK);
+  if (process.env.NOCOMBO) w.comboOf = () => null; // (2.122.0) no follow-up moves at all: what they are worth to a path (tools/followfit.mjs)
   const ranged = w.basic.range > 5;
   // (0.56.3) Both stay where they start: a dash or blink toward the boss used to carry the fight off
   // the map edge, where shots stopped landing (it undercounted every class that moves as it fights).

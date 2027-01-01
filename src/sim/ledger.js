@@ -47,21 +47,21 @@ export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 
 export const LEDGER_PLAYED = { windrunner: 1.1, grovekeeper: 1.1 };
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
-  berserker: [0.38, 0.505, 0.606, 0.581, 0.59, 0.493],
-  bulwark: [0.347, 0.594, 0.727, 0.684, 0.758, 0.702],
-  samurai: [0.462, 0.728, 0.716, 0.578, 0.562, 0.459],
-  sharpshooter: [0.493, 0.572, 0.638, 0.353, 0.3, 0.309],
-  windrunner: [0.705, 0.589, 0.968, 1.305, 1.138, 0.925],
-  grovekeeper: [0.49, 0.749, 0.986, 1.183, 0.903, 0.716],
-  assassin: [0.234, 0.321, 0.312, 0.211, 0.217, 0.185],
-  shadowdancer: [0.089, 0.189, 0.374, 0.306, 0.205, 0.141],
-  corsair: [0.911, 1.445, 1.434, 1.066, 1.055, 1.001],
-  pyromancer: [0.383, 0.573, 0.706, 0.566, 0.702, 0.618],
-  frostbinder: [0.425, 0.409, 0.446, 0.395, 0.472, 0.358],
-  leymage: [0.186, 0.258, 0.284, 0.357, 0.42, 0.347],
-  whalesinger: [1.074, 1.005, 1.365, 1.915, 2.138, 1.53],
-  soulstitcher: [0.402, 0.394, 0.574, 0.885, 0.934, 0.694],
-  dawnwing: [0.737, 0.684, 0.856, 1.207, 1.286, 1.111],
+  berserker: [0.271, 0.38, 0.477, 0.489, 0.455, 0.388],
+  bulwark: [0.341, 0.574, 0.682, 0.64, 0.712, 0.674],
+  samurai: [0.448, 0.694, 0.684, 0.559, 0.526, 0.421],
+  sharpshooter: [0.442, 0.525, 0.565, 0.323, 0.274, 0.271],
+  windrunner: [0.564, 0.474, 0.816, 1.147, 0.991, 0.797],
+  grovekeeper: [0.437, 0.673, 0.868, 1.026, 0.75, 0.632],
+  assassin: [0.215, 0.299, 0.28, 0.179, 0.182, 0.157],
+  shadowdancer: [0.081, 0.171, 0.33, 0.261, 0.161, 0.111],
+  corsair: [0.769, 1.219, 1.3, 1.054, 0.971, 0.845],
+  pyromancer: [0.318, 0.499, 0.618, 0.494, 0.614, 0.558],
+  frostbinder: [0.384, 0.341, 0.371, 0.312, 0.398, 0.313],
+  leymage: [0.165, 0.221, 0.245, 0.313, 0.369, 0.307],
+  whalesinger: [0.92, 0.866, 1.171, 1.639, 1.922, 1.391],
+  soulstitcher: [0.383, 0.365, 0.505, 0.757, 0.787, 0.608],
+  dawnwing: [0.654, 0.6, 0.734, 1.019, 1.074, 0.956],
 };
 // @ledger-end
 
@@ -75,6 +75,37 @@ export function ledgerFactor(spec, level) {
   return T[R.length - 1];
 }
 
+// ---- (2.122.0) what a follow-up is worth ----------------------------------------------------------
+// Ko Ko, 1 January 2027: "Please make sure all overall the classes together with their follow up skills do not fall too far behind others"; and of the follow-ups, the day before: "i like the follow up skills". Measured (tools/followfit.mjs: the same fights with no
+// follow-up moves at all): they added 17% to a Bulwark and nothing to half the others, and a Berserker did better without them: a lit key pressed was worth no more than the key he would have pressed anyway. So what a follow-up deals, and the blows that
+// come after it for FOLLOW_SECS, is multiplied, path by path, until they add FOLLOW_WORTH to an average player's fight. The ledger is fitted after it, so nobody is stronger for it as a whole: more of it is in the key that lights.
+export const FOLLOW_SECS = 2.6, FOLLOW_WORTH = 1.2, FOLLOW_MOST = 3.2;
+export const FOLLOW_SET = { k: 0 }; // (the fit's own: every path's at once)
+// @follow-table (tools/followfit.mjs rewrites from here to the end marker)
+export const FOLLOW = {
+  berserker: [2.42, 2.25, 2.02, 1.91, 2.19, 2.74],
+  bulwark: [1.06, 1.17, 1.27, 1.33, 1.3, 1.23],
+  samurai: [1.09, 1.2, 1.18, 1.14, 1.32, 1.6],
+  sharpshooter: [1.71, 2.07, 2.04, 1.88, 2.08, 2.35],
+  windrunner: [2.3, 2.9, 3.2, 3.2, 3.2, 3.2],
+  grovekeeper: [1.95, 2.26, 2.42, 2.51, 2.59, 2.78],
+  assassin: [1.64, 2, 2.14, 2.38, 2.77, 3.02],
+  shadowdancer: [1.5, 1.77, 1.93, 2.26, 2.81, 3.12],
+  corsair: [3.13, 2.81, 1.96, 1.36, 1.52, 1.93],
+  pyromancer: [2.05, 2.19, 2.08, 2.1, 2.23, 2.23],
+  frostbinder: [1.96, 2.73, 3.02, 2.84, 2.77, 2.69],
+  leymage: [1.77, 2.21, 2.51, 2.5, 2.67, 3.04],
+  whalesinger: [1.85, 2.36, 2.97, 3.2, 3.2, 3.2],
+  soulstitcher: [1.18, 1.56, 1.89, 2.14, 2.39, 2.54],
+  dawnwing: [1.47, 1.9, 2.29, 2.7, 3.06, 3.15],
+};
+// @follow-end
+export function followK(spec, level) {
+  if (FOLLOW_SET.k) return FOLLOW_SET.k; const T = FOLLOW[spec], R = LEDGER_RUNGS; if (!T) return 1; if (!(level > R[0].level)) return T[0];
+  for (let i = 1; i < R.length; i++) if (level <= R[i].level) return T[i - 1] + ((T[i] - T[i - 1]) * (level - R[i - 1].level)) / (R[i].level - R[i - 1].level);
+  return T[R.length - 1];
+}
+
 // ---- (2.54.0) the field's ledger ------------------------------------------------------------------
 // Ko Ko, 25 December 2026: "all z x c skills need to be powerful for both mobbing and bossing while keeping classes to have similar total power budgets for bossing and
 // mobbing". The ledger above evens bosses. Three packs of eight took a Frostbinder of level 45 four seconds and a Shadowdancer twenty-three: a kit made of single blows is
@@ -83,21 +114,21 @@ export function ledgerFactor(spec, level) {
 export const FIELD_LEVELS = [30, 45, 60, 80, 100, 200];
 // @field-table
 export const FIELD = {
-  berserker: [0.5, 0.55, 0.61, 0.76, 1, 1.07],
-  bulwark: [0.5, 0.5, 0.5, 0.51, 0.7, 0.8],
-  samurai: [0.57, 0.58, 0.56, 0.73, 0.89, 0.96],
-  sharpshooter: [1.18, 1.09, 1.04, 0.85, 0.7, 0.8],
-  windrunner: [1.81, 1.78, 1.78, 1.74, 1.32, 1.08],
-  grovekeeper: [2.22, 2.03, 1.19, 0.81, 0.7, 0.8],
-  assassin: [1.52, 1.2, 1.31, 1.56, 1.53, 1.35],
-  shadowdancer: [2.54, 2.26, 1.65, 1.49, 1.5, 1.35],
-  corsair: [1.16, 0.97, 0.93, 1.28, 1.43, 1.35],
-  pyromancer: [0.68, 0.8, 0.96, 1.03, 0.79, 0.8],
-  frostbinder: [1.15, 1.64, 1.83, 1.53, 1.39, 1.33],
-  leymage: [0.55, 0.57, 0.52, 0.79, 1.37, 1.35],
-  whalesinger: [0.53, 0.65, 0.66, 0.6, 0.7, 0.8],
-  soulstitcher: [0.98, 1.12, 1.17, 1.22, 1.15, 1.13],
-  dawnwing: [0.51, 0.62, 0.62, 0.68, 0.8, 0.88],
+  berserker: [0.5, 0.64, 0.78, 0.87, 1.12, 1.19],
+  bulwark: [0.5, 0.5, 0.5, 0.5, 0.7, 0.8],
+  samurai: [0.59, 0.55, 0.54, 0.65, 0.82, 0.9],
+  sharpshooter: [1.2, 1.18, 1.34, 0.89, 0.7, 0.8],
+  windrunner: [1.82, 1.76, 1.78, 1.61, 1.18, 0.97],
+  grovekeeper: [2.6, 2.29, 1.32, 0.86, 0.7, 0.8],
+  assassin: [1.55, 1.41, 1.34, 1.63, 1.71, 1.35],
+  shadowdancer: [2.62, 2.25, 1.52, 1.34, 1.43, 1.35],
+  corsair: [1.28, 1.11, 1.07, 1.35, 1.65, 1.35],
+  pyromancer: [0.66, 0.81, 0.95, 1.03, 0.76, 0.8],
+  frostbinder: [1.04, 1.29, 1.49, 1.2, 1.17, 1.19],
+  leymage: [0.5, 0.55, 0.62, 1.11, 1.8, 1.35],
+  whalesinger: [0.56, 0.68, 0.63, 0.5, 0.7, 0.8],
+  soulstitcher: [1.03, 1.12, 1.14, 1.2, 1.07, 1.05],
+  dawnwing: [0.5, 0.57, 0.61, 0.68, 0.86, 0.95],
 };
 // @field-end
 /**

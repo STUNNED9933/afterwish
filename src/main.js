@@ -4869,8 +4869,9 @@ if (!open) covers.push(cover(at, true));
     if (!el) return;
     const playing = !!world && world.mode === 'explore' && !world.trial && mode === 'play' && !(document.body.classList.contains('one-quest') && settings.questTrail !== false); // (2.111.1) one quest in hand: its own card says it
     if (playing && el.classList.contains('hidden')) laidAt = -1e9; // (2.77.0) back after a window: the column is set again at once (for a third of a second it lay on the quest list's tabs)
-    el.classList.toggle('hidden', !playing);
+    const back = playing && el.classList.contains('hidden'); el.classList.toggle('hidden', !playing);
     if (!playing) return;
+    if (back) queueMicrotask(() => walkBtn()); // (2.122.0) its foot, Walk there, with it: it lay on the quest list's tabs until the line was next looked at
     const on = settings.questTrail !== false;
     let what = '';
     if (on && id) {

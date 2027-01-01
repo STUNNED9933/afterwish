@@ -6,8 +6,8 @@ import { BATTLES } from '../src/sim/battles.js';
 import { realmHero } from '../src/sim/realmhero.js';
 import { avgBot } from '../test/helpers/avgbot.mjs';
 const T = CONFIG.TICK;
-export function fight(id, cls, seed = 3, { level = BATTLES[id].level, hands = true, skip = false, spec = null, each = null, max = 300 } = {}) {
-  const w = new World({ seed, mode: 'explore', cls, save: realmHero({ cls, level, seed, spec }), realm: {} }); w.realm = { exp: 1, cd: 1, log: [], tot: {} }; w.botSeed = seed; w._hands = 0.5; w.enterBattle(id);
+export function fight(id, cls, seed = 3, { level = BATTLES[id].level, hands = true, skip = false, spec = null, each = null, max = 300, night = null } = {}) { // night: a night on the watch (sim/nightwatch.js), at the hero's own level
+  const w = new World({ seed, mode: 'explore', cls, save: realmHero({ cls, level, seed, spec }), realm: {} }); w.realm = { exp: 1, cd: 1, log: [], tot: {} }; w.botSeed = seed; w._hands = 0.5; if (night) { const at = w.watchBoard; w.watchBoard = () => ({ id, night }); w.enterWatch(); w.watchBoard = at; } else w.enterBattle(id);
   const D = w.delve, p = w.player, B = BATTLES[id], R = { watch: null, secs: 0, falls: 0, said: [], low: 1, won: false }; w.command({ type: 'battle', do: 'ready' }); if (skip) { w.step(T); w.command({ type: 'battle', do: 'skip' }); }
   let down = false, target = null, t = 0;
   for (; t < max * 60 && w.delve && D.state !== 'done'; t++) {

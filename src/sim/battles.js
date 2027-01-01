@@ -16,7 +16,7 @@ export const BATTLE = {
   slow: 18, // seconds one of the locals needs for one of an ordinary foe (their captain: a third of it)
   least: [0.34, 0.14], // while you only watch, and while you fight: nobody is beaten below this share of their health but where the story says so
   lives: 3, ready: 14, // seconds the scene waits for a screen to be up before it starts anyway
-  exp: 0.5, // of a field enemy's experience: there are a lot of them
+  exp: 0.25, // of a field enemy's experience: there are a lot of them (a battle is about two fifths of a level, and its quest pays the rest)
   leash: 7, // metres a local goes from their place after somebody
 };
 /** Who fights, by id: `as` the body (a class), `post` where they stand, `k` how many times as strong as an ordinary one of them. */
@@ -137,7 +137,7 @@ export const battleMethods = {
     const D = this.delve, B = BATTLES[D.battle]; if (D.state === 'done') return; D.state = 'done'; D.won = won; for (const e of this.enemies) if (e.war && !e.dead) { e.dead = true; e.hp = 0; e.noLoot = true; e.deadT = 0; } this.projectiles = this.projectiles.filter((q) => q.owner !== 'enemy'); this.telegraphs = [];
     if (won && B.big.last) this.emit('battleSay', { who: '', name: B.big.name, text: B.big.last, scene: false });
     if (won) for (const f of D.band) { f.down = false; f.hp = Math.max(f.hp, Math.round(f.maxHp * 0.3)); f.moving = false; }
-    for (const h of this.heroes) this.as(h, (p) => { if (won) this.safeArrive(p); let first = false; if (won && !this.realm) { const st = p.quests[B.quest]; first = !!st && st.s === 'active'; this.questEvent('battle', { id: D.battle }); } this.emit('battleEnd', { id: D.battle, won, mine: D.mine, theirs: D.theirs, first, hero: h.pid }); });
+    for (const h of this.heroes) this.as(h, (p) => { if (won) this.safeArrive(p); let first = false; if (won) { const st = p.quests[B.quest]; first = !!st && st.s === 'active'; this.questEvent('battle', { id: D.battle }); } this.emit('battleEnd', { id: D.battle, won, mine: D.mine, theirs: D.theirs, first, hero: h.pid }); });
   },
 
   // ---- the locals at work

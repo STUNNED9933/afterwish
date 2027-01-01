@@ -43,8 +43,9 @@ export const AFTER = {
     ['bt_kestrel', "Help me wake these three up. And then I'm going to climb up there and ring that bell, and I'm going to go on ringing it until every one of them has heard that everybody's in.", { view: 'close', do: 'bow' }],
   ],
   stair: (n) => [ // (2.120.0)
+    ['', "\"Nobody is to wake...\" He stops, and the sword comes down. \"Oh. It's you, isn't it? You've got so tall.\"", { dark: true }],
     ['', "He takes off his helmet, and he kneels. Behind him, all the way down the stair, one landing after another, every one of them is kneeling too.", { dark: true }],
-    ['bt_ysolde', "They wouldn't get up for the Queen's own orders, near the end. I've never seen them kneel like that. They know you. Nineteen years up here, and they still know you.", { view: 'close', do: 'sigh' }],
+    ['bt_ysolde', "I've never seen them kneel for anybody but her. They know you. Nineteen years up here, and they still know you.", { view: 'close', do: 'sigh' }],
     ['bt_sable', "I held a whole landing by myself, you know. I was thinking what a good story that would make, and then I looked up, and you'd done the other three.", { view: 'close', do: 'laugh' }],
     ['bt_kestrel', `I make it ${n.theirs}, between the five of us, and we're supposed to be the masters. It was ${n.mine} for you. I counted twice.`, { view: 'close', do: 'nod' }],
     ['bt_bellamy', "Sit. Let me see your hands. Both sides. ...There's not a mark on them. Well, I don't know what I came up all those steps for.", { view: 'close', do: 'nod' }],

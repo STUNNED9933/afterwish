@@ -224,6 +224,11 @@ Object.assign(ENEMIES, {
     hp: 300, speed: 0, radius: 0.7, height: 1.8, exp: 0, poise: 99, parryStun: 0, drop: 0, cost: 0, ai: 'static', still: true, summon: true, atkCd: [99, 99],
     attacks: [{ name: 'none', shape: 'arc', trigger: -1, range: 0, angle: 0, windup: 1, recover: 1, dmg: 0, parryable: true, lockAt: 0 }],
   },
+  stormfetch: { // (2.119.0) a ringer of the storm bell (sim/battles.js `roof`): it dives the whole way across, and has to land
+    name: 'Storm Ringer', model: 'spitter', look: { scale: 1.1, colors: [0x8a9ac8, 0x2a3050] },
+    hp: 60, speed: 4.2, swoop: 2, radius: 0.6, height: 2.3, exp: 19, poise: 1, parryStun: 2.4, drop: 0.25, cost: 2, ai: 'ranged', band: [9, 14], atkCd: [1.6, 2.8],
+    attacks: [{ name: 'charge', shape: 'rect', trigger: 22, length: 19, width: 2.1, windup: 0.95, recover: 2, dmg: 20, parryable: true, lockAt: 0.25, chargeDur: 0.45 }],
+  },
   wardrum: { // (2.117.0) a drum of the Keep's (sim/battles.js): it stands there, and calls
     name: 'War drum', model: 'golem', look: { scale: 1, colors: [0x7a4a30, 0x3a3a44] },
     hp: 400, speed: 0, radius: 1.35, height: 2.7, exp: 0, poise: 99, parryStun: 0, drop: 0, cost: 0, ai: 'static', still: true, summon: true, atkCd: [99, 99],

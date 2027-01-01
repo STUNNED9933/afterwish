@@ -34,6 +34,14 @@ export const AFTER = {
     ['bt_liv', "And nobody ever came back to tell them that they could stop.", { view: 'close', do: 'sigh' }],
     ['bt_sigrun', "She was looking straight at you when she said it. I can't tell you why, I can only tell you what I saw. Come inside and get warm now, please, and this time I won't tell you to sit down.", { view: 'close', do: 'bow' }],
   ],
+  roof: (n) => [ // (2.119.0)
+    ['', "They fold themselves up and go. Round behind the big bell, out of the wind, there are three people fast asleep, and somebody has tucked an old grey cloak round every one of them.", { dark: true }],
+    ['bt_kestrel', "They're dry. Feel that. There's been a storm up here for a week, and they're all completely dry.", { view: 'close', do: 'nod' }],
+    ['bt_kestrel', "There used to be ringers on this tower. When the weather turned they went out along the cliff and brought in everybody who was caught in it, and once they'd counted them all, they rang the bell.", { view: 'close' }],
+    ['bt_kestrel', `And I came up here with forty arrows. I got ${n.theirs} of them, and I was rather pleased with myself.`, { view: 'close', do: 'sigh' }],
+    ['bt_kestrel', `You got ${n.mine}. I've taught archers for thirty years and I've never said this to anybody, so listen, because I won't say it again. I couldn't have done that. Not ever, not even when I was young.`, { view: 'close', do: 'nod' }],
+    ['bt_kestrel', "Help me wake these three up. And then I'm going to climb up there and ring that bell, and I'm going to go on ringing it until every one of them has heard that everybody's in.", { view: 'close', do: 'bow' }],
+  ],
 };
 /** The locals as people who can speak. */
 export const FOLK = Object.fromEntries(Object.values(BATTLES).flatMap((B) => B.band.map((b) => ['bt_' + b.id, { name: b.name, role: B.role ? B.role[b.lead ? 0 : 1] : b.lead ? 'Captain of the watch' : 'Of the watch' }])));
@@ -57,13 +65,19 @@ export function makeBattleUi({ world, hud, sfx, renderer, send, later, lines, se
   const again = () => { const id = end && end.id; q('.bt-card').classList.add('hidden'); end = null; send({ type: 'battle', do: 'again', id }); };
   function card(ev) {
     end = ev; const B = BATTLES[ev.id], c = q('.bt-card'), all = B.band.length, each = ev.theirs > 0 ? Math.round((ev.mine * all) / ev.theirs) : 0, w = (n) => `${Math.max(4, Math.round((100 * n) / Math.max(1, ev.mine, ev.theirs)))}%`;
-    c.innerHTML = ev.won ? `<h3>${esc(B.words.held)}</h3><div class="bt-rows"><div class="mine"><span>You</span><i style="width:${w(ev.mine)}"></i><b>${ev.mine}</b></div><div><span>All ${all} of the ${esc(B.words.all || 'watch')}</span><i style="width:${w(ev.theirs)}"></i><b>${ev.theirs}</b></div></div>${each >= 3 ? `<p>You did the work of <b>${each}</b> of them, and they are good at this.</p>` : ''}${ev.kept !== undefined ? `<p>${ev.kept === B.fires.length ? `All ${B.fires.length} fires are burning.` : `${ev.kept} of the ${B.fires.length} fires ${ev.kept === 1 ? 'is' : 'are'} still burning.`}</p>` : ''}<button type="button" class="primary" data-go="leave">${esc(B.words.home)} <kbd>F</kbd></button>`
+    c.innerHTML = ev.won ? `<h3>${esc(B.words.held)}</h3><div class="bt-rows"><div class="mine"><span>You</span><i style="width:${w(ev.mine)}"></i><b>${ev.mine}</b></div><div><span>${all === 1 ? esc(B.words.team) : `All ${all} of the ${esc(B.words.all || 'watch')}`}</span><i style="width:${w(ev.theirs)}"></i><b>${ev.theirs}</b></div></div>${all === 1 ? (each >= 2 ? `<p>That's <b>${each}</b> times what the ${esc(B.role[0])} did.</p>` : '') : each >= 3 ? `<p>You did the work of <b>${each}</b> of them, and they are good at this.</p>` : ''}${ev.kept !== undefined ? `<p>${ev.kept === B.fires.length ? `All ${B.fires.length} fires are burning.` : `${ev.kept} of the ${B.fires.length} fires ${ev.kept === 1 ? 'is' : 'are'} still burning.`}</p>` : ''}<button type="button" class="primary" data-go="leave">${esc(B.words.home)} <kbd>F</kbd></button>`
       : `<h3>${esc(B.words.lost)}</h3><p>${esc(B.words.lostSub)}</p><div class="bt-two"><button type="button" class="ghost" data-go="leave">${esc(B.words.home)} <kbd>Esc</kbd></button><button type="button" class="primary" data-go="again">Try again <kbd>F</kbd></button></div>`;
     c.classList.remove('hidden');
     for (const b of c.querySelectorAll('[data-go]')) b.addEventListener('click', () => { sfx.ui(); if (b.dataset.go === 'again') again(); else leave(); });
   }
   return {
     get on() { return !!now(); }, now, get watching() { const D = now(); return !!D && (D.state === 'watch' || D.state === 'hold'); },
+    /** (2.118.1) What the hero is wanted at, if anything: the drum in front, or the nearest fire that is out. */
+    lead() {
+      const D = now(), w = world(); if (!D || (D.state !== 'fight' && D.state !== 'big')) return null; const B = BATTLES[D.battle]; if (B.drums) return (w.enemies || []).filter((e) => !e.dead && e.type === 'wardrum').sort((a, b) => a.x - b.x)[0] || null;
+      if (D.fires) { let best = null, bd = 1e9; B.fires.forEach(([x, z], i) => { const d = Math.hypot(x - w.player.x, z - w.player.z); if (!(D.fires[i] > 0) && d < bd) { bd = d; best = { x, z }; } }); return best; }
+      return null;
+    },
     spot(id) { const D = now(), f = D && id && id.startsWith('bt_') ? (D.band || []).find((x) => 'bt_' + x.id === id) : null; return f ? { x: f.x, y: 2.5, z: f.z } : null; },
     /** A line said by one of them (main.js direct): they turn to you, and do something. */
     acts(who, how) { const id = who.slice(3); for (const A of (renderer.bandDo || new Map()).values()) A.emote = null; for (const f of bandOf(world())) if (f.id !== id) act(f.id, null, true, 60); /* (all of them, their weapons put away) */ /* (one at a time: the last one went on clapping) */ act(id, how.do, how.turn !== false, 60); },

@@ -23,7 +23,8 @@ export const PROPS = {
   ghostship: { url: 'models/ghostship.glb', turn: 0 }, // (2.44.0) the Ghost Captain's ship (render/ghostship.js)
   hearth: { url: 'models/t_hearth.glb', turn: 0 }, // (1.71.2) the Wishkeep's Hearth
   // (1.71.7) from Quaternius's Fantasy Props MegaKit (CC0, ASSETS.md), each made one mesh on one atlas by tools/assets/compose.py
-  lamp: { url: 'models/aw_lamp.glb', turn: 0, paint: 'props' }, firepit: { url: 'models/aw_firepit.glb', turn: 0, paint: 'props' }, fountain: { url: 'models/aw_fountain.glb', turn: 0, paint: 'props' }, // (2.41.0) the towns' own (tools/models/props.py)
+  lamp: { url: 'models/aw_lamp.glb', turn: 0, paint: 'props' }, firepit: { url: 'models/aw_firepit.glb', turn: 0, paint: 'props' }, fountain: { url: 'models/aw_fountain.glb', turn: 0, paint: 'props' }, stormbell: { url: 'models/aw_stormbell.glb', turn: 0, paint: 'props' }, // (2.119.0)
+  // (2.41.0) the towns' own (tools/models/props.py)
   dummy: { url: 'models/q_dummy.glb', turn: 0 }, herbstall: { url: 'models/aw_stall.glb', turn: 0, paint: 'props' },
   bench: { url: 'models/aw_bench.glb', turn: 0, paint: 'props' }, // (1.71.8) the Wishkeep plaza's benches
   chain_axe: { url: 'models/w_beraxe.glb', turn: 0 }, // (2.81.0) the Berserker's, on its chain (redfx.js)

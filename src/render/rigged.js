@@ -2864,6 +2864,8 @@ function warp(keys, t) {
  * is hidden and its weapon moves into the rigged model's hand.
  */
 /** Which model a hero wears (0.42): a rogue with a subclass becomes the ninja. */
+// (2.119.0) the masters as fighters: their own bodies, with the keep's moves (tools/models/copy-clips.mjs)
+Object.defineProperty(RIGGED, 'hero_f_kestrel', { get: () => ({ ...RIGGED.hero_archer, url: 'models/f_kestrel.glb', gender: 'm' }), enumerable: true, configurable: true });
 for (const c of ['warrior', 'archer', 'mage', 'rogue']) {
   for (const g of ['m', 'f']) {
     Object.defineProperty(RIGGED, `hero_keep_${c}_${g}`, { get: () => ({ ...RIGGED[`hero_${c}`], ...(c === 'rogue' ? OLD_ROGUE_GAIT : null), url: `models/keep_${c}_${g}.glb`, gender: g }), enumerable: true, configurable: true });

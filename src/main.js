@@ -4975,13 +4975,14 @@ if (!open) covers.push(cover(at, true));
     el.classList.remove('on'); void el.offsetWidth; el.classList.add('on'); popFresh(el);
     clearTimeout(wyrmPrompt.t); wyrmPrompt.t = setTimeout(() => el.classList.remove('on'), (ev.secs || WYRM.spentFor) * 1000);
   }
+  let trailBt = 0; // (2.118.1)
   let trailWay = null; // (2.52.0) the gate or stone the line ends on here, and where it goes on to
   let questSeek = null; // (2.6.3) a quest not yet taken, followed from the Guide page: the trail leads to its giver
   /** (2.39.1) A boss awake and near. */
   const bossOn = () => !!world && !!world.player && world.enemies.some((e) => !e.dead && e.def && e.def.boss && !e.def.dummy && e.aggro && !e.lairHold && Math.hypot(e.x - world.player.x, e.z - world.player.z) < 26);
   function trailFrame(now, force) {
     if (dream.on) return; // (2.111.4) a dream leads you itself (dreamLead)
-    if (battleUi && battleUi.on) { renderer.setTrail(null); renderer.setBeacon(null); trailAim = trailNow = null; return; } // (2.114.0) in a battle they come to you
+    if (battleUi && battleUi.on) { trailAim = trailNow = null; if (now < (trailBt || 0)) return; trailBt = now + 300; renderer.setBeacon(null); renderer.setTrail(null, null, 1); const L = battleUi.lead(), p = world.player; renderer.setTrail(L && !p.dead && Math.hypot(L.x - p.x, L.z - p.z) > 6.5 ? guidePath(world, { x: L.x, z: L.z, r: 1.6 }) : null, 0xffb060); return; } // (2.114.0) in a battle they come to you; (2.118.1) but the drum in front, and a fire that is out, are shown the way to: played, the archer stood at the far wall with the last drum out of sight
     const mid = world && world.map ? world.map.id : null;
     if (mid !== trailMap) { trailMap = mid; force = true; } // a new map: the old way means nothing here
     if (!force && now < trailAt) return;

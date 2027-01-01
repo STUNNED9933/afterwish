@@ -1751,6 +1751,13 @@ export const QUESTS = {
     done: "He wanted so badly to fix it. They all did. There wasn't one wicked person among them, and I really need you to remember that when you reach the top.",
     reward: { exp: 1.2, gold: 700, item: 5, keys: 2, skill: 2 },
   },
+  stormbell: {
+    // (2.119.0) Kestrel Vane on the cliffs, alone (sim/battles.js `roof`)
+    giver: 'wren', level: 72, minLevel: 72, after: 'gardener', name: 'The Storm Bell', goal: { battle: 'roof' },
+    offer: "Three people have gone missing from the cliff road, up by Stormspire. Taken, Wynn says. Something comes down out of the cloud and picks them up, and nobody's seen them since.\n\nKestrel's going up there tonight to get them back, by himself, and he won't hear of anybody going with him. He's got forty arrows and he says that's plenty. He's the best there is, love, but he isn't young.\n\nGo up after him, would you? He'll be cross. I don't mind him being cross.",
+    done: "They're all home. I've had them in here one after another, and every one of them says the same thing. They remember being cold, and then they remember somebody carrying them, and then they slept better than they had in years.\n\nAnd did you hear it, just before dawn? I didn't know that old bell still worked. I stood out in the square in my nightdress and I cried like a baby.\n\nKestrel was cross, by the way, for about as long as it took him to drink a cup of tea. He says this is for you, and that you're not to thank him.",
+    reward: { exp: 1, gold: 2600, item: 5, slot: 'chest' },
+  },
   stair: {
     giver: 'wren', level: 90, after: 'gardener', name: 'The Last Stair', goal: { reach: 'sanctum' },
     offer: "There's a cradle at the top of the last stair, and there's a name on it. I want you to read it yourself before you hear it from me.",

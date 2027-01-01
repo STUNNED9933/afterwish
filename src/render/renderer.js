@@ -2057,7 +2057,7 @@ export class Renderer {
   preloadMap(map) {
     const types = (m) => (m ? [...Object.keys(m.roster || {}), m.boss, ...(m.obstacles || []).filter((o) => o.kind === 'npc').map((o) => o.id)].filter(Boolean) : []);
     preload(modelsFor([...types(map), ...types(MAPS[map.id])]));
-    if (map.battle && BATTLES[map.battle]) { const B = BATTLES[map.battle]; this.bodiesIn = false; Promise.all([...modelsFor([...B.foes, B.big.type, B.other && B.other.type, B.drums && 'wardrum'].filter(Boolean)).map((id) => loadRigged(id)), ...B.band.map((b) => loadRigged(`hero_${troopLook(b.cls, b.gender, b.rar)}`))]).then(() => { this.bodiesIn = true; }, () => { this.bodiesIn = true; }); } // (2.118.0) everybody in it, both sides, before the scene begins (on a slow line it began with the blocks that stand in for a body)
+    if (map.battle && BATTLES[map.battle]) { const B = BATTLES[map.battle]; this.bodiesIn = false; Promise.all([...modelsFor([...B.foes, B.big.type, B.other && B.other.type, B.drums && 'wardrum'].filter(Boolean)).map((id) => loadRigged(id)), ...B.band.map((b) => loadRigged(`hero_${b.body || troopLook(b.cls, b.gender, b.rar)}`))]).then(() => { this.bodiesIn = true; }, () => { this.bodiesIn = true; }); } // (2.118.0) everybody in it, both sides, before the scene begins (on a slow line it began with the blocks that stand in for a body)
     if (map.id === 'town') preload(modelsFor(Object.keys(PEOPLE)));
     // (1.9.37) the Unbound, wherever a Breach can open: loaded and their shaders built on arrival, not mid-fight
     if (!map.safe && !(MAPS[map.id] && MAPS[map.id].safe)) preload(modelsFor(['thrall', 'acolyte', 'ashwolf', 'cairn', 'breachcaptain', 'breachlord']));
@@ -8764,11 +8764,11 @@ export class Renderer {
       }
       list.push(it);
     }
-    for (const f of bandOf(world)) list.push({ pid: 'troop:b_' + f.id, cls: f.cls, x: f.x, z: f.z, px: f.px, pz: f.pz, facing: f.facing, moving: !!f.moving, dead: !!f.down, as: TROOP_AS[f.cls] || 1, troop: 'b_' + f.id, rar: f.rar || 0, hp: f.hp, maxHp: f.maxHp, gender: f.gender || 'm', band: f.lead ? 2 : 1, guard: !!(f.tid || f.guard), ...this.bandActs(f, world) }); // (2.114.0) the locals in a battle (sim/battles.js)
+    for (const f of bandOf(world)) list.push({ pid: 'troop:b_' + f.id, cls: f.cls, x: f.x, z: f.z, px: f.px, pz: f.pz, facing: f.facing, moving: !!f.moving, dead: !!f.down, as: TROOP_AS[f.cls] || 1, troop: 'b_' + f.id, rar: f.rar || 0, body: f.body, hp: f.hp, maxHp: f.maxHp, gender: f.gender || 'm', band: f.lead ? 2 : 1, guard: !!(f.tid || f.guard), ...this.bandActs(f, world) }); // (2.114.0) the locals in a battle (sim/battles.js)
     const seen = new Set();
     for (const a of list) {
       let v = this.allyViews.get(a.pid);
-      const look = a.troop ? `${troopLook(a.cls, a.gender, a.rar)}:${a.rar || 0}` : heroLook(a.cls, a.spec, !!a.eform, a.outfit, a.form); // (0.92) a keeper in their Seraph; (1.9.14) their outfit
+      const look = a.troop ? `${a.body || troopLook(a.cls, a.gender, a.rar)}:${a.rar || 0}` : heroLook(a.cls, a.spec, !!a.eform, a.outfit, a.form); // (0.92) a keeper in their Seraph; (1.9.14) their outfit
       if (v && (v.cls !== a.cls || v.look !== look)) {
         v.model.disposed = true;
         this.disposeGroup(v.model.group);
@@ -8778,7 +8778,7 @@ export class Renderer {
         // (0.81.1) the keep's heroes are its own sworn, not copies of a player's hero; (0.83) a man or a woman
         // of their class in the keep's colours, animated like the party (the hand-built one only until it loads)
         const model = buildHero(a.cls);
-        upgradeHero(model, a.cls, troopLook(a.cls, a.gender, a.rar)); // (1.33) a Common recruit may be a young adventurer
+        upgradeHero(model, a.cls, a.body || troopLook(a.cls, a.gender, a.rar)); // (1.33) a Common recruit may be a young adventurer
         if (a.rar >= 3 && !a.band) {
           // (0.82) Epic and rarer: a ring of their rarity's colour at their feet
           const ring = new THREE.Mesh(this.ringGeo(), new THREE.MeshBasicMaterial({ color: RARITIES[a.rar].color, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
@@ -8802,7 +8802,7 @@ export class Renderer {
       seen.add(a.pid);
       if (!a.troop) this.syncChampion(a.pid, v.model, world.champs && !a.champOff ? world.champs.get(a.pid) || 0 : 0, dt, !!a.moving, a.x, a.z, v.look === 'statue'); // (1.9.35)
       if (!a.troop) this.syncMantle(v.model, !!a.regalia && v.look !== 'statue', dt, !!a.moving); // (1.9.36)
-      if (a.band && v.model.rig && !v.blue) { v.blue = true; v.model.rig.group.traverse((o) => { if (o.isMesh && o.material && o.material.map && !o.material.userData.cloth) { o.material = o.material.clone(); reCloth(o.material, world.map && world.map.battle && BATTLES[world.map.battle] && BATTLES[world.map.battle].cloth !== undefined ? BATTLES[world.map.battle].cloth : 0.6); } }); } // (2.114.0) the watch wears blue (Bram: "that's his blue")
+      if (a.band && v.model.rig && !v.blue && !a.body) { v.blue = true; v.model.rig.group.traverse((o) => { if (o.isMesh && o.material && o.material.map && !o.material.userData.cloth) { o.material = o.material.clone(); reCloth(o.material, world.map && world.map.battle && BATTLES[world.map.battle] && BATTLES[world.map.battle].cloth !== undefined ? BATTLES[world.map.battle].cloth : 0.6); } }); } // (2.114.0) the watch wears blue (Bram: "that's his blue")
       const g = v.model.group;
       g.visible = true;
       g.rotation.order = 'YXZ';

@@ -80,6 +80,7 @@ export const MOODS = {
   moon: { sky: 1.35, skyTint: 0xa8bcff, bounce: 0x22222c, sun: 2.4, sunColor: 0xc8d8ff, hero: 30, haze: 0x3a4258, hazeMix: 0.5, near: 40, far: 112, vignette: 0.26, bloom: 0.4 },
   eventide: { sky: 1.5, skyTint: 0xc4c8f4, bounce: 0x4a3a34, sun: 2.9, sunColor: 0xffbe86, hero: 26, haze: 0xb07a62, hazeMix: 0.72, near: 34, far: 112, vignette: 0.26, bloom: 0.5 }, // (2.114.0) the sun going down behind the road to the Keep
   snownight: { sky: 0.62, skyTint: 0x8fa8f0, bounce: 0x1c2640, sun: 0.95, sunColor: 0xa8c0ff, hero: 46, haze: 0x141c34, hazeMix: 0.6, near: 28, far: 92, vignette: 0.34, bloom: 0.62 }, // (2.118.0) the White Pass after dark: four fires and nothing else
+  stormlight: { sky: 1.95, skyTint: 0xb0b8e4, bounce: 0x4a4658, sun: 3.3, sunColor: 0xdcdcff, hero: 48, haze: 0x3c4460, hazeMix: 0.65, near: 30, far: 96, vignette: 0.32, bloom: 0.5 }, // (2.119.0) on the cliffs, in the middle of the weather
   torchlight: { sky: 1.9, skyTint: 0xb4b8e6, bounce: 0x5a4030, sun: 3.3, sunColor: 0xffc890, hero: 44, haze: 0x5a4a58, hazeMix: 0.5, near: 38, far: 116, vignette: 0.24, bloom: 0.5 }, // (2.117.0) the Keep's yard with every fire lit
   night: { sky: 1.35, skyTint: 0xa8baff, bounce: 0x241e2a, sun: 2.5, sunColor: 0xffe0c0, hero: 70, haze: 0x000000, hazeMix: 0, near: 34, far: 92, vignette: 0.32, bloom: 0.55 },
   // (1.22) Lacuna's own skies

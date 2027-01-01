@@ -233,13 +233,29 @@ def wardrum(M):
     beam(M,(-1.5,.30,.30),(1.5,.30,.30),.15,.13,(0,-1,0)); beam(M,(-1.34,0,2.30),(1.34,0,2.30),.15,.15,(0,-1,0))
     for k,x in enumerate((-.66,.0,.66)): # the Keep's cloth over the bar
         w,h=.50,.44+.10*(k==1); quad(M,'plaster',[(x-w/2,-.095,2.26),(x+w/2,-.095,2.26),(x+w/2,-.15,2.26-h*.78),(x,-.155,2.26-h),(x-w/2,-.15,2.26-h*.78)],(.36,.17,.19) if k!=1 else (.50,.20,.20),(0,-1,0),True)
+def stormbell(M):
+    """(2.119.0) the storm bell of the cliffs, as high as a cottage, in a frame of its own: about 4.9 high"""
+    n=22; BZ=(.40,.27,.12); c=Vector((0,0,1.02)); i0=len(M.col)
+    prof=[(1.22,0),(1.26,.06),(1.18,.20),(1.02,.48),(.90,.86),(.83,1.26),(.78,1.62),(.66,1.88),(.44,2.02),(.16,2.08)]
+    lathe(M,'plaster',c,prof,n,(1,1,1)); lathe(M,'plaster',c,[(1.22,0),(1.10,.03),(.92,.50),(.74,1.3),(.5,1.8),(.0001,1.9)],n,(.45,.45,.45))
+    for z,r in ((.30,1.135),(.42,1.07),(1.46,.825),(1.56,.805)): lathe(M,'plaster',c,[(r-.01,z-.03),(r+.03,z-.018),(r+.03,z+.018),(r-.01,z+.03)],n,(1.25,1.2,1.05))
+    for i in range(i0,len(M.col)): g=max(.45,sum(M.col[i])/3); M.col[i]=tuple((1+(g-1)*.35)*b if g>.6 else g*b for b in BZ) # (cast in one piece)
+    i0=len(M.col); beam(M,(0,0,2.5),(0,0,1.0),.07,.07,(0,1,0),'plaster',.01); blob(M,'plaster',(0,0,.92),.19,(1,1,1)); beam(M,(-.16,0,3.1),(-.10,0,3.5),.10,.10,(0,1,0),'plaster',.01); beam(M,(.16,0,3.1),(.10,0,3.5),.10,.10,(0,1,0),'plaster',.01); tone(M,i0,IRON)
+    beam(M,(-2.0,0,3.62),(2.0,0,3.62),.34,.32,(0,-1,0))
+    for s_ in (-1,1):
+        beam(M,(s_*2.05,-.95,.10),(s_*1.66,-.02,3.86),.28,.26,(s_,0,0)); beam(M,(s_*2.05,.95,.10),(s_*1.66,.02,3.86),.28,.26,(s_,0,0)); beam(M,(s_*2.05,-1.25,.13),(s_*2.05,1.25,.13),.30,.26,(s_,0,0)); beam(M,(s_*1.92,-.62,1.5),(s_*1.92,.62,1.5),.20,.18,(s_,0,0)); beam(M,(s_*1.72,0,2.7),(s_*1.0,0,3.5),.18,.16,(0,-1,0))
+        for z in (3.5,3.74): i0=len(M.col); box(M,'plaster',(s_*1.68,0,z),(.10,.42,.06),None,.01); tone(M,i0,IRON)
+    n2=5 # a little roof of boards over it
+    for s_ in (-1,1):
+        N=Vector((0,s_*.62,.78)).normalized(); Y=Vector((0,s_*.78,-.62)).normalized(); planks(M,'timber',Vector((0,0,4.66))+Y*.72,(1,0,0),Y,N,4.5,1.5,9,.07)
+    beam(M,(-2.3,0,4.74),(2.3,0,4.74),.16,.12,(0,0,1)); beam(M,(-1.66,0,3.8),(-1.66,0,4.7),.18,.18,(0,-1,0)); beam(M,(1.66,0,3.8),(1.66,0,4.7),.18,.18,(0,-1,0))
 RED,BLUE,GOLD,GREEN=(.74,.24,.21),(.30,.42,.66),(.92,.66,.26),(.40,.56,.32)
 P={ 'barrel':lambda M:barrel(M),'bucket':lambda M:bucket(M),'arrows':lambda M:bucket(M,True),'crate':lambda M:crate(M,(0,0,0),.95,.9),'crate_s':lambda M:crate(M,(0,0,0),.6,.58),'crate_b':lambda M:crate(M,(0,0,0),.95,.9,0,'timber',True,False),
  'crate_bs':lambda M:crate(M,(0,0,0),.6,.58,0,'timber',True,False),'crate_long':lambda M:crate(M,(0,0,0),.86,.62,0,'deal',True,False,1.72),
  'crate_open':lambda M:(crate(M,(0,0,0),.92,.74,0,'deal',False,False),[blob(M,'plaster',(-.3+.15*(i%5),-.3+.15*(i//5),.56+M.r.random()*.07),.10,tuple(k*M.r.uniform(.9,1.1) for k in ((.84,.26,.2) if i%3 else (.72,.62,.26)))) for i in range(25)],planks(M,'deal',(.72,.0,.42),(0,1,0),Matrix.Rotation(-1.05,3,'Y')@Vector((1,0,0)),Matrix.Rotation(-1.05,3,'Y')@Vector((0,0,1)),.86,.9,4,.035)),
  'sack':lambda M:sack(M,(0,-.40,0),.29,math.pi,True),'flag_red':lambda M:flag(M,RED),'flag_blue':lambda M:flag(M,BLUE),'flag_yellow':lambda M:flag(M,GOLD),'flag_green':lambda M:flag(M,GREEN),'ladder':ladder,'pallet':pallet,'lumber':logs,'stone':stonepile,'target':target_,'tent':tent,'rack':rack,'barrow':barrow,
- 'rock_a':lambda M:rock(M,1.3,1.25,.32),'rock_b':lambda M:rock(M,1.2,1.1,.58),'lily':lily,'lamp':lamp,'firepit':firepit,'fountain':fountain,'stall':stall,'bench':bench,'wardrum':wardrum}
-SOLO=('stall','bench','lamp','firepit','fountain','wardrum')
+ 'rock_a':lambda M:rock(M,1.3,1.25,.32),'rock_b':lambda M:rock(M,1.2,1.1,.58),'lily':lily,'lamp':lamp,'firepit':firepit,'fountain':fountain,'stall':stall,'bench':bench,'wardrum':wardrum,'stormbell':stormbell}
+SOLO=('stall','bench','lamp','firepit','fountain','wardrum','stormbell')
 def pack_uv(M):
     i=0
     for f,m in zip(M.f,M.m):

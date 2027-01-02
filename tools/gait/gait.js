@@ -40,9 +40,9 @@ export const STYLES = {
     pYaw: 7, pRoll: 5.5, chestYaw: 4, lean: 4, arm: 14, armMid: -3, elbow: 18, elbowGain: 0.45, armAbd: 5, mid: 0.0, twist: 80 },
   // (2.126.2) a run, made the same way: the foot lands nearly flat just ahead of the hips and holds the ground until it pushes off behind; then the heel folds up under the body
   // and the knee drives forward. `fold`, `knee`: how high the foot is carried behind and under the body, metres; `bounce`: how far the hips rise and fall at every step; `crouch`: the knee's give at the landing
-  mr: { run: true, cadence: 184, under: 0.105, toeOff: 0.29, width: 0.06, toeOut: 6, heelUp: 4, toeOffPitch: -52, reach: 0.985, fold: 0.56, knee: 0.4, bounce: 0.04, crouch: 0.035, sway: 0.008,
+  mr: { run: true, cadence: 184, under: 0.105, toeOff: 0.29, width: 0.06, toeOut: 6, heelUp: 4, toeOffPitch: -52, reach: 0.985, fold: 0.5, knee: 0.31, bounce: 0.04, crouch: 0.035, sway: 0.008,
     pYaw: 9, pRoll: 3, chestYaw: 13, lean: 11, arm: 36, armMid: 2, elbow: 78, elbowGain: 0.45, armAbd: 8, mid: 0.0, twist: 80 },
-  fr: { run: true, cadence: 192, under: 0.105, toeOff: 0.285, width: 0.035, toeOut: 3, heelUp: 4, toeOffPitch: -54, reach: 0.985, fold: 0.6, knee: 0.42, bounce: 0.038, crouch: 0.03, sway: 0.01,
+  fr: { run: true, cadence: 192, under: 0.105, toeOff: 0.285, width: 0.035, toeOut: 3, heelUp: 4, toeOffPitch: -54, reach: 0.985, fold: 0.54, knee: 0.33, bounce: 0.038, crouch: 0.03, sway: 0.01,
     pYaw: 11, pRoll: 4, chestYaw: 11, lean: 10, arm: 32, armMid: 2, elbow: 84, elbowGain: 0.4, armAbd: 5, mid: 0.0, twist: 80 },
 };
 
@@ -137,17 +137,33 @@ window.gait = async (targetUrl, styleName, height = 2.0, speed = 2.0, fps = 30, 
   const A_to = stanceAnkle(to), A_hs = stanceAnkle(0);
   const smooth = (u) => u * u * u * (u * (6 * u - 15) + 10);
   // a run's swing, in metres from under the hips: up behind, folded, past the other knee, reaching out and down
-  const SW = P.run ? (() => { const a = stanceAnkle(to * 0.72), b = stanceAnkle(to), c = stanceAnkle(0), d = stanceAnkle(to * 0.3), g = ground + ankleH, K = [[to * 0.3, d.x, d.y], [to * 0.72, a.x, a.y], [to, b.x, b.y], [to + 0.13, X0 - M(0.62), g + M(P.fold * 0.78)], [to + 0.27, X0 - M(0.34), g + M(P.fold)], [to + 0.4, X0 + M(0.12), g + M(P.knee)], [to + 0.53, X0 + M(0.5), g + M(P.knee * 0.72)], [0.93, c.x + M(0.06), g + M(0.1)], [1, c.x, c.y]]; return [curve(K.map((k) => [k[0] % 1, k[1]])), curve(K.map((k) => [k[0] % 1, k[2]]))]; })() : null;
+  const SW = P.run ? (() => { const a = stanceAnkle(to * 0.72), b = stanceAnkle(to), c = stanceAnkle(0), d = stanceAnkle(to * 0.3), g = ground + ankleH, K = [[to * 0.3, d.x, d.y], [to * 0.72, a.x, a.y], [to, b.x, b.y], [to + 0.13, X0 - M(0.62), g + M(P.fold * 0.78)], [to + 0.27, X0 - M(0.34), g + M(P.fold)], [to + 0.4, X0 + M(0.1), g + M(P.knee)], [to + 0.53, X0 + M(0.41), g + M(P.knee * 0.62)], [0.93, c.x + M(0.045), g + M(0.07)], [1, c.x, c.y]]; return [curve(K.map((k) => [k[0] % 1, k[1]])), curve(K.map((k) => [k[0] % 1, k[2]]))]; })() : null;
+  let vary = 0; // (how much higher or lower than usual this stride carries the foot)
+  const VARY = [0.05, -0.05, 0.02, -0.03, 0.07, -0.02];
   const ankleAt = (ph) => {
     if (ph <= to) return stanceAnkle(ph);
-    if (SW) return new THREE.Vector2(SW[0](ph), SW[1](ph));
+    if (SW) { const u = (ph - to) / (1 - to), k = 1 + vary * Math.sin(Math.PI * u); return new THREE.Vector2(SW[0](ph), ground + ankleH + (SW[1](ph) - ground - ankleH) * k); }
     const u = (ph - to) / (1 - to), s = smooth(u);
     const x = A_to.x + (A_hs.x - A_to.x) * smooth(Math.pow(u, 0.8));
     const y = A_to.y + (A_hs.y - A_to.y) * s + M(P.lift) * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.75)), 1.3);
     return new THREE.Vector2(x, y);
   };
 
+  // (2.127.1) a real runner's upper body (tools/gait/runner.json: hips, back, head and arms of a man running, from the 100STYLE recordings), three strides of it, no two alike, over the made legs. A run made of sines alone moved like a machine.
+  const H = P.run ? window.RUNNER : window.WALKER, CYC = H ? H.n : 1, HQ = H && Object.fromEntries(Object.keys(H.bones).map((b) => [b, { m: new THREE.Quaternion(...H.mean[b]), q: H.bones[b].map((q) => new THREE.Quaternion(...q)) }]));
+  const GAIN = { Hip: P.gHip ?? 1.2, Waist: 1.15, Spine01: 1.15, Spine02: P.gChest ?? 1.2, NeckTwist01: 1, Head: 0.9, arm: P.gArm ?? (P.run ? 1.25 : 1.1) };
+  // he ran bent double: every part is stood up to a strong runner's lean (degrees forward, on the whole), the head nearly level, and keeps all of its own movement; the arms go with the chest
+  const LEAN = P.run ? { Hip: 5, Waist: 8, Spine01: 11, Spine02: 12, NeckTwist01: 9, Head: P.headDown ?? 3 } : { Hip: 0, Waist: 1, Spine01: 2, Spine02: 3, NeckTwist01: 5, Head: P.headDown ?? 1 }, TILT = {};
+  if (HQ) { for (const b in LEAN) { const u = Y.clone().applyQuaternion(HQ[b].m); TILT[b] = Math.atan2(u.x, u.y) / D2R - LEAN[b] * (P.run ? P.lean / 11 : 1); } for (const b in HQ) if (b[1] === '_') TILT[b] = TILT.Spine02; }
+  const person = (t) => {
+    const x = ((((t % CYC) + CYC) % CYC) / CYC) * H.n * H.per, i = Math.floor(x), f = x - i, W = { __abs: {} }, id = new THREE.Quaternion();
+    for (const b in HQ) { const { m, q } = HQ[b], n = q.length, a = q[i % n].clone().slerp(q[(i + 1) % n], f), d = m.clone().invert().multiply(a), g = b[1] === '_' ? GAIN.arm : GAIN[b]; if (d.w < 0) d.set(-d.x, -d.y, -d.z, -d.w); const ang = 2 * Math.acos(Math.min(1, d.w)), ax = new THREE.Vector3(d.x, d.y, d.z); const e = ax.lengthSq() > 1e-10 ? new THREE.Quaternion().setFromAxisAngle(ax.normalize(), ang * g) : id.clone(); W[b] = R(Z, TILT[b]).multiply(m.clone().multiply(e)); }
+    // whoever carries something holds the wrist: the hand goes with the forearm, and only a little of his own loose wrist is kept. And a forearm turned over turns the blade with it: half of that, no more
+    for (const sd of ['R_', 'L_']) { const u = W[sd + 'Upperarm'], rel = u.clone().invert().multiply(W[sd + 'Forearm']), ref = HQ[sd + 'Upperarm'].m.clone().invert().multiply(HQ[sd + 'Forearm'].m), d = ref.clone().invert().multiply(rel), tw = new THREE.Quaternion(0, 0, sd === 'R_' ? d.z : d.z, d.w).normalize(), half = new THREE.Quaternion().slerp(tw.invert(), 0.5); W[sd + 'Forearm'] = u.clone().multiply(ref).multiply(d).multiply(half); W[sd + 'Hand'] = W[sd + 'Forearm'].clone().slerp(W[sd + 'Hand'], 0.25); }
+    return W;
+  };
   const torso = (t) => {
+    if (H) return person(t);
     const c = Math.cos(2 * Math.PI * t), s = Math.sin(2 * Math.PI * t);
     const pelvis = mul(R(Y, P.pYaw * c), R(X, -P.pRoll * s), R(Z, -P.lean * 0.3));
     const W = {
@@ -181,7 +197,7 @@ window.gait = async (targetUrl, styleName, height = 2.0, speed = 2.0, fps = 30, 
     const world = new Map();
     for (const b of bones) {
       const pw = world.get(b.parent && b.parent.name) || b.parent.getWorldQuaternion(new THREE.Quaternion());
-      const w = W.__abs && W.__abs[b.name] ? W.__abs[b.name].clone() : W[b.name] ? W[b.name].clone().multiply(C.get(b.name) || new THREE.Quaternion()).multiply(Tref.get(b.name)) : pw.clone().multiply(restLocal.get(b.name));
+      const w = W.__abs && W.__abs[b.name] ? W.__abs[b.name].clone() : W[b.name] ? W[b.name].clone().multiply(C.get(H && /Clavicle|UpperarmTwist/.test(b.name) ? '' : b.name) || new THREE.Quaternion()).multiply(Tref.get(b.name)) : pw.clone().multiply(restLocal.get(b.name));
       b.quaternion.copy(pw.clone().invert().multiply(w));
       world.set(b.name, w);
     }
@@ -189,7 +205,7 @@ window.gait = async (targetUrl, styleName, height = 2.0, speed = 2.0, fps = 30, 
   };
   const legs = (t, W, dz, report) => {
     for (const [side, ph0, sgn] of [['R', t, 1], ['L', t + 0.5, -1]]) {
-      const ph = frac(ph0);
+      const ph = frac(ph0); vary = CYC > 1 ? VARY[((Math.floor(ph0) % CYC) * 2 + (side === 'R' ? 0 : 1)) % VARY.length] : 0;
       const Hj = wp(side + '_Thigh');
       const a2 = ankleAt(ph);
       // a planted foot stays put across the ground while the hips sway over it
@@ -215,8 +231,8 @@ window.gait = async (targetUrl, styleName, height = 2.0, speed = 2.0, fps = 30, 
     }
   };
   // hips: lowered only as far as the legs need to reach both feet (most as both feet are down), smoothed
-  const NS = 96, need = [], dbg = [];
-  for (let i = 0; i < NS; i++) {
+  const NS = 96, NT = NS * CYC, need = [], dbg = [];
+  for (let i = 0; i < NT; i++) {
     const t = i / NS, W = torso(t), dz = M(P.sway) * Math.sin(2 * Math.PI * t);
     write(W, 0, dz);
     let worst = -Infinity;
@@ -232,19 +248,19 @@ window.gait = async (targetUrl, styleName, height = 2.0, speed = 2.0, fps = 30, 
     need.push(worst + M(P.settle));
   }
   const W6 = Math.round(P.envW * NS), W7 = Math.round(P.smW * NS);
-  const env = need.map((_, i) => { let m = -Infinity; for (let j = -W6; j <= W6; j++) m = Math.max(m, need[(i + j + NS) % NS]); return m; });
-  const sm = env.map((_, i) => { let a = 0; for (let j = -W7; j <= W7; j++) a += env[(i + j + NS) % NS]; return a / (2 * W7 + 1); });
-  const drop = (t) => { const x = frac(t) * NS, i = Math.floor(x), f = x - i; return sm[i % NS] * (1 - f) + sm[(i + 1) % NS] * f; };
+  const env = need.map((_, i) => { let m = -Infinity; for (let j = -W6; j <= W6; j++) m = Math.max(m, need[(i + j + NT) % NT]); return m; });
+  const sm = env.map((_, i) => { let a = 0; for (let j = -W7; j <= W7; j++) a += env[(i + j + NT) % NT]; return a / (2 * W7 + 1); });
+  const drop = (t) => { const x = (((t % CYC) + CYC) % CYC) * NS, i = Math.floor(x), f = x - i; return sm[i % NT] * (1 - f) + sm[(i + 1) % NT] * f; };
   const base = 0;
   // (a run) the hips are lowest as a foot takes the weight and highest in the air, and never higher than the leg on the ground can reach
-  let low = -Infinity; const sink = (t) => M(P.bounce) * Math.cos(4 * Math.PI * (t - to * 0.5)); if (P.run) { for (let i = 0; i < NS; i++) { const t = i / NS; let w = -Infinity; const W = torso(t); write(W, 0, 0); for (const [side, ph0] of [['R', t], ['L', t + 0.5]]) { const ph = frac(ph0); if (ph > to) continue; const Hj = wp(side + '_Thigh'), a2 = ankleAt(ph), hx = a2.x - Hj.x, r = (L1 + L2) * P.reach; w = Math.max(w, Hj.y - a2.y - Math.sqrt(Math.max(0, r * r - hx * hx))); } if (w > -Infinity) low = Math.max(low, w - sink(t)); } low += M(P.crouch) * 0.5; }
+  let low = -Infinity; const sink = (t) => M(P.bounce) * (1 + (CYC > 1 ? 0.14 * Math.sin((2 * Math.PI * t) / CYC + 0.6) : 0)) * Math.cos(4 * Math.PI * (t - to * 0.5)); if (P.run) { for (let i = 0; i < NS * CYC; i++) { const t = i / NS; let w = -Infinity; const W = torso(t); write(W, 0, 0); for (const [side, ph0] of [['R', t], ['L', t + 0.5]]) { const ph = frac(ph0); if (ph > to) continue; const Hj = wp(side + '_Thigh'), a2 = ankleAt(ph), hx = a2.x - Hj.x, r = (L1 + L2) * P.reach; w = Math.max(w, Hj.y - a2.y - Math.sqrt(Math.max(0, r * r - hx * hx))); } if (w > -Infinity) low = Math.max(low, w - sink(t)); } low += M(P.crouch) * 0.5; }
   const bob = P.run ? (t) => -(low + sink(t)) * unit : (t) => -drop(t) * unit;
-  const n = Math.round(dur * fps) + 1;
+  const n = Math.round(dur * CYC * fps) + 1;
   const times = [], rot = {}, hipPos = [];
   for (const b of bones) rot[b.name] = [];
   let worst = 0; const ratios = [];
   for (let i = 0; i < n; i++) {
-    const t = i / (n - 1);
+    const t = (i / (n - 1)) * CYC;
     const W = torso(t), dz = M(P.sway) * Math.sin(2 * Math.PI * t), dy = M(bob(t));
     write(W, dy, dz);
     const rep = []; legs(t, W, dz, rep); worst = Math.max(worst, ...rep);

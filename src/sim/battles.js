@@ -55,7 +55,7 @@ export const BATTLES = {
       { t: 0.5, say: ['', 'Every evening for nineteen years they have come down this road, and every evening the watch has sent them home.'] },
       { t: 4.3, go: 13, view: [0, -2.4, 0.62, 0.5], say: ['oda', 'Six. Same as last night. Ned, feet apart. Everybody wait for it, and... now!'] },
       { t: 5.6, view: ['band', 0.78, 0.44] }, // (the three in front go out after them: the picture goes too)
-      { t: 10.7, view: ['ned', 0.5, 0.5], act: { ned: 'proud', merrit: 'laugh', tully: 'clap', oda: 'nod' }, say: ['ned', "That's it, that's all six! Captain, that was our fastest one yet!"] },
+      { t: 10.7, view: ['ned', 0.5, 0.5], act: { ned: 'proud', merrit: 'laugh', tully: 'clap', oda: 'nod' }, say: ['ned', "Is that all six? Is everybody all right? ...That was our fastest one yet."] },
       { t: 12, go: 7 },
       { t: 13.5, view: [0, 9, 1.05, 0.45], wave: [26, 0, 23, 17, 1], say: ['tully', "Captain, there's more on the road. There's a lot more."] },
       { t: 16.7, view: [0, 0.5, 0.85, 0.42], say: ['oda', "They're in ranks. Husks don't walk in ranks... Close up! Close up, shoulder to shoulder!"] },
@@ -99,7 +99,7 @@ export const BATTLES = {
       { t: 0.5, say: ['', 'Nine nights that drum has been going, up at the Keep. Tonight the watch has come up the hill to stop it.'] },
       { t: 4.2, view: ['ned', 0.56, 0.5], turn: 'ned', act: { oda: 'nod' }, say: ['oda', "They haven't seen us. Well, Ned? You've been asking me all year. This one's yours."] },
       { t: 7.6, view: ['band', 0.72, 0.46], go: 15, act: { ned: 'proud' }, say: ['ned', "Mine? Right. Right! Archers first, and then all of us, together... now!"] },
-      { t: 15.4, view: ['ned', 0.58, 0.5], drum: 0, act: { ned: 'proud', merrit: 'clap', tully: 'clap', oda: 'nod' }, say: ['ned', "It's down! Captain, we did it! That's eight of them, and the drum!"] },
+      { t: 15.4, view: ['ned', 0.58, 0.5], drum: 0, act: { ned: 'proud', merrit: 'clap', tully: 'clap', oda: 'nod' }, say: ['ned', "It's stopped. Listen! Is everybody all right? ...Captain, we did it."] },
       { t: 18.3, view: [2.2, 3.2, 0.72, 0.46], beat: 1, say: ['ansa', 'Then why can I still hear it?'] },
       { t: 20.8, view: [5, 4.6, 0.4, 0.55], beat: 1, say: ['merrit', "There's nobody at it. Look at it. There's nobody beating that drum!"] },
       { t: 23.6, view: [-2, 0.8, 0.86, 0.42], wave: [26, 12, 0, 17, 1], go: 6, say: ['oda', 'Shields! Ned, call them in, call them in now!'] },
@@ -138,7 +138,7 @@ export const BATTLES = {
       { t: 0.5, say: ['', 'Four fires burn on the White Pass every winter, so that anybody who is still out there can find the way down.'] },
       { t: 4.4, view: ['sigrun', 0.56, 0.5], turn: 'sigrun', act: { sigrun: 'nod' }, say: ['sigrun', "No, no, you've been walking all day. Sit down and finish your soup. This is what we're here for."] },
       { t: 7.8, view: ['band', 0.74, 0.46], go: 13, say: ['torvald', "Seven of them! I'll hold the front two, and the rest of you can fight over what's left!"] },
-      { t: 15.4, view: ['liv', 0.56, 0.5], go: 7, act: { liv: 'clap', torvald: 'laugh', sigrun: 'nod', jorn: 'proud' }, say: ['liv', "All seven! And look, all four are still lit! Mine didn't even flicker, did you see it?"] },
+      { t: 15.4, view: ['liv', 0.56, 0.5], go: 7, act: { liv: 'clap', torvald: 'laugh', sigrun: 'nod', jorn: 'proud' }, say: ['liv', "Is that... was that seven? My hands won't stop shaking. But look, all four are still lit!"] },
       { t: 18.6, view: [-6.6, 4.6, 0.5, 0.52], fire: 0, say: ['jorn', "Liv... the one by the rocks has just gone out."] },
       { t: 21.2, view: [0, 8, 1.02, 0.44], wave: [28, 0, 21, 20, 1], say: ['sigrun', "That wasn't the wind. Backs to the fires! Keep them lit, whatever else happens!"] },
       { t: 24.8, view: ['torvald', 0.6, 0.48], go: 4, fall: 'torvald', fire: 1, say: ['eskil', "Torvald's hurt! I can't see them any more, I can't see what I'm shooting at!"] },
@@ -245,8 +245,8 @@ export const BATTLES = {
       { t: 0.5, say: ['', 'At low water the drowned come up the beach at Brinemark, and they walk towards the town as if they were going home.'] },
       { t: 4.9, view: ['bess', 0.58, 0.5], say: ['bess', "Seven tonight. Jem, Pol, take the ends of it. Let them walk right onto it, and... haul!"] },
       { t: 6.6, view: [0, 3.4, 0.74, 0.44], net: [0, 3.2], go: 60 },
-      { t: 12.1, view: ['jem', 0.54, 0.5], act: { jem: 'proud', pol: 'laugh', wat: 'clap', bess: 'nod' }, say: ['jem', "The whole lot in one go! Did you see that, Skipper? Not one of them got past us!"] },
-      { t: 15.3, view: ['pol', 0.54, 0.5], act: { pol: 'nod' }, say: ['pol', "Forty years I've worked that net, and it's never once let me down."] },
+      { t: 12.1, view: ['jem', 0.44, 0.52], act: { jem: 'proud', pol: 'laugh', wat: 'clap', bess: 'nod' }, say: ['jem', "Is that all of them? Give me a second. ...Skipper, not one of them got past us!"] },
+      { t: 15.3, view: ['pol', 0.44, 0.52], act: { pol: 'nod' }, say: ['pol', "Hold on, let me breathe. Forty years, and that net's never once let me down."] },
       { t: 18.1, view: [0, 9, 1.05, 0.42], go: 3, say: ['', "Out past the wrecks, in the dark, a ship's bell begins to ring."] },
       { t: 21.2, wave: [34, 0, 15, 20, 0.85], view: [0, 7, 1.04, 0.42], say: ['wat', "That's the Margery's bell. Skipper, she's at the bottom of the bay. Who's ringing it?"] },
       { t: 24.8, view: [0, 1, 0.8, 0.46], net: [3.6, 3], go: 7, say: ['pol', "There's too many on the line! It's going to go. Let go of it, Jem, let go!"] },
@@ -280,7 +280,7 @@ export const BATTLES = {
       { t: 0.5, say: ['', 'A year ago, in this same hollow, the Iron Hounds stood in front of a stranger who could barely stand.'] },
       { t: 4.6, view: ['rowan', 0.58, 0.5], turn: 'rowan', say: ['rowan', "Same places as last time! Sorrel, you sew. Ilse, stay by our friend. Juni, you're with me!"] },
       { t: 7.8, view: ['band', 0.76, 0.46], go: 22 },
-      { t: 14.2, view: ['juni', 0.56, 0.5], go: 7, act: { juni: 'proud', rowan: 'laugh', ilse: 'sigh' }, say: ['juni', "Eight! It took the four of us all morning to beat five wolves, last time!"] },
+      { t: 14.2, view: ['juni', 0.56, 0.5], go: 7, act: { juni: 'proud', rowan: 'laugh', ilse: 'sigh' }, say: ['juni', "Eight! Are we all still standing? It took us all morning to beat five wolves once!"] },
       { t: 17, view: ['ilse', 0.56, 0.5], act: { ilse: 'no' }, say: ['ilse', "Don't shout about it, Juni. You'll wake up whatever's next."] },
       { t: 19.7, view: [6, -3, 1.04, 0.42], wave: [36, 13.5, -3, 16, 1.4], say: ['sorrel', "Rowan? I don't want to worry anybody, but something's pulling on the other end of this."] },
       { t: 23.7, view: [3, -1, 0.84, 0.46], go: 5, say: ['rowan', "That's the whole front row! Close up, all of you! Nobody gets past us!"] },
@@ -479,7 +479,7 @@ export const battleMethods = {
       let best = null, bs = 1e9; const big = f.lead && D.duel ? this.enemyById(D.bigId) : O && D.otherId && O.with.includes(f.id) ? this.enemyById(D.otherId) : null, px = f.sx ?? sx, leash = big ? 40 : f.far ? (D.state === 'watch' && D.go < 2 ? 3 : 15) : D.go || BATTLE.leash /* (they wait for the word, and then they go and get them: `go`) */;
       if (!quiet && !f.spent && !(D.battle && BATTLES[D.battle].guard && BATTLES[D.battle].guard.id === f.id && !(D.sewn >= 1))) { if (big && !big.dead) best = big; else for (const e of foes) { if (e.warBig || (e.drum && (e.drum !== (D.broke || 0) + 1 || (D.state === 'watch' && D.clock > 15))) || dHypot(e.x - f.post[0] - px, e.z - f.post[1] - sz) > leash) continue; const s = (e.drum ? 9 : 0) + dist(e, f) + (taken.get(e.id) || 0) * 2.5 - (e.id === f.tid ? 2 : 0) + (e.hp / e.maxHp) * 2; if (s < bs) { bs = s; best = e; } } }
       f.tid = best ? best.id : 0; if (best) taken.set(best.id, (taken.get(best.id) || 0) + 1);
-      if (D.state === 'done' && D.won && D.battle) { this.bandAfter(f, dt, D); continue; } if (best) f.calm = 1.3; else if (f.calm > 0) { f.calm -= dt; f.v = 0; continue; } /* (the last one near them is down: a breath, where they stand) */ const to = best || { x: f.post[0] + px, z: f.post[1] + sz }, reach = best ? (f.far ? 13 : 1.5 + best.radius) : 0.25, d = dist(to, f); if (d > 0.1) { const a = best || d > reach ? dAtan2(to.z - f.z, to.x - f.x) : face, df = dAtan2(dSin(a - f.facing), dCos(a - f.facing)); f.facing += Math.max(-9 * dt, Math.min(9 * dt, df)); }
+      if (D.state === 'done' && D.won && D.battle) { this.bandAfter(f, dt, D); continue; } if (best) f.calm = D.state === 'watch' && D.go > 5 ? 5 : D.state === 'watch' ? 1.3 : 0.7; else if (f.calm > 0) { f.calm -= dt; f.v = 0; continue; } /* (the last one near them is down: a breath, where they stand) */ const to = best || { x: f.post[0] + px, z: f.post[1] + sz }, reach = best ? (f.far ? 13 : 1.5 + best.radius) : 0.25, d = dist(to, f); if (d > 0.1) { const a = best || d > reach ? dAtan2(to.z - f.z, to.x - f.x) : face, df = dAtan2(dSin(a - f.facing), dCos(a - f.facing)); f.facing += Math.max(-9 * dt, Math.min(9 * dt, df)); }
       if (d > reach) { this.bandGo(f, to, d - reach, best ? 5.7 : road ? 2.3 : d > 6 || f.v > 3.2 ? 4.6 : 2, dt, road); continue; } f.v = 0;
       if (!best) { const home = D.state === 'done' ? Math.PI / 2 : face, df = dAtan2(dSin(home - f.facing), dCos(home - f.facing)); f.facing += Math.max(-4 * dt, Math.min(4 * dt, df)); continue; } if (f.atkT > 0) continue;
       const every = f.far ? 1.5 : 1.05, L = FORMS[f.kit || (f.lead ? LEADS[f.cls] || 'captain' : f.cls)] || FORMS.warrior, near = foes.reduce((n, e) => n + (!e.dead && dist(e, f) < 2.6 + e.radius ? 1 : 0), 0); let F = (f.form = ((f.form ?? D.band.indexOf(f) - 1) + 1) % L.length); if (L[F].all && near < 2) F = f.form = (F + 1) % L.length; /* (nobody swings right round at one) */ f.every = L[F].every || every; f.atkT = f.every * (0.9 + D.rng() * 0.2); f.windT = L[F].wind; f.on = best.id; this.emit('bandWind', { id: f.id, move: L[F].move, secs: L[F].wind });

@@ -164,6 +164,13 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### They get their breath back (2.127.1)
+
+Ko Ko: "the running animations look smooth, but it still is not realistic. they look so rigid, like a robot rather than human", and of the crew on the slipway: "they react like npcs, laughing right away after defeating the enemies with no signs of recovery".
+
+- **A real runner.** The made run (`tools/gait/gait.js`) was sines from end to end. Its hips, back, neck, head and arms come from a recording of a man running now, three strides of it with no two alike, stood up to a strong runner's lean and turned onto each body (`tools/gait/runner.json`; the walk from `walker.json`); the legs are still made, so the feet hold the ground at 6 m a second. The trunk is no longer set to one angle in every frame.
+- **Breath** (`src/render/spent.js`). Everybody who fights beside the hero tires with each blow and each second of running. When nothing is left to fight they look round, bend over their knees, wipe their forehead or stand with a hand on the hip (one person, one habit), look for whoever is nearest, and breathe hard for some seconds more. No glad gesture starts before that. In a battle's opening scene they stay where the fight ended until they have it back.
+
 ### Q against a crowd (2.127.0)
 
 With nothing but Q, eight ordinary enemies took a Berserker two seconds and a Tidecaller ten (`tools/qalone.mjs`). Now nobody needs more than about three and a half: Both Blades cuts right round the Assassin (he leaps into the middle of them, and half of them stood behind him), the Soulstitcher's needle goes through six and then ten, and `PACK_Q` in `src/sim/bossq.js` gives the paths that were still slow so much more against ordinary enemies, and only them (`node tools/packq.mjs --fit`). The field's ledger was fitted again after it, so a whole fight takes every path as long as before. `test/bossq.test.mjs` measures it.

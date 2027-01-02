@@ -68,6 +68,7 @@ keepFirstShaders(THREE); // (2.51.3)
 import { dressHero } from './appearance.js';
 import { reCloth } from './rehue.js'; // (2.114.0)
 import { bandOf, BATTLES } from '../sim/battles.js'; import { PATROLS } from '../sim/patrols.js'; import { castNet, flyArrow } from './netfall.js'; import { makeKneel } from './kneel.js';
+import { makeSpent } from './spent.js'; // (2.127.1)
 import { paceOf, legSpeed } from './pace.js'; // (2.126.1)
 import { upgradeHero, lookReady, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, SIG_BEAT, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
@@ -8745,9 +8746,11 @@ export class Renderer {
     return an;
   }
 
+  /** (2.127.1) Seconds until this one of the locals has their breath back (render/spent.js). */
+  breathOf(id) { const v = this.allyViews && this.allyViews.get('troop:b_' + id); return v && v.spent ? v.spent.breathLeft : 0; }
   /** (2.116.0) What one of the locals does besides fighting: { id: { emote, at, till, turn } } (ui/battle.js). Cut short by a blow, a step or a fall. */
   bandActs(f, world) {
-    const A = this.bandDo && this.bandDo.get(f.id); if (!A || world.time > A.till || f.down) return {}; const busy = f.moving || f.tid || f.guard, p = world.player;
+    const A = this.bandDo && this.bandDo.get(f.id); if (!A || world.time > A.till || world.time < A.at || f.down) return {}; const busy = f.moving || f.tid || f.guard, p = world.player;
     return { ...(A.emote && !busy ? { emote: A.emote, emoteAt: A.at } : {}), ...(A.talk && !busy ? { sheathed: true } : {}), ...(A.turn && !f.moving ? { facing: Math.atan2(p.z - f.z, p.x - f.x) } : {}) };
   }
   syncAllies(world, alpha, dt) {
@@ -8770,7 +8773,7 @@ export class Renderer {
       }
       list.push(it);
     }
-    for (const f of (this.townBand && world.map && world.map.id === 'town' ? this.townBand : bandOf(world))) list.push({ pid: 'troop:b_' + f.id, cls: f.cls, x: f.x, z: f.z, px: f.px, pz: f.pz, facing: f.facing, moving: !!f.moving, dead: false, hurt: !!f.down /* (2.125.0) on one knee, never fallen (render/kneel.js) */, as: TROOP_AS[f.cls] || 1, troop: 'b_' + f.id, rar: f.rar || 0, body: f.body, hp: f.hp, maxHp: f.maxHp, gender: f.gender || 'm', band: f.lead ? 2 : 1, guard: !!(f.tid || f.guard), ...this.bandActs(f, world) }); // (2.114.0) the locals in a battle (sim/battles.js)
+    for (const f of (this.townBand && world.map && world.map.id === 'town' ? this.townBand : bandOf(world))) list.push({ pid: 'troop:b_' + f.id, cls: f.cls, x: f.x, z: f.z, px: f.px, pz: f.pz, facing: f.facing, moving: !!f.moving, dead: false, hurt: !!f.down /* (2.125.0) on one knee, never fallen (render/kneel.js) */, as: TROOP_AS[f.cls] || 1, troop: 'b_' + f.id, rar: f.rar || 0, body: f.body, hp: f.hp, maxHp: f.maxHp, gender: f.gender || 'm', band: f.lead ? 2 : 1, guard: !!(f.tid || f.guard), fighting: !!(f.tid || f.guard), ...this.bandActs(f, world) }); // (2.114.0) the locals in a battle (sim/battles.js)
     const seen = new Set();
     for (const a of list) {
       let v = this.allyViews.get(a.pid);
@@ -8871,6 +8874,10 @@ export class Renderer {
         const act = a.mnt || (this.mounts && this.mounts.all.has(a.pid)) ? (this.mounts || (this.mounts = new Mounts(this))).act(a.pid, a.mnt, goes, dt) : null, ridden = act ? { emote: act, emoteStart: false, moving: false, speed: 0, sheathe: true, sheatheStyle: 'walk' } : this.onDragon(a.pid) ? { emote: 'posed:gallop', emoteStart: false, moving: false, speed: 0, move: null } : null; // (2.103.0); (2.105.0)
         v.model.rig.update(dt, { bank: lag, wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: (a.troop ? gait.going : goes) && !a.dash && !a.leap, walk: !!a.walk, speed: a.walk ? 1.8 : legSpeed(gait, 0), attackStart: attackStart && !a.dead && !a.spin, guard: !!a.guard, ...(a.sheathed ? { sheathe: true } : {}), attackDur: an.swingDur, attackLand: an.landIn || 0, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
           ...this.emoteState(v, a.emote, a.emoteAt, world.time), ...(ridden || {}) }); // (1.9)
+        if (a.band) { // (2.127.1) what the fight took out of them (render/spent.js)
+          let fr = null, fd = 1e9; for (const o of list) if (o.band && o !== a) { const d = Math.hypot(o.x - x, o.z - z); if (d < fd && d > 0.3) { fd = d; fr = o; } }
+          (v.spent || (v.spent = makeSpent(v.model.rig.group, [...a.pid].reduce((n, c) => n + c.charCodeAt(0), 0)))).tick(dt, { busy: !!a.hurt || !!a.fighting || an.swing < 1, swing: attackStart || !!move || !!wound, run: gait.going, acting: !!a.emote, friend: fr && fd < 14 ? [fr.x, fr.z] : null, x, z, facing: a.facing });
+        }
         if (a.hurt || (v.kneel && v.kneel.k > 0)) (v.kneel || (v.kneel = makeKneel(v.model.rig.group, x))).tick(dt, !!a.hurt);
         this.sitDragon(a.pid, g, v.model); // (2.105.0)
         if (this.mounts && this.mounts.all.has(a.pid)) this.mounts.place(a.pid, { g, hip: this.hipOf(v.model), x: g.position.x, z: g.position.z, ry: g.rotation.y, moving: goes, speed: 6.6 * RIDE.speed * (a.mnt && a.mnt.gal ? RIDE.gallop : 1) }, dt);

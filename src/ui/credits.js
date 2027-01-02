@@ -100,6 +100,7 @@ export const CREDITS = [
     { name: 'Stylized Nature MegaKit', by: 'Quaternius', what: 'Trees, rocks and plants', licence: 'CC0', link: 'https://quaternius.com/packs/stylizednaturemegakit.html' },
     { name: 'Fantasy Props MegaKit', by: 'Quaternius', what: 'The training dummies, Lark\'s herb stall and its goods, the plaza\'s benches, the Seraph\'s candles, the rolled bounties, and the pottery, bookshelves and fallen books in the lands', licence: 'CC0', link: 'https://quaternius.com/packs/fantasypropsmegakit.html' },
     { name: 'Medieval Village MegaKit', by: 'Quaternius', what: 'The notice boards\' posts, planks and roofs, the Seraph\'s plinth and the Telling Glass\'s foot', licence: 'CC0', link: 'https://quaternius.com/packs/medievalvillagemegakit.html' },
+    { name: 'The 100STYLE Dataset', by: 'Ian Mason', what: 'A real runner and walker: how the hips, back, head and arms of the heroes and the locals move', licence: 'CC BY 4.0', link: 'https://www.ianxmason.com/100style/' },
     { name: 'Universal Animation Library 1 and 2', by: 'Quaternius', what: 'Walk cycles, idles, emotes, villager animations and the sword moves', licence: 'CC0', link: 'https://quaternius.com' },
     { name: 'Rabbit', by: 'Snabisch', what: 'The Wishkin\'s bunny shape', licence: 'CC0', link: 'https://opengameart.org/content/rabbit-0' },
     { name: 'Kitsune Fox', by: 'Grab3D', what: 'The Wishkin\'s spirit-fox shape', licence: 'CC0', link: 'https://grab3d.com/models/creatures/kitsune-fox' },

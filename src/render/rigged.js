@@ -2248,7 +2248,7 @@ export function instantiate(tpl) {
             for (const [thigh, foot, side] of [[thighL, footLb, -1], [thighR, footRb, 1]]) {
               foot.getWorldPosition(stF);
               const lateral = stF.clone().sub(stMid).dot(stRight) * side; // how far out on its own side
-              const want = half * (spec.strideHalf || 0.55);
+              const want = half * (clips.gait_Run && gw(actions.run) > 0.5 ? 0.1 : spec.strideHalf || 0.55);
               if (lateral >= want) continue;
               thigh.getWorldPosition(stT);
               const from = stF.clone().sub(stT), to = from.clone().addScaledVector(stRight, side * (want - lateral));
@@ -2266,7 +2266,7 @@ export function instantiate(tpl) {
       {
         const gw2 = (a) => (a && (a.isRunning() || a === current) ? a.getEffectiveWeight() : 0);
         const wr = gw2(actions.run), ww = gw2(actions.walk), w2 = Math.min(1, wr + ww);
-        if (w2 > 0.01 && waistB && trunkTop && thighL && thighR && spec.upright !== false) {
+        if (w2 > 0.01 && waistB && trunkTop && thighL && thighR && spec.upright !== false && !(clips.gait_Run && wr > ww) /* (2.127.1) a real runner's back is never at one angle */) {
           root.updateMatrixWorld(true);
           thighL.getWorldPosition(stA); thighR.getWorldPosition(stB);
           stRight.subVectors(stB, stA); stRight.y = 0;

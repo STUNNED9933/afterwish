@@ -14,7 +14,7 @@ def handle(route):
 import os
 RUN = float(os.environ.get('RUN', 0)) # (2.126.2) RUN=6: a run at 6 m a second instead (gait_Run)
 with sync_playwright() as pw:
-    b = pw.chromium.launch(); pg = b.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.route('http://p.local/**', handle); pg.goto('http://p.local/'); pg.wait_for_function('() => window.ready', timeout=60000); T = pg.evaluate('() => table()')
+    b = pw.chromium.launch(); pg = b.new_page(); errs = []; pg.on('pageerror', lambda e: errs.append(str(e)[:200])); pg.route('http://p.local/**', handle); pg.goto('http://p.local/'); pg.wait_for_function('() => window.ready', timeout=60000); pg.evaluate('([r, w]) => { window.RUNNER = r; window.WALKER = w; }', [json.load(open(ROOT / 'tools/gait' / f)) for f in ('runner.json', 'walker.json')]); T = pg.evaluate('() => table()')
     FEM = {'n_swordsaint_f.glb', 'r_wayfarer_corsair.glb', 'r_wayfarer_grovekeeper.glb', 'r_scholar_f.glb', 'r_traveller_archer.glb', 'r_traveller_mage.glb'} # (people of the towns: not in the heroes' table)
     for f in FILES:
         rows = T.get(f, []); h = rows[0][1] if rows else 2.0; g = next((r[2] for r in rows if r[2]), None)

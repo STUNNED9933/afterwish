@@ -8,7 +8,7 @@ import { ledgerFactor } from '../src/sim/ledger.js'; // (2.16.0)
 import { CONFIG } from '../src/config.js';
 import { BOOK, BOOK_SLOTS, PASSIVE_SLOTS, PASSIVE_LEVELS } from '../src/sim/skillbook.js';
 import { SPECS } from '../src/sim/talents.js';
-import { BORROWED } from '../src/sim/borrowed.js';
+import { BORROWED } from '../src/sim/borrowed.js'; import { BOSS_Q } from '../src/sim/bossq.js';
 let pass = 0, fail = 0;
 const ok = (c, name, extra = '') => { if (c) pass++; else { fail++; console.log('FAIL ' + name + (extra ? '  ' + extra : '')); } };
 const hero = (cls, spec, level) => { const w = new World({ seed: 6, mode: 'explore', cls }); const p = w.player; for (let i = 0; i < 20000 && p.level < level; i++) w.gainExp(8000); if (spec) w.chooseSpec(spec); for (let i = 0; i < 4; i++) w.step(CONFIG.TICK); return w; };
@@ -89,7 +89,7 @@ for (const spec of Object.keys(SPECS)) {
   ok(smooth, 'no jump anywhere along the haste or the levels (a few points of haste never change it by a tenth; a level, by six tenths at the very most: a level 76 hero in the top gear, which nobody is)');
   const w = hero('warrior', 'samurai', 75), e = dummy(w, 3), p = w.player;
   const hit = (source) => { const h0 = e.hp; w.hitEnemy(e, 1000, { source, canCrit: false }); return h0 - e.hp; };
-  const q = hit('q'), z = hit('z');
+  BOSS_Q.on = false; const q = hit('q'), z = hit('z'); BOSS_Q.on = true; // (2.125.0) without the rule about Q's share (bossq.test.mjs)
   ok(Math.abs(z / q - (BOOK_POWER.mid.samurai * ledgerFactor('samurai', 75)) / classPower('warrior', 'samurai', 75, 0, p.stats.hasteSteady ?? p.stats.haste)) < 0.02, 'a hit from Z is scaled by the book\'s power, one from Q by the kit\'s', `${z} / ${q}`);
 }
 {

@@ -145,6 +145,7 @@ import { rollItem, itemScore, itemStats, RARITIES, CACHES, upgradeCost, scrapVal
 import { AUGMENTS, AUGMENT_IDS, defaultMods } from '../src/sim/augments.js';
 import { makeRng } from '../src/sim/rng.js';
 import { classPower } from '../src/sim/balance.js';
+import { BOSS_Q } from '../src/sim/bossq.js'; BOSS_Q.on = false; // (2.125.0) Q's share is a rule about everybody now, and here blows are measured to the last point against a skill's own numbers; the rule has its own test (bossq.test.mjs)
 World.prototype.qSoon = () => false; // (2.105.0) Q is driven by hand here, faster than anybody may press it: the half second between two of them is test/qfloor.test.mjs's
 CONFIG.NIGHTMARE_ON = true; CONFIG.ENLIGHTEN_ON = true; CONFIG.BOUNTIES_ON = true; // (2.5.2) these checks are of Nightmare and Enlightenment themselves, kept behind their switches (off in play: test/goals.test.mjs, test/skilltree.test.mjs)
 const POWER_OF = (w) => classPower(w.cls, w.player.spec, w.player.level, 0, w.player.stats.hasteSteady ?? w.player.stats.haste) * (w.mods.cycleScale || 1); // (skills rework) and a kit on the 2-minute cycle's scale (sim/rotation.js) // (1.32) and what the skills' own floors moved

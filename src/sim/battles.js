@@ -238,7 +238,7 @@ export const BATTLES = {
       { id: 'bess', name: 'Skipper Bess', cls: 'warrior', gender: 'f', rar: 2, body: 'f_bess', post: [0, -1.6], k: 3.4, hp: 3, lead: true },
       { id: 'pol', name: 'Old Pol', cls: 'warrior', gender: 'm', rar: 1, body: 'f_pol', post: [4.6, -2.2], k: 1.6, hp: 1.3 },
       { id: 'jem', name: 'Jem', cls: 'rogue', gender: 'm', rar: 1, body: 'f_jem', post: [-4.6, -2.2], k: 1.8, hp: 1.2 },
-      { id: 'wat', name: 'Wat', cls: 'archer', gender: 'm', rar: 0, body: 'f_wat', post: [-1.8, -6.2], k: 1.3, hp: 1 },
+      { id: 'wat', name: 'Wat', cls: 'archer', gender: 'm', rar: 1, body: 'f_wat', post: [-1.8, -6.2], k: 1.3, hp: 1 },
     ],
     watch: [
       { t: 0, view: [0, 4.8, 1.12, 0.42], wave: [7, 0, 18.5, 5, 0.3], go: 2 },

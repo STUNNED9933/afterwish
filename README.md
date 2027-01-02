@@ -164,6 +164,9 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Fighters who look like fighters (2.126.0)
+Ko Ko of the boats of Brinemark: they "don't look like good fighters", "there's a maid", "and others". They had villagers' bodies with a hero's moves. Skipper Bess, Old Pol, Jem and Wat have bodies of leather, fur and steel now, each with a weapon that can be seen (`FIGHTERS`, src/render/rigged.js), on the Tidewrack road too. For every band: a blade is seen to go round and whoever it strikes sparks; arrows are arrows (`flyArrow`, src/render/netfall.js); and the edge light every hero has is theirs as well: the copy of a material that dyes their cloth had left it behind, and the whole watch stood there darker than anybody else. Whoever fights on top of the net has it under their boots.
+
 ### A stronger Q (2.125.0)
 Ko Ko, after the boats of Brinemark: "the q dmg is way too low, which forces players to rely more on their higher cd skill to do real dmg", "the player takes too much dmg and die too easily", "it seems the npcs do more dmg than the player".
 Q was made a good part of the damage to bosses in 2.106.0 and to nobody else. A crowd tough enough to outlast the big skills felt it as it was before: 1 to 10% of the whole from level 60 on, in the open world less (`tools/fieldq.mjs`). The rule is for every enemy now, and asks for 35%, not 22% (`BOSS_Q`, src/sim/bossq.js); all other skills give way by as much, so a whole fight is as long as it was, and the ledger and the field are fitted again. `tools/qalone.mjs`: eight enemies of your level with Q and nothing else, Assassin at 60, 12.8 s before and 6.9 s now; Samurai at 30, 5.4 s and 3.8 s.

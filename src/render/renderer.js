@@ -67,7 +67,7 @@ import { hideEye, hideRing, lostMark } from './hidemark.js'; // (2.72.0)
 keepFirstShaders(THREE); // (2.51.3)
 import { dressHero } from './appearance.js';
 import { reCloth } from './rehue.js'; // (2.114.0)
-import { bandOf, BATTLES } from '../sim/battles.js'; import { PATROLS } from '../sim/patrols.js'; import { castNet } from './netfall.js'; import { makeKneel } from './kneel.js';
+import { bandOf, BATTLES } from '../sim/battles.js'; import { PATROLS } from '../sim/patrols.js'; import { castNet, flyArrow } from './netfall.js'; import { makeKneel } from './kneel.js';
 import { upgradeHero, lookReady, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, SIG_BEAT, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, whalesinger: 0x6ad8f0, soulstitcher: 0xe05a7a, dawnwing: 0xffd070, leymage: 0xa890ff, corsair: 0x5ad8b0 };
@@ -8806,7 +8806,7 @@ export class Renderer {
       seen.add(a.pid);
       if (!a.troop) this.syncChampion(a.pid, v.model, world.champs && !a.champOff ? world.champs.get(a.pid) || 0 : 0, dt, !!a.moving, a.x, a.z, v.look === 'statue'); // (1.9.35)
       if (!a.troop) this.syncMantle(v.model, !!a.regalia && v.look !== 'statue', dt, !!a.moving); // (1.9.36)
-      if (a.band && v.model.rig && !v.blue && !a.body) { v.blue = true; v.model.rig.group.traverse((o) => { if (o.isMesh && o.material && o.material.map && !o.material.userData.cloth) { o.material = o.material.clone(); reCloth(o.material, world.map && world.map.battle && BATTLES[world.map.battle] && BATTLES[world.map.battle].cloth !== undefined ? BATTLES[world.map.battle].cloth : world.map && PATROLS[world.map.id] && PATROLS[world.map.id].cloth !== undefined ? PATROLS[world.map.id].cloth : 0.6); } }); } // (2.114.0) the watch wears blue (Bram: "that's his blue")
+      if (a.band && v.model.rig && !v.blue && (!a.body || a.body === 'f_pol')) { v.blue = true; v.model.rig.group.traverse((o) => { if (o.isMesh && o.material && o.material.map && !o.material.userData.cloth) { const was = o.material; o.material = was.clone(); o.material.onBeforeCompile = was.onBeforeCompile; o.material.customProgramCacheKey = was.customProgramCacheKey; /* (2.126.0) a copy leaves these behind, and with them went the light along the edges that every hero has: the whole watch stood there darker than anybody else */ reCloth(o.material, world.map && world.map.battle && BATTLES[world.map.battle] && BATTLES[world.map.battle].cloth !== undefined ? BATTLES[world.map.battle].cloth : world.map && PATROLS[world.map.id] && PATROLS[world.map.id].cloth !== undefined ? PATROLS[world.map.id].cloth : 0.6); } }); } // (2.114.0) the watch wears blue (Bram: "that's his blue")
       const g = v.model.group;
       g.visible = true;
       g.rotation.order = 'YXZ';
@@ -8975,7 +8975,12 @@ export class Renderer {
       const an = this.allyAnim('troop:' + ev.id);
       an.cls = ev.cls;
       if (ev.move) an.move = ev.move; /* (2.116.0) a blow of their own, wound up for (sim/battles.js FORMS) */ else { an.swing = 0; an.swingDur = 0.22; }
-      if (ev.ranged) streak(ev.x, ev.z, ev.tx, ev.tz, ev.cls === 'mage' ? 0xb48cff : 0xfff0c0);
+      if (String(ev.id).startsWith('b_') && this.vfx) { // (2.126.0) the locals: a blade that is seen to go round, and somebody struck by it (it was a faint wedge of light); an arrow that flies
+        const c = ev.cls === 'mage' ? [0xd8c8ff, 0x8a6cff] : ev.cls === 'archer' ? [0xfff6dc, 0xe8b860] : [0xffffff, 0xa8c4e0], all = ev.move === 'moonSpin' || ev.move === 'nova', big = ev.move === 'cone';
+        if (ev.ranged && ev.cls === 'archer') flyArrow(this, ev); else if (ev.ranged) { this.vfx.slash({ x0: ev.x, z0: ev.z, x1: ev.tx, z1: ev.tz, y: 1.25, width: ev.cls === 'mage' ? 0.42 : 0.2, color: c[0], color2: c[1], dur: 0.26, draw: 0.1 }); }
+        else this.vfx.arc({ x: ev.x, z: ev.z, y: big ? 1.25 : 1, dir: ev.dir, range: all ? 3.1 : big ? 3 : 2.6, angle: all ? 6.1 : big ? 2.1 : 2.5, color: c[0], color2: c[1], dur: all ? 0.36 : 0.28, width: 0.34, flip: ev.move === 'iaiB', tilt: big ? 0.5 : ev.move === 'iaiA' ? 0.16 : ev.move === 'iaiB' ? -0.16 : 0, glowParts: false });
+        this.burst(ev.tx, 1.15, ev.tz, { count: big || all ? 12 : 7, color: c[0], speed: big ? 7 : 5, up: 2.4, life: 0.28 }); if (big) this.shake = Math.max(this.shake || 0, 0.05);
+      } else if (ev.ranged) streak(ev.x, ev.z, ev.tx, ev.tz, ev.cls === 'mage' ? 0xb48cff : 0xfff0c0);
       else this.flash(this.sectorGeo(2.2, 0.55), { x: ev.x, z: ev.z, y: 1.0, dir: ev.dir, color: 0xffd8dc, from: 2.0, to: 2.6, dur: 0.18, opacity: 0.45 });
     } else if (ev.type === 'troopSkill') {
       // (0.83) sixteen skills, each with its own mark, and a move of the hero's own where their class has one

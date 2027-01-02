@@ -6,7 +6,7 @@
 import { dCos, dSin, dHypot } from './dmath.js';
 import { ENEMIES } from './defs.js';
 export const PATROL = { near: 9, most: 3, rest: 7, camps: 4, mend: 0.06, bark: 24, hear: 15, hp: 7 }; // how near an enemy must be to be taken on; how many at once; seconds between camps; how many camps they go round; of their health, a second, when nobody is at them; seconds between two remarks; metres you can hear one from; their health, in an ordinary enemy's
-const W = (id, name, cls, gender, rar, k = 1, lead = false) => ({ id, name, cls, gender, rar, k, lead });
+const W = (id, name, cls, gender, rar, k = 1, lead = false, body = undefined) => ({ id, name, cls, gender, rar, k, lead, body });
 const NED = W('ned', 'Ned', 'warrior', 'm', 0), TULLY = W('tully', 'Tully', 'archer', 'm', 1), MERRIT = W('merrit', 'Merrit', 'rogue', 'f', 1, 1.15), ANSA = W('ansa', 'Ansa', 'archer', 'f', 1), ODA = W('oda', 'Captain Oda', 'warrior', 'f', 3, 2.4, true);
 /** By map: who, and what they say. `saw`: you felled one they were on; `many`: you felled several at once beside them; `idle`: you walk past. `after`: once you have held the gate with them; `later`: and once the drums at the Keep are quiet (2.117.1). */
 export const PATROLS = {
@@ -47,7 +47,7 @@ export const PATROLS = {
     saw: [['teal', 'But you hardly even looked at it!'], ['robin', "I've been shooting since I was six, and I want you to know that was annoying to watch."], ['teal', "Can we use that one in the lesson? Robin, can we say that's what we're aiming for?"]],
     many: [['robin', "He told us there were people who could do that. I thought he was being encouraging."], ['teal', "I've got nine arrows left and nothing to shoot them at. This is the best day."]],
     after: [['robin', "You went up after him! He never stops talking about it. He says he didn't need the help."], ['teal', 'He rang that bell himself this morning, just to hear it.']] },
-  tidewrack: { cloth: 0.5, band: [W('jem', 'Jem', 'rogue', 'f', 1, 1.15), W('pol', 'Old Pol', 'warrior', 'm', 1)],
+  tidewrack: { cloth: 0.5, band: [W('jem', 'Jem', 'rogue', 'm', 1, 1.15, false, 'f_jem'), W('pol', 'Old Pol', 'warrior', 'm', 1, 1, false, 'f_pol')],
     idle: [['pol', "Tide's out for another two hours, so we've got two hours. Mind the soft sand."], ['jem', "He says he retired. He's said it every morning this year."]],
     saw: [['pol', "I've been in the sea longer than you've been alive, and I've never seen anything go down like that."], ['jem', 'I had it by the leg! You could have waited till I let go!'], ['pol', "Well, that's my knees saved for another day."]],
     many: [['jem', "The whole beach. You did the whole beach while I was tying my boot."], ['pol', "Corra's never going to believe this. I'm going to tell her twice."]] },

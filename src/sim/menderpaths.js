@@ -32,7 +32,7 @@ export const MPK = {
   rain: { reach: 14, r: 7, secs: 6, first: 0.04, mend: 0.018, shove: 12 },
   // Soulstitcher
   string: { reach: 14, r: 7, secs: 8, more: 0.2, share: 0.1, icd: 0.15 },
-  needle: { len: [11, 11, 14], w: [1.3, 1.3, 2.4], most: [4, 4, 7] },
+  needle: { len: [11, 11, 14], w: [1.3, 1.3, 2.4], most: [6, 6, 10] },
   run: { reach: 26, most: 10, wind: 0.1, gap: 0.075, first: 0.62, more: 0.08, lone: 0.55 }, // the third Q along the seam
   pin: { secs: 5, r: 3.2, every: 1, share: 0.3, slow: 0.35 },
   tight: { reach: 18, stun: 0.6 },

@@ -164,6 +164,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Q against a crowd (2.127.0)
+
+With nothing but Q, eight ordinary enemies took a Berserker two seconds and a Tidecaller ten (`tools/qalone.mjs`). Now nobody needs more than about three and a half: Both Blades cuts right round the Assassin (he leaps into the middle of them, and half of them stood behind him), the Soulstitcher's needle goes through six and then ten, and `PACK_Q` in `src/sim/bossq.js` gives the paths that were still slow so much more against ordinary enemies, and only them (`node tools/packq.mjs --fit`). The field's ledger was fitted again after it, so a whole fight takes every path as long as before. `test/bossq.test.mjs` measures it.
+
 ### Feet on the ground (2.126.1)
 
 Ko Ko, of the crew on the slipway: "this walking animation is very bad", and "skipper bess is running on the spot, this is a very common issue even outside cutscenes".

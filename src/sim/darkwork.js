@@ -13,8 +13,8 @@ export const DARKS = {
   hush: { reach: 12, r: 5, secs: 4.5, stun: 1, less: 0.4, slow: 0.3 },
 };
 export const BLADES = {
-  names: { type: 'strike', names: ['Shadowstrike', 'Both Blades', 'Through the Shadow'], says: ['a stab', 'both blades through everything in front of you', 'you step through the shadow behind your target and strike its back'] },
-  steps: [{ mult: 0.5 }, { mult: 0.56, become: 'cone', range: 5.4, angle: 2.4, castFx: 'night_cross' }, { mult: 1.58, gap: true, behind: true, rangeMult: 1.9, heavy: true }],
+  names: { type: 'strike', names: ['Shadowstrike', 'Both Blades', 'Through the Shadow'], says: ['a stab', 'both blades, right round you, through everything near', 'you step through the shadow behind your target and strike its back'] },
+  steps: [{ mult: 0.5 }, { mult: 0.56, become: 'cone', range: 4.8, angle: 6.28, castFx: 'night_cross' /* (2.127.0) all round: he leaps into the middle of them, and half of them stood behind him */ }, { mult: 1.58, gap: true, behind: true, rangeMult: 1.9, heavy: true }],
 };
 export const darkworkMethods = {
   // ---- W

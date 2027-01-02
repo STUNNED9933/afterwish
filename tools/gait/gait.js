@@ -38,6 +38,12 @@ export const STYLES = {
     pYaw: 4.5, pRoll: 3, chestYaw: 7, lean: 6, arm: 20, armMid: -4, elbow: 14, elbowGain: 0.6, armAbd: 10, mid: 0.012, twist: 80 },
   f: { cadence: 134, under: 0.18, toeOff: 0.61, width: 0.05, toeOut: 4, lift: 0.06, heelUp: 9, toeOffPitch: -42, reach: 0.995, settle: 0.0, envW: 0.03, smW: 0.05, bob: 0.022, sway: 0.022,
     pYaw: 7, pRoll: 5.5, chestYaw: 4, lean: 4, arm: 14, armMid: -3, elbow: 18, elbowGain: 0.45, armAbd: 5, mid: 0.0, twist: 80 },
+  // (2.126.2) a run, made the same way: the foot lands nearly flat just ahead of the hips and holds the ground until it pushes off behind; then the heel folds up under the body
+  // and the knee drives forward. `fold`, `knee`: how high the foot is carried behind and under the body, metres; `bounce`: how far the hips rise and fall at every step; `crouch`: the knee's give at the landing
+  mr: { run: true, cadence: 184, under: 0.105, toeOff: 0.29, width: 0.06, toeOut: 6, heelUp: 4, toeOffPitch: -52, reach: 0.985, fold: 0.56, knee: 0.4, bounce: 0.04, crouch: 0.035, sway: 0.008,
+    pYaw: 9, pRoll: 3, chestYaw: 13, lean: 11, arm: 36, armMid: 2, elbow: 78, elbowGain: 0.45, armAbd: 8, mid: 0.0, twist: 80 },
+  fr: { run: true, cadence: 192, under: 0.105, toeOff: 0.285, width: 0.035, toeOut: 3, heelUp: 4, toeOffPitch: -54, reach: 0.985, fold: 0.6, knee: 0.42, bounce: 0.038, crouch: 0.03, sway: 0.01,
+    pYaw: 11, pRoll: 4, chestYaw: 11, lean: 10, arm: 32, armMid: 2, elbow: 84, elbowGain: 0.4, armAbd: 5, mid: 0.0, twist: 80 },
 };
 
 const ARMS = { L_Upperarm: 'L_Forearm', R_Upperarm: 'R_Forearm', L_Forearm: 'L_Hand', R_Forearm: 'R_Hand' };
@@ -113,8 +119,9 @@ window.gait = async (targetUrl, styleName, height = 2.0, speed = 2.0, fps = 30, 
   const to = P.toeOff;
   // foot pitch (+ toes up), phase 0 = this foot's heel strike
   const pitch = curve([[0, P.heelUp], [0.06, 3], [0.1, 0], [0.38, 0], [0.48, -7], [to, P.toeOffPitch], [to + 0.08, -18], [to + 0.2, 0], [0.92, P.heelUp * 0.8], [0.97, P.heelUp]]);
-  const pitchStance = (ph) => (ph < 0.1 ? P.heelUp * Math.pow(1 - ph / 0.1, 2) : ph < 0.4 ? 0 : P.toeOffPitch * Math.pow((ph - 0.4) / (to - 0.4), 1.6));
-  const footPitch = (ph) => (ph <= to ? pitchStance(ph) : pitch(ph));
+  const pitchStance = P.run ? (ph) => (ph < to * 0.22 ? P.heelUp * Math.pow(1 - ph / (to * 0.22), 2) : ph < to * 0.5 ? 0 : P.toeOffPitch * Math.pow((ph - to * 0.5) / (to * 0.5), 1.7)) : (ph) => (ph < 0.1 ? P.heelUp * Math.pow(1 - ph / 0.1, 2) : ph < 0.4 ? 0 : P.toeOffPitch * Math.pow((ph - 0.4) / (to - 0.4), 1.6));
+  const pitchRun = P.run ? curve([[0, P.heelUp], [to * 0.5, 0], [to, P.toeOffPitch], [to + 0.13, P.toeOffPitch - 34], [to + 0.3, P.toeOffPitch * 0.9], [0.8, -6], [0.92, P.heelUp + 5]]) : null;
+  const footPitch = (ph) => (ph <= to ? pitchStance(ph) : (pitchRun || pitch)(ph));
   const rot2 = (p, deg) => { const c = Math.cos(deg * D2R), s = Math.sin(deg * D2R); return new THREE.Vector2(p.x * c - p.y * s, p.x * s + p.y * c); };
   // in the body's frame (hips at x = 0) the planted contact point slides back at the walking speed
   const heelX0 = -HEEL.x + P.under * v + M(P.mid); // flat-foot ankle passes under the hip near mid-stance
@@ -129,8 +136,11 @@ window.gait = async (targetUrl, styleName, height = 2.0, speed = 2.0, fps = 30, 
   };
   const A_to = stanceAnkle(to), A_hs = stanceAnkle(0);
   const smooth = (u) => u * u * u * (u * (6 * u - 15) + 10);
+  // a run's swing, in metres from under the hips: up behind, folded, past the other knee, reaching out and down
+  const SW = P.run ? (() => { const a = stanceAnkle(to * 0.72), b = stanceAnkle(to), c = stanceAnkle(0), d = stanceAnkle(to * 0.3), g = ground + ankleH, K = [[to * 0.3, d.x, d.y], [to * 0.72, a.x, a.y], [to, b.x, b.y], [to + 0.13, X0 - M(0.62), g + M(P.fold * 0.78)], [to + 0.27, X0 - M(0.34), g + M(P.fold)], [to + 0.4, X0 + M(0.12), g + M(P.knee)], [to + 0.53, X0 + M(0.5), g + M(P.knee * 0.72)], [0.93, c.x + M(0.06), g + M(0.1)], [1, c.x, c.y]]; return [curve(K.map((k) => [k[0] % 1, k[1]])), curve(K.map((k) => [k[0] % 1, k[2]]))]; })() : null;
   const ankleAt = (ph) => {
     if (ph <= to) return stanceAnkle(ph);
+    if (SW) return new THREE.Vector2(SW[0](ph), SW[1](ph));
     const u = (ph - to) / (1 - to), s = smooth(u);
     const x = A_to.x + (A_hs.x - A_to.x) * smooth(Math.pow(u, 0.8));
     const y = A_to.y + (A_hs.y - A_to.y) * s + M(P.lift) * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.75)), 1.3);
@@ -196,7 +206,8 @@ window.gait = async (targetUrl, styleName, height = 2.0, speed = 2.0, fps = 30, 
       const knee = Hj.clone().add(thighDir.clone().multiplyScalar(L1));
       const calfDir = Hj.clone().add(d).sub(knee).normalize();
       W[side + '_Thigh'] = frame(thighDir, fw);
-      W[side + '_Calf'] = frame(calfDir, fw);
+      const hinge = new THREE.Vector3().crossVectors(fw, Y).normalize(); // the knee's axis: a calf folded past level is still the right way round (2.126.2)
+      W[side + '_Calf'] = frame(calfDir, new THREE.Vector3().crossVectors(calfDir.clone().negate(), hinge));
       const th = footPitch(ph);
       W[side + '_Foot'] = R(Z, th);
       const toeBend = ph <= to ? Math.max(0, -th) : Math.max(0, -P.toeOffPitch) * Math.max(0, 1 - (ph - to) / 0.12);
@@ -225,7 +236,9 @@ window.gait = async (targetUrl, styleName, height = 2.0, speed = 2.0, fps = 30, 
   const sm = env.map((_, i) => { let a = 0; for (let j = -W7; j <= W7; j++) a += env[(i + j + NS) % NS]; return a / (2 * W7 + 1); });
   const drop = (t) => { const x = frac(t) * NS, i = Math.floor(x), f = x - i; return sm[i % NS] * (1 - f) + sm[(i + 1) % NS] * f; };
   const base = 0;
-  const bob = (t) => -drop(t) * unit;
+  // (a run) the hips are lowest as a foot takes the weight and highest in the air, and never higher than the leg on the ground can reach
+  let low = -Infinity; const sink = (t) => M(P.bounce) * Math.cos(4 * Math.PI * (t - to * 0.5)); if (P.run) { for (let i = 0; i < NS; i++) { const t = i / NS; let w = -Infinity; const W = torso(t); write(W, 0, 0); for (const [side, ph0] of [['R', t], ['L', t + 0.5]]) { const ph = frac(ph0); if (ph > to) continue; const Hj = wp(side + '_Thigh'), a2 = ankleAt(ph), hx = a2.x - Hj.x, r = (L1 + L2) * P.reach; w = Math.max(w, Hj.y - a2.y - Math.sqrt(Math.max(0, r * r - hx * hx))); } if (w > -Infinity) low = Math.max(low, w - sink(t)); } low += M(P.crouch) * 0.5; }
+  const bob = P.run ? (t) => -(low + sink(t)) * unit : (t) => -drop(t) * unit;
   const n = Math.round(dur * fps) + 1;
   const times = [], rot = {}, hipPos = [];
   for (const b of bones) rot[b.name] = [];

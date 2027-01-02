@@ -1185,7 +1185,7 @@ export function instantiate(tpl) {
     }
     return a;
   };
-  const actions = { idle: act(spec.idle) || act('idle'), run: act(spec.run), walk: act(spec.walk || 'gait_Walk'), attack: act('__attack', true), death: act(spec.death, true), hit: act(spec.hit, true) }; // (0.96.1) a walk made for each model: feet planted by IK, arms from its own idle; a man's and a woman's gait (tools/gait)
+  const actions = { idle: act(spec.idle) || act('idle'), run: act(clips.gait_Run ? 'gait_Run' : spec.run) /* (2.126.2) one made for this body, whose feet hold the ground (tools/gait) */, walk: act(spec.walk || 'gait_Walk'), attack: act('__attack', true), death: act(spec.death, true), hit: act(spec.hit, true) }; // (0.96.1) a walk made for each model: feet planted by IK, arms from its own idle; a man's and a woman's gait (tools/gait)
   actions.ready = spec.ready ? act(spec.ready) : null; // on guard, a few seconds after a blow (tools/models/ready-moves.js); a body without it goes straight to its idle
   let sinceBlow = 99;
   // alternating basic attacks (spec.attacks), in place of the single one
@@ -2167,7 +2167,7 @@ export function instantiate(tpl) {
           actions.walk.timeScale = Math.max(0.7, Math.min(1.8, (s.speed || 1.8) / (spec.walkRef || 1.8))); // (0.96.1) the walk is made to cover 1.8 m a second at its own pace: matched, so the feet hold the ground
           fadeTo(actions.walk, endFade || 0.25);
         } else if (s.moving && actions.run) {
-          actions.run.timeScale = Math.max(0.6, Math.min(1.8, (s.speed || 6) / (spec.runRef || 6.5)));
+          actions.run.timeScale = Math.max(0.6, Math.min(1.8, (s.speed || 6) / (clips.gait_Run ? 6 : spec.runRef || 6.5)));
           fadeTo(actions.run, endFade || 0.2);
         } else {
           // (1.19.2) standing still: the idle, and after a while now and then a fidget (a stretch of something else, then back)
@@ -2213,7 +2213,7 @@ export function instantiate(tpl) {
         const ew = (a) => (a && (a.isRunning() || a === current) ? a.getEffectiveWeight() : 0);
         const rw = Math.min(1, ew(actions.run)), iw = ew(actions.idle);
         if (rw < 0.02 && iw > 0.95 && attackLeft <= 0) { calmBones.forEach((b, i) => calmRef[i].copy(b.quaternion)); calmHave = true; }
-        else if (calmHave && rw > 0.01) { const k = spec.calmRun * rw; calmBones.forEach((b, i) => b.quaternion.slerp(calmRef[i], k)); }
+        else if (calmHave && rw > 0.01) { const k = clips.gait_Run ? 0 : spec.calmRun * rw; calmBones.forEach((b, i) => b.quaternion.slerp(calmRef[i], k)); }
       }
       carryPose(dt, s.moving && !s.dead && !move && attackLeft <= 0);
       // held at the top of a wind-up (a long cast) or of a draw, he is never still: he goes on coiling, and it begins to shake in his arms

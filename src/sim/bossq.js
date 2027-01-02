@@ -27,6 +27,20 @@ export const Q_SHARE = {
   dawnwing: [0.185, 0.179, 0.154, 0.146, 0.13, 0.111],
 };
 // @bossq-end
+// (2.127.0) ...and Q alone against a crowd. Ko Ko, of the same battle: "q dmg is way too low, which forces players to rely more on their higher cd skill". With nothing but Q eight ordinary enemies took a Berserker two seconds and a Tidecaller ten: a path
+// whose Q is slow on a crowd deals ordinary enemies so much more with it, until eight of them take about `PACK_SECS` (tools/packq.mjs --fit writes the table, by the ledger's rungs; test/bossq.test.mjs measures it). The field's ledger, fitted after it, keeps the paths level.
+export const PACK_SECS = 3.6, PACK_MOST = 3.2;
+// @packq-table
+export const PACK_Q = {
+  samurai: [1, 1.76, 1, 1, 1, 1],
+  assassin: [2.21, 2.21, 1, 1, 1, 1],
+  shadowdancer: [1, 1.4, 1, 1, 1, 1],
+  corsair: [1, 1.76, 1.4, 1, 1, 1],
+  whalesinger: [2.21, 1.57, 1.25, 1, 1, 1],
+  soulstitcher: [1.4, 1, 1, 1, 1, 1],
+};
+// @packq-end
+export function packQ(spec, level) { const T = PACK_Q[spec], R = LEDGER_RUNGS; if (!T || !(level >= 30)) return 1; if (!(level > R[0].level)) return T[0]; for (let i = 1; i < R.length; i++) if (level <= R[i].level) return T[i - 1] + ((T[i] - T[i - 1]) * (level - R[i - 1].level)) / (R[i].level - R[i - 1].level); return T[R.length - 1]; }
 /** A path's Q, of all it does to a boss, before any of this: the line between two rungs. */
 export function qShare(spec, level) {
   const T = Q_SHARE[spec], R = LEDGER_RUNGS; if (!T) return BOSS_Q.target; if (!(level > R[0].level)) return T[0];

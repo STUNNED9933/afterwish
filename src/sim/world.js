@@ -297,7 +297,7 @@ import { featMethods, cleanFeat } from './feats.js'; // (2.64.0) the Feat of the
 import { shopkeepMethods, cleanSold } from './shopkeep.js'; // (2.62.0) selling to a shop
 import { craftMethods, LUCK } from './crafts.js'; // (2.53.0) the Wishkeep's trades, and Lucky Stars
 import { hallFree } from './wishkeep.js';
-import { bossQ } from './bossq.js'; // (2.106.0)
+import { bossQ, packQ } from './bossq.js'; // (2.106.0)
 import { fieldFactor, crowdFactor, followK, FOLLOW_FORM } from './ledger.js'; // (2.54.0)
 import { footMethods } from './footpath.js'; // (2.55.0)
 import { TRAINING } from './wishkeep.js'; // (1.71.1)
@@ -15740,7 +15740,7 @@ export class World {
     let dmg = base;
     if (e.realm && this.delve && this.delve.floor && !opts.raw && !opts.fielded && p.spec) dmg *= floorEven(p.spec, p.level, !!e.realmBoss); // (2.107.0) sim/floors.js: a floor is by the clock
     if (!e.def.boss && !e.def.dummy && !e.tide && !opts.raw && !this.trial && !opts.fielded /* (2.91.0) a copy of a blow that has had it */) dmg *= crowdFactor(fieldFactor(p.spec, p.level), e.warBig || e.drum || e.rare || e.elite || e.qLead ? 0 : this.companyOf(e)); // (2.54.0) sim/ledger.js: the twelve clear a field as fast as each other
-    if (base > 0 && !opts.raw && !opts.fielded && p.spec) dmg *= bossQ(p.spec, p.level, opts.source, !!p.form); // (2.106.0) sim/bossq.js: her Q is a good part of what she does to a boss; (2.125.0) and to everybody else
+    if (base > 0 && !opts.raw && !opts.fielded && p.spec) dmg *= bossQ(p.spec, p.level, opts.source, !!p.form) * (opts.source === 'q' && !e.def.boss && !e.def.dummy && !e.warBig && !p.form ? packQ(p.spec, p.level) : 1); /* (2.127.0) */ // (2.106.0) sim/bossq.js: her Q is a good part of what she does to a boss; (2.125.0) and to everybody else
     if (e.netT > this.time && base > 0 && !opts.raw) dmg *= e.netK || 1; // (2.123.0) under the net (sim/battles.js)
     if (p.fu && base > 0 && opts.source === p.fu.slot && this.time < p.fu.until && !opts.raw) dmg *= p.form ? 1 + (followK(p.spec, p.level) - 1) * FOLLOW_FORM : followK(p.spec, p.level); // (2.122.0) a follow-up move (sim/shieldwork.js comboCast)
     // (1.74.36) a form's finale (sim/forms.js FINALE): its blows hit harder, and each enemy it strikes first loses a share

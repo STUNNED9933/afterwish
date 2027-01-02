@@ -34,8 +34,8 @@ export function nightFx(R, ev) {
 /** (skillfx.js) both blades, through everything in front. */
 export function bothBladesFx(R, ev) {
   const V = R.vfx, { x, z } = ev, a = ev.dir, r = ev.range; swing(R, ev, 'cone', 0.18);
-  for (const o of [0, 1]) V.arc({ x, z, y: o ? 0.85 : 1.25, dir: a, range: r, angle: ev.angle, color: PALE, color2: VIO, dur: 0.26, width: 0.42, flip: !!o, tilt: o ? 0.3 : -0.3 });
-  cross(V, x + Math.cos(a) * r * 0.6, z + Math.sin(a) * r * 0.6, 3, {}); shake(R, ev, 0.24);
+  for (const o of [0, 1]) V.arc({ x, z, y: o ? 0.85 : 1.25, dir: a, range: r, angle: ev.angle, color: PALE, color2: VIO, dur: 0.26, width: 0.42, flip: !!o, tilt: o ? 0.3 : -0.3, ...(ev.angle > 5 ? { tail: 0.9, sweep: 0.1 } : {}) });
+  if (ev.angle > 5) cross(V, x, z, r * 0.8, {}); else cross(V, x + Math.cos(a) * r * 0.6, z + Math.sin(a) * r * 0.6, 3, {}); // (2.127.0) shake(R, ev, 0.24);
 }
 /** (skillfx.js) the lotus: a ring of knives opens where it lands, stands, and shuts. */
 export function lotusFx(R, ev) {

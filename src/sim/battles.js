@@ -92,7 +92,7 @@ export const BATTLES = {
       { id: 'oda', name: 'Captain Oda', cls: 'warrior', gender: 'f', rar: 3, post: [-17.2, 3.2], k: 3.2, hp: 3, lead: true },
       { id: 'merrit', name: 'Merrit', cls: 'rogue', gender: 'f', rar: 1, post: [-17, -2.6], k: 1.9, hp: 1.1 },
       { id: 'tully', name: 'Tully', cls: 'archer', gender: 'm', rar: 1, post: [-20.6, -1], k: 1.5, hp: 1 },
-      { id: 'ansa', name: 'Ansa', cls: 'archer', gender: 'f', rar: 1, post: [-20.8, 5], k: 1.6, hp: 1 },
+      { id: 'ansa', name: 'Ansa', cls: 'archer', gender: 'f', rar: 1, post: [-20.8, 5], k: 1.9, hp: 1 },
     ],
     watch: [
       { t: 0, view: [-14, 0.4, 0.95, 0.4], wave: [8, -5.5, 0.6, 9, 0.3], go: 1 },
@@ -479,11 +479,22 @@ export const battleMethods = {
       let best = null, bs = 1e9; const big = f.lead && D.duel ? this.enemyById(D.bigId) : O && D.otherId && O.with.includes(f.id) ? this.enemyById(D.otherId) : null, px = f.sx ?? sx, leash = big ? 40 : f.far ? (D.state === 'watch' && D.go < 2 ? 3 : 15) : D.go || BATTLE.leash /* (they wait for the word, and then they go and get them: `go`) */;
       if (!quiet && !f.spent && !(D.battle && BATTLES[D.battle].guard && BATTLES[D.battle].guard.id === f.id && !(D.sewn >= 1))) { if (big && !big.dead) best = big; else for (const e of foes) { if (e.warBig || (e.drum && (e.drum !== (D.broke || 0) + 1 || (D.state === 'watch' && D.clock > 15))) || dHypot(e.x - f.post[0] - px, e.z - f.post[1] - sz) > leash) continue; const s = (e.drum ? 9 : 0) + dist(e, f) + (taken.get(e.id) || 0) * 2.5 - (e.id === f.tid ? 2 : 0) + (e.hp / e.maxHp) * 2; if (s < bs) { bs = s; best = e; } } }
       f.tid = best ? best.id : 0; if (best) taken.set(best.id, (taken.get(best.id) || 0) + 1);
-      const to = best || { x: f.post[0] + px, z: f.post[1] + sz }, reach = best ? (f.far ? 13 : 1.5 + best.radius) : 0.25, d = dist(to, f); if (d > 0.1) { const a = best || d > reach ? dAtan2(to.z - f.z, to.x - f.x) : face, df = dAtan2(dSin(a - f.facing), dCos(a - f.facing)); f.facing += Math.max(-9 * dt, Math.min(9 * dt, df)); }
-      if (d > reach) { const sp = Math.min((d - reach) / dt + 0.01, 4.6); if (road) f.facing = this.navStep(f, to.x, to.z, sp, dt, 0.5); else { f.x += ((to.x - f.x) / d) * sp * dt; f.z += ((to.z - f.z) / d) * sp * dt; } f.moving = true; continue; }
+      if (D.state === 'done' && D.won && D.battle) { this.bandAfter(f, dt, D); continue; } if (best) f.calm = 1.3; else if (f.calm > 0) { f.calm -= dt; f.v = 0; continue; } /* (the last one near them is down: a breath, where they stand) */ const to = best || { x: f.post[0] + px, z: f.post[1] + sz }, reach = best ? (f.far ? 13 : 1.5 + best.radius) : 0.25, d = dist(to, f); if (d > 0.1) { const a = best || d > reach ? dAtan2(to.z - f.z, to.x - f.x) : face, df = dAtan2(dSin(a - f.facing), dCos(a - f.facing)); f.facing += Math.max(-9 * dt, Math.min(9 * dt, df)); }
+      if (d > reach) { this.bandGo(f, to, d - reach, best ? 5.7 : road ? 2.3 : d > 6 || f.v > 3.2 ? 4.6 : 2, dt, road); continue; } f.v = 0;
       if (!best) { const home = D.state === 'done' ? Math.PI / 2 : face, df = dAtan2(dSin(home - f.facing), dCos(home - f.facing)); f.facing += Math.max(-4 * dt, Math.min(4 * dt, df)); continue; } if (f.atkT > 0) continue;
       const every = f.far ? 1.5 : 1.05, L = FORMS[f.kit || (f.lead ? LEADS[f.cls] || 'captain' : f.cls)] || FORMS.warrior, near = foes.reduce((n, e) => n + (!e.dead && dist(e, f) < 2.6 + e.radius ? 1 : 0), 0); let F = (f.form = ((f.form ?? D.band.indexOf(f) - 1) + 1) % L.length); if (L[F].all && near < 2) F = f.form = (F + 1) % L.length; /* (nobody swings right round at one) */ f.every = L[F].every || every; f.atkT = f.every * (0.9 + D.rng() * 0.2); f.windT = L[F].wind; f.on = best.id; this.emit('bandWind', { id: f.id, move: L[F].move, secs: L[F].wind });
     }
+  },
+  /** (2.126.1) One step of walking: they turn first and then set off, gather speed and lose it again before they stop. (They were at full speed in one step, whichever way they faced, and slid off sideways. Ko Ko: "this walking animation is very bad") */
+  bandGo(f, to, left, most, dt, road) {
+    const a = road && f.navH != null ? f.navH : dAtan2(to.z - f.z, to.x - f.x), off = dAtan2(dSin(a - f.facing), dCos(a - f.facing)), ahead = Math.max(0, dCos(off)), want = Math.min(most, 1 + left * 4) * (ahead < 0.35 ? 0 : ahead); f.v = (f.v || 0) + Math.max(-30 * dt, Math.min((most > 3 ? 26 : 8) * dt, want - (f.v || 0)));
+    const sp = Math.min(f.v, left / dt + 0.01); if (road) { const was = f.facing, h = this.navStep(f, to.x, to.z, Math.max(sp, 0.6), dt, 0.5), df = dAtan2(dSin(h - was), dCos(h - was)); f.navH = h; f.facing = was + Math.max(-9 * dt, Math.min(9 * dt, df)); } else if (sp > 0) { const d = Math.max(0.01, dHypot(to.x - f.x, to.z - f.z)); f.x += ((to.x - f.x) / d) * sp * dt; f.z += ((to.z - f.z) / d) * sp * dt; } f.moving = sp > 0.15 || !!road;
+  },
+  /** (2.126.1) Won. They get their breath back where they stand, and then they come over to the hero, at a walk unless it is far, and stand round them. (They used to spin about in the middle of a blow and hurry back to the marks they had started from.) */
+  bandAfter(f, dt, D) {
+    D.rest = (D.rest || 0) + dt / D.band.length; const i = D.band.indexOf(f), h = this.heroes.map((x) => x.player).filter((p) => p && !p.dead).sort((a, b) => dist(a, f) - dist(b, f))[0]; if (!h) { f.v = 0; return; } const turn = (rate) => { const a = dAtan2(h.z - f.z, h.x - f.x), df = dAtan2(dSin(a - f.facing), dCos(a - f.facing)); f.facing += Math.max(-rate * dt, Math.min(rate * dt, df)); };
+    if (D.rest < 1.3 + i * 0.35) { f.v = 0; if (D.rest > 0.7 + i * 0.35) turn(3.5); return; }
+    const d = dist(h, f), ring = 2.6 + (i % 2) * 0.8; if (d <= ring + (f.v > 0.2 ? 0 : 1.2)) { f.v = 0; turn(4); return; } /* (near enough: nobody trots after every step you take) */ { const a = dAtan2(h.z - f.z, h.x - f.x), df = dAtan2(dSin(a - f.facing), dCos(a - f.facing)); f.facing += Math.max(-5 * dt, Math.min(5 * dt, df)); } this.bandGo(f, h, d - ring, d > 9 || f.v > 3 ? Math.max(1.9, Math.min(4.6, (d - ring) * 1.1)) : 1.9, dt, false);
   },
   /** The blow lands: what the body drew back for (`FORMS`). */
   bandLand(f, dt, D, foes, blow) {

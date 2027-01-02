@@ -164,6 +164,15 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Feet on the ground (2.126.1)
+
+Ko Ko, of the crew on the slipway: "this walking animation is very bad", and "skipper bess is running on the spot, this is a very common issue even outside cutscenes".
+
+- **The stairs.** The clips themselves were broken, in 107 bodies, the players' heroes among them: an early tool had thinned them and filled the gaps again by holding the last key, so a knee stood still for a tenth of a second and then turned 54 degrees in a thirtieth. `tools/models/unstep.mjs` takes the held keys out and draws a smooth curve through the true ones. The walks were made again for each body (`tools/gait/regait.py`): a planted foot slid at up to 1.6 m a second, now under 0.3. `test/stairs.test.mjs` reads every clip of every body and finds any that is kept as stairs.
+- **Running on the spot.** Legs ran whenever a body was trying to move, at the speed it would like. `src/render/pace.js` measures what it really makes, for the hero, friends, locals and enemies: of all the frames in which legs ran, 7.4% were on the spot in a battle and 3% in a field; now 0.4% at the most (`test/pace.test.mjs`).
+- **The locals** (`bandGo` in `src/sim/battles.js`) turn before they set off, gather speed, walk when nothing hurries them, and stand for a breath when the last one near them is down.
+- `tools/gait/bench.py` walks a body over marked ground and measures how far its planted foot slides.
+
 ### Fighters who look like fighters (2.126.0)
 Ko Ko of the boats of Brinemark: they "don't look like good fighters", "there's a maid", "and others". They had villagers' bodies with a hero's moves. Skipper Bess, Old Pol, Jem and Wat have bodies of leather, fur and steel now, each with a weapon that can be seen (`FIGHTERS`, src/render/rigged.js), on the Tidewrack road too. For every band: a blade is seen to go round and whoever it strikes sparks; arrows are arrows (`flyArrow`, src/render/netfall.js); and the edge light every hero has is theirs as well: the copy of a material that dyes their cloth had left it behind, and the whole watch stood there darker than anybody else. Whoever fights on top of the net has it under their boots.
 

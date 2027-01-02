@@ -68,6 +68,7 @@ keepFirstShaders(THREE); // (2.51.3)
 import { dressHero } from './appearance.js';
 import { reCloth } from './rehue.js'; // (2.114.0)
 import { bandOf, BATTLES } from '../sim/battles.js'; import { PATROLS } from '../sim/patrols.js'; import { castNet, flyArrow } from './netfall.js'; import { makeKneel } from './kneel.js';
+import { paceOf, legSpeed } from './pace.js'; // (2.126.1)
 import { upgradeHero, lookReady, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, SIG_BEAT, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, whalesinger: 0x6ad8f0, soulstitcher: 0xe05a7a, dawnwing: 0xffd070, leymage: 0xa890ff, corsair: 0x5ad8b0 };
@@ -6421,7 +6422,7 @@ export class Renderer {
     this.syncChampion('me', h, this.tried('champ') !== undefined ? this.tried('champ') : world.champs && !p.plain && !p.champOff ? world.champs.get(world.selfPid != null ? world.selfPid : world.cur ? world.cur.pid : 0) || 0 : 0, dt, !!p.moving, x, z, this.heroCls === 'statue'); // (1.9.35)
     this.syncMantle(h, (this.tried('regalia') !== undefined ? !!this.tried('regalia') : !!p.regalia && !p.plain) && this.heroCls !== 'statue', dt, !!p.moving); // (1.9.36)
     this.syncAuras(p, x, z, dt); // (0.72)
-    const walking = p.moving || !!(pr && Math.hypot(pr.dx, pr.dz) > 0.05);
+    const gait = paceOf(h, x, z, dt, p.walkPace ? 1.8 : p.stats && p.stats.ms), walking = (p.moving || !!(pr && Math.hypot(pr.dx, pr.dz) > 0.05)) && gait.going; // (2.126.1) against a wall they stand: render/pace.js
 
     // Legs + bob
     if (walking && !p.dash && !p.leap) an.walk += dt * 13;
@@ -6499,7 +6500,7 @@ export class Renderer {
       h.prevCasting = casting;
       if (this.mountPre !== world.map && world.map) { this.mountPre = world.map; const id = mountOf(p); if (id) loadCreature((MOUNT_LOOKS[id] || MOUNT_LOOKS.hog).spec); } // (2.103.0) ready before it is called
       const act = p.mnt || (this.mounts && this.mounts.all.has('me')) ? (this.mounts || (this.mounts = new Mounts(this))).act('me', p.mnt, walking, dt) : null, ridden = act ? { emote: act, emoteStart: false, moving: false, speed: 0, sheathe: true, sheatheStyle: 'walk' } : this.onDragon('me') ? { emote: 'posed:gallop', emoteStart: false, moving: false, speed: 0, move: null } : null; // (2.103.0) render/mounts.js; (2.105.0) on the dragon's back
-      h.rig.update(dt, { bank: lag, wind: castNew && !p.dead ? windMove(world.kit && world.kit[casting.slot]) : null, windSecs: castNew ? casting.t : 0, cancelMove: castGone, dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, attackLand: an.landIn || 0, moving: walking && !p.dash && !p.leap, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : p.stats && p.stats.ms, spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0,
+      h.rig.update(dt, { bank: lag, wind: castNew && !p.dead ? windMove(world.kit && world.kit[casting.slot]) : null, windSecs: castNew ? casting.t : 0, cancelMove: castGone, dead: p.dead, attackStart: attackStart && !p.dead && !p.spin, attackDur: an.swingDur, attackLand: an.landIn || 0, moving: walking && !p.dash && !p.leap, walk: !!p.walkPace, speed: p.walkPace ? 1.8 : legSpeed(gait, p.stats && p.stats.ms), spinning, hitStart, move: p.dead ? null : move, moveDur, period: p.stats && p.stats.as > 0 ? 1 / p.stats.as : 0,
         sheathe: an.sheathe === 'on', sheatheStyle: an.faceT > 0 ? 'face' : 'walk', ...this.emoteState(h, p.emote && p.emote.id, p.emote ? p.emote.at : 0, world.time), ...ridden }); // (1.9); (1.74.24) sheathe
       this.sitDragon('me', g, h);
       if (this.mounts && this.mounts.all.has('me')) this.mounts.place('me', { g, hip: this.hipOf(h), x: g.position.x, z: g.position.z, ry: g.rotation.y, moving: walking, speed: p.stats.ms * RIDE.speed * (p.mnt && p.mnt.gal > world.time ? RIDE.gallop : 1) }, dt); // (2.103.0)
@@ -6601,6 +6602,7 @@ export class Renderer {
       if (v.tSwing > 0) v.tSwing -= dt;
       // (2.14.20) far from the camera (well off the screen) a body's animation is stepped every third frame with the
       // time saved up: with packs there are three times the bodies, and the ones out of sight need not pose every frame
+      const gait = paceOf(v, lerp(e.px, e.x, alpha), lerp(e.pz, e.z, alpha), dt, e.def.speed); // (2.126.1) render/pace.js
       let rigDt = dt;
       if (v.rig && !e.def.boss && this.camTarget) {
         const far = Math.abs(e.x - this.camTarget.x) > 30 || Math.abs(e.z - this.camTarget.z) > 24;
@@ -6611,8 +6613,8 @@ export class Renderer {
       if (v.rig && rigDt >= 0) {
         // a rigged body (0.44): its own clips for the wind-up, the walk, the stagger
         v.rig.update(rigDt, {
-          moving: e.moving || e.state === 'charge',
-          speed: e.def.speed * (e.state === 'charge' ? 2.5 : 1),
+          moving: (e.moving || e.state === 'charge') && gait.going,
+          speed: legSpeed(gait, e.def.speed),
           stunned: e.state === 'stunned',
           telling: e.state === 'windup' || e.state === 'charge' || e.state === 'dance' || !!e.cue || v.tSwing > 0, boss: !!e.def.boss, // (telling: no blow bends the body then; render/recoil.js)
           windup: e.state === 'windup' && e.atk ? { kind: attackKind(e.type, e.atk), k: e.t / Math.max(0.01, e.dur) } : v.tSwing > 0 ? { kind: v.tKind, k: 1 - v.tSwing / v.tDur } : null, // (0.84) a Tide foe's blow, from its hit
@@ -8827,9 +8829,10 @@ export class Renderer {
         }
         if (v.bubble) v.bubble.visible = !!a.shield && !a.dead;
       }
+      const gait = paceOf(v, x, z, dt), goes = !!a.moving && gait.going; // (2.126.1) render/pace.js
       if (v.model.keep) {
         g.position.set(x, 0, z);
-        v.model.anim(dt, { moving: a.moving, dead: a.dead, swing: an.swing });
+        v.model.anim(dt, { moving: goes, dead: a.dead, swing: an.swing });
       } else if (v.model.rig) {
         g.rotation.order = 'YXZ';
         g.rotation.x = 0;
@@ -8865,12 +8868,12 @@ export class Renderer {
         v.hpWas = hpNow;
         const lag = this.turnLag(v, g.rotation.y, dt, attackStart || !!a.dash || !!a.leap);
         v.model.rig.group.rotation.y = (v.model.rig.baseTurn || 0) + v.spinAngle + lag;
-        const act = a.mnt || (this.mounts && this.mounts.all.has(a.pid)) ? (this.mounts || (this.mounts = new Mounts(this))).act(a.pid, a.mnt, !!a.moving, dt) : null, ridden = act ? { emote: act, emoteStart: false, moving: false, speed: 0, sheathe: true, sheatheStyle: 'walk' } : this.onDragon(a.pid) ? { emote: 'posed:gallop', emoteStart: false, moving: false, speed: 0, move: null } : null; // (2.103.0); (2.105.0)
-        v.model.rig.update(dt, { bank: lag, wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: a.moving && !a.dash && !a.leap, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, guard: !!a.guard, ...(a.sheathed ? { sheathe: true } : {}), attackDur: an.swingDur, attackLand: an.landIn || 0, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
+        const act = a.mnt || (this.mounts && this.mounts.all.has(a.pid)) ? (this.mounts || (this.mounts = new Mounts(this))).act(a.pid, a.mnt, goes, dt) : null, ridden = act ? { emote: act, emoteStart: false, moving: false, speed: 0, sheathe: true, sheatheStyle: 'walk' } : this.onDragon(a.pid) ? { emote: 'posed:gallop', emoteStart: false, moving: false, speed: 0, move: null } : null; // (2.103.0); (2.105.0)
+        v.model.rig.update(dt, { bank: lag, wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: (a.troop ? gait.going : goes) && !a.dash && !a.leap, walk: !!a.walk, speed: a.walk ? 1.8 : legSpeed(gait, 0), attackStart: attackStart && !a.dead && !a.spin, guard: !!a.guard, ...(a.sheathed ? { sheathe: true } : {}), attackDur: an.swingDur, attackLand: an.landIn || 0, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
           ...this.emoteState(v, a.emote, a.emoteAt, world.time), ...(ridden || {}) }); // (1.9)
         if (a.hurt || (v.kneel && v.kneel.k > 0)) (v.kneel || (v.kneel = makeKneel(v.model.rig.group, x))).tick(dt, !!a.hurt);
         this.sitDragon(a.pid, g, v.model); // (2.105.0)
-        if (this.mounts && this.mounts.all.has(a.pid)) this.mounts.place(a.pid, { g, hip: this.hipOf(v.model), x: g.position.x, z: g.position.z, ry: g.rotation.y, moving: !!a.moving, speed: 6.6 * RIDE.speed * (a.mnt && a.mnt.gal ? RIDE.gallop : 1) }, dt);
+        if (this.mounts && this.mounts.all.has(a.pid)) this.mounts.place(a.pid, { g, hip: this.hipOf(v.model), x: g.position.x, z: g.position.z, ry: g.rotation.y, moving: goes, speed: 6.6 * RIDE.speed * (a.mnt && a.mnt.gal ? RIDE.gallop : 1) }, dt);
         this.tears(v.model.rig.emoteFx, dt, 0); // (1.19.3)
       } else if (a.dead) {
         g.rotation.x = -Math.PI / 2 + 0.15;

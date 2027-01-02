@@ -164,6 +164,10 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Hold the Line (2.124.0)
+The first battle in Lacuna (`line`, src/sim/battles.js; quest Hold the Line from Rowan, after When It Counts). The Iron Hounds fight in front of you as they did on the first day, with their own bodies (`f_rowan`, `f_juni`, `f_ilse`, `f_sorrel`). One of them has work to do and cannot fight (`guard`, `sewStep`): Sorrel sews the tear shut in 32 seconds of being let be; up to two of them on him slow him to two fifths, three stop him, and nearly half of them go for him until somebody strikes them. They come for as long as it is open, and when it shuts it has every one of them back. The tear is a mesh that narrows stitch by stitch (src/render/tearsewn.js). `?try=line`.
+Walk there keeps to the foot of the guide's panel whatever the panel does (a second line of words pushed it down, and the button lay across the quest's name until the line was next looked at). `newplayer.py` strikes a boss's wards first.
+
 ### The boats of Brinemark (2.123.0)
 The sixth battle beside the locals, and the first in the Far Lands (`tide`, src/sim/battles.js; quest Home by Supper from Corra in Brinemark, level 108). Each battle asks something else of you: this one has a net. Every 8 seconds or so the boats throw it where the crowd is thickest near you; whoever is under it cannot move and takes 70% more (`netThrow`, `e.netT`), so drawing them together first is worth it. It is real rope, flung, falling and hauled in again (src/render/netfall.js). The slipway, the surf and the town behind it: `slip`, `surf` and `homes` of a battle's `dress` (src/render/dreamset.js); `dry` keeps a land's own pools off a battlefield. `?try=tide`.
 

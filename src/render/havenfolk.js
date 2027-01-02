@@ -22,7 +22,7 @@ export const SAYS = [
   [['home1', 'I was so cold up there. And then there you were.'], ['home2', "My wife says I'm to shake your hand and not to talk too much."], ['joss', "I'm Kestrel. I've got forty arrows and I don't need any help!"], ['bee', "Then I'm the one who helps you anyway."], ['bram', 'Did you hear that old bell? I was up half the night thinking about who cast it.']],
   [['oda', "I've stood in a line with the Queen's own guard, and I'd sooner stand in this one. Watch, heads up!"], ['ned', 'Nobody told us to line up. We just thought we would.'], ['merrit', "I've never bowed to anybody in my life, so don't you go telling people."], ['bee', "I'm the captain on the stairs, and I say you can come up."], ['registrar', 'Nineteen years I kept your line on the roll empty. I never once thought of closing it.']],
 ];
-const PLACE = { dusk: 'the Dusk Gate', drum: 'the Keep Yard', fires: 'the White Pass', roof: 'the cliffs', stair: 'the last stair', tide: 'the slipway at Brinemark' };
+const PLACE = { dusk: 'the Dusk Gate', drum: 'the Keep Yard', fires: 'the White Pass', roof: 'the cliffs', stair: 'the last stair', tide: 'the slipway at Brinemark', line: 'the Tear Glade' };
 /** How many of the battles this hero has won, in order. */
 export const wonOf = (w) => { let n = 0; for (const q of WON) { const s = w.player && w.player.quests && w.player.quests[q]; if (!s || s.s !== 'done') break; n++; } return n; };
 

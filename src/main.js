@@ -766,7 +766,11 @@ function start(hot = {}) {
     }
     // (2.104.0) Ko Ko: "the walk there button looks off and could be placed better": it hung in the air to the left of the guide's panel. It is the panel's own foot now, as wide as it is, with what it does drawn on it
     const sw = $('guide-switch'), foot = !walkEl.classList.contains('hidden') && !!sw && !sw.classList.contains('hidden'); if (sw && sw.classList.contains('foot') !== foot) { sw.classList.toggle('foot', foot); laidAt = -1e9; }
-    if (foot) { const r = sw.getBoundingClientRect(), z = parseFloat(getComputedStyle(sw).zoom) || 1, set = (k, v) => { if (walkEl.style[k] !== v) walkEl.style[k] = v; }; set('left', Math.round((r.left + 7 * z) / z) + 'px'); set('width', Math.round(r.width / z - 14) + 'px'); set('top', Math.round((r.bottom - 31 * z) / z) + 'px'); set('zoom', String(z)); }
+    if (!walkEl.held && sw) { // (2.124.0) whatever moves the panel or changes its height moves its foot in the same frame (a second line of words pushed the panel down, and the button lay across the quest's name until the line was next looked at)
+      walkEl.held = () => { const q = $('guide-switch'); if (!q || !q.classList.contains('foot') || q.classList.contains('hidden') || walkEl.classList.contains('hidden')) return; const r = q.getBoundingClientRect(), z = parseFloat(getComputedStyle(q).zoom) || 1, set = (k, v) => { if (walkEl.style[k] !== v) walkEl.style[k] = v; }; set('left', Math.round((r.left + 7 * z) / z) + 'px'); set('width', Math.round(r.width / z - 14) + 'px'); set('top', Math.round((r.bottom - 31 * z) / z) + 'px'); set('zoom', String(z)); };
+      new ResizeObserver(walkEl.held).observe(sw); new MutationObserver(walkEl.held).observe(sw, { attributes: true, attributeFilter: ['style', 'class'] });
+    }
+    if (foot) walkEl.held();
     const ride = !!mountOf(world.player || {}) && settings.mountAuto !== false && !world.mountGone(), kind = autoWalk ? 'stop' : ride ? 'ride' : 'walk';
     if (walkEl.dataset.kind !== kind) { walkEl.dataset.kind = kind; walkEl.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${{ stop: '<rect x="7" y="7" width="10" height="10" rx="1.5"/>', ride: '<path d="M4 20v-6.500c0-2 1-3.500 3-4.500l5-2.500L13.500 3l1.500 3 4.500 3.500-1 2.500-4-.5L13 14v6M8 20v-4"/>', walk: '<path d="M13 4.500h.01M9 21l2.500-6L9 12l1-5 3 1 2 3 3 1M11.500 15l3 2.500V21M10 7 7 9v3"/>' }[kind]}</svg><span>${{ stop: 'Stop', ride: 'Ride there', walk: 'Walk there' }[kind]}</span>`; }
     walkEl.title = autoWalk ? 'Stop the walk (two quick right-clicks do too)' : 'Walk the guide line for me: to the next place, through portals and the Waygate, and talk to whoever is at the end';
@@ -13329,7 +13333,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         renderer.setMap(world.map);
         hud.banner(ev.choice === 'rest' ? 'He lies down' : 'He keeps walking', ev.choice === 'rest' ? 'You have the red scarf. Take it to Pip.' : 'Tell Pip.');
         break;
-      case 'battleStart': case 'battleYours': case 'battleSay': case 'battleLot': case 'battleBig': case 'battleEnd': case 'battleNo': case 'bandHit': case 'bandWind': case 'foeWind': case 'bandDown': case 'bandAct': case 'bandBark': case 'drumBeat': case 'drumBreak': case 'netFall': case 'fireOut': case 'fireLit': case 'fireBreath': case 'bandHeal': case 'landing': // (2.114.0) ui/battle.js
+      case 'battleStart': case 'battleYours': case 'battleSay': case 'battleLot': case 'battleBig': case 'battleEnd': case 'battleNo': case 'bandHit': case 'bandWind': case 'foeWind': case 'bandDown': case 'bandAct': case 'bandBark': case 'drumBeat': case 'drumBreak': case 'netFall': case 'tearShut': case 'fireOut': case 'fireLit': case 'fireBreath': case 'bandHeal': case 'landing': // (2.114.0) ui/battle.js
         if (net && ev.hero !== undefined && ev.hero !== net.pid) break; battleUi.event(ev); break;
       case 'floorStart': // (30 Dec) the floors (sim/floors.js)
         floorCard(null); hud.banner(`Floor ${ev.n}${ev.wall === 'big' ? ': a big wall' : ev.wall ? ': a wall' : ev.twist ? `: ${ev.twist}` : ''}`, ev.say || (ev.wall ? `${ev.boss} waits at the end of this one.` : 'Fill the gauge, and the blade takes you to its boss.')); sfx.wave(!!ev.wall); if (!realmOn || realmTryNow) teach('spiritfloor');

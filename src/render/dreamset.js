@@ -1,6 +1,6 @@
 // (2.94.0) What a dream's place has that no town in the waking world has (src/lives/, PLACE.dress). 'bones': a city built in the ribs of a giant: the ribs over the street, and the washing hung between them.
 import * as THREE from 'three';
-import { heightAt } from './terrain.js';
+import { heightAt } from './terrain.js'; import { makeTear } from './tearsewn.js';
 import { instanceBuilding, placeBuilding } from './buildings.js';
 const V3 = THREE.Vector3, TAU = Math.PI * 2, hash = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); }, G = {};
 
@@ -155,7 +155,7 @@ export function dressDream(R, D) {
   if (D.mirror) set.add(bigMirror(R.windClock, D.mirror));
   if (D.baby) set.add(bundle(R.windClock, D.baby));
   if (D.ley) set.add(leyLines(R.windClock, D.ley));
-  if (D.gate) set.add(gateDoors(...D.gate)); if (D.hush) set.add(hushSea(R.windClock, D.hush)); if (D.surf) set.add(surf(R.windClock, D.surf)); if (D.slip) set.add(slipway(D.slip)); for (const [id, x, z, rot, w] of D.homes || []) placeBuilding(id, { x, z, rot, fw: w, fd: w }).then((b) => { if (b && set.parent) { b.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); set.add(b); } });
+  if (D.gate) set.add(gateDoors(...D.gate)); if (D.hush) set.add(hushSea(R.windClock, D.hush)); if (D.surf) set.add(surf(R.windClock, D.surf)); if (D.slip) set.add(slipway(D.slip)); if (D.tear) { R.warTear = makeTear(R.windClock, D.tear); set.add(R.warTear); } for (const [id, x, z, rot, w] of D.homes || []) placeBuilding(id, { x, z, rot, fw: w, fd: w }).then((b) => { if (b && set.parent) { b.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); set.add(b); } });
   for (const [key, name, x, z, o] of D.hidden || []) { let h = set.getObjectByName('dream-' + key); if (!h) { h = new THREE.Group(); h.name = 'dream-' + key; set.add(h); } R.placeProp(name, h, { x, z, ...o }); } // (what is only there from some moment on: d.show)
   for (const [name, x, z, o] of D.props || []) R.placeProp(name, g, { x, z, ...o });
 }

@@ -7014,6 +7014,8 @@ export class Renderer {
       else if (Math.random() < 0.3) this.vfx.emit({ x: F.x, y: 1.5, z: F.z, n: 1, frame: 2, color: 0x8a94a8, color2: 0x404858, size: 0.5, size1: 1.1, life: 1.8, up: 1.1, speed: 0.15, always: true });
     });
   }
+  /** (2.124.0) The tear, sewn up to `v` (0 to 1), and the thread from the one who sews it. */
+  battleTear(v, f, dt) { const T = this.warTear; if (T && T.parent && T.userData.sew) T.userData.sew(v, dt, f ? (this.sewFrom = this.sewFrom || new THREE.Vector3()).set(f.x, 1.35, f.z) : null); }
   dreamFire(x, y, z, k = 1) { (this.townFires = this.townFires || []).push({ x, y, z, k, t: Math.random() * 0.1 }); }
   dressDream(D) { this.dreamStill = false; dressDream(this, D); } // (2.94.0)
   dreamGlove(x, z) { dropGlove(this, x, z); } // (2.111.0)

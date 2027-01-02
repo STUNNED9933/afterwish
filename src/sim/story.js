@@ -1980,6 +1980,12 @@ export const QUESTS = {
     done: "That was an army. Hundreds of them, standing in rows, waiting for a door. And something behind them there's no word for.\n\nVesper wasn't their general. He was the one they sent ahead to hold the door open.\n\nAnd you. Whatever came back into you through that tear, it wasn't a three. ...We're going to need it. Go and eat something. Ilse's orders.",
     reward: { exp: 0, gold: 40000, keys: 6, tickets: 8, dust: 30, item: 6 },
   },
+  l_line: { // (2.124.0) sim/battles.js `line`
+    giver: 'rowan', level: 100, ch2: true, after: 'l_vesper', name: 'Hold the Line', goal: { battle: 'line' },
+    offer: "Sorrel says the tear will close by itself in a year or so. I don't think that army is going to wait a year, do you? So he's going to sew it shut tonight, and he needs half a minute with nobody breathing down his neck.\n\nWe'll do it the way we did it on the first day. You stay behind us, and we'll hold the line.\n\n...Don't look at me like that. I saw what came back to you through that thing. I also saw you fall asleep in your porridge this morning.",
+    done: "Corve wanted a report, so I wrote one. \"The Iron Hounds held the glade.\" Then I crossed it out, because it wasn't true, and I wrote it again with one more name in it. And then I remembered that we don't know your name.\n\nSo I've left a gap. It's a big one.\n\nThis is yours, it's a fifth. That's how we split it here, and there are five of us.",
+    reward: { exp: 0, gold: 40000, keys: 5, tickets: 7, dust: 30, item: 6 },
+  },
   l_cairn: {
     giver: 'corve', level: 100, ch2: true, after: 'l_vesper', name: 'Word Gets Around: The Walking Cairn', goal: { kill: 1, boss: 'cairnlord' },
     offer: "The Guild has your name on its books now. You earned it by what you've done, and not by what the glass said. I wrote it in myself.\n\nThree contracts within a day's walk of Sunmere. First: the cairn on Cairnfold that walks. It's stopped staring at the town. It's started walking towards it.",

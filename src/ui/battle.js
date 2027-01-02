@@ -147,7 +147,7 @@ export function makeBattleUi({ world, hud, sfx, renderer, send, later, lines, se
         case 'netFall': renderer.keepFx(ev); if (sfx.netFall) sfx.netFall(ev.held); { const D = now(); if (D && D.state !== 'watch' && ev.held && !this.netTold) { this.netTold = true; hud.hint('Under the net they cannot move. Hit them now!', 4); } } break; // (2.123.0)
         case 'drumBreak': renderer.keepFx({ type: 'drumBreak', x: ev.x, z: ev.z }); renderer.shake = Math.max(renderer.shake || 0, 0.35); if (sfx.drumBreak) sfx.drumBreak(); { const D = now(); if (D && D.state === 'fight') hud.hint(ev.left ? 'That one has stopped. On to the next!' : 'The drums have stopped. Finish what is left!', 4); } break;
         case 'battleBig': hud.banner(ev.name, ev.sub); sfx.wave(true); renderer.shake = Math.max(renderer.shake || 0, 0.3); break;
-        case 'bandDown': renderer.keepFx({ type: 'troopFall', x: ev.x, z: ev.z }); sfx.hurt ? sfx.hurt() : sfx.ui(); break;
+        case 'bandDown': renderer.keepFx({ type: 'bandKneel', x: ev.x, z: ev.z }); sfx.hurt ? sfx.hurt() : sfx.ui(); break;
         case 'bandHit': renderer.keepFx({ ...ev, type: 'troopHit', id: 'b_' + ev.id }); break;
         case 'bandAct': for (const id of new Set([...Object.keys(ev.act), ev.turn].filter(Boolean))) act(id, ev.act[id], ev.turn === id); break;
         case 'bandWind': renderer.keepFx({ ...ev, id: 'b_' + ev.id }); break;

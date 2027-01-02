@@ -164,6 +164,12 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### A stronger Q (2.125.0)
+Ko Ko, after the boats of Brinemark: "the q dmg is way too low, which forces players to rely more on their higher cd skill to do real dmg", "the player takes too much dmg and die too easily", "it seems the npcs do more dmg than the player".
+Q was made a good part of the damage to bosses in 2.106.0 and to nobody else. A crowd tough enough to outlast the big skills felt it as it was before: 1 to 10% of the whole from level 60 on, in the open world less (`tools/fieldq.mjs`). The rule is for every enemy now, and asks for 35%, not 22% (`BOSS_Q`, src/sim/bossq.js); all other skills give way by as much, so a whole fight is as long as it was, and the ledger and the field are fitted again. `tools/qalone.mjs`: eight enemies of your level with Q and nothing else, Assassin at 60, 12.8 s before and 6.9 s now; Samurai at 30, 5.4 s and 3.8 s.
+Brinemark: every blow on you a quarter of what it was, the drowned a third less tough; the glade likewise by less. What the locals do is shown by the bars of health and the tally, never by a number: one blow of theirs is large and seldom, a hero's are many.
+Nobody falls as if dead who is talking a minute later: the locals go down on one knee and are hurt (src/render/kneel.js; AGENTS.md rule 13).
+
 ### Quieter hunts (2.124.1)
 Twelve minutes of a Windrunner from 41 (`tools/playtest/newplayer.py`), who let the gust trails go by: the same one was back with its banner and its steps seven times, because one that got away came again after twelve enemies, and in a pack twelve are down in five seconds. Now after 12, then 60, 180 and 360 (`TROVE_BACK.later`, src/sim/troves.js), and from the second time on it says so in a line, not a banner. A Wishkin's ordinary level is a line too; in a battle beside the locals, big news waits until it is over (`rare`, src/ui/hud.js).
 

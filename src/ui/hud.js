@@ -3368,7 +3368,7 @@ export class Hud {
     document.body.classList.toggle('tags-fighting', fighting);
     // (0.81) the Wishkeep's heroes, and (when hurt or in a Tide) its buildings, with the same plates
     for (const tr of world.troops || []) list.push({ pid: 'troop:' + tr.id, name: tr.name, level: `level ${tr.lvl}`, dead: !!tr.dead, hp: tr.hp, maxHp: tr.maxHp, x: tr.x, z: tr.z, troop: true, color: tr.rar ? RARITIES[tr.rar].color : null }); // (0.82) in their rarity's colour
-    for (const f of bandOf(world)) list.push({ pid: 'troop:b_' + f.id, name: f.name, level: '', dead: !!f.down, hp: f.hp, maxHp: f.maxHp, x: f.x, z: f.z, troop: true, color: null }); // (2.114.0)
+    for (const f of bandOf(world)) list.push({ pid: 'troop:b_' + f.id, name: f.name, level: '', dead: !!f.down, hurt: !!f.down, hp: f.hp, maxHp: f.maxHp, x: f.x, z: f.z, troop: true, color: null }); // (2.114.0)
     const night = world.tide && world.tide.state === 'on';
     for (const b of world.keepBuilds || []) {
       if (!night && b.hp >= b.max) continue;
@@ -3398,7 +3398,7 @@ export class Hud {
         t.lfg.textContent = L ? `Looking for a party${L.why && L.why !== 'any' ? `: ${({ level: 'levelling', quests: 'quests', breach: 'a Breach', wyrm: 'a wild dragon', boss: 'a boss' })[L.why] || ''}` : ''}` : '';
         t.lfg.style.display = L ? '' : 'none';
       }
-      const key = `${a.name}${a.level ? ` · ${a.level}` : ''}${a.dead && !a.build ? ' · down' : ''}`;
+      const key = `${a.name}${a.level ? ` · ${a.level}` : ''}${a.hurt ? ' · hurt' : a.dead && !a.build ? ' · down' : ''}`;
       // (1.21) a player's rank: their account's best, in its colour, their name in it too; and on a class weaker than
       // their best, that class's rank beside it (so no one is carried on a rank that isn't theirs here)
       const rk = !a.troop && !a.build && !a.echo && this.rankFor ? this.rankFor(a.pid) : null;

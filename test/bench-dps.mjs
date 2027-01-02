@@ -209,7 +209,7 @@ function single(cls, spec) {
 }
 function mobs(cls, spec) {
   const w = hero(cls, spec); const p = w.player; clear(w); w.map = Object.assign({}, w.map, { portals: [] }); w.troveStart = () => null; /* (2.112.0) a rare thing met in the middle of it: its two enemies stood at 1 health till they fell together, and the minute was taken for how slowly she fights */ // (2.63.0) an Assassin dashed through the map's gate in the third pack, and the ninety seconds he then stood on the other side were taken for how slowly he fights
-  const ranged = w.basic.range > 5; let total = 0;
+  const ranged = w.basic.range > 5; let total = 0; const was = w.hitEnemy.bind(w); mobs.q = mobs.all = 0; w.hitEnemy = (en, dmg, opts = {}) => { const h0 = Math.max(0, en.hp), r = was(en, dmg, opts), d = h0 - Math.max(0, en.hp); mobs.all += d; if ((opts.of || opts.source) === 'q') mobs.q += d; return r; }; // (2.125.0) how much of a pack falls to Q
   for (let pack = 0; pack < 3; pack++) {
     const cx = p.x + (ranged ? 9 : 3), cz = p.z, list = [];
     for (let i = 0; i < 8; i++) {
@@ -238,7 +238,7 @@ for (const [cls, spec] of pick) {
   for (RUN = 0; RUN < SEEDS; RUN++) runs.push(single(cls, spec));
   if (process.env.CURVE) console.log('CURVE ' + spec + ' ' + JSON.stringify(Object.fromEntries(Object.entries(single.curve).map(([k, v]) => [k, Math.round(v)]))));
   RUN = 0;
-  if (process.env.JSON) { const casts = { ...CASTS }; const packs = process.env.MOBS === '1' ? parseFloat(mobs(cls, spec)) : null; runs.sort((a, b) => a - b); console.log('JSON ' + JSON.stringify({ spec, dps: runs[runs.length >> 1], by: single.last, foot: single.foot, casts, packs, ...(LIT ? { lit: LIT } : {}) })); continue; }
+  if (process.env.JSON) { const casts = { ...CASTS }; const packs = process.env.MOBS === '1' ? parseFloat(mobs(cls, spec)) : null; runs.sort((a, b) => a - b); console.log('JSON ' + JSON.stringify({ spec, dps: runs[runs.length >> 1], by: single.last, foot: single.foot, casts, packs, packq: process.env.MOBS === '1' ? mobs.q / Math.max(1, mobs.all) : undefined, ...(LIT ? { lit: LIT } : {}) })); continue; }
   runs.sort((a, b) => a - b);
   const d = SEEDS > 1 ? Math.round((runs[(runs.length - 1) >> 1] + runs[runs.length >> 1]) / 2) : runs[0];
   console.log(`${(spec || cls + ' (base)').padEnd(15)} ad ${Math.round(st.ad)} as ${st.as.toFixed(2)} crit ${Math.round(st.crit)} haste ${Math.round(st.haste)} | boss dps ${String(d).padStart(9)} (last 30 s ${String(single.late).padStart(9)}, qshare ${single.q.toFixed(4)}${single.mp != null ? `, mana left ${single.mp}%` : ""}${single.burst != null ? `, ${single.burst}% in the bursts` : ""})${process.env.MOBS ? ' | 3 packs ' + mobs(cls, spec) : ''} | ${single.last}`);

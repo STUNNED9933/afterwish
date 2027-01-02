@@ -31,7 +31,8 @@ export const LEDGER_MID = [9955, 52250, 201300, 1378100, 7935200, 59430200];
 // (test/bench-dps.mjs FLOOR=1) and ones that miss nothing. In a first week's hands every path deals LEDGER_FLOOR; what good play adds is the path's own, more for a hard one, between LEDGER_LOW and LEDGER_HIGH of LEDGER_BEST (the floor gives way
 // where one of those bites). Both lines were measured on the table that was even in an average player's hands (LEDGER_MID), so the game as a whole is neither harder nor softer for it.
 export const LEDGER_FLOOR = [8020, 42440, 168000, 1166900, 7202000, 54423000];
-export const LEDGER_BEST = [12230, 64820, 248560, 1667800, 9540900, 71358800];
+// (2.125.0) what the best hands may reach, raised by 6 to 14%: Q is over a third of everything now (sim/bossq.js), and weaving it in between the others is what good play is. With the old line half the paths met the rail, and it was a beginner's hands that paid for it.
+export const LEDGER_BEST = [12960, 68060, 268440, 1834600, 10876600, 79921900];
 export const LEDGER_LOW = 0.9, LEDGER_HIGH = 1.18;
 // Kits whose two minutes hang on a roll of the dice (the Sharpshooter's dragon waking, the Corsair's luck): the same
 // fights measured twice over other seeds moved them 20 to 30% (tools/ledger.mjs SEED0=30), so their band is wider
@@ -47,21 +48,21 @@ export const LEDGER_SPECS = ['berserker', 'bulwark', 'samurai', 'sharpshooter', 
 export const LEDGER_PLAYED = { windrunner: 1.1, grovekeeper: 1.1 };
 // @ledger-table (tools/ledger.mjs rewrites from here to the end marker)
 export const LEDGER = {
-  berserker: [0.293, 0.407, 0.504, 0.51, 0.49, 0.402],
-  bulwark: [0.349, 0.59, 0.683, 0.642, 0.717, 0.706],
-  samurai: [0.454, 0.709, 0.711, 0.579, 0.534, 0.432],
-  sharpshooter: [0.431, 0.514, 0.554, 0.326, 0.275, 0.268],
-  windrunner: [0.583, 0.49, 0.83, 1.163, 1.021, 0.833],
-  grovekeeper: [0.447, 0.686, 0.877, 1.089, 0.771, 0.644],
-  assassin: [0.205, 0.285, 0.263, 0.18, 0.174, 0.14],
-  shadowdancer: [0.082, 0.171, 0.314, 0.232, 0.147, 0.101],
-  corsair: [0.863, 1.27, 1.346, 1.03, 1.053, 0.932],
-  pyromancer: [0.326, 0.502, 0.61, 0.505, 0.596, 0.556],
-  frostbinder: [0.386, 0.352, 0.367, 0.324, 0.398, 0.317],
-  leymage: [0.169, 0.225, 0.255, 0.328, 0.392, 0.307],
-  whalesinger: [0.956, 0.9, 1.198, 1.655, 1.879, 1.435],
-  soulstitcher: [0.385, 0.372, 0.52, 0.789, 0.82, 0.661],
-  dawnwing: [0.677, 0.628, 0.751, 1.057, 1.123, 0.979],
+  berserker: [0.33, 0.452, 0.521, 0.558, 0.522, 0.43],
+  bulwark: [0.357, 0.604, 0.736, 0.702, 0.796, 0.738],
+  samurai: [0.456, 0.734, 0.707, 0.599, 0.565, 0.455],
+  sharpshooter: [0.463, 0.544, 0.593, 0.34, 0.289, 0.29],
+  windrunner: [0.61, 0.489, 0.845, 1.189, 1.002, 0.838],
+  grovekeeper: [0.477, 0.737, 0.92, 1.159, 0.858, 0.679],
+  assassin: [0.228, 0.308, 0.278, 0.171, 0.172, 0.132],
+  shadowdancer: [0.083, 0.173, 0.34, 0.233, 0.15, 0.103],
+  corsair: [0.815, 1.361, 1.451, 1.007, 1.077, 0.934],
+  pyromancer: [0.362, 0.533, 0.64, 0.542, 0.65, 0.6],
+  frostbinder: [0.403, 0.367, 0.37, 0.337, 0.384, 0.32],
+  leymage: [0.179, 0.24, 0.264, 0.344, 0.398, 0.323],
+  whalesinger: [0.89, 0.854, 1.189, 1.711, 1.987, 1.548],
+  soulstitcher: [0.406, 0.384, 0.551, 0.867, 0.92, 0.677],
+  dawnwing: [0.745, 0.685, 0.821, 1.175, 1.264, 1.112],
 };
 // @ledger-end
 
@@ -114,21 +115,21 @@ export function followK(spec, level) {
 export const FIELD_LEVELS = [30, 45, 60, 80, 100, 200];
 // @field-table
 export const FIELD = {
-  berserker: [0.5, 0.64, 0.78, 0.87, 1.12, 1.19],
-  bulwark: [0.5, 0.5, 0.5, 0.5, 0.7, 0.8],
-  samurai: [0.59, 0.55, 0.54, 0.65, 0.82, 0.9],
-  sharpshooter: [1.2, 1.18, 1.34, 0.89, 0.7, 0.8],
-  windrunner: [1.82, 1.76, 1.78, 1.61, 1.18, 0.97],
-  grovekeeper: [2.6, 2.29, 1.32, 0.86, 0.7, 0.8],
-  assassin: [1.55, 1.41, 1.34, 1.63, 1.71, 1.35],
-  shadowdancer: [2.62, 2.25, 1.52, 1.34, 1.43, 1.35],
-  corsair: [1.28, 1.11, 1.07, 1.35, 1.65, 1.35],
-  pyromancer: [0.66, 0.81, 0.95, 1.03, 0.76, 0.8],
-  frostbinder: [1.04, 1.29, 1.49, 1.2, 1.17, 1.19],
-  leymage: [0.5, 0.55, 0.62, 1.11, 1.8, 1.35],
-  whalesinger: [0.56, 0.68, 0.63, 0.5, 0.7, 0.8],
-  soulstitcher: [1.03, 1.12, 1.14, 1.2, 1.07, 1.05],
-  dawnwing: [0.5, 0.57, 0.61, 0.68, 0.86, 0.95],
+  berserker: [0.5, 0.63, 0.81, 0.92, 1.24, 1.34],
+  bulwark: [0.5, 0.5, 0.5, 0.5, 0.7, 0.81],
+  samurai: [0.65, 0.64, 0.55, 0.62, 0.77, 0.84],
+  sharpshooter: [1.23, 1.17, 1.17, 0.97, 0.7, 0.8],
+  windrunner: [1.87, 2.01, 2.1, 1.59, 1.08, 0.89],
+  grovekeeper: [2.69, 2.4, 1.47, 0.95, 0.71, 0.8],
+  assassin: [1.67, 1.32, 1.32, 1.49, 1.56, 1.35],
+  shadowdancer: [2.42, 2.11, 1.55, 1.35, 1.37, 1.34],
+  corsair: [1.27, 1.1, 1.07, 1.39, 1.72, 1.35],
+  pyromancer: [0.75, 0.92, 0.91, 0.88, 0.74, 0.8],
+  frostbinder: [1.4, 2.06, 2.18, 1.32, 1.1, 1.07],
+  leymage: [0.5, 0.56, 0.74, 1.22, 1.8, 1.35],
+  whalesinger: [0.53, 0.62, 0.52, 0.5, 0.7, 0.8],
+  soulstitcher: [0.91, 1.02, 0.94, 1.02, 1.04, 1.02],
+  dawnwing: [0.51, 0.64, 0.64, 0.72, 0.92, 1.01],
 };
 // @field-end
 /**

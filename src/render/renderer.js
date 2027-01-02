@@ -67,7 +67,7 @@ import { hideEye, hideRing, lostMark } from './hidemark.js'; // (2.72.0)
 keepFirstShaders(THREE); // (2.51.3)
 import { dressHero } from './appearance.js';
 import { reCloth } from './rehue.js'; // (2.114.0)
-import { bandOf, BATTLES } from '../sim/battles.js'; import { PATROLS } from '../sim/patrols.js'; import { castNet } from './netfall.js';
+import { bandOf, BATTLES } from '../sim/battles.js'; import { PATROLS } from '../sim/patrols.js'; import { castNet } from './netfall.js'; import { makeKneel } from './kneel.js';
 import { upgradeHero, lookReady, heroLook, troopLook, loadRigged, loadWeapon, WEAPON_MODELS, instantiate, RIGGED, SIG_MOVE, SIG_BEAT, windMove, fxMove, hideWhileLoading, preload } from './rigged.js';
 // (1.23) each bossing form's colour, for the ring of its time round your feet (as the skill bar's --form-c)
 const FORM_CLOCK_COLOR = { berserker: 0xff4a3a, bulwark: 0xffe08a, sharpshooter: 0xffc23a, windrunner: 0x9affd8, assassin: 0xd080ff, shadowdancer: 0xff3a4a, pyromancer: 0xffa030, frostbinder: 0xbfeeff, samurai: 0xe8eeff, grovekeeper: 0x9ad870, whalesinger: 0x6ad8f0, soulstitcher: 0xe05a7a, dawnwing: 0xffd070, leymage: 0xa890ff, corsair: 0x5ad8b0 };
@@ -8768,7 +8768,7 @@ export class Renderer {
       }
       list.push(it);
     }
-    for (const f of (this.townBand && world.map && world.map.id === 'town' ? this.townBand : bandOf(world))) list.push({ pid: 'troop:b_' + f.id, cls: f.cls, x: f.x, z: f.z, px: f.px, pz: f.pz, facing: f.facing, moving: !!f.moving, dead: !!f.down, as: TROOP_AS[f.cls] || 1, troop: 'b_' + f.id, rar: f.rar || 0, body: f.body, hp: f.hp, maxHp: f.maxHp, gender: f.gender || 'm', band: f.lead ? 2 : 1, guard: !!(f.tid || f.guard), ...this.bandActs(f, world) }); // (2.114.0) the locals in a battle (sim/battles.js)
+    for (const f of (this.townBand && world.map && world.map.id === 'town' ? this.townBand : bandOf(world))) list.push({ pid: 'troop:b_' + f.id, cls: f.cls, x: f.x, z: f.z, px: f.px, pz: f.pz, facing: f.facing, moving: !!f.moving, dead: false, hurt: !!f.down /* (2.125.0) on one knee, never fallen (render/kneel.js) */, as: TROOP_AS[f.cls] || 1, troop: 'b_' + f.id, rar: f.rar || 0, body: f.body, hp: f.hp, maxHp: f.maxHp, gender: f.gender || 'm', band: f.lead ? 2 : 1, guard: !!(f.tid || f.guard), ...this.bandActs(f, world) }); // (2.114.0) the locals in a battle (sim/battles.js)
     const seen = new Set();
     for (const a of list) {
       let v = this.allyViews.get(a.pid);
@@ -8868,6 +8868,7 @@ export class Renderer {
         const act = a.mnt || (this.mounts && this.mounts.all.has(a.pid)) ? (this.mounts || (this.mounts = new Mounts(this))).act(a.pid, a.mnt, !!a.moving, dt) : null, ridden = act ? { emote: act, emoteStart: false, moving: false, speed: 0, sheathe: true, sheatheStyle: 'walk' } : this.onDragon(a.pid) ? { emote: 'posed:gallop', emoteStart: false, moving: false, speed: 0, move: null } : null; // (2.103.0); (2.105.0)
         v.model.rig.update(dt, { bank: lag, wind: wound && !a.dead ? wound[0] : null, windSecs: wound ? wound[1] : 0, dead: a.dead, moving: a.moving && !a.dash && !a.leap, walk: !!a.walk, speed: a.walk ? 1.8 : undefined, attackStart: attackStart && !a.dead && !a.spin, guard: !!a.guard, ...(a.sheathed ? { sheathe: true } : {}), attackDur: an.swingDur, attackLand: an.landIn || 0, spinning, move: a.dead ? null : move, moveDur, period: a.as > 0 ? 1 / a.as : 0,
           ...this.emoteState(v, a.emote, a.emoteAt, world.time), ...(ridden || {}) }); // (1.9)
+        if (a.hurt || (v.kneel && v.kneel.k > 0)) (v.kneel || (v.kneel = makeKneel(v.model.rig.group, x))).tick(dt, !!a.hurt);
         this.sitDragon(a.pid, g, v.model); // (2.105.0)
         if (this.mounts && this.mounts.all.has(a.pid)) this.mounts.place(a.pid, { g, hip: this.hipOf(v.model), x: g.position.x, z: g.position.z, ry: g.rotation.y, moving: !!a.moving, speed: 6.6 * RIDE.speed * (a.mnt && a.mnt.gal ? RIDE.gallop : 1) }, dt);
         this.tears(v.model.rig.emoteFx, dt, 0); // (1.19.3)
@@ -9085,6 +9086,8 @@ export class Renderer {
     } else if (ev.type === 'drumBreak') {
       this.burst(ev.x, 1.4, ev.z, { count: 30, color: 0x7a4a30, speed: 6, up: 7, life: 1.1 }); this.burst(ev.x, 1.2, ev.z, { count: 16, color: 0xd8c09a, speed: 4, up: 4, life: 0.9 });
       this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xf0e0c0, from: 1, to: 11, dur: 0.8, opacity: 0.5 });
+    } else if (ev.type === 'bandKneel') { // (2.125.0) a knee on the ground: dust, and nothing red
+      this.burst(ev.x, 0.3, ev.z, { count: 10, color: 0xb8aa90, speed: 2.2, up: 1.4, life: 0.5 });
     } else if (ev.type === 'troopFall') {
       this.burst(ev.x, 1, ev.z, { count: 12, color: 0xff3d4f, speed: 3, up: 3, life: 0.6 });
     } else if (ev.type === 'miracle') {

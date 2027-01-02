@@ -3,8 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { bossQ, qShare, Q_SHARE, BOSS_Q } from '../src/sim/bossq.js';
 import { LEDGER_SPECS } from '../src/sim/ledger.js';
 let good = 0; const bad = [], ok = (c, w) => { if (c) good++; else bad.push(w); };
-for (const s of LEDGER_SPECS) { ok(Array.isArray(Q_SHARE[s]) && Q_SHARE[s].length === 6, `${s} is in the table`); for (const lv of [30, 77, 130, 200]) { const q = qShare(s, lv), a = bossQ(s, lv, 'q'), b = bossQ(s, lv, 'z'); ok(Math.abs(q * a + (1 - q) * b - 1) < 1e-9, `${s} at ${lv}: the whole is as it was`); ok(a >= 1 && a <= BOSS_Q.most + 1e-9 && b <= 1 && b > 0.7, `${s} at ${lv}: Q more, the rest no less than seven tenths (${a.toFixed(2)}, ${b.toFixed(2)})`); } }
+for (const s of LEDGER_SPECS) { ok(Array.isArray(Q_SHARE[s]) && Q_SHARE[s].length === 6, `${s} is in the table`); for (const lv of [30, 77, 130, 200]) { const q = qShare(s, lv), a = bossQ(s, lv, 'q'), b = bossQ(s, lv, 'z'); ok(Math.abs(q * a + (1 - q) * b - 1) < 1e-9, `${s} at ${lv}: the whole is as it was`); ok(a >= 1 && a <= BOSS_Q.most + 1e-9 && b <= 1 && b > 0.64, `${s} at ${lv}: Q more, the rest no less than two thirds (${a.toFixed(2)}, ${b.toFixed(2)})`); } }
 ok(bossQ(null, 50, 'q') === 1, 'no path yet: nothing changes');
 const out = execFileSync('node', ['tools/bossq.mjs'], { env: { ...process.env, RUNGS: '3,5', SEEDS: '1' }, encoding: 'utf8' });
-for (const s of LEDGER_SPECS) { const m = out.match(new RegExp('^' + s + '\\s+([\\d.]+)\\s+([\\d.]+)', 'm')); ok(m && m[1] >= 0.15 && m[2] >= 0.15, `${s}: Q is at least 15% of what it does to a boss at 100 and 200 (${m && m[1]}, ${m && m[2]})`); }
+for (const s of LEDGER_SPECS) { const m = out.match(new RegExp('^' + s + '\\s+([\\d.]+)\\s+([\\d.]+)', 'm')); ok(m && m[1] >= 0.25 && m[2] >= 0.25, `${s}: (2.125.0) Q is at least a quarter of what it does to a boss at 100 and 200 (${m && m[1]}, ${m && m[2]})`); }
 console.log(bad.length ? '   FAIL ' + bad.join('\n   FAIL ') : '', `\nQ on bosses: ${good} passed, ${bad.length} failed`); process.exit(bad.length ? 1 : 0);

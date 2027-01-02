@@ -1,11 +1,13 @@
 // (2.106.0) Q against bosses. Ko Ko, 30 December 2026: "q ... should at least be a significant portion of the damage so players will still use it for bossing".
 //
 // Measured (tools/bossq.mjs, an average player's two minutes on a boss, as the ledger's are): from level 100 on Q was 3 to 13% of what a hero did to a boss, so nobody lost much by leaving it alone. Each path's share is written below, at each of the
-// ledger's rungs; against a boss its Q is made to be `target` of the whole (and never more than `most` times what it was), and the rest of it gives way by as much, so that nobody hits a boss harder or softer over a fight than before (the ledger stays as it is). In the field nothing changes.
+// ledger's rungs; against a boss its Q is made to be `target` of the whole (and never more than `most` times what it was), and the rest of it gives way by as much, so that nobody hits a boss harder or softer over a fight than before (the ledger stays as it is). (2.125.0: in the field as well.)
 // (2.122.0) measured again with the follow-ups worth more; level 30 is as it was (a hero there has two or three keys, and the early fits stand on it).
 // Written by `node tools/bossq.mjs --fit`, never by hand; test/bossq.test.mjs measures again.
 import { LEDGER_RUNGS } from './ledger.js';
-export const BOSS_Q = { on: true, target: 0.22, most: 9 };
+// (2.125.0) Ko Ko, 2 January 2027, after the boats of Brinemark: "overall, i think the q dmg is way too low, which forces players to rely more on their higher cd skill to do real dmg". It was so most of all where he met it: the rule was for bosses only, and a crowd
+// tough enough to outlast the big skills (the battles beside the locals, elites, floors) felt Q as it was before it: 1 to 10% of what was done to them from level 60 on (tools/fieldq.mjs). Now it is the same against everybody, and Q is over a third of the whole.
+export const BOSS_Q = { on: true, target: 0.35, most: 16 };
 // @bossq-table
 export const Q_SHARE = {
   berserker: [0.235, 0.143, 0.121, 0.109, 0.095, 0.068],

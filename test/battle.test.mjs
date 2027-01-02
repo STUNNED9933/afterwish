@@ -16,6 +16,7 @@ for (const id of BATTLE_IDS) {
   for (const b of B.band) ok(existsSync(new URL(`../assets/portraits/bt_${b.id}.webp`, import.meta.url)), `${id}: ${b.name} has a face to speak with`);
   const said = [...B.watch.filter((s) => s.say).map((s) => s.say), ...B.barks.map((b) => b.slice(1)), B.big.say, B.big.after, ...(B.broke || []), B.other && B.other.say].filter(Boolean); for (const [who, text] of said) { ok(!who || ids.has(who), `${id}: a speaker who is there`, who); ok(text.length <= 130 && !/[—–]/.test(text), `${id}: short enough to read in a fight, no dashes`, text); }
   ok(B.watch.at(-1).end && B.watch.at(-1).t <= 36 && B.watch.every((s, i) => !i || s.t >= B.watch[i - 1].t), `${id}: the scene ends, and is no longer than 36 seconds`);
+  ok(!said.some(([, t]) => /\b(is|are|'s) (down|dead|dying|killed)\b|\w's (down|dead|dying|gone)!/.test(t) && !/^It's down/.test(t)), `${id}: (2.125.0) nobody is spoken of as fallen: they are hurt, and on one knee`, said.filter(([, t]) => /'s (down|dead)/.test(t)).join());
   const talk = B.watch.filter((s) => s.say); for (let i = 0; i < talk.length; i++) { const until = (talk[i + 1] || B.watch.at(-1)).t, need = 1 + talk[i].say[1].length / 24; ok(until - talk[i].t >= Math.min(need, 5.2) * 0.62, `${id}: time to read "${talk[i].say[1].slice(0, 30)}"`, (until - talk[i].t).toFixed(1)); }
   ok(new RegExp(`\\b${id}: \\(n\\) =>`).test(words), `${id}: what they say afterwards`);
 

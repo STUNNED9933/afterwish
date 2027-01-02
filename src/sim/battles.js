@@ -241,7 +241,7 @@ export const BATTLES = {
       { id: 'wat', name: 'Wat', cls: 'archer', gender: 'm', rar: 0, body: 'f_wat', post: [-1.8, -6.2], k: 1.3, hp: 1 },
     ],
     watch: [
-      { t: 0, view: [0, 7, 1.02, 0.42], wave: [7, 0, 18.5, 5, 0.3], go: 2 },
+      { t: 0, view: [0, 4.8, 1.12, 0.42], wave: [7, 0, 18.5, 5, 0.3], go: 2 },
       { t: 0.5, say: ['', 'At low water the drowned come up the beach at Brinemark, and they walk towards the town as if they were going home.'] },
       { t: 4.9, view: ['bess', 0.58, 0.5], say: ['bess', "Seven tonight. Jem, Pol, take the ends of it. Let them walk right onto it, and... haul!"] },
       { t: 6.6, view: [0, 3.4, 0.74, 0.44], net: [0, 3.2], go: 60 },

@@ -5433,7 +5433,7 @@ if (!open) covers.push(cover(at, true));
     if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); skipScene(); return; }
     if (sceneWait || !$('moment').classList.contains('on')) { if (!/^F\d+$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); } return; }
-    if (e.key === ' ' || e.key === 'Enter' || e.key === 'g' || e.key === 'G') { e.preventDefault(); e.stopPropagation(); if (!popTooSoon($('moment'))) nextMoment(); }
+    if (e.key === ' ' || e.key === 'Enter' || /^[gf]$/i.test(e.key)) { e.preventDefault(); e.stopPropagation(); if (!popTooSoon($('moment'))) nextMoment(); }
     else if (!/^F\d+$/.test(e.key)) { e.preventDefault(); e.stopPropagation(); }
   }, true);
   addEventListener('click', (e) => { if (!sceneOn || sceneWait || mode !== 'play' || !$('moment').classList.contains('on') || (e.target.closest && (e.target.closest('#moment, .dr-leave, .screen, .modal, #tutor')))) return; if (!popTooSoon($('moment'))) nextMoment(); }); // (2.111.4) "Click" is anywhere: only the little box took it

@@ -13329,7 +13329,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
         renderer.setMap(world.map);
         hud.banner(ev.choice === 'rest' ? 'He lies down' : 'He keeps walking', ev.choice === 'rest' ? 'You have the red scarf. Take it to Pip.' : 'Tell Pip.');
         break;
-      case 'battleStart': case 'battleYours': case 'battleSay': case 'battleLot': case 'battleBig': case 'battleEnd': case 'battleNo': case 'bandHit': case 'bandWind': case 'foeWind': case 'bandDown': case 'bandAct': case 'bandBark': case 'drumBeat': case 'drumBreak': case 'fireOut': case 'fireLit': case 'fireBreath': case 'bandHeal': case 'landing': // (2.114.0) ui/battle.js
+      case 'battleStart': case 'battleYours': case 'battleSay': case 'battleLot': case 'battleBig': case 'battleEnd': case 'battleNo': case 'bandHit': case 'bandWind': case 'foeWind': case 'bandDown': case 'bandAct': case 'bandBark': case 'drumBeat': case 'drumBreak': case 'netFall': case 'fireOut': case 'fireLit': case 'fireBreath': case 'bandHeal': case 'landing': // (2.114.0) ui/battle.js
         if (net && ev.hero !== undefined && ev.hero !== net.pid) break; battleUi.event(ev); break;
       case 'floorStart': // (30 Dec) the floors (sim/floors.js)
         floorCard(null); hud.banner(`Floor ${ev.n}${ev.wall === 'big' ? ': a big wall' : ev.wall ? ': a wall' : ev.twist ? `: ${ev.twist}` : ''}`, ev.say || (ev.wall ? `${ev.boss} waits at the end of this one.` : 'Fill the gauge, and the blade takes you to its boss.')); sfx.wave(!!ev.wall); if (!realmOn || realmTryNow) teach('spiritfloor');
@@ -15444,7 +15444,7 @@ if (ember < D.ember && CONFIG.SYSTEM_TUTORIALS) later(2600, () => teach('resonan
     if (lv.dataset.k !== key) { lv.dataset.k = key; lv.innerHTML = key === '' ? '' : Array.from({ length: Math.max(LIVES.n, left) }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join(''); }
     const say = (sel, t) => { const el = downEl.querySelector(sel); if (el.textContent !== t) el.textContent = t; };
     say('h2', room && !life ? 'Out of lives' : 'Knocked out');
-    say('.ds-sub', raising ? 'A friend is raising you...' : life ? `${left === 1 ? 'This is your last life' : `${left} lives left`}. The boss keeps every wound you gave it.` : friends ? 'A friend who stands over you can raise you.' : room ? 'The boss is whole again next time. You keep all you earned.' : 'You wake up in the nearest town. You keep all you earned.');
+    say('.ds-sub', raising ? 'A friend is raising you...' : life ? `${left === 1 ? 'This is your last life' : `${left} lives left`}. ${battleUi && battleUi.on ? 'Whoever you beat stays beaten.' : 'The boss keeps every wound you gave it.'}` : friends ? 'A friend who stands over you can raise you.' : room ? 'The boss is whole again next time. You keep all you earned.' : 'You wake up in the nearest town. You keep all you earned.');
     say('.ds-time', life ? `Back in the fight in ${secs}` : `Back in town in ${secs} s`);
     say('.ds-here', life ? 'Fight on' : 'Get up here'); say('.ds-town', life ? 'Give up and leave' : 'Return to town');
     downEl.querySelector('.ds-here').classList.toggle('hidden', !here);

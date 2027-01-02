@@ -903,6 +903,7 @@ export class Sfx {
   fireOut(all) { this.noise(all ? 1.6 : 0.7, { vol: all ? 0.22 : 0.16, freq: all ? 500 : 2600, slide: all ? 1400 : -2200 }); this.note('choir', 52, { vol: all ? 0.22 : 0.1, dur: all ? 2 : 1, wet: 0.7 }); }
   fireLit() { this.noise(0.6, { vol: 0.14, freq: 500, slide: 1500 }); this.note('harp', 64, { vol: 0.22, wet: 0.4 }); this.note('harp', 71, { vol: 0.18, delay: 0.1, wet: 0.4 }); }
   drumBreak() { this.note('taiko', 29, { vol: 0.6, wet: 0.6 }); this.clip('dd_stone1', { vol: 0.5 }); this.clip('creak1', { vol: 0.5, delay: 0.1, rate: 0.8 }); this.noise(0.7, { vol: 0.25, freq: 900, slide: -700 }); }
+  netFall(n = 0) { this.noise(0.35, { vol: 0.22, freq: 2400, slide: -1700 }); this.noise(0.28, { vol: 0.3, freq: 500, slide: -300, delay: 0.45 }); if (n) { this.note('taiko', 36, { vol: 0.3, wet: 0.4, delay: 0.48 }); this.clip('creak1', { vol: 0.4, delay: 0.6, rate: 0.7 }); } }
   levelUp() {
     // (1.9.39) once in a while, however many come together
     if (!this.ctx || this.ctx.currentTime - (this.levelAt ?? -9) < 0.6) return;

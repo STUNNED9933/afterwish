@@ -428,6 +428,7 @@ export function buildBiome(map, { quality, mats, fishing = [] }) {
     for (const [x, z, a, b] of spots) {
       if (pools.some((p) => Math.hypot(p.x - x, p.z - z) < p.r * 1.05)) continue;
       if (map.dun && !(dunWalk(map.dun, x + 0.7, z + 0.7) && dunWalk(map.dun, x - 0.7, z - 0.7))) continue; // (2.107.0) not in the walls of a floor
+      const SL = map.dress && map.dress.slip; if (SL && (Math.abs(x) < SL.w / 2 + 1 || (Math.abs(x) < 12 && a > 0.3))) continue; // (2.123.0) nothing grows on a slipway
       const L = listsAt(x, z);
       if (!L.decor || !L.decor.length) continue;
       const sp = pick(L.decor, a);

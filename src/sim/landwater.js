@@ -72,7 +72,7 @@ export function landPools(map) {
   const fishing = poolsOf(map, R);
   const LP = LAND_POOLS[look] || (fishing.length ? { kind: 'water', count: 0, size: [4, 6] } : null);
   const pools = [];
-  if (LP) {
+  if (LP && !map.dry) { // (2.123.0) dry: a slipway, with the sea at its foot (sim/battles.js)
     for (const q of fishing) pools.push({ x: q.x, z: q.z, r: q.r * 1.3, turn: 0.7, wob: [2.1, 3.3], fish: true });
     const spots = scatterSpots(map, LP.count * 40 + 1, map.id.length * 337 + 1, { minGap: 2.5 });
     const story = storySpots(map.id);

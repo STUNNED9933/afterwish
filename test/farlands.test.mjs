@@ -58,7 +58,7 @@ ok(new Set(FAR_IDS.map((r) => MAPS[FAR[r].maps[3].id].lairBoss)).size === 8, 'ei
 // ---- the quests and what is written
 for (const r of FAR_IDS) {
   const R = FAR[r], ids = R.maps.map((m) => m.id), qs = Object.entries(QUESTS).filter(([, q]) => q.far === r);
-  ok(qs.length === 8 && qs.every(([, q]) => NPCS[q.giver] && (q.giver === 'wren' || NPCS[q.giver].map === R.town.id) && q.level >= R.from && q.level <= R.from + 19 && q.offer && q.done), `${R.name}: eight quests at its levels, from its own people (and a letter from Wren to send you there)`, qs.map(([id, q]) => `${id}:${q.level}`).join());
+  ok(qs.filter(([, q]) => !q.goal.battle).length === 8 /* (2.123.0: and one of the coast's own battles beside them) */ && qs.every(([, q]) => NPCS[q.giver] && (q.giver === 'wren' || NPCS[q.giver].map === R.town.id) && q.level >= R.from && q.level <= R.from + 19 && q.offer && q.done), `${R.name}: eight quests at its levels, from its own people (and a letter from Wren to send you there)`, qs.map(([id, q]) => `${id}:${q.level}`).join());
   ok(qs.some(([, q]) => q.giver === 'wren' && q.goal.reach === R.town.id && q.level === R.from), `${R.name}: Wren's letter, at ${R.from}`);
   ok(qs.filter(([, q]) => q.goal.kill).every(([, q]) => !q.goal.enemy || ids.some((id) => MAPS[id].roster[q.goal.enemy])), `${R.name}: each asks for enemies that live there`);
   ok(qs.some(([, q]) => q.goal.boss === MAPS[ids[3]].lairBoss), `${R.name}: its story ends at its boss`);

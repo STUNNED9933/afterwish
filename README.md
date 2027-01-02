@@ -164,6 +164,9 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### The boats of Brinemark (2.123.0)
+The sixth battle beside the locals, and the first in the Far Lands (`tide`, src/sim/battles.js; quest Home by Supper from Corra in Brinemark, level 108). Each battle asks something else of you: this one has a net. Every 8 seconds or so the boats throw it where the crowd is thickest near you; whoever is under it cannot move and takes 70% more (`netThrow`, `e.netT`), so drawing them together first is worth it. It is real rope, flung, falling and hauled in again (src/render/netfall.js). The slipway, the surf and the town behind it: `slip`, `surf` and `homes` of a battle's `dress` (src/render/dreamset.js); `dry` keeps a land's own pools off a battlefield. `?try=tide`.
+
 ### A gentler start (2.122.1)
 Four new heroes played from the first minute (`tools/playtest/newplayer.py`) with the Burning unlit: two went down in the meadow at 4 and 5, where a hero used to come at 8. Nine levels of a fifth less harm (`FIRST`, src/sim/world.js), the third step of a class's own story at 5 and not 4, and Pip's two quests pay enough to reach it.
 

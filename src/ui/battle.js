@@ -43,6 +43,17 @@ export const AFTER = {
     ['bt_kestrel', `You got ${n.mine}. I've taught archers for thirty years and I've never said this to anybody, so listen, because I won't say it again. I couldn't have done that. Not ever, not even when I was young.`, { view: 'close', do: 'nod' }],
     ['bt_kestrel', "Help me wake these three up. And then I'm going to climb up there and ring that bell, and I'm going to go on ringing it until every one of them has heard that everybody's in.", { view: 'close', do: 'bow' }],
   ],
+  tide: (n) => [ // (2.123.0)
+    ['', 'The bell stops. All along the slipway they stand still with the water running off them, and every one of them is looking up at the lit windows.', { dark: true }],
+    ['bt_jem', "They're not trying to get past us any more. Skipper, what are they waiting for?", { view: 'close', do: 'no' }],
+    ['bt_pol', "That's Mabry at the front. My dad used to fish with him. He shouted up to his mother that he'd be home by supper, and that was the last anybody heard of him.", { view: 'close', do: 'point' }],
+    ['bt_bess', "They all said that. I say it myself, every time I go out of the door. And my mother used to lay one more place at the table every night, in case somebody was late.", { view: 'close', do: 'sigh' }],
+    ['bt_bess', "Wat, run up and knock on every door. I want bowls, as many as they've got, and whatever's hot.", { view: 'close', do: 'point' }],
+    ['', 'So the town comes down to the water with soup. The drowned sit in a long row on the wet stones with the bowls in their hands, and nobody says very much. When the tide turns they get up and they walk back into the sea.', { dark: true }],
+    ['bt_wat', "They washed up. They've rinsed every single bowl and put them in a pile. My own brother doesn't do that!", { view: 'close', do: 'laugh' }],
+    ['bt_bess', `We got ${n.theirs}, the four of us, and last week I'd have called that a good night. You got ${n.mine}. I was about to lose the whole town, and then you were standing there.`, { view: 'close', do: 'bow' }],
+    ['bt_bess', "They kept looking round at the lighthouse, though. Did you see it? Something out there is calling them in, and they'll be back for as long as it's lit. Please find out what it is. We'll keep the soup on.", { view: 'close', do: 'nod' }],
+  ],
   stair: (n) => [ // (2.120.0)
     ['', "\"Nobody is to wake...\" He stops, and the sword comes down. \"Oh. It's you, isn't it? You've got so tall.\"", { dark: true }],
     ['', "He takes off his helmet, and he kneels. Behind him, all the way down the stair, one landing after another, every one of them is kneeling too.", { dark: true }],
@@ -117,6 +128,7 @@ export function makeBattleUi({ world, hud, sfx, renderer, send, later, lines, se
         case 'fireOut': renderer.keepFx({ type: 'fireOut', x: ev.x, z: ev.z }); if (sfx.fireOut) sfx.fireOut(); { const D = now(); if (D && D.state !== 'watch' && performance.now() - (this.fireAt || 0) > 9000) { this.fireAt = performance.now(); hud.hint('A fire has gone out. Stand beside it to bring it back.', 4); } } break; // (2.118.0)
         case 'fireLit': renderer.keepFx({ type: 'fireLit', x: ev.x, z: ev.z }); if (sfx.fireLit) sfx.fireLit(); break;
         case 'fireBreath': renderer.keepFx(ev); words(BATTLES.fires.big.name, 'Hush...'); if (sfx.fireOut) sfx.fireOut(true); break;
+        case 'netFall': renderer.keepFx(ev); if (sfx.netFall) sfx.netFall(ev.held); { const D = now(); if (D && D.state !== 'watch' && ev.held && !this.netTold) { this.netTold = true; hud.hint('Under the net they cannot move. Hit them now!', 4); } } break; // (2.123.0)
         case 'drumBreak': renderer.keepFx({ type: 'drumBreak', x: ev.x, z: ev.z }); renderer.shake = Math.max(renderer.shake || 0, 0.35); if (sfx.drumBreak) sfx.drumBreak(); { const D = now(); if (D && D.state === 'fight') hud.hint(ev.left ? 'That one has stopped. On to the next!' : 'The drums have stopped. Finish what is left!', 4); } break;
         case 'battleBig': hud.banner(ev.name, ev.sub); sfx.wave(true); renderer.shake = Math.max(renderer.shake || 0, 0.3); break;
         case 'bandDown': renderer.keepFx({ type: 'troopFall', x: ev.x, z: ev.z }); sfx.hurt ? sfx.hurt() : sfx.ui(); break;

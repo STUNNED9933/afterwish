@@ -15741,6 +15741,7 @@ export class World {
     if (e.realm && this.delve && this.delve.floor && !opts.raw && !opts.fielded && p.spec) dmg *= floorEven(p.spec, p.level, !!e.realmBoss); // (2.107.0) sim/floors.js: a floor is by the clock
     if (!e.def.boss && !e.def.dummy && !e.tide && !opts.raw && !this.trial && !opts.fielded /* (2.91.0) a copy of a blow that has had it */) dmg *= crowdFactor(fieldFactor(p.spec, p.level), e.warBig || e.drum || e.rare || e.elite || e.qLead ? 0 : this.companyOf(e)); // (2.54.0) sim/ledger.js: the twelve clear a field as fast as each other
     else if ((e.def.boss || e.def.dummy) && base > 0 && !opts.raw && !opts.fielded && p.spec) dmg *= bossQ(p.spec, p.level, opts.source); // (2.106.0) sim/bossq.js: her Q is a good part of what she does to a boss (a dummy stands for one)
+    if (e.netT > this.time && base > 0 && !opts.raw) dmg *= e.netK || 1; // (2.123.0) under the net (sim/battles.js)
     if (p.fu && base > 0 && opts.source === p.fu.slot && this.time < p.fu.until && !opts.raw) dmg *= p.form ? 1 + (followK(p.spec, p.level) - 1) * FOLLOW_FORM : followK(p.spec, p.level); // (2.122.0) a follow-up move (sim/shieldwork.js comboCast)
     // (1.74.36) a form's finale (sim/forms.js FINALE): its blows hit harder, and each enemy it strikes first loses a share
     // of the health it is missing

@@ -1,7 +1,7 @@
 // (2.94.0) What a dream's place has that no town in the waking world has (src/lives/, PLACE.dress). 'bones': a city built in the ribs of a giant: the ribs over the street, and the washing hung between them.
 import * as THREE from 'three';
 import { heightAt } from './terrain.js';
-import { instanceBuilding } from './buildings.js';
+import { instanceBuilding, placeBuilding } from './buildings.js';
 const V3 = THREE.Vector3, TAU = Math.PI * 2, hash = (n) => { const s = Math.sin(n * 127.1 + 3.7) * 43758.5453; return s - Math.floor(s); }, G = {};
 
 /** Old bone: long grain, pits, cracks and weather stains. Its light and dark is its height as well. */
@@ -86,6 +86,29 @@ function hushSea(clock, { z, deep }) {
     fragmentShader: 'uniform float uT, uI; uniform sampler2D uN; varying vec2 vP; varying vec2 vU; void main() { vec2 q = vP * (0.022 + uI * 0.006) + vec2(uT * 0.008 * (1.0 + uI * 0.5), uT * 0.005); float a = texture2D(uN, q + 0.22 * texture2D(uN, q * 0.7 - uT * 0.006).r).r, k = smoothstep(0.34 + uI * 0.05, 0.66, a); gl_FragColor = vec4(mix(vec3(0.012, 0.012, 0.02), vec3(0.17, 0.18, 0.24), k * k * k * 0.8), (uI < 0.5 ? 0.94 : k * 0.6) * smoothstep(0.0, 0.16, vU.y)); }' }));
     m.position.set(0, 0.25 + i * 1.0, z); m.renderOrder = 3 + i; m.frustumCulled = false; g.add(m); } return g;
 }
+/** (2.123.0) The sea at night, coming in over the sand: dark water, a line of foam that goes up the beach and back, and broken light lying on it. z: where it reaches at its lowest. */
+function surf(clock, { z = 15, deep = 60 }) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(150, deep, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: clock, uZ: { value: z } }, vertexShader: 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+    fragmentShader: `uniform float uT, uZ; varying vec3 vW; float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); } float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+      void main() { vec2 p = vW.xz; float edge = uZ + sin(uT * 0.55) * 1.1 + sin(p.x * 0.22 + uT * 0.3) * 0.7 + (n(p * vec2(0.5, 0.2) + uT * 0.1) - 0.5) * 1.6, d = p.y - edge; if (d < 0.0) discard;
+        float w = n(p * vec2(0.5, 1.5) + vec2(uT * 0.12, -uT * 0.5)) * 0.6 + n(p * vec2(1.3, 3.1) + vec2(-uT * 0.2, -uT * 0.8)) * 0.4, glint = smoothstep(0.62, 0.86, w) * (0.12 + 0.2 * smoothstep(0.0, 14.0, d));
+        float foam = smoothstep(0.55, 0.0, d) * smoothstep(0.3, 0.75, n(p * 3.1 + uT * 0.25) + 0.22 * smoothstep(0.3, 0.0, d)) + smoothstep(0.35, 0.0, abs(d - 3.2 - sin(uT * 0.55 + 1.2) * 0.9 - n(p * 0.35) * 1.6)) * smoothstep(0.45, 0.75, n(p * 2.1 - uT * 0.2)) * 0.6;
+        vec3 c = mix(vec3(0.02, 0.05, 0.075), vec3(0.004, 0.012, 0.03), smoothstep(0.0, 9.0, d)) + vec3(0.3, 0.42, 0.6) * glint; c = mix(c, vec3(0.36, 0.44, 0.52), clamp(foam, 0.0, 1.0) * 0.8); gl_FragColor = vec4(c, mix(0.62, 0.97, smoothstep(0.0, 5.0, d))); }` }));
+  m.position.set(0, 0.16, z - 5 + deep / 2); m.renderOrder = 2; m.frustumCulled = false; return m;
+}
+/** (2.123.0) A slipway: big worn stones going down into the water, with the two wooden runs that the boats are dragged up on. */
+function slipway({ w, from, to }) {
+  if (!G.slip) { const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'); let s = 7; const r = () => ((s = (s * 16807) % 2147483647) / 2147483647); x.fillStyle = '#4b5157'; x.fillRect(0, 0, 1024, 1024);
+    const rows = []; for (let y = 0; y < 1024;) { let h = 52 + r() * 22; if (1024 - y - h < 50) h = 1024 - y; rows.push([y, h]); y += h; }
+    for (const [y, h] of rows) { const cuts = []; for (let q = 0; q < 1024;) { let k = 62 + r() * 78; if (1024 - q - k < 60) k = 1024 - q; cuts.push([q, k]); q += k; } const off = r() * 90;
+      for (const [q, k] of cuts) for (const X of [q - off, q - off + 1024]) { const S = s, v = 104 + r() * 40, cx = X + k / 2, cy = y + h / 2; x.fillStyle = `rgb(${v * (0.94 + r() * 0.08) | 0},${v | 0},${v * (0.98 + r() * 0.08) | 0})`; x.beginPath(); for (let i = 0; i <= 14; i++) { const a = (i / 14) * 6.2832, co = Math.cos(a), si = Math.sin(a), m = Math.max(Math.abs(co), Math.abs(si)) ** 0.82; const px = cx + (co / m) * (k / 2 - 3.2) * (0.97 + 0.06 * (i % 14 ? r() : 0.5)), py = cy + (si / m) * (h / 2 - 3.2) * (0.97 + 0.06 * (i % 14 ? r() : 0.5)); if (i) x.lineTo(px, py); else x.moveTo(px, py); } x.fill();
+        x.save(); x.clip(); for (let i = 0; i < 26; i++) { x.fillStyle = r() > 0.5 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)'; x.beginPath(); x.ellipse(X + r() * k, y + r() * h, 2 + r() * 13, 1.5 + r() * 5, r() * 3, 0, 7); x.fill(); } x.strokeStyle = 'rgba(255,255,255,0.1)'; x.lineWidth = 3; x.beginPath(); x.moveTo(X + 8, y + 5); x.lineTo(X + k - 8, y + 5); x.stroke(); if (r() > 0.72) { x.fillStyle = 'rgba(58,84,58,0.32)'; x.beginPath(); x.ellipse(X + r() * k, y + h - 4, 14 + r() * 22, 5 + r() * 6, 0, 0, 7); x.fill(); } x.restore(); if (X < 0) s = S; } }
+    G.slip = new THREE.CanvasTexture(c); G.slip.colorSpace = THREE.SRGBColorSpace; G.slip.wrapT = G.slip.wrapS = THREE.RepeatWrapping; G.slip.anisotropy = 8;
+    const d = document.createElement('canvas'); d.width = 64; d.height = 512; const y = d.getContext('2d'); for (let k = 0; k < 2; k++) { const v = 96 + r() * 22; y.fillStyle = '#17110b'; y.fillRect(0, k * 256, 64, 256); y.fillStyle = `rgb(${v * 1.1 | 0},${v * 0.86 | 0},${v * 0.66 | 0})`; y.fillRect(0, k * 256 + 2, 64, 252); for (let i = 0; i < 26; i++) { y.fillStyle = r() > 0.35 ? 'rgba(24,14,6,0.22)' : 'rgba(255,240,214,0.1)'; y.fillRect(r() * 64, k * 256 + 2, 1 + r() * 3, 252); } y.fillStyle = '#26241f'; for (const o of [20, 236]) for (const X of [18, 46]) { y.beginPath(); y.arc(X, k * 256 + o, 4, 0, 7); y.fill(); } } G.run = new THREE.CanvasTexture(d); G.run.colorSpace = THREE.SRGBColorSpace; G.run.wrapT = THREE.RepeatWrapping; G.run.anisotropy = 8; }
+  const L = to - from, g = new THREE.Group(), t = G.slip.clone(), q = G.run.clone(); t.needsUpdate = q.needsUpdate = true; t.repeat.set(1, L / w); q.repeat.set(1, L / 6);
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, L), new THREE.MeshStandardMaterial({ map: t, roughness: 0.66, metalness: 0 })); m.position.set(0, -0.19, (from + to) / 2); m.receiveShadow = true; g.add(m);
+  const wood = new THREE.MeshStandardMaterial({ map: q, roughness: 0.8 }); for (const X of [-0.21, 0.21]) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.3, L), wood); b.position.set(X * w, -0.06, (from + to) / 2); b.receiveShadow = b.castShadow = true; g.add(b); } return g;
+}
 /** (2.111.0) A ballroom's floor over the paving: polished squares, a gold star let into the middle, and the lamps lying in it. */
 function ballFloor(clock, { size = 21, z = 0 }) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(size, size, 1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { uT: clock }, vertexShader: 'varying vec3 vW; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
@@ -132,7 +155,7 @@ export function dressDream(R, D) {
   if (D.mirror) set.add(bigMirror(R.windClock, D.mirror));
   if (D.baby) set.add(bundle(R.windClock, D.baby));
   if (D.ley) set.add(leyLines(R.windClock, D.ley));
-  if (D.gate) set.add(gateDoors(...D.gate)); if (D.hush) set.add(hushSea(R.windClock, D.hush));
+  if (D.gate) set.add(gateDoors(...D.gate)); if (D.hush) set.add(hushSea(R.windClock, D.hush)); if (D.surf) set.add(surf(R.windClock, D.surf)); if (D.slip) set.add(slipway(D.slip)); for (const [id, x, z, rot, w] of D.homes || []) placeBuilding(id, { x, z, rot, fw: w, fd: w }).then((b) => { if (b && set.parent) { b.traverse((o) => { if (o.isMesh) o.castShadow = o.receiveShadow = true; }); set.add(b); } });
   for (const [key, name, x, z, o] of D.hidden || []) { let h = set.getObjectByName('dream-' + key); if (!h) { h = new THREE.Group(); h.name = 'dream-' + key; set.add(h); } R.placeProp(name, h, { x, z, ...o }); } // (what is only there from some moment on: d.show)
   for (const [name, x, z, o] of D.props || []) R.placeProp(name, g, { x, z, ...o });
 }

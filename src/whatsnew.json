@@ -1,5 +1,14 @@
 [
  {
+  "version": "2.123.0",
+  "title": "The boats of Brinemark",
+  "items": [
+   "A new battle beside the locals, at level 108: Corra in Brinemark has it. Her name for it is Home by Supper.",
+   "The boats fight with a net. Draw a crowd together, wait for the throw, and hit whoever is under it: they cannot move.",
+   "Once it is won, the slipway can be your night on the watch too."
+  ]
+ },
+ {
   "version": "2.122.1",
   "title": "A gentler start",
   "items": [

@@ -16,8 +16,8 @@ const NIGHT_K = { many: { n: 1.5, hp: 0.68 }, heavy: { n: 0.62, hp: 1.6 }, quick
 // (2.122.0) How much tougher they are on a night, by the hero's level, so that it is the couple of minutes the board speaks of: a hero of 60 held the Dusk Gate in 20 seconds, with every key they have by then. tools/nightfit.mjs --fit writes it: [level, by battle].
 export const NIGHT_LEVELS = [10, 30, 60, 100, 150, 200];
 // @night-table
-export const NIGHT_HP = { dusk: [6.5, 9.2, 37, 120, 900, 2030], drum: [6, 6, 12, 32, 300, 508], fires: [3.3, 3.3, 6.6, 22.7, 201, 386], roof: [5.38, 5.38, 5.38, 10.8, 89.1, 204], stair: [2.31, 2.31, 2.31, 4.61, 50, 80] };
-export const NIGHT_BITE = { dusk: [1.3, 2.7, 2.7, 4.05, 10.9, 14.6], drum: [1, 1, 1, 2.03, 4.05, 7.38], fires: [1.08, 1.08, 1.08, 1.82, 2.7, 9.96], roof: [0.81, 0.81, 0.81, 0.81, 2.46, 3.65], stair: [1, 1, 1, 1, 2.7, 5.47] };
+export const NIGHT_HP = { dusk: [6.5, 9.2, 37, 120, 900, 2030], drum: [6, 6, 12, 32, 300, 508], fires: [3.3, 3.3, 6.6, 22.7, 201, 386], roof: [5.4, 5.4, 5.4, 10.8, 89.1, 204], tide: [2.66, 2.66, 2.66, 2.66, 5.32, 10.5], stair: [2.31, 2.31, 2.31, 4.61, 50, 80] };
+export const NIGHT_BITE = { dusk: [1.3, 2.7, 2.7, 4.05, 10.9, 14.6], drum: [1, 1, 1, 2.03, 4.05, 7.38], fires: [1.08, 1.08, 1.08, 1.82, 2.7, 9.96], roof: [0.81, 0.81, 0.81, 0.81, 2.46, 3.65], tide: [1.08, 1.08, 1.08, 1.08, 1.08, 1.16], stair: [1, 1, 1, 1, 2.7, 5.47] };
 // @night-end
 /** Between two levels by ratio: both lines rise many times over. */
 const nightAt = (T, level) => { const L = NIGHT_LEVELS; if (!T) return 1; if (!(level > L[0])) return T[0]; for (let i = 1; i < L.length; i++) if (level <= L[i]) return T[i - 1] * dPow(T[i] / T[i - 1], (level - L[i - 1]) / (L[i] - L[i - 1])); return T[L.length - 1]; };
@@ -225,6 +225,42 @@ export const BATTLES = {
     big: { type: 'courtguard', name: 'The Captain of the Guard', hp: 60, size: 1.35, dmg: 1.1, from: [28, 0], share: 0, last: "Nobody is to wake... oh. It's you, isn't it? You've got so tall." },
     pay: { exp: 0.6, gold: 5000 },
   },
+  // (2.123.0) Level 108, at Brinemark. People with a net and not much else, and a fifth kind of fight: they throw it over the thickest of the crowd, and what is under it cannot move and takes more (`net`). They hold, and the hero strikes
+  tide: {
+    name: 'The Slipway', look: 'tidewrack', level: 108, radius: 30, quest: 'sm_supper', song: 'l_fight', start: [1.6, -8.6], dry: true, cloth: 0.5, role: ['Skipper of the Brinemark boats', 'Of the Brinemark boats'],
+    sub: 'Hold the slipway with the net',
+    words: { team: 'The boats, all four', all: 'boats', held: 'The slipway is held', lost: 'They walked past you', lostSub: 'They went up through the town, trying every door. By the morning they were gone.', home: 'Back up to the town', go: 'Get in front of the net. Go!', big: 'He has the bell', more: 'More of them, out of the water.' },
+    mood: 'bluehour', road: [[0, -15], [0.4, -6], [-0.5, 4], [0, 14]],
+    net: { first: 5, every: 8.5, r: 4.8, hold: 3.4, more: 0.7 },
+    dress: { surf: { z: 15 }, slip: { w: 13, from: -14, to: 20 }, homes: [['home_a_blue', -13.5, -20, 0.25, 9], ['tavern_blue', -2.5, -22, 0, 11], ['home_b_blue', 9.5, -20.5, -0.2, 9], ['home_a_blue', 20, -17, -0.6, 9], ['home_b_blue', -23, -16, 0.7, 9]], fires: [[-6.6, -9.6, 1.05, 0.9], [6.6, -9.6, 1.05, 0.9]],
+      props: [['firepit', -6.6, -9.6, { h: 1.6 }], ['firepit', 6.6, -9.6, { h: 1.6 }], ['dock', -13.5, 11, { w: 9, rot: 1.57 }], ['dock', 13.5, 11, { w: 9, rot: 1.57 }], ['ghostship', 9, 25, { w: 17, rot: 0.5 }], ['lantern', -12.5, 4.5, { h: 2.4 }], ['lantern', 12.5, 4.5, { h: 2.4 }], ['bench', -10.5, -10, { w: 2.2, rot: 0.2 }]] },
+    band: [
+      { id: 'bess', name: 'Skipper Bess', cls: 'warrior', gender: 'f', rar: 2, body: 'f_bess', post: [0, -1.6], k: 3.4, hp: 3, lead: true },
+      { id: 'pol', name: 'Old Pol', cls: 'warrior', gender: 'm', rar: 1, body: 'f_pol', post: [4.6, -2.2], k: 1.6, hp: 1.3 },
+      { id: 'jem', name: 'Jem', cls: 'rogue', gender: 'm', rar: 1, body: 'f_jem', post: [-4.6, -2.2], k: 1.8, hp: 1.2 },
+      { id: 'wat', name: 'Wat', cls: 'archer', gender: 'm', rar: 0, body: 'f_wat', post: [-1.8, -6.2], k: 1.3, hp: 1 },
+    ],
+    watch: [
+      { t: 0, view: [0, 7, 1.02, 0.42], wave: [7, 0, 18.5, 5, 0.3], go: 2 },
+      { t: 0.5, say: ['', 'At low water the drowned come up the beach at Brinemark, and they walk towards the town as if they were going home.'] },
+      { t: 4.9, view: ['bess', 0.58, 0.5], say: ['bess', "Seven tonight. Jem, Pol, take the ends of it. Let them walk right onto it, and... haul!"] },
+      { t: 6.6, view: [0, 3.4, 0.74, 0.44], net: [0, 3.2], go: 60 },
+      { t: 12.1, view: ['jem', 0.54, 0.5], act: { jem: 'proud', pol: 'laugh', wat: 'clap', bess: 'nod' }, say: ['jem', "The whole lot in one go! Did you see that, Skipper? Not one of them got past us!"] },
+      { t: 15.3, view: ['pol', 0.54, 0.5], act: { pol: 'nod' }, say: ['pol', "Forty years I've worked that net, and it's never once let me down."] },
+      { t: 18.1, view: [0, 9, 1.05, 0.42], go: 3, say: ['', "Out past the wrecks, in the dark, a ship's bell begins to ring."] },
+      { t: 21.2, wave: [34, 0, 15, 20, 0.85], view: [0, 7, 1.04, 0.42], say: ['wat', "That's the Margery's bell. Skipper, she's at the bottom of the bay. Who's ringing it?"] },
+      { t: 24.8, view: [0, 1, 0.8, 0.46], net: [3.6, 3], go: 7, say: ['pol', "There's too many on the line! It's going to go. Let go of it, Jem, let go!"] },
+      { t: 28, view: ['jem', 0.56, 0.5], fall: 'pol', say: ['jem', "Pol's down! Skipper, I can't hold this by myself!"] },
+      { t: 31, view: ['bess', 0.52, 0.5], fall: 'jem', turn: 'bess', say: ['bess', "You! Can you fight? Then get in front of us. We'll throw it and you hit them, and don't you stop until that bell does!"] },
+      { t: 34.8, end: true },
+    ],
+    fight: [{ n: 16, at: 12, vs: 0.3 }, { n: 20, at: 8, vs: 0.3 }, { n: 22, at: 7, vs: 0.3 }],
+    from: [[0, 15, 20], [-18, 12, 8], [18, 12, 8]],
+    foes: ['brineborn', 'brineborn', 'tidewife', 'brineborn'], hp: 195, bite: 5,
+    barks: [[4, 'jem', "When the net's on them, hit them! They can't do a thing under there!"], [20, 'bess', "Bring them together if you can! I can only throw it where they're thick!"], [38, 'pol', "I'm all right. I'm only sitting down because I want to."], [54, 'wat', "That bell's slowing down. It is, isn't it? It's slowing down!"]],
+    big: { type: 'brineborn', name: "The Margery's Mate", hp: 10, size: 1.6, dmg: 1.4, from: [0, 15], share: 0.25, say: ['bess', "That's him. He's the one with the bell. This one's mine!"], after: ['bess', "He's too heavy for me. You finish it!"], last: 'Are we late? She said that she would keep it warm.' },
+    pay: { exp: 0.5, gold: 5200 },
+  },
 };
 export const BATTLE_IDS = Object.keys(BATTLES);
 /**
@@ -250,7 +286,7 @@ const r2 = (v) => Math.round(v * 100) / 100, dist = (a, b) => dHypot(a.x - b.x, 
 export function buildBattleMap(D) {
   const B = BATTLES[D.battle] || BATTLES.dusk, L = MAPS[B.look] || MAPS.greenwood;
   const def = { name: B.name, theme: L.theme, radius: B.radius, level: B.level, levelSpan: 0, roster: {}, spawns: 0, trees: 26, rocks: 5, houses: 0, boss: null, portals: [{ to: MAPS[D.from] ? D.from : 'town', angle: (B.face ?? Math.PI / 2) + Math.PI }] };
-  const map = buildMap('delve', { def, key: `battle:${D.battle}` }); map.id = 'delve'; map.realm = true; map.battle = D.battle; map.dress = B.dress; map.mood = B.mood; map.road = B.road; map.song = B.song; map.portals = [];
+  const map = buildMap('delve', { def, key: `battle:${D.battle}` }); map.id = 'delve'; map.realm = true; map.battle = D.battle; map.dress = B.dress; map.mood = B.mood; map.road = B.road; map.song = B.song; map.portals = []; map.dry = !!B.dry;
   const clear = (o) => Math.abs(o.x) < (B.face === 0 ? 31 : 25) && o.z > -15 && o.z < (B.face === 0 ? 15 : 24); map.obstacles = map.obstacles.filter((o) => o.kind !== 'npc' && !clear(o) && o.z > -16); map.centre = { x: B.start[0], z: B.start[1], facing: B.face ?? Math.PI / 2 };
   if (B.dress.wall) map.obstacles.push({ kind: 'none', shape: 'box', x: 0, z: -14.6, hw: 34, hd: 1.6, rot: 0, r: 35 }); for (const [x, z, hw, hd] of B.block || []) map.obstacles.push({ kind: 'none', shape: 'box', x, z, hw, hd, rot: 0, r: dHypot(hw, hd) });
   return map;
@@ -344,7 +380,16 @@ export const battleMethods = {
   bandBy(id) { return (this.delve.band || []).find((f) => f.id === id); },
   bandDown(f) { if (!f || f.down) return; f.down = true; f.hp = 0; f.moving = false; this.emit('bandDown', { id: f.id, name: f.name, x: f.x, z: f.z }); },
   battleSay(s, scene) { if (!s) return; const f = s[0] && this.bandBy(s[0]); if (f && f.down && scene === false) { /* (from where they sit) */ } this.emit('battleSay', { who: s[0], name: f ? f.name : '', text: s[1], scene: !!scene }); },
-  battleBeat(S) { if (S.go) this.delve.go = S.go; if (S.drum !== undefined) { const e = this.enemyById(this.delve.drums[S.drum]); if (e && !e.dead) this.killEnemy(e, null); } if (S.fire !== undefined) this.fireSet(S.fire, 0); if (S.wave) { const [n, x, z, w, hp] = S.wave; this.battleLot(n, [x, z, w], hp, 1); } if (S.fall) this.bandDown(this.bandBy(S.fall)); if (S.spent) { const f = this.bandBy(S.spent); if (f) { f.k = 1.2; f.spent = true; } } if (S.act || S.turn) this.emit('bandAct', { act: S.act || {}, turn: S.turn || null }); if (S.view) this.delve.view = S.view; if (S.say) this.battleSay(S.say, true); if (S.end) this.battleYours(); },
+  /** (2.123.0) The net goes over whoever is thickest near the hero (or where the scene says): they stand still under it and take more (world.js hitEnemy, `netT`). */
+  netThrow(at) {
+    const D = this.delve, N = BATTLES[D.battle].net, foes = this.enemies.filter((e) => e.war && !e.dead && !e.rear && e.state !== 'spawn'); let best = at && { x: at[0], z: at[1] }, n = 0;
+    if (!best) for (const c of foes) { let k = 0; for (const o of foes) if (dist(c, o) < N.r) k += o.warBig ? 0.5 : 1; for (const h of this.heroes) if (h.player && !h.player.dead && dist(c, h.player) < 9) { k += 1.5; break; } if (k > n) { n = k; best = c; } }
+    if (!best || (!at && n < 3)) return false; const x = best.x, z = best.z; let held = 0;
+    for (const e of foes) if (dHypot(e.x - x, e.z - z) < N.r + e.radius) { const t = N.hold * (e.warBig ? 0.4 : 1); this.stun(e, t); e.netT = this.time + t; e.netK = 1 + N.more; e.warW = 0; held++; }
+    this.emit('netFall', { x: r2(x), z: r2(z), r: N.r, secs: N.hold, held, by: D.band.filter((f) => !f.down).slice(0, 2).map((f) => [r2(f.x), r2(f.z)]) }); return true;
+  },
+  netStep(dt) { const D = this.delve, N = BATTLES[D.battle].net; if (!N || (D.state !== 'fight' && D.state !== 'big')) return; D.netT = (D.netT ?? N.first) - dt; if (D.netT > 0) return; D.netT = this.netThrow() ? N.every : 0.5; },
+  battleBeat(S) { if (S.net) this.netThrow(S.net); if (S.go) this.delve.go = S.go; if (S.drum !== undefined) { const e = this.enemyById(this.delve.drums[S.drum]); if (e && !e.dead) this.killEnemy(e, null); } if (S.fire !== undefined) this.fireSet(S.fire, 0); if (S.wave) { const [n, x, z, w, hp] = S.wave; this.battleLot(n, [x, z, w], hp, 1); } if (S.fall) this.bandDown(this.bandBy(S.fall)); if (S.spent) { const f = this.bandBy(S.spent); if (f) { f.k = 1.2; f.spent = true; } } if (S.act || S.turn) this.emit('bandAct', { act: S.act || {}, turn: S.turn || null }); if (S.view) this.delve.view = S.view; if (S.say) this.battleSay(S.say, true); if (S.end) this.battleYours(); },
   /** The scene is over, or has been skipped: the same ground either way. */
   battleYours() {
     const D = this.delve, B = BATTLES[D.battle]; D.state = 'fight'; D.view = null; D.clock = 0; for (const h of this.heroes) { h.player.sceneT = 0; this.as(h, (p) => this.safeArrive(p)); }
@@ -355,7 +400,7 @@ export const battleMethods = {
     const D = this.delve, B = BATTLES[D.battle], all = this.heroes.map((h) => h.player).filter(Boolean); if (!B) return; if (D.inHere && D.inHere.length < this.heroes.length) this.battleJoin(); D.clock += dt; if (B.dress.wall) for (const p of all) if (p.z < -12.2) p.z = -12.2; /* (nobody blinks over the wall) */
     if (D.state === 'hold') { for (const p of all) p.sceneT = 0.5; if (D.clock < BATTLE.ready) return; D.state = 'watch'; D.clock = 0; }
     if (D.state === 'watch') { for (const p of all) { p.sceneT = 0.5; p.moveTarget = null; p.targetId = null; p.autoAcquire = false; } while (D.state === 'watch' && D.at < B.watch.length && B.watch[D.at].t <= D.clock) this.battleBeat(B.watch[D.at++]); }
-    this.bandStep(dt); this.battleCount(); this.drumStep(dt); this.fireStep(dt); this.stageStep(); if (B.raise && !D.raised && D.state !== 'watch' && D.mine >= B.raise[0]) { D.raised = true; for (const f of D.band) if (f.down) { f.down = false; f.hp = f.maxHp * 0.6; this.emit('bandHeal', { id: f.id, x: r2(f.x), z: r2(f.z) }); } }
+    this.bandStep(dt); this.battleCount(); this.drumStep(dt); this.netStep(dt); this.fireStep(dt); this.stageStep(); if (B.raise && !D.raised && D.state !== 'watch' && D.mine >= B.raise[0]) { D.raised = true; for (const f of D.band) if (f.down) { f.down = false; f.hp = f.maxHp * 0.6; this.emit('bandHeal', { id: f.id, x: r2(f.x), z: r2(f.z) }); } }
     if (D.state === 'fight') {
       const up = this.enemies.reduce((n, e) => n + (e.war && !e.dead && !e.drum && !e.rear ? 1 : 0), 0), next = B.fight[D.lot + 1];
       if (next && up <= next.at) { D.lot++; const nn = lot(D, next.n); for (let i = 0; i < B.from.length; i++) this.battleLot(Math.floor(nn / B.from.length) + (i < nn % B.from.length ? 1 : 0), B.from[(i + D.lot) % B.from.length], 1, next.vs); this.emit('battleLot', { n: D.lot + 1 }); }

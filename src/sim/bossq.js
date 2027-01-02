@@ -33,8 +33,11 @@ export function qShare(spec, level) {
   for (let i = 1; i < R.length; i++) if (level <= R[i].level) return T[i - 1] + ((T[i] - T[i - 1]) * (level - R[i - 1].level)) / (R[i].level - R[i - 1].level);
   return T[R.length - 1];
 }
+/** Whose Limit Break gives nothing away to Q while it lasts: with the rest of it a third less, these were worth a hundredth more pressed than left alone (test/pathkit.test.mjs). */
+const KEEP = new Set(['sharpshooter', 'windrunner', 'frostbinder']);
 /** What a blow of `source` deals a boss, of what it would: its Q more, all else a little less. A path whose Q is a quarter already is left alone. */
 export function bossQ(spec, level, source, form = false) { // form: in a Limit Break, where Q is pressed as fast as it comes and is its strongest already: a third of the gain (a Berserker felled Vesper in 25 s)
   if (!BOSS_Q.on || !spec) return 1; const s = qShare(spec, level), t = Math.min(BOSS_Q.target, s * BOSS_Q.most); if (!(s > 0) || s >= t) return 1;
-  return source === 'q' ? (form && spec !== 'windrunner' /* (Stormborne is half of his fight, and his Q has no form of its own there) */ ? 1 + (t / s - 1) / 3 : t / s) : (1 - t) / (1 - s);
+  if (form && KEEP.has(spec)) return source === 'q' ? 1 + (t / s - 1) * (spec === 'windrunner' ? 1 : 2 / 3) : 1;
+  return source === 'q' ? (form ? 1 + (t / s - 1) / 3 : t / s) : (1 - t) / (1 - s);
 }

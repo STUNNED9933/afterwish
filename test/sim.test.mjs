@@ -6436,7 +6436,7 @@ check('Toggles (1.8.5; 2.81.0: the Oath is a Limit Break, and ends at a map\'s e
   check('Chapter 2: the Tear stays shut until the Telling Glass', w.map.id === 'glade');
   // the whole of Acts I and II, in order: every quest opens only after the one before, and each has a giver who is in Sunmere
   const chain = Object.keys(QUESTS).filter((id) => QUESTS[id].ch2);
-  check('Chapter 2: thirty-seven quests (Act I twelve, Act II nine, Act III eight, Act IV eight), one after another, each from someone in Sunmere', chain.length === 37 && chain.every((id, i) => (i === 0 ? !QUESTS[id].after : QUESTS[id].after === chain[i - 1]) && NPCS[QUESTS[id].giver] && NPCS[QUESTS[id].giver].map === 'sunmere'), chain.join(' > '));
+  check('Chapter 2: thirty-eight quests (Act I thirteen: 2.124.0, Hold the Line, Act II nine, Act III eight, Act IV eight), one after another, each from someone in Sunmere', chain.length === 38 && chain.every((id, i) => (i === 0 ? !QUESTS[id].after : QUESTS[id].after === chain[i - 1]) && NPCS[QUESTS[id].giver] && NPCS[QUESTS[id].giver].map === 'sunmere'), chain.join(' > '));
   // Ilse is gone once the Tear is over; Thessaly comes once it is
   for (const id of chain.slice(0, chain.indexOf('l_vesper'))) p.quests[id] = { s: 'done', n: 1 };
   check('Chapter 2: before the Tear, Ilse is home and Thessaly is not yet', w.npcHere('ilse') && !w.npcHere('thessaly'));

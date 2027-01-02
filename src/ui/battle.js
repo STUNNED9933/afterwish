@@ -53,7 +53,7 @@ export const AFTER = {
     ['bt_rowan', "A year ago I stood right here and told this lot that nobody was to do anything clever until you were safe. I've been saying \"stay behind us\" ever since. I don't think I'll be saying it any more.", { view: 'close', do: 'bow' }],
     ['bt_juni', "Rowan, are you crying?", { view: 'close' }],
     ['bt_rowan', "It's the ash. This whole place is full of ash.", { view: 'close', do: 'no' }],
-    ['bt_sorrel', "What did she mean, though? \"She said that you would come by yourself.\" Who said?", { view: 'close' }],
+    ['bt_sorrel', "What did he mean, though? \"She said that you would come by yourself.\" Who said?", { view: 'close' }],
     ['bt_ilse', "Somebody who knows our friend better than we do, and I don't like it at all. We'll worry about it after breakfast. Come on, everybody up.", { view: 'close', do: 'sigh' }],
   ],
   tide: (n) => [ // (2.123.0)

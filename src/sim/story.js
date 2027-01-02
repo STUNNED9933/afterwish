@@ -1987,7 +1987,7 @@ export const QUESTS = {
     reward: { exp: 0, gold: 40000, keys: 5, tickets: 7, dust: 30, item: 6 },
   },
   l_cairn: {
-    giver: 'corve', level: 100, ch2: true, after: 'l_vesper', name: 'Word Gets Around: The Walking Cairn', goal: { kill: 1, boss: 'cairnlord' },
+    giver: 'corve', level: 100, ch2: true, after: 'l_line', name: 'Word Gets Around: The Walking Cairn', goal: { kill: 1, boss: 'cairnlord' },
     offer: "The Guild has your name on its books now. You earned it by what you've done, and not by what the glass said. I wrote it in myself.\n\nThree contracts within a day's walk of Sunmere. First: the cairn on Cairnfold that walks. It's stopped staring at the town. It's started walking towards it.",
     done: "Ash packed into the gaps between its stones, like mortar. Somebody built that thing.\n\nThe second contract's on the Brightwater road. The thornhogs out there have gone strange.",
     reward: { exp: 0, gold: 32000, keys: 5, tickets: 6, dust: 25, item: 6 },

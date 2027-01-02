@@ -463,7 +463,7 @@ export const battleMethods = {
   /** (2.121.0) A hero's last life here is gone. With nobody left who has one, the battle is lost: the card says so, and it can be tried again on the spot. (Until now nothing ended it: they woke up in the town, without a word, and walked back.) With a friend still on their feet they get up and fight on. */
   battleSpent() { if (this.heroes.every((h) => !(h.player && h.player.bossLives > 0))) this.battleEnd(false); },
   battleEnd(won) {
-    const D = this.delve, B = BATTLES[D.battle]; if (D.state === 'done') return; D.state = 'done'; D.won = won; for (const e of this.enemies) if (e.war && !e.dead) { e.dead = true; e.hp = 0; e.noLoot = true; e.deadT = 0; } this.projectiles = this.projectiles.filter((q) => q.owner !== 'enemy'); this.telegraphs = [];
+    const D = this.delve, B = BATTLES[D.battle]; if (D.state === 'done') return; D.state = 'done'; D.won = won; if (won && B.guard) D.sewn = 1; for (const e of this.enemies) if (e.war && !e.dead) { e.dead = true; e.hp = 0; e.noLoot = true; e.deadT = 0; } this.projectiles = this.projectiles.filter((q) => q.owner !== 'enemy'); this.telegraphs = [];
     if (won && B.big.last) this.emit('battleSay', { who: '', name: B.big.name, text: B.big.last, scene: false });
     if (won) for (const f of D.band) { f.down = false; f.hp = Math.max(f.hp, Math.round(f.maxHp * 0.3)); f.moving = false; }
     if (D.fires) D.kept = D.fires.filter((v) => v > 0).length;

@@ -59,7 +59,7 @@ for (const t of TRY_NEW.filter((x) => x.lands)) for (const as of [t.spec, 'bulwa
   if (t.lands === 'job2' && as === t.spec) ok(!w.player.spec && w.player.level === 30 && !!onMind(w) && !!onMind(w).quest, `${t.id}: the 2nd Job is on their mind`, JSON.stringify(onMind(w)));
   if (t.lands === 'glimmer') { ok(w.map.id === 'greenwood' && w.interactables().some((o) => o.id === 'green2' && Math.hypot(o.x - w.player.x, o.z - w.player.z) < 1.8), `${t.id} as ${as}: beside the glimmer`, w.map.id); }
   if (t.lands === 'top') ok(w.map.id === 'skyroad' && w.player.level === 200, `${t.id} as ${as}: on the Sky Road at 200`, w.map.id);
-  if (t.lands === 'packs') ok(w.map.id === 'palekeep' && w.enemies.filter((e) => !e.dead && e.pack).length > 20, `${t.id} as ${as}: packs in the Pale Keep`, w.enemies.length);
+  if (t.lands === 'packs') ok(w.map.id === t.map && w.enemies.filter((e) => !e.dead && e.pack).length > 20 /* (2.127.0) the crowd is in Gloomcap Hollow */, `${t.id} as ${as}: packs in ${t.map}`, w.enemies.length);
   if (t.lands === 'lacuna') ok(w.map.id === 'glade' && w.player.level === 176, `${t.id} as ${as}: in the glade at 176`, w.map.id);
   if (t.lands === 'roads') ok(w.map.id === t.map && w.patrol && w.patrol.band.length === 2 && Math.hypot(w.patrol.band[0].x - w.player.x, w.patrol.band[0].z - w.player.z) < 11, `${t.id}: on the road, two of the watch in sight`, `${w.map.id} ${w.patrol && Math.hypot(w.patrol.band[0].x - w.player.x, w.patrol.band[0].z - w.player.z)}`); // (2.115.0)
   if (t.lands === 'battle') ok(w.delve && w.delve.battle && w.delve.band.length >= 1, `${t.id}: at the gate, with the watch`, w.map.id); // (2.114.0)

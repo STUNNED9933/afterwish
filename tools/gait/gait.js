@@ -205,8 +205,8 @@ window.gait = async (targetUrl, styleName, height = 2.0, speed = 2.0, fps = 30, 
       const thighDir = u.clone().multiplyScalar(Math.cos(alpha)).add(kf.clone().multiplyScalar(Math.sin(alpha)));
       const knee = Hj.clone().add(thighDir.clone().multiplyScalar(L1));
       const calfDir = Hj.clone().add(d).sub(knee).normalize();
-      W[side + '_Thigh'] = frame(thighDir, fw);
-      const hinge = new THREE.Vector3().crossVectors(fw, Y).normalize(); // the knee's axis: a calf folded past level is still the right way round (2.126.2)
+      const hinge = new THREE.Vector3().crossVectors(fw, Y).normalize(); // the knee's axis: a calf folded past level, or a thigh lifted to it, is still the right way round (2.127.1)
+      W[side + '_Thigh'] = frame(thighDir, new THREE.Vector3().crossVectors(thighDir.clone().negate(), hinge));
       W[side + '_Calf'] = frame(calfDir, new THREE.Vector3().crossVectors(calfDir.clone().negate(), hinge));
       const th = footPitch(ph);
       W[side + '_Foot'] = R(Z, th);

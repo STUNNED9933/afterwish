@@ -40,7 +40,7 @@ export const PACK_Q = {
   soulstitcher: [1.4, 1, 1, 1, 1, 1],
 };
 // @packq-end
-export function packQ(spec, level) { const T = PACK_Q[spec], R = LEDGER_RUNGS; if (!T || !(level >= 30)) return 1; if (!(level > R[0].level)) return T[0]; for (let i = 1; i < R.length; i++) if (level <= R[i].level) return T[i - 1] + ((T[i] - T[i - 1]) * (level - R[i - 1].level)) / (R[i].level - R[i - 1].level); return T[R.length - 1]; }
+export function packQ(spec, level) { const T = PACK_Q[spec], R = LEDGER_RUNGS; if (!T || !(level >= 30) || !BOSS_Q.on) return 1; if (!(level > R[0].level)) return T[0]; for (let i = 1; i < R.length; i++) if (level <= R[i].level) return T[i - 1] + ((T[i] - T[i - 1]) * (level - R[i - 1].level)) / (R[i].level - R[i - 1].level); return T[R.length - 1]; }
 /** A path's Q, of all it does to a boss, before any of this: the line between two rungs. */
 export function qShare(spec, level) {
   const T = Q_SHARE[spec], R = LEDGER_RUNGS; if (!T) return BOSS_Q.target; if (!(level > R[0].level)) return T[0];

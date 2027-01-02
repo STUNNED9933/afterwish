@@ -8755,7 +8755,7 @@ export class Renderer {
     const day = !(world.tide && world.tide.state === 'on');
     if ((!day || !(world.map && world.map.id === 'wishkeep')) && this.heroLife && this.heroLife.size) this.heroLife.clear(); // (the night: to their posts, as the game has them; 0.99.1: and nothing kept from a visit before)
     for (const t of world.troops || []) {
-      const it = { pid: 'troop:' + t.id, cls: t.cls, x: t.x, z: t.z, px: t.px, pz: t.pz, facing: t.facing, moving: !!t.moving, dead: !!t.dead, as: TROOP_AS[t.cls] || 1, troop: t.id, rar: t.rar || 0, hp: t.hp, maxHp: t.maxHp, shield: t.shield > 0, gender: t.gender || 'm' };
+      const it = { pid: 'troop:' + t.id, cls: t.cls, x: t.x, z: t.z, px: t.px, pz: t.pz, facing: t.facing, moving: !!t.moving && !t.dead, dead: false, hurt: !!t.dead /* (2.125.0) the Wishkeep's heroes too: spent for tonight, on one knee, and back tomorrow */, as: TROOP_AS[t.cls] || 1, troop: t.id, rar: t.rar || 0, hp: t.hp, maxHp: t.maxHp, shield: t.shield > 0, gender: t.gender || 'm' };
       if (day && !t.dead && world.map && world.map.id === 'wishkeep') {
         // (0.91) between nights: about their hall, and practising now and then (only drawn)
         const L = heroDay((this.heroLife = this.heroLife || new Map()), t, world, dt);
@@ -9086,10 +9086,8 @@ export class Renderer {
     } else if (ev.type === 'drumBreak') {
       this.burst(ev.x, 1.4, ev.z, { count: 30, color: 0x7a4a30, speed: 6, up: 7, life: 1.1 }); this.burst(ev.x, 1.2, ev.z, { count: 16, color: 0xd8c09a, speed: 4, up: 4, life: 0.9 });
       this.flash(this.ringGeo(), { x: ev.x, z: ev.z, color: 0xf0e0c0, from: 1, to: 11, dur: 0.8, opacity: 0.5 });
-    } else if (ev.type === 'bandKneel') { // (2.125.0) a knee on the ground: dust, and nothing red
+    } else if (ev.type === 'bandKneel' || ev.type === 'troopFall') { // (2.125.0) a knee on the ground: dust, and nothing red
       this.burst(ev.x, 0.3, ev.z, { count: 10, color: 0xb8aa90, speed: 2.2, up: 1.4, life: 0.5 });
-    } else if (ev.type === 'troopFall') {
-      this.burst(ev.x, 1, ev.z, { count: 12, color: 0xff3d4f, speed: 3, up: 3, life: 0.6 });
     } else if (ev.type === 'miracle') {
       // (0.87) Judgement, Benediction, Hallowed Ground
       if (ev.id === 'judge') {

@@ -3367,7 +3367,7 @@ export class Hud {
     const fighting = !bossNear && list.length > 0 && world.enemies.some((e) => !e.dead && !e.def.boss && Math.hypot(e.x - me.x, e.z - me.z) < 12);
     document.body.classList.toggle('tags-fighting', fighting);
     // (0.81) the Wishkeep's heroes, and (when hurt or in a Tide) its buildings, with the same plates
-    for (const tr of world.troops || []) list.push({ pid: 'troop:' + tr.id, name: tr.name, level: `level ${tr.lvl}`, dead: !!tr.dead, hp: tr.hp, maxHp: tr.maxHp, x: tr.x, z: tr.z, troop: true, color: tr.rar ? RARITIES[tr.rar].color : null }); // (0.82) in their rarity's colour
+    for (const tr of world.troops || []) list.push({ pid: 'troop:' + tr.id, name: tr.name, level: `level ${tr.lvl}`, dead: !!tr.dead, hurt: !!tr.dead, hp: tr.hp, maxHp: tr.maxHp, x: tr.x, z: tr.z, troop: true, color: tr.rar ? RARITIES[tr.rar].color : null }); // (0.82) in their rarity's colour
     for (const f of bandOf(world)) list.push({ pid: 'troop:b_' + f.id, name: f.name, level: '', dead: !!f.down, hurt: !!f.down, hp: f.hp, maxHp: f.maxHp, x: f.x, z: f.z, troop: true, color: null }); // (2.114.0)
     const night = world.tide && world.tide.state === 'on';
     for (const b of world.keepBuilds || []) {

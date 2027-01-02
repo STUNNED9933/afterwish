@@ -229,7 +229,9 @@ export function notReadyWhy(world, questId) {
     const need = bossNeed(world, questId);
     if (p.level < need.level && bossCp(world, questId) >= need.cp) return `Recommended level ${need.level + 3} (you are ${p.level}), or Combat Power ${(need.cp * BOSS_CP_OVER).toLocaleString()} (you have ${heroCp(world).toLocaleString()})`;
     if (p.level < need.level) return `Recommended level ${need.level + 3} (you are ${p.level})`;
-    return `Recommended Combat Power ${need.cp.toLocaleString()} (you have ${Math.round(bossCp(world, questId)).toLocaleString()})`;
+    // (2.124.1) said in the same numbers as the Power on the screen: before Vesper a hero in Lacuna is part of themselves, and this line said 1,303,774 beside a Power of 791,517
+    const have = Math.round(heroCp(world)), k = have / Math.max(1, bossCp(world, questId)), ask = need.cp * k, r = 10 ** Math.max(0, Math.floor(Math.log10(Math.max(1, ask))) - 2);
+    return `Recommended Combat Power ${Math.max(have + 1, Math.ceil(ask / r - 1e-6) * r).toLocaleString()} (you have ${have.toLocaleString()})`;
   }
   // (2.15.0) sealed by the story: say which quest opens it (it said "Needs 180 Ember" for a Depth still sealed)
   const shut = wants.map((w) => w.map).find((m) => m && world.mapReachable && !world.mapReachable(m));

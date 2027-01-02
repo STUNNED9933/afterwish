@@ -1,5 +1,14 @@
 [
  {
+  "version": "2.124.1",
+  "title": "Quieter hunts",
+  "items": [
+   "A collection hunt you let go by keeps away longer each time. It used to be back within seconds in a big pack.",
+   "It comes back with one line, without the big banner.",
+   "No banner lies over a battle beside the locals: the news is told once it is over."
+  ]
+ },
+ {
   "version": "2.124.0",
   "title": "Hold the line",
   "items": [

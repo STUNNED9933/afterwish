@@ -49,7 +49,7 @@ export const TROVE_ODDS = [240, 480, 900, 1400, 2400]; // (1.101) half again as 
  *     held, the hero is told it is waiting, and it begins once that is over. One already begun stops its clock.
  *   - Each way's own test is kinder too (WAYS): longer clocks, wider windows, and no way ends at the first slip.
  */
-export const TROVE_BACK = { kills: 12, ease: 0.5, max: 3 };
+export const TROVE_BACK = { kills: 12, later: [12, 60, 180, 360], ease: 0.5, max: 3 }; // (2.124.1) `later`: how many enemies until it comes again, by how often it has come and gone (`o`). In a pack twelve are down in five seconds: whoever let one pass had it back on the screen for the rest of the evening
 /**
  * home: times the base rate on its own maps. signs: kills' worth of sign that bring the tracked one for certain.
  * warn: seconds of warning before it begins. gold/dust: what a find pays (a repeat pays it too). chest: the chest left.
@@ -272,7 +272,7 @@ export function cleanTroves(s) {
     const track = v && troveItem(spec, v.track) ? v.track : null;
     const o = { got, track, sign: Math.max(0, Math.min(1, Number(v && v.sign) || 0)) };
     // (1.101) one that got away and is coming again ({ id, n: times missed, wait: kills until it does }); one held until a crowd is over
-    if (v && v.back && troveItem(spec, v.back.id)) o.back = { id: v.back.id, n: Math.max(0, Math.min(TROVE_BACK.max, Math.floor(Number(v.back.n) || 0))), wait: Math.max(0, Math.min(TROVE_BACK.kills, Math.floor(Number(v.back.wait) || 0))) };
+    if (v && v.back && troveItem(spec, v.back.id)) o.back = { id: v.back.id, n: Math.max(0, Math.min(TROVE_BACK.max, Math.floor(Number(v.back.n) || 0))), wait: Math.max(0, Math.min(TROVE_BACK.later.at(-1), Math.floor(Number(v.back.wait) || 0))), o: Math.max(0, Math.min(99, Math.floor(Number(v.back.o) || 0))) };
     if (v && troveItem(spec, v.owed)) o.owed = v.owed;
     if (T.method === 'grow' && v && v.seed && troveItem(spec, v.seed.id) && typeof v.seed.map === 'string') {
       const sd = v.seed;
@@ -439,7 +439,7 @@ export const troveMethods = {
     if (ok === false) { this.troveOn = null; return null; }
     if (on.t < 1e8) on.t *= E.k;
     if (on.need > 1) on.need = Math.max(1, on.need - E.n);
-    this.emit('trove', { what: 'coming', spec, id, name: I.name, rarity: I.rarity, kind: T.method, x: on.x, z: on.z, owned, foe: I.foe || null, again: E.n, need: on.need, secs: on.t < 1e8 ? Math.round(on.t) : undefined });
+    this.emit('trove', { what: 'coming', spec, id, name: I.name, rarity: I.rarity, kind: T.method, x: on.x, z: on.z, owned, foe: I.foe || null, again: E.n, been: (this.troveState(p)[spec].back || {}).o || undefined, need: on.need, secs: on.t < 1e8 ? Math.round(on.t) : undefined });
     return on;
   },
   /** Each step, for a hero out in the world: the meeting runs; it ends if its hero changed subclass or left. */
@@ -499,8 +499,7 @@ export const troveMethods = {
     let back = 0;
     if (I && pl && TROVES[on.spec]) {
       const st = this.troveState(pl)[on.spec], missed = why !== 'left' && why !== 'switched' && why !== 'taken';
-      st.back = { id: on.id, n: Math.min(TROVE_BACK.max, (on.again || 0) + (missed ? 1 : 0)), wait: TROVE_BACK.kills };
-      back = TROVE_BACK.kills;
+      const o = (st.back && st.back.id === on.id ? st.back.o || 0 : 0) + 1; back = TROVE_BACK.later[Math.min(o, TROVE_BACK.later.length) - 1]; st.back = { id: on.id, n: Math.min(TROVE_BACK.max, (on.again || 0) + (missed ? 1 : 0)), wait: back, o };
       if (this.shopSync) this.shopSync(pl);
     }
     this.emit('trove', { what: 'lost', spec: on.spec, id: on.id, name: I ? I.name : '', why, kind: on.kind, x: x ?? on.x, z: z ?? on.z, back });

@@ -12443,7 +12443,7 @@ if (open) neveIn(el.querySelector('img.notes-neve')); else neveOut(); // (2.55.0
       case 'trove': { // (1.74) a subclass's collection (sim/troves.js): a meeting begins, a step, the moment, found, lost
         const W = troveWords(ev, world), col = ev.rarity != null ? parseInt(TROVE_COLOR[ev.rarity].slice(1), 16) : 0xffd98a;
         if (ev.what === 'coming') {
-          hud.rare(W.banner[0], W.banner[1], 'trove'); // (2.78.4) the small card for all of them: a common one's great banner lay under the steps
+          if (ev.been) hud.feedText(`${W.banner[0]}: ${W.banner[1]}`); else hud.rare(W.banner[0], W.banner[1], 'trove'); // (2.124.1: one that has been here before says so in a line: its steps are on the screen anyway) (2.78.4) the small card for all of them: a common one's great banner lay under the steps
           if (ev.x != null && !troveArrive(renderer.vfx, { spec: ev.spec, x: ev.x, z: ev.z, secs: 3, color: col }, (k) => { renderer.shake = Math.max(renderer.shake || 0, k); })) renderer.wyrmOmen({ x: ev.x, z: ev.z, secs: 3, color: col }); // (2.15.2) each subclass's own arrival (render/spawnfx.js)
           sfx.breath(); sfx.ping();
           // (1.74.17) and what to do, as the wyrm's catch is told (Ko Ko: "doesn't say what to do ... no tip like the dragon catching").
@@ -13089,7 +13089,7 @@ if ((world.player.stepMode || 'echo') === 'echo') hintOnce('limit', 'Dimension S
       }
       case 'kinLevel':
         sfx.levelUp();
-        hud.rare(`${bondName()} · level ${ev.lv}`, ev.tier ? `A new choice in each stance: the Wishkin tab (Inventory).` : 'Your Wishkin grows stronger.');
+        if (ev.tier) hud.rare(`${bondName()} · level ${ev.lv}`, `A new choice in each stance: the Wishkin tab (Inventory).`); else hud.feedText(`${bondName()} is level ${ev.lv}: it hits harder.`); // (2.124.1) a line: the great banner came at nearly every level of the first hour
         break;
       case 'kinDrop':
         sfx.pickup(3);

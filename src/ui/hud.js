@@ -3148,6 +3148,10 @@ export class Hud {
     // (1.65) Ko Ko: "Players should be able to control when the rare event notification pops up": a kind unticked in
     // Settings is still told, as a line in the feed, and keeps the middle of the screen clear.
     if (kind && this.rareOff && this.rareOff[kind]) return this.feedText(sub ? `${title}: ${sub}` : title);
+    if (document.body.classList.contains('in-battle')) { // (2.124.1) beside the locals the head of the page is the battle's: what has happened is told once it is over, the last of it big and the rest as lines
+      (this.afterBattle = this.afterBattle || []).push([title, sub]); if (this.afterT) return;
+      this.afterT = setInterval(() => { if (document.body.classList.contains('in-battle')) return; clearInterval(this.afterT); this.afterT = null; const L = this.afterBattle.splice(0), last = L.pop(); for (const [t, s] of L.slice(-3)) this.feedText(s ? `${t}: ${s}` : t); if (last) this.banner(last[0], last[1], true); }, 1500); return;
+    }
     this.banner(title, sub, true);
   }
   /**

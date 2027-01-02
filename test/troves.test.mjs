@@ -245,14 +245,14 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   ok(on2 && on2.id === I.id && on2.again === 1 && on2.ease === 1.5 && on2.need === WAYS.parry.need[2] - 1 && Math.abs(on2.t - WAYS.parry.secs * 1.5) < 0.01, 'the twelfth: it is back, with half again the time and one parry fewer to make');
   on2.t = 0.05; run(w, 0.2);
   ok(st.back.n === 2, 'missed again: counted twice');
-  for (let i = 0; i < 12; i++) kill();
+  ok(st.back.wait === TROVE_BACK.later[1], '(2.124.1) and it keeps away longer: it has come and gone twice'); for (let i = 0; i < TROVE_BACK.later[1]; i++) kill();
   const on3 = w.troveOn;
   ok(on3 && on3.ease === 2 && on3.need === Math.max(1, WAYS.parry.need[2] - 2), 'back again, twice as easy as the first time');
   // walking off is not counted as a miss, but it still comes again
   w.troveEnd('left');
-  ok(st.back.n === 2 && st.back.wait === 12, 'a hero who walks off has not missed it: it comes again as easy as it was');
+  ok(st.back.n === 2 && st.back.wait === TROVE_BACK.later[2], 'a hero who walks off has not missed it: it comes again as easy as it was');
   // won: nothing is owed
-  for (let i = 0; i < 12; i++) kill();
+  for (let i = 0; i < TROVE_BACK.later[2]; i++) kill();
   const on4 = w.troveOn, e4 = w.enemyById(on4.eid);
   for (let i = 0; i < on4.need; i++) w.troveParry(e4);
   ok(got(w, 'bulwark', I.id) && !st.back && !w.troveOn, 'won: it is in the collection, and nothing is coming again');
@@ -260,7 +260,7 @@ const got = (w, spec, id) => !!w.troveState()[spec].got[id];
   w.events.length = 0;
   // saved: what is coming again is kept
   const c = cleanTroves({ bulwark: { got: {}, back: { id: I.id, n: 99, wait: 500 }, owed: I.id }, samurai: { back: { id: 'nonsense', n: 1, wait: 3 }, owed: 'nonsense' } });
-  ok(c.bulwark.back.id === I.id && c.bulwark.back.n === 3 && c.bulwark.back.wait === 12 && c.bulwark.owed === I.id && !c.samurai.back && !c.samurai.owed, 'what is coming again, and what is held, are saved and made safe');
+  ok(c.bulwark.back.id === I.id && c.bulwark.back.n === 3 && c.bulwark.back.wait === TROVE_BACK.later.at(-1) && c.bulwark.back.o === 0 && c.bulwark.owed === I.id && !c.samurai.back && !c.samurai.owed, 'what is coming again, and what is held, are saved and made safe');
 }
 { // never in a crowd: held while a world event is on or a boss is awake, and the hero is told
   const w = make('samurai'), p = w.player, I = first('samurai'), st = w.troveState().samurai, C = w.troveOf();

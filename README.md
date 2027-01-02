@@ -164,6 +164,9 @@ single frame, a few times a second. It now eases into place. Measured on a test 
 went from 120% speed wobble with a jump in 1 frame of 36, to 20% and almost none. Each update's glide
 also keeps its own beat instead of the frame that noticed it.
 
+### Quieter hunts (2.124.1)
+Twelve minutes of a Windrunner from 41 (`tools/playtest/newplayer.py`), who let the gust trails go by: the same one was back with its banner and its steps seven times, because one that got away came again after twelve enemies, and in a pack twelve are down in five seconds. Now after 12, then 60, 180 and 360 (`TROVE_BACK.later`, src/sim/troves.js), and from the second time on it says so in a line, not a banner. A Wishkin's ordinary level is a line too; in a battle beside the locals, big news waits until it is over (`rare`, src/ui/hud.js).
+
 ### Hold the Line (2.124.0)
 The first battle in Lacuna (`line`, src/sim/battles.js; quest Hold the Line from Rowan, after When It Counts). The Iron Hounds fight in front of you as they did on the first day, with their own bodies (`f_rowan`, `f_juni`, `f_ilse`, `f_sorrel`). One of them has work to do and cannot fight (`guard`, `sewStep`): Sorrel sews the tear shut in 32 seconds of being let be; up to two of them on him slow him to two fifths, three stop him, and nearly half of them go for him until somebody strikes them. They come for as long as it is open, and when it shuts it has every one of them back. The tear is a mesh that narrows stitch by stitch (src/render/tearsewn.js). `?try=line`.
 Walk there keeps to the foot of the guide's panel whatever the panel does (a second line of words pushed it down, and the button lay across the quest's name until the line was next looked at). `newplayer.py` strikes a boss's wards first.

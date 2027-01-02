@@ -102,7 +102,7 @@ export function dreamFoes(w, wave, from = 0, to = Infinity) { // (2.74.0) from, 
     const e = w.spawnEnemy(big ? 'brute' : 'grunt', { x: at.x, z: at.z, level: 30 });
     if (!e) continue;
     e.x = e.px = at.x; e.z = e.pz = at.z; e.home = null; e.noLoot = true; e.aggro = true;
-    e.hp = e.maxHp = Math.max(1, Math.round((p.stats.ad || 100) * (big ? 9 : V.hp * 0.6) /* (2.125.0: two fifths, now that the sweeps give way to Q) (2.122.0) a fifth less: a sweep must take half of them on every path */));
+    e.hp = e.maxHp = Math.max(1, Math.round((p.stats.ad || 100) * (big ? 9 : V.hp * 0.45) /* (2.125.0: more than half, now that the sweeps give way to Q) (2.122.0) a fifth less: a sweep must take half of them on every path */));
   }
 }
 
